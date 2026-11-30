@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>주도섹터 캘린더</title>
+  <meta name="description" content="매일의 주도섹터·주도주와 증시 주요일정을 한눈에 보는 캘린더" />
+  <meta property="og:title" content="주도섹터 캘린더" />
+  <meta property="og:description" content="매일의 주도섹터·주도주와 증시 주요일정을 한눈에" />
+  <meta name="theme-color" content="#1f5c4a" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231f5c4a'/><path d='M7 22l6-7 4 4 8-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M7 22l6-7 4 4 8-9" /></svg>
+        </span>
+        <h1>주도섹터 캘린더</h1>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="캘린더 선택">
+        <button role="tab" data-section="leaders" aria-selected="true">주도테마·주도주</button>
+        <button role="tab" data-section="events" aria-selected="false">일정·재료</button>
+      </nav>
+      <div class="period">
+        <button class="icon-btn" id="prev" aria-label="이전">‹</button>
+        <strong id="periodLabel">2026년 11월</strong>
+        <button class="icon-btn" id="next" aria-label="다음">›</button>
+        <button class="pill-btn" id="today">오늘</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- 월간/주간 전환 + 요약 -->
+    <section class="toolbar">
+      <div class="seg" id="modeSeg" role="group" aria-label="보기 단위">
+        <button data-mode="month" aria-pressed="true">월간</button>
+        <button data-mode="week" aria-pressed="false">주간</button>
+      </div>
+      <p class="section-desc" id="sectionDesc"></p>
+    </section>
+
+    <!-- 필터 (일정·재료에서만) -->
+    <section class="filters" id="filters" hidden>
+      <div class="chips" id="chips"></div>
+      <label class="switch">
+        <input type="checkbox" id="hotOnly" />
+        <span class="switch-track"><span class="switch-thumb"></span></span>
+        <span>핵심 일정만</span>
+      </label>
+    </section>
+
+    <!-- 주도섹터 범례/요약 -->
+    <section class="sector-summary" id="sectorSummary"></section>
+
+    <section class="calendar" id="calendar" aria-live="polite"></section>
+
+    <!-- 선택한 날짜 상세 -->
+    <section class="detail" id="detail"></section>
+  </main>
+
+  <footer class="foot">
+    <p>매일 장마감 후 업데이트 · 개인 공부용 기록이며 투자 권유가 아닙니다.</p>
+    <p class="muted">특징테마·특징주·신고가 자료 출처: 하승훈의 주식투자TV (KRX 장마감 기준)</p>
+  </footer>
+
+  <!-- 더보기 팝오버 / 모바일 바텀시트 -->
+  <div class="popover" id="popover" hidden>
+    <div class="popover-card" role="dialog" aria-modal="true">
+      <div class="popover-head">
+        <strong id="popTitle"></strong>
+        <button class="icon-btn" id="popClose" aria-label="닫기">✕</button>
+      </div>
+      <ul class="pop-list" id="popList"></ul>
+    </div>
+  </div>
+
+  <script src="data/events.js"></script>
+  <script src="data/leaders.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

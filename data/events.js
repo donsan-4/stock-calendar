@@ -1,0 +1,97 @@
+/* ============================================================
+ * 주요일정 데이터
+ * ------------------------------------------------------------
+ * 새 일정 추가 방법: 아래 EVENTS 배열에 한 줄 추가
+ *   { date: "2026-12-04", title: "美) 11월 고용동향보고서", mark: true, cat: "us" },
+ *
+ * cat(카테고리) 값
+ *   us      : 美 경제지표
+ *   fed     : 통화정책 (FOMC 등)
+ *   kr      : 국내 지표·정책
+ *   earn    : 실적발표
+ *   conf    : 컨퍼런스·전시
+ *   issue   : 기업·이슈
+ *   ipo     : 상장·공모
+ *   index   : 지수·리밸런싱
+ *
+ * 선택 항목
+ *   hot: true      → 빨간색 핵심 일정 (상단 고정 + 강조)
+ *   until: "날짜"  → 여러 날 이어지는 일정 (예: 공모청약)
+ *   time: "22:30"  → 시간 표시
+ *   mark: true     → 형광펜 강조 (월간 주요일정에 들어간 일정)
+ * ============================================================ */
+
+window.EVENT_CATEGORIES = {
+  us:    { label: "美 경제지표",   color: "#3b82f6" },
+  fed:   { label: "통화정책",      color: "#e11d48" },
+  kr:    { label: "국내 지표·정책", color: "#0d9488" },
+  earn:  { label: "실적발표",      color: "#16a34a" },
+  conf:  { label: "컨퍼런스·전시",  color: "#8b5cf6" },
+  issue: { label: "기업·이슈",     color: "#f59e0b" },
+  ipo:   { label: "상장·공모",     color: "#ec4899" },
+  index: { label: "지수·리밸런싱",  color: "#64748b" },
+};
+
+window.EVENTS = [
+  // ── 11/30(월) ──
+  { date: "2026-11-30", title: "美 사이버먼데이", cat: "issue" },
+  { date: "2026-11-30", title: "MSCI 지수 재조정(리밸런싱)", cat: "index" },
+  { date: "2026-11-30", title: "AWS re:Invent (세계 최대 규모 클라우드 컨퍼런스)", cat: "conf" },
+  { date: "2026-11-30", title: "금융위원회, 금융권 시장안정 긴급 점검회의", cat: "kr", hot: true },
+  { date: "2026-11-30", title: "유캐스트 신규 상장 (이동통신 장비 전문 제조업체)", cat: "ipo" },
+  { date: "2026-11-30", title: "전국법관대표회의, 하반기 정기회의", cat: "kr" },
+  { date: "2026-11-30", title: "방산 전시회 I/ITSEC", cat: "conf" },
+  { date: "2026-11-30", title: "KB금융, 차기 국민은행장 결정", cat: "issue" },
+  { date: "2026-11-30", title: "10월 산업활동동향", cat: "kr" },
+
+  // ── 12/1(화) ──
+  { date: "2026-12-01", title: "테슬라, 휴머노이드 서밋서 옵티머스(Optimus) 공개", mark: true, cat: "issue", hot: true },
+  { date: "2026-12-01", title: "美) 11월 ISM 제조업지수", cat: "us" },
+  { date: "2026-12-01", title: "젠슨 황 엔비디아 CEO, 美 하원 출석", mark: true, cat: "issue", hot: true },
+  { date: "2026-12-01", title: "엔비디아 GTC 워싱턴", cat: "conf" },
+  { date: "2026-12-01", title: "실리콘밸리 휴머노이드 서밋", mark: true, cat: "conf" },
+  { date: "2026-12-01", title: "UBS 글로벌 테크놀로지 & AI 컨퍼런스", cat: "conf" },
+  { date: "2026-12-01", title: "美) 마벨 테크놀로지 실적발표", cat: "earn" },
+  { date: "2026-12-01", title: "유럽연합(EU), 하이브리드 자동차 관련 세이프가드 조치", cat: "issue" },
+  { date: "2026-12-01", title: "11월 수출입동향", mark: true, cat: "kr", hot: true },
+  { date: "2026-12-01", title: "10월 온라인쇼핑동향", cat: "kr" },
+  { date: "2026-12-01", until: "2026-12-02", title: "엔키화이트햇 공모청약 (정보보안 전문업체)", cat: "ipo" },
+
+  // ── 12/2(수) ──
+  { date: "2026-12-02", title: "美) 11월 ADP 취업자 변동", cat: "us" },
+  { date: "2026-12-02", title: "美) 주간 MBA 모기지 신청건수", cat: "us" },
+  { date: "2026-12-02", title: "美) 주간 원유재고", cat: "us" },
+  { date: "2026-12-02", title: "美) 메이시스, 세일즈포스, 스노우플레이크 실적발표", cat: "earn" },
+  { date: "2026-12-02", title: "2026 상하이 오토메카니카 자동차 부품 박람회", cat: "conf" },
+  { date: "2026-12-02", title: "유럽 반도체·전자산업 포럼 (EFECS 2026)", cat: "conf" },
+  { date: "2026-12-02", title: "2027년도 정부 예산안 처리 시한", cat: "kr" },
+  { date: "2026-12-02", title: "2026 대한민국 소프트웨어대전", cat: "conf" },
+  { date: "2026-12-02", title: "제이알글로벌리츠, 사채권자집회 개최", cat: "issue" },
+  { date: "2026-12-02", title: "11월 소비자물가동향", cat: "kr" },
+
+  // ── 12/3(목) ──
+  { date: "2026-12-03", title: "美) 11월 ISM 비제조업지수", cat: "us" },
+  { date: "2026-12-03", title: "美) 주간 신규 실업수당 청구건수", cat: "us" },
+  { date: "2026-12-03", title: "젠슨 황 엔비디아 CEO, 美 상원 청문회 출석", cat: "issue", hot: true },
+  { date: "2026-12-03", title: "테슬라 연례 주주총회", cat: "issue" },
+  { date: "2026-12-03", title: "2026 기후테크·기후에너지환경 R&D 컨퍼런스", cat: "conf" },
+  { date: "2026-12-03", title: "상해 에너지 저장기술 박람회 (ES Shanghai 2026)", cat: "conf" },
+  { date: "2026-12-03", title: "2026 중국 조선해양산업 전시회", cat: "conf" },
+  { date: "2026-12-03", title: "2026 베트남 호치민 세미콘 박람회", cat: "conf" },
+  { date: "2026-12-03", title: "BTS 월드투어 Arirang 방콕", cat: "issue" },
+  { date: "2026-12-03", title: "조이시티, '프리스타일 풋볼2' 글로벌 정식 출시", cat: "issue" },
+  { date: "2026-12-03", title: "'Sh수협은행, 상상인증권 인수 추진' 관련 재공시 기한", cat: "issue" },
+
+  // ── 12월 주요일정 ──
+  { date: "2026-12-04", title: "美) 11월 고용동향보고서", mark: true, cat: "us" },
+  { date: "2026-12-04", title: "美 반도체·태양광 핵심 원료 폴리실리콘 파생상품 15% 관세 부과", mark: true, cat: "issue" },
+  { date: "2026-12-07", title: "휴머노이드 로봇 국제학술대회 IEEE-RAS", mark: true, cat: "conf" },
+  { date: "2026-12-09", title: "美) FOMC 회의 발표", mark: true, cat: "fed" },
+  { date: "2026-12-09", title: "美) 브로드컴 실적발표", mark: true, cat: "earn" },
+  { date: "2026-12-10", title: "대만) TSMC 11월 매출", mark: true, cat: "earn" },
+  { date: "2026-12-10", title: "美) 11월 소비자물가지수(CPI)", mark: true, cat: "us" },
+  { date: "2026-12-10", title: "삼성전자, 첫 AI 스마트안경 '인텔리전트 아이웨어' 출시", mark: true, cat: "issue" },
+  { date: "2026-12-11", title: "코스피200·코스닥150 정기변경 리밸런싱", mark: true, cat: "index" },
+  { date: "2026-12-16", title: "IEEE 국제 로봇 및 생체모방 학회(ROBIO)", mark: true, cat: "conf" },
+  { date: "2026-12-17", title: "美) 마이크론테크놀로지 실적발표", mark: true, cat: "earn" },
+];
