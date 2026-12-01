@@ -112,8 +112,8 @@ svg { display: block; }
 .brand-mark svg { width: 24px; height: 24px; }
 .brand-mark path { fill: #d81f2c; }
 .brand-mark path.shade { fill: #8f0a1f; fill-opacity: .35; }
-.brand-mark path.dollar { fill: none; stroke: #fff; stroke-width: 3.1; stroke-linecap: round; }
-.brand-mark.sm path.dollar { display: none; }
+.brand-mark path.won { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.brand-mark.sm path.won { display: none; }
 .brand-text .eyebrow { color: rgba(214, 221, 226, .72); letter-spacing: .18em; font-size: 10px; }
 .brand h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.035em; color: #fff; line-height: 1.25; }
 .mast-tools { margin-left: auto; display: flex; align-items: center; gap: 10px; }
