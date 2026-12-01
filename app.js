@@ -685,7 +685,7 @@
     const evSmall = upcoming.length ? (() => { const x = parse(upcoming[0]._d); return `${x.getMonth() + 1}/${x.getDate()} ${upcoming[0].title}`; })() : "";
     $("doors").innerHTML =
       door("news", "장전뉴스", "장전뉴스", "개장 전", P ? `${mdd(latestNews)} · ${nCnt}건` : "", newsBody, P ? `${nCnt}건` : "-", groups.length ? `${groups[0].name}${groups.length > 1 ? ` 외 ${groups.length - 1}` : ""}` : "")
-      + door("leaders", "장마감 주도테마·주도주", "주도테마", "장마감", L ? mdd(latestLeader) : "", leadBody, secs.length ? `${secs.length}개 섹터` : "-", secs.length ? secs[0].name : "")
+      + door("leaders", "장마감 주도테마·주도주", "주도테마", "장마감", L ? mdd(latestLeader) : "", leadBody, secs.length ? `${secs.length}개 테마` : "-", secs.length ? secs[0].name : "")
       + door("events", "일정·재료", "일정·재료", "다가오는", "다가오는 핵심", evBody, evBig, evSmall);
     document.querySelectorAll("#doors [data-section]").forEach((x) => { const on = x.dataset.section === state.section; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; });
   }
