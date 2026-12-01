@@ -15,6 +15,10 @@ const ITEMS = [
   { id: "spx", name: "S&P500", sym: "^GSPC", inv: "indices/us-spx-500" },
   { id: "dji", name: "다우", sym: "^DJI", inv: "indices/us-30" },
   { id: "sox", name: "SOX 반도체", sym: "^SOX", inv: "indices/phlx-semiconductor" },
+  { id: "n225", name: "닛케이225", sym: "^N225", inv: "indices/japan-ni225" },
+  { id: "hsi", name: "항셍", sym: "^HSI", inv: "indices/hang-sen-40" },
+  { id: "sse", name: "상해종합", sym: "000001.SS", inv: "indices/shanghai-composite" },
+  { id: "twii", name: "대만가권", sym: "^TWII", inv: "indices/taiwan-weighted" },
 ];
 
 const HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
