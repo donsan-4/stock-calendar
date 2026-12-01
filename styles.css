@@ -186,40 +186,80 @@ svg { display: block; }
 .ev-tile li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev-tile mark.hl { background: none; color: #ffe46b; padding: 0; font-weight: 700; }
 
-/* ── 메인 탭 (맨 위 고정) ── */
-:root { --nav-h: 60px; }
+/* ── 메인 탭 (지표 띠 바로 아래 → 스크롤하면 맨 위에 고정) ── */
+:root { --nav-h: 70px; }
+.masthead { border-bottom: 0; padding-top: env(safe-area-inset-top); }
+.masthead::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 56px; pointer-events: none; background: linear-gradient(180deg, rgba(8,18,15,0), #08120f); }
+.masthead .mast-inner { z-index: 1; }
+.mast-inner { padding-bottom: 16px; }
 .topnav {
   position: sticky; top: 0; z-index: 30;
-  background: rgba(8, 18, 15, .94);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
-  border-bottom: 1px solid rgba(217, 185, 106, .22);
+  background: #08120f;
+  transition: background-color .2s, box-shadow .2s;
+}
+.topnav::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(217,185,106,.45), transparent);
+  opacity: 0; transition: opacity .2s;
+}
+.topnav.stuck {
+  background: rgba(8, 18, 15, .88);
+  -webkit-backdrop-filter: saturate(1.5) blur(16px); backdrop-filter: saturate(1.5) blur(16px);
+  box-shadow: 0 10px 28px -14px rgba(0,0,0,.65);
   padding-top: env(safe-area-inset-top);
 }
-.topnav-inner.tabs {
-  display: flex; max-width: 1280px; margin: 0 auto; padding: 8px 24px; gap: 8px;
-  background: none; border: 0; border-radius: 0;
+.topnav.stuck::after { opacity: 1; }
+.topnav-inner { max-width: 1280px; margin: 0 auto; padding: 4px 24px 10px; }
+.topnav.stuck .topnav-inner { padding-top: 10px; }
+
+/* 세그먼트 컨트롤: 홈이 파인 트랙 + 골드 썸이 미끄러지듯 이동 */
+.tabs {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr;
+  max-width: 560px; padding: 5px; border-radius: 17px;
+  background: linear-gradient(180deg, rgba(0,0,0,.28), rgba(255,255,255,.045));
+  border: 1px solid rgba(255,255,255,.08);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.05);
 }
-.topnav .tabs button {
-  flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
-  height: 44px; padding: 0 14px; border-radius: 12px;
-  font-size: 16px; font-weight: 800; letter-spacing: -0.02em; color: rgba(255,255,255,.85);
-  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
-  transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+.tab-thumb {
+  position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 12px;
+  background: linear-gradient(180deg, #f2dc9e 0%, #dcb96a 55%, #cfa955 100%);
+  box-shadow:
+    0 10px 22px -10px rgba(217,185,106,.85),
+    0 2px 5px rgba(0,0,0,.25),
+    inset 0 1px 0 rgba(255,255,255,.6),
+    inset 0 -1px 0 rgba(110,78,18,.28);
+  transition: transform .34s cubic-bezier(.3,.75,.2,1);
 }
-.topnav .tabs button svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
-.topnav .tabs button:not([aria-selected="true"]):hover { color: #fff; background: rgba(255,255,255,.1); }
-.topnav .tabs button[aria-selected="true"] {
-  color: #12100a; border-color: transparent;
-  background: linear-gradient(180deg, #ecd28f, #d4b062);
-  box-shadow: 0 6px 18px -6px rgba(217,185,106,.7), inset 0 1px 0 rgba(255,255,255,.5);
+.tabs[data-active="events"] .tab-thumb { transform: translateX(100%); }
+.tabs button {
+  position: relative; z-index: 1; min-width: 0;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 46px; padding: 0 12px; border: 0; border-radius: 12px; background: none;
+  font-size: 15.5px; font-weight: 700; letter-spacing: -0.025em; color: rgba(238,243,240,.6);
+  -webkit-tap-highlight-color: transparent;
+  transition: color .25s, transform .12s;
 }
+.tabs button span { white-space: nowrap; }
+.tabs button svg { width: 17px; height: 17px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.tabs button:not([aria-selected="true"]):hover { color: rgba(255,255,255,.92); }
+.tabs button[aria-selected="true"] { color: #1c1607; font-weight: 800; }
+.tabs button[aria-selected="true"] svg { opacity: 1; }
+.tabs button:active { transform: scale(.97); }
+.tabs button:focus-visible { outline: 2px solid #ecd28f; outline-offset: -2px; }
 .tab-badge {
-  font-style: normal; font-size: 12px; font-weight: 800; line-height: 1; padding: 4px 7px; border-radius: 999px;
-  background: rgba(255,255,255,.14); color: #fff; font-variant-numeric: tabular-nums;
+  font-style: normal; font-size: 11.5px; font-weight: 800; line-height: 1; padding: 4px 7px; border-radius: 999px;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  background: rgba(217,185,106,.14); color: #e6cb86; box-shadow: inset 0 0 0 1px rgba(217,185,106,.22);
+  transition: background .25s, color .25s, box-shadow .25s;
 }
 .tab-badge:empty { display: none; }
-.topnav .tabs button[aria-selected="true"] .tab-badge { background: #12100a; color: #ecd28f; }
-.topnav .tabs button:active { transform: scale(.98); }
+.tabs button[aria-selected="true"] .tab-badge { background: rgba(28,22,7,.88); color: #f2dc9e; box-shadow: none; }
+
+/* 최근 주도섹터 (탭 아래, 마스트헤드와 이어지는 어두운 띠) */
+.hero-band { background: #08120f; border-bottom: 1px solid rgba(255,255,255,.06); color: #eef3f0; }
+.hero-band:has(.hero:empty) { display: none; }
+.hero-inner { max-width: 1280px; margin: 0 auto; padding: 8px 24px 26px; }
+.hero-inner .hero { margin-top: 0; }
 
 /* ── 컨트롤 바 (월/주·기간) ── */
 .controls {
@@ -589,16 +629,21 @@ td.rs mark { background: none; color: var(--up); font-weight: 600; }
 
   .controls { position: static; }
   .controls-inner { padding: 10px 16px; gap: 8px; }
-  :root { --nav-h: 56px; }
-  .topnav-inner.tabs { padding: 7px 12px; gap: 6px; }
-  .topnav .tabs button { height: 42px; padding: 0 8px; gap: 6px; font-size: 15px; }
-  .topnav .tabs button svg { width: 16px; height: 16px; }
-  .topnav .tabs button span { white-space: nowrap; }
+  :root { --nav-h: 62px; }
+  .mast-inner { padding-bottom: 14px; }
+  .topnav-inner { padding: 2px 12px 8px; }
+  .topnav.stuck .topnav-inner { padding-top: 8px; }
+  .tabs { max-width: none; padding: 4px; border-radius: 15px; }
+  .tab-thumb { top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 11px; }
+  .tabs button { height: 44px; padding: 0 6px; gap: 6px; font-size: 15px; }
+  .tabs button svg { width: 15px; height: 15px; }
+  .hero-inner { padding: 6px 16px 18px; }
+  .hero-inner .hero { margin-top: 0; }
 }
+@media (max-width: 360px) { .tabs button svg { display: none; } }
 @media (max-width: 430px) {
-  .topnav .tabs button svg { display: none; }
-  .topnav .tabs button { font-size: 14.5px; gap: 5px; padding: 0 6px; }
-  .tab-badge { font-size: 11px; padding: 3px 6px; }
+  .tabs button { font-size: 14.5px; gap: 5px; padding: 0 4px; }
+  .tab-badge { font-size: 10.5px; padding: 3px 6px; }
   .seg button { padding: 6px 12px; font-size: 12.5px; }
   .period { margin-left: auto; gap: 4px; }
   .period strong { font-size: 15px; min-width: 92px; }

@@ -120,6 +120,7 @@
   let lastView = "";
   function render() {
     document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.section === state.section)));
+    document.querySelector(".tabs").dataset.active = state.section;
     document.querySelectorAll("#modeSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode)));
     document.body.dataset.section = state.section;
     $("sectionDesc").textContent = state.section === "leaders"
@@ -374,6 +375,21 @@
     const c = document.querySelector(".controls");
     if (c.getBoundingClientRect().top > document.querySelector(".topnav").offsetHeight + 4 || window.scrollY > c.offsetTop) c.scrollIntoView({ behavior: "smooth", block: "start" });
   });
+
+  // 탭이 맨 위에 붙으면 .stuck (배경 블러·그림자), 탭 높이를 --nav-h로
+  (() => {
+    const nav = document.querySelector(".topnav");
+    let ticking = false;
+    const sync = () => {
+      ticking = false;
+      nav.classList.toggle("stuck", nav.getBoundingClientRect().top <= 0 && window.scrollY > 0);
+      document.documentElement.style.setProperty("--nav-h", nav.firstElementChild.offsetHeight + "px");
+    };
+    const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(sync); } };
+    window.addEventListener("scroll", req, { passive: true });
+    window.addEventListener("resize", req);
+    sync();
+  })();
 
   // 탭 배지: 주도테마 = 최신 날짜, 일정 = 오늘부터 7일간 일정 수
   (() => {

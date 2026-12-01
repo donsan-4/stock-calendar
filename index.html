@@ -31,19 +31,6 @@
   <script data-goatcounter="https://donsan.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
-  <!-- 메인 탭 (맨 위 고정) -->
-  <nav class="topnav" aria-label="캘린더 선택">
-    <div class="topnav-inner tabs" role="tablist">
-      <button role="tab" data-section="leaders" aria-selected="true">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>
-        <span>주도테마·주도주</span><em class="tab-badge" id="badgeLeaders"></em>
-      </button>
-      <button role="tab" data-section="events" aria-selected="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
-        <span>일정·재료</span><em class="tab-badge" id="badgeEvents"></em>
-      </button>
-    </div>
-  </nav>
   <header class="masthead">
     <div class="mast-inner">
       <div class="mast-top">
@@ -68,9 +55,29 @@
         </div>
       </div>
       <section class="market" id="market" aria-label="시장 지표" hidden></section>
-      <section class="hero" id="hero" aria-label="최근 주도섹터"></section>
     </div>
   </header>
+  <!-- 메인 탭 (지표 띠 바로 아래, 스크롤하면 위에 고정) -->
+  <nav class="topnav" aria-label="캘린더 선택">
+    <div class="topnav-inner">
+      <div class="tabs" role="tablist" data-active="leaders">
+        <span class="tab-thumb" aria-hidden="true"></span>
+        <button role="tab" data-section="leaders" aria-selected="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>
+          <span>주도테마·주도주</span><em class="tab-badge" id="badgeLeaders"></em>
+        </button>
+        <button role="tab" data-section="events" aria-selected="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+          <span>일정·재료</span><em class="tab-badge" id="badgeEvents"></em>
+        </button>
+      </div>
+    </div>
+  </nav>
+  <div class="hero-band">
+    <div class="hero-inner">
+      <section class="hero" id="hero" aria-label="최근 주도섹터"></section>
+    </div>
+  </div>
 
   <div class="controls">
     <div class="controls-inner">
