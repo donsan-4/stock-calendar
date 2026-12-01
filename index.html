@@ -5,9 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>돈산 국장 캘린더</title>
   <meta name="description" content="매일의 주도섹터·주도주와 증시 주요일정을 한눈에 보는 캘린더" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="돈산 국장 캘린더" />
+  <meta property="og:url" content="https://donsan-4.github.io/stock-calendar/" />
   <meta property="og:title" content="돈산 국장 캘린더" />
-  <meta property="og:description" content="매일의 주도섹터·주도주와 증시 주요일정을 한눈에" />
+  <meta property="og:description" content="11/30 주도섹터: 로봇(삼현·레인보우로보틱스), 양자·보안(엑스게이트·지니언스) · 증시 일정·재료 캘린더" />
+  <meta property="og:image" content="https://donsan-4.github.io/stock-calendar/og.png?v=2026-11-30" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="최근 주도섹터·주도주 요약 카드" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://donsan-4.github.io/stock-calendar/og.png?v=2026-11-30" />
   <meta name="theme-color" content="#0b1a15" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="돈산캘린더" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b1a15'/><path d='M7 22l6-7 4 4 8-9' stroke='%23d9b96a' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
@@ -30,6 +45,9 @@
         </div>
         <div class="mast-tools">
           <span class="updated" id="updated"></span>
+          <button class="theme-btn install-btn" id="installBtn" aria-label="홈 화면에 추가" title="홈 화면에 앱처럼 추가">
+            <svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19h14"/></svg>
+          </button>
           <button class="theme-btn" id="themeBtn" aria-label="다크 모드 전환" title="라이트/다크 전환">
             <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
             <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
@@ -102,6 +120,7 @@
 
   <script src="data/events.js"></script>
   <script src="data/leaders.js"></script>
+  <script src="data/codes.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

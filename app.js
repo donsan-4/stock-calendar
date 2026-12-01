@@ -4,6 +4,7 @@
   const EVENTS = window.EVENTS || [];
   const CATS = window.EVENT_CATEGORIES || {};
   const LEADERS = window.LEADERS || {};
+  const CODES = window.STOCK_CODES || {};
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 
   // 섹터 색상: 자주 쓰는 섹터는 고정, 나머지는 이름으로 자동 배정
@@ -36,6 +37,14 @@
   const mondayOf = (d) => { const x = new Date(d); const w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return x; };
   const todayStr = ymd(new Date());
   const fmtLong = (s) => { const d = parse(s); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`; };
+  // ── 종목 → 네이버증권 (코드 없으면 네이버 검색) ──
+  const isMobile = () => window.matchMedia("(max-width: 900px), (pointer: coarse)").matches;
+  const stockUrl = (x) => {
+    const code = x.code || CODES[x.name];
+    if (code) return isMobile() ? `https://m.stock.naver.com/domestic/stock/${code}/total` : `https://finance.naver.com/item/main.naver?code=${code}`;
+    return `https://search.naver.com/search.naver?query=${encodeURIComponent(x.name + " 주가")}`;
+  };
+  const stockA = (x, cls = "") => `<a class="stk ${cls}" href="${stockUrl(x).replace(/&/g, "&amp;")}" target="_blank" rel="noopener" title="${String(x.name).replace(/"/g, "&quot;")} 차트 보기 (네이버증권)">${esc(x.name)}</a>`;
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   // ── 일정 인덱스 (여러 날 일정 펼치기) ──
@@ -64,16 +73,21 @@
     hotOnly: store.get("hotOnly", false),
   };
 
-  // URL 해시로 특정 날짜 공유: #2026-11-30 또는 #month/2026-12-01
+  // URL 해시로 특정 날짜 공유: #2026-11-30 (주도테마) · #events/2026-12-09 (일정·재료)
+  // (예전 형식 #leaders-month/2026-11-30 도 그대로 열림)
+  let hashOn = false; // 처음 들어온 주소에 날짜가 없으면, 사용자가 날짜를 고르기 전까지 주소를 깨끗하게 유지
   const readHash = () => {
     const h = decodeURIComponent(location.hash.slice(1));
     const m = h.match(/^(?:(leaders|events)(?:-(month|week))?\/)?(\d{4}-\d{2}-\d{2})?$/);
-    if (!m) return;
-    if (m[1]) state.section = m[1];
+    if (!m || !h) return false;
+    state.section = m[1] || "leaders";
     if (m[2]) state.mode = m[2];
-    if (m[3]) state.selected = m[3];
+    if (m[3] && !isNaN(parse(m[3]))) state.selected = m[3];
+    hashOn = true;
+    return !!m[3];
   };
-  readHash();
+  const openedWithDate = readHash();
+  const shareHash = () => state.section === "leaders" ? `#${state.selected}` : `#events/${state.selected}`;
   if (!["leaders", "events"].includes(state.section)) state.section = "leaders";
   if (!["month", "week"].includes(state.mode)) state.mode = "month";
 
@@ -121,8 +135,8 @@
     // 보는 화면(탭/월·주/기간)이 바뀔 때만 살짝 페이드인
     const vk = `${state.section}|${state.mode}|${ymd(state.anchor)}`;
     if (vk !== lastView) { lastView = vk; el.cal.classList.remove("enter"); void el.cal.offsetWidth; el.cal.classList.add("enter"); }
-    const h = `#${state.section}-${state.mode}/${state.selected}`;
-    if (location.hash !== h) history.replaceState(null, "", h);
+    const h = shareHash();
+    if (hashOn && location.hash !== h) history.replaceState(null, "", h);
   }
 
   function renderLabel() {
@@ -238,7 +252,7 @@
     return L.sectors.map((s) => `<div class="wsec" style="--c:${sectorColor(s.name)}">
       <span class="n">${esc(s.name)}</span>
       ${s.reason ? `<span class="r">${esc(s.reason)}</span>` : ""}
-      <ul>${s.stocks.map((x) => `<li><span>${esc(x.name)}</span>${x.rate != null ? rateHtml(x.rate) : ""}</li>`).join("")}</ul>
+      <ul>${s.stocks.map((x) => `<li>${stockA(x)}${x.rate != null ? rateHtml(x.rate) : ""}</li>`).join("")}</ul>
     </div>`).join("");
   }
 
@@ -268,7 +282,7 @@
   function renderDetail() {
     const ds = state.selected;
     const L = LEADERS[ds];
-    let html = `<div class="d-head"><div><span class="eyebrow">${state.section === "leaders" ? "Daily Leaders" : "Schedule"}</span><h2>${fmtLong(ds)} <span class="sub">${state.section === "leaders" ? "주도섹터 · 주도주" : "주요일정"}</span></h2></div>${dayNav()}</div>`;
+    let html = `<div class="d-head"><div><span class="eyebrow">${state.section === "leaders" ? "Daily Leaders" : "Schedule"}</span><h2>${fmtLong(ds)} <span class="sub">${state.section === "leaders" ? "주도섹터 · 주도주" : "주요일정"}</span></h2></div><div class="d-tools"><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
 
     if (state.section !== "leaders") {
       html += eventsCard(ds, "주요일정");
@@ -296,7 +310,7 @@
         <span class="rank"><b>${pad(i + 1)}</b>주도섹터</span>
         <h4>${esc(s.name)}</h4>
         ${s.reason ? `<p>${esc(s.reason)}</p>` : ""}
-        <ul>${s.stocks.map((x) => `<li><span class="nm">${esc(x.name)}</span>${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
+        <ul>${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
       </article>`).join("")}</div>`;
 
     if (L.comment) html += `<div class="card"><h3>오늘의 한마디</h3><div class="comment">${esc(L.comment)}</div></div>`;
@@ -309,14 +323,14 @@
         const c = ls ? sectorColor(ls) : "var(--accent)";
         return `<div class="theme ${ls ? "is-lead" : ""}" style="--c:${c}">
           <div class="theme-h"><strong>${esc(t.name)}${ls ? `<span class="lead-flag">주도</span>` : ""}</strong>${t.reason ? `<p>${esc(t.reason)}</p>` : ""}</div>
-          <ul>${t.stocks.map((x) => `<li class="${leadNames.has(x.name) ? "lead-stock" : ""}"><span class="nm">${esc(x.name)}</span>${rateHtml(x.rate)}</li>`).join("")}</ul>
+          <ul>${t.stocks.map((x) => `<li class="${leadNames.has(x.name) ? "lead-stock" : ""}">${stockA(x, "nm")}${rateHtml(x.rate)}</li>`).join("")}</ul>
         </div>`;
       }).join("")}</div></div>`;
     }
 
     const table = (rows, numbered) => `<div class="tbl-wrap"><table><thead><tr>${numbered ? "<th></th>" : ""}<th>종목</th><th class="num">등락률</th><th class="num">거래대금</th><th>사유</th></tr></thead><tbody>${rows.map((r, i) => {
       const ls = leadNames.get(r.name);
-      return `<tr>${numbered ? `<td class="rk">${i + 1}</td>` : ""}<td class="nm">${esc(r.name)}${ls ? `<span class="tag" style="--c:${sectorColor(ls)}">주도</span>` : ""}${r.ath ? `<span class="tag" style="--c:var(--hot)">사상최고</span>` : ""}</td>
+      return `<tr>${numbered ? `<td class="rk">${i + 1}</td>` : ""}<td class="nm">${stockA(r)}${ls ? `<span class="tag" style="--c:${sectorColor(ls)}">주도</span>` : ""}${r.ath ? `<span class="tag" style="--c:var(--hot)">사상최고</span>` : ""}</td>
         <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount)}</td><td class="rs">${esc(r.reason)}</td></tr>`;
     }).join("")}</tbody></table></div>`;
 
@@ -405,6 +419,8 @@
   };
 
   el.cal.addEventListener("click", (e) => {
+    if (e.target.closest("a")) return;
+    hashOn = true;
     const more = e.target.closest("[data-more]");
     if (more) { e.stopPropagation(); openPopover(more.dataset.more, more); return; }
     const c = e.target.closest("[data-date]");
@@ -414,7 +430,9 @@
     if ((e.key === "Enter" || e.key === " ") && e.target.dataset.date) { e.preventDefault(); selectDate(e.target.dataset.date, true); }
   });
   el.detail.addEventListener("click", (e) => {
+    if (e.target.closest("[data-share]")) { copyLink(); return; }
     const s = e.target.closest("[data-step]");
+    if (s) hashOn = true;
     if (s) {
       let ds = ymd(addDays(parse(state.selected), +s.dataset.step));
       if (state.section === "leaders" && leaderDates.length) {
@@ -466,12 +484,12 @@
       html += `<div class="hero-head"><span class="eyebrow">Latest · ${fmtLong(latestLeader)}</span><h2>최근 주도섹터</h2></div>
         <div class="hero-tiles">${L.sectors.map((s, i) => {
           const top = s.stocks.find((x) => x.rate != null);
-          return `<button class="hero-tile" data-hero="leaders" style="--c:${sectorColor(s.name)}">
+          return `<div class="hero-tile" data-hero="leaders" role="button" tabindex="0" style="--c:${sectorColor(s.name)}">
             <span class="ht-top"><span class="ht-rank">${pad(i + 1)}</span>${top ? rateHtml(top.rate) : ""}</span>
             <strong>${esc(s.name)}</strong>
             ${s.reason ? `<span class="ht-reason">${esc(s.reason)}</span>` : ""}
-            <span class="ht-stocks">${s.stocks.map((x) => `<span>${esc(x.name)}</span>`).join("")}</span>
-          </button>`;
+            <span class="ht-stocks">${s.stocks.map((x) => `<a class="stk" href="${stockUrl(x).replace(/&/g, "&amp;")}" target="_blank" rel="noopener">${esc(x.name)}${x.rate != null ? `<em>${x.rate >= 29.5 ? "상한가" : (x.rate > 0 ? "+" : "") + x.rate.toFixed(1) + "%"}</em>` : ""}</a>`).join("")}</span>
+          </div>`;
         }).join("")}`;
     }
     const upcoming = [];
@@ -487,15 +505,78 @@
     }
     $("hero").innerHTML = html + (html ? "</div>" : "");
   }
+  $("hero").addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-hero]")) { e.preventDefault(); e.target.click(); }
+  });
   $("hero").addEventListener("click", (e) => {
+    if (e.target.closest("a")) return;
     const t = e.target.closest("[data-hero]");
     if (!t) return;
     state.section = t.dataset.hero; store.set("section", state.section);
     state.selected = state.section === "leaders" ? latestLeader : todayStr;
+    hashOn = true;
     resetAnchor(); render();
-    document.querySelector(".controls").scrollIntoView({ behavior: "smooth", block: "start" });
+    (state.section === "leaders" ? el.detail : document.querySelector(".controls")).scrollIntoView({ behavior: "smooth", block: "start" });
   });
   renderHero();
 
+  // ── 토스트 ──
+  let toastT;
+  const toast = (msg) => {
+    let t = $("toast");
+    if (!t) { t = document.createElement("div"); t.id = "toast"; t.className = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2200);
+  };
+
+  // ── 날짜 링크 복사 ──
+  async function copyLink() {
+    hashOn = true;
+    const url = location.origin + location.pathname + shareHash();
+    history.replaceState(null, "", shareHash());
+    let ok = false;
+    try { await navigator.clipboard.writeText(url); ok = true; } catch {
+      const ta = document.createElement("textarea");
+      ta.value = url; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand("copy"); } catch {}
+      ta.remove();
+    }
+    if (ok) toast(`${fmtLong(state.selected)} 링크를 복사했어요`);
+    else window.prompt("아래 링크를 복사하세요", url);
+  }
+
+  // ── 홈 화면에 추가 ──
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
+  window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; toast("홈 화면에 추가했어요"); });
+  if (standalone) $("installBtn").hidden = true;
+  $("installBtn").addEventListener("click", async () => {
+    if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; return; }
+    const ua = navigator.userAgent;
+    const inApp = /Barcelona|Instagram|FBAN|FBAV|KAKAOTALK|NAVER|Line\//i.test(ua);
+    const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const steps = inApp
+      ? ["지금은 스레드·인스타 같은 앱 안의 브라우저라 바로 추가가 안 돼요.", `오른쪽 위 <b>⋯</b> 메뉴 → <b>${ios ? "Safari로 열기" : "다른 브라우저로 열기"}</b>를 누르세요.`, ios ? "Safari 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>" : "크롬 오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b>"]
+      : ios
+        ? ["Safari 아래쪽(또는 위쪽) <b>공유 버튼(□↑)</b>을 누르세요.", "목록을 내려 <b>홈 화면에 추가</b>를 누르세요.", "오른쪽 위 <b>추가</b>를 누르면 끝!"]
+        : ["브라우저 오른쪽 위 <b>⋮</b> 메뉴를 누르세요.", "<b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누르세요.", "PC 크롬은 주소창 오른쪽의 <b>설치 아이콘</b>을 눌러도 돼요."];
+    el.popTitle.textContent = "홈 화면에 앱처럼 추가하기";
+    el.popList.innerHTML = steps.map((t, i) => `<li class="step"><span class="no">${i + 1}</span><span class="t">${t}</span></li>`).join("");
+    el.pop.hidden = false;
+    const card = el.pop.firstElementChild;
+    if (window.innerWidth > 720) {
+      const r = $("installBtn").getBoundingClientRect();
+      card.style.left = Math.max(12, Math.min(r.right - 320, window.innerWidth - 332)) + "px";
+      card.style.top = (r.bottom + 8) + "px";
+    }
+  });
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+
   render();
+  // 공유 링크로 들어오면 해당 날짜 상세로 바로 이동
+  if (openedWithDate) requestAnimationFrame(() => el.detail.scrollIntoView({ block: "start" }));
 })();
