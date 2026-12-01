@@ -19,6 +19,116 @@
  * ============================================================ */
 
 window.LEADERS = {
+  "2026-12-01": {
+    sectors: [
+      {
+        name: "SOFC/연료전지",
+        reason: "스페이스X·블룸에너지 연료전지 도입 추진, 美 블룸에너지(+18.03%) 강세",
+        stocks: [
+          { name: "비나텍", rate: 24.05, amount: 2376 },
+        ],
+      },
+      {
+        name: "양자·보안",
+        reason: "EU 양자내성암호 의무화 추진, 연이은 해킹 소식 (아이씨티케이는 오전·종가 대금 기준 미달)",
+        stocks: [
+          { name: "아이씨티케이", rate: 21.55, amount: 1742 },
+        ],
+      },
+    ],
+
+    themes: [
+      {
+        name: "SOFC/연료전지",
+        reason: "美 블룸에너지(+18.03%), 스페이스X 우주 데이터센터에 전력 공급 소식",
+        stocks: [
+          { name: "아모센스", rate: 29.82 },
+          { name: "비나텍", rate: 24.05, lead: true },
+          { name: "티앤이코리아", rate: 17.87 },
+          { name: "두산퓨얼셀", rate: 11.90 },
+          { name: "미코", rate: 9.16 },
+        ],
+      },
+      {
+        name: "로봇 관련주",
+        reason: "中 로봇 수출 통제 속 한국 로봇기업 반사이익 기대감 등에 상승",
+        stocks: [
+          { name: "아이로보틱스", rate: 29.76 },
+          { name: "대성하이텍", rate: 15.80 },
+          { name: "에이엘로봇", rate: 12.79 },
+          { name: "코스모로보틱스", rate: 9.79 },
+          { name: "해성에어로보틱스", rate: 9.02 },
+        ],
+      },
+      {
+        name: "정보 보안/양자컴",
+        reason: "연이은 해킹 소식 및 EU 양자내성암호 의무화 추진 모멘텀 지속",
+        stocks: [
+          { name: "아이씨티케이", rate: 21.55, lead: true },
+          { name: "케이씨에스", rate: 13.86 },
+          { name: "에스피소프트", rate: 6.82 },
+          { name: "엑스게이트", rate: 5.28 },
+          { name: "안랩", rate: 3.65 },
+        ],
+      },
+      {
+        name: "전선/전력설비",
+        reason: "11월 수출 호조 및 美 BAAJA 표결 앞두고 송전망 건설 속도 기대감",
+        stocks: [
+          { name: "산일전기", rate: 12.30 },
+          { name: "LS ELECTRIC", rate: 7.37 },
+          { name: "HD현대일렉트릭", rate: 5.96 },
+          { name: "LS머트리얼즈", rate: 5.30 },
+          { name: "효성중공업", rate: 4.75 },
+        ],
+      },
+      {
+        name: "우주항공",
+        reason: "테슬라·스페이스X 합병 기대감 및 개별 이슈 부각되며 상승",
+        stocks: [
+          { name: "하나에어로", rate: 29.96 },
+          { name: "한컴", rate: 19.29 },
+          { name: "이노스페이스", rate: 8.45 },
+          { name: "한화시스템", rate: 8.10 },
+          { name: "OCI홀딩스", rate: 4.37 },
+        ],
+      },
+      {
+        name: "조선/기자재",
+        reason: "K-조선 기자재, MASGA 협력 기대 및 개별 이슈 부각되며 상승",
+        stocks: [
+          { name: "에스엔시스", rate: 22.90 },
+          { name: "한화시스템", rate: 8.10 },
+          { name: "삼성중공업", rate: 6.82 },
+          { name: "한화엔진", rate: 5.19 },
+          { name: "한화오션", rate: 3.88 },
+        ],
+      },
+    ],
+
+    features: [
+      { name: "비나텍", rate: 24.05, amount: 2376, reason: "스페이스X, 블룸에너지 연료전지 도입 추진 소식 등에 관련주 강세" },
+      { name: "아이씨티케이", rate: 21.55, amount: 1742, reason: "EU 양자내성암호 의무화 추진 소식 등에 관련주 강세" },
+      { name: "한컴", rate: 19.29, amount: 522, reason: "200억원 자사주 소각…주당 600원 배당 소식 등에 강세" },
+      { name: "엘리스", rate: 18.45, amount: 667, reason: "모듈형 AI PMDC 기술력 부각 등에 강세" },
+      { name: "에이엘로봇", rate: 12.79, amount: 2038, reason: "대기업 휴머노이드 공개 기대감 등에 관련주 강세" },
+      { name: "산일전기", rate: 12.30, amount: 1432, reason: "블룸에너지, 스페이스X 데이터센터 전력 설비 공급 기대감 등에 관련주 강세" },
+      { name: "두산퓨얼셀", rate: 11.90, amount: 1349, reason: "스페이스X, 블룸에너지 연료전지 도입 추진 소식 등에 관련주 강세" },
+      { name: "코스모로보틱스", rate: 9.79, amount: 740, reason: "대기업 휴머노이드 공개 기대감 등에 관련주 강세" },
+      { name: "빛과전자", rate: 9.35, amount: 772, reason: "KF-21 광부품 24개 시험 통과…6G 사양 충족 소식 등에 강세" },
+      { name: "코세스", rate: 8.91, amount: 1326, reason: "스페이스X, 블룸에너지 연료전지 도입 추진 소식 등에 관련주 강세" },
+      { name: "한화시스템", rate: 8.10, amount: 912, reason: "AI 기반 국방 지휘통제체계 기술 개발 사업 수주 소식 등에 강세" },
+      { name: "LS ELECTRIC", rate: 7.37, amount: 2450, reason: "美 AI 데이터센터용 전력설비 주문 급증 소식 등에 관련주 강세" },
+      { name: "에이피알", rate: 6.85, amount: 2420, reason: "브랜드·의료기기 사업 다각화 기대감 등에 강세" },
+      { name: "삼성중공업", rate: 6.82, amount: 2658, reason: "LNG운반선·셔틀탱커 2척 수주 소식 등에 강세" },
+      { name: "GS", rate: 6.43, amount: 1016, reason: "앤트로픽 동해 AI 데이터센터 입주 논의 소식 등에 관련주 강세" },
+    ],
+
+    highs: [
+      { name: "안랩", rate: 3.65, amount: 3196, reason: "잇따르는 국내 연쇄 해킹 사태에 관련주 강세" },
+    ],
+  },
+
   "2026-11-30": {
     sectors: [
       {
