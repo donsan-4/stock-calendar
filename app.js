@@ -338,7 +338,7 @@
     const d = fmtNewsDate(newsDate(n));
     return `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
       <span class="t">${esc(n.title || newsSrc(n))}</span>
-      <span class="m"><span class="src">${esc(newsSrc(n))}</span>${d ? `<span class="dt">${d.day}${d.time ? ` ${d.time}` : ""}</span>` : ""}<span class="go">원문 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
+      <span class="m"><span class="src">${esc(newsSrc(n))}</span>${d ? `<span class="dt"><b>${d.day}</b>${d.time ? `<i>${d.time}</i>` : ""}</span>` : ""}<span class="go">원문 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
   };
 
   function newsDetail(ds) {

@@ -919,7 +919,9 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
 .pm-news a:hover .t { color: var(--accent); }
 .pm-news .m { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
 .pm-news .src { font-weight: 600; color: var(--muted); }
-.pm-news .dt { font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.pm-news .dt { display: inline-flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; }
+.pm-news .dt b { font-weight: 800; color: var(--text); }
+.pm-news .dt i { font-style: normal; font-weight: 500; color: var(--muted); }
 .pm-news .src + .dt::before { content: "·"; margin-right: 10px; color: var(--muted); font-weight: 400; }
 .pm-news .go {
   display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--accent);
