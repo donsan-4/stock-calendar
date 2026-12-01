@@ -39,6 +39,7 @@
   const mondayOf = (d) => { const x = new Date(d); const w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return x; };
   const todayStr = ymd(new Date());
   const fmtLong = (s) => { const d = parse(s); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`; };
+  const md = (s) => { const d = parse(s); return `${d.getMonth() + 1}월 ${d.getDate()}일(${DOW[d.getDay()]})`; };
   // ── 종목 → 네이버증권 (코드 없으면 네이버 검색) ──
   const isMobile = () => window.matchMedia("(max-width: 900px), (pointer: coarse)").matches;
   const stockUrl = (x) => {
@@ -628,18 +629,15 @@
     const L = LEADERS[latestLeader];
     const d = parse(latestLeader);
     $("updated").innerHTML = L ? `<i></i>${d.getMonth() + 1}.${pad(d.getDate())} (${DOW[d.getDay()]})<span class="u-long"> 장마감 반영</span>` : "";
+    const secHead = (title, meta) => `<div class="sec-h"><h2>${title}</h2>${meta}</div>`;
     let html = "";
     if (L) {
-      html += `<div class="hero-head"><span class="eyebrow">Latest · ${fmtLong(latestLeader)}</span><h2>최근 주도섹터</h2></div>
-        <div class="hero-tiles">${L.sectors.map((s, i) => {
-          const top = s.stocks.find((x) => x.rate != null);
-          return `<div class="hero-tile" data-hero="leaders" role="button" tabindex="0" style="--c:${sectorColor(s.name)}">
-            <span class="ht-top"><span class="ht-rank">${pad(i + 1)}</span>${top ? rateHtml(top.rate) : ""}</span>
+      html += `<div class="hero-grp hero-sectors">${secHead("최근 주도섹터", `<span class="sec-m">${md(latestLeader)} 장마감</span>`)}
+        <div class="hero-tiles">${L.sectors.map((s) => `<div class="hero-tile" data-hero="leaders" role="button" tabindex="0" style="--c:${sectorColor(s.name)}">
             <strong>${esc(s.name)}</strong>
             ${s.reason ? `<span class="ht-reason">${esc(s.reason)}</span>` : ""}
             <span class="ht-stocks">${s.stocks.map((x) => `<a class="stk" href="${stockUrl(x).replace(/&/g, "&amp;")}" target="_blank" rel="noopener">${esc(x.name)}${x.rate != null ? `<em>${x.rate >= 29.5 ? "상한가" : (x.rate > 0 ? "+" : "") + x.rate.toFixed(1) + "%"}</em>` : ""}</a>`).join("")}</span>
-          </div>`;
-        }).join("")}`;
+          </div>`).join("")}</div></div>`;
     }
     const upcoming = [];
     for (let i = 0, t = parse(todayStr); i < 10 && upcoming.length < 4; i++, t = addDays(t, 1)) {
@@ -647,12 +645,12 @@
       (byDate[ds] || []).filter((e) => e.hot && (e.date === ds || i === 0)).forEach((e) => upcoming.length < 4 && upcoming.push({ ...e, _d: ds }));
     }
     if (upcoming.length) {
-      html += `${L ? "" : `<div class="hero-tiles">`}<button class="hero-tile ev-tile" data-hero="events">
-        <span class="ht-top"><span class="ht-rank">UPCOMING</span><span class="ht-cnt">핵심 일정</span></span>
+      html += `<div class="hero-grp hero-events">${secHead("다가오는 핵심 일정", `<button class="sec-m sec-link" data-hero="events">전체 일정 →</button>`)}
+        <button class="hero-tile ev-tile" data-hero="events" aria-label="핵심 일정 보기">
         <ul>${upcoming.map((e) => { const x = parse(e._d); return `<li><b>${x.getMonth() + 1}/${x.getDate()}</b><span>${tt(e)}</span></li>`; }).join("")}</ul>
-      </button>`;
+      </button></div>`;
     }
-    $("hero").innerHTML = html + (html ? "</div>" : "");
+    $("hero").innerHTML = html;
     renderNewsBar();
   }
 
@@ -663,11 +661,11 @@
     if (!bar || !P) return;
     const groups = newsGroups(latestNews).filter((g) => g.name !== UNCAT);
     const issues = groups.map((g) => ({ x: g.items[0].title, t: g.name }));
-    const d = parse(latestNews);
-    bar.innerHTML = `<button class="nb" data-hero="news" aria-label="${fmtLong(latestNews)} 장전뉴스 보기">
-      <span class="nb-k"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>장전뉴스 <b>${d.getMonth() + 1}/${d.getDate()}</b></span>
+    const more = issues.length > 3 ? `<span class="nb-more">외 ${issues.length - 3}개 테마</span>` : "";
+    bar.innerHTML = `<div class="sec-h"><h2>장전뉴스</h2><button class="sec-m sec-link" data-hero="news">${md(latestNews)} · ${(P.news || []).length}건 →</button></div>
+    <button class="nb" data-hero="news" aria-label="${fmtLong(latestNews)} 장전뉴스 보기">
       <span class="nb-list">${issues.slice(0, 3).map((i) => `<span class="nb-i" style="--c:${themeColor(i.t)}"><em>${esc(i.t)}</em>${esc(i.x)}</span>`).join("")}</span>
-      <span class="nb-more">${issues.length > 3 ? `외 ${issues.length - 3}개 테마 · ` : ""}뉴스 ${(P.news || []).length}건 →</span>
+      ${more}
     </button>`;
     bar.hidden = false;
   }
