@@ -6,6 +6,7 @@
   const LEADERS = window.LEADERS || {};
   const CODES = window.STOCK_CODES || {};
   const PREMARKET = window.PREMARKET || {};
+  const NEWS_DATES = window.NEWS_DATES || {};
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 
   // 섹터 색상: 자주 쓰는 섹터는 고정, 나머지는 이름으로 자동 배정
@@ -322,7 +323,24 @@
   };
   const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? esc(u) : "#";
 
-  const newsItem = (n) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"><span class="t">${esc(n.title || newsSrc(n))}</span><span class="m"><span class="src">${esc(newsSrc(n))}</span><span class="go">원문 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
+  // 발행 시각: n.date → data/newsdates.js(자동 수집) → 주소 속 날짜(20261130 등)
+  const newsDate = (n) => {
+    const d = n.date || NEWS_DATES[n.url];
+    if (d) return d;
+    const m = String(n.url || "").match(/(20[2-3]\d)-?(0[1-9]|1[0-2])-?(0[1-9]|[12]\d|3[01])/);
+    return m ? `${m[1]}-${m[2]}-${m[3]}` : "";
+  };
+  const fmtNewsDate = (d) => {
+    const m = String(d).match(/^\d{4}-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/);
+    return m ? { day: `${m[1]}.${m[2]}`, time: m[3] || "" } : null;
+  };
+  const newsItem = (n) => {
+    const d = fmtNewsDate(newsDate(n));
+    return `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
+      <span class="dt">${d ? `<b>${d.day}</b>${d.time ? `<i>${d.time}</i>` : ""}` : `<b class="na">—</b>`}</span>
+      <span class="t">${esc(n.title || newsSrc(n))}<em class="src">${esc(newsSrc(n))}</em></span>
+      <span class="go">원문 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></a></li>`;
+  };
 
   function newsDetail(ds) {
     const groups = newsGroups(ds);
