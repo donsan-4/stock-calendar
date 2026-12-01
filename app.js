@@ -370,7 +370,19 @@
     if (!b) return;
     state.section = b.dataset.section; store.set("section", state.section);
     resetAnchor(); render();
+    // 탭을 누르면 바뀐 캘린더가 바로 보이도록 컨트롤 바까지 이동
+    const c = document.querySelector(".controls");
+    if (c.getBoundingClientRect().top > document.querySelector(".topnav").offsetHeight + 4 || window.scrollY > c.offsetTop) c.scrollIntoView({ behavior: "smooth", block: "start" });
   });
+
+  // 탭 배지: 주도테마 = 최신 날짜, 일정 = 오늘부터 7일간 일정 수
+  (() => {
+    const [, m, d] = latestLeader.split("-");
+    if (LEADERS[latestLeader]) { $("badgeLeaders").textContent = `${+m}/${+d}`; $("badgeLeaders").title = "최신 주도섹터 날짜"; }
+    let n = 0; const seen = new Set();
+    for (let i = 0; i < 7; i++) (byDate[ymd(addDays(parse(todayStr), i))] || []).forEach((e) => { if (!seen.has(e._i)) { seen.add(e._i); n++; } });
+    if (n) { $("badgeEvents").textContent = n; $("badgeEvents").title = "앞으로 7일간 일정 수"; }
+  })();
   $("modeSeg").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-mode]");
     if (!b) return;
