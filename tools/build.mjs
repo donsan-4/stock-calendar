@@ -135,6 +135,7 @@ async function fetchKrxCodes() {
 
 function stockNames(LEADERS) {
   const names = new Set();
+
   for (const L of Object.values(LEADERS)) {
     L.sectors?.forEach((s) => s.stocks?.forEach((x) => names.add(x.name)));
     L.themes?.forEach((t) => t.stocks?.forEach((x) => names.add(x.name)));
@@ -190,7 +191,7 @@ async function main() {
   if (latest) {
     await shot(ogHtml(latest, LEADERS[latest]), 1200, 630, rel("og.png"));
     const [, m, d] = latest.split("-").map(Number);
-    const desc = `${m}/${d} 주도섹터: ${LEADERS[latest].sectors.map((s) => `${s.name}(${s.stocks.slice(0, 2).map((x) => x.name).join("·")})`).join(", ")} · 증시 일정·재료 캘린더`;
+    const desc = `${m}/${d} 주도섹터: ${LEADERS[latest].sectors.map((s) => `${s.name}(${s.stocks.slice(0, 2).map((x) => x.name).join("·")})`).join(", ")} · 증시 일정·재료 · 장전뉴스`;
     let html = fs.readFileSync(rel("index.html"), "utf8");
     html = html
       .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${SITE}og.png?v=${latest}$2`)
