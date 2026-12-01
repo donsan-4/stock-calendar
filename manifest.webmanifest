@@ -1,0 +1,16 @@
+{
+  "name": "돈산 국장 캘린더",
+  "short_name": "돈산캘린더",
+  "description": "매일의 주도섹터·주도주와 증시 주요일정을 한눈에",
+  "lang": "ko",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1a15",
+  "theme_color": "#0b1a15",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

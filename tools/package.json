@@ -1,0 +1,11 @@
+{
+  "name": "stock-calendar-tools",
+  "private": true,
+  "description": "링크 미리보기 이미지(og.png)·종목코드(data/codes.js) 생성 스크립트",
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "playwright-core": "1.49.1",
+    "pretendard": "1.3.9"
+  }
+}
