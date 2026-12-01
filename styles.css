@@ -691,3 +691,18 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
 }
 .detail { scroll-margin-top: 76px; }
 @media (max-width: 720px) { .detail { scroll-margin-top: 8px; } }
+
+/* 종목명 말줄임(…) 없이 줄바꿈 — 글씨 크게 설정한 폰에서도 이름이 다 보이게 */
+.wsec li a.stk, .wsec li > span:first-child { white-space: normal; overflow: visible; text-overflow: clip; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.35; }
+.wsec li { align-items: center; }
+.ht-stocks a.stk { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  /* 이름+등락률이 한 줄에 안 들어가면 등락률만 아랫줄(오른쪽)로 내림 */
+  .theme li { flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 1px; }
+  .theme li .rate { margin-left: auto; }
+  .theme li .nm { flex: 0 1 auto; min-width: 0; white-space: normal; overflow: visible; text-overflow: clip; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.35; }
+  .theme li .rate { flex: 0 0 auto; }
+  .theme .rate.limit { font-size: 10.5px; padding: 1px 4px; letter-spacing: -0.02em; }
+  td.nm { white-space: normal; overflow: visible; text-overflow: clip; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.35; }
+  .lead li .nm { word-break: keep-all; overflow-wrap: anywhere; line-height: 1.35; }
+}
