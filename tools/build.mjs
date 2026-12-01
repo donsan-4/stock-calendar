@@ -133,8 +133,12 @@ async function fetchKrxCodes() {
   return map;
 }
 
-function stockNames(LEADERS) {
+function stockNames(LEADERS, PREMARKET = {}) {
   const names = new Set();
+  // 장전뉴스 관련주 (종목명 문자열)
+  for (const P of Object.values(PREMARKET)) {
+    P.themes?.forEach((t) => { t.stocks?.forEach((n) => names.add(n)); t.subs?.forEach((u) => u.stocks?.forEach((n) => names.add(n))); });
+  }
   for (const L of Object.values(LEADERS)) {
     L.sectors?.forEach((s) => s.stocks?.forEach((x) => names.add(x.name)));
     L.themes?.forEach((t) => t.stocks?.forEach((x) => names.add(x.name)));
@@ -169,6 +173,7 @@ async function main() {
   }
 
   const LEADERS = loadWin(rel("data/leaders.js")).LEADERS || {};
+  const PREMARKET = fs.existsSync(rel("data/premarket.js")) ? (loadWin(rel("data/premarket.js")).PREMARKET || {}) : {};
   const dates = Object.keys(LEADERS).sort();
   const latest = dates[dates.length - 1];
 
@@ -178,7 +183,7 @@ async function main() {
   try {
     const krx = await fetchKrxCodes();
     let added = 0;
-    for (const n of stockNames(LEADERS)) if (krx[n] && codes[n] !== krx[n]) { codes[n] = krx[n]; added++; }
+    for (const n of stockNames(LEADERS, PREMARKET)) if (krx[n] && codes[n] !== krx[n]) { codes[n] = krx[n]; added++; }
     console.log(`✓ 종목코드 ${added}개 추가/수정 (총 ${Object.keys(codes).length})`);
   } catch (e) {
     console.warn("! 종목코드 갱신 건너뜀:", e.message);
@@ -190,7 +195,7 @@ async function main() {
   if (latest) {
     await shot(ogHtml(latest, LEADERS[latest]), 1200, 630, rel("og.png"));
     const [, m, d] = latest.split("-").map(Number);
-    const desc = `${m}/${d} 주도섹터: ${LEADERS[latest].sectors.map((s) => `${s.name}(${s.stocks.slice(0, 2).map((x) => x.name).join("·")})`).join(", ")} · 증시 일정·재료 캘린더`;
+    const desc = `${m}/${d} 주도섹터: ${LEADERS[latest].sectors.map((s) => `${s.name}(${s.stocks.slice(0, 2).map((x) => x.name).join("·")})`).join(", ")} · 증시 일정·재료 · 장전뉴스`;
     let html = fs.readFileSync(rel("index.html"), "utf8");
     html = html
       .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${SITE}og.png?v=${latest}$2`)

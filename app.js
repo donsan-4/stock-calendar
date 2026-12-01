@@ -5,6 +5,7 @@
   const CATS = window.EVENT_CATEGORIES || {};
   const LEADERS = window.LEADERS || {};
   const CODES = window.STOCK_CODES || {};
+  const PREMARKET = window.PREMARKET || {};
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 
   // 섹터 색상: 자주 쓰는 섹터는 고정, 나머지는 이름으로 자동 배정
@@ -58,6 +59,13 @@
   });
   const leaderDates = Object.keys(LEADERS).sort();
   const latestLeader = leaderDates.filter((d) => d <= todayStr).pop() || leaderDates[leaderDates.length - 1] || todayStr;
+  const newsDates = Object.keys(PREMARKET).sort();
+  const latestNews = newsDates.filter((d) => d <= todayStr).pop() || newsDates[newsDates.length - 1] || todayStr;
+  const SECTIONS = ["leaders", "events", "news"];
+  // 탭마다 "기록 있는 날짜" 목록 (일정 탭은 날짜 제한 없음)
+  const datesOf = (sec) => sec === "leaders" ? leaderDates : sec === "news" ? newsDates : null;
+  const hasData = (sec, ds) => sec === "leaders" ? !!LEADERS[ds] : sec === "news" ? !!PREMARKET[ds] : true;
+  const latestOf = (sec) => sec === "news" ? latestNews : sec === "leaders" ? latestLeader : todayStr;
 
   // ── 상태 ──
   const store = {
@@ -73,22 +81,24 @@
     hotOnly: store.get("hotOnly", false),
   };
 
-  // URL 해시로 특정 날짜 공유: #2026-11-30 (주도테마) · #events/2026-12-09 (일정·재료)
+  // URL 해시로 특정 날짜 공유: #2026-11-30 (주도테마) · #events/2026-12-09 (일정·재료) · #news/2026-12-01 (장전뉴스)
   // (예전 형식 #leaders-month/2026-11-30 도 그대로 열림)
   let hashOn = false; // 처음 들어온 주소에 날짜가 없으면, 사용자가 날짜를 고르기 전까지 주소를 깨끗하게 유지
   const readHash = () => {
     const h = decodeURIComponent(location.hash.slice(1));
-    const m = h.match(/^(?:(leaders|events)(?:-(month|week))?\/)?(\d{4}-\d{2}-\d{2})?$/);
+    const m = h.match(/^(?:(leaders|events|news)(?:-(month|week))?(?:\/|$))?(\d{4}-\d{2}-\d{2})?$/);
     if (!m || !h) return false;
     state.section = m[1] || "leaders";
     if (m[2]) state.mode = m[2];
     if (m[3] && !isNaN(parse(m[3]))) state.selected = m[3];
+    else if (m[1]) state.selected = latestOf(state.section);
     hashOn = true;
     return !!m[3];
   };
   const openedWithDate = readHash();
-  const shareHash = () => state.section === "leaders" ? `#${state.selected}` : `#events/${state.selected}`;
-  if (!["leaders", "events"].includes(state.section)) state.section = "leaders";
+  const shareHash = () => state.section === "leaders" ? `#${state.selected}` : `#${state.section}/${state.selected}`;
+  if (!SECTIONS.includes(state.section)) state.section = "leaders";
+  if (!openedWithDate && state.section === "news") state.selected = latestNews;
   if (!["month", "week"].includes(state.mode)) state.mode = "month";
 
   const resetAnchor = () => {
@@ -125,8 +135,9 @@
     document.body.dataset.section = state.section;
     $("sectionDesc").textContent = state.section === "leaders"
       ? "특징테마에서 고른 그날의 주도섹터와 주도주"
+      : state.section === "news" ? "장 시작 전 정리한 오늘의 이슈·관련주와 뉴스 헤드라인"
       : "증시 일정과 재료 · 빨간색은 핵심 일정";
-    el.filters.hidden = state.section === "leaders";
+    el.filters.hidden = state.section !== "events";
     el.hot.checked = state.hotOnly;
     renderLabel();
     renderChips();
@@ -160,7 +171,7 @@
   }
 
   function renderChips() {
-    if (state.section === "leaders") return;
+    if (state.section !== "events") return;
     const [s, e] = visibleRange();
     const counts = {};
     for (let d = new Date(s); d <= e; d = addDays(d, 1)) (byDate[ymd(d)] || []).forEach((ev) => { counts[ev.cat] = (counts[ev.cat] || 0) + 1; });
@@ -197,7 +208,7 @@
 
   function renderMonth() {
     const first = state.anchor;
-    const L5 = state.section === "leaders"; // 주도테마는 평일(월~금)만
+    const L5 = state.section !== "events"; // 주도테마·장전뉴스는 평일(월~금)만
     let start = mondayOf(first);
     if (L5 && (first.getDay() === 0 || first.getDay() === 6)) start = addDays(start, 7);
     const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
@@ -212,6 +223,8 @@
       let body = "";
       if (state.section === "leaders") {
         body = sectorBlocks(ds);
+      } else if (state.section === "news") {
+        body = newsBlocks(ds);
       } else {
         const evs = filtered(ds);
         body = evs.slice(0, MAX).map(evRow).join("");
@@ -224,18 +237,27 @@
     el.cal.innerHTML = html + "</div>";
   }
 
+  // 장전뉴스: 달력 칸에는 테마 이름만
+  function newsBlocks(ds, max = 4) {
+    const P = PREMARKET[ds];
+    if (!P) return "";
+    const th = P.themes || [];
+    return th.slice(0, max).map((t) => `<div class="sec nsec" style="--c:${sectorColor(t.name)}"><span class="n">${esc(t.name)}</span></div>`).join("")
+      + (th.length > max ? `<span class="nmore">+${th.length - max}</span>` : "");
+  }
+
   const evRow = (e) => `<div class="ev ${e.hot ? "hot" : ""}" style="--c:${e.hot ? "var(--hot)" : catOf(e.cat).color}" title="${esc(e.title)}">
     <span class="dot"></span><span class="t">${e.time ? `<b>${esc(e.time)}</b> ` : ""}${tt(e)}</span></div>`;
 
   function renderWeek() {
-    const nDays = state.section === "leaders" ? 5 : 7;
+    const nDays = state.section === "events" ? 7 : 5;
     let html = `<div class="week ${nDays === 5 ? "five" : ""}">`;
     for (let i = 0; i < nDays; i++) {
       const d = addDays(state.anchor, i);
       const ds = ymd(d);
-      const isL = state.section === "leaders";
+      const isL = state.section !== "events";
       const evs = isL ? [] : filtered(ds);
-      const secs = isL ? weekSectors(ds) : "";
+      const secs = state.section === "leaders" ? weekSectors(ds) : state.section === "news" ? weekNews(ds) : "";
       const cls = ["wcol", d.getDay() === 6 ? "sat" : "", d.getDay() === 0 ? "sun" : "", ds === todayStr ? "today" : "", !evs.length && !secs ? "empty-day" : ""].join(" ");
       html += `<div class="${cls}" data-date="${ds}">
         <div class="whead"><b>${d.getDate()}</b><span>${DOW[d.getDay()]}요일</span></div>
@@ -257,6 +279,64 @@
     </div>`).join("");
   }
 
+  function weekNews(ds) {
+    const P = PREMARKET[ds];
+    if (!P) return "";
+    return (P.themes || []).map((t) => `<div class="wsec" style="--c:${sectorColor(t.name)}">
+      <span class="n">${esc(t.name)}</span>
+      ${(t.issues || []).map((x) => `<span class="r">${esc(x)}</span>`).join("")}
+    </div>`).join("");
+  }
+
+  // 뉴스 출처: src가 없으면 주소로 자동 표시
+  const SRC = {
+    "bloomberg.com": "블룸버그", "aitimes.com": "AI타임스", "hankyung.com": "한국경제", "mk.co.kr": "매일경제",
+    "dailysecu.com": "데일리시큐", "thefairnews.co.kr": "더페어뉴스", "yeouidonews.com": "여의도뉴스", "g-enews.com": "글로벌이코노믹",
+    "v.daum.net": "다음뉴스", "edaily.co.kr": "이데일리", "financialpost.co.kr": "파이낸셜포스트", "paxetv.com": "팍스경제TV",
+    "thebell.co.kr": "더벨", "etoday.co.kr": "이투데이", "jnilbo.com": "전남일보", "datatooza.com": "데이터투자",
+    "bloter.net": "블로터", "thepharmanews.net": "더파마뉴스", "naver.me": "네이버뉴스", "biz.sbs.co.kr": "SBS Biz",
+    "newsprime.co.kr": "프라임경제", "newspim.com": "뉴스핌", "digitaltoday.co.kr": "디지털투데이", "yna.co.kr": "연합뉴스",
+    "yonhapnewstv.co.kr": "연합뉴스TV", "chosun.com": "조선일보", "joongang.co.kr": "중앙일보", "donga.com": "동아일보",
+    "sedaily.com": "서울경제", "mt.co.kr": "머니투데이", "news.mt.co.kr": "머니투데이", "asiae.co.kr": "아시아경제",
+    "fnnews.com": "파이낸셜뉴스", "heraldcorp.com": "헤럴드경제", "zdnet.co.kr": "지디넷코리아", "etnews.com": "전자신문",
+    "thelec.kr": "디일렉", "reuters.com": "로이터", "cnbc.com": "CNBC", "wsj.com": "WSJ", "ft.com": "FT", "news1.kr": "뉴스1",
+    "newsis.com": "뉴시스", "inews24.com": "아이뉴스24", "biz.chosun.com": "조선비즈", "hankookilbo.com": "한국일보",
+  };
+  // 네이버뉴스 주소의 언론사 번호
+  const NAVER_OFFICE = { "009": "매일경제", "015": "한국경제", "029": "디지털타임스", "277": "아시아경제", "293": "블로터", "366": "조선비즈", "421": "뉴스1", "001": "연합뉴스", "008": "머니투데이", "011": "서울경제", "014": "파이낸셜뉴스", "018": "이데일리", "016": "헤럴드경제" };
+  const newsSrc = (n) => {
+    if (n.src) return n.src;
+    try {
+      const u = new URL(n.url);
+      const host = u.hostname.replace(/^(www|m)\./, "");
+      if (/news\.naver\.com$/.test(host)) { const o = u.pathname.match(/article\/(\d{3})\//); return (o && NAVER_OFFICE[o[1]]) || "네이버뉴스"; }
+      return SRC[host] || SRC[host.split(".").slice(-2).join(".")] || SRC[host.split(".").slice(-3).join(".")] || host;
+    } catch { return ""; }
+  };
+  const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? esc(u) : "#";
+
+  function newsDetail(ds) {
+    const P = PREMARKET[ds];
+    let html = "";
+    if (P.themes?.length) {
+      html += `<div class="card"><h3>오늘의 이슈 · 관련주 <span class="badge">${P.themes.length}개 테마</span></h3>
+        <div class="pm-themes">${P.themes.map((t) => `
+          <article class="pm-theme" style="--c:${sectorColor(t.name)}">
+            <h4>${esc(t.name)}<span class="cnt">${(t.stocks || []).length + (t.subs || []).reduce((a, x) => a + (x.stocks || []).length, 0)}종목</span></h4>
+            ${(t.issues || []).length ? `<ul class="pm-issues">${t.issues.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+            <div class="pm-chips">${(t.stocks || []).map((x) => stockA({ name: x }, "chip-stk")).join("")}</div>
+            ${(t.subs || []).map((u) => `<div class="pm-sub"><span class="pm-sub-n">${esc(u.name)}</span><div class="pm-chips">${(u.stocks || []).map((x) => stockA({ name: x }, "chip-stk")).join("")}</div></div>`).join("")}
+          </article>`).join("")}</div>
+        <p class="pm-note">관련주는 참고용 테마 분류이며 투자 권유가 아닙니다.</p></div>`;
+    }
+    if (P.news?.length) {
+      html += `<div class="card"><h3>뉴스 모음 <span class="badge">${P.news.length}건</span></h3>
+        <ol class="pm-news">${P.news.map((n) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"><span class="t">${esc(n.title || newsSrc(n))}</span><span class="m"><span class="src">${esc(newsSrc(n))}</span><span class="go">원문 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`).join("")}</ol>
+        <p class="pm-note">기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있습니다.</p></div>`;
+    }
+    return html;
+  }
+
   function eventsCard(ds, title = "이날 주요일정") {
     const evs = allOn(ds);
     if (!evs.length) return `<div class="card"><h3>${title}</h3><p class="muted">등록된 일정이 없습니다.</p></div>`;
@@ -276,6 +356,15 @@
       <span class="xl-a">일정·재료 캘린더에서 보기 →</span></button>`;
   }
 
+  const leadersLink = (L) => `<button class="xlink" data-goto="leaders">
+        <span class="xl-k">이날 주도테마</span>
+        <span class="xl-v">${L.sectors.map((s) => `<span class="s-tag" style="--c:${sectorColor(s.name)}">${esc(s.name)} <b>${s.stocks.map((x) => esc(x.name)).join(", ")}</b></span>`).join("")}</span>
+        <span class="xl-a">주도테마 캘린더에서 보기 →</span></button>`;
+  const newsLink = (ds) => `<button class="xlink" data-goto="news">
+        <span class="xl-k">이날 장전뉴스</span>
+        <span class="xl-v">${PREMARKET[ds].themes.map((t) => `<span class="s-tag" style="--c:${sectorColor(t.name)}">${esc(t.name)}</span>`).join("")}</span>
+        <span class="xl-a">장전뉴스에서 보기 →</span></button>`;
+
   function dayNav() {
     return `<div class="d-nav"><button class="icon-btn" data-step="-1" aria-label="이전 날"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon-btn" data-step="1" aria-label="다음 날"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
   }
@@ -283,14 +372,21 @@
   function renderDetail() {
     const ds = state.selected;
     const L = LEADERS[ds];
-    let html = `<div class="d-head"><div><span class="eyebrow">${state.section === "leaders" ? "Daily Leaders" : "Schedule"}</span><h2>${fmtLong(ds)} <span class="sub">${state.section === "leaders" ? "주도섹터 · 주도주" : "주요일정"}</span></h2></div><div class="d-tools"><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
+    let html = `<div class="d-head"><div><span class="eyebrow">${{ leaders: "Daily Leaders", events: "Schedule", news: "Pre-market News" }[state.section]}</span><h2>${fmtLong(ds)} <span class="sub">${{ leaders: "주도섹터 · 주도주", events: "주요일정", news: "장전뉴스" }[state.section]}</span></h2></div><div class="d-tools"><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
+
+    if (state.section === "news") {
+      html += PREMARKET[ds] ? newsDetail(ds)
+        : `<div class="empty"><strong>이날 장전뉴스가 없어요</strong>${newsDates.length ? `가장 최근 장전뉴스는 ${fmtLong(latestNews)}입니다. <button class="pill-btn" data-latest>최근 장전뉴스 보기</button>` : ""}</div>`;
+      html += crossLink(ds);
+      if (L) html += leadersLink(L);
+      el.detail.innerHTML = html;
+      return;
+    }
 
     if (state.section !== "leaders") {
       html += eventsCard(ds, "주요일정");
-      if (L) html += `<button class="xlink" data-goto="leaders">
-        <span class="xl-k">이날 주도테마</span>
-        <span class="xl-v">${L.sectors.map((s) => `<span class="s-tag" style="--c:${sectorColor(s.name)}">${esc(s.name)} <b>${s.stocks.map((x) => esc(x.name)).join(", ")}</b></span>`).join("")}</span>
-        <span class="xl-a">주도테마 캘린더에서 보기 →</span></button>`;
+      if (L) html += leadersLink(L);
+      if (PREMARKET[ds]) html += newsLink(ds);
       el.detail.innerHTML = html;
       return;
     }
@@ -298,6 +394,7 @@
     if (!L) {
       html += `<div class="empty"><strong>아직 기록이 없는 날이에요</strong>data/leaders.js 에 이 날짜(${ds})를 추가하면 여기에 표시됩니다.</div>`;
       html += crossLink(ds);
+      if (PREMARKET[ds]) html += newsLink(ds);
       el.detail.innerHTML = html;
       return;
     }
@@ -341,6 +438,7 @@
       ? `<div class="card"><h3>오늘의 신고가 <span class="badge">거래대금 500억 & +3% 이상</span></h3>${table(L.highs, false)}</div>`
       : `<div class="card"><h3>오늘의 신고가</h3><p class="muted">기록 없음</p></div>`;
     html += crossLink(ds);
+    if (PREMARKET[ds]) html += newsLink(ds);
 
     el.detail.innerHTML = html;
   }
@@ -370,6 +468,7 @@
     const b = e.target.closest("button[data-section]");
     if (!b) return;
     state.section = b.dataset.section; store.set("section", state.section);
+    if (state.section === "news" && !PREMARKET[state.selected]) state.selected = latestNews;
     resetAnchor(); render();
     // 탭을 누르면 바뀐 캘린더가 바로 보이도록 컨트롤 바까지 이동
     const c = document.querySelector(".controls");
@@ -398,6 +497,7 @@
     let n = 0; const seen = new Set();
     for (let i = 0; i < 7; i++) (byDate[ymd(addDays(parse(todayStr), i))] || []).forEach((e) => { if (!seen.has(e._i)) { seen.add(e._i); n++; } });
     if (n) { $("badgeEvents").textContent = n; $("badgeEvents").title = "앞으로 7일간 일정 수"; }
+    if (PREMARKET[latestNews]) { const [, nm, nd] = latestNews.split("-"); $("badgeNews").textContent = `${+nm}/${+nd}`; $("badgeNews").title = "최신 장전뉴스 날짜"; }
   })();
   $("modeSeg").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-mode]");
@@ -412,15 +512,15 @@
       state.selected = ymd(state.anchor);
     } else {
       state.anchor = new Date(state.anchor.getFullYear(), state.anchor.getMonth() + dir, 1);
-      const inMonth = leaderDates.filter((d) => d.startsWith(ymd(state.anchor).slice(0, 7)));
-      state.selected = state.section === "leaders" && inMonth.length ? inMonth[inMonth.length - 1] : ymd(state.anchor);
-      if (ymd(state.anchor).slice(0, 7) === todayStr.slice(0, 7) && state.section !== "leaders") state.selected = todayStr;
+      const inMonth = (datesOf(state.section) || []).filter((d) => d.startsWith(ymd(state.anchor).slice(0, 7)));
+      state.selected = inMonth.length ? inMonth[inMonth.length - 1] : ymd(state.anchor);
+      if (ymd(state.anchor).slice(0, 7) === todayStr.slice(0, 7) && state.section === "events") state.selected = todayStr;
     }
     render();
   };
   $("prev").onclick = () => shift(-1);
   $("next").onclick = () => shift(1);
-  $("today").onclick = () => { state.selected = state.section === "leaders" && !LEADERS[todayStr] ? latestLeader : todayStr; resetAnchor(); render(); };
+  $("today").onclick = () => { state.selected = hasData(state.section, todayStr) ? todayStr : latestOf(state.section); resetAnchor(); render(); };
 
   el.chips.addEventListener("click", (e) => {
     const b = e.target.closest(".chip");
@@ -463,15 +563,17 @@
     if (s) hashOn = true;
     if (s) {
       let ds = ymd(addDays(parse(state.selected), +s.dataset.step));
-      if (state.section === "leaders" && leaderDates.length) {
+      const dl = datesOf(state.section);
+      if (dl && dl.length) {
         // 기록 있는 날 사이를 이동
         const dir = +s.dataset.step;
-        const next = dir > 0 ? leaderDates.find((d) => d > state.selected) : [...leaderDates].reverse().find((d) => d < state.selected);
+        const next = dir > 0 ? dl.find((d) => d > state.selected) : [...dl].reverse().find((d) => d < state.selected);
         if (next) ds = next;
       }
       if (state.mode === "week") { state.selected = ds; state.anchor = mondayOf(parse(ds)); render(); } else selectDate(ds);
       return;
     }
+    if (e.target.closest("[data-latest]")) { hashOn = true; selectDate(latestNews); return; }
     const g = e.target.closest("[data-goto]");
     if (g) { state.section = g.dataset.goto; store.set("section", state.section); resetAnchor(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   });
@@ -532,20 +634,38 @@
       </button>`;
     }
     $("hero").innerHTML = html + (html ? "</div>" : "");
+    renderNewsBar();
+  }
+
+  // 첫 화면: 최신 장전뉴스 한 줄 미리보기
+  function renderNewsBar() {
+    const bar = $("newsBar");
+    const P = PREMARKET[latestNews];
+    if (!bar || !P) return;
+    const issues = (P.themes || []).flatMap((t) => (t.issues || []).slice(0, 1).map((x) => ({ x, t: t.name })));
+    const d = parse(latestNews);
+    bar.innerHTML = `<button class="nb" data-hero="news" aria-label="${fmtLong(latestNews)} 장전뉴스 보기">
+      <span class="nb-k"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>장전뉴스 <b>${d.getMonth() + 1}/${d.getDate()}</b></span>
+      <span class="nb-list">${issues.slice(0, 3).map((i) => `<span class="nb-i" style="--c:${sectorColor(i.t)}"><em>${esc(i.t)}</em>${esc(i.x)}</span>`).join("")}</span>
+      <span class="nb-more">${issues.length > 3 ? `외 ${issues.length - 3}개 테마 · ` : ""}뉴스 ${(P.news || []).length}건 →</span>
+    </button>`;
+    bar.hidden = false;
   }
   $("hero").addEventListener("keydown", (e) => {
     if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-hero]")) { e.preventDefault(); e.target.click(); }
   });
-  $("hero").addEventListener("click", (e) => {
+  const heroClick = (e) => {
     if (e.target.closest("a")) return;
     const t = e.target.closest("[data-hero]");
     if (!t) return;
     state.section = t.dataset.hero; store.set("section", state.section);
-    state.selected = state.section === "leaders" ? latestLeader : todayStr;
+    state.selected = latestOf(state.section);
     hashOn = true;
     resetAnchor(); render();
-    (state.section === "leaders" ? el.detail : document.querySelector(".controls")).scrollIntoView({ behavior: "smooth", block: "start" });
-  });
+    (state.section !== "events" ? el.detail : document.querySelector(".controls")).scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  $("hero").addEventListener("click", heroClick);
+  $("newsBar")?.addEventListener("click", heroClick);
   renderHero();
 
   // ── 토스트 ──
@@ -570,7 +690,7 @@
       try { ok = document.execCommand("copy"); } catch {}
       ta.remove();
     }
-    if (ok) toast(`${fmtLong(state.selected)} 링크를 복사했어요`);
+    if (ok) toast(`${fmtLong(state.selected)}${state.section === "news" ? " 장전뉴스" : ""} 링크를 복사했어요`);
     else window.prompt("아래 링크를 복사하세요", url);
   }
 
