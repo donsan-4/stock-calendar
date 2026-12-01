@@ -83,7 +83,7 @@
     hotOnly: store.get("hotOnly", false),
   };
 
-  // URL 해시로 특정 날짜 공유: #2026-11-30 (주도테마) · #events/2026-12-09 (일정·재료) · #news/2026-12-01 (장전뉴스)
+  // URL 해시로 특정 날짜 공유: #2026-11-30 (주도테마) · #events/2026-12-09 (일정·이슈) · #news/2026-12-01 (장전뉴스)
   // (예전 형식 #leaders-month/2026-11-30 도 그대로 열림)
   let hashOn = false; // 처음 들어온 주소에 날짜가 없으면, 사용자가 날짜를 고르기 전까지 주소를 깨끗하게 유지
   const readHash = () => {
@@ -139,7 +139,7 @@
     $("sectionDesc").textContent = state.section === "leaders"
       ? "특징테마에서 고른 그날의 주도섹터와 주도주"
       : state.section === "news" ? "장 시작 전 모은 뉴스를 테마·섹터별로 정리 (제목과 원문 링크)"
-      : "증시 일정과 재료 · 빨간색은 핵심 일정";
+      : "증시 일정과 이슈 · 빨간색은 핵심 일정";
     el.filters.hidden = state.section !== "events";
     el.hot.checked = state.hotOnly;
     renderLabel();
@@ -373,9 +373,9 @@
     if (!evs.length) return "";
     const hot = evs.filter((e) => e.hot);
     return `<button class="xlink" data-goto="events">
-      <span class="xl-k">이날 일정·재료</span>
+      <span class="xl-k">이날 일정·이슈</span>
       <span class="xl-v">${hot.length ? hot.slice(0, 2).map((e) => `<b>${tt(e)}</b>`).join(" · ") + (evs.length > hot.slice(0, 2).length ? ` 외 ${evs.length - hot.slice(0, 2).length}건` : "") : `${evs.length}건`}</span>
-      <span class="xl-a">일정·재료 캘린더에서 보기 →</span></button>`;
+      <span class="xl-a">일정·이슈 캘린더에서 보기 →</span></button>`;
   }
 
   const leadersLink = (L) => `<button class="xlink" data-goto="leaders">
@@ -641,7 +641,7 @@
   mq.addEventListener?.("change", syncThemeBtn);
   syncThemeBtn();
 
-  // ── 요약 카드 = 탭: 장전뉴스 · 장마감 주도테마 · 일정·재료 ──
+  // ── 요약 카드 = 탭: 장전뉴스 · 장마감 주도테마 · 일정·이슈 ──
   const ICO = {
     news: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h11v14H6.5A1.5 1.5 0 0 1 5 17.5z"/><path d="M16 9h3v8.5a1.5 1.5 0 0 1-3 0M8 9h5M8 12.5h5M8 16h3"/></svg>',
     leaders: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>',
@@ -686,7 +686,7 @@
     $("doors").innerHTML =
       door("news", "개장 전 당일뉴스", "당일뉴스", "개장 전", P ? `${mdd(latestNews)} · ${nCnt}건` : "", newsBody, P ? `${nCnt}건` : "-", groups.length ? `${groups[0].name}${groups.length > 1 ? ` 외 ${groups.length - 1}` : ""}` : "")
       + door("leaders", "장마감 주도테마·주도주", "주도테마", "장마감", L ? mdd(latestLeader) : "", leadBody, secs.length ? `${secs.length}개 테마` : "-", secs.length ? secs[0].name : "")
-      + door("events", "일정·재료", "일정·재료", "다가오는", "다가오는 핵심", evBody, evBig, evSmall);
+      + door("events", "일정·이슈", "일정·이슈", "다가오는", "다가오는 핵심", evBody, evBig, evSmall);
     document.querySelectorAll("#doors [data-section]").forEach((x) => { const on = x.dataset.section === state.section; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; });
   }
   $("doors").addEventListener("click", (e) => {
