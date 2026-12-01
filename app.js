@@ -250,6 +250,27 @@
   // 모바일 달력 칸: 글자 대신 색 점만 (누르면 아래에 상세)
   const dots = (colors) => colors.length ? `<span class="mdots">${colors.slice(0, 6).map((c) => `<i style="--c:${c}"></i>`).join("")}</span>` : "";
 
+  // 발행 시각: n.date → data/newsdates.js(자동 수집) → 주소 속 날짜(20261130 등)
+  const newsDate = (n) => {
+    const d = n.date || NEWS_DATES[n.url];
+    if (d) return d;
+    const m = String(n.url || "").match(/(20[2-3]\d)-?(0[1-9]|1[0-2])-?(0[1-9]|[12]\d|3[01])/);
+    return m ? `${m[1]}-${m[2]}-${m[3]}` : "";
+  };
+  // 테마 안 기사 순서: 발행 시각이 늦은(최신) 기사가 위.
+  // 시각을 모르는 기사는 붙여넣은 순서상 바로 앞 기사의 시각을 빌려 그 기사 바로 위에 두고,
+  // 시각이 같으면 나중에 붙여넣은 기사가 위.
+  function newestFirst(list) {
+    let prev = "";
+    return list.map((n, idx) => {
+      const d = newsDate(n);
+      let key = /T\d{2}:\d{2}/.test(d) ? d.slice(0, 16) : "";
+      if (!key) key = d && prev.slice(0, 10) !== d ? `${d}T00:00` : prev;
+      else prev = key;
+      return { n, idx, key };
+    }).sort((a, b) => (a.key < b.key) - (a.key > b.key) || b.idx - a.idx).map((x) => x.n);
+  }
+
   // 장전뉴스: 뉴스를 theme별로 묶기 (기사 많은 테마부터, 같으면 가나다, 미분류는 맨 아래)
   const UNCAT = "미분류";
   const themeColor = (n) => n === UNCAT ? "#94a3b8" : sectorColor(n);
@@ -257,7 +278,7 @@
     const P = PREMARKET[ds];
     if (!P) return [];
     const m = new Map();
-    (P.news || []).forEach((n) => { const t = (n.theme || "").trim() || UNCAT; if (!m.has(t)) m.set(t, []); m.get(t).push(n); });
+    newestFirst(P.news || []).forEach((n) => { const t = (n.theme || "").trim() || UNCAT; if (!m.has(t)) m.set(t, []); m.get(t).push(n); });
     return [...m.entries()].map(([name, items], i) => ({ name, items, i }))
       .sort((a, b) => (a.name === UNCAT) - (b.name === UNCAT) || b.items.length - a.items.length || a.name.localeCompare(b.name, "ko"));
   }
@@ -340,13 +361,6 @@
   };
   const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? esc(u) : "#";
 
-  // 발행 시각: n.date → data/newsdates.js(자동 수집) → 주소 속 날짜(20261130 등)
-  const newsDate = (n) => {
-    const d = n.date || NEWS_DATES[n.url];
-    if (d) return d;
-    const m = String(n.url || "").match(/(20[2-3]\d)-?(0[1-9]|1[0-2])-?(0[1-9]|[12]\d|3[01])/);
-    return m ? `${m[1]}-${m[2]}-${m[3]}` : "";
-  };
   const fmtNewsDate = (d) => {
     const m = String(d).match(/^\d{4}-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/);
     return m ? { day: `${m[1]}.${m[2]}`, time: m[3] || "" } : null;
