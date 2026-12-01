@@ -192,7 +192,7 @@
     leaderDates.forEach((d) => { if (d >= ymd(s) && d <= ymd(e)) LEADERS[d].sectors.forEach((x) => { cnt[x.name] = (cnt[x.name] || 0) + 1; }); });
     const items = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
     el.summary.innerHTML = items.length
-      ? `<div class="summary-row"><span class="lbl">이번 달 주도섹터</span><span class="summary-tags">${items.map(([n, c]) =>
+      ? `<div class="summary-row" role="group" aria-label="${state.mode === "week" ? "이번 주" : "이번 달"} 주도섹터"><span class="summary-tags">${items.map(([n, c]) =>
           `<span class="s-tag" style="--c:${sectorColor(n)}">${esc(n)} <b>${c}회</b></span>`).join("")}</span></div>`
       : "";
   }
