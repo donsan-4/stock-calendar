@@ -16,6 +16,29 @@
  * ============================================================ */
 
 window.PREMARKET = {
+  "2026-12-02": {
+    news: [
+      { theme: "증시·정책", title: "뉴욕증시, AI주 강세에 상승…나스닥 1.31% ↑", url: "https://www.newsis.com/view/NISX20261202_0003891569" },
+      { theme: "증시·정책", title: "블랙록, 7주 만에 美 주식 '비중 확대'…AI 기술주 급락에 매수 기회", url: "https://www.news1.kr/world/international-economy/6372665" },
+      { theme: "반도체", title: "美 AI주 5000억달러 랠리…필라델피아 반도체지수 4.71% 급등", url: "https://www.news1.kr/world/international-economy/6372660" },
+      { theme: "전력·에너지", title: "블룸에너지 또 폭등…스페이스X 데이터센터 전력공급자에 선정", url: "https://www.mediapen.com/news/view/1141626", src: "미디어펜" },
+      { theme: "지정학·유가", title: "국제유가 5% 급등…호르무즈 유조선 3척 기뢰 충돌·수요 회복", url: "https://www.news1.kr/world/international-economy/6372653" },
+      { theme: "금리·환율", title: "미 국채 10년물 금리 5% 재돌파…고용·제조업 호조에 추가 긴축 베팅", url: "https://www.news1.kr/world/international-economy/6372655" },
+      { theme: "반도체", title: "젠슨 황 \"앨리스 황, 스파이라 생각 안 해\"…美하원 \"유출 규명\"(종합)", url: "https://www.news1.kr/world/usa-canada/6372630" },
+      { theme: "반도체", title: "트럼프 \"'불륜녀 中첩자인줄 몰랐다' 젠슨황 발언 진실해보여\"", url: "https://www.yna.co.kr/view/AKR20261202005100071?input=1195m" },
+      { theme: "관세·통상", title: "트럼프 \"日·韓서 만들면 엄청난 관세…관세 없으면 美 웃음거리\"", url: "https://www.news1.kr/world/usa-canada/6372664" },
+      { theme: "미분류", title: "상원 56석 美민주당도 척 슈머가 이끈다…\"트럼프 해악 맞설것\"(종합)", url: "https://www.newsis.com/view/NISX20261202_0003891550" },
+      { theme: "지정학·유가", title: "트럼프, 이스라엘 새 총리 후보와 첫 통화…'이란 전쟁' 시계 멈추나", url: "https://www.mt.co.kr/world/2026/12/01/2026120123401310223" },
+      { theme: "반도체", title: "인텔 다음은 엔비디아?…트럼프 \"정부 지분 인수 검토\"", url: "https://n.news.naver.com/article/015/0005360692" },
+      { theme: "증시·정책", title: "증권금융 \"PBR 0.85배 증안펀드 가동, 사실 아냐\"", url: "https://www.news1.kr/finance/general-stock/6372580" },
+      { theme: "반도체", title: "SK하이닉스 “美 D램 공장 연내 착공 추진 사실 없어”", url: "https://www.edaily.co.kr/News/Read?newsId=04106566645674256" },
+      { theme: "반도체", title: "[단독] SK하이닉스 美 IPO 겨냥 증권집단소송 본격화", url: "https://www.the-today.com/news/articleView.html?idxno=94426", src: "더투데이" },
+      { theme: "반도체", title: "\"추세 반등 시작?\"…삼전닉스 4일 연속 상승에 투심 '꿈틀'", url: "https://www.hankyung.com/article/2026120123066" },
+      { theme: "지정학·유가", title: "김정은 \"북중관계 발전, 제1전략사업\"…시진핑 \"北 확고히 지지\"", url: "https://www.yna.co.kr/view/AKR20261201190400083?input=1195m" },
+      { theme: "미분류", title: "'예산안 처리 D-1' 심야 회동에도 여야 협상 최종 불발…2일 재협상", url: "https://www.news1.kr/politics/assembly/6372644" },
+      { theme: "미분류", title: "[단독] AI가 못 읽게 수능 시험지에 워터마크 삽입…내년 모평 적용", url: "https://v.daum.net/v/20261202050310415?sicode=01" },
+    ],
+  },
   "2026-12-01": {
     news: [
       { theme: "지정학·유가", title: "11월 유가 20% 급락…중동 원유 공급 회복에 OPEC+ 내부 균열", url: "https://www.news1.kr/world/usa-canada/6371167" },
