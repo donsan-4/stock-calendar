@@ -677,8 +677,6 @@
     const P = PREMARKET[latestNews];
     const groups = P ? newsGroups(latestNews).filter((g) => g.name !== UNCAT) : [];
     const nCnt = P ? (P.news || []).length : 0;
-    const allG = P ? newsGroups(latestNews) : [];
-    const topPct = allG.length ? newsShares(allG)[0] : 0;
     const newsBody = groups.length
       ? groups.slice(0, 3).map((g) => `<span class="dl"><i style="--c:${themeColor(g.name)}"></i><u>${esc(g.name)}</u><span class="dl-x">${esc(g.items[0].title)}</span></span>`).join("")
         + (groups.length > 3 ? `<span class="dl-more">외 ${groups.length - 3}개 테마</span>` : "")
@@ -701,7 +699,7 @@
     const evBig = todayHot ? `오늘 핵심 ${todayHot}건` : upcoming.length ? `핵심 ${upcoming.length}건` : "일정 보기";
     const evSmall = upcoming.length ? (() => { const x = parse(upcoming[0]._d); return `${x.getMonth() + 1}/${x.getDate()} ${upcoming[0].title}`; })() : "";
     $("doors").innerHTML =
-      door("news", "개장 전 당일뉴스", "당일뉴스", "개장 전", P ? `${mdd(latestNews)} · ${nCnt}건` : "", newsBody, P ? `${nCnt}건` : "-", groups.length ? `${groups[0].name}${allG[0]?.name === groups[0].name ? ` ${topPct}%` : ""}${groups.length > 1 ? ` 외 ${groups.length - 1}` : ""}` : "")
+      door("news", "개장 전 당일뉴스", "당일뉴스", "개장 전", P ? `${mdd(latestNews)} · ${nCnt}건` : "", newsBody, P ? `${nCnt}건` : "-", groups.length ? `${groups[0].name}${groups.length > 1 ? ` 외 ${groups.length - 1}` : ""}` : "")
       + door("leaders", "장마감 주도테마·주도주", "주도테마", "장마감", L ? mdd(latestLeader) : "", leadBody, secs.length ? `${secs.length}개 테마` : "-", secs.length ? secs[0].name : "")
       + door("events", "일정·이슈", "일정·이슈", "다가오는", "다가오는 핵심", evBody, evBig, evSmall);
     document.querySelectorAll("#doors [data-section]").forEach((x) => { const on = x.dataset.section === state.section; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; });
