@@ -63,7 +63,7 @@
   const latestLeader = leaderDates.filter((d) => d <= todayStr).pop() || leaderDates[leaderDates.length - 1] || todayStr;
   const newsDates = Object.keys(PREMARKET).sort();
   const latestNews = newsDates.filter((d) => d <= todayStr).pop() || newsDates[newsDates.length - 1] || todayStr;
-  const SECTIONS = ["leaders", "events", "news"];
+  const SECTIONS = ["news", "leaders", "events"];
   // 탭마다 "기록 있는 날짜" 목록 (일정 탭은 날짜 제한 없음)
   const datesOf = (sec) => sec === "leaders" ? leaderDates : sec === "news" ? newsDates : null;
   const hasData = (sec, ds) => sec === "leaders" ? !!LEADERS[ds] : sec === "news" ? !!PREMARKET[ds] : true;
