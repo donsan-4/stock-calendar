@@ -44,12 +44,14 @@ const sectorColor = (name) => {
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // ── 브랜드 마크: 돈산 = 오른쪽으로 갈수록 높아지는 산봉우리 (산 + 우상향, 국장 관례: 빨강 = 상승) ──
-// detail=false 면 작은 크기(파비콘)용으로 그림자 면 없이 단색 실루엣만.
+// 큰 봉우리 왼쪽 면에 흰 달러($). detail=false 면 작은 크기(16·32px 파비콘)용으로 그림자 면·$ 없이 단색 실루엣만.
 export const MOUNTAIN = "M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z";
+export const DOLLAR = ["M49.6 37C48.7 35.4 47.2 34.6 45.5 34.6C43.1 34.6 41.4 36 41.4 38C41.4 42.3 49.9 40.6 49.9 45.4C49.9 47.5 48 49 45.6 49C43.6 49 41.9 48.1 41 46.6", "M45.6 31.6V51.4"];
 export const markSvg = ({ detail = true, id = "m" } = {}) => `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" fill="none">
   <defs><linearGradient id="${id}g" x1="8" y1="54" x2="56" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f0464f"/><stop offset="1" stop-color="#c8102e"/></linearGradient></defs>
   <path d="${MOUNTAIN}" fill="url(#${id}g)"/>
-  ${detail ? `<path d="M52 9l9 45H50z" fill="#8f0a1f" fill-opacity=".35"/>` : ""}
+  ${detail ? `<path d="M52 9l9 45H50z" fill="#8f0a1f" fill-opacity=".35"/>
+  <g stroke="#fff" stroke-width="3.2" stroke-linecap="round" fill="none">${DOLLAR.map((d) => `<path d="${d}"/>`).join("")}</g>` : ""}
 </svg>`;
 
 function ogHtml(ds, L) {
