@@ -1,4 +1,4 @@
-/* 상단 시장 지표 띠: market-data 브랜치의 market.json(5분마다 자동 갱신)을 읽어 보여줍니다. */
+/* 상단 시장 지표 띠: market-data 브랜치의 market.json(장중 약 1분, 그 외 5분마다 자동 갱신)을 읽어 보여줍니다. */
 (() => {
   "use strict";
   const SRC = "https://raw.githubusercontent.com/donsan-4/stock-calendar/market-data/market.json";
@@ -55,14 +55,14 @@
 
   let last = 0;
   async function load() {
-    if (Date.now() - last < 60 * 1000) return;
+    if (Date.now() - last < 50 * 1000) return;
     last = Date.now();
     try {
-      const res = await fetch(`${SRC}?t=${Math.floor(Date.now() / 120000)}`, { cache: "no-cache" });
+      const res = await fetch(`${SRC}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" });
       if (res.ok) render(await res.json());
     } catch {}
   }
   load();
-  setInterval(() => document.visibilityState === "visible" && load(), 3 * 60 * 1000);
+  setInterval(() => document.visibilityState === "visible" && load(), 60 * 1000);
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && load());
 })();

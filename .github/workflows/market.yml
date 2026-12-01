@@ -1,22 +1,27 @@
-# 시장 지표(코스피·코스닥·나스닥선물·미국채10년·WTI·환율 등)를 5분마다 받아(GitHub 최소 간격, 혼잡하면 늦어지거나 건너뛸 수 있음)
+# 시장 지표(코스피·코스닥·나스닥선물·미국채10년·WTI·환율 등)를 받아
 # market-data 브랜치의 market.json 으로 올립니다. 사이트는 그 파일을 읽어 상단에 보여줍니다.
 # (main 브랜치 기록을 더럽히지 않도록 별도 브랜치에 한 커밋만 덮어씁니다.)
+#
+# GitHub 예약 실행(cron)은 혼잡하면 늦어지거나 아예 건너뜁니다(정각·5분 배수 시각이 특히 심함).
+# 그래서 ① 예약 시각을 3분·8분… 으로 비켜 두고, ② 한 번 실행되면 1분 간격으로 5번 받아 오며,
+# ③ 평일 한국 장 시간(08:30~16:00 KST)에는 끝날 때 스스로 다음 실행을 걸어 예약이 빠져도 끊기지 않게 합니다.
 name: 시장 지표 갱신
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "3-59/5 * * * *"
   push:
     paths: ["tools/market.mjs", ".github/workflows/market.yml"]
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: market-data
   cancel-in-progress: true
 jobs:
   market:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,24 +29,36 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 지표 받기
-        run: |
-          git fetch -q origin market-data 2>/dev/null && git show FETCH_HEAD:market.json > /tmp/old.json || echo "{}" > /tmp/old.json
-          mkdir -p /tmp/out
-          node tools/market.mjs /tmp/out/market.json /tmp/old.json
-          # 시세(items)가 그대로면 올리지 않음 (주말·장 마감 시간 불필요한 커밋 방지)
-          if node -e 'const f=require("fs");const a=JSON.parse(f.readFileSync("/tmp/old.json")).items,b=JSON.parse(f.readFileSync("/tmp/out/market.json")).items;process.exit(JSON.stringify(a)===JSON.stringify(b)?0:1)'; then
-            echo "변동 없음 — 업로드 생략"; echo "SKIP=1" >> "$GITHUB_ENV"
-          fi
-      - name: market-data 브랜치에 올리기
-        if: env.SKIP != '1'
-        run: |
-          cd /tmp/out
-          git init -q -b market-data
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add market.json
-          git commit -q -m "시장 지표 $(date -u +%FT%TZ)"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" market-data
+      - name: 지표 받기·올리기 (1분 간격 5번)
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for i in 1 2 3 4 5; do
+            [ "$i" -gt 1 ] && sleep 60
+            git fetch -q origin market-data 2>/dev/null && git show FETCH_HEAD:market.json > /tmp/old.json || echo "{}" > /tmp/old.json
+            rm -rf /tmp/out && mkdir -p /tmp/out
+            node tools/market.mjs /tmp/out/market.json /tmp/old.json || continue
+            # 시세(items)가 그대로면 올리지 않음 (주말·장 마감 시간 불필요한 커밋 방지)
+            if node -e 'const f=require("fs");const a=JSON.parse(f.readFileSync("/tmp/old.json")).items,b=JSON.parse(f.readFileSync("/tmp/out/market.json")).items;process.exit(JSON.stringify(a)===JSON.stringify(b)?0:1)'; then
+              echo "[$i] 변동 없음 — 업로드 생략"; continue
+            fi
+            ( cd /tmp/out
+              git init -q -b market-data
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add market.json
+              git commit -q -m "시장 지표 $(date -u +%FT%TZ)"
+              git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" market-data ) && echo "[$i] 업로드 완료"
+          done
+      - name: 장중이면 다음 실행 예약 (예약 실행이 빠져도 끊기지 않게)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dow=$(TZ=Asia/Seoul date +%u); hm=$(TZ=Asia/Seoul date +%H%M)
+          if [ "$dow" -le 5 ] && [ "$hm" -ge 0830 ] && [ "$hm" -lt 1600 ]; then
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/market.yml/dispatches" -f ref=main && echo "다음 실행 예약됨"
+          else
+            echo "장 시간 아님 — 예약 실행(cron)에 맡김"
+          fi
