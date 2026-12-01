@@ -567,16 +567,16 @@ td.rs { color: var(--text-2); }
 td.rs mark { background: none; color: var(--up); font-weight: 600; }
 .amt-big { font-weight: 800; color: var(--text); }
 .amt-small { color: var(--muted); }
-/* 특징주 거래대금 형광펜 (거래대금·등락률 기준은 app.js 상단 상수) */
+/* 특징주 노란 형광펜: 거래대금 하이라이트와 '주도' 뱃지가 같은 노랑을 씀 (거래대금·등락률 기준은 app.js 상단 상수) */
+:root { --amt-hl-bg: #fff1a1; --amt-hl-fg: #1a1a12; --amt-hl-line: #e9d457; }
+:root[data-theme="dark"] { --amt-hl-bg: rgba(250, 222, 90, .26); --amt-hl-fg: #fff2b0; --amt-hl-line: rgba(250, 222, 90, .5); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --amt-hl-bg: rgba(250, 222, 90, .26); --amt-hl-fg: #fff2b0; --amt-hl-line: rgba(250, 222, 90, .5); } }
 .amt-hl {
-  --amt-hl-bg: #fff1a1; --amt-hl-fg: #1a1a12;
   background: linear-gradient(transparent 8%, var(--amt-hl-bg) 8%, var(--amt-hl-bg) 94%, transparent 94%);
   color: var(--amt-hl-fg); padding: 1px 4px; margin-right: -4px; border-radius: 3px;
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 .tbl-note .amt-hl { margin-right: 0; padding: 0 3px; font-weight: 600; }
-:root[data-theme="dark"] .amt-hl { --amt-hl-bg: rgba(250, 222, 90, .26); --amt-hl-fg: #fff2b0; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .amt-hl { --amt-hl-bg: rgba(250, 222, 90, .26); --amt-hl-fg: #fff2b0; } }
 .tbl-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
 
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -1164,6 +1164,7 @@ button.sec-link:hover { color: var(--sh-1); }
 .theme-h .lead-flag { color: var(--on-solid); background: var(--solid); font-weight: 700; }
 .theme li.lead-stock .nm::after { color: var(--text-2); border-color: var(--line-strong); font-weight: 700; }
 td.nm .tag { color: var(--text-2); background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); font-weight: 700; }
+td.nm .tag.lead { color: var(--amt-hl-fg); background: var(--amt-hl-bg); box-shadow: inset 0 0 0 1px var(--amt-hl-line); }
 .s-tag { border-color: var(--line); font-weight: 600; }
 .s-tag b { color: var(--text-2); font-weight: 700; }
 .pm-jump a { display: inline-flex; align-items: center; gap: 6px; color: var(--text); background: var(--surface-2); border-color: var(--line); font-weight: 600; }
