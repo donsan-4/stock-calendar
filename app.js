@@ -9,6 +9,12 @@
   const NEWS_DATES = window.NEWS_DATES || {};
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 
+  // 오늘의 특징주: 거래대금 형광펜 기준 (둘 다 넘어야 노란 하이라이트)
+  const AMT_HL_MIN = 2000;  // 거래대금 (억) 이상
+  const RATE_HL_MIN = 15;   // 등락률 (%) 이상
+  const AMT_BOLD_MIN = 1000; // 거래대금 굵게 표시 (억) 이상
+  const isAmtHl = (r) => r.amount != null && r.rate != null && r.amount >= AMT_HL_MIN && r.rate >= RATE_HL_MIN;
+
   // 섹터 색상: 자주 쓰는 섹터는 고정, 나머지는 이름으로 자동 배정
   const SECTOR_COLORS = {
     "로봇": "#f97316",
@@ -124,7 +130,7 @@
     const cls = r >= 29.5 ? "rate limit" : r < 0 ? "rate neg" : "rate";
     return `<span class="${cls}">${r > 0 ? "+" : ""}${r.toFixed(2)}%</span>`;
   };
-  const amtHtml = (a) => a == null ? "" : `<span class="${a >= 1000 ? "amt-big" : "amt-small"}">${a.toLocaleString()}억</span>`;
+  const amtHtml = (a, hl) => a == null ? "" : `<span class="${a >= AMT_BOLD_MIN ? "amt-big" : "amt-small"}${hl ? " amt-hl" : ""}">${a.toLocaleString()}억</span>`;
   const tt = (e) => e.mark ? `<mark class="hl">${esc(e.title)}</mark>` : esc(e.title);
   const catOf = (c) => CATS[c] || { label: c, color: "#94a3b8" };
 
@@ -464,13 +470,13 @@
       }).join("")}</div></div>`;
     }
 
-    const table = (rows, numbered) => `<div class="tbl-wrap"><table><thead><tr>${numbered ? "<th></th>" : ""}<th>종목</th><th class="num">등락률</th><th class="num">거래대금</th><th>사유</th></tr></thead><tbody>${rows.map((r, i) => {
+    const table = (rows, numbered, hlAmt) => `<div class="tbl-wrap"><table><thead><tr>${numbered ? "<th></th>" : ""}<th>종목</th><th class="num">등락률</th><th class="num">거래대금</th><th>상승 재료</th></tr></thead><tbody>${rows.map((r, i) => {
       const ls = leadNames.get(r.name);
       return `<tr>${numbered ? `<td class="rk">${i + 1}</td>` : ""}<td class="nm">${stockA(r)}${ls ? `<span class="tag" style="--c:${sectorColor(ls)}">주도</span>` : ""}${r.ath ? `<span class="tag" style="--c:var(--hot)">사상최고</span>` : ""}</td>
-        <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount)}</td><td class="rs">${esc(r.reason)}</td></tr>`;
+        <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount, hlAmt && isAmtHl(r))}</td><td class="rs">${esc(r.reason)}</td></tr>`;
     }).join("")}</tbody></table></div>`;
 
-    if (L.features?.length) html += `<div class="card"><h3>오늘의 특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true)}<p class="tbl-note">거래대금 1,000억 이상은 굵게 표시</p></div>`;
+    if (L.features?.length) html += `<div class="card"><h3>오늘의 특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true, true)}<p class="tbl-note">거래대금 ${AMT_BOLD_MIN.toLocaleString()}억 이상은 굵게, ${AMT_HL_MIN.toLocaleString()}억 이상이면서 +${RATE_HL_MIN}% 이상은 <span class="amt-hl">노란 표시</span></p></div>`;
 
     html += L.highs?.length
       ? `<div class="card"><h3>오늘의 신고가 <span class="badge">거래대금 500억 & +3% 이상</span></h3>${table(L.highs, false)}</div>`
