@@ -190,8 +190,8 @@
     leaderDates.forEach((d) => { if (d >= ymd(s) && d <= ymd(e)) LEADERS[d].sectors.forEach((x) => { cnt[x.name] = (cnt[x.name] || 0) + 1; }); });
     const items = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
     el.summary.innerHTML = items.length
-      ? `<div class="summary-row"><span class="lbl">이번 달 주도섹터</span>${items.map(([n, c]) =>
-          `<span class="s-tag" style="--c:${sectorColor(n)}">${esc(n)} <b>${c}회</b></span>`).join("")}</div>`
+      ? `<div class="summary-row"><span class="lbl">이번 달 주도섹터</span><span class="summary-tags">${items.map(([n, c]) =>
+          `<span class="s-tag" style="--c:${sectorColor(n)}">${esc(n)} <b>${c}회</b></span>`).join("")}</span></div>`
       : "";
   }
 
@@ -641,7 +641,7 @@
   mq.addEventListener?.("change", syncThemeBtn);
   syncThemeBtn();
 
-  // ── 요약 카드 = 탭: 장전뉴스 · 주도테마·주도주 · 일정·재료 ──
+  // ── 요약 카드 = 탭: 장전뉴스 · 장마감 주도테마 · 일정·재료 ──
   const ICO = {
     news: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h11v14H6.5A1.5 1.5 0 0 1 5 17.5z"/><path d="M16 9h3v8.5a1.5 1.5 0 0 1-3 0M8 9h5M8 12.5h5M8 16h3"/></svg>',
     leaders: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>',
@@ -652,7 +652,8 @@
     const L = LEADERS[latestLeader];
     const d = parse(latestLeader);
     $("updated").innerHTML = L ? `<i></i>${d.getMonth() + 1}.${pad(d.getDate())} (${DOW[d.getDay()]})<span class="u-long"> 장마감 반영</span>` : "";
-    const door = (k, title, short, meta, body, big, small) => `<div class="door" role="tab" tabindex="-1" data-section="${k}" aria-selected="false">
+    const door = (k, title, short, kick, meta, body, big, small) => `<div class="door" role="tab" tabindex="-1" data-section="${k}" aria-selected="false">
+        <span class="door-k">${kick}</span>
         <span class="door-h"><span class="door-i">${ICO[k]}</span><b class="door-t"><span class="t-long">${title}</span><span class="t-short">${short}</span></b><em class="door-m">${meta}</em></span>
         <span class="door-b">${body}</span>
         <span class="door-s"><strong>${big}</strong><small>${small}</small></span>
@@ -683,9 +684,9 @@
     const evBig = todayHot ? `오늘 핵심 ${todayHot}건` : upcoming.length ? `핵심 ${upcoming.length}건` : "일정 보기";
     const evSmall = upcoming.length ? (() => { const x = parse(upcoming[0]._d); return `${x.getMonth() + 1}/${x.getDate()} ${upcoming[0].title}`; })() : "";
     $("doors").innerHTML =
-      door("news", "장전뉴스", "장전뉴스", P ? `${mdd(latestNews)} · ${nCnt}건` : "", newsBody, P ? `${nCnt}건` : "-", groups.length ? `${groups[0].name}${groups.length > 1 ? ` 외 ${groups.length - 1}` : ""}` : "")
-      + door("leaders", "주도테마·주도주", "주도테마", L ? `${mdd(latestLeader)} 장마감` : "", leadBody, secs.length ? `${secs.length}개 섹터` : "-", secs.length ? secs[0].name : "")
-      + door("events", "일정·재료", "일정·재료", "다가오는 핵심", evBody, evBig, evSmall);
+      door("news", "장전뉴스", "장전뉴스", "개장 전", P ? `${mdd(latestNews)} · ${nCnt}건` : "", newsBody, P ? `${nCnt}건` : "-", groups.length ? `${groups[0].name}${groups.length > 1 ? ` 외 ${groups.length - 1}` : ""}` : "")
+      + door("leaders", "장마감 주도테마·주도주", "주도테마", "장마감", L ? mdd(latestLeader) : "", leadBody, secs.length ? `${secs.length}개 섹터` : "-", secs.length ? secs[0].name : "")
+      + door("events", "일정·재료", "일정·재료", "다가오는", "다가오는 핵심", evBody, evBig, evSmall);
     document.querySelectorAll("#doors [data-section]").forEach((x) => { const on = x.dataset.section === state.section; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; });
   }
   $("doors").addEventListener("click", (e) => {
