@@ -186,26 +186,61 @@ svg { display: block; }
 .ev-tile li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev-tile mark.hl { background: none; color: #ffe46b; padding: 0; font-weight: 700; }
 
-/* ── 컨트롤 바 (탭·월/주·기간) ── */
+/* ── 메인 탭 (맨 위 고정) ── */
+:root { --nav-h: 60px; }
+.topnav {
+  position: sticky; top: 0; z-index: 30;
+  background: rgba(8, 18, 15, .94);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid rgba(217, 185, 106, .22);
+  padding-top: env(safe-area-inset-top);
+}
+.topnav-inner.tabs {
+  display: flex; max-width: 1280px; margin: 0 auto; padding: 8px 24px; gap: 8px;
+  background: none; border: 0; border-radius: 0;
+}
+.topnav .tabs button {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 14px; border-radius: 12px;
+  font-size: 16px; font-weight: 800; letter-spacing: -0.02em; color: rgba(255,255,255,.85);
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+  transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+}
+.topnav .tabs button svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.topnav .tabs button:not([aria-selected="true"]):hover { color: #fff; background: rgba(255,255,255,.1); }
+.topnav .tabs button[aria-selected="true"] {
+  color: #12100a; border-color: transparent;
+  background: linear-gradient(180deg, #ecd28f, #d4b062);
+  box-shadow: 0 6px 18px -6px rgba(217,185,106,.7), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.tab-badge {
+  font-style: normal; font-size: 12px; font-weight: 800; line-height: 1; padding: 4px 7px; border-radius: 999px;
+  background: rgba(255,255,255,.14); color: #fff; font-variant-numeric: tabular-nums;
+}
+.tab-badge:empty { display: none; }
+.topnav .tabs button[aria-selected="true"] .tab-badge { background: #12100a; color: #ecd28f; }
+.topnav .tabs button:active { transform: scale(.98); }
+
+/* ── 컨트롤 바 (월/주·기간) ── */
 .controls {
-  position: sticky; top: 0; z-index: 20;
+  position: sticky; top: calc(var(--nav-h) + env(safe-area-inset-top)); z-index: 20;
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   -webkit-backdrop-filter: saturate(1.5) blur(14px); backdrop-filter: saturate(1.5) blur(14px);
   border-bottom: 1px solid var(--line);
+  scroll-margin-top: calc(var(--nav-h) + env(safe-area-inset-top));
 }
 .controls-inner { max-width: 1280px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 
-.tabs, .seg {
+.seg {
   display: inline-flex; padding: 4px; gap: 2px;
   background: var(--surface-3); border: 1px solid var(--line); border-radius: 12px;
 }
-.tabs button, .seg button {
+.seg button {
   border: 0; background: transparent; padding: 7px 16px; border-radius: 9px;
   font-weight: 700; color: var(--text-2); white-space: nowrap; font-size: 13.5px;
   transition: background .15s, color .15s, box-shadow .15s;
 }
-.tabs button[aria-selected="true"] { background: var(--solid); color: var(--on-solid); box-shadow: 0 2px 8px -2px rgba(0,0,0,.3); }
-.tabs button:not([aria-selected="true"]):hover, .seg button:not([aria-pressed="true"]):hover { color: var(--text); }
+.seg button:not([aria-pressed="true"]):hover { color: var(--text); }
 .seg button { padding: 7px 14px; font-size: 13px; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 1px var(--line); }
 
@@ -554,8 +589,16 @@ td.rs mark { background: none; color: var(--up); font-weight: 600; }
 
   .controls { position: static; }
   .controls-inner { padding: 10px 16px; gap: 8px; }
-  .tabs { order: 0; width: 100%; }
-  .tabs button { flex: 1; padding: 9px 6px; font-size: 13.5px; }
+  :root { --nav-h: 56px; }
+  .topnav-inner.tabs { padding: 7px 12px; gap: 6px; }
+  .topnav .tabs button { height: 42px; padding: 0 8px; gap: 6px; font-size: 15px; }
+  .topnav .tabs button svg { width: 16px; height: 16px; }
+  .topnav .tabs button span { white-space: nowrap; }
+}
+@media (max-width: 430px) {
+  .topnav .tabs button svg { display: none; }
+  .topnav .tabs button { font-size: 14.5px; gap: 5px; padding: 0 6px; }
+  .tab-badge { font-size: 11px; padding: 3px 6px; }
   .seg button { padding: 6px 12px; font-size: 12.5px; }
   .period { margin-left: auto; gap: 4px; }
   .period strong { font-size: 15px; min-width: 92px; }
@@ -689,8 +732,8 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
   .d-tools { width: 100%; }
   .d-tools .share-btn { margin-right: auto; height: 32px; padding: 0 12px; font-size: 12.5px; }
 }
-.detail { scroll-margin-top: 76px; }
-@media (max-width: 720px) { .detail { scroll-margin-top: 8px; } }
+.detail { scroll-margin-top: calc(var(--nav-h) + env(safe-area-inset-top) + 76px); }
+@media (max-width: 720px) { .detail { scroll-margin-top: calc(var(--nav-h) + env(safe-area-inset-top) + 8px); } }
 
 /* 종목명 말줄임(…) 없이 줄바꿈 — 글씨 크게 설정한 폰에서도 이름이 다 보이게 */
 .wsec li a.stk, .wsec li > span:first-child { white-space: normal; overflow: visible; text-overflow: clip; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.35; }
