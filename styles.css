@@ -706,3 +706,43 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
   td.nm { white-space: normal; overflow: visible; text-overflow: clip; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.35; }
   .lead li .nm { word-break: keep-all; overflow-wrap: anywhere; line-height: 1.35; }
 }
+
+/* ── 시장 지표 띠 (마스트헤드 안, 항상 어두운 배경) ── */
+.market { margin-top: 18px; --mk-up: #ff6b72; --mk-down: #6ea2ff; }
+.mk-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.mk-head .eyebrow { color: rgba(255,255,255,.5); }
+.mk-time { font-size: 11.5px; color: rgba(255,255,255,.55); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mk-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 8px; }
+.mk-item {
+  position: relative; display: flex; flex-direction: column; gap: 1px; min-width: 0;
+  padding: 9px 11px 8px; border-radius: 12px; text-decoration: none; color: #fff;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
+  transition: background .15s, border-color .15s;
+}
+.mk-item:hover { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.18); }
+.mk-name { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-name i { font-style: normal; font-size: 9.5px; font-weight: 700; padding: 0 5px; border-radius: 4px; color: rgba(255,255,255,.55); background: rgba(255,255,255,.08); }
+.mk-price { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.mk-chg { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: rgba(255,255,255,.6); }
+.mk-chg small { font-size: 10.5px; font-weight: 600; opacity: .8; }
+.mk-item.up .mk-chg { color: var(--mk-up); }
+.mk-item.down .mk-chg { color: var(--mk-down); }
+.mk-spark { position: absolute; right: 9px; top: 11px; width: 28px; height: 15px; overflow: visible; }
+.mk-spark polyline { fill: none; stroke: rgba(255,255,255,.45); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.mk-item.up .mk-spark polyline { stroke: var(--mk-up); }
+.mk-item.down .mk-spark polyline { stroke: var(--mk-down); }
+.mk-base { stroke: rgba(255,255,255,.2); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+.mk-item:has(.mk-spark) .mk-name { padding-right: 32px; }
+.mk-item:has(.mk-name i) .mk-spark { display: none; }
+.mk-item:has(.mk-name i) .mk-name { padding-right: 0; }
+@media (max-width: 720px) {
+  .market { margin-top: 14px; }
+  .mk-row {
+    display: flex; overflow-x: auto; scroll-snap-type: x proximity; gap: 7px;
+    margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none;
+  }
+  .mk-row::-webkit-scrollbar { display: none; }
+  .mk-item { flex: 0 0 114px; scroll-snap-align: start; padding: 8px 10px 7px; }
+  .mk-price { font-size: 15px; }
+  .mk-time { font-size: 10.5px; }
+}

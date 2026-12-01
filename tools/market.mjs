@@ -14,7 +14,7 @@ const ITEMS = [
   { id: "ixic", name: "나스닥", sym: "^IXIC", inv: "indices/nasdaq-composite" },
   { id: "spx", name: "S&P500", sym: "^GSPC", inv: "indices/us-spx-500" },
   { id: "dji", name: "다우", sym: "^DJI", inv: "indices/us-30" },
-  { id: "sox", name: "필라델피아반도체", sym: "^SOX", inv: "indices/phlx-semiconductor" },
+  { id: "sox", name: "SOX 반도체", sym: "^SOX", inv: "indices/phlx-semiconductor" },
 ];
 
 const HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
