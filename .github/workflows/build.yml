@@ -1,9 +1,9 @@
-# data/ 가 바뀌면 링크 미리보기 이미지(og.png)와 종목코드(data/codes.js)를 자동으로 다시 만듭니다.
+# data/ 가 바뀌면 링크 미리보기 이미지(og.png)·종목코드(data/codes.js)·장전뉴스 발행 시각(data/newsdates.js)을 자동으로 다시 만듭니다.
 name: 미리보기 이미지·종목코드 생성
 on:
   push:
     branches: [main]
-    paths: ["data/leaders.js", "tools/build.mjs", ".github/workflows/build.yml"]
+    paths: ["data/leaders.js", "data/premarket.js", "tools/newsdates.mjs", "tools/build.mjs", ".github/workflows/build.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,6 +19,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: 장전뉴스 발행 시각 가져오기
+        run: node tools/newsdates.mjs
+        continue-on-error: true
       - run: npm install --no-audit --no-fund
         working-directory: tools
       - run: node build.mjs
@@ -30,9 +33,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add og.png data/codes.js index.html
+          git add og.png data/codes.js data/newsdates.js index.html
           if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          git commit -m "미리보기 이미지·종목코드 자동 갱신"
+          git commit -m "미리보기 이미지·종목코드·뉴스 발행 시각 자동 갱신"
           git pull --rebase origin main
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
