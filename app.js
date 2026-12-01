@@ -136,9 +136,8 @@
     document.querySelectorAll("#doors [data-section]").forEach((d) => { const on = d.dataset.section === state.section; d.setAttribute("aria-selected", String(on)); d.tabIndex = on ? 0 : -1; });
     document.querySelectorAll("#modeSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode)));
     document.body.dataset.section = state.section;
-    // 주도테마 탭은 설명 줄 없이 바로 '이번 달 주도섹터'부터
-    const desc = state.section === "leaders" ? ""
-      : state.section === "news" ? "장 시작 전 모은 뉴스를 테마·섹터별로 정리 (제목과 원문 링크)"
+    const desc = state.section === "leaders" ? "특징테마에서 고른 그날의 주도섹터와 주도주"
+      : state.section === "news" ? "장 시작 전 모은 뉴스를 테마·섹터별로 정리"
       : "증시 일정과 이슈 · 빨간색은 핵심 일정";
     $("sectionDesc").textContent = desc;
     document.querySelector(".toolbar").hidden = !desc;
