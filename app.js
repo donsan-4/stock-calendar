@@ -136,9 +136,8 @@
     document.querySelectorAll("#doors [data-section]").forEach((d) => { const on = d.dataset.section === state.section; d.setAttribute("aria-selected", String(on)); d.tabIndex = on ? 0 : -1; });
     document.querySelectorAll("#modeSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode)));
     document.body.dataset.section = state.section;
-    // 주도테마 탭은 설명 줄 없이 바로 '이번 달 주도섹터'부터
-    const desc = state.section === "leaders" ? ""
-      : state.section === "news" ? "장 시작 전 모은 뉴스를 테마·섹터별로 정리 (제목과 원문 링크)"
+    const desc = state.section === "leaders" ? "특징테마에서 고른 그날의 주도섹터와 주도주"
+      : state.section === "news" ? "장 시작 전 모은 뉴스를 테마·섹터별로 정리"
       : "증시 일정과 이슈 · 빨간색은 핵심 일정";
     $("sectionDesc").textContent = desc;
     document.querySelector(".toolbar").hidden = !desc;
@@ -192,7 +191,7 @@
     leaderDates.forEach((d) => { if (d >= ymd(s) && d <= ymd(e)) LEADERS[d].sectors.forEach((x) => { cnt[x.name] = (cnt[x.name] || 0) + 1; }); });
     const items = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
     el.summary.innerHTML = items.length
-      ? `<div class="summary-row"><span class="lbl">이번 달 주도섹터</span><span class="summary-tags">${items.map(([n, c]) =>
+      ? `<div class="summary-row" role="group" aria-label="${state.mode === "week" ? "이번 주" : "이번 달"} 주도섹터"><span class="summary-tags">${items.map(([n, c]) =>
           `<span class="s-tag" style="--c:${sectorColor(n)}">${esc(n)} <b>${c}회</b></span>`).join("")}</span></div>`
       : "";
   }
