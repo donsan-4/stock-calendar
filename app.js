@@ -243,7 +243,7 @@
   // 모바일 달력 칸: 글자 대신 색 점만 (누르면 아래에 상세)
   const dots = (colors) => colors.length ? `<span class="mdots">${colors.slice(0, 6).map((c) => `<i style="--c:${c}"></i>`).join("")}</span>` : "";
 
-  // 장전뉴스: 뉴스를 theme별로 묶기 (기사 많은 테마부터, 미분류는 맨 아래)
+  // 장전뉴스: 뉴스를 theme별로 묶기 (기사 많은 테마부터, 같으면 가나다, 미분류는 맨 아래)
   const UNCAT = "미분류";
   const themeColor = (n) => n === UNCAT ? "#94a3b8" : sectorColor(n);
   function newsGroups(ds) {
@@ -252,7 +252,12 @@
     const m = new Map();
     (P.news || []).forEach((n) => { const t = (n.theme || "").trim() || UNCAT; if (!m.has(t)) m.set(t, []); m.get(t).push(n); });
     return [...m.entries()].map(([name, items], i) => ({ name, items, i }))
-      .sort((a, b) => (a.name === UNCAT) - (b.name === UNCAT) || b.items.length - a.items.length || a.i - b.i);
+      .sort((a, b) => (a.name === UNCAT) - (b.name === UNCAT) || b.items.length - a.items.length || a.name.localeCompare(b.name, "ko"));
+  }
+  // 정수 % (반올림). 같은 건수는 언제나 같은 %로 보이게 — 합계는 99~101%가 될 수 있음
+  function newsShares(groups) {
+    const total = groups.reduce((a, g) => a + g.items.length, 0) || 1;
+    return groups.map((g) => Math.round(g.items.length * 100 / total));
   }
   // 달력 칸에는 테마 이름 + 기사 수
   function newsBlocks(ds, max = 4) {
@@ -384,8 +389,18 @@
         <span class="xl-a">주도테마 캘린더에서 보기 →</span></button>`;
   const newsLink = (ds) => `<button class="xlink" data-goto="news">
         <span class="xl-k">이날 당일뉴스</span>
-        <span class="xl-v">${newsGroups(ds).map((t) => `<span class="s-tag" style="--c:${themeColor(t.name)}">${esc(t.name)} <b>${t.items.length}</b></span>`).join("")}</span>
+        <span class="xl-v nshare">${newsShareRows(ds)}</span>
         <span class="xl-a">당일뉴스에서 보기 →</span></button>`;
+  // 테마별 건수 + 비율(%) + 옅은 막대 (막대 길이는 가장 많은 테마 기준)
+  function newsShareRows(ds) {
+    const groups = newsGroups(ds);
+    const pct = newsShares(groups);
+    const max = Math.max(1, ...groups.map((g) => g.items.length));
+    return `<span class="ns-grid" style="--rows:${Math.ceil(groups.length / 2)}">` + groups.map((g, i) => `<span class="ns-row${g.name === UNCAT ? " uncat" : ""}" style="--c:${themeColor(g.name)}">
+      <span class="ns-n">${esc(g.name)}</span>
+      <span class="ns-bar" aria-hidden="true"><i style="width:${(g.items.length / max * 100).toFixed(1)}%"></i></span>
+      <span class="ns-c">${g.items.length}건</span><span class="ns-p">${pct[i]}%</span></span>`).join("") + "</span>";
+  }
 
   function dayNav() {
     return `<div class="d-nav"><button class="icon-btn" data-step="-1" aria-label="이전 날"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon-btn" data-step="1" aria-label="다음 날"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
@@ -662,6 +677,8 @@
     const P = PREMARKET[latestNews];
     const groups = P ? newsGroups(latestNews).filter((g) => g.name !== UNCAT) : [];
     const nCnt = P ? (P.news || []).length : 0;
+    const allG = P ? newsGroups(latestNews) : [];
+    const topPct = allG.length ? newsShares(allG)[0] : 0;
     const newsBody = groups.length
       ? groups.slice(0, 3).map((g) => `<span class="dl"><i style="--c:${themeColor(g.name)}"></i><u>${esc(g.name)}</u><span class="dl-x">${esc(g.items[0].title)}</span></span>`).join("")
         + (groups.length > 3 ? `<span class="dl-more">외 ${groups.length - 3}개 테마</span>` : "")
@@ -684,7 +701,7 @@
     const evBig = todayHot ? `오늘 핵심 ${todayHot}건` : upcoming.length ? `핵심 ${upcoming.length}건` : "일정 보기";
     const evSmall = upcoming.length ? (() => { const x = parse(upcoming[0]._d); return `${x.getMonth() + 1}/${x.getDate()} ${upcoming[0].title}`; })() : "";
     $("doors").innerHTML =
-      door("news", "개장 전 당일뉴스", "당일뉴스", "개장 전", P ? `${mdd(latestNews)} · ${nCnt}건` : "", newsBody, P ? `${nCnt}건` : "-", groups.length ? `${groups[0].name}${groups.length > 1 ? ` 외 ${groups.length - 1}` : ""}` : "")
+      door("news", "개장 전 당일뉴스", "당일뉴스", "개장 전", P ? `${mdd(latestNews)} · ${nCnt}건` : "", newsBody, P ? `${nCnt}건` : "-", groups.length ? `${groups[0].name}${allG[0]?.name === groups[0].name ? ` ${topPct}%` : ""}${groups.length > 1 ? ` 외 ${groups.length - 1}` : ""}` : "")
       + door("leaders", "장마감 주도테마·주도주", "주도테마", "장마감", L ? mdd(latestLeader) : "", leadBody, secs.length ? `${secs.length}개 테마` : "-", secs.length ? secs[0].name : "")
       + door("events", "일정·이슈", "일정·이슈", "다가오는", "다가오는 핵심", evBody, evBig, evSmall);
     document.querySelectorAll("#doors [data-section]").forEach((x) => { const on = x.dataset.section === state.section; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; });

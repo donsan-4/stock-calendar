@@ -337,6 +337,22 @@ svg { display: block; }
 .xl-v { flex: 1 1 240px; min-width: 0; display: flex; gap: 6px; flex-wrap: wrap; font-size: 13.5px; color: var(--text-2); }
 .xl-v b { color: var(--hot); font-weight: 700; }
 .xl-a { font-weight: 700; font-size: 13px; color: var(--accent); white-space: nowrap; }
+/* 이날 당일뉴스: 테마별 건수 + 비율 막대 */
+.xl-v.nshare { flex: 1 1 100%; display: block; font-size: 13px; }
+/* PC 2열: 위→아래로 먼저 채워서 순위가 세로로 이어지게 */
+.ns-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; gap: 7px 40px; }
+.ns-row { display: grid; grid-template-columns: minmax(0, 9em) minmax(24px, 1fr) 2.8em 2.6em; align-items: center; gap: 8px; min-width: 0; }
+.ns-n { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ns-n::before { content: ""; flex: 0 0 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.ns-bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.ns-bar i { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--text-2) 30%, transparent); }
+.ns-c { text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ns-p { text-align: right; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.ns-row.uncat .ns-n, .ns-row.uncat .ns-p { color: var(--muted); font-weight: 600; }
+@media (max-width: 720px) {
+  .ns-grid { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; gap: 6px; }
+  .ns-row { grid-template-columns: minmax(0, 8.8em) minmax(24px, 1fr) 2.8em 2.6em; }
+}
 
 /* 섹션별 강조색: 일정·재료 탭은 탭 색을 살짝 다르게 */
 
