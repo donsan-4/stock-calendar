@@ -102,7 +102,7 @@ function ogHtml(ds, L) {
     <div class="cards">${secs.map((s, i) => `<div class="c" style="--c:${sectorColor(s.name)}">
       <span class="rk"><i></i>0${i + 1}</span><div class="nm">${esc(s.name)}</div>${s.reason ? `<p class="rs">${esc(s.reason)}</p>` : ""}
       <ul>${s.stocks.slice(0, 3).map((x) => `<li><span>${esc(x.name)}</span>${rate(x.rate)}</li>`).join("")}</ul></div>`).join("")}</div>
-    <div class="foot"><span>매일 장마감 후 업데이트 · 증시 일정·재료 캘린더</span><b>donsan.kr</b></div>
+    <div class="foot"><span>매일 장마감 후 업데이트 · 증시 일정·이슈 캘린더</span><b>donsan.kr</b></div>
   </div></body></html>`;
 }
 
@@ -190,7 +190,7 @@ async function main() {
   if (latest) {
     await shot(ogHtml(latest, LEADERS[latest]), 1200, 630, rel("og.png"));
     const [, m, d] = latest.split("-").map(Number);
-    const desc = `${m}/${d} 주도섹터: ${LEADERS[latest].sectors.map((s) => `${s.name}(${s.stocks.slice(0, 2).map((x) => x.name).join("·")})`).join(", ")} · 증시 일정·재료 · 장전뉴스`;
+    const desc = `${m}/${d} 주도섹터: ${LEADERS[latest].sectors.map((s) => `${s.name}(${s.stocks.slice(0, 2).map((x) => x.name).join("·")})`).join(", ")} · 증시 일정·이슈 · 당일뉴스`;
     let html = fs.readFileSync(rel("index.html"), "utf8");
     html = html
       .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${SITE}og.png?v=${latest}$2`)
