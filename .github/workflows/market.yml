@@ -1,10 +1,10 @@
-# 시장 지표(코스피·코스닥·나스닥선물·미국채10년·WTI·환율 등)를 10분마다 받아
+# 시장 지표(코스피·코스닥·나스닥선물·미국채10년·WTI·환율 등)를 5분마다 받아(GitHub 최소 간격, 혼잡하면 늦어지거나 건너뛸 수 있음)
 # market-data 브랜치의 market.json 으로 올립니다. 사이트는 그 파일을 읽어 상단에 보여줍니다.
 # (main 브랜치 기록을 더럽히지 않도록 별도 브랜치에 한 커밋만 덮어씁니다.)
 name: 시장 지표 갱신
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   push:
     paths: ["tools/market.mjs", ".github/workflows/market.yml"]
   workflow_dispatch:
@@ -29,7 +29,12 @@ jobs:
           git fetch -q origin market-data 2>/dev/null && git show FETCH_HEAD:market.json > /tmp/old.json || echo "{}" > /tmp/old.json
           mkdir -p /tmp/out
           node tools/market.mjs /tmp/out/market.json /tmp/old.json
+          # 시세(items)가 그대로면 올리지 않음 (주말·장 마감 시간 불필요한 커밋 방지)
+          if node -e 'const f=require("fs");const a=JSON.parse(f.readFileSync("/tmp/old.json")).items,b=JSON.parse(f.readFileSync("/tmp/out/market.json")).items;process.exit(JSON.stringify(a)===JSON.stringify(b)?0:1)'; then
+            echo "변동 없음 — 업로드 생략"; echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
       - name: market-data 브랜치에 올리기
+        if: env.SKIP != '1'
         run: |
           cd /tmp/out
           git init -q -b market-data
