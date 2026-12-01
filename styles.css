@@ -1,5 +1,5 @@
 /* ============================================================
- * 주도섹터 캘린더 — 디자인 토큰
+ * 돈산 국장 캘린더 — 디자인 토큰
  * ============================================================ */
 :root {
   --bg: #f3f4f1;
@@ -535,6 +535,8 @@ td.rs mark { background: none; color: var(--up); font-weight: 600; }
   .mast-tools { gap: 6px; }
   .u-long { display: none; }
   .brand h1, .brand-text .eyebrow { white-space: nowrap; }
+  .brand-text { min-width: 0; }
+  .brand-text .eyebrow { overflow: hidden; text-overflow: ellipsis; }
   .updated { height: 30px; padding: 0 10px; font-size: 11px; gap: 6px; }
   .theme-btn { width: 32px; height: 32px; }
   .hero { margin-top: 16px; }
