@@ -908,9 +908,8 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
 .pm-news a:hover .t { color: var(--accent); }
 .pm-news .m { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
 .pm-news .src { font-weight: 600; color: var(--muted); }
-.pm-news .dt { display: inline-flex; align-items: baseline; gap: 9px; font-variant-numeric: tabular-nums; }
-.pm-news .dt b { font-weight: 800; color: var(--text); }
-.pm-news .dt i { font-style: normal; font-weight: 500; color: var(--muted); }
+.pm-news .dt { display: inline-flex; align-items: baseline; gap: 6px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.pm-news .dt b, .pm-news .dt i { font-style: normal; font-weight: inherit; color: inherit; }
 .pm-news .src + .dt::before { content: "·"; margin-right: 10px; color: var(--muted); font-weight: 400; }
 .pm-news .go {
   display: inline-flex; align-items: center; gap: 1px; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--muted);
@@ -925,7 +924,7 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
 .empty .pill-btn { margin-top: 10px; display: inline-flex; align-items: center; }
 
 /* ── 홈 요약(장전뉴스·최근 주도섹터·핵심 일정) ──
-   차분한 체계: 섹션 제목 16 / 카드 제목 14.5 / 본문 12.5 / 칩·보조 11.5.
+   차분한 체계: 섹션 제목 15 / 카드 제목 14.5 / 본문 12.5 / 칩·보조 11.5.
    장식(빛번짐·노란 배경·굵은 테두리)은 덜고 여백으로 구분 */
 .hero { display: flex; gap: 20px; align-items: stretch; }
 .hero-grp { display: flex; flex-direction: column; min-width: 0; }
@@ -934,7 +933,7 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
 .hero-grp .hero-tiles { flex: 1; gap: 10px; }
 .hero-events .ev-tile { flex: 1; }
 .sec-h { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 10px; }
-.sec-h h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; color: rgba(255,255,255,.94); white-space: nowrap; }
+.sec-h h2 { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; color: rgba(255,255,255,.94); white-space: nowrap; }
 .sec-m {
   margin-left: auto; font-size: 11.5px; font-weight: 500; line-height: 1.3; color: rgba(255,255,255,.42);
   white-space: nowrap; font-variant-numeric: tabular-nums;
@@ -990,7 +989,7 @@ button.sec-link:hover { color: rgba(255,255,255,.8); }
   .hero-inner .newsbar + .hero { margin-top: 24px; }
   .hero { gap: 24px; }
   .newsbar .nb { padding: 13px 14px; }
-  .sec-h h2 { font-size: 16px; }
+  .sec-h h2 { font-size: 15px; }
   .hero .hero-tile { padding: 13px 14px; gap: 4px; }
   .hero-tile strong { font-size: 14.5px; }
   .ht-reason { font-size: 12.5px; }
