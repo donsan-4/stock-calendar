@@ -1184,3 +1184,94 @@ td.nm .tag { color: var(--text-2); background: transparent; box-shadow: inset 0 
   .cell .mdots i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
 }
 @media (max-width: 720px) { .theme li.lead-stock .nm { color: var(--text); } }
+
+/* ── 요약 카드 = 탭 (홈 요약과 캘린더를 하나로) ──
+   카드를 누르면 바로 아래 캘린더가 그 내용으로 바뀌고, 고른 카드는 진한 테두리 + 아래를 가리키는 꼬리.
+   스크롤해서 카드가 지나가면 얇은 은색 탭(.topnav)이 위에 붙는다. */
+:root { --door-on: #ffffff; }
+:root[data-theme="dark"] { --door-on: #121d19; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --door-on: #121d19; } }
+.doors-band { background: var(--sh-bg); color: var(--sh-1); }
+.doors {
+  max-width: 1280px; margin: 0 auto; padding: 6px 24px 22px;
+  display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 12px; align-items: stretch;
+}
+.door {
+  position: relative; min-width: 0; display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 16px 15px; border-radius: 14px; cursor: pointer; text-align: left;
+  border: 1px solid var(--sh-line); background: transparent; color: var(--sh-1);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color .2s, border-color .2s, box-shadow .2s;
+}
+.door:hover { background: var(--sh-card); border-color: var(--sh-line-h); }
+.door[aria-selected="true"] {
+  background: var(--door-on); border-color: var(--sh-1); box-shadow: 0 0 0 .5px var(--sh-1), 0 8px 20px -12px rgba(0,0,0,.35);
+}
+.door[aria-selected="true"]::after {
+  content: ""; position: absolute; left: 50%; bottom: -8px; width: 14px; height: 14px;
+  transform: translateX(-50%) rotate(45deg); background: var(--door-on);
+  border-right: 1.5px solid var(--sh-1); border-bottom: 1.5px solid var(--sh-1);
+}
+.door:focus-visible { outline: 2px solid var(--sh-line-h); outline-offset: 2px; }
+.door-h { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.door-i svg { display: block; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.door-t { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+.door-t .t-short { display: none; }
+.door-m { margin-left: auto; font-style: normal; font-size: 12px; color: var(--sh-3); white-space: nowrap; }
+.door:not([aria-selected="true"]) .door-i, .door:not([aria-selected="true"]) .door-t { color: var(--sh-2); }
+.door:not([aria-selected="true"]) .door-b { opacity: .78; }
+.door-b { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.door-s { display: none; }
+.dl { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12.5px; line-height: 1.45; color: var(--sh-1); white-space: nowrap; }
+.dl i { flex: 0 0 6px; height: 6px; border-radius: 50%; background: var(--c); }
+.dl u { flex: none; text-decoration: none; font-size: 11px; color: var(--sh-2); background: var(--sh-chip); padding: 1px 7px; border-radius: 999px; }
+.dl-x { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dl-x mark.hl { background: none; color: inherit; font-weight: 500; }
+.dl-d { flex: 0 0 34px; font-size: 12px; color: var(--sh-3); }
+.dl-sec { gap: 8px; flex-wrap: wrap; row-gap: 5px; white-space: normal; }
+.dl-n { font-size: 13.5px; font-weight: 600; letter-spacing: -0.015em; }
+.dl-stks { display: flex; flex-wrap: wrap; gap: 5px; }
+.dl-stks a.stk { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--sh-chip); color: var(--sh-1); text-decoration: none; white-space: nowrap; }
+.dl-stks a.stk:hover { background: var(--sh-line); }
+.dl-stks a.stk em { font-style: normal; color: var(--sh-up); margin-left: 4px; }
+.dl-more { font-size: 11.5px; color: var(--sh-3); }
+.dl-empty { font-size: 12.5px; color: var(--sh-3); }
+
+/* 고정 탭: 흐름에서는 높이 0, 카드가 지나가면 위에서 내려옴 */
+.topnav { position: sticky; top: 0; z-index: 30; height: 0; background: none !important; box-shadow: none !important; padding-top: 0 !important; }
+.topnav::after { display: none; }
+.topnav-bar {
+  position: absolute; left: 0; right: 0; top: 0;
+  padding-top: env(safe-area-inset-top);
+  background: color-mix(in srgb, var(--sh-bg) 88%, transparent);
+  -webkit-backdrop-filter: saturate(1.5) blur(16px); backdrop-filter: saturate(1.5) blur(16px);
+  box-shadow: 0 8px 24px -16px rgba(0,0,0,.35); border-bottom: 1px solid var(--sh-line);
+  transform: translateY(-105%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s;
+}
+.topnav.stuck .topnav-bar { transform: none; visibility: visible; transition: transform .25s ease; }
+.topnav .topnav-inner, .topnav.stuck .topnav-inner { padding: 8px 24px; }
+.topnav .tabs { max-width: 560px; padding: 3px; border-radius: 13px; }
+.topnav .tab-thumb { top: 3px; bottom: 3px; left: 3px; border-radius: 10px; }
+.topnav .tabs button { height: 36px; font-size: 14px; }
+
+@media (max-width: 720px) {
+  .doors { padding: 2px 16px 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .door { padding: 11px 11px 12px; gap: 4px; border-radius: 13px; }
+  .door:hover { background: transparent; border-color: var(--sh-line); }
+  .door[aria-selected="true"]:hover { background: var(--door-on); border-color: var(--sh-1); }
+  .door[aria-selected="true"]::after { width: 12px; height: 12px; bottom: -7px; }
+  .door-h { gap: 5px; }
+  .door-i svg { width: 15px; height: 15px; }
+  .door-t { font-size: 15px; font-weight: 700; letter-spacing: -0.03em; }
+  .door-t .t-long { display: none; }
+  .door-t .t-short { display: inline; }
+  .door-m, .door-b { display: none; }
+  .door-s { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-top: 3px; }
+  .door-s strong { font-size: 12.5px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .door:not([aria-selected="true"]) .door-s strong { color: var(--sh-2); }
+  .door-s small { font-size: 11.5px; color: var(--sh-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topnav .topnav-inner, .topnav.stuck .topnav-inner { padding: 6px 12px; }
+  .topnav .tabs button { height: 36px; font-size: 13.5px; }
+}
+@media (max-width: 360px) { .doors { gap: 5px; } .door { padding: 10px 8px 11px; } .door-i { display: none; } }
+@media (max-width: 720px) { .topnav .tab-badge { display: none; } }
