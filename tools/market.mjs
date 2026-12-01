@@ -1,5 +1,5 @@
 // 시장 지표(지수·선물·금리·유가·환율)를 받아 market.json 으로 저장합니다.
-// GitHub Actions(.github/workflows/market.yml)가 10분마다 실행해 market-data 브랜치에 올립니다.
+// GitHub Actions(.github/workflows/market.yml)가 5분마다 실행해 market-data 브랜치에 올립니다.
 // 사용법: node market.mjs <출력 경로> [이전 market.json 경로]
 import { readFile, writeFile } from "node:fs/promises";
 
