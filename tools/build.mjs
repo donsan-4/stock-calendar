@@ -47,12 +47,26 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 // 큰 봉우리 왼쪽 면에 흰 원화(₩) — 국장이니까. detail=false 면 작은 크기(16·32px 파비콘)용으로 그림자 면·$ 없이 단색 실루엣만.
 export const MOUNTAIN = "M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z";
 export const WON = ["M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8", "M40.8 43.4H50.8"];
-export const markSvg = ({ detail = true, id = "m" } = {}) => `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" fill="none">
-  <defs><linearGradient id="${id}g" x1="8" y1="54" x2="56" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f0464f"/><stop offset="1" stop-color="#c8102e"/></linearGradient></defs>
+// 산 실루엣의 바운딩 박스 (viewBox 0 0 64 64 기준): x 4~61, y 9~54
+const MB = { x: 4, y: 9, w: 57, h: 45 };
+// fit = 산 너비가 그림 칸 너비에서 차지하는 비율. 주면 산 중심으로 viewBox를 좁혀 꽉 차게, 없으면 원래 0 0 64 64.
+const markBox = (fit) => {
+  if (!fit) return [0, 0, 64, 64];
+  const v = MB.w / fit;
+  return [MB.x + MB.w / 2 - v / 2, MB.y + MB.h / 2 - v / 2, v, v].map((n) => +n.toFixed(2));
+};
+export const markSvg = ({ detail = true, id = "m", fit = 0, bg = "" } = {}) => {
+  const [x, y, v] = markBox(fit);
+  return `<svg viewBox="${x} ${y} ${v} ${v}" xmlns="http://www.w3.org/2000/svg" fill="none">
+  ${bg ? `<rect x="${x}" y="${y}" width="${v}" height="${v}" rx="${+(v * 14 / 64).toFixed(2)}" fill="${bg}"/>` : ""}<defs><linearGradient id="${id}g" x1="8" y1="54" x2="56" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f0464f"/><stop offset="1" stop-color="#c8102e"/></linearGradient></defs>
   <path d="${MOUNTAIN}" fill="url(#${id}g)"/>
   ${detail ? `<path d="M52 9l9 45H50z" fill="#8f0a1f" fill-opacity=".35"/>
   <g stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none">${WON.map((d) => `<path d="${d}"/>`).join("")}</g>` : ""}
 </svg>`;
+};
+
+// 아이콘 종류별 산 크기 (칸 너비 대비 산 너비). 마스커블은 안전 원(지름 80%) 안에 산 꼭짓점이 다 들어가는 한도(약 63%) 아래로.
+export const MARK_FIT = { icon: 0.76, apple: 0.72, maskable: 0.6, small: 0.9, favicon: 0.94, og: 0.74 };
 
 function ogHtml(ds, L) {
   const [y, m, d] = ds.split("-").map(Number);
@@ -67,8 +81,8 @@ function ogHtml(ds, L) {
   .deco{position:absolute;right:-20px;bottom:-10px;width:760px;height:400px;opacity:.9}
   .wrap{position:absolute;inset:0;padding:50px 64px 44px;display:flex;flex-direction:column}
   .top{display:flex;align-items:center;gap:16px}
-  .mark{width:60px;height:60px;border-radius:17px;background:#fff;border:1px solid #e4e7ea;box-shadow:0 8px 20px -10px rgba(20,30,40,.25);display:grid;place-items:center}
-  .mark svg{width:42px;height:42px}
+  .mark{width:60px;height:60px;border-radius:17px;overflow:hidden;background:#fff;border:1px solid #e4e7ea;box-shadow:0 8px 20px -10px rgba(20,30,40,.25);}
+  .mark svg{display:block;width:100%;height:100%}
   .brand{font-size:29px;font-weight:800;letter-spacing:-.035em}
   .brand small{display:block;font-size:13px;font-weight:700;letter-spacing:.22em;color:#8a9399;margin-bottom:3px}
   .date{margin-left:auto;font-size:24px;font-weight:800;padding:12px 22px;border-radius:999px;background:#fff;border:1px solid #e4e7ea;box-shadow:0 6px 18px -12px rgba(20,30,40,.3);display:flex;align-items:center;gap:12px;color:#2a3330}
@@ -96,7 +110,7 @@ function ogHtml(ds, L) {
     <path d="M0 400 L150 290 L230 340 L400 200 L480 260 L660 70 L760 400Z" fill="url(#dg)"/>
     <path d="M0 400 L150 290 L230 340 L400 200 L480 260 L660 70 L760 400" stroke="#e0313a" stroke-opacity=".2" stroke-width="3" stroke-linejoin="round"/></svg>
   <div class="wrap">
-    <div class="top"><div class="mark">${markSvg({ id: "og" })}</div><div class="brand"><small>DONSAN · K-MARKET</small>돈산 국장 캘린더</div>
+    <div class="top"><div class="mark">${markSvg({ id: "og", fit: MARK_FIT.og })}</div><div class="brand"><small>DONSAN · K-MARKET</small>돈산 국장 캘린더</div>
       <div class="date"><i></i>${m}.${String(d).padStart(2, "0")} (${dow}) 장마감</div></div>
     <h1><em>${m}월 ${d}일</em> 주도섹터<span>·</span>주도주</h1>
     <div class="cards">${secs.map((s, i) => `<div class="c" style="--c:${sectorColor(s.name)}">
@@ -107,16 +121,31 @@ function ogHtml(ds, L) {
 }
 
 // 앱 아이콘: 흰 바탕(은은한 펄 그라데이션) + 빨간 산봉우리 마크
-function iconHtml(size, { maskable = false, apple = false, small = false } = {}) {
-  const pad = maskable ? 0.22 : apple ? 0.17 : small ? 0.06 : 0.15;
+export function iconHtml(size, { maskable = false, apple = false, small = false, fit } = {}) {
+  fit ??= MARK_FIT[maskable ? "maskable" : apple ? "apple" : small ? "small" : "icon"];
   const rounded = !(maskable || apple);
   const r = rounded ? size * 0.225 : 0;
   return `<!doctype html><html><head><style>*{margin:0}body{width:${size}px;height:${size}px;background:transparent}
-  .i{width:100%;height:100%;box-sizing:border-box;border-radius:${r}px;display:grid;place-items:center;
+  .i{width:100%;height:100%;box-sizing:border-box;border-radius:${r}px;overflow:hidden;
     background:radial-gradient(${size * 0.9}px ${size * 0.7}px at 80% 10%,#fff3f3,transparent 70%),linear-gradient(180deg,#ffffff,#f1f3f5);
     ${rounded && !small ? `box-shadow:inset 0 0 0 ${Math.max(1, size / 192)}px #e3e6e9;` : ""}}
-  svg{width:${(1 - pad * 2) * 100}%;height:${(1 - pad * 2) * 100}%}</style></head><body><div class="i">${markSvg({ detail: !small, id: "i" })}</div></body></html>`;
+  svg{display:block;width:100%;height:100%}</style></head><body><div class="i">${markSvg({ detail: !small, id: "i", fit })}</div></body></html>`;
 }
+
+// PNG 여러 장 → .ico (PNG 그대로 담는 형식)
+const pngsToIco = (pngs) => {
+  const head = Buffer.alloc(6 + 16 * pngs.length);
+  head.writeUInt16LE(0, 0); head.writeUInt16LE(1, 2); head.writeUInt16LE(pngs.length, 4);
+  let off = head.length;
+  pngs.forEach(({ size, buf }, i) => {
+    const e = 6 + 16 * i;
+    head.writeUInt8(size >= 256 ? 0 : size, e); head.writeUInt8(size >= 256 ? 0 : size, e + 1);
+    head.writeUInt16LE(1, e + 4); head.writeUInt16LE(32, e + 6);
+    head.writeUInt32LE(buf.length, e + 8); head.writeUInt32LE(off, e + 12);
+    off += buf.length;
+  });
+  return Buffer.concat([head, ...pngs.map((p) => p.buf)]);
+};
 
 // ── 종목코드: KRX 상장법인 목록(KIND)에서 이름 → 코드 ──
 async function fetchKrxCodes() {
@@ -162,7 +191,12 @@ async function main() {
     await shot(iconHtml(512, { maskable: true }), 512, 512, rel("icons/maskable-512.png"));
     await shot(iconHtml(180, { apple: true }), 180, 180, rel("icons/apple-touch-icon.png"));
     await shot(iconHtml(128, { small: true }), 128, 128, rel("icons/favicon-32.png"), true, 0.25); // 아주 작은 창은 캡처가 멈춰서 축소 캡처
-    fs.writeFileSync(rel("icons/favicon.svg"), markSvg({ detail: false, id: "f" }).replace("<defs>", `<rect width="64" height="64" rx="14" fill="#fff"/><defs>`));
+    const tmp16 = rel("tools/.favicon-16.png");
+    await shot(iconHtml(128, { small: true }), 128, 128, tmp16, true, 0.125);
+    fs.writeFileSync(rel("favicon.ico"), pngsToIco([{ size: 16, buf: fs.readFileSync(tmp16) }, { size: 32, buf: fs.readFileSync(rel("icons/favicon-32.png")) }]));
+    fs.rmSync(tmp16);
+    console.log("✓ favicon.ico");
+    fs.writeFileSync(rel("icons/favicon.svg"), markSvg({ detail: false, id: "f", fit: MARK_FIT.favicon, bg: "#fff" }));
     console.log("✓ icons/favicon.svg");
     await browser.close();
     return;
@@ -202,4 +236,4 @@ async function main() {
   await browser.close();
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch((e) => { console.error(e); process.exit(1); });
