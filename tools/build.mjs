@@ -46,12 +46,12 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 // ── 브랜드 마크: 돈산 = 오른쪽으로 갈수록 높아지는 산봉우리 (산 + 우상향, 국장 관례: 빨강 = 상승) ──
 // 큰 봉우리 왼쪽 면에 흰 원화(₩) — 국장이니까. detail=false 면 작은 크기(16·32px 파비콘)용으로 그림자 면·$ 없이 단색 실루엣만.
 export const MOUNTAIN = "M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z";
-export const WON = ["M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8", "M41 42H50.6M41.6 45.2H50"];
+export const WON = ["M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8", "M40.8 43.4H50.8"];
 export const markSvg = ({ detail = true, id = "m" } = {}) => `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" fill="none">
   <defs><linearGradient id="${id}g" x1="8" y1="54" x2="56" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f0464f"/><stop offset="1" stop-color="#c8102e"/></linearGradient></defs>
   <path d="${MOUNTAIN}" fill="url(#${id}g)"/>
   ${detail ? `<path d="M52 9l9 45H50z" fill="#8f0a1f" fill-opacity=".35"/>
-  <g stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">${WON.map((d) => `<path d="${d}"/>`).join("")}</g>` : ""}
+  <g stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none">${WON.map((d) => `<path d="${d}"/>`).join("")}</g>` : ""}
 </svg>`;
 
 function ogHtml(ds, L) {
