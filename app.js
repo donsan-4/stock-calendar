@@ -133,6 +133,7 @@
   function render() {
     document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.section === state.section)));
     document.querySelector(".tabs").dataset.active = state.section;
+    document.querySelectorAll("#doors [data-section]").forEach((d) => { const on = d.dataset.section === state.section; d.setAttribute("aria-selected", String(on)); d.tabIndex = on ? 0 : -1; });
     document.querySelectorAll("#modeSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode)));
     document.body.dataset.section = state.section;
     $("sectionDesc").textContent = state.section === "leaders"
@@ -485,15 +486,18 @@
   const closePopover = () => { el.pop.hidden = true; };
 
   // ── 이벤트 ──
-  document.querySelector(".tabs").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-section]");
-    if (!b) return;
-    state.section = b.dataset.section; store.set("section", state.section);
+  // 탭 바꾸기 (요약 카드·고정 탭 공통)
+  const goSection = (sec) => {
+    state.section = sec; store.set("section", state.section);
     if (state.section === "news" && !PREMARKET[state.selected]) state.selected = latestNews;
     resetAnchor(); render();
-    // 탭을 누르면 바뀐 캘린더가 바로 보이도록 컨트롤 바까지 이동
+    // 고정 탭에서 바꿨을 때: 바뀐 캘린더가 바로 보이도록 컨트롤 바까지 이동
     const c = document.querySelector(".controls");
-    if (c.getBoundingClientRect().top > document.querySelector(".topnav").offsetHeight + 4 || window.scrollY > c.offsetTop) c.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (window.scrollY > c.offsetTop) c.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  document.querySelector(".tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-section]");
+    if (b) goSection(b.dataset.section);
   });
 
   // 탭이 맨 위에 붙으면 .stuck (배경 블러·그림자), 탭 높이를 --nav-h로
@@ -637,66 +641,68 @@
   mq.addEventListener?.("change", syncThemeBtn);
   syncThemeBtn();
 
-  // ── 상단 히어로: 최근 주도섹터 + 다가오는 핵심 일정 ──
+  // ── 요약 카드 = 탭: 장전뉴스 · 주도테마·주도주 · 일정·재료 ──
+  const ICO = {
+    news: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h11v14H6.5A1.5 1.5 0 0 1 5 17.5z"/><path d="M16 9h3v8.5a1.5 1.5 0 0 1-3 0M8 9h5M8 12.5h5M8 16h3"/></svg>',
+    leaders: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg>',
+    events: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  };
+  const mdd = (ds) => { const x = parse(ds); return `${x.getMonth() + 1}.${pad(x.getDate())}`; };
   function renderHero() {
     const L = LEADERS[latestLeader];
     const d = parse(latestLeader);
     $("updated").innerHTML = L ? `<i></i>${d.getMonth() + 1}.${pad(d.getDate())} (${DOW[d.getDay()]})<span class="u-long"> 장마감 반영</span>` : "";
-    const secHead = (title, meta) => `<div class="sec-h"><h2>${title}</h2>${meta}</div>`;
-    let html = "";
-    if (L) {
-      html += `<div class="hero-grp hero-sectors">${secHead("최근 주도섹터", "")}
-        <div class="hero-tiles">${L.sectors.map((s) => `<div class="hero-tile" data-hero="leaders" role="button" tabindex="0" style="--c:${sectorColor(s.name)}">
-            <strong>${esc(s.name)}</strong>
-            ${s.reason ? `<span class="ht-reason">${esc(s.reason)}</span>` : ""}
-            <span class="ht-stocks">${s.stocks.map((x) => `<a class="stk" href="${stockUrl(x).replace(/&/g, "&amp;")}" target="_blank" rel="noopener">${esc(x.name)}${x.rate != null ? `<em>${x.rate >= 29.5 ? "상한가" : (x.rate > 0 ? "+" : "") + x.rate.toFixed(1) + "%"}</em>` : ""}</a>`).join("")}</span>
-          </div>`).join("")}</div></div>`;
-    }
+    const door = (k, title, short, meta, body, big, small) => `<div class="door" role="tab" tabindex="-1" data-section="${k}" aria-selected="false">
+        <span class="door-h"><span class="door-i">${ICO[k]}</span><b class="door-t"><span class="t-long">${title}</span><span class="t-short">${short}</span></b><em class="door-m">${meta}</em></span>
+        <span class="door-b">${body}</span>
+        <span class="door-s"><strong>${big}</strong><small>${small}</small></span>
+      </div>`;
+    // 장전뉴스
+    const P = PREMARKET[latestNews];
+    const groups = P ? newsGroups(latestNews).filter((g) => g.name !== UNCAT) : [];
+    const nCnt = P ? (P.news || []).length : 0;
+    const newsBody = groups.length
+      ? groups.slice(0, 3).map((g) => `<span class="dl"><i style="--c:${themeColor(g.name)}"></i><u>${esc(g.name)}</u><span class="dl-x">${esc(g.items[0].title)}</span></span>`).join("")
+        + (groups.length > 3 ? `<span class="dl-more">외 ${groups.length - 3}개 테마</span>` : "")
+      : `<span class="dl-empty">아직 정리된 장전뉴스가 없어요</span>`;
+    // 주도테마·주도주
+    const secs = L ? L.sectors : [];
+    const leadBody = secs.length
+      ? secs.map((s) => `<span class="dl dl-sec"><i style="--c:${sectorColor(s.name)}"></i><span class="dl-n">${esc(s.name)}</span><span class="dl-stks">${s.stocks.map((x) => `<a class="stk" href="${stockUrl(x).replace(/&/g, "&amp;")}" target="_blank" rel="noopener">${esc(x.name)}${x.rate != null ? `<em>${x.rate >= 29.5 ? "상한가" : (x.rate > 0 ? "+" : "") + x.rate.toFixed(1) + "%"}</em>` : ""}</a>`).join("")}</span></span>`).join("")
+      : `<span class="dl-empty">아직 기록이 없어요</span>`;
+    // 다가오는 핵심 일정
     const upcoming = [];
     for (let i = 0, t = parse(todayStr); i < 10 && upcoming.length < 4; i++, t = addDays(t, 1)) {
       const ds = ymd(t);
       (byDate[ds] || []).filter((e) => e.hot && (e.date === ds || i === 0)).forEach((e) => upcoming.length < 4 && upcoming.push({ ...e, _d: ds }));
     }
-    if (upcoming.length) {
-      html += `<div class="hero-grp hero-events">${secHead("다가오는 핵심 일정", `<button class="sec-m sec-link" data-hero="events">전체 일정 →</button>`)}
-        <button class="hero-tile ev-tile" data-hero="events" aria-label="핵심 일정 보기">
-        <ul>${upcoming.map((e) => { const x = parse(e._d); return `<li><b>${x.getMonth() + 1}/${x.getDate()}</b><span>${tt(e)}</span></li>`; }).join("")}</ul>
-      </button></div>`;
-    }
-    $("hero").innerHTML = html;
-    renderNewsBar();
+    const todayHot = upcoming.filter((e) => e._d === todayStr).length;
+    const evBody = upcoming.length
+      ? upcoming.slice(0, 3).map((e) => { const x = parse(e._d); return `<span class="dl"><span class="dl-d">${x.getMonth() + 1}/${x.getDate()}</span><span class="dl-x">${tt(e)}</span></span>`; }).join("")
+      : `<span class="dl-empty">열흘 안에 핵심 일정이 없어요</span>`;
+    const evBig = todayHot ? `오늘 핵심 ${todayHot}건` : upcoming.length ? `핵심 ${upcoming.length}건` : "일정 보기";
+    const evSmall = upcoming.length ? (() => { const x = parse(upcoming[0]._d); return `${x.getMonth() + 1}/${x.getDate()} ${upcoming[0].title}`; })() : "";
+    $("doors").innerHTML =
+      door("news", "장전뉴스", "장전뉴스", P ? `${mdd(latestNews)} · ${nCnt}건` : "", newsBody, P ? `${nCnt}건` : "-", groups.length ? `${groups[0].name}${groups.length > 1 ? ` 외 ${groups.length - 1}` : ""}` : "")
+      + door("leaders", "주도테마·주도주", "주도테마", L ? `${mdd(latestLeader)} 장마감` : "", leadBody, secs.length ? `${secs.length}개 섹터` : "-", secs.length ? secs[0].name : "")
+      + door("events", "일정·재료", "일정·재료", "다가오는 핵심", evBody, evBig, evSmall);
+    document.querySelectorAll("#doors [data-section]").forEach((x) => { const on = x.dataset.section === state.section; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; });
   }
-
-  // 첫 화면: 최신 장전뉴스 한 줄 미리보기
-  function renderNewsBar() {
-    const bar = $("newsBar");
-    const P = PREMARKET[latestNews];
-    if (!bar || !P) return;
-    const groups = newsGroups(latestNews).filter((g) => g.name !== UNCAT);
-    const issues = groups.map((g) => ({ x: g.items[0].title, t: g.name }));
-    const more = issues.length > 3 ? `<span class="nb-more">외 ${issues.length - 3}개 테마</span>` : "";
-    bar.innerHTML = `<div class="sec-h"><h2>장전뉴스</h2><button class="sec-m sec-link" data-hero="news" title="${fmtLong(latestNews)} 장전뉴스">${(P.news || []).length}건 →</button></div>
-    <button class="nb" data-hero="news" aria-label="${fmtLong(latestNews)} 장전뉴스 보기">
-      <span class="nb-list">${issues.slice(0, 3).map((i) => `<span class="nb-i" style="--c:${themeColor(i.t)}"><em>${esc(i.t)}</em>${esc(i.x)}</span>`).join("")}</span>
-      ${more}
-    </button>`;
-    bar.hidden = false;
-  }
-  $("hero").addEventListener("keydown", (e) => {
-    if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-hero]")) { e.preventDefault(); e.target.click(); }
-  });
-  const heroClick = (e) => {
+  $("doors").addEventListener("click", (e) => {
     if (e.target.closest("a")) return;
-    const t = e.target.closest("[data-hero]");
+    const t = e.target.closest("[data-section]");
+    if (t) goSection(t.dataset.section);
+  });
+  $("doors").addEventListener("keydown", (e) => {
+    const t = e.target.closest("[data-section]");
     if (!t) return;
-    state.section = t.dataset.hero; store.set("section", state.section);
-    state.selected = latestOf(state.section);
-    hashOn = true;
-    resetAnchor(); render();
-    (state.section !== "events" ? el.detail : document.querySelector(".controls")).scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-  $("hero").addEventListener("click", heroClick);
-  $("newsBar")?.addEventListener("click", heroClick);
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goSection(t.dataset.section); return; }
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      const all = [...document.querySelectorAll("#doors [data-section]")];
+      const n = all[(all.indexOf(t) + (e.key === "ArrowRight" ? 1 : all.length - 1)) % all.length];
+      n.focus(); goSection(n.dataset.section);
+    }
+  });
   renderHero();
 
   // ── 토스트 ──
