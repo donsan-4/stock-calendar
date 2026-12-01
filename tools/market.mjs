@@ -1,0 +1,79 @@
+// 시장 지표(지수·선물·금리·유가·환율)를 받아 market.json 으로 저장합니다.
+// GitHub Actions(.github/workflows/market.yml)가 10분마다 실행해 market-data 브랜치에 올립니다.
+// 사용법: node market.mjs <출력 경로> [이전 market.json 경로]
+import { readFile, writeFile } from "node:fs/promises";
+
+// sym: Yahoo Finance 심볼, inv: 클릭 시 열리는 인베스팅닷컴 페이지, kind: 표시 방식
+const ITEMS = [
+  { id: "kospi", name: "코스피", sym: "^KS11", inv: "indices/kospi" },
+  { id: "kosdaq", name: "코스닥", sym: "^KQ11", inv: "indices/kosdaq" },
+  { id: "nqf", name: "나스닥선물", sym: "NQ=F", inv: "indices/nq-100-futures" },
+  { id: "us10y", name: "미국채10년", sym: "^TNX", inv: "rates-bonds/u.s.-10-year-bond-yield", kind: "yield" },
+  { id: "wti", name: "WTI 유가", sym: "CL=F", inv: "commodities/crude-oil", kind: "usd" },
+  { id: "usdkrw", name: "원/달러", sym: "KRW=X", inv: "currencies/usd-krw" },
+  { id: "ixic", name: "나스닥", sym: "^IXIC", inv: "indices/nasdaq-composite" },
+  { id: "spx", name: "S&P500", sym: "^GSPC", inv: "indices/us-spx-500" },
+  { id: "dji", name: "다우", sym: "^DJI", inv: "indices/us-30" },
+  { id: "sox", name: "SOX 반도체", sym: "^SOX", inv: "indices/phlx-semiconductor" },
+];
+
+const HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+const r4 = (n) => Math.round(n * 1e4) / 1e4;
+
+async function chart(sym) {
+  let lastErr;
+  for (const host of HOSTS) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const url = `https://${host}/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=5m&includePrePost=false`;
+        const res = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const j = await res.json();
+        const r = j?.chart?.result?.[0];
+        if (!r?.meta?.regularMarketPrice) throw new Error("빈 응답");
+        return r;
+      } catch (e) { lastErr = e; await new Promise((ok) => setTimeout(ok, 1500)); }
+    }
+  }
+  throw lastErr;
+}
+
+function toItem(def, r) {
+  const m = r.meta;
+  const price = m.regularMarketPrice;
+  const prev = m.chartPreviousClose ?? m.previousClose;
+  const closes = (r.indicators?.quote?.[0]?.close || []).filter((v) => v != null);
+  // 스파크라인은 최대 48점으로 줄여서 저장
+  const step = Math.max(1, Math.ceil(closes.length / 48));
+  const spark = closes.filter((_, i) => i % step === 0 || i === closes.length - 1).map(r4);
+  return {
+    id: def.id, name: def.name, kind: def.kind || "index", inv: def.inv,
+    price: r4(price), prev: prev != null ? r4(prev) : null,
+    chg: prev != null ? r4(price - prev) : null,
+    pct: prev ? Math.round(((price - prev) / prev) * 1e4) / 100 : null,
+    time: m.regularMarketTime ? m.regularMarketTime * 1000 : null,
+    spark,
+  };
+}
+
+const [out = "market.json", oldPath] = process.argv.slice(2);
+let old = {};
+if (oldPath) {
+  try { for (const it of JSON.parse(await readFile(oldPath, "utf8")).items || []) old[it.id] = it; } catch {}
+}
+
+const items = [];
+let ok = 0;
+for (const def of ITEMS) {
+  try {
+    items.push(toItem(def, await chart(def.sym)));
+    ok++;
+  } catch (e) {
+    console.warn(`[실패] ${def.name} (${def.sym}): ${e.message}`);
+    if (old[def.id]) items.push({ ...old[def.id], stale: true }); // 실패하면 이전 값 유지
+  }
+}
+if (!ok) { console.error("모든 지표 수집 실패"); process.exit(1); }
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items }, null, 1) + "\n");
+console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);
