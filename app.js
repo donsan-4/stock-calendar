@@ -135,7 +135,7 @@
     document.body.dataset.section = state.section;
     $("sectionDesc").textContent = state.section === "leaders"
       ? "특징테마에서 고른 그날의 주도섹터와 주도주"
-      : state.section === "news" ? "장 시작 전 정리한 오늘의 이슈·관련주와 뉴스 헤드라인"
+      : state.section === "news" ? "장 시작 전 모은 뉴스를 테마·섹터별로 정리 (제목과 원문 링크)"
       : "증시 일정과 재료 · 빨간색은 핵심 일정";
     el.filters.hidden = state.section !== "events";
     el.hot.checked = state.hotOnly;
@@ -237,13 +237,22 @@
     el.cal.innerHTML = html + "</div>";
   }
 
-  // 장전뉴스: 달력 칸에는 테마 이름만
-  function newsBlocks(ds, max = 4) {
+  // 장전뉴스: 뉴스를 theme별로 묶기 (기사 많은 테마부터, 미분류는 맨 아래)
+  const UNCAT = "미분류";
+  const themeColor = (n) => n === UNCAT ? "#94a3b8" : sectorColor(n);
+  function newsGroups(ds) {
     const P = PREMARKET[ds];
-    if (!P) return "";
-    const th = P.themes || [];
-    return th.slice(0, max).map((t) => `<div class="sec nsec" style="--c:${sectorColor(t.name)}"><span class="n">${esc(t.name)}</span></div>`).join("")
-      + (th.length > max ? `<span class="nmore">+${th.length - max}</span>` : "");
+    if (!P) return [];
+    const m = new Map();
+    (P.news || []).forEach((n) => { const t = (n.theme || "").trim() || UNCAT; if (!m.has(t)) m.set(t, []); m.get(t).push(n); });
+    return [...m.entries()].map(([name, items], i) => ({ name, items, i }))
+      .sort((a, b) => (a.name === UNCAT) - (b.name === UNCAT) || b.items.length - a.items.length || a.i - b.i);
+  }
+  // 달력 칸에는 테마 이름 + 기사 수
+  function newsBlocks(ds, max = 4) {
+    const g = newsGroups(ds).filter((x) => x.name !== UNCAT);
+    return g.slice(0, max).map((t) => `<div class="sec nsec" style="--c:${themeColor(t.name)}"><span class="n">${esc(t.name)} <b>${t.items.length}</b></span></div>`).join("")
+      + (g.length > max ? `<span class="nmore">+${g.length - max}</span>` : "");
   }
 
   const evRow = (e) => `<div class="ev ${e.hot ? "hot" : ""}" style="--c:${e.hot ? "var(--hot)" : catOf(e.cat).color}" title="${esc(e.title)}">
@@ -280,11 +289,9 @@
   }
 
   function weekNews(ds) {
-    const P = PREMARKET[ds];
-    if (!P) return "";
-    return (P.themes || []).map((t) => `<div class="wsec" style="--c:${sectorColor(t.name)}">
-      <span class="n">${esc(t.name)}</span>
-      ${(t.issues || []).map((x) => `<span class="r">${esc(x)}</span>`).join("")}
+    return newsGroups(ds).map((t) => `<div class="wsec" style="--c:${themeColor(t.name)}">
+      <span class="n">${esc(t.name)} · ${t.items.length}</span>
+      ${t.items.slice(0, 2).map((x) => `<span class="r">${esc(x.title)}</span>`).join("")}
     </div>`).join("");
   }
 
@@ -315,26 +322,19 @@
   };
   const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? esc(u) : "#";
 
+  const newsItem = (n) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"><span class="t">${esc(n.title || newsSrc(n))}</span><span class="m"><span class="src">${esc(newsSrc(n))}</span><span class="go">원문 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
+
   function newsDetail(ds) {
-    const P = PREMARKET[ds];
-    let html = "";
-    if (P.themes?.length) {
-      html += `<div class="card"><h3>오늘의 이슈 · 관련주 <span class="badge">${P.themes.length}개 테마</span></h3>
-        <div class="pm-themes">${P.themes.map((t) => `
-          <article class="pm-theme" style="--c:${sectorColor(t.name)}">
-            <h4>${esc(t.name)}<span class="cnt">${(t.stocks || []).length + (t.subs || []).reduce((a, x) => a + (x.stocks || []).length, 0)}종목</span></h4>
-            ${(t.issues || []).length ? `<ul class="pm-issues">${t.issues.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-            <div class="pm-chips">${(t.stocks || []).map((x) => stockA({ name: x }, "chip-stk")).join("")}</div>
-            ${(t.subs || []).map((u) => `<div class="pm-sub"><span class="pm-sub-n">${esc(u.name)}</span><div class="pm-chips">${(u.stocks || []).map((x) => stockA({ name: x }, "chip-stk")).join("")}</div></div>`).join("")}
-          </article>`).join("")}</div>
-        <p class="pm-note">관련주는 참고용 테마 분류이며 투자 권유가 아닙니다.</p></div>`;
-    }
-    if (P.news?.length) {
-      html += `<div class="card"><h3>뉴스 모음 <span class="badge">${P.news.length}건</span></h3>
-        <ol class="pm-news">${P.news.map((n) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"><span class="t">${esc(n.title || newsSrc(n))}</span><span class="m"><span class="src">${esc(newsSrc(n))}</span><span class="go">원문 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`).join("")}</ol>
-        <p class="pm-note">기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있습니다.</p></div>`;
-    }
-    return html;
+    const groups = newsGroups(ds);
+    const total = groups.reduce((a, g) => a + g.items.length, 0);
+    return `<div class="card"><h3>테마별 뉴스 <span class="badge">${groups.filter((g) => g.name !== UNCAT).length}개 테마 · ${total}건</span></h3>
+      <nav class="pm-jump" aria-label="테마 바로가기">${groups.map((g, i) => `<a href="#" data-jump="pm-g${i}" style="--c:${themeColor(g.name)}">${esc(g.name)} <b>${g.items.length}</b></a>`).join("")}</nav>
+      <div class="pm-groups">${groups.map((g, i) => `
+        <section class="pm-group" id="pm-g${i}" style="--c:${themeColor(g.name)}">
+          <h4>${esc(g.name)}<span class="cnt">${g.items.length}건</span></h4>
+          <ul class="pm-news">${g.items.map(newsItem).join("")}</ul>
+        </section>`).join("")}</div>
+      <p class="pm-note">기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
   }
 
   function eventsCard(ds, title = "이날 주요일정") {
@@ -362,7 +362,7 @@
         <span class="xl-a">주도테마 캘린더에서 보기 →</span></button>`;
   const newsLink = (ds) => `<button class="xlink" data-goto="news">
         <span class="xl-k">이날 장전뉴스</span>
-        <span class="xl-v">${PREMARKET[ds].themes.map((t) => `<span class="s-tag" style="--c:${sectorColor(t.name)}">${esc(t.name)}</span>`).join("")}</span>
+        <span class="xl-v">${newsGroups(ds).map((t) => `<span class="s-tag" style="--c:${themeColor(t.name)}">${esc(t.name)} <b>${t.items.length}</b></span>`).join("")}</span>
         <span class="xl-a">장전뉴스에서 보기 →</span></button>`;
 
   function dayNav() {
@@ -573,6 +573,8 @@
       if (state.mode === "week") { state.selected = ds; state.anchor = mondayOf(parse(ds)); render(); } else selectDate(ds);
       return;
     }
+    const jp = e.target.closest("[data-jump]");
+    if (jp) { e.preventDefault(); document.getElementById(jp.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (e.target.closest("[data-latest]")) { hashOn = true; selectDate(latestNews); return; }
     const g = e.target.closest("[data-goto]");
     if (g) { state.section = g.dataset.goto; store.set("section", state.section); resetAnchor(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -642,11 +644,12 @@
     const bar = $("newsBar");
     const P = PREMARKET[latestNews];
     if (!bar || !P) return;
-    const issues = (P.themes || []).flatMap((t) => (t.issues || []).slice(0, 1).map((x) => ({ x, t: t.name })));
+    const groups = newsGroups(latestNews).filter((g) => g.name !== UNCAT);
+    const issues = groups.map((g) => ({ x: g.items[0].title, t: g.name }));
     const d = parse(latestNews);
     bar.innerHTML = `<button class="nb" data-hero="news" aria-label="${fmtLong(latestNews)} 장전뉴스 보기">
       <span class="nb-k"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>장전뉴스 <b>${d.getMonth() + 1}/${d.getDate()}</b></span>
-      <span class="nb-list">${issues.slice(0, 3).map((i) => `<span class="nb-i" style="--c:${sectorColor(i.t)}"><em>${esc(i.t)}</em>${esc(i.x)}</span>`).join("")}</span>
+      <span class="nb-list">${issues.slice(0, 3).map((i) => `<span class="nb-i" style="--c:${themeColor(i.t)}"><em>${esc(i.t)}</em>${esc(i.x)}</span>`).join("")}</span>
       <span class="nb-more">${issues.length > 3 ? `외 ${issues.length - 3}개 테마 · ` : ""}뉴스 ${(P.news || []).length}건 →</span>
     </button>`;
     bar.hidden = false;

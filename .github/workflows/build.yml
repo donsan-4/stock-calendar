@@ -1,9 +1,9 @@
-# data/leaders.js · data/premarket.js 가 바뀌면 링크 미리보기 이미지(og.png)와 종목코드(data/codes.js)를 자동으로 다시 만듭니다.
+# data/ 가 바뀌면 링크 미리보기 이미지(og.png)와 종목코드(data/codes.js)를 자동으로 다시 만듭니다.
 name: 미리보기 이미지·종목코드 생성
 on:
   push:
     branches: [main]
-    paths: ["data/leaders.js", "data/premarket.js", "tools/build.mjs", ".github/workflows/build.yml"]
+    paths: ["data/leaders.js", "tools/build.mjs", ".github/workflows/build.yml"]
   workflow_dispatch:
 permissions:
   contents: write
