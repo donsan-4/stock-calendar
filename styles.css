@@ -1277,7 +1277,7 @@ td.nm .tag { color: var(--text-2); background: transparent; box-shadow: inset 0 
 @media (max-width: 720px) { .topnav .tab-badge { display: none; } }
 
 /* ── 모바일 손질 (2026-12-01) ──
-   1) 제목이 날짜 배지에 가리지 않게: 날짜는 제목 아래 작은 한 줄로, 버튼은 오른쪽
+   1) 제목이 날짜 배지에 가리지 않게: 로고·제목·버튼은 한 줄 가운데 정렬, 날짜는 그 아래 로고 왼쪽 끝에 맞춘 작은 한 줄
    2) 요약 카드 제목 위 작은 머리말(개장 전 / 장마감 / 다가오는) → '장마감 주도테마'로 읽히고 세 카드 제목 줄 높이가 같음
    3) '이번 달 주도섹터' 라벨 아래에 칩을 한 줄로 왼쪽 정렬 */
 .door-k { display: none; }
@@ -1285,17 +1285,17 @@ td.nm .tag { color: var(--text-2); background: transparent; box-shadow: inset 0 
 @media (max-width: 720px) {
   .mast-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 0; align-items: center; }
   .brand, .brand-text, .mast-tools { display: contents; }
-  .brand-mark { grid-column: 1; grid-row: 1 / 3; margin-right: 10px; }
-  .brand h1 { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; align-self: end; }
+  .brand-mark { grid-column: 1; grid-row: 1; margin-right: 10px; }
+  .brand h1 { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; align-self: center; line-height: 1.2; }
   .updated {
-    grid-column: 2; grid-row: 2; justify-self: start; align-self: start;
-    height: auto; padding: 0; margin-top: 1px; gap: 5px; font-size: 11px; font-weight: 500;
+    grid-column: 1 / -1; grid-row: 2; justify-self: start; align-self: start;
+    height: auto; padding: 0 0 0 2px; margin-top: 4px; gap: 5px; font-size: 11px; font-weight: 500;
     background: none !important; border: 0 !important; box-shadow: none !important; color: var(--sh-3);
   }
   .updated i { width: 6px; height: 6px; }
   .updated .u-long { display: inline; }
-  #installBtn { grid-column: 3; grid-row: 1 / 3; margin-left: 8px; }
-  #themeBtn { grid-column: 4; grid-row: 1 / 3; margin-left: 6px; }
+  #installBtn { grid-column: 3; grid-row: 1; margin-left: 8px; }
+  #themeBtn { grid-column: 4; grid-row: 1; margin-left: 6px; }
 
   .door-k { display: block; font-size: 11px; line-height: 1.2; font-weight: 500; color: var(--sh-3); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .door { gap: 2px; }
