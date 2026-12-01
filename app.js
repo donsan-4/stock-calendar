@@ -145,6 +145,7 @@
     renderSummary();
     if (state.mode === "week") renderWeek(); else renderMonth();
     renderDetail();
+    if (window.DonsanBoard) window.DonsanBoard.show(state.section === "news" ? state.selected : null);
     // 보는 화면(탭/월·주/기간)이 바뀔 때만 살짝 페이드인
     const vk = `${state.section}|${state.mode}|${ymd(state.anchor)}`;
     if (vk !== lastView) { lastView = vk; el.cal.classList.remove("enter"); void el.cal.offsetWidth; el.cal.classList.add("enter"); }
