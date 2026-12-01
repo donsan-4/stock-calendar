@@ -13,14 +13,14 @@
   };
   const priceTxt = (it) => {
     if (it.kind === "yield") return nf(it.price, 3) + "%";
-    if (it.kind === "usd") return "$" + nf(it.price, 2);
+    if (it.kind === "usd") return "$" + nf(it.price, it.price >= 10000 ? 0 : 2);
     return nf(it.price, 2);
   };
   const chgTxt = (it) => {
     if (it.chg == null) return "";
     const s = it.chg > 0 ? "+" : "";
     if (it.kind === "yield") return `${s}${(it.chg * 100).toFixed(1)}bp`;
-    return s + nf(it.chg, 2);
+    return s + nf(it.chg, Math.abs(it.chg) >= 1000 ? 0 : 2);
   };
   const spark = (it) => {
     const v = it.spark || [];
