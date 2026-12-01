@@ -43,16 +43,13 @@ const sectorColor = (name) => {
   return PALETTE[h % PALETTE.length];
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-// ── 브랜드 마크: 흰 바탕 위 빨간 우상향 라인 (국장 관례: 빨강 = 상승) ──
-// detail=false 면 작은 크기(파비콘)용으로 면 채움 없이 굵은 선만.
+// ── 브랜드 마크: 돈산 = 오른쪽으로 갈수록 높아지는 산봉우리 (산 + 우상향, 국장 관례: 빨강 = 상승) ──
+// detail=false 면 작은 크기(파비콘)용으로 그림자 면 없이 단색 실루엣만.
+export const MOUNTAIN = "M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z";
 export const markSvg = ({ detail = true, id = "m" } = {}) => `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" fill="none">
-  <defs>
-    <linearGradient id="${id}s" x1="10" y1="48" x2="52" y2="14" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f2525b"/><stop offset="1" stop-color="#c8102e"/></linearGradient>
-    <linearGradient id="${id}a" x1="0" y1="16" x2="0" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e0313a" stop-opacity=".22"/><stop offset="1" stop-color="#e0313a" stop-opacity="0"/></linearGradient>
-  </defs>
-  ${detail ? `<path d="M11 54V46l12-12.5 9 7.5L50 19.5V54z" fill="url(#${id}a)"/><path d="M11 54h42" stroke="#d9dde0" stroke-width="1.6" stroke-linecap="round"/>` : ""}
-  <path d="M11 ${detail ? 46 : 47}l12-12.5 9 7.5L51 18.5" stroke="url(#${id}s)" stroke-width="${detail ? 5 : 6.6}" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M40.5 17.5H52v11.5" stroke="url(#${id}s)" stroke-width="${detail ? 5 : 6.6}" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs><linearGradient id="${id}g" x1="8" y1="54" x2="56" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f0464f"/><stop offset="1" stop-color="#c8102e"/></linearGradient></defs>
+  <path d="${MOUNTAIN}" fill="url(#${id}g)"/>
+  ${detail ? `<path d="M52 9l9 45H50z" fill="#8f0a1f" fill-opacity=".35"/>` : ""}
 </svg>`;
 
 function ogHtml(ds, L) {
@@ -94,8 +91,8 @@ function ogHtml(ds, L) {
   .foot b{color:#3b4541}
   </style></head><body>
   <svg class="deco" viewBox="0 0 760 400" fill="none"><defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0313a" stop-opacity=".09"/><stop offset="1" stop-color="#e0313a" stop-opacity="0"/></linearGradient></defs>
-    <path d="M0 360 L140 300 L240 330 L380 220 L470 250 L620 120 L760 60 V400 H0Z" fill="url(#dg)"/>
-    <path d="M0 360 L140 300 L240 330 L380 220 L470 250 L620 120 L760 60" stroke="#e0313a" stroke-opacity=".22" stroke-width="3" stroke-linejoin="round"/></svg>
+    <path d="M0 400 L150 290 L230 340 L400 200 L480 260 L660 70 L760 400Z" fill="url(#dg)"/>
+    <path d="M0 400 L150 290 L230 340 L400 200 L480 260 L660 70 L760 400" stroke="#e0313a" stroke-opacity=".2" stroke-width="3" stroke-linejoin="round"/></svg>
   <div class="wrap">
     <div class="top"><div class="mark">${markSvg({ id: "og" })}</div><div class="brand"><small>DONSAN · K-MARKET</small>돈산 국장 캘린더</div>
       <div class="date"><i></i>${m}.${String(d).padStart(2, "0")} (${dow}) 장마감</div></div>
@@ -107,7 +104,7 @@ function ogHtml(ds, L) {
   </div></body></html>`;
 }
 
-// 앱 아이콘: 흰 바탕(은은한 펄 그라데이션) + 빨간 우상향 마크
+// 앱 아이콘: 흰 바탕(은은한 펄 그라데이션) + 빨간 산봉우리 마크
 function iconHtml(size, { maskable = false, apple = false, small = false } = {}) {
   const pad = maskable ? 0.22 : apple ? 0.17 : small ? 0.06 : 0.15;
   const rounded = !(maskable || apple);
