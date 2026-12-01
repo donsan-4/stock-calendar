@@ -103,6 +103,7 @@
   const catOf = (c) => CATS[c] || { label: c, color: "#94a3b8" };
 
   // ── 렌더 ──
+  let lastView = "";
   function render() {
     document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.section === state.section)));
     document.querySelectorAll("#modeSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode)));
@@ -117,6 +118,9 @@
     renderSummary();
     if (state.mode === "week") renderWeek(); else renderMonth();
     renderDetail();
+    // 보는 화면(탭/월·주/기간)이 바뀔 때만 살짝 페이드인
+    const vk = `${state.section}|${state.mode}|${ymd(state.anchor)}`;
+    if (vk !== lastView) { lastView = vk; el.cal.classList.remove("enter"); void el.cal.offsetWidth; el.cal.classList.add("enter"); }
     const h = `#${state.section}-${state.mode}/${state.selected}`;
     if (location.hash !== h) history.replaceState(null, "", h);
   }
@@ -258,13 +262,13 @@
   }
 
   function dayNav() {
-    return `<div class="d-nav"><button class="icon-btn" data-step="-1" aria-label="이전 날">‹</button><button class="icon-btn" data-step="1" aria-label="다음 날">›</button></div>`;
+    return `<div class="d-nav"><button class="icon-btn" data-step="-1" aria-label="이전 날"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon-btn" data-step="1" aria-label="다음 날"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
   }
 
   function renderDetail() {
     const ds = state.selected;
     const L = LEADERS[ds];
-    let html = `<div class="d-head"><h2>${fmtLong(ds)}</h2><span class="sub">${state.section === "leaders" ? "주도섹터 · 주도주" : "주요일정"}</span>${dayNav()}</div>`;
+    let html = `<div class="d-head"><div><span class="eyebrow">${state.section === "leaders" ? "Daily Leaders" : "Schedule"}</span><h2>${fmtLong(ds)} <span class="sub">${state.section === "leaders" ? "주도섹터 · 주도주" : "주요일정"}</span></h2></div>${dayNav()}</div>`;
 
     if (state.section !== "leaders") {
       html += eventsCard(ds, "주요일정");
@@ -289,7 +293,7 @@
     // 주도섹터 카드
     html += `<div class="leads">${L.sectors.map((s, i) => `
       <article class="lead" style="--c:${sectorColor(s.name)}">
-        <span class="rank">주도섹터 ${i + 1}</span>
+        <span class="rank"><b>${pad(i + 1)}</b>주도섹터</span>
         <h4>${esc(s.name)}</h4>
         ${s.reason ? `<p>${esc(s.reason)}</p>` : ""}
         <ul>${s.stocks.map((x) => `<li><span class="nm">${esc(x.name)}</span>${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
@@ -434,6 +438,64 @@
     if (e.key === "ArrowRight" && e.altKey) shift(1);
   });
   window.addEventListener("hashchange", () => { readHash(); resetAnchor(); render(); });
+
+  // ── 테마 (라이트/다크) ──
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  const isDark = () => (document.documentElement.dataset.theme || (mq.matches ? "dark" : "light")) === "dark";
+  const syncThemeBtn = () => {
+    const dark = isDark();
+    $("themeBtn").setAttribute("aria-label", dark ? "라이트 모드로 전환" : "다크 모드로 전환");
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#07100d" : "#0b1a15");
+  };
+  $("themeBtn").addEventListener("click", () => {
+    const next = isDark() ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    store.set("theme", next);
+    syncThemeBtn();
+  });
+  mq.addEventListener?.("change", syncThemeBtn);
+  syncThemeBtn();
+
+  // ── 상단 히어로: 최근 주도섹터 + 다가오는 핵심 일정 ──
+  function renderHero() {
+    const L = LEADERS[latestLeader];
+    const d = parse(latestLeader);
+    $("updated").innerHTML = L ? `<i></i>${d.getMonth() + 1}.${pad(d.getDate())} (${DOW[d.getDay()]})<span class="u-long"> 장마감 반영</span>` : "";
+    let html = "";
+    if (L) {
+      html += `<div class="hero-head"><span class="eyebrow">Latest · ${fmtLong(latestLeader)}</span><h2>최근 주도섹터</h2></div>
+        <div class="hero-tiles">${L.sectors.map((s, i) => {
+          const top = s.stocks.find((x) => x.rate != null);
+          return `<button class="hero-tile" data-hero="leaders" style="--c:${sectorColor(s.name)}">
+            <span class="ht-top"><span class="ht-rank">${pad(i + 1)}</span>${top ? rateHtml(top.rate) : ""}</span>
+            <strong>${esc(s.name)}</strong>
+            ${s.reason ? `<span class="ht-reason">${esc(s.reason)}</span>` : ""}
+            <span class="ht-stocks">${s.stocks.map((x) => `<span>${esc(x.name)}</span>`).join("")}</span>
+          </button>`;
+        }).join("")}`;
+    }
+    const upcoming = [];
+    for (let i = 0, t = parse(todayStr); i < 10 && upcoming.length < 4; i++, t = addDays(t, 1)) {
+      const ds = ymd(t);
+      (byDate[ds] || []).filter((e) => e.hot && (e.date === ds || i === 0)).forEach((e) => upcoming.length < 4 && upcoming.push({ ...e, _d: ds }));
+    }
+    if (upcoming.length) {
+      html += `${L ? "" : `<div class="hero-tiles">`}<button class="hero-tile ev-tile" data-hero="events">
+        <span class="ht-top"><span class="ht-rank">UPCOMING</span><span class="ht-cnt">핵심 일정</span></span>
+        <ul>${upcoming.map((e) => { const x = parse(e._d); return `<li><b>${x.getMonth() + 1}/${x.getDate()}</b><span>${tt(e)}</span></li>`; }).join("")}</ul>
+      </button>`;
+    }
+    $("hero").innerHTML = html + (html ? "</div>" : "");
+  }
+  $("hero").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-hero]");
+    if (!t) return;
+    state.section = t.dataset.hero; store.set("section", state.section);
+    state.selected = state.section === "leaders" ? latestLeader : todayStr;
+    resetAnchor(); render();
+    document.querySelector(".controls").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  renderHero();
 
   render();
 })();
