@@ -51,7 +51,7 @@ export const markSvg = ({ detail = true, id = "m" } = {}) => `<svg viewBox="0 0 
   <defs><linearGradient id="${id}g" x1="8" y1="54" x2="56" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f0464f"/><stop offset="1" stop-color="#c8102e"/></linearGradient></defs>
   <path d="${MOUNTAIN}" fill="url(#${id}g)"/>
   ${detail ? `<path d="M52 9l9 45H50z" fill="#8f0a1f" fill-opacity=".35"/>
-  <g stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none">${WON.map((d) => `<path d="${d}"/>`).join("")}</g>` : ""}
+  <g stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none">${WON.map((d) => `<path d="${d}"/>`).join("")}</g>` : ""}
 </svg>`;
 
 function ogHtml(ds, L) {
