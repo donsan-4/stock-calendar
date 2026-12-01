@@ -925,19 +925,19 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
 .empty .pill-btn { margin-top: 10px; display: inline-flex; align-items: center; }
 
 /* ── 홈 요약(장전뉴스·최근 주도섹터·핵심 일정) 글씨 체계 ──
-   섹션 제목 15 / 카드 제목 18 / 본문 13 / 칩·보조 12 — 세 섹션 머리를 같은 모양으로 */
+   섹션 제목 19(모바일 18) / 카드 제목 15 / 본문 12.5 / 칩·보조 12 — 세 섹션 머리를 같은 모양으로 */
 .hero { display: flex; gap: 16px; align-items: stretch; }
 .hero-grp { display: flex; flex-direction: column; min-width: 0; }
 .hero-sectors { flex: 2 1 0; }
 .hero-events { flex: 1 1 0; }
 .hero-grp .hero-tiles { flex: 1; }
 .hero-events .ev-tile { flex: 1; }
-.sec-h { display: flex; align-items: center; gap: 10px; margin: 0 2px 10px; min-height: 22px; }
+.sec-h { display: flex; align-items: center; gap: 10px; margin: 0 2px 12px; min-height: 26px; }
 .sec-h h2 {
   display: inline-flex; align-items: center; gap: 8px;
-  font-size: 15px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; color: rgba(255,255,255,.95); white-space: nowrap;
+  font-size: 19px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.2; color: #fff; white-space: nowrap;
 }
-.sec-h h2::before { content: ""; width: 3px; height: 13px; border-radius: 2px; background: linear-gradient(180deg, #f4f6f8, #9aa3a9); }
+.sec-h h2::before { content: ""; width: 3px; height: 17px; border-radius: 2px; background: linear-gradient(180deg, #f4f6f8, #9aa3a9); }
 .sec-m {
   margin-left: auto; font-size: 12px; font-weight: 600; line-height: 1.2; color: rgba(255,255,255,.5);
   white-space: nowrap; font-variant-numeric: tabular-nums;
@@ -945,12 +945,12 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
 button.sec-link { background: none; border: 0; padding: 4px 0; font-family: inherit; cursor: pointer; }
 button.sec-link:hover { color: rgba(255,255,255,.85); }
 
-.hero-tile { gap: 6px; }
-.hero-tile strong { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.25; }
-.ht-reason { font-size: 13px; font-weight: 400; color: rgba(255,255,255,.6); line-height: 1.45; }
+.hero-tile { gap: 5px; }
+.hero-tile strong { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; }
+.ht-reason { font-size: 12.5px; font-weight: 400; color: rgba(255,255,255,.6); line-height: 1.45; }
 .ht-stocks { gap: 6px; margin-top: 4px; }
-.ht-stocks a.stk { font-size: 12.5px; font-weight: 600; padding: 4px 10px; gap: 5px; color: rgba(255,255,255,.92); }
-.ht-stocks a.stk em { font-size: 11.5px; font-weight: 700; }
+.ht-stocks a.stk { font-size: 12px; font-weight: 600; padding: 3px 9px; gap: 5px; color: rgba(255,255,255,.92); }
+.ht-stocks a.stk em { font-size: 11px; font-weight: 700; }
 
 .ev-tile { justify-content: center; }
 .ev-tile ul { margin: 0; gap: 9px; }
@@ -975,10 +975,12 @@ button.sec-link:hover { color: rgba(255,255,255,.85); }
   .hero-inner .newsbar + .hero { margin-top: 20px; }
   .hero { gap: 20px; }
   .newsbar .nb { padding: 12px 14px; }
-  .hero-tile { padding: 13px 14px; gap: 5px; }
-  .hero-tile strong { font-size: 18px; }
-  .ht-reason { font-size: 13px; }
-  .ht-stocks a.stk { font-size: 12.5px; padding: 4px 10px; }
+  .sec-h h2 { font-size: 18px; }
+  .sec-h h2::before { height: 16px; }
+  .hero-tile { padding: 12px 14px; gap: 5px; }
+  .hero-tile strong { font-size: 15px; }
+  .ht-reason { font-size: 12.5px; }
+  .ht-stocks a.stk { font-size: 12px; padding: 3px 9px; }
   .ev-tile { padding: 13px 14px; }
   .ev-tile li { font-size: 13px; }
 }
