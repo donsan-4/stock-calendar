@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SITE = "https://donsan-4.github.io/stock-calendar/";
+const SITE = "https://donsan.kr/";
 const rel = (...p) => path.join(ROOT, ...p);
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -103,7 +103,7 @@ function ogHtml(ds, L) {
     <div class="cards">${secs.map((s, i) => `<div class="c" style="--c:${sectorColor(s.name)}">
       <span class="rk"><i></i>0${i + 1}</span><div class="nm">${esc(s.name)}</div>${s.reason ? `<p class="rs">${esc(s.reason)}</p>` : ""}
       <ul>${s.stocks.slice(0, 3).map((x) => `<li><span>${esc(x.name)}</span>${rate(x.rate)}</li>`).join("")}</ul></div>`).join("")}</div>
-    <div class="foot"><span>매일 장마감 후 업데이트 · 증시 일정·재료 캘린더</span><b>donsan-4.github.io/stock-calendar</b></div>
+    <div class="foot"><span>매일 장마감 후 업데이트 · 증시 일정·재료 캘린더</span><b>donsan.kr</b></div>
   </div></body></html>`;
 }
 
