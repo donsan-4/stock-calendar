@@ -2,9 +2,11 @@
 # market-data 브랜치의 market.json 으로 올립니다. 사이트는 그 파일을 읽어 상단에 보여줍니다.
 # (main 브랜치 기록을 더럽히지 않도록 별도 브랜치에 한 커밋만 덮어씁니다.)
 #
-# GitHub 예약 실행(cron)은 혼잡하면 늦어지거나 아예 건너뜁니다(정각·5분 배수 시각이 특히 심함).
-# 그래서 ① 예약 시각을 3분·8분… 으로 비켜 두고, ② 한 번 실행되면 1분 간격으로 5번 받아 오며,
-# ③ 평일 한국 장 시간(08:30~16:00 KST)에는 끝날 때 스스로 다음 실행을 걸어 예약이 빠져도 끊기지 않게 합니다.
+# 이 저장소에서는 GitHub 예약 실행(cron)이 아예 켜지지 않는 일이 있어서(2026-12-01 확인),
+# 실행이 끝날 때마다 스스로 다음 실행을 거는 "이어달리기" 방식으로 돌립니다. cron은 끊겼을 때 다시 잇는 보조용.
+# · 평일 08:30~16:00 KST(한국 장중): 1분 간격으로 5번 받고 다음 실행으로
+# · 그 밖의 시간: 5분 간격으로 6번(약 30분) 받고 다음 실행으로
+# 이어달리기가 끊기면 Actions 탭에서 이 워크플로를 수동 실행(Run workflow)하면 다시 이어집니다.
 name: 시장 지표 갱신
 on:
   schedule:
@@ -21,7 +23,7 @@ concurrency:
 jobs:
   market:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,13 +31,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 지표 받기·올리기 (1분 간격 5번)
+      - name: 지표 받기·올리기 (장중 1분×5번, 그 외 5분×6번)
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          for i in 1 2 3 4 5; do
-            [ "$i" -gt 1 ] && sleep 60
+          dow=$(TZ=Asia/Seoul date +%u); hm=$(TZ=Asia/Seoul date +%H%M)
+          if [ "$dow" -le 5 ] && [ "$hm" -ge 0830 ] && [ "$hm" -lt 1600 ]; then N=5; GAP=60; else N=6; GAP=300; fi
+          for i in $(seq 1 $N); do
+            [ "$i" -gt 1 ] && sleep $GAP
             git fetch -q origin market-data 2>/dev/null && git show FETCH_HEAD:market.json > /tmp/old.json || echo "{}" > /tmp/old.json
             rm -rf /tmp/out && mkdir -p /tmp/out
             node tools/market.mjs /tmp/out/market.json /tmp/old.json || continue
@@ -51,14 +55,8 @@ jobs:
               git commit -q -m "시장 지표 $(date -u +%FT%TZ)"
               git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" market-data ) && echo "[$i] 업로드 완료"
           done
-      - name: 장중이면 다음 실행 예약 (예약 실행이 빠져도 끊기지 않게)
+      - name: 다음 실행 걸기 (이어달리기)
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          dow=$(TZ=Asia/Seoul date +%u); hm=$(TZ=Asia/Seoul date +%H%M)
-          if [ "$dow" -le 5 ] && [ "$hm" -ge 0830 ] && [ "$hm" -lt 1600 ]; then
-            gh api -X POST "repos/${{ github.repository }}/actions/workflows/market.yml/dispatches" -f ref=main && echo "다음 실행 예약됨"
-          else
-            echo "장 시간 아님 — 예약 실행(cron)에 맡김"
-          fi
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/market.yml/dispatches" -f ref=main && echo "다음 실행 예약됨"
