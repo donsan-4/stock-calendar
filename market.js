@@ -38,7 +38,7 @@
     if (!items.length) return;
     const now = kst(data.updated);
     box.innerHTML = `
-      <div class="mk-head"><span class="eyebrow">Markets</span><span class="mk-time">${now.md} ${now.hm} 기준 · 지연 시세</span></div>
+      <div class="mk-head"><span class="eyebrow">시장 지표</span><span class="mk-time">${now.md} ${now.hm} 기준 · 지연 시세</span></div>
       <div class="mk-row">${items.map((it) => {
         const dir = it.pct > 0 ? "up" : it.pct < 0 ? "down" : "flat";
         const closed = it.stale || !it.time || data.updated - it.time > 40 * 60 * 1000;
