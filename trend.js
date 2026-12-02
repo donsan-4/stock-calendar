@@ -5,15 +5,6 @@
   const DEMO = /[?&]demo=1/.test(location.search);
   const SRC = DEMO ? "data/trend-demo.json" : "https://raw.githubusercontent.com/donsan-4/stock-calendar/trend-data/trend.json";
   const HOT_RATIO = 1.5, HOT_MIN = 10;
-  // 기사는 늘었는데 돈은 아직: 직전 거래일 주도섹터·특징테마(data/leaders.js) 중 이 키워드 테마 종목들의 거래대금 합이 이보다 작으면 표시
-  const QUIET_AMT = 1000; // 억
-  const MOVERS = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/latest.json";
-  // 키워드 → 주도섹터·특징테마 이름에서 찾을 낱말 (없으면 키워드 이름·검색어)
-  const THEME_TERMS = {
-    aidc: ["데이터센터"], grid: ["전력", "전선", "변압기"], smr: ["원전", "SMR", "원자력"], battery: ["2차전지", "이차전지", "배터리"],
-    drone: ["드론", "UAM"], quantum: ["양자"], security: ["보안", "해킹"], space: ["우주", "스페이스X"], ship: ["조선"],
-    obesity: ["비만"], licensing: ["기술수출", "기술이전"], beauty: ["화장품", "뷰티"], nk: ["남북", "대북"], stable: ["스테이블"],
-  };
   const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -97,41 +88,19 @@
     </div>`;
   }
 
-  // 직전 거래일(오늘 기록이 있으면 오늘) 이 키워드 테마의 거래대금 합
-  const MOVER_AMT = {};
-  function money(k, now) {
-    const L = window.LEADERS || {};
-    const date = Object.keys(L).filter((d) => d <= kstDate(now)).sort().pop();
-    if (!date) return null;
-    const day = L[date], terms = (THEME_TERMS[k.id] || [k.name, ...(k.q || [])]).map((t) => t.toLowerCase());
-    const hit = (name) => terms.some((t) => String(name || "").toLowerCase().includes(t));
-    const amtOf = {};
-    for (const x of [...(day.features || []), ...(day.highs || [])]) if (x.amount) amtOf[x.name] = x.amount;
-    const stocks = new Map();
-    for (const b of [...(day.sectors || []), ...(day.themes || [])]) {
-      if (!hit(b.name)) continue;
-      for (const x of b.stocks || []) stocks.set(x.name, x.amount ?? amtOf[x.name] ?? MOVER_AMT[x.name] ?? stocks.get(x.name) ?? 0);
-    }
-    let amt = 0; for (const v of stocks.values()) amt += v;
-    return { date, amt: Math.round(amt), n: stocks.size };
-  }
-  const isQuiet = (s) => s.ratio != null && s.ratio >= HOT_RATIO && s.last24 >= HOT_MIN && s.money && s.money.amt < QUIET_AMT;
-  const quietTag = (s) => isQuiet(s)
-    ? `<i class="tr-quiet" title="${md(s.money.date)} 이 테마 주도·특징 종목 거래대금 합 ${s.money.n ? nf(s.money.amt) + "억" : "없음"} (1,000억 미만)">기사 증가·거래대금 조용</i>` : "";
-
   let DATA = null, sortBy = "ratio", open = new Set();
   try { sortBy = JSON.parse(localStorage.getItem("sc:trendSort")) || "ratio"; } catch {}
 
   function render() {
     const now = DATA.updated || Date.now();
-    const all = (DATA.keywords || []).map((k) => ({ ...stats(k, now), money: money(k, now) }));
+    const all = (DATA.keywords || []).map((k) => stats(k, now));
     $("trDemo").hidden = !DATA.demo;
     $("trTime").textContent = `${md(kstDate(now))} ${new Date(now + KST).toISOString().slice(11, 16)} 기준 · 키워드 ${all.length}개`;
 
     const hot = all.filter((s) => s.ratio != null && s.ratio >= HOT_RATIO && s.last24 >= HOT_MIN).sort((a, b) => b.ratio - a.ratio).slice(0, 6);
     $("trHot").hidden = !hot.length;
     $("trHotRow").innerHTML = hot.map((s) => `<button class="tr-hot-card" data-open="${s.k.id}">
-        <span class="tr-hot-name">${esc(s.k.name)}${quietTag(s)}</span>
+        <span class="tr-hot-name">${esc(s.k.name)}</span>
         <span class="tr-hot-ratio">평소의 <b>${s.ratio.toFixed(1)}배</b></span>
         <span class="tr-hot-n"><span>24시간 ${nf(s.last24)}건</span><i>·</i><span>7일 평균 ${nf(Math.round(s.base))}건</span></span>
         ${spark(s, 160, 34)}
@@ -149,7 +118,7 @@
       const on = open.has(s.k.id);
       html += `<div class="tr-row${on ? " open" : ""}" id="kw-${s.k.id}">
         <button class="tr-line" data-id="${s.k.id}" aria-expanded="${on}">
-          <span class="tr-name">${esc(s.k.name)}${s.k.stale ? `<i>갱신 지연</i>` : ""}<small>${esc(s.k.group)}</small>${quietTag(s)}</span>
+          <span class="tr-name">${esc(s.k.name)}${s.k.stale ? `<i>갱신 지연</i>` : ""}<small>${esc(s.k.group)}</small></span>
           <span class="num tr-n">${s.last24 == null ? "–" : nf(s.last24)}<small>건</small></span>
           <span class="num tr-dod ${s.dod > 0.15 ? "up" : s.dod < -0.15 ? "down" : ""}"><em>전날</em>${pctTxt(s.dod)}</span>
           <span class="num tr-ratio ${ratioCls(s.ratio)}"><em>평소</em>${ratioTxt(s.ratio)}</span>
@@ -193,12 +162,8 @@
   document.addEventListener("pointerdown", showTip);
   document.addEventListener("scroll", () => (tip.hidden = true), { passive: true });
 
-  // 키움 거래대금 상위(평일 15:50) — 주도섹터 기록에 거래대금이 없는 종목 보충용. 못 받아도 그냥 진행
-  const movers = fetch(`${MOVERS}?t=${Math.floor(Date.now() / 300000)}`, { cache: "no-cache" })
-    .then((r) => (r.ok ? r.json() : {}))
-    .then((j) => { for (const list of Object.values(j)) if (Array.isArray(list)) for (const x of list) if (x.name && x.amt_eok) MOVER_AMT[x.name] = Math.round(x.amt_eok); })
-    .catch(() => {});
-  Promise.all([fetch(`${SRC}?t=${Math.floor(Date.now() / 300000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))), movers])
-    .then(([j]) => { DATA = j; render(); })
+  fetch(`${SRC}?t=${Math.floor(Date.now() / 300000)}`, { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then((j) => { DATA = j; render(); })
     .catch(() => { $("trEmpty").hidden = false; });
 })();
