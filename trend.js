@@ -5,6 +5,7 @@
   const DEMO = /[?&]demo=1/.test(location.search);
   const SRC = DEMO ? "data/trend-demo.json" : "https://raw.githubusercontent.com/donsan-4/stock-calendar/trend-data/trend.json";
   const HOT_RATIO = 1.5, HOT_MIN = 10;
+  const PRE_RATIO = 1.5, PRE_MIN = 3; // 장전 기사: 평소(최근 7거래일 장전 평균)의 1.5배·3건 이상이면 카드로
   const DOD_MIN = 5; // 전날 24시간 기사가 이보다 적으면 전날 대비를 %가 아니라 건수 차이(+20건)로
   const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
   const $ = (id) => document.getElementById(id);
@@ -52,6 +53,15 @@
   }
 
   const diffTxt = (n) => `${n > 0 ? "+" : ""}${n}건`;
+  // 장전 기사(전날 16시~그날 9시): 지금 쌓이는 창이 있으면 그것, 아니면 가장 최근 창
+  function preStats(k) {
+    const p = k.pre || {}, keys = Object.keys(p).sort();
+    if (!keys.length) return null;
+    const cur = k.preLive && p[k.preLive] != null ? k.preLive : keys[keys.length - 1];
+    const past = keys.filter((d) => d < cur).slice(-7).map((d) => p[d]);
+    const base = past.length >= 3 ? past.reduce((a, b) => a + b, 0) / past.length : null;
+    return { date: cur, n: p[cur], live: cur === k.preLive, base, ratio: base != null ? p[cur] / Math.max(base, 1) : null };
+  }
   const pctTxt = (v) => v == null ? "–" : `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`;
   const ratioTxt = (v) => v == null ? "–" : `${v.toFixed(1)}배`;
   const ratioCls = (v) => v == null ? "" : v >= HOT_RATIO ? "hot" : v >= 1.15 ? "up" : v <= 0.7 ? "low" : "";
@@ -109,6 +119,18 @@
         ${spark(s, 160, 34)}
       </button>`).join("");
 
+    // 장 시작 전에 기사가 몰린 테마
+    const pres = all.map((s) => ({ s, p: preStats(s.k) })).filter((x) => x.p);
+    const preDate = pres.map((x) => x.p.date).sort().pop();
+    const preHot = pres.filter((x) => x.p.date === preDate && x.p.ratio != null && x.p.ratio >= PRE_RATIO && x.p.n >= PRE_MIN).sort((a, b) => b.p.ratio - a.p.ratio).slice(0, 6);
+    $("trPre").hidden = !preHot.length;
+    if (preDate) $("trPreWhen").textContent = `${md(preDate)}(${wd(preDate)}) 장 시작 전${pres.some((x) => x.p.live && x.p.date === preDate) ? " · 지금까지" : ""}`;
+    $("trPreRow").innerHTML = preHot.map(({ s, p }) => `<button class="tr-hot-card" data-open="${s.k.id}">
+        <span class="tr-hot-name">${esc(s.k.name)}</span>
+        <span class="tr-hot-ratio">평소의 <b>${p.ratio.toFixed(1)}배</b></span>
+        <span class="tr-hot-n"><span>장전 ${nf(p.n)}건</span><i>·</i><span>평소 ${nf(Math.round(p.base * 10) / 10)}건</span></span>
+      </button>`).join("");
+
     const sorted = [...all];
     const by = (f) => (a, b) => (f(b) ?? -1) - (f(a) ?? -1);
     if (sortBy === "count") sorted.sort(by((s) => s.last24));
@@ -144,6 +166,11 @@
     const b = e.target.closest(".tr-line"); if (!b) return;
     const id = b.dataset.id; open.has(id) ? open.delete(id) : open.add(id);
     render();
+  });
+  $("trPreRow").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-open]"); if (!b) return;
+    open.add(b.dataset.open); render();
+    $("kw-" + b.dataset.open)?.scrollIntoView({ behavior: "smooth", block: "center" });
   });
   $("trHotRow").addEventListener("click", (e) => {
     const b = e.target.closest("[data-open]"); if (!b) return;

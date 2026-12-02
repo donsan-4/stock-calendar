@@ -10,6 +10,7 @@
 .tr-empty { color: var(--text-2); text-align: center; padding: 36px 20px; }
 
 /* 급증 카드 */
+.tr-sub { color: var(--muted); font-size: 12.5px; margin: -4px 0 10px; }
 .tr-hot-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
 .tr-hot-card {
   text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 14px 14px 10px;

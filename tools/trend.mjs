@@ -55,7 +55,12 @@ const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
 // 서두 확인 결과는 lead-cache.json(trend-data 브랜치, 기사 주소 → 1/0/-1)에 1일 보관해 같은 기사를 다시 열지 않음
 // 원문을 못 연 기사(-1)는 제목에 있을 때만 셈
 // 기준을 바꾸면 이전 기록과 섞이지 않게 mode 가 다른 기록은 버리고 처음부터 다시 쌓음
-const COUNT_MODE = "lead-page";
+const COUNT_MODE = "lead-page-noreact";
+// 반응 기사(주가가 움직인 뒤 따라 쓴 기사)는 세지 않음: 주가보다 먼저 나온 기사만 남기려고
+export const REACT = /특징주|급등|급락|훨훨|껑충|치솟|폭등|폭락|불기둥|상승\s*탄력|상한가|하한가|강세|약세|급반등|오름세|내림세|상승세|하락세|상승폭|하락폭|들썩|동반\s*(상승|하락)|신고가|신저가|[↑↓]|\d+(\.\d+)?%\s*(대\s*)?(상승|하락|올라|내려|뛰|급|↑|↓)|마감\]|시황|장중|장 초반|개장|프리마켓|주가\s*(상승|하락|급등|급락|폭등|폭락)/;
+// 장전 기사: 거래일(평일, 공휴일은 따로 안 봄) 전날 16시 ~ 그날 9시(한국 시간, 17시간)에 나온 기사.
+// 월요일도 일요일 16시부터라 창 길이가 늘 같음
+const PRE_FROM = 16, PRE_TO = 9;
 // 기록이 잘못 쌓인 키워드만 처음부터 다시 쌓기 (값을 바꾸면 한 번 다시 받음)
 //  stable: 12/2 첫 수집 때 네이버가 일부만 줘서 지난 30일이 0으로 기록됨
 const REBUILD = { stable: "2026-12-02b" };
@@ -129,7 +134,7 @@ async function collect(kw, prev, now) {
     for (const it of r.items) if (!seen.has(it.key)) seen.set(it.key, it);
   }
   // 제목에 없는 기사만 원문 서두 확인(최신순). 확인 못 한 기사가 남으면 그 시각까지만 센 것으로 봄
-  const got = [...seen.values()].filter((x) => x.t <= now + 10 * 60e3);
+  const got = [...seen.values()].filter((x) => x.t <= now + 10 * 60e3 && !REACT.test(x.title));
   const ck = (x) => `${kw.id}|${x.key}`; // 같은 기사도 키워드마다 따로 판단
   const need = got.filter((x) => x.t >= coverFrom && !titleHas(x.title, kw.q)).sort((a, b) => b.t - a.t).map((x) => ({ ...x, key: ck(x) }));
   const budget = Math.max(0, Math.min(LEAD_PER_KW, leadLeft));
@@ -148,6 +153,20 @@ async function collect(kw, prev, now) {
   for (const [d, arr] of Object.entries(byDate)) {
     if (d === today || arr.length >= 24) days[d] = arr.reduce((a, b) => a + b, 0);
   }
+  // 장전 기사 수: 창(전날 16시~그날 9시)의 시간 칸이 다 있으면 확정, 지금 진행 중인 창은 지금까지 합계
+  const pre = { ...(prev?.pre || {}) };
+  let preLive = null;
+  for (let i = -1; i <= 31; i++) {
+    const d = kstDate(now - i * DAY);
+    if (!isTradingDay(d)) continue;
+    const to = Date.parse(d + `T0${PRE_TO}:00:00+09:00`), from = to - (24 - PRE_FROM + PRE_TO) * HOUR;
+    if (from > now) continue;
+    let sum = 0, full = true;
+    for (let t = from; t < to; t += HOUR) { const v = hours[kstHour(t)]; if (v == null) { if (t <= now) full = false; } else sum += v; }
+    if (now < to) { if (full) { pre[d] = sum; preLive = d; } }
+    else if (full) pre[d] = sum;
+  }
+  for (const d of Object.keys(pre)) if (d < kstDate(now - KEEP_DAYS * DAY)) delete pre[d];
   // 오래된 칸 정리
   const hourCut = kstDate(now - KEEP_HOURS_DAYS * DAY), dayCut = kstDate(now - KEEP_DAYS * DAY);
   for (const h of Object.keys(hours)) if (h.slice(0, 10) < hourCut) delete hours[h];
@@ -156,9 +175,10 @@ async function collect(kw, prev, now) {
   return {
     id: kw.id, name: kw.name, group: kw.group, q: kw.q,
     lastFetch: now, capped, rebuild: REBUILD[kw.id], latest: latest.length ? latest : prev?.latest || [],
-    hours: sortObj(hours), days: sortObj(days),
+    hours: sortObj(hours), days: sortObj(days), pre: sortObj(pre), preLive,
   };
 }
+const isTradingDay = (d) => { const w = new Date(d + "T00:00:00Z").getUTCDay(); return w !== 0 && w !== 6; };
 const sortObj = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 // 화면 확인용 가짜 데이터: 평소 수준 + 요일 효과 + 몇몇 키워드만 최근 급증
