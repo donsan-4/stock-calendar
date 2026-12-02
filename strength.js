@@ -1,8 +1,10 @@
 /* 신연확 — 당일뉴스 재료 점수 자동 초안 (참고용 통계, 투자 권유 아님)
  * ------------------------------------------------------------
  *  신선 = 신선함  처음 나온 재료인가? (최근 7일 안에 같은 소식·같은 종목 기사가 없었으면 높음)        → f
- *  연속 = 연속성  이어질 재료인가?   (같은 종목·키워드가 며칠째 나오는지, 테마 뉴스 관심도, 여러 언론사 후속 기사) → c
- *  확장 = 확장성  얼마나 커질 재료인가? (계약 금액, 빅네임 상대방, 수주·M&A 같은 재료 유형, 이날 관련 종목 주가 반응) → p
+ *  연속 = 연속성  앞으로 계속 회자될 재료인가? (단발성이 아닌가)                                    → c
+ *           이어지는 재료 유형(수주·납품·빅테크 협력·실적 서프라이즈·긍정 레포트·증설·합병), 빅네임,
+ *           같은 날 여러 언론사·테마 뉴스 관심도, 추가·2차 같은 말, 이미 이어지는 소식, 며칠 뒤 실제 후속 기사(기록 확인)
+ *  확장 = 확장성  추가 뉴스로 커질 재료인가? (계약 금액, 빅네임 상대방, 수주·M&A·실적 서프라이즈·긍정 레포트, 이날 관련 종목 주가 반응) → p
  * 항목마다 0~3점, 합계 0~9점
  *  화면 '재료 점수' 칸: 신선·연속·확장 탭마다 그 항목 2점 이상(합계 4점 이상)인 기사를 점수순으로
  *    (한 기사가 여러 탭에 나올 수 있음). 세 가지 모두 2점 이상(top)이면 탭 위에 따로.
@@ -29,6 +31,11 @@
   const MARKET = /(코스피|코스닥|뉴욕증시|다우|나스닥|S&P|닛케이|증시)[^…]{0,24}(마감|출발|상승|하락|강세|약세|반등|급등|급락|장종료|거래 마쳐)|\d+(\.\d+)?p\(|\(장종료\)|프리뷰|마감 시황|\[마감|\[시황|\d{3,}선 (반납|회복|돌파|붕괴)|환율[^…]{0,6}\d{3,4}원|환율[^…]{0,12}(마감|출발|원 오른|원 내린)|국채[^…]{0,16}(금리|수익률)[^…]{0,10}(상승|하락|돌파)/;
   const AMOUNT_CTX = /규모|계약|수주|투자|공급|매출|인수|유치|결성|수출|기술료|기술이전|발주|납품|증설|영업익|영업이익/;
   const CONTINUE = /연속|잇단|잇따|또 |또…|추가 |2차|3차|확대|후속|장기|다년|연이어|재차/;
+  // 말도 안 되는 실적 · 엄청 긍정적인 레포트
+  const EARN = /어닝\s*서프라이즈|깜짝\s*실적|사상\s*최대|역대\s*최대|최대\s*실적|흑자\s*전환|(영업익|영업이익|순이익|매출)[^…]{0,10}(두 배|2배|\d+배|급증|폭증|퀀텀)|실적\s*(급증|폭증|퀀텀|서프라이즈)/;
+  const REPORT = /목표\s*(주)?가[^…]{0,8}(상향|올려|올린|↑|\d+%)|커버리지\s*개시|투자의견[^…]{0,6}상향|증권사\s*(호평|극찬)|강력\s*매수|탑픽|최선호주/;
+  // 단발로 끝나지 않고 이어지기 쉬운 재료 (연속성)
+  const CHAIN = /수주|납품|공급\s*계약|공급사|공급망|선정|채택|퀄\s*테스트|협력|파트너|MOU|증설|양산|착공|합병|인수|기술수출|임상|승인|법안|정책|추가 |2차|3차/;
   const STRONG_TYPES = /수주|납품|공급\s*계약|공급사|단독 공급|낙찰|선정|채택|퀄\s*테스트|퀄 통과|최종 승인|인수|합병|M&A|기술수출|FDA[^…]{0,6}(승인|허가)|세계 최초|독점/;
 
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -114,14 +121,26 @@
     if (/\[단독\]|단독\]/.test(title) || n.exclusive) { f = Math.max(f, 2); why.f.push("단독"); }
     if (market) f = Math.min(f, 1);
 
-    // 연속성
+    // 연속성: 앞으로 계속 회자될까 (뒤를 보지 않고 앞을 봄 — '갑자기' 나온 새 재료도 높을 수 있음)
+    const big0 = BIG.filter((w) => keys.has(w));
+    const material = !market && (companies.length > 0 || big0.length > 0);
     let c = 0;
-    const days = new Set([...sameDays, ...keyDays]).size;
-    if (days >= 2) { c += 2; why.c.push(`관련 기사 ${days}일째`); } else if (days >= 1) { c += 1; why.c.push(`관련 기사 ${days}일 전부터`); }
+    if (material && (CHAIN.test(title) || EARN.test(title) || REPORT.test(title))) { c += 1; why.c.push("이어지기 쉬운 재료 유형"); }
+    if (material && big0.length && (companies.length || STRONG_TYPES.test(title))) { c += 1; why.c.push(`빅네임 ${big0.slice(0, 2).join("·")}`); }
     const ir = ctx.interest?.[n.theme];
-    if (ir != null && ir >= 1.3) { c += 1; why.c.push(`테마 뉴스 관심도 ${ir}배`); }
-    if ((n.outlets || 0) >= 8) { c += 1; why.c.push(`언론사 ${n.outlets}곳 후속 보도`); }
+    if ((n.outlets || 0) >= 8) { c += 1; why.c.push(`같은 날 언론사 ${n.outlets}곳`); }
+    else if (ir != null && ir >= 1.3) { c += 1; why.c.push(`테마 뉴스 관심도 ${ir}배`); }
+    const days = new Set([...sameDays, ...keyDays]).size;
+    if (days >= 2) { c += 1; why.c.push(`관련 기사 ${days}일째 이어짐`); }
     else if (CONTINUE.test(title)) { c += 1; why.c.push("추가·연속 재료"); }
+    // 기록 확인: 며칠 뒤 같은 종목·키워드 후속 기사가 실제로 나왔으면
+    const laterDays = new Set();
+    for (const h of ctx.later || []) {
+      if (h.day <= ctx.day) continue;
+      const hk = h.k || (h.k = keysOf(h.title, names));
+      if (companies.some((k) => hk.has(k)) || (!companies.length && big0.some((k) => hk.has(k)))) laterDays.add(h.day);
+    }
+    if (laterDays.size) { c += 1; why.c.push(`이후 ${laterDays.size}일 후속 기사`); }
     c = Math.min(c, 3);
 
     // 확장성
@@ -132,6 +151,8 @@
     const big = BIG.filter((w) => keys.has(w));
     if (big.length && (companies.length || STRONG_TYPES.test(title))) { p += 1; why.p.push(`빅네임 ${big.slice(0, 2).join("·")}`); }
     if (STRONG_TYPES.test(title)) { p += 1; why.p.push("수주·공급·인수 재료"); }
+    if (EARN.test(title)) { p += 1; why.p.push("실적 서프라이즈"); }
+    if (REPORT.test(title)) { p += 1; why.p.push("긍정 레포트"); }
     let react = null;
     for (const name of companies) {
       const r = ctx.moves?.[name];
@@ -161,5 +182,5 @@
   const sign = (r) => (r > 0 ? "+" : "") + (+r).toFixed(1);
   const fmtAmt = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조 원` : `${Math.round(v).toLocaleString("ko-KR")}억 원`;
 
-  root.SNP = { score, amountOf, keysOf, subjectOf, BIG, TERMS, MARKET, NAMES: { f: "신선", c: "연속", p: "확장" }, LONG: { f: "신선함", c: "연속성", p: "확장성" } };
+  root.SNP = { score, amountOf, EARN, REPORT, CHAIN, keysOf, subjectOf, BIG, TERMS, MARKET, NAMES: { f: "신선", c: "연속", p: "확장" }, LONG: { f: "신선함", c: "연속성", p: "확장성" } };
 })(typeof window !== "undefined" ? window : globalThis);
