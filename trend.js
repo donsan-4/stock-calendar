@@ -5,6 +5,7 @@
   const DEMO = /[?&]demo=1/.test(location.search);
   const SRC = DEMO ? "data/trend-demo.json" : "https://raw.githubusercontent.com/donsan-4/stock-calendar/trend-data/trend.json";
   const HOT_RATIO = 1.5, HOT_MIN = 10;
+  const DOD_MIN = 5; // 전날 24시간 기사가 이보다 적으면 전날 대비를 %가 아니라 건수 차이(+20건)로
   const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -43,12 +44,14 @@
     for (let i = 29; i >= 0; i--) { const ds = kstDate(now - i * DAY); series.push({ d: ds, n: d[ds] ?? null, today: i === 0 }); }
     return {
       k, last24, prev24, base,
-      dod: last24 != null && prev24 ? (last24 - prev24) / prev24 : null,
+      dod: last24 != null && prev24 >= DOD_MIN ? (last24 - prev24) / prev24 : null,
+      diff: last24 != null && prev24 != null && prev24 < DOD_MIN ? last24 - prev24 : null, // 전날이 너무 적으면 %가 과장돼서 건수 차이로
       ratio: last24 != null && base ? last24 / base : null,
       series,
     };
   }
 
+  const diffTxt = (n) => `${n > 0 ? "+" : ""}${n}건`;
   const pctTxt = (v) => v == null ? "–" : `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`;
   const ratioTxt = (v) => v == null ? "–" : `${v.toFixed(1)}배`;
   const ratioCls = (v) => v == null ? "" : v >= HOT_RATIO ? "hot" : v >= 1.15 ? "up" : v <= 0.7 ? "low" : "";
@@ -120,7 +123,7 @@
         <button class="tr-line" data-id="${s.k.id}" aria-expanded="${on}">
           <span class="tr-name">${esc(s.k.name)}${s.k.stale ? `<i>갱신 지연</i>` : ""}<small>${esc(s.k.group)}</small></span>
           <span class="num tr-n">${s.last24 == null ? "–" : nf(s.last24)}<small>건</small></span>
-          <span class="num tr-dod ${s.dod > 0.15 ? "up" : s.dod < -0.15 ? "down" : ""}"><em>전날</em>${pctTxt(s.dod)}</span>
+          <span class="num tr-dod ${s.dod > 0.15 || s.diff > 0 ? "up" : s.dod < -0.15 || s.diff < 0 ? "down" : ""}"><em>전날</em>${s.diff != null ? diffTxt(s.diff) : pctTxt(s.dod)}</span>
           <span class="num tr-ratio ${ratioCls(s.ratio)}"><em>평소</em>${ratioTxt(s.ratio)}</span>
           <span class="tr-col-spark">${spark(s)}</span>
         </button>
