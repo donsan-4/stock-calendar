@@ -13,7 +13,7 @@
  *
  *   node tools/tgnews.mjs --live <새 상태 json> [이전 상태 json]   (실시간 속보: 네이버 최신 기사 → 기준 넘는 것만 바로 전송)
  *   node tools/tgnews.mjs --live-dry                                  (보내지 않고 지금 기준에 걸리는 기사만 출력)
- * 실시간은 .github/workflows/disclosure.yml 의 1분 루프에서 3분마다(평일 07~20시) 돌고, 상태(보낸 제목)는 disclosure-data 브랜치 tgnews.json.
+ * 실시간은 .github/workflows/disclosure.yml 의 1분 루프에서 매번(평일 07~20시) 돌고, 상태(보낸 제목)는 disclosure-data 브랜치 tgnews.json.
  * 실시간 속보도 [테마·섹터]를 붙여 보냄(당일뉴스 테마 낱말 → 일반 업종 → 없으면 기타).
  * 실시간 기준(하나라도): 빅네임+거래 동사 / [단독]+(거래·금액·빅네임) / 상장사+거래 동사+(금액·[단독]).
  *   이름 있는 언론사 기사만, 반응·사건 기사 제외, 같은 소식은 하루 한 번, 하루 최대 15건.
@@ -163,7 +163,7 @@ async function live(outFile, oldFile) {
   const save = () => outFile && fs.writeFileSync(outFile, JSON.stringify(st));
   if (!process.env.NAVER_CLIENT_ID || !process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT) { console.log("키 없음 — 실시간 뉴스 건너뜀"); return save(); }
   // 처음(또는 오래 끊겼다 다시) 돌 때는 최근 10분만 봄 — 몰아서 보내지 않게
-  const since = Math.max(st.last || 0, now - 10 * 60e3) - 60e3;
+  const since = Math.max(st.last || 0, now - 10 * 60e3) - 90e3;
   const cands = await liveCandidates(since);
   let n = 0;
   for (const c of cands) {

@@ -6,7 +6,7 @@
 # 키가 없으면 아무것도 하지 않고 끝납니다. 키 등록 후 Actions 탭에서 수동 실행 한 번이면 시작됩니다.
 #
 # 이 저장소는 예약 실행(cron)이 켜지지 않아 "이어달리기"로 돕니다: 한 번 실행에 약 50분 동안
-# 같은 루프에서 평일 07~20시에 3분마다 tools/tgnews.mjs --live 로 실시간 뉴스 속보도 채널에 보냅니다
+# 같은 루프에서 평일 07~20시에 1분마다 tools/tgnews.mjs --live 로 실시간 뉴스 속보도 채널에 보냅니다
 #   (네이버 키 NAVER_CLIENT_ID·SECRET 필요, 보낸 기록은 disclosure-data 브랜치 tgnews.json).
 #
 #   평일 07~20시(한국 시간)는 1분마다, 그 밖에는 20분마다 확인 → 끝나면 다음 실행을 겁니다.
@@ -53,8 +53,8 @@ jobs:
             git show FETCH_HEAD:tgnews.json > /tmp/oldtg.json 2>/dev/null || echo '{}' > /tmp/oldtg.json
             rm -rf /tmp/out && mkdir -p /tmp/out
             cp /tmp/oldtg.json /tmp/out/tgnews.json
-            # 실시간 뉴스 속보: 평일 07~20시, 3분마다
-            if [ "$dow" -le 5 ] && [ "$h" -ge 7 ] && [ "$h" -lt 20 ] && [ $((i % 3)) -eq 0 ]; then
+            # 실시간 뉴스 속보: 평일 07~20시, 1분마다
+            if [ "$dow" -le 5 ] && [ "$h" -ge 7 ] && [ "$h" -lt 20 ] && true; then
               node tools/tgnews.mjs --live /tmp/out/tgnews.json /tmp/oldtg.json || cp /tmp/oldtg.json /tmp/out/tgnews.json
             fi
             i=$((i + 1))
