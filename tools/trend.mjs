@@ -48,9 +48,10 @@ export const KEYWORDS = [
 ];
 
 const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
-// 세는 기준: 제목에 검색어가 들어간 기사만 (네이버 검색은 본문에 한 번만 나와도 잡혀서, 지나가듯 언급한 기사가 급증처럼 보였음)
+// 세는 기준: 제목이나 기사 첫머리(네이버가 주는 요약문 description)에 검색어가 들어간 기사만
+// (네이버 검색은 본문 어디에 한 번만 나와도 잡혀서 지나가듯 언급한 기사가 급증처럼 보였고, 제목만 세면 너무 적었음)
 // 기준을 바꾸면 이전 기록과 섞이지 않게 mode 가 다른 기록은 버리고 처음부터 다시 쌓음
-const COUNT_MODE = "title";
+const COUNT_MODE = "lead";
 const squash = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
 export const titleHas = (title, qs) => { const t = squash(title); return qs.some((q) => t.includes(squash(q))); };
 const KEEP_HOURS_DAYS = 3;   // 시간 칸은 최근 3일치만 보관
@@ -92,7 +93,7 @@ async function fetchSince(query, since) {
     const page = j.items || [];
     for (const it of page) {
       const t = Date.parse(it.pubDate);
-      if (Number.isFinite(t)) items.push({ t, key: it.originallink || it.link, title: strip(it.title), link: it.originallink || it.link });
+      if (Number.isFinite(t)) items.push({ t, key: it.originallink || it.link, title: strip(it.title), lead: strip(it.description), link: it.originallink || it.link });
     }
     if (page.length < 100) return { items, complete: true };
     const oldest = Math.min(...page.map((it) => Date.parse(it.pubDate)).filter(Number.isFinite));
@@ -116,7 +117,7 @@ async function collect(kw, prev, now) {
     if (!r.complete) { capped = true; coverFrom = Math.max(coverFrom, hourStart(r.reached) + HOUR); }
     for (const it of r.items) if (!seen.has(it.key)) seen.set(it.key, it);
   }
-  const all = [...seen.values()].filter((x) => x.t <= now + 10 * 60e3 && titleHas(x.title, kw.q));
+  const all = [...seen.values()].filter((x) => x.t <= now + 10 * 60e3 && (titleHas(x.title, kw.q) || titleHas(x.lead, kw.q)));
   // coverFrom ~ 현재 시각까지 시간 칸을 0으로 깔고 센다(0건도 '셌음'으로 기록)
   for (let h = coverFrom; h <= now; h += HOUR) hours[kstHour(h)] = 0;
   for (const x of all) if (x.t >= coverFrom) hours[kstHour(x.t)] = (hours[kstHour(x.t)] || 0) + 1;

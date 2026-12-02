@@ -83,7 +83,7 @@
       <div class="tr-chart-h"><b>최근 30일 하루 기사 수</b><span>${s.base ? `점선 = 7일 평균 ${nf(Math.round(s.base))}건 · ` : ""}막대를 누르면 건수</span></div>
       <svg class="tr-bars" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(s.k.name)} 최근 30일 하루 기사 수">${base}${bars}</svg>
       <div class="tr-axis" aria-hidden="true">${lbl}</div>
-      <p class="tr-q">제목에서 찾는 낱말: ${q.map((w) => `<a href="https://search.naver.com/search.naver?where=news&sort=1&query=${encodeURIComponent(w)}" target="_blank" rel="noopener">${esc(w)}</a>`).join(" · ")}</p>
+      <p class="tr-q">찾는 낱말: ${q.map((w) => `<a href="https://search.naver.com/search.naver?where=news&sort=1&query=${encodeURIComponent(w)}" target="_blank" rel="noopener">${esc(w)}</a>`).join(" · ")}</p>
       ${news ? `<ul class="tr-news">${news}</ul>` : ""}
     </div>`;
   }
