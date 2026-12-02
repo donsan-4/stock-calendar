@@ -2,7 +2,7 @@
 // GitHub Actions(.github/workflows/trend.yml)가 약 30분마다 실행해 trend-data 브랜치에 올립니다.
 //
 // 세는 방법
-//  · 네이버 검색 API(뉴스)는 기간 필터가 없고 total 은 "전체 기간" 건수라서 하루 건수로 쓸 수 없습니다.
+//  · 네이버 검색 API(뉴스, 2026-07부터 NAVER API HUB로 이관: naverapihub.apigw.ntruss.com/search/v1/news)는 기간 필터가 없고 total 은 "전체 기간" 건수라서 하루 건수로 쓸 수 없습니다.
 //  · 그래서 최신순(sort=date)으로 받아 각 기사의 발행 시각(pubDate)을 한국 시간 "시(hour)" 단위 칸에 나눠 셉니다.
 //  · 한 번에 최대 1,100건(100건×11쪽)까지만 받을 수 있으므로, 지난번에 센 시각(2시간 여유)까지만 다시 받아
 //    그 사이 시간 칸만 새로 덮어씁니다. 시간 칸이 하루 24칸 다 차면 그날 합계를 days 에 남깁니다.
@@ -59,12 +59,13 @@ const hourStart = (t) => Math.floor((t + KST) / HOUR) * HOUR - KST;
 const strip = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
 
 async function naver(query, start) {
-  const url = `https://openapi.naver.com/v1/search/news.json?query=${encodeURIComponent(query)}&display=100&start=${start}&sort=date`;
+  // NAVER API HUB(네이버 클라우드 플랫폼). 옛 개발자센터(openapi.naver.com)는 2026-07-31 신규 발급 종료
+  const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(query)}&display=100&start=${start}&sort=date&format=json`;
   let lastErr;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch(url, {
-        headers: { "X-Naver-Client-Id": process.env.NAVER_CLIENT_ID, "X-Naver-Client-Secret": process.env.NAVER_CLIENT_SECRET },
+        headers: { "X-NCP-APIGW-API-KEY-ID": process.env.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": process.env.NAVER_CLIENT_SECRET },
         signal: AbortSignal.timeout(15000),
       });
       if (res.status === 401 || res.status === 403) throw Object.assign(new Error(`인증 실패 HTTP ${res.status}: ${await res.text()}`), { fatal: true });
