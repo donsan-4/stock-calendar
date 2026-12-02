@@ -1,13 +1,14 @@
 {
  "date": "2026-12-03",
- "runAt": "2026-12-03T07:00",
+ "runAt": "2026-12-03T07:37",
  "window": {
   "from": "2026-12-02T15:30",
-  "to": "2026-12-03T07:00"
+  "to": "2026-12-03T07:37"
  },
  "pickPerTheme": 3,
  "runs": [
-  "2026-12-03T07:00"
+  "2026-12-03T07:00",
+  "2026-12-03T07:37"
  ],
  "themes": [
   {
@@ -17,8 +18,8 @@
     "코스피",
     "증시 정책"
    ],
-   "fetched": 690,
-   "clusters": 10,
+   "fetched": 782,
+   "clusters": 11,
    "interest": {
     "ratio": 1.37,
     "keywords": {
@@ -38,12 +39,12 @@
      "src": "연합뉴스",
      "t": "2026-12-02T15:33",
      "first": "2026-12-02T15:33",
-     "last": "2026-12-03T06:56",
-     "size": 136,
-     "outlets": 100,
+     "last": "2026-12-03T07:36",
+     "size": 144,
+     "outlets": 101,
      "exclusive": false,
      "breaking": true,
-     "score": 14.116,
+     "score": 14.145,
      "picked": true,
      "material": [],
      "companies": [],
@@ -61,10 +62,10 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 100곳"
+        "같은 날 언론사 101곳"
        ],
        "p": [
-        "언론사 100곳"
+        "언론사 101곳"
        ]
       }
      },
@@ -78,7 +79,7 @@
      "src": "이투데이",
      "t": "2026-12-03T06:08",
      "first": "2026-12-03T00:00",
-     "last": "2026-12-03T06:51",
+     "last": "2026-12-03T07:10",
      "size": 10,
      "outlets": 8,
      "exclusive": false,
@@ -117,11 +118,11 @@
      "t": "2026-12-02T15:38",
      "first": "2026-12-02T15:38",
      "last": "2026-12-02T15:46",
-     "size": 11,
-     "outlets": 8,
+     "size": 10,
+     "outlets": 7,
      "exclusive": false,
      "breaking": true,
-     "score": 7.14,
+     "score": 6.8,
      "picked": true,
      "material": [],
      "companies": [],
@@ -139,7 +140,7 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 8곳"
+        "테마 뉴스 관심도 1.37배"
        ],
        "p": []
       }
@@ -154,12 +155,12 @@
      "src": "뉴스1",
      "t": "2026-12-03T06:01",
      "first": "2026-12-03T06:01",
-     "last": "2026-12-03T06:56",
-     "size": 3,
-     "outlets": 3,
+     "last": "2026-12-03T07:20",
+     "size": 5,
+     "outlets": 5,
      "exclusive": false,
      "breaking": true,
-     "score": 4.5,
+     "score": 5.77,
      "picked": false,
      "dupOfOtherTheme": true,
      "material": [],
@@ -189,6 +190,83 @@
     },
     {
      "rank": 5,
+     "title": "뉴욕증시, AI주 약세 속 혼조…다우 7거래일째 상승",
+     "url": "https://www.yna.co.kr/view/AKR20261203010200072?input=1195m",
+     "src": "연합뉴스",
+     "t": "2026-12-03T06:15",
+     "first": "2026-12-03T06:15",
+     "last": "2026-12-03T07:16",
+     "size": 5,
+     "outlets": 4,
+     "exclusive": false,
+     "breaking": false,
+     "score": 5.044,
+     "picked": false,
+     "material": [],
+     "companies": [],
+     "snp": {
+      "f": 1,
+      "c": 1,
+      "p": 0,
+      "total": 2,
+      "pick": false,
+      "top": false,
+      "main": "c",
+      "market": true,
+      "why": {
+       "f": [
+        "최근 7일 안에 없던 첫 재료"
+       ],
+       "c": [
+        "테마 뉴스 관심도 1.37배"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 6,
+     "title": "뉴욕 증시, AI 주 약세 속 혼조 마감...엔비디아 3% 하락",
+     "url": "https://www.ytn.co.kr/_ln/0104_202612030701002206",
+     "src": "YTN",
+     "t": "2026-12-03T07:01",
+     "first": "2026-12-03T07:01",
+     "last": "2026-12-03T07:20",
+     "size": 3,
+     "outlets": 3,
+     "exclusive": false,
+     "breaking": false,
+     "score": 4.2,
+     "picked": false,
+     "material": [],
+     "companies": [],
+     "snp": {
+      "f": 1,
+      "c": 2,
+      "p": 0,
+      "total": 3,
+      "pick": false,
+      "top": false,
+      "main": "c",
+      "market": true,
+      "why": {
+       "f": [
+        "새 소식 (관련 기사는 전에도 있음)"
+       ],
+       "c": [
+        "테마 뉴스 관심도 1.37배",
+        "관련 기사 2일째 이어짐"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 7,
      "title": "뉴욕 증시, AI 관련 주 매도세에 혼조 출발...엔비디아 3% 이상↓",
      "url": "https://www.ytn.co.kr/_ln/0104_202612030051180182",
      "src": "YTN",
@@ -227,45 +305,7 @@
      "reaction": null
     },
     {
-     "rank": 6,
-     "title": "뉴욕증시, AI주 약세 속 혼조…다우 7거래일째 상승",
-     "url": "https://www.yna.co.kr/view/AKR20261203010200072?input=1195m",
-     "src": "연합뉴스",
-     "t": "2026-12-03T06:15",
-     "first": "2026-12-03T06:15",
-     "last": "2026-12-03T06:55",
-     "size": 3,
-     "outlets": 2,
-     "exclusive": false,
-     "breaking": false,
-     "score": 3.37,
-     "picked": false,
-     "material": [],
-     "companies": [],
-     "snp": {
-      "f": 1,
-      "c": 1,
-      "p": 0,
-      "total": 2,
-      "pick": false,
-      "top": false,
-      "main": "c",
-      "market": true,
-      "why": {
-       "f": [
-        "최근 7일 안에 없던 첫 재료"
-       ],
-       "c": [
-        "테마 뉴스 관심도 1.37배"
-       ],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 7,
+     "rank": 8,
      "title": "올해 증시방어 구원투수는 기타법인…'역대최대' 80조원 순매수(종합)",
      "url": "https://www.yna.co.kr/view/AKR20261202115251008?input=1195m",
      "src": "연합뉴스",
@@ -305,7 +345,7 @@
      "reaction": null
     },
     {
-     "rank": 8,
+     "rank": 9,
      "title": "코스피, 1.22% 오른 5340선 마감",
      "url": "https://www.sentv.co.kr/article/view/sentv202612020196",
      "src": "서울경제TV",
@@ -343,7 +383,7 @@
      "reaction": null
     },
     {
-     "rank": 9,
+     "rank": 10,
      "title": "코스피, 1.22% 올라 5,300선 회복…5거래일 연속 상승",
      "url": "https://www.yna.co.kr/view/AKR20261202142300008?input=1195m",
      "src": "연합뉴스",
@@ -380,46 +420,6 @@
      },
      "label": null,
      "reaction": null
-    },
-    {
-     "rank": 10,
-     "title": "올해 코스피 80조 가까이 사들인 기타법인…순매수액 '역대 최대'",
-     "url": "https://www.hankyung.com/article/2026120251337",
-     "src": "한국경제",
-     "t": "2026-12-02T16:30",
-     "first": "2026-12-02T16:30",
-     "last": "2026-12-03T00:32",
-     "size": 2,
-     "outlets": 2,
-     "exclusive": false,
-     "breaking": false,
-     "score": 3.27,
-     "picked": false,
-     "material": [],
-     "companies": [],
-     "snp": {
-      "f": 3,
-      "c": 1,
-      "p": 1,
-      "total": 5,
-      "pick": true,
-      "top": false,
-      "main": "f",
-      "market": false,
-      "why": {
-       "f": [
-        "최근 7일 안에 없던 첫 재료"
-       ],
-       "c": [
-        "테마 뉴스 관심도 1.37배"
-       ],
-       "p": [
-        "실적 서프라이즈"
-       ]
-      }
-     },
-     "label": null,
-     "reaction": null
     }
    ]
   },
@@ -432,13 +432,13 @@
     "SK하이닉스",
     "삼성전자 메모리"
    ],
-   "fetched": 2184,
-   "clusters": 36,
+   "fetched": 2336,
+   "clusters": 37,
    "interest": {
     "ratio": null,
     "keywords": {
      "semi": {
-      "last24h": 387,
+      "last24h": 401,
       "avg7d": null,
       "ratio": null,
       "days": 0
@@ -459,12 +459,12 @@
      "src": "뉴시스",
      "t": "2026-12-02T22:26",
      "first": "2026-12-02T22:26",
-     "last": "2026-12-03T04:33",
-     "size": 29,
-     "outlets": 27,
+     "last": "2026-12-03T07:18",
+     "size": 30,
+     "outlets": 28,
      "exclusive": false,
      "breaking": true,
-     "score": 10.415,
+     "score": 10.516,
      "picked": true,
      "material": [
       "기술·개발"
@@ -484,10 +484,10 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 27곳"
+        "같은 날 언론사 28곳"
        ],
        "p": [
-        "언론사 27곳"
+        "언론사 28곳"
        ]
       }
      },
@@ -501,21 +501,21 @@
      "src": "연합뉴스",
      "t": "2026-12-02T21:00",
      "first": "2026-12-02T21:00",
-     "last": "2026-12-03T05:03",
-     "size": 18,
-     "outlets": 18,
+     "last": "2026-12-03T07:14",
+     "size": 20,
+     "outlets": 20,
      "exclusive": false,
      "breaking": false,
-     "score": 8.996,
+     "score": 9.285,
      "picked": true,
      "material": [],
      "companies": [],
      "snp": {
       "f": 2,
       "c": 2,
-      "p": 0,
-      "total": 4,
-      "pick": false,
+      "p": 1,
+      "total": 5,
+      "pick": true,
       "top": false,
       "main": "c",
       "market": false,
@@ -524,10 +524,12 @@
         "새 소식 (관련 기사는 전에도 있음)"
        ],
        "c": [
-        "같은 날 언론사 18곳",
+        "같은 날 언론사 20곳",
         "관련 기사 2일째 이어짐"
        ],
-       "p": []
+       "p": [
+        "언론사 20곳"
+       ]
       }
      },
      "label": null,
@@ -535,98 +537,17 @@
     },
     {
      "rank": 3,
-     "title": "곽동신 한미반도체 회장, 회사 주식 100억원 추가 매수…지분율 33.68%",
-     "url": "https://biz.chosun.com/it-science/ict/2026/12/02/FDSX2M7PONEJXLYXZCONLGVXW4/?utm_source=naver&utm_medium=original&utm_campaign=biz",
-     "src": "조선비즈",
-     "t": "2026-12-02T15:30",
-     "first": "2026-12-02T15:30",
-     "last": "2026-12-03T00:06",
-     "size": 7,
-     "outlets": 7,
-     "exclusive": false,
-     "breaking": false,
-     "score": 6.5,
-     "picked": true,
-     "material": [
-      "M&A·지분"
-     ],
-     "companies": [
-      "한미반도체"
-     ],
-     "snp": {
-      "f": 1,
-      "c": 2,
-      "p": 0,
-      "total": 3,
-      "pick": false,
-      "top": false,
-      "main": "c",
-      "market": false,
-      "why": {
-       "f": [
-        "전에 나온 소식"
-       ],
-       "c": [
-        "이어지기 쉬운 재료 유형",
-        "관련 기사 2일째 이어짐"
-       ],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 4,
-     "title": "러트닉 美 상무장관, 17일 상원 은행위 선서 조사…엔비디아 대중 수출...",
-     "url": "https://www.newspim.com/news/view/20261203000021",
-     "src": "뉴스핌",
-     "t": "2026-12-03T01:57",
-     "first": "2026-12-03T01:57",
-     "last": "2026-12-03T06:23",
-     "size": 6,
-     "outlets": 6,
-     "exclusive": false,
-     "breaking": false,
-     "score": 6.115,
-     "picked": false,
-     "material": [],
-     "companies": [],
-     "snp": {
-      "f": 2,
-      "c": 1,
-      "p": 0,
-      "total": 3,
-      "pick": false,
-      "top": false,
-      "main": "f",
-      "market": false,
-      "why": {
-       "f": [
-        "새 소식 (관련 기사는 전에도 있음)"
-       ],
-       "c": [
-        "관련 기사 2일째 이어짐"
-       ],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 5,
      "title": "[속보] 뉴욕증시 혼조…다우 상승에도 엔비디아 부진에 나스닥 0.45%↓",
      "url": "https://www.news1.kr/world/international-economy/6374158",
      "src": "뉴스1",
      "t": "2026-12-03T06:01",
      "first": "2026-12-03T06:01",
-     "last": "2026-12-03T06:56",
-     "size": 5,
-     "outlets": 5,
+     "last": "2026-12-03T07:17",
+     "size": 7,
+     "outlets": 7,
      "exclusive": false,
      "breaking": true,
-     "score": 5.77,
+     "score": 6.7,
      "picked": false,
      "dupOfOtherTheme": true,
      "material": [],
@@ -654,19 +575,19 @@
      "reaction": null
     },
     {
-     "rank": 6,
+     "rank": 4,
      "title": "美국무 \"반도체 中 유입 책임소재 규명해야…재발방지 중요\"",
      "url": "https://www.yna.co.kr/view/AKR20261203001900071?input=1195m",
      "src": "연합뉴스",
      "t": "2026-12-03T01:33",
      "first": "2026-12-03T01:33",
-     "last": "2026-12-03T06:31",
-     "size": 6,
-     "outlets": 5,
+     "last": "2026-12-03T07:31",
+     "size": 8,
+     "outlets": 7,
      "exclusive": false,
      "breaking": false,
-     "score": 5.67,
-     "picked": false,
+     "score": 6.5,
+     "picked": true,
      "material": [],
      "companies": [],
      "snp": {
@@ -683,6 +604,87 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 5,
+     "title": "러트닉 美 상무장관, 17일 상원 은행위 선서 조사…엔비디아 대중 수출...",
+     "url": "https://www.newspim.com/news/view/20261203000021",
+     "src": "뉴스핌",
+     "t": "2026-12-03T01:57",
+     "first": "2026-12-03T01:57",
+     "last": "2026-12-03T07:06",
+     "size": 7,
+     "outlets": 7,
+     "exclusive": false,
+     "breaking": false,
+     "score": 6.5,
+     "picked": false,
+     "material": [],
+     "companies": [],
+     "snp": {
+      "f": 2,
+      "c": 1,
+      "p": 0,
+      "total": 3,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "새 소식 (관련 기사는 전에도 있음)"
+       ],
+       "c": [
+        "관련 기사 2일째 이어짐"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 6,
+     "title": "곽동신 한미반도체 회장, 회사 주식 100억원 추가 매수…지분율 33.68%",
+     "url": "https://biz.chosun.com/it-science/ict/2026/12/02/FDSX2M7PONEJXLYXZCONLGVXW4/?utm_source=naver&utm_medium=original&utm_campaign=biz",
+     "src": "조선비즈",
+     "t": "2026-12-02T15:30",
+     "first": "2026-12-02T15:30",
+     "last": "2026-12-03T00:06",
+     "size": 7,
+     "outlets": 7,
+     "exclusive": false,
+     "breaking": false,
+     "score": 6.5,
+     "picked": false,
+     "material": [
+      "M&A·지분"
+     ],
+     "companies": [
+      "한미반도체"
+     ],
+     "snp": {
+      "f": 1,
+      "c": 2,
+      "p": 0,
+      "total": 3,
+      "pick": false,
+      "top": false,
+      "main": "c",
+      "market": false,
+      "why": {
+       "f": [
+        "전에 나온 소식"
+       ],
+       "c": [
+        "이어지기 쉬운 재료 유형",
+        "관련 기사 2일째 이어짐"
+       ],
        "p": []
       }
      },
@@ -853,7 +855,7 @@
     "MLCC",
     "반도체 기판"
    ],
-   "fetched": 100,
+   "fetched": 102,
    "clusters": 1,
    "interest": {
     "ratio": 2.07,
@@ -920,13 +922,13 @@
     "오픈AI",
     "AI 인프라"
    ],
-   "fetched": 1555,
+   "fetched": 1636,
    "clusters": 8,
    "interest": {
     "ratio": null,
     "keywords": {
      "aidc": {
-      "last24h": 127,
+      "last24h": 128,
       "avg7d": null,
       "ratio": null,
       "days": 0
@@ -1267,7 +1269,7 @@
     "연료전지",
     "ESS"
    ],
-   "fetched": 431,
+   "fetched": 445,
    "clusters": 4,
    "interest": {
     "ratio": null,
@@ -1291,7 +1293,7 @@
       "days": 7
      },
      "solar": {
-      "last24h": 123,
+      "last24h": 124,
       "avg7d": 126,
       "ratio": 0.98,
       "days": 1
@@ -1457,7 +1459,7 @@
     "리튬",
     "전고체"
    ],
-   "fetched": 298,
+   "fetched": 311,
    "clusters": 8,
    "interest": {
     "ratio": null,
@@ -1796,8 +1798,8 @@
     "휴머노이드",
     "로봇"
    ],
-   "fetched": 852,
-   "clusters": 10,
+   "fetched": 896,
+   "clusters": 11,
    "interest": {
     "ratio": null,
     "keywords": {
@@ -2085,6 +2087,46 @@
     },
     {
      "rank": 8,
+     "title": "삼성전자, ‘CES 2027’에서 휴머노이드 첫 공개",
+     "url": "https://weekly.donga.com/3/all/11/6486463/1",
+     "src": "동아일보",
+     "t": "2026-12-03T07:02",
+     "first": "2026-12-02T16:42",
+     "last": "2026-12-03T07:02",
+     "size": 2,
+     "outlets": 2,
+     "exclusive": false,
+     "breaking": false,
+     "score": 3.27,
+     "picked": false,
+     "material": [],
+     "companies": [
+      "삼성전자"
+     ],
+     "snp": {
+      "f": 2,
+      "c": 1,
+      "p": 0,
+      "total": 3,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "새 소식 (관련 기사는 전에도 있음)"
+       ],
+       "c": [
+        "관련 기사 2일째 이어짐"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 9,
      "title": "폭발·붕괴 위험 화재현장, 소방대원보다 로봇 먼저 보낸다",
      "url": "https://www.viva100.com/article/20261202501256",
      "src": "브릿지경제",
@@ -2122,51 +2164,13 @@
      "reaction": null
     },
     {
-     "rank": 9,
+     "rank": 10,
      "title": "한양대병원, 5세대 로봇수술 '다빈치 5' 도입",
      "url": "https://dailymedi.com/news/news_view.php?wr_id=943224",
      "src": "dailymedi.com",
      "t": "2026-12-02T16:58",
      "first": "2026-12-02T16:58",
      "last": "2026-12-02T23:50",
-     "size": 2,
-     "outlets": 2,
-     "exclusive": false,
-     "breaking": false,
-     "score": 3.17,
-     "picked": false,
-     "material": [],
-     "companies": [],
-     "snp": {
-      "f": 2,
-      "c": 1,
-      "p": 0,
-      "total": 3,
-      "pick": false,
-      "top": false,
-      "main": "f",
-      "market": false,
-      "why": {
-       "f": [
-        "새 소식 (관련 기사는 전에도 있음)"
-       ],
-       "c": [
-        "관련 기사 2일째 이어짐"
-       ],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 10,
-     "title": "배민 로봇 '딜리', 사람 개입 없이 99.2% 달린다…관제 효율 10배",
-     "url": "https://www.cbci.co.kr/news/articleView.html?idxno=632673",
-     "src": "cbci.co.kr",
-     "t": "2026-12-02T17:46",
-     "first": "2026-12-02T17:46",
-     "last": "2026-12-02T23:26",
      "size": 2,
      "outlets": 2,
      "exclusive": false,
@@ -2207,7 +2211,7 @@
     "비만치료제",
     "바이오 FDA"
    ],
-   "fetched": 594,
+   "fetched": 647,
    "clusters": 2,
    "interest": {
     "ratio": null,
@@ -2313,7 +2317,7 @@
     "LNG선",
     "잠수함"
    ],
-   "fetched": 863,
+   "fetched": 968,
    "clusters": 4,
    "interest": {
     "ratio": null,
@@ -2325,7 +2329,7 @@
       "days": 7
      },
      "defense": {
-      "last24h": 166,
+      "last24h": 167,
       "avg7d": 172,
       "ratio": 0.97,
       "days": 1
@@ -2488,15 +2492,15 @@
     "스페이스X",
     "위성 발사"
    ],
-   "fetched": 192,
+   "fetched": 204,
    "clusters": 2,
    "interest": {
     "ratio": null,
     "keywords": {
      "space": {
-      "last24h": 129,
+      "last24h": 131,
       "avg7d": 111,
-      "ratio": 1.16,
+      "ratio": 1.18,
       "days": 2
      }
     }
@@ -2589,7 +2593,7 @@
     "해킹",
     "정보보안"
    ],
-   "fetched": 405,
+   "fetched": 419,
    "clusters": 8,
    "interest": {
     "ratio": null,
@@ -2601,9 +2605,9 @@
       "days": 7
      },
      "security": {
-      "last24h": 355,
+      "last24h": 356,
       "avg7d": 368,
-      "ratio": 0.96,
+      "ratio": 0.97,
       "days": 1
      }
     }
@@ -2611,17 +2615,17 @@
    "candidates": [
     {
      "rank": 1,
-     "title": "삼성화재 위탁업체 해킹당해 고객 휴대폰번호 18건 유출",
-     "url": "https://view.asiae.co.kr/article/2026120215322215566",
-     "src": "아시아경제",
-     "t": "2026-12-02T15:32",
+     "title": "삼성화재, 상담 위탁사 해킹에 고객정보 18건 유출",
+     "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4447697",
+     "src": "연합인포맥스",
+     "t": "2026-12-02T15:30",
      "first": "2026-12-02T15:30",
      "last": "2026-12-02T21:26",
-     "size": 71,
-     "outlets": 71,
+     "size": 68,
+     "outlets": 68,
      "exclusive": false,
      "breaking": false,
-     "score": 12.84,
+     "score": 12.717,
      "picked": true,
      "material": [],
      "companies": [],
@@ -2639,10 +2643,10 @@
         "전에 나온 소식"
        ],
        "c": [
-        "같은 날 언론사 71곳"
+        "같은 날 언론사 68곳"
        ],
        "p": [
-        "언론사 71곳"
+        "언론사 68곳"
        ]
       }
      },
@@ -2689,6 +2693,42 @@
     },
     {
      "rank": 3,
+     "title": "삼성화재 위탁업체 해킹당해 고객 휴대폰번호 18건 유출",
+     "url": "https://view.asiae.co.kr/article/2026120215322215566",
+     "src": "아시아경제",
+     "t": "2026-12-02T15:32",
+     "first": "2026-12-02T15:30",
+     "last": "2026-12-02T15:33",
+     "size": 4,
+     "outlets": 4,
+     "exclusive": false,
+     "breaking": false,
+     "score": 4.744,
+     "picked": true,
+     "material": [],
+     "companies": [],
+     "snp": {
+      "f": 1,
+      "c": 0,
+      "p": 0,
+      "total": 1,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "전에 나온 소식"
+       ],
+       "c": [],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 4,
      "title": "[속보] 소개팅 앱 '아만다' 해킹…익명 게시판 작성자 정보까지 유출",
      "url": "https://magazine.hankyung.com/job-joy/article/202612024963d",
      "src": "한국경제",
@@ -2700,7 +2740,7 @@
      "exclusive": false,
      "breaking": true,
      "score": 3.67,
-     "picked": true,
+     "picked": false,
      "material": [],
      "companies": [],
      "snp": {
@@ -2724,7 +2764,7 @@
      "reaction": null
     },
     {
-     "rank": 4,
+     "rank": 5,
      "title": "[단독] 美 CSIS, 검찰 폐지 후 北 해킹 수사공조 '구멍' 우려…\"협력채널...",
      "url": "https://www.sisajournal.com/news/articleView.html?idxno=395934",
      "src": "sisajournal.com",
@@ -2761,7 +2801,7 @@
      "reaction": null
     },
     {
-     "rank": 5,
+     "rank": 6,
      "title": "'2026 인공지능(AI) 해킹방어대회 시상식', 격려사하는 배경훈 부총리",
      "url": "https://www.newspim.com/news/view/20261202001097",
      "src": "뉴스핌",
@@ -2797,7 +2837,7 @@
      "reaction": null
     },
     {
-     "rank": 6,
+     "rank": 7,
      "title": "테이블 주문 1위 티오더 해킹…점주 비번·손님 번호 샜다",
      "url": "https://www.mk.co.kr/article/12224361",
      "src": "매일경제",
@@ -2826,44 +2866,6 @@
         "새 소식 (관련 기사는 전에도 있음)"
        ],
        "c": [],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 7,
-     "title": "'AI 보안' 엔키화이트햇, 일반청약 경쟁률 523대 1",
-     "url": "https://www.hankyung.com/article/202612025347r",
-     "src": "한국경제",
-     "t": "2026-12-02T17:34",
-     "first": "2026-12-02T17:34",
-     "last": "2026-12-02T18:08",
-     "size": 2,
-     "outlets": 2,
-     "exclusive": false,
-     "breaking": false,
-     "score": 3.37,
-     "picked": false,
-     "material": [],
-     "companies": [],
-     "snp": {
-      "f": 2,
-      "c": 1,
-      "p": 0,
-      "total": 3,
-      "pick": false,
-      "top": false,
-      "main": "f",
-      "market": false,
-      "why": {
-       "f": [
-        "새 소식 (관련 기사는 전에도 있음)"
-       ],
-       "c": [
-        "관련 기사 2일째 이어짐"
-       ],
        "p": []
       }
      },
@@ -2918,8 +2920,8 @@
     "북한",
     "우크라이나"
    ],
-   "fetched": 1168,
-   "clusters": 43,
+   "fetched": 1315,
+   "clusters": 48,
    "interest": {
     "ratio": 0,
     "keywords": {
@@ -2939,12 +2941,12 @@
      "src": "뉴스1",
      "t": "2026-12-02T19:54",
      "first": "2026-12-02T19:54",
-     "last": "2026-12-02T22:54",
-     "size": 14,
-     "outlets": 14,
+     "last": "2026-12-03T07:26",
+     "size": 18,
+     "outlets": 17,
      "exclusive": false,
      "breaking": true,
-     "score": 8.614,
+     "score": 9.14,
      "picked": true,
      "material": [],
      "companies": [],
@@ -2962,7 +2964,7 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 14곳"
+        "같은 날 언론사 17곳"
        ],
        "p": []
       }
@@ -2977,12 +2979,12 @@
      "src": "연합뉴스",
      "t": "2026-12-03T00:18",
      "first": "2026-12-03T00:18",
-     "last": "2026-12-03T06:15",
-     "size": 12,
-     "outlets": 12,
+     "last": "2026-12-03T07:20",
+     "size": 15,
+     "outlets": 15,
      "exclusive": false,
      "breaking": false,
-     "score": 7.901,
+     "score": 8.5,
      "picked": true,
      "material": [],
      "companies": [],
@@ -3000,7 +3002,7 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 12곳"
+        "같은 날 언론사 15곳"
        ],
        "p": []
       }
@@ -3015,14 +3017,54 @@
      "src": "머니투데이",
      "t": "2026-12-02T16:09",
      "first": "2026-12-02T16:09",
-     "last": "2026-12-02T22:32",
-     "size": 12,
-     "outlets": 10,
+     "last": "2026-12-03T07:29",
+     "size": 16,
+     "outlets": 11,
      "exclusive": false,
      "breaking": true,
-     "score": 7.719,
+     "score": 7.97,
      "picked": true,
      "material": [],
+     "companies": [],
+     "snp": {
+      "f": 3,
+      "c": 1,
+      "p": 0,
+      "total": 4,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "최근 7일 안에 없던 첫 재료"
+       ],
+       "c": [
+        "같은 날 언론사 11곳"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 4,
+     "title": "루비오 “트럼프, 김정은 만남 간절한 건 아냐…일정 잡힌 건 없어”",
+     "url": "https://www.news1.kr/world/usa-canada/6374137",
+     "src": "뉴스1",
+     "t": "2026-12-03T00:19",
+     "first": "2026-12-02T23:45",
+     "last": "2026-12-03T07:12",
+     "size": 10,
+     "outlets": 10,
+     "exclusive": false,
+     "breaking": false,
+     "score": 7.419,
+     "picked": false,
+     "material": [
+      "정책·규제"
+     ],
      "companies": [],
      "snp": {
       "f": 3,
@@ -3047,7 +3089,7 @@
      "reaction": null
     },
     {
-     "rank": 4,
+     "rank": 5,
      "title": "\"우크라전, 나토 영토로 번질 위험\"…美국무 경고",
      "url": "https://www.yna.co.kr/view/AKR20261202182500098?input=1195m",
      "src": "연합뉴스",
@@ -3085,58 +3127,18 @@
      "reaction": null
     },
     {
-     "rank": 5,
-     "title": "루비오 “트럼프, 김정은 만남 간절한 건 아냐…일정 잡힌 건 없어”",
-     "url": "https://www.news1.kr/world/usa-canada/6374137",
-     "src": "뉴스1",
-     "t": "2026-12-03T00:19",
-     "first": "2026-12-02T23:45",
-     "last": "2026-12-03T06:53",
-     "size": 8,
-     "outlets": 8,
-     "exclusive": false,
-     "breaking": false,
-     "score": 6.84,
-     "picked": false,
-     "material": [
-      "정책·규제"
-     ],
-     "companies": [],
-     "snp": {
-      "f": 3,
-      "c": 1,
-      "p": 0,
-      "total": 4,
-      "pick": false,
-      "top": false,
-      "main": "f",
-      "market": false,
-      "why": {
-       "f": [
-        "최근 7일 안에 없던 첫 재료"
-       ],
-       "c": [
-        "같은 날 언론사 8곳"
-       ],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
      "rank": 6,
      "title": "김정은, 中 권력심장부 ‘중난하이’ 방문…'트럼프·푸틴 급 예우'",
      "url": "https://www.kmib.co.kr/article/20261202501357",
      "src": "국민일보",
      "t": "2026-12-02T15:45",
      "first": "2026-12-02T15:45",
-     "last": "2026-12-03T04:33",
-     "size": 11,
-     "outlets": 8,
+     "last": "2026-12-03T07:20",
+     "size": 12,
+     "outlets": 9,
      "exclusive": false,
      "breaking": false,
-     "score": 6.84,
+     "score": 7.144,
      "picked": false,
      "material": [
       "정책·규제"
@@ -3156,7 +3158,7 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 8곳"
+        "같은 날 언론사 9곳"
        ],
        "p": []
       }
@@ -3166,6 +3168,46 @@
     },
     {
      "rank": 7,
+     "title": "국제유가, 호르무즈 유조선 추가피격에 이틀째 상승…WTI 0.7%↑",
+     "url": "https://www.yna.co.kr/view/AKR20261203009500072?input=1195m",
+     "src": "연합뉴스",
+     "t": "2026-12-03T06:04",
+     "first": "2026-12-03T06:04",
+     "last": "2026-12-03T07:32",
+     "size": 9,
+     "outlets": 8,
+     "exclusive": false,
+     "breaking": true,
+     "score": 7.14,
+     "picked": false,
+     "material": [
+      "지정학"
+     ],
+     "companies": [],
+     "snp": {
+      "f": 3,
+      "c": 1,
+      "p": 0,
+      "total": 4,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "최근 7일 안에 없던 첫 재료"
+       ],
+       "c": [
+        "같은 날 언론사 8곳"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 8,
      "title": "'키이우 떠나라'…러, 우크라 주재 외교관들에 거듭 철수 촉구",
      "url": "https://www.yna.co.kr/view/AKR20261202179900109?input=1195m",
      "src": "연합뉴스",
@@ -3203,7 +3245,7 @@
      "reaction": null
     },
     {
-     "rank": 8,
+     "rank": 9,
      "title": "러 \"'북한의 대러 군사지원 중단' 우크라 주장은 거짓\"",
      "url": "https://www.yna.co.kr/view/AKR20261202189800109?input=1195m",
      "src": "연합뉴스",
@@ -3241,7 +3283,7 @@
      "reaction": null
     },
     {
-     "rank": 9,
+     "rank": 10,
      "title": "김정은 전용 열차 베이징서 이동…\"톈진 방문 가능성\"",
      "url": "https://news.sbs.co.kr/news/endPage.do?news_id=N1008874512&plink=ORI&cooper=NAVER",
      "src": "SBS",
@@ -3275,45 +3317,6 @@
      },
      "label": null,
      "reaction": null
-    },
-    {
-     "rank": 10,
-     "title": "김정은·시진핑, 이틀 연속 회동…\"교류·협력 매우 중시\"(종합)",
-     "url": "https://www.yna.co.kr/view/AKR20261202128651083?input=1195m",
-     "src": "연합뉴스",
-     "t": "2026-12-02T15:51",
-     "first": "2026-12-02T15:51",
-     "last": "2026-12-02T17:27",
-     "size": 8,
-     "outlets": 8,
-     "exclusive": false,
-     "breaking": false,
-     "score": 6.74,
-     "picked": false,
-     "material": [],
-     "companies": [],
-     "snp": {
-      "f": 3,
-      "c": 2,
-      "p": 0,
-      "total": 5,
-      "pick": true,
-      "top": false,
-      "main": "f",
-      "market": false,
-      "why": {
-       "f": [
-        "최근 7일 안에 없던 첫 재료"
-       ],
-       "c": [
-        "같은 날 언론사 8곳",
-        "추가·연속 재료"
-       ],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
     }
    ]
   },
@@ -3324,7 +3327,7 @@
     "국채 금리",
     "연준"
    ],
-   "fetched": 467,
+   "fetched": 528,
    "clusters": 3,
    "interest": null,
    "candidates": [
@@ -3450,15 +3453,15 @@
     "관세",
     "통상"
    ],
-   "fetched": 590,
+   "fetched": 631,
    "clusters": 2,
    "interest": {
     "ratio": null,
     "keywords": {
      "tariff": {
-      "last24h": 189,
+      "last24h": 190,
       "avg7d": 198,
-      "ratio": 0.95,
+      "ratio": 0.96,
       "days": 1
      }
     }
@@ -3553,7 +3556,7 @@
     "가상자산",
     "스테이블코인"
    ],
-   "fetched": 453,
+   "fetched": 489,
    "clusters": 8,
    "interest": {
     "ratio": 0.98,
@@ -3569,9 +3572,9 @@
    "candidates": [
     {
      "rank": 1,
-     "title": "'가상자산 과세 네번째 유예' 소득세법 개정안 본회의 통과",
-     "url": "https://www.news1.kr/politics/assembly/6374017",
-     "src": "뉴스1",
+     "title": "[속보]'가상자산 과세 2년 유예' 소득세법 개정안 국회 본회의 통과",
+     "url": "https://www.newsis.com/view/NISX20261202_0003893291",
+     "src": "뉴시스",
      "t": "2026-12-02T21:26",
      "first": "2026-12-02T21:26",
      "last": "2026-12-03T05:36",
@@ -3581,7 +3584,9 @@
      "breaking": true,
      "score": 10.614,
      "picked": true,
-     "material": [],
+     "material": [
+      "정책·규제"
+     ],
      "companies": [],
      "snp": {
       "f": 3,
