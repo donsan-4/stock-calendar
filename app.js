@@ -848,6 +848,56 @@
   });
   renderHero();
 
+  // 시장이 반응한 재료 — 테마/섹터·주도주 영향력 기준 (1분 요약)
+  function themeReacts(L, scored) {
+    const core = (r) => String(r || "").replace(/\s*(에|으로|로)?\s*(상한가|강세|급등|상승)[^]*$/, "").trim();
+    const pool = [...(L.features || []), ...(L.highs || [])];
+    const info = new Map();
+    for (const x of [...pool, ...(L.themes || []).flatMap((t) => t.stocks || []), ...(L.sectors || []).flatMap((t) => t.stocks || [])]) {
+      if (!x?.name) continue;
+      const o = info.get(x.name) || { name: x.name };
+      for (const k of ["rate", "amount", "reason"]) if (o[k] == null && x[k] != null) o[k] = x[k];
+      info.set(x.name, o);
+    }
+    const leadRank = new Map(leadOrder(L).slice(0, 2).map((x, i) => [x.name, i + 1]));
+    const groups = new Map();
+    for (const t of [...(L.sectors || []), ...(L.themes || [])]) {
+      const g = groups.get(t.name) || { name: t.name, members: new Set() };
+      (t.stocks || []).forEach((x) => g.members.add(x.name));
+      groups.set(t.name, g);
+    }
+    const out = [];
+    for (const g of groups.values()) {
+      // 같은 상승 이유로 함께 오른 특징주·신고가도 그 테마 종목으로
+      const why = new Set([...g.members].map((m) => core(info.get(m)?.reason)).filter((r) => r.length >= 6));
+      for (const x of pool) if (why.has(core(x.reason))) g.members.add(x.name);
+      const ms = [...g.members].map((m) => info.get(m) || { name: m });
+      const amt = ms.reduce((a, x) => a + (x.amount || 0), 0);
+      const up = ms.filter((x) => (x.rate || 0) > 0).length;
+      const lead = Math.min(...ms.map((x) => leadRank.get(x.name) || 9));
+      // 영향력 = 돈: 테마 종목 거래대금 합이 1순위, 같으면 주도1·2 포함 → 오른 종목 수 (등락률은 안 봄)
+      const impact = amt * 10 + (lead < 9 ? 3 - lead : 0) * 5 + up;
+      // 기사 연결: 제목에 테마 종목(3글자 이상) → 강하게, 테마 이름 조각 → 약하게
+      const names = ms.map((x) => x.name).filter((x) => x.length >= 3).sort((a, b) => b.length - a.length);
+      const words = g.name.split(/[\/·,\s]+/).map((w) => w.replace(/관련주$/, "")).filter((w) => w.length >= 2 && !/^(중국|미국|관련|테마)$/.test(w));
+      let best = null;
+      for (const x of scored) {
+        const t = x.n.title || "";
+        const hit = names.find((nm) => t.includes(nm));
+        const m = hit ? 2 : words.some((w) => t.includes(w)) ? 1 : 0;
+        if (!m) continue;
+        const sc = m * 100 + (hit && leadRank.has(hit) ? 50 : 0) + x.s.tags.length * 10 + (x.n.auto ? 0 : 5);
+        if (!best || sc > best.sc) best = { x, sc, hit };
+      }
+      if (!best) continue;
+      const leadM = ms.filter((x) => leadRank.has(x.name)).sort((a, b) => leadRank.get(a.name) - leadRank.get(b.name))[0];
+      const rep = leadM || ms.slice().sort((a, b) => (b.amount || 0) - (a.amount || 0))[0];
+      out.push({ n: best.x.n, theme: g.name, rep, lead: leadM ? leadRank.get(leadM.name) : 0, members: [...g.members], impact, amt, cnt: ms.filter((x) => x.amount != null).length });
+    }
+    const seenN = new Set();
+    return out.sort((a, b) => b.impact - a.impact).filter((r) => !seenN.has(r.n) && seenN.add(r.n)).slice(0, 3);
+  }
+
   // ── 1분 요약 (요약 카드 아래 접힌 한 줄 → 누르면 펼침) ──
   // 장 전엔 '오늘의 재료'·'다가오는 일정' 위주, 장 마감 기록이 올라오면 '시장이 반응한 재료'·'주도섹터·주도주'·'장 마감 코멘트'가 채워짐.
   // 점수·등급·판단 표현 없이 신선·연속·확장 라벨만. 기사는 제목·출처·원문 링크만.
@@ -870,11 +920,20 @@
     const picks = scored.filter((x) => x.s.tags.length >= 2)
       .sort((a, b) => b.s.tags.length - a.s.tags.length || !!a.n.auto - !!b.n.auto || b.s.total - a.s.total || a.i - b.i)
       .slice(0, BRIEF_NEWS_MAX);
-    // 2) 시장이 반응한 재료: 제목 속 종목이 그날 크게 오른 기사 (종목당 한 건)
-    const seen = new Set();
-    const reacts = scored.filter((x) => x.s.react && x.s.react.rate >= BRIEF_REACT_MIN)
-      .sort((a, b) => b.s.react.rate - a.s.react.rate || b.s.tags.length - a.s.tags.length)
-      .filter((x) => !seen.has(x.s.react.name) && seen.add(x.s.react.name)).slice(0, 3);
+    // 2) 시장이 반응한 재료: 그 뉴스가 테마/섹터와 주도주에 미친 영향력 순
+    //    ① 그날 특징테마·주도섹터별로 반응 크기 = 돈(테마 종목 거래대금 합) 1순위, 주도1·2 포함·오른 종목 수는 보조 (등락률은 안 봄)
+    //    ② 기사 제목에 그 테마 종목(같은 상승 이유로 함께 오른 특징주 포함)이나 테마 이름이 나오면 그 테마의 재료로 연결
+    //    ③ 테마별 대표 기사 1건씩, 영향력 큰 테마부터. 남는 자리는 제목 속 종목 단독 급등(+10%↑) 기사
+    const reacts = L ? themeReacts(L, scored) : [];
+    {
+      const used = new Set(reacts.flatMap((r) => r.members));
+      const seen = new Set(reacts.map((r) => r.n));
+      const amtOf = (nm) => { const M = MOVERS[ds]; const m = M && [...(M.top_amount || []), ...(M.top_rate || [])].find((r) => r.name === nm); if (m?.amt_eok != null) return Math.round(m.amt_eok); const f = L && [...(L.features || []), ...(L.highs || [])].find((r) => r.name === nm); return f?.amount ?? null; };
+      scored.filter((x) => x.s.react && x.s.react.rate >= BRIEF_REACT_MIN && !used.has(x.s.react.name) && !seen.has(x.n))
+        .map((x) => ({ x, amount: amtOf(x.s.react.name) }))
+        .sort((a, b) => (b.amount ?? -1) - (a.amount ?? -1) || b.x.s.react.rate - a.x.s.react.rate)
+        .forEach(({ x, amount }) => { if (reacts.length < 3 && !used.has(x.s.react.name)) { used.add(x.s.react.name); reacts.push({ n: x.n, rep: { name: x.s.react.name, rate: x.s.react.rate, amount } }); } });
+    }
     // 3) 주도섹터·주도주 (그날 장 마감 기록이 있을 때)
     const leads = L ? leadOrder(L).slice(0, 2) : [];
     // 장전용: 전일(이 날 이전 가장 최근 장 마감 기록) 주도섹터·주도주
@@ -905,7 +964,8 @@
     const after = briefMode ? briefMode === "after" : autoAfter;
     const parts = {
       news: picks.length ? sec("news", "오늘의 재료", `<ul class="br-list">${picks.map(({ n, s }) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"><span class="br-t">${esc(n.title)}</span><span class="br-m">${label(s)}<span class="br-src">${esc(newsSrc(n))}</span></span></a></li>`).join("")}</ul>`, more("news", ds, "당일뉴스")) : "",
-      react: reacts.length ? sec("react", "시장이 반응한 재료", `<ul class="br-list">${reacts.map(({ n, s }) => `<li class="br-rx">${stockA({ name: s.react.name }, "br-stk")}<span class="br-rate${s.react.rate >= 29.5 ? " limit" : ""}">${rateTxt(s.react.rate)}</span><a class="br-rt" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a></li>`).join("")}</ul>`) : "",
+      react: reacts.length ? sec("react", "시장이 반응한 재료", `<ul class="br-list br-rxs">${reacts.map(({ n, theme, rep, lead, amt, cnt }) => `<li class="br-rx2"><span class="br-rh">${theme ? `<span class="br-tm" style="--c:${sectorColor(theme)}"><i></i>${esc(theme)}</span>${amt ? `<span class="br-money" title="테마 종목 거래대금 합">${amt.toLocaleString()}억${cnt > 1 ? ` <small>${cnt}종목</small>` : ""}</span>` : ""}` : ""}</span>
+        <span class="br-rh br-rep">${stockA({ name: rep.name }, "br-stk")}${rep.amount != null ? `<span class="br-amt2">${rep.amount.toLocaleString()}억</span>` : ""}${rep.rate != null ? `<span class="br-rate sm${rep.rate >= 29.5 ? " limit" : ""}">${rateTxt(rep.rate)}</span>` : ""}${lead ? `<span class="tag lead">주도${lead}</span>` : ""}</span><a class="br-rt" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a></li>`).join("")}</ul>`) : "",
       lead: leads.length ? sec("lead", "주도섹터·주도주", leadBody(L, leads), more("leaders", ds)) : "",
       prev: prevLeads.length ? sec("lead", `전일 주도섹터·주도주 <small class="br-sub">${fmtD(prevDay)}</small>`, leadBody(PL, prevLeads), more("leaders", prevDay)) : "",
       ev: evPick.length ? sec("ev", "다가오는 일정", `<ul class="br-evs">${evPick.map((e) => `<li class="${e.hot ? "hot" : ""}"><span class="br-d">${fmtD(e._d)}</span><span class="br-et">${tt(e)}</span></li>`).join("")}</ul>`, more("events", todayStr)) : "",
