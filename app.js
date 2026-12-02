@@ -335,7 +335,10 @@
     const from = ymd(addDays(parse(ds), -7));
     const history = [];
     for (const d of newsDates) if (d >= from && d < ds) for (const n of PREMARKET[d].news || []) history.push({ day: d, title: n.title || "", url: n.url });
-    const ctx = { day: ds, history, names: [...names].sort((a, b) => b.length - a.length), moves, interest: window.AUTONEWS?.[ds]?.interest || {}, labels: LABELS };
+    // 며칠 뒤(3일 안) 기사: 연속성 '후속 기사' 확인용 (지난 날짜를 볼 때만 채워짐)
+    const to = ymd(addDays(parse(ds), 3)), later = [];
+    for (const d of newsDates) if (d > ds && d <= to) for (const n of PREMARKET[d].news || []) later.push({ day: d, title: n.title || "", url: n.url });
+    const ctx = { later, day: ds, history, names: [...names].sort((a, b) => b.length - a.length), moves, interest: window.AUTONEWS?.[ds]?.interest || {}, labels: LABELS };
     const out = new Map();
     for (const n of PREMARKET[ds].news || []) out.set(n, SNP.score(n, ctx));
     return (snpCache[ds] = out);
