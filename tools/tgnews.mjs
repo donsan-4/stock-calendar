@@ -93,7 +93,10 @@ const liveQ = () => [...new Set([
   "단독", "속보", "공급", "수주", "계약", "납품", "협력", "투자", "인수", "합병", "지분", "증설", "양산", "허가", "특허", "목표가", "자사주", "실적",
   "해킹", "엔비디아", "스페이스X", "테슬라", "애플", "앤트로픽", "구글", "메타", "머스크", "빅테크", "증안펀드", "뉴욕증시",
 ])];
-const LIVE_GROUPS = 6, LIVE_DAILY = 80, LIVE_PER_RUN = 5, SAME = 0.55;
+const LIVE_GROUPS = 6, LIVE_DAILY = 30, LIVE_HOURLY = 4, LIVE_PER_RUN = 2, SAME = 0.55;
+// 텔레방으로 바로 보내는 건 '강한 것'만(2026-12-03 사용자 승인): 거래(인수·합병·금액 있는 계약 등), [단독], 빅네임+거래 동사, 금액 있는 수주·공급·계약. 나머지는 앱 당일뉴스로
+const STRONG_DEAL = /공급|수주|계약|납품|협업|협력|파트너|공동 ?개발|채택|선정|인수|합병|지분|MOU|양해각서|독점|승인|허가|기술이전|기술수출/;
+export const liveStrong = (c) => c.why === "거래" || /\[단독\]/.test(c.title) || (c.why === "빅네임" && STRONG_DEAL.test(c.title)) || (/수주|공급|계약|인수/.test(c.title) && MONEY.test(c.title));
 const JUNK = /\[(포토|사진|영상|인사|부고|게시판|광고|AD|카드뉴스|그래픽|표)\]|사설|칼럼|오피니언|기자수첩|\[기고\]|\[시론\]|운세|헤드라인|주요뉴스|브리핑|이 시각|\[마켓|\[설왕설래\]/;
 const strip = (x) => String(x || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
@@ -241,8 +244,12 @@ async function live(outFile, oldFile) {
   }
   for (const c of cands) {
     // 한 번에·하루에 너무 많으면 남은 건 다음 차례로 미룸(seen 에 안 넣으니 버려지지 않음)
-    if (sending && (st.sent.length >= LIVE_DAILY || n >= LIVE_PER_RUN)) break;
+    const hour = new Date(now + 9 * 3600e3).toISOString().slice(11, 13);
+    const real = st.sent.filter((x) => !x.dry); // 시험 운영 때 '보냈을 기사'는 세지 않음
+    const inHour = real.filter((x) => x.t.slice(0, 2) === hour).length;
+    if (sending && (real.length >= LIVE_DAILY || n >= LIVE_PER_RUN || inHour >= LIVE_HOURLY)) break;
     st.seen.push(c.url);
+    if (!liveStrong(c)) continue; // 약한 기사는 items(앱 당일뉴스)에만
     if (st.sent.some((x) => x.url === c.url || similar(x.title, c.title) >= SAME)) continue;
     if (sending) { try { await send(liveText(c)); } catch (e) { console.log(e.message); break; } }
     st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
