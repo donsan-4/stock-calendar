@@ -1390,9 +1390,17 @@ td.nm .tag.lead { color: var(--amt-hl-fg); background: var(--amt-hl-bg); box-sha
   .trend-link { height: 28px; padding: 0 11px; gap: 5px; font-size: 12px; }
   .trend-link svg { width: 13px; height: 13px; }
   .mast-links .trend-link.tg { display: none; }
-  .tg-mini { display: grid !important; background: linear-gradient(180deg, #33b5f0, #229ed9) !important; border-color: #1d8fc6 !important; color: #fff !important; }
+  .tg-mini { display: flex; }
 }
-.tg-mini svg { width: 16px; height: 16px; margin-left: -1px; }
+/* 모바일 텔레그램: 작은 텔레그램색 동그라미 + 아래 '속보 받기' (공유 버튼으로 착각하지 않게) */
+.tg-mini { flex-direction: column; align-items: center; gap: 2px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.tg-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(180deg, #33b5f0, #229ed9); border: 1px solid #1d8fc6; box-shadow: 0 3px 10px -4px rgba(34,158,217,.7); transition: transform .15s; }
+.tg-mini:active .tg-dot { transform: scale(.94); }
+.tg-dot svg { width: 14px; height: 14px; margin-left: -1px; }
+.tg-lbl { font-size: 9.5px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: #1e96cf; white-space: nowrap; }
+:root[data-theme="dark"] .tg-lbl { color: #5cc3f2; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tg-lbl { color: #5cc3f2; } }
 
 /* ── 1분 요약 (홈 맨 위, 지표 띠 아래 · 탭 카드 위) ── */
 .brief {
