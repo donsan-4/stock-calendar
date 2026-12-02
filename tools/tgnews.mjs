@@ -13,7 +13,7 @@
  *
  *   node tools/tgnews.mjs --live <새 상태 json> [이전 상태 json]   (실시간 속보: 네이버 최신 기사 → 기준 넘는 것만 바로 전송)
  *   node tools/tgnews.mjs --live-dry                                  (보내지 않고 지금 기준에 걸리는 기사만 출력)
- * 실시간은 .github/workflows/disclosure.yml 의 1분 루프에서 매번(평일 07~20시) 돌고, 상태(보낸 제목)는 disclosure-data 브랜치 tgnews.json.
+ * 실시간은 .github/workflows/disclosure.yml 의 1분 루프에서 매번(평일 07~20시, 검색어 22개를 두 조로 번갈아) 돌고, 상태(보낸 제목)는 disclosure-data 브랜치 tgnews.json.
  * 실시간 속보도 [테마·섹터]를 붙여 보냄(당일뉴스 테마 낱말 → 일반 업종 → 없으면 기타).
  * 실시간 기준(하나라도): 빅네임+거래 동사 / [단독]+(거래·금액·빅네임) / 상장사+거래 동사+(금액·[단독]).
  *   이름 있는 언론사 기사만, 반응·사건 기사 제외, 같은 소식은 하루 한 번, 하루 최대 15건.
@@ -83,7 +83,10 @@ export function message(log, items) {
 }
 
 // ── 실시간 속보 ──
-const LIVE_Q = ["단독", "수주", "공급계약", "납품", "엔비디아", "스페이스X", "테슬라", "애플", "빅테크", "기술수출", "인수", "오픈AI"];
+// 실시간 기준은 모두 '거래 동사' 또는 [단독]이 있어야 통과 → 그 낱말들을 검색어로 쓰면 새는 기사가 없음.
+// 22개를 두 조로 나눠 1분마다 번갈아 조회(검색어마다 2분 간격, 최신 100건씩).
+const LIVE_Q = ["단독", "공급", "수주", "계약", "납품", "협업", "협력", "파트너", "투자", "공동개발", "채택",
+  "선정", "인수", "합병", "지분", "MOU", "독점", "승인", "허가", "기술이전", "기술수출", "양해각서"];
 const LIVE_DAILY = 15, LIVE_PER_RUN = 3, SAME = 0.55;
 const JUNK = /\[(포토|사진|영상|인사|부고|게시판|광고|AD|카드뉴스|그래픽|표)\]|사설|칼럼|오피니언|기자수첩|\[기고\]|\[시론\]|운세|헤드라인|주요뉴스|브리핑|이 시각|\[마켓/;
 const strip = (x) => String(x || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
@@ -111,9 +114,9 @@ async function naverLatest(query) {
   return ((await res.json()).items || []).map((it) => ({ t: Date.parse(it.pubDate), title: strip(it.title), url: it.originallink || it.link }));
 }
 
-export async function liveCandidates(since) {
+export async function liveCandidates(since, queries = LIVE_Q) {
   const out = [];
-  for (const q of LIVE_Q) {
+  for (const q of queries) {
     let items = [];
     try { items = await naverLatest(q); } catch (e) { console.log(q, e.message); }
     for (const it of items) {
@@ -163,8 +166,9 @@ async function live(outFile, oldFile) {
   const save = () => outFile && fs.writeFileSync(outFile, JSON.stringify(st));
   if (!process.env.NAVER_CLIENT_ID || !process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT) { console.log("키 없음 — 실시간 뉴스 건너뜀"); return save(); }
   // 처음(또는 오래 끊겼다 다시) 돌 때는 최근 10분만 봄 — 몰아서 보내지 않게
-  const since = Math.max(st.last || 0, now - 10 * 60e3) - 90e3;
-  const cands = await liveCandidates(since);
+  const since = Math.max(st.last || 0, now - 10 * 60e3) - 3 * 60e3;
+  st.turn = st.turn ? 0 : 1;
+  const cands = await liveCandidates(since, LIVE_Q.filter((_, i) => i % 2 === st.turn));
   let n = 0;
   for (const c of cands) {
     if (st.sent.length >= LIVE_DAILY || n >= LIVE_PER_RUN) break;
