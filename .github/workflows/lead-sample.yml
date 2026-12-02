@@ -1,0 +1,21 @@
+name: (점검) 장전·반응기사 시험 수집
+on:
+  push:
+    branches: [lead-check]
+permissions: { contents: read }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env:
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+        run: |
+          git fetch -q origin trend-data && git show FETCH_HEAD:lead-cache.json > /tmp/c.json || echo "{}" > /tmp/c.json
+          echo "{}" > /tmp/old.json
+          node tools/trend.mjs /tmp/t.json /tmp/old.json /tmp/c.json
+          echo "=====JSON====="; gzip -c /tmp/t.json | base64 -w0; echo; echo "=====END====="
