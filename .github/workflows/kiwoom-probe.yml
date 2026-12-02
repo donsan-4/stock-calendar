@@ -1,0 +1,24 @@
+# 키움 REST API 접속 시험 (수동 실행 전용)
+# 저장소 Settings → Secrets and variables → Actions 에 KIWOOM_APPKEY, KIWOOM_SECRETKEY 를 넣은 뒤
+# Actions 탭 → "키움 접속 시험" → Run workflow 로 한 번 돌립니다. 시세 숫자는 기록에 남기지 않습니다.
+name: 키움 접속 시험
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 키움 접속 확인
+        env:
+          KIWOOM_APPKEY: ${{ secrets.KIWOOM_APPKEY }}
+          KIWOOM_SECRETKEY: ${{ secrets.KIWOOM_SECRETKEY }}
+        run: node tools/kiwoom-probe.mjs
