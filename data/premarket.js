@@ -17,6 +17,20 @@
  * ============================================================ */
 
 window.PREMARKET = {
+  "2026-12-03": {
+    news: [
+      { theme: "자동차", title: "현대차 모셔널, 미국서 완전 무인 로보택시 상용화", url: "https://news.einfomax.co.kr/news/articleView.html?idxno=4447743", src: "연합인포맥스" },
+      { theme: "반도체", title: "러트닉 미 상무장관, 17일 상원서 대중 AI칩 수출 조사", url: "https://www.newspim.com/news/view/20261203000021", src: "뉴스핌" },
+      { theme: "지정학·유가", title: "호르무즈 선박 공격 재개…유가 상승세 지속", url: "https://www.newspim.com/news/view/20261203000027", src: "뉴스핌" },
+      { theme: "AI·데이터센터", title: "코어위브 43억달러 담보 대출에 두 배 주문", url: "https://www.newspim.com/news/view/20261203000024", src: "뉴스핌" },
+      { theme: "금리·환율", title: "미국 ADP 민간고용 7만6천 명 증가", url: "https://news.einfomax.co.kr/news/articleView.html?idxno=4447737", src: "연합인포맥스" },
+      { theme: "금리·환율", title: "미·일 재무 수장 오늘 밤 회담…환율 공조 주목", url: "https://news.einfomax.co.kr/news/articleView.html?idxno=4447739", src: "연합인포맥스" },
+      { theme: "금리·환율", title: "미 국채 혼조…긴축 경계와 장기물 저가 매수 교차", url: "https://news.einfomax.co.kr/news/articleView.html?idxno=4447736", src: "연합인포맥스" },
+      { theme: "반도체", title: "마벨, 호실적에도 인수·희석 부담 남아", url: "https://www.hankyung.com/article/2026120254311", src: "한국경제" },
+      { theme: "자동차", title: "기아 미국 11월 판매 역대 최다…현대차와 차별화", url: "https://www.edaily.co.kr/News/Read?newsId=04690406645674584&mediaCodeNo=257", src: "이데일리" },
+      { theme: "증시·정책", title: "유럽 증시 상승…방산·항공·바이오 강세", url: "https://www.newspim.com/news/view/20261203000025", src: "뉴스핌" },
+    ],
+  },
   "2026-12-02": {
     news: [
       { theme: "증시·정책", title: "뉴욕증시, AI주 강세에 상승…나스닥 1.31% ↑", url: "https://www.newsis.com/view/NISX20261202_0003891569" },
