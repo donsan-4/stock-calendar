@@ -5,8 +5,22 @@
   const CATS = window.EVENT_CATEGORIES || {};
   const LEADERS = window.LEADERS || {};
   const CODES = window.STOCK_CODES || {};
-  const PREMARKET = window.PREMARKET || {};
+  const PREMARKET = mergeAutoNews(window.PREMARKET || {}, window.AUTONEWS || {});
   const NEWS_DATES = window.NEWS_DATES || {};
+  // 당일뉴스 = 사람이 고른 기사(data/premarket.js) + 아침 자동 수집 기사(data/autonews.js, auto: true).
+  // 사람이 고른 기사와 같은 주소이거나 제목이 거의 같은 자동 기사는 뺍니다. 자동 기사만 있는 날도 당일뉴스로 보입니다.
+  function mergeAutoNews(manual, auto) {
+    const grams = (t) => { const c = String(t || "").replace(/\[[^\]]{1,12}\]|\([^)]{0,8}\)/g, " ").replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase(), s = new Set(); for (let i = 0; i < c.length - 1; i++) s.add(c.slice(i, i + 2)); return s; };
+    const sim = (A, B) => { if (!A.size || !B.size) return 0; let n = 0; for (const g of A) if (B.has(g)) n++; return n / Math.min(A.size, B.size); };
+    const out = { ...manual };
+    for (const [d, A] of Object.entries(auto)) {
+      const mine = manual[d]?.news || [];
+      const mg = mine.map((n) => grams(n.title));
+      const extra = (A.news || []).filter((n) => { const g = grams(n.title); return !mine.some((m, i) => m.url === n.url || sim(mg[i], g) >= 0.6); }).map((n) => ({ ...n, auto: true }));
+      if (mine.length || extra.length) out[d] = { ...(manual[d] || {}), news: [...mine, ...extra] };
+    }
+    return out;
+  }
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 
   // 오늘의 특징주: 거래대금 형광펜 기준 (둘 다 넘어야 노란 하이라이트)
@@ -278,7 +292,8 @@
     const P = PREMARKET[ds];
     if (!P) return [];
     const m = new Map();
-    newestFirst(P.news || []).forEach((n) => { const t = (n.theme || "").trim() || UNCAT; if (!m.has(t)) m.set(t, []); m.get(t).push(n); });
+    // 테마 안: 사람이 고른 기사 먼저(최신순), 그다음 자동 기사(최신순)
+    newestFirst(P.news || []).sort((a, b) => !!a.auto - !!b.auto).forEach((n) => { const t = (n.theme || "").trim() || UNCAT; if (!m.has(t)) m.set(t, []); m.get(t).push(n); });
     return [...m.entries()].map(([name, items], i) => ({ name, items, i }))
       .sort((a, b) => (a.name === UNCAT) - (b.name === UNCAT) || b.items.length - a.items.length || a.name.localeCompare(b.name, "ko"));
   }
@@ -367,9 +382,9 @@
   };
   const newsItem = (n) => {
     const d = fmtNewsDate(newsDate(n));
-    return `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
+    return `<li${n.auto ? ` class="auto"` : ""}><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
       <span class="t">${esc(n.title || newsSrc(n))}</span>
-      <span class="m"><span class="src">${esc(newsSrc(n))}</span>${d ? `<span class="dt"><b>${d.day}</b>${d.time ? `<i>${d.time}</i>` : ""}</span>` : ""}<span class="go">원문 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
+      <span class="m">${n.auto ? `<span class="auto-tag" title="아침에 자동으로 모은 기사 후보">자동</span>` : ""}<span class="src">${esc(newsSrc(n))}</span>${d ? `<span class="dt"><b>${d.day}</b>${d.time ? `<i>${d.time}</i>` : ""}</span>` : ""}<span class="go">원문 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
   };
 
   function newsDetail(ds) {
@@ -382,7 +397,7 @@
           <h4>${esc(g.name)}<span class="cnt">${g.items.length}건</span></h4>
           <ul class="pm-news">${g.items.map(newsItem).join("")}</ul>
         </section>`).join("")}</div>
-      <p class="pm-note">기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
+      <p class="pm-note">${groups.some((g) => g.items.some((n) => n.auto)) ? "'자동' 표시는 아침마다 네이버 뉴스에서 여러 언론사가 함께 다룬 소식을 자동으로 모은 기사 후보입니다. " : ""}기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
   }
 
   function eventsCard(ds, title = "이날 주요일정") {
