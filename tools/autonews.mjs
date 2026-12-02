@@ -173,7 +173,8 @@ export function cluster(items, theme) {
 
 const toNews = (c, theme) => {
   const o = outletOf(c.lead.url);
-  return { theme, title: c.lead.title.replace(/^(단독|속보)\]/, "[$1]"), url: c.lead.url, ...(o.name ? { src: o.name } : {}), date: kstIso(c.lead.t) };
+  // outlets(같은 소식을 쓴 언론사 수)는 화면의 신선·연속·확장 점수(연속성·확장성)에 씀
+  return { theme, title: c.lead.title.replace(/^(단독|속보)\]/, "[$1]"), url: c.lead.url, ...(o.name ? { src: o.name } : {}), date: kstIso(c.lead.t), outlets: c.outlets, ...(c.exclusive ? { exclusive: true } : {}) };
 };
 
 // 테마 뉴스 관심도 배수: 최근 24시간 기사 수 ÷ 직전 7일(오늘 제외) 하루 평균. 기록이 모자라면 null
@@ -229,13 +230,26 @@ export function companiesOf(title) {
   return found;
 }
 
+// ── 신선·연속·확장 점수 (strength.js 를 화면과 같이 씀) ──
+const SNP = (() => { const w = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, "strength.js"), "utf8"), { window: w }); return w.SNP; })();
+// 아침 기록 시점의 자동 점수 (이날 주가 반응은 아직 없음 — 화면에서는 장 마감 뒤 키움 상위 종목으로 다시 매김)
+function snpContext(date) {
+  const P = loadWin(path.join(ROOT, "data/premarket.js")).PREMARKET || {};
+  const A = loadWin(AUTO_FILE).AUTONEWS || {};
+  const from = kstDate(Date.parse(date + "T00:00:00+09:00") - 7 * DAY);
+  const history = [];
+  for (const src of [P, A]) for (const [d, v] of Object.entries(src)) if (d >= from && d < date) for (const n of v.news || []) history.push({ day: d, title: n.title || "", url: n.url });
+  return { day: date, history, names: stockNames(), moves: {}, labels: loadWin(path.join(ROOT, "data/labels.js")).NEWS_LABELS || {} };
+}
+const snpLog = (s) => ({ f: s.f, c: s.c, p: s.p, total: s.total, pick: s.pick, top: s.top, main: s.main, market: s.market, why: s.why });
+
 // ── 파일 ──
 const loadWin = (file) => { const win = {}; if (fs.existsSync(file)) vm.runInNewContext(fs.readFileSync(file, "utf8"), { window: win }); return win; };
 const AUTO_FILE = path.join(ROOT, "data/autonews.js");
 function writeAuto(all) {
   const dates = Object.keys(all).sort().reverse().slice(0, KEEP_DAYS);
   const q = JSON.stringify;
-  const body = dates.map((d) => `  ${q(d)}: {\n    updated: ${q(all[d].updated)},\n    news: [\n${all[d].news.map((n) => `      ${q(n)},`).join("\n")}\n    ],\n  },`).join("\n");
+  const body = dates.map((d) => `  ${q(d)}: {\n    updated: ${q(all[d].updated)},\n${all[d].interest ? `    interest: ${q(all[d].interest)},\n` : ""}    news: [\n${all[d].news.map((n) => `      ${q(n)},`).join("\n")}\n    ],\n  },`).join("\n");
   fs.writeFileSync(AUTO_FILE, `/* 당일뉴스 자동 초안 — tools/autonews.mjs 가 평일 아침 자동으로 만듭니다. 직접 고치지 마세요(다음 실행 때 덮어씀).
  * 사람이 고른 기사는 data/premarket.js 에 넣으면 화면에서 그 기사가 테마 맨 위로 가고, 같은 소식의 자동 기사는 숨겨집니다.
  * 테마별 후보 전체·점수 기록은 news-log 브랜치 log/YYYY-MM-DD.json */
@@ -271,7 +285,9 @@ async function main() {
   let trend = null;
   try { trend = await (await fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/trend-data/trend.json", { signal: AbortSignal.timeout(15000) })).json(); } catch {}
 
-  const picked = [], pickedGrams = [], logThemes = [];
+  const picked = [], pickedGrams = [], logThemes = [], interest = {};
+  for (const th of THEMES) { const it = interestOf(trend, th.trend, now); if (it?.ratio != null) interest[th.name] = it.ratio; }
+  const snpCtx = { ...snpContext(date), interest };
   for (const th of THEMES) {
     const items = [];
     let fetched = 0;
@@ -290,15 +306,17 @@ async function main() {
       return { rank: rank + 1, title: c.lead.title, url: c.lead.url, src: o.name || o.host, t: kstIso(c.lead.t), first: kstIso(c.first), last: kstIso(c.last),
         size: c.size, outlets: c.outlets, exclusive: c.exclusive, breaking: c.breaking, score: c.score, picked: pick, ...(dup ? { dupOfOtherTheme: true } : {}),
         material: materialOf(c.lead.title), companies: companiesOf(c.lead.title),
+        snp: snpLog(SNP.score({ title: c.lead.title, url: c.lead.url, theme: th.name, outlets: c.outlets, exclusive: c.exclusive }, snpCtx)),
         // 나중에 채울 칸: 사람이 정한 재료 유형·강도, 이후 주가 반응(종목별 등락률 등)
         label: null, reaction: null };
     });
-    logThemes.push({ theme: th.name, queries: th.q, fetched, clusters: groups.length, interest: interestOf(trend, th.trend, now), candidates });
+    const it = interestOf(trend, th.trend, now);
+    logThemes.push({ theme: th.name, queries: th.q, fetched, clusters: groups.length, interest: it, candidates });
     console.log(`${th.name}: 기사 ${fetched}건 → 묶음 ${groups.length}개 → ${n}건 올림`);
   }
 
   const all = loadWin(AUTO_FILE).AUTONEWS || {};
-  all[date] = { updated: kstIso(now), news: picked };
+  all[date] = { updated: kstIso(now), ...(Object.keys(interest).length ? { interest } : {}), news: picked };
   writeAuto(all);
 
   fs.mkdirSync(path.join(logDir, "log"), { recursive: true });
@@ -339,6 +357,13 @@ function selfTest() {
   assert(NOISE.test("[스팟] 코스피 63.41포인트(1.21%) 오른 5284.58 마감") && NOISE.test("그랜드 조선 제주, 겨울 패키지 출시"), "시황 속보·호텔 제외");
   assert(!materialOf("NH투자증권도 해킹 당해").includes("투자·증설"), "투자증권은 투자 아님");
   assert(similar("[단독] 엔비디아, 삼성 HBM4 최종 승인했다", "엔비디아, 삼성 HBM4 최종 승인") >= SAME, "제목 유사도");
+  const sc = (title, extra = {}) => SNP.score({ title, url: "u:" + title, theme: "반도체", ...extra }, { day: "2026-12-02", history: [{ day: "2026-12-01", title: "엔비디아, 삼성 HBM4 최종 승인", url: "x" }], names: ["삼성전자", "엠젠솔루션"], moves: { 엠젠솔루션: 17.3 }, interest: {}, labels: { "u:라벨": { p: 0, pick: false } } });
+  const a = sc("엠젠솔루션, 1.25조원 규모 AI 데이터센터 수주");
+  assert(a.pick && a.main === "p" && a.f === 3 && a.p === 3, `점수: 첫 재료 + 1조 수주 + 급등 반응 → 확장 탭 (${a.f}/${a.c}/${a.p} ${a.main})`);
+  assert(sc("엔비디아, 삼성 HBM4 최종 승인했다…").f <= 1, "점수: 전날 나온 소식은 신선함 낮음");
+  assert(sc("[코스피] 98.59p(1.87%) 오른 5383.17 출발").market && !sc("[코스피] 98.59p(1.87%) 오른 5383.17 출발").pick, "점수: 시황 기사는 탭에 안 올림");
+  assert(SNP.amountOf("美 AI주 5000억달러 랠리") === 0, "점수: 계약 문맥 없는 금액은 무시");
+  assert(sc("라벨").pick === false && sc("라벨").manual, "점수: 사람이 고친 값 우선");
 }
 
 if (process.argv[2] === "--test") selfTest();
