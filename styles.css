@@ -1515,3 +1515,6 @@ a.br-stk { font-weight: 600; }
   .br-sec h3 { font-size: 13.5px; }
   .br-t { font-size: 13.5px; }
 }
+/* 1분 요약 내용은 짙은 회색(코멘트와 같은 색), 섹션 제목만 진하게. 등락률·뱃지·라벨·형광펜 색은 그대로 (PR #61) */
+.br-t, .br-sname, a.br-stk, .br-et, .br-rt, .br-cm { color: var(--text-2); }
+.br-news a:hover .br-t, a.br-stk:hover, .br-rt:hover { color: var(--accent); }
