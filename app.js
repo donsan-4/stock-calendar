@@ -5,7 +5,10 @@
   const CATS = window.EVENT_CATEGORIES || {};
   const LEADERS = window.LEADERS || {};
   const CODES = window.STOCK_CODES || {};
-  const PREMARKET = mergeAutoNews(window.PREMARKET || {}, window.AUTONEWS || {});
+  // 2026-12-02 사용자 요청: 자동 수집 기사는 화면에 붙이지 않음(100건은 너무 많음). 수집·기록(data/autonews.js, news-log)은 그대로.
+  // 다시 보이게 하려면 true 로.
+  const SHOW_AUTONEWS = false;
+  const PREMARKET = SHOW_AUTONEWS ? mergeAutoNews(window.PREMARKET || {}, window.AUTONEWS || {}) : (window.PREMARKET || {});
   const NEWS_DATES = window.NEWS_DATES || {};
   // 당일뉴스 = 사람이 고른 기사(data/premarket.js) + 아침 자동 수집 기사(data/autonews.js, auto: true).
   // 사람이 고른 기사와 같은 주소이거나 제목이 거의 같은 자동 기사는 뺍니다. 자동 기사만 있는 날도 당일뉴스로 보입니다.
