@@ -500,15 +500,19 @@
         <span class="xl-k">이날 당일뉴스</span>
         <span class="xl-v nshare">${newsShareRows(ds)}</span>
         <span class="xl-a">당일뉴스에서 보기 →</span></button>`;
+  // 테마 비율 목록: 상위 5개만 보이고 나머지는 '전체 보기/접기' (사용자 요청 2026-12-02)
+  const NS_SHOW = 5;
   // 테마별 건수 + 비율(%) + 옅은 막대 (막대 길이는 가장 많은 테마 기준)
   function newsShareRows(ds) {
     const groups = newsGroups(ds);
     const pct = newsShares(groups);
     const max = Math.max(1, ...groups.map((g) => g.items.length));
-    return `<span class="ns-grid" style="--rows:${Math.ceil(groups.length / 2)}">` + groups.map((g, i) => `<span class="ns-row${g.name === UNCAT ? " uncat" : ""}" style="--c:${themeColor(g.name)}">
+    const fold = groups.length > NS_SHOW;
+    return `<span class="ns-grid" style="--rows:${Math.ceil(Math.min(groups.length, fold ? NS_SHOW : 99) / 2)};--rows-all:${Math.ceil(groups.length / 2)}">` + groups.map((g, i) => `<span class="ns-row${g.name === UNCAT ? " uncat" : ""}${i >= NS_SHOW ? " x" : ""}" style="--c:${themeColor(g.name)}">
       <span class="ns-n">${esc(g.name)}</span>
       <span class="ns-bar" aria-hidden="true"><i style="width:${(g.items.length / max * 100).toFixed(1)}%"></i></span>
-      <span class="ns-c">${g.items.length}건</span><span class="ns-p">${pct[i]}%</span></span>`).join("") + "</span>";
+      <span class="ns-c">${g.items.length}건</span><span class="ns-p">${pct[i]}%</span></span>`).join("") + "</span>"
+      + (fold ? `<span class="ns-more" role="button" tabindex="0" aria-expanded="false" data-nsmore><span class="o">전체 보기</span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>` : "");
   }
 
   function dayNav() {
@@ -742,6 +746,8 @@
       if (state.mode === "week") { state.selected = ds; state.anchor = mondayOf(parse(ds)); render(); } else selectDate(ds);
       return;
     }
+    const nm = e.target.closest("[data-nsmore]");
+    if (nm) { e.preventDefault(); e.stopPropagation(); const box = nm.parentElement, open = box.classList.toggle("open"); nm.setAttribute("aria-expanded", open); return; }
     const jm = e.target.closest("[data-jumpmore]");
     if (jm) { const nav = jm.previousElementSibling, open = nav.classList.toggle("open"); jm.setAttribute("aria-expanded", open); fitJump(); return; }
     const jp = e.target.closest("[data-jump]");

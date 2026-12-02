@@ -341,6 +341,15 @@ svg { display: block; }
 /* 이날 당일뉴스: 테마별 건수 + 비율 막대 */
 .xl-v.nshare { flex: 1 1 100%; display: block; font-size: 13px; }
 /* PC 2열: 위→아래로 먼저 채워서 순위가 세로로 이어지게 */
+/* 상위 5개만, 나머지는 '전체 보기' */
+.nshare:not(.open) .ns-row.x { display: none; }
+.nshare.open .ns-grid { --rows: var(--rows-all); }
+.ns-more { display: flex; width: fit-content; margin: 8px 0 0 auto; align-items: center; gap: 2px; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.ns-more:hover { color: var(--accent); }
+.ns-more svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ns-more .c, .nshare.open .ns-more .o { display: none; }
+.nshare.open .ns-more .c { display: inline; }
+.nshare.open .ns-more svg { transform: rotate(180deg); }
 .ns-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; gap: 7px 40px; }
 .ns-row { display: grid; grid-template-columns: minmax(0, 9em) minmax(24px, 1fr) 2.8em 2.6em; align-items: center; gap: 8px; min-width: 0; }
 .ns-n { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
