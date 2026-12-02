@@ -5,7 +5,7 @@
 # 키가 없으면 아무것도 하지 않고 끝납니다. 키 등록 후 Actions 탭에서 수동 실행 한 번이면 시작됩니다.
 #
 # 이 저장소는 예약 실행(cron)이 켜지지 않아 "이어달리기"로 돕니다: 한 번 실행에 약 50분 동안
-#   평일 07~19시(한국 시간)는 2분마다, 그 밖에는 20분마다 확인 → 끝나면 다음 실행을 겁니다.
+#   평일 07~19시(한국 시간)는 1분마다, 그 밖에는 20분마다 확인 → 끝나면 다음 실행을 겁니다.
 name: 주요 공시 갱신
 on:
   push:
@@ -58,7 +58,7 @@ jobs:
               echo "수집 실패"
             fi
             h=$(TZ=Asia/Seoul date +%H); dow=$(TZ=Asia/Seoul date +%u)
-            if [ "$dow" -le 5 ] && [ "$h" -ge 7 ] && [ "$h" -lt 19 ]; then sleep 120; else sleep 1200; fi
+            if [ "$dow" -le 5 ] && [ "$h" -ge 7 ] && [ "$h" -lt 19 ]; then sleep 60; else sleep 1200; fi
           done
       - name: 다음 실행 걸기 (이어달리기)
         if: ${{ !cancelled() && steps.run.outputs.relay == 'yes' }}
