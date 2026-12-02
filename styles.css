@@ -1550,3 +1550,11 @@ a.br-stk { font-weight: 600; }
 .br-ra { display: block; padding-left: 11px; margin-top: 3px; font-size: 13px; color: var(--text-3, #888); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .br-ra b { font-weight: 600; margin-right: 4px; }
 .br-ra:hover { color: var(--accent); }
+/* 시장이 반응한 재료 글씨를 아래 주도섹터·주도주와 맞춤: 테마명=섹터명, 금액=거래대금, 기사=본문 */
+.br-rx2 .br-tm { font-size: 13.5px; font-weight: 600; gap: 6px; color: var(--text-2); letter-spacing: -0.02em; }
+.br-rx2 .br-tm i { width: 7px; height: 7px; }
+.br-rx2 .br-money { font-size: 12.5px; font-weight: 400; color: var(--muted); }
+.br-rx2 a.br-ra { font-size: 13.5px; color: var(--text-2); }
+.br-rx2 a.br-ra:hover { color: var(--accent); }
+.br-ra b { font-weight: 500; }
+.br-rl { color: var(--muted); }
