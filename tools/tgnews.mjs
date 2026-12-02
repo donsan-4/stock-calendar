@@ -13,10 +13,12 @@
  *
  *   node tools/tgnews.mjs --live <새 상태 json> [이전 상태 json]   (실시간 속보: 네이버 최신 기사 → 기준 넘는 것만 바로 전송)
  *   node tools/tgnews.mjs --live-dry                                  (보내지 않고 지금 기준에 걸리는 기사만 출력)
- * 실시간은 .github/workflows/disclosure.yml 의 1분 루프에서 매번(평일 07~20시, 검색어 22개를 두 조로 번갈아) 돌고, 상태(보낸 제목)는 disclosure-data 브랜치 tgnews.json.
- * 실시간 속보도 [테마·섹터]를 붙여 보냄(당일뉴스 테마 낱말 → 일반 업종 → 없으면 기타).
- * 실시간 기준(하나라도): 빅네임+거래 동사 / [단독]+(거래·금액·빅네임) / 상장사+거래 동사+(금액·[단독]).
- *   이름 있는 언론사 기사만, 반응·사건 기사 제외, 같은 소식은 하루 한 번, 하루 최대 15건.
+ * 실시간은 .github/workflows/disclosure.yml 의 1분 루프에서 평일 07~20시에 돌고, 상태(보낸 기사)는 disclosure-data 브랜치 tgnews.json.
+ *   검색어(당일뉴스 테마 검색어 + 거래·사건 낱말 + 빅네임)를 6조로 나눠 1분마다 한 조씩 조회.
+ *   기준은 FastStockNews 최근 글 200개 중 시장 관련 159건의 97%를 잡도록 맞춤(liveWorthy):
+ *   빅네임 / 해외 증시 / 인수·매각·경영권·금액 있는 거래 / 회사가 주어인 사업 소식 / [단독]·[속보] / 테마+사건.
+ *   정치·사건사고·행사·특징주는 제외. 모든 속보에 [테마·섹터]를 붙임(당일뉴스 테마 → 일반 업종 → 기타).
+ *   TG_LIVE_SEND=1 이 아니면 보내지 않고 '보냈을 기사'만 기록(시험 운영).
  * 보내는 것: 기사 제목·언론사·원문 링크뿐(본문·요약 없음). 신선·연속·확장 라벨은 앱 전용이라 넣지 않음.
  */
 import fs from "node:fs";
@@ -25,11 +27,12 @@ import { similar, outletOf, companiesOf, THEMES } from "./autonews.mjs";
 
 const TOTAL = 7, PER_THEME = 2, MARKET_MAX = 2;
 const MARKET_THEMES = new Set(["증시·정책", "금리·환율", "관세·통상", "지정학·유가"]);
-const BIG = /엔비디아|애플|테슬라|스페이스X|스페이스엑스|앤트로픽|오픈AI|OpenAI|구글|알파벳|마이크로소프트|MS|아마존|메타|브로드컴|TSMC|마이크론|AMD|퀄컴|록히드|보잉|웨이모|삼성전자|SK하이닉스|하이닉스|현대차|LG에너지|빅테크|美 국방부|미 국방부|나토|NATO/;
+const BIG = /버핏|머스크|젠슨 ?황|손정의|올트먼|엔비디아|NVIDIA|애플|테슬라|스페이스X|스페이스엑스|앤트로픽|오픈AI|OpenAI|구글|알파벳|마이크로소프트|MS|아마존|메타|브로드컴|TSMC|마이크론|AMD|퀄컴|록히드|보잉|웨이모|삼성전자|SK하이닉스|하이닉스|현대차|LG에너지|빅테크|美 국방부|미 국방부|나토|NATO/;
 const DEAL = /공급|수주|계약|납품|협업|협력|파트너|투자 유치|투자|공동 ?개발|채택|선정|인수|합병|지분|MOU|양해각서|독점|승인|허가|기술이전|기술수출/;
 const MONEY = /\d[\d,.]*\s?(억|조|만 ?달러|억 ?달러|달러)/;
 const NOISE = /해킹|유출|구속|적발|압수수색|기소|검찰|소송|사기|횡령|시세조종|사고|화재|사망/;
-const REACTION = /특징주|급등|급락|상한가|하한가|강세|약세|들썩|훨훨|폭등|폭락|신고가|장중|마감|장종료|장 ?초반|\d+(\.\d+)?%\s?(↑|↓|상승|하락|올라|내려)|오른 \d|내린 \d|\(\d보\)/;
+const REACTION = /특징주|급등|급락|상한가|하한가|강세|약세|들썩|훨훨|폭등|폭락|신고가|장중|마감|장종료|장 ?초반|주가 \d+(\.\d+)?%|\d+(\.\d+)?%\s?(상승|하락|올라|내려)|오른 \d|내린 \d|\(\d보\)/;
+const OVERSEAS = /뉴욕증시|美증시|미 증시|나스닥|다우|S&P|서학개미|\(외신\)/;
 
 export function score(c) {
   let s = Math.log2(1 + (c.outlets || 1));
@@ -83,24 +86,44 @@ export function message(log, items) {
 }
 
 // ── 실시간 속보 ──
-// 실시간 기준은 모두 '거래 동사' 또는 [단독]이 있어야 통과 → 그 낱말들을 검색어로 쓰면 새는 기사가 없음.
-// 22개를 두 조로 나눠 1분마다 번갈아 조회(검색어마다 2분 간격, 최신 100건씩).
-const LIVE_Q = ["단독", "공급", "수주", "계약", "납품", "협업", "협력", "파트너", "투자", "공동개발", "채택",
-  "선정", "인수", "합병", "지분", "MOU", "독점", "승인", "허가", "기술이전", "기술수출", "양해각서"];
-const LIVE_DAILY = 15, LIVE_PER_RUN = 3, SAME = 0.55;
-const JUNK = /\[(포토|사진|영상|인사|부고|게시판|광고|AD|카드뉴스|그래픽|표)\]|사설|칼럼|오피니언|기자수첩|\[기고\]|\[시론\]|운세|헤드라인|주요뉴스|브리핑|이 시각|\[마켓/;
+// 검색어 = 당일뉴스 테마 검색어 + 거래·사건 낱말 + 빅네임. 1분마다 6조 중 한 조씩 돌아가며 조회(검색어마다 6분 간격, 최신 100건).
+const LIVE_Q = [...new Set([
+  ...THEMES.flatMap((t) => t.q),
+  "단독", "속보", "공급", "수주", "계약", "납품", "협력", "투자", "인수", "합병", "지분", "증설", "양산", "허가", "특허", "목표가", "자사주", "실적",
+  "해킹", "엔비디아", "스페이스X", "테슬라", "애플", "앤트로픽", "구글", "메타", "머스크", "빅테크", "증안펀드", "뉴욕증시",
+])];
+const LIVE_GROUPS = 6, LIVE_DAILY = 80, LIVE_PER_RUN = 5, SAME = 0.55;
+const JUNK = /\[(포토|사진|영상|인사|부고|게시판|광고|AD|카드뉴스|그래픽|표)\]|사설|칼럼|오피니언|기자수첩|\[기고\]|\[시론\]|운세|헤드라인|주요뉴스|브리핑|이 시각|\[마켓|\[설왕설래\]/;
 const strip = (x) => String(x || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
+// 실시간 속보 기준 (FastStockNews 최근 글 200개로 맞춤 — 그 채널이 올린 시장 관련 기사를 거의 다 잡도록 넓게)
+const POLITICS = /지지율|대권|대선|총선|지방선거|특검|기소|구형|항소|선고|재판|검찰|경찰|체포|구속|민주당|국민의힘|국힘|여당|야당|낙태|수능|논술|부정행위|산재|외교부 메일|주민번호|날씨|사망사고|교통사고|살인|폭행|연예|열애|결혼|이혼|혐의자/;
+const FLUFF = /봉사|기부|후원|나눔|캠페인|시상|수상|기념식|축제|채용|사회공헌|이벤트|프로모션|할인|세일|간담회|세미나|포럼|컨퍼런스 참가|임상경험|공유의 장/;
+const EVENT = /공급|수주|계약|납품|협업|협력|파트너|투자|유치|인수|합병|매각|지분|경영권|최대주주|M&A|재편|증설|공장|생산능력|가동|양산|출시|공개|개발|특허|허가|승인|인증|선정|진출|상륙|출하|인도|수출|수입|판매|실적|영업익|영업이익|매출|흑자|적자|배당|자사주|소각|회수|목표가|매수 유지|임상|FDA|국산화|확보|돌파|성공|재조명|공략|흥행|품귀|공급난|숏티지|부족|판가|가격 인상|급증|최대|최초|독점|규제|세액공제|보조금|예산|계획|법안|의결|통과|타결|무비자|한한령|판호|휴전|회담|중재|해킹|유출|개인정보|랜섬웨어|취약점|탈취|증안펀드|밸류업|상장|IPO|시험 통과|시험비행|발사|도입|입주|임차|채택|MOU|협약|턴키|기술이전|기술수출|전망/;
+const HARD = /인수|합병|매각|경영권|최대주주|공개매수|자사주 소각|유상증자|무상증자|상장폐지|거래정지/;
+const CORP = /(전자|전기|전선|바이오|제약|약품|로보틱스|로봇|에너지|에너빌리티|소재|머트리얼즈|건설|중공업|重|화학|케미칼|증권|證|테크|텍|시스템|시스템즈|반도체|산업|엔진|조선|해양|항공|우주|스페이스|모빌리티|자동차|SDI|솔루션|엔터|게임즈|소프트|홀딩스|그룹|금융|생명|카드|은행|통신|텔레콤|랩|팜|젠|셀|메디|헬스|푸드|코리아|인터내셔널|글로벌|인더스트리|이노텍|디스플레이|정밀|기계|E&A|D&A|에스엠|게이트|나비엔)$/;
+const PEOPLE = /김정은|김여정|시진핑|트럼프|푸틴|젤렌스키|이 대통령|李|대통령|장관|총리|위원장/;
+const BREAK = /\[(단독|속보)\]|^단독[\s/]|\(단독\)/;
+function subjectOf(title) {
+  const t = title.replace(/^\[[^\]]+\]\s*|^[»"“'‘]+/, "");
+  const comma = (t.match(/^([^\s,…·"'“‘]{2,15}),/) || [])[1];
+  if (comma && !PEOPLE.test(comma) && !/정부|국회|당정|[부처청원시도군구위]$|협회|공사$|공단$|연구원$|대학|중국|미국|日|中|美/.test(comma)) return comma;
+  const first = (t.match(/^([^\s,…·"'“‘]{2,15})(\s+[”"“'‘]|\s|$)/) || []);
+  if (first[1] && (CORP.test(first[1]) || /[A-Z]{2,}/.test(first[1]) || /[”"“'‘]/.test(first[2] || "")) && !PEOPLE.test(first[1])) return first[1];
+  return companiesOf(title)[0] || null;
+}
 export function liveWorthy(title) {
-  if (JUNK.test(title) || REACTION.test(title) || NOISE.test(title)) return null;
-  const big = BIG.test(title), deal = DEAL.test(title), money = MONEY.test(title), excl = /\[단독\]|단독\]/.test(title);
-  const cos = companiesOf(title);
-  // 종목 목록(data/codes.js)이 작아서, "회사명, …" 꼴 제목의 주어도 회사로 봄 (정부·부처·지자체 제외)
-  const subj = (title.replace(/^\[[^\]]+\]\s*/, "").match(/^([^\s,…·"']{2,15}),/) || [])[1];
-  if (subj && !/정부|대통령|국회|[부처청원시도군구위]$|협회|공사$|공단$|연구원$|대학/.test(subj)) cos.push(subj);
-  if (big && deal) return "빅네임";
-  if (excl && (deal || money || big)) return "단독";
-  if (cos.length && deal && (money || excl)) return "거래";
+  if (JUNK.test(title) || POLITICS.test(title) || FLUFF.test(title)) return null;
+  if (/특징주|상한가|하한가/.test(title)) return null;
+  const overseas = OVERSEAS.test(title), big = BIG.test(title);
+  if (REACTION.test(title) && !overseas && !big) return null;
+  const sector = sectorOf(title), brk = BREAK.test(title), ev = EVENT.test(title), money = MONEY.test(title);
+  if (big) return "빅네임";
+  if (overseas) return "해외";
+  if (HARD.test(title) || (DEAL.test(title) && money)) return "거래";
+  if (subjectOf(title) && (ev || money || sector !== "기타")) return "기업";
+  if (brk && (sector !== "기타" || ev)) return "단독·속보";
+  if (sector !== "기타" && (ev || money)) return "테마";
   return null;
 }
 
@@ -135,11 +158,16 @@ export async function liveCandidates(since, queries = LIVE_Q) {
 const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const SECTORS = [
   ...THEMES.filter((t) => !MARKET_THEMES.has(t.name)).map((t) => [t.name, t.must]),
+  ["양자·보안", ["해킹", "유출", "랜섬웨어", "탈취", "암호", "PQC", "보안"]],
+  ["조선·방산", ["마스가", "MASGA", "화물창", "삼성重", "기자재", "나토", "KF-21", "K9"]],
+  ["전력·에너지", ["터빈", "가스터빈", "핵융합", "히트펌프", "LNG 복합"]],
+  ["여행·레저", ["항공", "여행", "면세", "카지노", "무비자", "한한령", "관광"]],
+  ["지정학·유가", ["휴전", "후티", "예멘", "북미", "북·중", "시진핑", "김정은", "김여정"]],
   ["자동차", ["자동차", "현대차", "기아", "완성차", "자율주행", "웨이모", "테슬라"]],
   ["건설·인프라", ["건설", "플랜트", "수주잔고", "인프라", "철도"]],
   ["화장품·소비재", ["화장품", "K뷰티", "뷰티", "식품", "라면", "면세"]],
-  ["게임·엔터", ["게임", "엔터", "콘텐츠", "웹툰", "아이돌", "K팝"]],
-  ["금융", ["은행", "증권사", "보험", "카드사", "금융지주"]],
+  ["게임·엔터", ["게임", "엔터", "콘텐츠", "웹툰", "아이돌", "K팝", "판호", "드라마", "IP"]],
+  ["금융", ["은행", "증권사", "증권", "보험", "카드사", "금융지주", "증안펀드", "PBR"]],
   ["통신·플랫폼", ["통신", "네이버", "카카오", "플랫폼"]],
   ["철강·화학", ["철강", "포스코", "석유화학", "화학"]],
   ...THEMES.filter((t) => MARKET_THEMES.has(t.name)).map((t) => [t.name, t.must]),
@@ -162,21 +190,29 @@ async function live(outFile, oldFile) {
   const now = Date.now(), today = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
   let st = {};
   try { st = JSON.parse(fs.readFileSync(oldFile, "utf8")); } catch {}
-  if (st.date !== today) st = { date: today, sent: [] };
+  if (st.date !== today) st = { date: today, sent: [], seen: [], turn: st.turn };
   const save = () => outFile && fs.writeFileSync(outFile, JSON.stringify(st));
   if (!process.env.NAVER_CLIENT_ID || !process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT) { console.log("키 없음 — 실시간 뉴스 건너뜀"); return save(); }
   // 처음(또는 오래 끊겼다 다시) 돌 때는 최근 10분만 봄 — 몰아서 보내지 않게
-  const since = Math.max(st.last || 0, now - 10 * 60e3) - 3 * 60e3;
-  st.turn = st.turn ? 0 : 1;
-  const cands = await liveCandidates(since, LIVE_Q.filter((_, i) => i % 2 === st.turn));
+  // 검색어마다 6분에 한 번 돌므로 넉넉히 10분 겹쳐 봄(이미 본 기사는 seen 으로 거름)
+  const since = Math.max(st.last || 0, now - 10 * 60e3) - 10 * 60e3;
+  st.turn = ((st.turn ?? -1) + 1) % LIVE_GROUPS;
+  st.seen = st.seen || [];
+  const seen = new Set(st.seen);
+  const cands = (await liveCandidates(since, LIVE_Q.filter((_, i) => i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url));
+  // TG_LIVE_SEND=1 일 때만 실제로 보냄. 아니면 '보냈을 기사'만 기록(시험 운영)
+  const sending = process.env.TG_LIVE_SEND === "1";
   let n = 0;
   for (const c of cands) {
-    if (st.sent.length >= LIVE_DAILY || n >= LIVE_PER_RUN) break;
+    // 한 번에·하루에 너무 많으면 남은 건 다음 차례로 미룸(seen 에 안 넣으니 버려지지 않음)
+    if (sending && (st.sent.length >= LIVE_DAILY || n >= LIVE_PER_RUN)) break;
+    st.seen.push(c.url);
     if (st.sent.some((x) => x.url === c.url || similar(x.title, c.title) >= SAME)) continue;
-    try { await send(liveText(c)); } catch (e) { console.log(e.message); break; }
-    st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), title: c.title, url: c.url, why: c.why, sector: c.sector });
+    if (sending) { try { await send(liveText(c)); } catch (e) { console.log(e.message); break; } }
+    st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
     n++; console.log("보냄", c.why, c.title);
   }
+  if (st.seen.length > 3000) st.seen = st.seen.slice(-3000);
   st.last = now;
   save();
   console.log(`실시간 뉴스 후보 ${cands.length}건, 보냄 ${n}건 (오늘 ${st.sent.length}건)`);

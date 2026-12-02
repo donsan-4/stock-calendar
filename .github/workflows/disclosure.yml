@@ -41,6 +41,7 @@ jobs:
           TELEGRAM_CHAT: "@donsan4"
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+          TG_LIVE_SEND: "0"   # 실시간 뉴스: 0 = 시험 운영(보낼 기사만 tgnews.json 에 기록), 1 = 채널로 실제 전송
         run: |
           if [ -z "$DART_API_KEY" ]; then
             echo "DART_API_KEY(Secrets)가 아직 없어 건너뜁니다."; echo "relay=no" >> "$GITHUB_OUTPUT"; exit 0
