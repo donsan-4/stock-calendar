@@ -1503,3 +1503,15 @@ a.br-stk { font-weight: 600; }
 .br-sec h3 { margin-bottom: 12px; }
 .br-sec > :not(h3) { padding-left: 10px; }
 @media (max-width: 720px) { .br-sec > :not(h3) { padding-left: 11px; } }
+/* 제목 한 단계 줄이기 (PR #60): 요약 카드 제목·1분 요약 제목 14px/600, 섹션 제목 13.5px/700, 내용 13~13.5px */
+.door-t { font-size: 14px; font-weight: 600; }
+.br-head h2 { font-size: 14px; font-weight: 600; }
+.br-ic { width: 16px; height: 16px; }
+.br-sec h3 { font-size: 13.5px; }
+.br-t { font-size: 13px; }
+@media (max-width: 720px) {
+  .door-t { font-size: 14px; font-weight: 600; }
+  .br-head h2 { font-size: 14px; }
+  .br-sec h3 { font-size: 13.5px; }
+  .br-t { font-size: 13.5px; }
+}
