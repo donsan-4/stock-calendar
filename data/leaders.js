@@ -19,6 +19,106 @@
  * ============================================================ */
 
 window.LEADERS = {
+  "2026-12-02": {
+    sectors: [
+      {
+        name: "전선/전력설비",
+        reason: "美 에너지 인프라 인허가 개혁법안(BAAJA) 하원 통과, 전선·전력기기 일제히 강세",
+        stocks: [
+          { name: "대원전선", rate: 29.95, amount: 2988 },
+          { name: "산일전기", rate: 9.48, amount: 2096 },
+        ],
+      },
+    ],
+
+    themes: [
+      {
+        name: "전선/전력설비",
+        reason: "美 BAAJA 법안 하원 통과 소식에 상승",
+        stocks: [
+          { name: "KBI메탈", rate: 29.85 },
+          { name: "선도전기", rate: 30.00 },
+          { name: "대원전선", rate: 29.95, lead: true },
+          { name: "세명전기", rate: 13.96 },
+          { name: "산일전기", rate: 9.48 },
+        ],
+      },
+      {
+        name: "핵융합/초전도체",
+        reason: "엔비디아 '핵융합 가속 혁명' 청사진 공개 소식에 상승",
+        stocks: [
+          { name: "모비스", rate: 29.90 },
+          { name: "비츠로테크", rate: 26.32 },
+          { name: "서남", rate: 24.93 },
+          { name: "고려제강", rate: 16.09 },
+          { name: "비츠로넥스텍", rate: 14.60 },
+        ],
+      },
+      {
+        name: "SOFC/연료전지",
+        reason: "블룸에너지, 스페이스X 데이터센터 공급 기대감 지속",
+        stocks: [
+          { name: "에이전트AI", rate: 29.85 },
+          { name: "티앤이코리아", rate: 21.75 },
+          { name: "미코", rate: 7.11 },
+          { name: "비나텍", rate: 5.25 },
+          { name: "LS머트리얼즈", rate: 4.20 },
+        ],
+      },
+      {
+        name: "반도체 관련주",
+        reason: "젠슨 황 비공개 청문회 출석, 美 정부의 엔비디아 지분 확보 추진",
+        stocks: [
+          { name: "가온칩스", rate: 10.73 },
+          { name: "케이씨텍", rate: 10.22 },
+          { name: "세미파이브", rate: 9.53 },
+          { name: "심텍홀딩스", rate: 6.25 },
+          { name: "삼성전기", rate: 5.74 },
+        ],
+      },
+      {
+        name: "우주항공",
+        reason: "테슬라·스페이스X 합병 기대감과 개별 이슈로 상승",
+        stocks: [
+          { name: "비츠로테크", rate: 26.32 },
+          { name: "비츠로넥스텍", rate: 14.60 },
+          { name: "LK삼양", rate: 7.02 },
+          { name: "한양디지텍", rate: 6.05 },
+          { name: "컨텍", rate: 5.81 },
+        ],
+      },
+      {
+        name: "중국 소비주",
+        reason: "中, 한국 등 49개국 무비자 정책 2028년 말까지 연장",
+        stocks: [
+          { name: "석경에이티", rate: 30.00 },
+          { name: "애니플러스", rate: 26.67 },
+          { name: "본느", rate: 12.96 },
+          { name: "CJ ENM", rate: 8.70 },
+          { name: "한국화장품제조", rate: 8.11 },
+        ],
+      },
+    ],
+
+    features: [
+      { name: "대원전선", rate: 29.95, amount: 2988, reason: "美 에너지 인프라 인허가 개혁법안 통과에 상한가" },
+      { name: "비츠로테크", rate: 26.32, amount: 741, reason: "테슬라·스페이스X 합병 기대감에 강세" },
+      { name: "티앤이코리아", rate: 21.75, amount: 587, reason: "스페이스X·블룸에너지 연료전지 도입 추진에 강세" },
+      { name: "계양전기", rate: 16.61, amount: 569, reason: "美 에너지 인프라 인허가 개혁법안 통과에 강세" },
+      { name: "LS", rate: 12.37, amount: 967, reason: "美 에너지 인프라 인허가 개혁법안 통과에 강세" },
+      { name: "가온칩스", rate: 10.73, amount: 733, reason: "美 반도체지수 상승·증안펀드 기대감에 강세" },
+      { name: "금호전기", rate: 10.70, amount: 692, reason: "美 에너지 인프라 인허가 개혁법안 통과에 강세" },
+      { name: "케이씨텍", rate: 10.22, amount: 582, reason: "美 반도체지수 상승·증안펀드 기대감에 강세" },
+      { name: "세미파이브", rate: 9.53, amount: 600, reason: "280억 규모 데이터센터 '인프라 칩' 개발 수주에 강세" },
+      { name: "산일전기", rate: 9.48, amount: 2096, reason: "美 에너지 인프라 인허가 개혁법안 통과에 강세" },
+      { name: "가온전선", rate: 8.48, amount: 2220, reason: "美 에너지 인프라 인허가 개혁법안 통과에 강세" },
+      { name: "LS ELECTRIC", rate: 7.36, amount: 3052, reason: "美 에너지 인프라 인허가 개혁법안 통과에 강세" },
+      { name: "노랑풍선", rate: 6.86, amount: 958, reason: "中 한한령 해제 기대감 속 강세 지속" },
+      { name: "미래에셋생명", rate: 6.84, amount: 890, reason: "증안펀드 기대감에 관련주 강세" },
+      { name: "효성중공업", rate: 6.60, amount: 2605, reason: "美 에너지 인프라 인허가 개혁법안 통과에 강세" },
+    ],
+  },
+
   "2026-12-01": {
     sectors: [
       {
