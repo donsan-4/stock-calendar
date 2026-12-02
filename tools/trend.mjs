@@ -56,6 +56,9 @@ const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
 // 원문을 못 연 기사(-1)는 제목에 있을 때만 셈
 // 기준을 바꾸면 이전 기록과 섞이지 않게 mode 가 다른 기록은 버리고 처음부터 다시 쌓음
 const COUNT_MODE = "lead-page";
+// 기록이 잘못 쌓인 키워드만 처음부터 다시 쌓기 (값을 바꾸면 한 번 다시 받음)
+//  stable: 12/2 첫 수집 때 네이버가 일부만 줘서 지난 30일이 0으로 기록됨
+const REBUILD = { stable: "2026-12-02" };
 const LEAD_PER_KW = 400, LEAD_PER_RUN = 12000; // 한 번 실행에 원문 확인 상한 (처음 기준 바꿀 때만 걸림)
 let leadCache = {}, leadLeft = LEAD_PER_RUN;
 const squash = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
@@ -101,7 +104,8 @@ async function fetchSince(query, since) {
       const t = Date.parse(it.pubDate);
       if (Number.isFinite(t)) items.push({ t, key: it.originallink || it.link, title: strip(it.title), link: it.originallink || it.link });
     }
-    if (page.length < 100) return { items, complete: true };
+    // 마지막 쪽이 아닌데 덜 온 경우(네이버가 가끔 적게 줌)는 '다 받음'으로 치지 않음 → 받은 데까지만 셈
+    if (page.length < 100) return start - 1 + page.length < (j.total || 0) && items.length ? { items, complete: false, reached: Math.min(...items.map((x) => x.t)) } : { items, complete: true };
     const oldest = Math.min(...page.map((it) => Date.parse(it.pubDate)).filter(Number.isFinite));
     if (oldest < since) return { items, complete: true };
     await new Promise((ok) => setTimeout(ok, 120)); // 초당 호출 제한 여유
@@ -112,7 +116,7 @@ async function fetchSince(query, since) {
 async function collect(kw, prev, now) {
   const hours = { ...(prev?.hours || {}) };
   const days = { ...(prev?.days || {}) };
-  const firstRun = !prev?.lastFetch;
+  const firstRun = !prev?.lastFetch || (REBUILD[kw.id] && prev.rebuild !== REBUILD[kw.id]);
   // 시간 칸 경계(정각)부터 받아야 그 칸을 통째로 다시 셀 수 있음
   const target = hourStart(firstRun ? now - BACKFILL_DAYS * DAY : Math.max(prev.lastFetch - MARGIN, now - BACKFILL_DAYS * DAY));
   // 검색어별로 받고, 모두가 빠짐없이 덮은 구간(coverFrom 이후)만 센다
@@ -150,7 +154,7 @@ async function collect(kw, prev, now) {
   const latest = all.sort((a, b) => b.t - a.t).slice(0, 3).map(({ t, title, link }) => ({ t, title, link }));
   return {
     id: kw.id, name: kw.name, group: kw.group, q: kw.q,
-    lastFetch: now, capped, latest: latest.length ? latest : prev?.latest || [],
+    lastFetch: now, capped, rebuild: REBUILD[kw.id], latest: latest.length ? latest : prev?.latest || [],
     hours: sortObj(hours), days: sortObj(days),
   };
 }
