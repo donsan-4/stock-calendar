@@ -2,7 +2,7 @@
 # 사이트의 trend.html 이 그 파일을 읽어 보여줍니다. (main 기록을 더럽히지 않도록 별도 브랜치에 한 커밋만 덮어씀)
 #
 # 필요한 비밀값: 저장소 Settings → Secrets and variables → Actions 에
-#   NAVER_CLIENT_ID, NAVER_CLIENT_SECRET (developers.naver.com 에서 발급한 검색 API 키)
+#   NAVER_CLIENT_ID, NAVER_CLIENT_SECRET (네이버 클라우드 플랫폼 NAVER API HUB 에서 발급한 Client ID / Client Secret)
 # 키가 없으면 아무것도 하지 않고 끝납니다(다음 실행도 걸지 않음). 키 등록 후 Actions 탭에서 수동 실행 한 번이면 시작됩니다.
 #
 # 이 저장소는 예약 실행(cron)이 켜지지 않아 시장 지표처럼 "이어달리기"로 돕니다:

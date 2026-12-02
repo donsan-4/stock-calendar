@@ -82,5 +82,5 @@ https://기사주소          ← 주소 다음 줄에 제목이 와도 됨, "�
 ## 테마 뉴스 관심도 (trend.html)
 - 키워드별 네이버 뉴스 기사 수를 약 30분마다 세어 `trend-data` 브랜치의 `trend.json`으로 올립니다 (`tools/trend.mjs`, `.github/workflows/trend.yml`).
 - 키워드 목록은 `tools/trend.mjs`의 `KEYWORDS`에서 고칩니다. `id`를 바꾸면 그 키워드 기록이 새로 시작됩니다.
-- 필요한 비밀값: 저장소 Settings → Secrets and variables → Actions → `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`.
+- 필요한 비밀값: 저장소 Settings → Secrets and variables → Actions → `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` (NAVER API HUB 앱의 Client ID / Client Secret. 옛 developers.naver.com 키는 안 됨).
 - 화면 확인용 예시: `trend.html?demo=1` (`data/trend-demo.json`, `node tools/trend.mjs --demo data/trend-demo.json`으로 다시 만듦).
