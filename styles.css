@@ -906,6 +906,16 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
 
 /* 상세: 테마 바로가기 + 테마별 묶음 */
 .pm-jump { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 6px; }
+/* 모바일: 테마 칩은 한 줄 가로 스크롤 (여러 줄로 쌓여 화면을 차지하지 않게). PC는 두 줄 남짓이라 그대로 */
+@media (max-width: 900px) {
+  .pm-jump {
+    flex-wrap: nowrap; padding-bottom: 2px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+  .pm-jump::-webkit-scrollbar { display: none; }
+  .pm-jump a { flex: none; }
+  .pm-jump a:last-child { margin-right: 24px; }
+}
 .pm-jump a {
   font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; text-decoration: none; white-space: nowrap;
   color: color-mix(in srgb, var(--c) 70%, var(--text)); background: color-mix(in srgb, var(--c) 9%, var(--surface));
@@ -929,13 +939,12 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
 .pm-news li { border-bottom: 1px solid var(--line); }
 .pm-news li:last-child { border-bottom: 0; }
 @media (min-width: 901px) { .pm-news { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; } .pm-news li:nth-last-child(2):nth-child(odd) { border-bottom: 0; } }
-/* 1줄: 기사 제목 / 2줄: 출처 · 발행날짜 · 원문↗ */
+/* 1줄: 기사 제목 / 2줄: 출처 · 발행날짜 ↗ (원문 링크 아이콘) */
 .pm-news a { display: flex; flex-direction: column; gap: 5px; padding: 11px 4px; color: inherit; text-decoration: none; }
 .pm-news .t { font-size: 14.5px; font-weight: 600; line-height: 1.45; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
 .pm-news a:hover .t { color: var(--accent); }
 .pm-news .m { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
 .pm-news .src { font-weight: 600; color: var(--muted); }
-.pm-news .auto-tag { font-size: 10.5px; font-weight: 700; line-height: 1; padding: 3px 5px; border-radius: 4px; color: var(--muted); border: 1px solid var(--line); letter-spacing: .02em; }
 /* 재료 라벨: 신선·연속·확장 */
 .snp { display: inline-flex; gap: 3px; cursor: help; }
 .snp em { font-style: normal; font-size: 10.5px; font-weight: 800; line-height: 1; padding: 3px 5px; border-radius: 4px; white-space: nowrap; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
@@ -948,12 +957,9 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
 .pm-news .dt { display: inline-flex; align-items: baseline; gap: 6px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .pm-news .dt b, .pm-news .dt i { font-style: normal; font-weight: inherit; color: inherit; }
 .pm-news .src + .dt::before { content: "·"; margin-right: 10px; color: var(--muted); font-weight: 400; }
-.pm-news .go {
-  display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--muted);
-}
-.pm-news .src + .dt + .go::before, .pm-news .src + .go::before { content: "·"; margin-right: 10px; color: var(--muted); font-weight: 400; }
-.pm-news a:hover .go { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
-.pm-news .go svg { width: 11px; height: 11px; opacity: .8; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pm-news .go { display: inline-flex; align-items: center; margin-left: -4px; color: var(--muted); }
+.pm-news a:hover .go { color: var(--accent); }
+.pm-news .go svg { width: 13px; height: 13px; opacity: .8; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 720px) {
   .pm-news .t { font-size: 15px; }
   .pm-group { scroll-margin-top: calc(var(--nav-h) + 12px); }

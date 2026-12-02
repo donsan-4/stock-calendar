@@ -434,7 +434,7 @@
     const sc = S?.get(n);
     return `<li class="${n.auto ? "auto" : ""}"><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
       <span class="t">${esc(n.title || newsSrc(n))}</span>
-      <span class="m">${snpBadge(sc)}${n.auto ? `<span class="auto-tag" title="아침에 자동으로 모은 기사 후보">자동</span>` : ""}<span class="src">${esc(newsSrc(n))}</span>${d ? `<span class="dt"><b>${d.day}</b>${d.time ? `<i>${d.time}</i>` : ""}</span>` : ""}<span class="go" title="언론사 원문 기사 보기">원문<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
+      <span class="m">${snpBadge(sc)}<span class="src">${esc(newsSrc(n))}</span>${d ? `<span class="dt"><b>${d.day}</b>${d.time ? `<i>${d.time}</i>` : ""}</span>` : ""}<span class="go" role="img" title="언론사 원문 기사 보기" aria-label="언론사 원문 기사 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
   };
 
   function newsDetail(ds) {
@@ -449,7 +449,7 @@
           <h4>${esc(g.name)}<span class="cnt">${g.items.length}건</span></h4>
           <ul class="pm-news">${g.items.map((n) => newsItem(n, S)).join("")}</ul>
         </section>`).join("")}</div>
-      <p class="pm-note">${groups.some((g) => g.items.some((n) => n.auto)) ? "'자동' 표시는 아침마다 네이버 뉴스에서 여러 언론사가 함께 다룬 소식을 자동으로 모은 기사 후보입니다. " : ""}${S.size ? "기사 아래 <b>신선</b>(처음 나온 재료) · <b>연속</b>(며칠째 이어지는 재료) · <b>확장</b>(계약 규모·빅네임·관련 종목 주가 반응이 큰 재료) 라벨은 제목·발행 시각·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 호재·악재는 따로 보지 않습니다(PC에서는 마우스를 올리면 이유가 보임). " : ""}기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
+      <p class="pm-note">${S.size ? "기사 아래 <b>신선</b>(처음 나온 재료) · <b>연속</b>(며칠째 이어지는 재료) · <b>확장</b>(계약 규모·빅네임·관련 종목 주가 반응이 큰 재료) 라벨은 제목·발행 시각·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 호재·악재는 따로 보지 않습니다(PC에서는 마우스를 올리면 이유가 보임). " : ""}기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
   }
 
   function eventsCard(ds, title = "이날 주요일정") {
