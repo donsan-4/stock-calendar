@@ -1542,3 +1542,8 @@ a.br-stk { font-weight: 600; }
 .br-rx2 .br-rt { padding-left: 11px; -webkit-line-clamp: 1; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .br-rx2 .br-money { font-weight: 600; color: var(--text-2); }
 .br-tm + .br-money::before, .br-stk + .br-money::before { content: none; }
+/* 시장이 반응한 재료: 장 마감 기록의 상승 이유(문장 전체 보이게) + 근거 기사 ↗ */
+.br-rx2 span.br-rt { white-space: normal; overflow: visible; text-overflow: clip; }
+.br-rx2 span.br-rt:hover { color: var(--text-2); }
+.br-rl { color: var(--text-3, #999); text-decoration: none; font-size: 12px; padding: 0 2px; }
+.br-rl:hover { color: var(--accent); }
