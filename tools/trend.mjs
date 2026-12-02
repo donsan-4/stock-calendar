@@ -56,7 +56,7 @@ const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
 // 원문을 못 연 기사(-1)는 제목에 있을 때만 셈
 // 기준을 바꾸면 이전 기록과 섞이지 않게 mode 가 다른 기록은 버리고 처음부터 다시 쌓음
 const COUNT_MODE = "lead-page";
-const LEAD_PER_KW = 500, LEAD_PER_RUN = 12000; // 한 번 실행에 원문 확인 상한 (처음 기준 바꿀 때만 걸림)
+const LEAD_PER_KW = 400, LEAD_PER_RUN = 12000; // 한 번 실행에 원문 확인 상한 (처음 기준 바꿀 때만 걸림)
 let leadCache = {}, leadLeft = LEAD_PER_RUN;
 const squash = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
 export const titleHas = (title, qs) => { const t = squash(title); return qs.some((q) => t.includes(squash(q))); };
@@ -128,7 +128,7 @@ async function collect(kw, prev, now) {
   const ck = (x) => `${kw.id}|${x.key}`; // 같은 기사도 키워드마다 따로 판단
   const need = got.filter((x) => x.t >= coverFrom && !titleHas(x.title, kw.q)).sort((a, b) => b.t - a.t).map((x) => ({ ...x, key: ck(x) }));
   const budget = Math.max(0, Math.min(LEAD_PER_KW, leadLeft));
-  const r = await checkLeads(need, (lead) => titleHas(lead, kw.q), leadCache, { budget, conc: 16, now });
+  const r = await checkLeads(need, (lead) => titleHas(lead, kw.q), leadCache, { budget, conc: 24, now });
   leadLeft -= r.fetched;
   const unchecked = need.filter((x) => !(x.key in leadCache));
   if (unchecked.length) { capped = true; coverFrom = Math.max(coverFrom, hourStart(unchecked[0].t) + HOUR); }
