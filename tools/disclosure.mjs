@@ -131,6 +131,48 @@ async function contractDetail(rcept_no) {
 
 const MARKET = { Y: "코스피", K: "코스닥" };
 
+// --- 돈산 텔레그램 채널로 보내기 (TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT 이 있을 때만) ---
+// 보내는 것: 매출 대비 10% 미만 수주·자회사 공시는 빼고, 하루 최대 TG_DAILY_MAX 건. 종목 추천 표현 없이 사실만.
+const TG_DAILY_MAX = 20, TG_RATIO_MIN = 10;
+const TG_SITE = "https://donsan.kr/disclosure.html?ref=telegram";
+const h = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const eok = (n) => { const e = n / 1e8; return e >= 10000 ? `${(e / 10000).toFixed(1)}조` : `${Math.round(e).toLocaleString("ko-KR")}억`; };
+export function tgWorthy(x) {
+  if (x.sub) return false;
+  if (x.cat === "수주" && x.ratio != null && x.ratio < TG_RATIO_MIN) return false;
+  return true;
+}
+export function tgText(x) {
+  const lines = [`<b>[${h(x.cat)}] ${h(x.corp)}</b> <i>${h(x.mkt)}</i>`, h(x.title.replace(/^주요사항보고서/, ""))];
+  if (x.cat === "수주") {
+    const bits = [];
+    if (x.amt != null) bits.push(`계약 ${eok(x.amt)}`);
+    if (x.ratio != null) bits.push(`매출 대비 ${x.ratio.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}%`);
+    if (bits.length) lines.push(bits.join(" · "));
+    if (x.party) lines.push(`상대: ${h(x.party)}`);
+  }
+  lines.push(`<a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${x.no}">공시 원문</a> · <a href="${TG_SITE}">돈산 주요공시</a>`);
+  return lines.join("\n");
+}
+async function sendTelegram(added, oldItems) {
+  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT;
+  if (!token || !chat) return;
+  const today = ymd(Date.now());
+  let sent = oldItems.filter((x) => x.tg && x.d === today).length;
+  for (const x of added) {
+    if (!tgWorthy(x) || sent >= TG_DAILY_MAX) continue;
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chat_id: chat, text: tgText(x), parse_mode: "HTML", disable_web_page_preview: true }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const j = await res.json();
+      if (j.ok) { x.tg = true; sent++; } else console.log("텔레그램 실패", j.error_code, j.description);
+    } catch (e) { console.log("텔레그램 실패", e.message); }
+  }
+}
+
 async function run(outPath, oldPath) {
   const now = Date.now();
   let old = { items: [], lastNo: null };
@@ -154,6 +196,7 @@ async function run(outPath, oldPath) {
     }
     added.push(item);
   }
+  if (old.lastNo) await sendTelegram(added, old.items || []); // 첫 실행(기록 없음)엔 몰아서 보내지 않음
   const lastNo = [old.lastNo, ...fresh.map((x) => x.rcept_no)].filter(Boolean).sort().pop() || null;
   const cut = ymd(now - KEEP_DAYS * 86400e3);
   const items = [...(old.items || []), ...added].filter((x) => x.d >= cut).sort((a, b) => (a.no < b.no ? 1 : -1));

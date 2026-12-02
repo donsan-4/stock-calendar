@@ -2,6 +2,7 @@
 # 사이트의 disclosure.html 이 그 파일을 읽어 보여줍니다.
 #
 # 필요한 비밀값: 저장소 Settings → Secrets and variables → Actions → DART_API_KEY (opendart.fss.or.kr 에서 무료 발급)
+# TELEGRAM_BOT_TOKEN 이 있으면 새 주요 공시를 텔레그램 채널(@donsan4)로도 보냅니다(없으면 건너뜀).
 # 키가 없으면 아무것도 하지 않고 끝납니다. 키 등록 후 Actions 탭에서 수동 실행 한 번이면 시작됩니다.
 #
 # 이 저장소는 예약 실행(cron)이 켜지지 않아 "이어달리기"로 돕니다: 한 번 실행에 약 50분 동안
@@ -35,6 +36,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT: "@donsan4"
         run: |
           if [ -z "$DART_API_KEY" ]; then
             echo "DART_API_KEY(Secrets)가 아직 없어 건너뜁니다."; echo "relay=no" >> "$GITHUB_OUTPUT"; exit 0
