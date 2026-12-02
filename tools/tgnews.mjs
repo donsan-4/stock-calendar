@@ -205,7 +205,14 @@ export function liveFill(state, now = Date.now(), { total = 30, perSector = 5 } 
   return { from, pool: pool.length, news: out };
 }
 
-const liveText = (c) => `🗞 <b>[${h(c.sector)}]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`;
+// 테마별 이모지(2026-12-03 사용자: 반도체면 칩, 자동차면 차). 못 정한 기사는 [기타] 없이 🗞 만
+const EMOJI = { "증시·정책": "📈", 반도체: "💾", "기판·MLCC": "🔌", "AI·데이터센터": "🤖", "전력·에너지": "⚡", "2차전지·전기차": "🔋", 로봇: "🦾", 바이오: "💊", "조선·방산": "🚢", 우주항공: "🚀", "양자·보안": "🔐", "지정학·유가": "🛢️", "금리·환율": "💱", "관세·통상": "🌐", 가상자산: "🪙", "여행·레저": "✈️", 자동차: "🚗", "건설·인프라": "🏗️", "화장품·소비재": "💄", "게임·엔터": "🎮", 금융: "🏦", "통신·플랫폼": "📡", "철강·화학": "🏭" };
+const liveText = (c) => c.sector === "기타"
+  ? `🗞 <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`
+  : `${EMOJI[c.sector] || "🗞"} <b>[${h(c.sector)}]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`;
+// 사진 기사(뉴시스 NISI 사진, 사진 설명형 제목)는 거름
+const PHOTO_URL = /NISI\d|\/photo|\/pic\/|photo\.|\/gallery/i;
+const PHOTO_T = /(인사하는|미소 ?짓는|웃음 짓는|포즈 취하는|발언하는|입장하는|박수 치는|박수치는|악수하는|손 흔드는|답변하는|기념촬영|생각에 잠긴|등장하는|이동하는|참석한|모습)\s*$|\[(포토|사진|화보|PHOTO)/i;
 
 async function send(text) {
   const res = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
@@ -232,7 +239,7 @@ async function live(outFile, oldFile) {
   st.turn = ((st.turn ?? -1) + 1) % LIVE_GROUPS;
   st.seen = st.seen || [];
   const seen = new Set(st.seen);
-  const cands = (await liveCandidates(since, liveQ().filter((_, i) => i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url));
+  const cands = (await liveCandidates(since, liveQ().filter((_, i) => i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url) && !PHOTO_URL.test(c.url) && !PHOTO_T.test(c.title));
   // TG_LIVE_SEND=1 일 때만 실제로 보냄. 아니면 '보냈을 기사'만 기록(시험 운영)
   const sending = process.env.TG_LIVE_SEND === "1";
   let n = 0;
