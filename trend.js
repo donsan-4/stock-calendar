@@ -102,7 +102,7 @@
     $("trHotRow").innerHTML = hot.map((s) => `<button class="tr-hot-card" data-open="${s.k.id}">
         <span class="tr-hot-name">${esc(s.k.name)}</span>
         <span class="tr-hot-ratio">평소의 <b>${s.ratio.toFixed(1)}배</b></span>
-        <span class="tr-hot-n">24시간 ${nf(s.last24)}건 · 7일 평균 ${nf(Math.round(s.base))}건</span>
+        <span class="tr-hot-n"><span>24시간 ${nf(s.last24)}건</span><i>·</i><span>7일 평균 ${nf(Math.round(s.base))}건</span></span>
         ${spark(s, 160, 34)}
       </button>`).join("");
 

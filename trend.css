@@ -1,6 +1,7 @@
 /* 테마 뉴스 관심도 페이지 (trend.html) — 색은 styles.css 토큰을 그대로 씀 */
 .trend-page .brand { color: inherit; text-decoration: none; }
 .tr-back { text-decoration: none; }
+.trend-page main, .trend-page .foot { word-break: keep-all; overflow-wrap: break-word; }
 .tr-wrap { max-width: 980px; display: flex; flex-direction: column; gap: 16px; }
 .tr-intro h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.035em; margin-bottom: 6px; }
 .tr-intro p { color: var(--text-2); font-size: 14px; max-width: 640px; }
@@ -106,4 +107,18 @@
   .tr-hot-name { font-size: 15px; }
   .tr-news a { white-space: normal; }
   .tr-chart-h { flex-direction: column; gap: 2px; }
+}
+
+/* 좁은 화면에서 제목·배지가 단어 중간에서 끊기지 않게 */
+.tr-hot h3, .tr-list h3 { flex-wrap: wrap; row-gap: 4px; }
+.card h3 .badge, .tr-hot-n span { white-space: nowrap; }
+.tr-hot-n { display: flex; flex-wrap: wrap; column-gap: 6px; }
+.tr-hot-ratio { white-space: nowrap; }
+@media (max-width: 640px) {
+  .tr-hot-n { flex-direction: column; }
+  .tr-hot-n i { display: none; }
+}
+@media (max-width: 400px) {
+  .tr-hot h3 { font-size: 15px; }
+  .tr-hot-ratio b { font-size: 16px; }
 }
