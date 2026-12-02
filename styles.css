@@ -1452,3 +1452,4 @@ a.br-stk:hover { color: var(--accent); }
   .brief.open .br-toggle { flex: 1 1 100%; }
   .brief:not(.open) { padding-bottom: 6px; }
 }
+.br-sub { font-size: 11.5px; font-weight: 500; color: var(--muted); margin-left: 4px; }
