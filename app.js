@@ -474,6 +474,16 @@
 
     const leadNames = new Map();
     L.sectors.forEach((s) => s.stocks.forEach((x) => leadNames.set(x.name, s.name)));
+    // 주도1·주도2…: 노란 표시 조건(거래대금·등락률)을 모두 채운 주도주가 먼저, 그다음은 거래대금 큰 순
+    const leadRank = new Map();
+    {
+      const pool = [...(L.features || []), ...(L.highs || [])];
+      const info = (x) => { const f = pool.find((r) => r.name === x.name) || {}; return { name: x.name, amount: x.amount ?? f.amount, rate: x.rate ?? f.rate }; };
+      const seen = new Set();
+      L.sectors.flatMap((s) => s.stocks).filter((x) => !seen.has(x.name) && seen.add(x.name)).map(info)
+        .sort((a, b) => (isAmtHl(b) - isAmtHl(a)) || ((b.amount ?? -1) - (a.amount ?? -1)))
+        .forEach((x, i) => leadRank.set(x.name, i + 1));
+    }
 
     // 주도섹터 카드
     html += `<div class="leads">${L.sectors.map((s, i) => `
@@ -501,7 +511,7 @@
 
     const table = (rows, numbered, hlAmt) => `<div class="tbl-wrap"><table><thead><tr>${numbered ? "<th></th>" : ""}<th>종목</th><th class="num">등락률</th><th class="num">거래대금</th><th>상승 재료</th></tr></thead><tbody>${rows.map((r, i) => {
       const ls = leadNames.get(r.name);
-      return `<tr>${numbered ? `<td class="rk">${i + 1}</td>` : ""}<td class="nm">${stockA(r)}${ls ? `<span class="tag lead">주도</span>` : ""}${r.ath ? `<span class="tag" style="--c:var(--hot)">사상최고</span>` : ""}</td>
+      return `<tr>${numbered ? `<td class="rk">${i + 1}</td>` : ""}<td class="nm">${stockA(r)}${ls ? `<span class="tag lead">주도${leadRank.get(r.name) ?? ""}</span>` : ""}${r.ath ? `<span class="tag" style="--c:var(--hot)">사상최고</span>` : ""}</td>
         <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount, hlAmt && isAmtHl(r))}</td><td class="rs">${esc(r.reason)}</td></tr>`;
     }).join("")}</tbody></table></div>`;
 
