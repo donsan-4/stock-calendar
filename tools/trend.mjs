@@ -1,0 +1,203 @@
+// 테마 뉴스 관심도: 키워드별로 네이버 뉴스에 기사가 몇 건 올라왔는지 세어 trend.json 으로 저장합니다.
+// GitHub Actions(.github/workflows/trend.yml)가 약 30분마다 실행해 trend-data 브랜치에 올립니다.
+//
+// 세는 방법
+//  · 네이버 검색 API(뉴스)는 기간 필터가 없고 total 은 "전체 기간" 건수라서 하루 건수로 쓸 수 없습니다.
+//  · 그래서 최신순(sort=date)으로 받아 각 기사의 발행 시각(pubDate)을 한국 시간 "시(hour)" 단위 칸에 나눠 셉니다.
+//  · 한 번에 최대 1,100건(100건×11쪽)까지만 받을 수 있으므로, 지난번에 센 시각(2시간 여유)까지만 다시 받아
+//    그 사이 시간 칸만 새로 덮어씁니다. 시간 칸이 하루 24칸 다 차면 그날 합계를 days 에 남깁니다.
+//  · 처음 실행할 때는 받을 수 있는 만큼(최대 30일) 거슬러 올라가 과거 기록을 채웁니다.
+//  · 같은 키워드에 검색어가 여러 개면 기사 주소로 중복을 빼고 합칩니다.
+// 기사 본문은 저장하지 않습니다. 화면에 보여줄 최신 기사 3건의 제목·언론사 링크만 남깁니다.
+//
+// 사용법: NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET=... node trend.mjs <출력 경로> [이전 trend.json 경로]
+//         node trend.mjs --demo <출력 경로>   (API 키 없이 화면 확인용 가짜 데이터)
+import { readFile, writeFile } from "node:fs/promises";
+
+// id: 고정 이름(바꾸면 기록이 끊김), name: 화면 표시, group: 묶음, q: 네이버 검색어(여러 개면 합산)
+export const KEYWORDS = [
+  { id: "semi", name: "반도체", group: "반도체", q: ["반도체"] },
+  { id: "hbm", name: "HBM", group: "반도체", q: ["HBM"] },
+  { id: "glass", name: "유리기판", group: "반도체", q: ["유리기판"] },
+  { id: "mlcc", name: "MLCC", group: "반도체", q: ["MLCC"] },
+  { id: "aidc", name: "AI 데이터센터", group: "AI·전력", q: ["AI 데이터센터"] },
+  { id: "grid", name: "전력기기·변압기", group: "AI·전력", q: ["변압기", "전력기기"] },
+  { id: "smr", name: "원전·SMR", group: "AI·전력", q: ["SMR", "원전"] },
+  { id: "fuelcell", name: "연료전지·SOFC", group: "AI·전력", q: ["연료전지", "SOFC"] },
+  { id: "solar", name: "태양광", group: "AI·전력", q: ["태양광"] },
+  { id: "battery", name: "2차전지", group: "2차전지", q: ["2차전지", "이차전지"] },
+  { id: "ssb", name: "전고체", group: "2차전지", q: ["전고체"] },
+  { id: "lithium", name: "리튬", group: "2차전지", q: ["리튬"] },
+  { id: "robot", name: "로봇", group: "로봇·자율주행", q: ["로봇"] },
+  { id: "humanoid", name: "휴머노이드", group: "로봇·자율주행", q: ["휴머노이드"] },
+  { id: "auto", name: "자율주행", group: "로봇·자율주행", q: ["자율주행"] },
+  { id: "drone", name: "드론·UAM", group: "로봇·자율주행", q: ["UAM", "드론"] },
+  { id: "quantum", name: "양자컴퓨터", group: "양자·보안", q: ["양자컴퓨터", "양자암호"] },
+  { id: "security", name: "해킹·보안", group: "양자·보안", q: ["해킹", "정보보안"] },
+  { id: "space", name: "우주항공", group: "우주·방산·조선", q: ["우주항공", "스페이스X"] },
+  { id: "defense", name: "방산", group: "우주·방산·조선", q: ["방산"] },
+  { id: "ship", name: "조선", group: "우주·방산·조선", q: ["조선업", "조선사"] },
+  { id: "obesity", name: "비만치료제", group: "바이오·소비", q: ["비만치료제", "비만약"] },
+  { id: "licensing", name: "신약 기술수출", group: "바이오·소비", q: ["기술수출"] },
+  { id: "beauty", name: "K뷰티·화장품", group: "바이오·소비", q: ["K뷰티", "화장품 수출"] },
+  { id: "nk", name: "남북경협", group: "정책·이슈", q: ["남북경협", "남북회담"] },
+  { id: "stable", name: "스테이블코인", group: "정책·이슈", q: ["스테이블코인"] },
+  { id: "valueup", name: "밸류업", group: "정책·이슈", q: ["밸류업"] },
+  { id: "rare", name: "희토류", group: "정책·이슈", q: ["희토류"] },
+  { id: "tariff", name: "관세", group: "정책·이슈", q: ["관세"] },
+];
+
+const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
+const KEEP_HOURS_DAYS = 3;   // 시간 칸은 최근 3일치만 보관
+const KEEP_DAYS = 90;        // 일별 합계는 90일 보관
+const BACKFILL_DAYS = 30;    // 첫 실행 때 거슬러 올라가는 최대 기간
+const MARGIN = 2 * HOUR;     // 지난번 수집 시각보다 2시간 더 앞까지 다시 셈 (늦게 색인되는 기사 대비)
+
+const kstHour = (t) => new Date(t + KST).toISOString().slice(0, 13); // "2026-12-02T09"
+const kstDate = (t) => new Date(t + KST).toISOString().slice(0, 10);
+const hourStart = (t) => Math.floor((t + KST) / HOUR) * HOUR - KST;
+const strip = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
+
+async function naver(query, start) {
+  const url = `https://openapi.naver.com/v1/search/news.json?query=${encodeURIComponent(query)}&display=100&start=${start}&sort=date`;
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: { "X-Naver-Client-Id": process.env.NAVER_CLIENT_ID, "X-Naver-Client-Secret": process.env.NAVER_CLIENT_SECRET },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (res.status === 401 || res.status === 403) throw Object.assign(new Error(`인증 실패 HTTP ${res.status}: ${await res.text()}`), { fatal: true });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } catch (e) {
+      if (e.fatal) throw e;
+      lastErr = e; await new Promise((ok) => setTimeout(ok, 1000 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}
+
+// 한 검색어를 최신순으로 since 시각까지 받기. 1,100건에서 끊기면 reached = 가장 오래된 기사 시각
+async function fetchSince(query, since) {
+  const items = [];
+  for (let start = 1; start <= 1000; start += 100) {
+    const j = await naver(query, start);
+    const page = j.items || [];
+    for (const it of page) {
+      const t = Date.parse(it.pubDate);
+      if (Number.isFinite(t)) items.push({ t, key: it.originallink || it.link, title: strip(it.title), link: it.originallink || it.link });
+    }
+    if (page.length < 100) return { items, complete: true };
+    const oldest = Math.min(...page.map((it) => Date.parse(it.pubDate)).filter(Number.isFinite));
+    if (oldest < since) return { items, complete: true };
+    await new Promise((ok) => setTimeout(ok, 120)); // 초당 호출 제한 여유
+  }
+  return { items, complete: false, reached: Math.min(...items.map((x) => x.t)) };
+}
+
+async function collect(kw, prev, now) {
+  const hours = { ...(prev?.hours || {}) };
+  const days = { ...(prev?.days || {}) };
+  const firstRun = !prev?.lastFetch;
+  // 시간 칸 경계(정각)부터 받아야 그 칸을 통째로 다시 셀 수 있음
+  const target = hourStart(firstRun ? now - BACKFILL_DAYS * DAY : Math.max(prev.lastFetch - MARGIN, now - BACKFILL_DAYS * DAY));
+  // 검색어별로 받고, 모두가 빠짐없이 덮은 구간(coverFrom 이후)만 센다
+  let coverFrom = target, capped = false;
+  const seen = new Map();
+  for (const q of kw.q) {
+    const r = await fetchSince(q, target);
+    if (!r.complete) { capped = true; coverFrom = Math.max(coverFrom, hourStart(r.reached) + HOUR); }
+    for (const it of r.items) if (!seen.has(it.key)) seen.set(it.key, it);
+  }
+  const all = [...seen.values()].filter((x) => x.t <= now + 10 * 60e3);
+  // coverFrom ~ 현재 시각까지 시간 칸을 0으로 깔고 센다(0건도 '셌음'으로 기록)
+  for (let h = coverFrom; h <= now; h += HOUR) hours[kstHour(h)] = 0;
+  for (const x of all) if (x.t >= coverFrom) hours[kstHour(x.t)] = (hours[kstHour(x.t)] || 0) + 1;
+  // 하루 24칸이 다 있으면 그날 합계 확정, 오늘은 지금까지 합계
+  const today = kstDate(now);
+  const byDate = {};
+  for (const [h, n] of Object.entries(hours)) (byDate[h.slice(0, 10)] ||= []).push(n);
+  for (const [d, arr] of Object.entries(byDate)) {
+    if (d === today || arr.length >= 24) days[d] = arr.reduce((a, b) => a + b, 0);
+  }
+  // 오래된 칸 정리
+  const hourCut = kstDate(now - KEEP_HOURS_DAYS * DAY), dayCut = kstDate(now - KEEP_DAYS * DAY);
+  for (const h of Object.keys(hours)) if (h.slice(0, 10) < hourCut) delete hours[h];
+  for (const d of Object.keys(days)) if (d < dayCut) delete days[d];
+  const latest = all.sort((a, b) => b.t - a.t).slice(0, 3).map(({ t, title, link }) => ({ t, title, link }));
+  return {
+    id: kw.id, name: kw.name, group: kw.group, q: kw.q,
+    lastFetch: now, capped, latest: latest.length ? latest : prev?.latest || [],
+    hours: sortObj(hours), days: sortObj(days),
+  };
+}
+const sortObj = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
+
+// 화면 확인용 가짜 데이터: 평소 수준 + 요일 효과 + 몇몇 키워드만 최근 급증
+function demo(now) {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const base = { semi: 1400, hbm: 160, glass: 25, mlcc: 18, aidc: 120, grid: 90, smr: 260, fuelcell: 35, solar: 140, battery: 330, ssb: 30, lithium: 70, robot: 620, humanoid: 60, auto: 150, drone: 210, quantum: 45, security: 380, space: 70, defense: 240, ship: 160, obesity: 40, licensing: 55, beauty: 80, nk: 25, stable: 110, valueup: 75, rare: 60, tariff: 900 };
+  const spike = { fuelcell: [3.4, 2.2], quantum: [2.6, 1.8], humanoid: [1.9, 1.3], stable: [0.6, 0.8], rare: [1.7, 2.1], glass: [2.2, 1.1] };
+  const W = [0.2, 0.15, 0.1, 0.1, 0.15, 0.4, 0.9, 1.5, 1.9, 1.8, 1.6, 1.4, 1.3, 1.4, 1.5, 1.6, 1.5, 1.3, 1.1, 0.9, 0.7, 0.6, 0.45, 0.3];
+  const WS = W.reduce((a, b) => a + b, 0), H = (h) => W[h] / WS;
+  const keywords = KEYWORDS.map((kw) => {
+    const days = {}, hours = {};
+    for (let i = 30; i >= 0; i--) {
+      const t = now - i * DAY, d = kstDate(t);
+      const dow = new Date(t + KST).getUTCDay();
+      const wk = dow === 0 || dow === 6 ? 0.45 : 1;
+      const sp = spike[kw.id] ? (i === 0 ? spike[kw.id][0] : i === 1 ? spike[kw.id][1] : 1) : 1;
+      const n = Math.round(base[kw.id] * wk * sp * (0.8 + rnd() * 0.4));
+      days[d] = n;
+      if (i <= 2) {
+        const dayStart = Date.parse(d + "T00:00:00+09:00");
+        let sum = 0;
+        for (let h = 0; h < 24; h++) {
+          const ht = dayStart + h * HOUR;
+          if (ht > now) break;
+          const v = Math.round(n * H(h) * (0.8 + rnd() * 0.4));
+          hours[kstHour(ht)] = v; sum += v;
+        }
+        days[d] = sum;
+      }
+    }
+    return { id: kw.id, name: kw.name, group: kw.group, q: kw.q, lastFetch: now, capped: false, demo: true,
+      latest: [{ t: now - 20 * 60e3, title: `(예시) ${kw.name} 관련 기사 제목이 여기에 표시됩니다`, link: "https://news.naver.com/" }],
+      hours, days };
+  });
+  return { updated: now, demo: true, keywords };
+}
+
+const args = process.argv.slice(2);
+const now = Date.now();
+if (args[0] === "--demo") {
+  await writeFile(args[1] || "trend.json", JSON.stringify(demo(now)));
+  console.log("가짜 데이터 저장:", args[1] || "trend.json");
+  process.exit(0);
+}
+const [out = "trend.json", oldPath] = args;
+if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) {
+  console.log("NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 이 없어 수집을 건너뜁니다. (저장소 Settings → Secrets 에 등록)");
+  process.exit(3);
+}
+let old = {};
+if (oldPath) {
+  try { const o = JSON.parse(await readFile(oldPath, "utf8")); if (!o.demo) for (const k of o.keywords || []) old[k.id] = k; } catch {}
+}
+const keywords = [];
+let ok = 0;
+for (const kw of KEYWORDS) {
+  try {
+    keywords.push(await collect(kw, old[kw.id], now));
+    ok++;
+  } catch (e) {
+    if (e.fatal) { console.error(e.message); process.exit(1); }
+    console.warn(`[실패] ${kw.name}: ${e.message}`);
+    if (old[kw.id]) keywords.push({ ...old[kw.id], stale: true });
+  }
+}
+if (!ok) { console.error("모든 키워드 수집 실패"); process.exit(1); }
+await writeFile(out, JSON.stringify({ updated: now, keywords }));
+console.log(`${ok}/${KEYWORDS.length}개 키워드 저장 → ${out}`);

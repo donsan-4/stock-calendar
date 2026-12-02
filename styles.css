@@ -1335,3 +1335,17 @@ td.nm .tag.lead { color: var(--amt-hl-fg); background: var(--amt-hl-bg); box-sha
   .summary-tags::-webkit-scrollbar { display: none; }
   .summary-tags .s-tag { flex: none; white-space: nowrap; font-size: 12.5px; padding: 4px 11px 4px 9px; }
 }
+
+/* 헤더: 테마 뉴스 관심도 페이지 링크 */
+.trend-link {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  color: var(--sh-1); background: var(--sh-card); border: 1px solid var(--sh-line); box-shadow: var(--sh-shadow);
+}
+.trend-link:hover { border-color: var(--sh-line-h); }
+.trend-link svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.foot a { color: var(--text-2); }
+@media (max-width: 720px) {
+  .trend-link { grid-column: 2 / -1; grid-row: 2; justify-self: end; align-self: start; margin-top: 2px; height: 26px; padding: 0 10px; gap: 5px; font-size: 11.5px; }
+  .trend-link svg { width: 13px; height: 13px; }
+}

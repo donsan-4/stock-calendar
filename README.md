@@ -78,3 +78,9 @@ https://기사주소          ← 주소 다음 줄에 제목이 와도 됨, "�
 - `.github/workflows/market.yml`이 5분마다(평일 장중에는 1분 간격으로, 예약 실행이 빠져도 이어서) `tools/market.mjs`를 돌려 코스피·코스닥·나스닥선물·미국채10년·WTI·금·원/달러·비트코인·나스닥·S&P500·다우·SOX·닛케이225·항셍·상해종합·대만가권을 받아 `market-data` 브랜치의 `market.json`에 덮어씁니다 (main 기록은 그대로).
 - 화면은 `market.js`가 그 파일을 읽어 보여주고, 카드를 누르면 인베스팅닷컴 해당 페이지가 열립니다. 지표를 바꾸려면 `tools/market.mjs`의 `ITEMS`만 고치면 됩니다.
 - 데이터는 Yahoo Finance 지연 시세라 국내 지수는 약 20분 늦습니다.
+
+## 테마 뉴스 관심도 (trend.html)
+- 키워드별 네이버 뉴스 기사 수를 약 30분마다 세어 `trend-data` 브랜치의 `trend.json`으로 올립니다 (`tools/trend.mjs`, `.github/workflows/trend.yml`).
+- 키워드 목록은 `tools/trend.mjs`의 `KEYWORDS`에서 고칩니다. `id`를 바꾸면 그 키워드 기록이 새로 시작됩니다.
+- 필요한 비밀값: 저장소 Settings → Secrets and variables → Actions → `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`.
+- 화면 확인용 예시: `trend.html?demo=1` (`data/trend-demo.json`, `node tools/trend.mjs --demo data/trend-demo.json`으로 다시 만듦).
