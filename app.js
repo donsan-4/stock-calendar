@@ -434,7 +434,7 @@
     const sc = S?.get(n);
     return `<li class="${n.auto ? "auto" : ""}"><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
       <span class="t">${esc(n.title || newsSrc(n))}</span>
-      <span class="m">${snpBadge(sc)}${n.auto ? `<span class="auto-tag" title="아침에 자동으로 모은 기사 후보">자동</span>` : ""}<span class="src">${esc(newsSrc(n))}</span>${d ? `<span class="dt"><b>${d.day}</b>${d.time ? `<i>${d.time}</i>` : ""}</span>` : ""}<span class="go">원문 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
+      <span class="m">${snpBadge(sc)}${n.auto ? `<span class="auto-tag" title="아침에 자동으로 모은 기사 후보">자동</span>` : ""}<span class="src">${esc(newsSrc(n))}</span>${d ? `<span class="dt"><b>${d.day}</b>${d.time ? `<i>${d.time}</i>` : ""}</span>` : ""}<span class="go" title="언론사 원문 기사 보기">원문<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
   };
 
   function newsDetail(ds) {
