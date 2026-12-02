@@ -309,6 +309,7 @@
       .then((r) => r.ok ? r.json() : null).then((j) => {
         if (!j || j.date !== ds) return;
         MOVERS[ds] = j; delete snpCache[ds];
+        if (ds === briefDay && typeof renderBrief === "function") renderBrief();
         if (state.section === "news" && state.selected === ds) renderDetail();
       }).catch(() => {});
   }
@@ -491,6 +492,15 @@
     return `<div class="d-nav"><button class="icon-btn" data-step="-1" aria-label="이전 날"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon-btn" data-step="1" aria-label="다음 날"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
   }
 
+  // 주도1·주도2…: 노란 표시 조건(거래대금·등락률)을 모두 채운 주도주가 먼저, 그다음은 거래대금 큰 순
+  function leadOrder(L) {
+    const pool = [...(L.features || []), ...(L.highs || [])];
+    const info = (x) => { const f = pool.find((r) => r.name === x.name) || {}; return { ...x, amount: x.amount ?? f.amount, rate: x.rate ?? f.rate }; };
+    const seen = new Set();
+    return (L.sectors || []).flatMap((s) => (s.stocks || []).map((x) => ({ ...x, sector: s.name }))).filter((x) => !seen.has(x.name) && seen.add(x.name)).map(info)
+      .sort((a, b) => (isAmtHl(b) - isAmtHl(a)) || ((b.amount ?? -1) - (a.amount ?? -1)));
+  }
+
   function renderDetail() {
     const ds = state.selected;
     const L = LEADERS[ds];
@@ -523,16 +533,7 @@
 
     const leadNames = new Map();
     L.sectors.forEach((s) => s.stocks.forEach((x) => leadNames.set(x.name, s.name)));
-    // 주도1·주도2…: 노란 표시 조건(거래대금·등락률)을 모두 채운 주도주가 먼저, 그다음은 거래대금 큰 순
-    const leadRank = new Map();
-    {
-      const pool = [...(L.features || []), ...(L.highs || [])];
-      const info = (x) => { const f = pool.find((r) => r.name === x.name) || {}; return { name: x.name, amount: x.amount ?? f.amount, rate: x.rate ?? f.rate }; };
-      const seen = new Set();
-      L.sectors.flatMap((s) => s.stocks).filter((x) => !seen.has(x.name) && seen.add(x.name)).map(info)
-        .sort((a, b) => (isAmtHl(b) - isAmtHl(a)) || ((b.amount ?? -1) - (a.amount ?? -1)))
-        .forEach((x, i) => leadRank.set(x.name, i + 1));
-    }
+    const leadRank = new Map(leadOrder(L).map((x, i) => [x.name, i + 1]));
 
     // 주도섹터 카드
     html += `<div class="leads">${L.sectors.map((s, i) => `
@@ -815,6 +816,87 @@
     }
   });
   renderHero();
+
+  // ── 1분 요약 (요약 카드 아래 접힌 한 줄 → 누르면 펼침) ──
+  // 장 전엔 '오늘의 재료'·'다가오는 일정' 위주, 장 마감 기록이 올라오면 '시장이 반응한 재료'·'주도섹터·주도주'·'장 마감 코멘트'가 채워짐.
+  // 점수·등급·판단 표현 없이 신선·연속·확장 라벨만. 기사는 제목·출처·원문 링크만.
+  const BRIEF_NEWS_MAX = 5;   // 오늘의 재료: 라벨 2개 이상 기사 최대 건수
+  const BRIEF_REACT_MIN = 10; // 시장이 반응한 재료: 관련 종목 등락률(%) 이상
+  const BRIEF_EVENT_DAYS = 3; // 다가오는 일정: 오늘부터 며칠 뒤까지
+  const briefDay = latestNews;
+  let briefMode = null; // null = 시간 기준 자동, "before" | "after" = 버튼으로 고른 쪽
+  let briefOpen = false; // 처음엔 접힌 한 줄, 누르면 바로 펼쳐짐
+  function renderBrief() {
+    const box = $("brief");
+    const ds = briefDay;
+    const P = PREMARKET[ds];
+    const L = LEADERS[ds];
+    if (P) loadMovers(ds);
+    const S = P ? snpOf(ds) : new Map();
+    const news = P ? P.news || [] : [];
+    const scored = news.map((n, i) => ({ n, s: S.get(n), i })).filter((x) => x.s && !x.s.market);
+    // 1) 오늘의 재료: 라벨 2개 이상 (라벨 많은 순 → 사람이 고른 기사 먼저 → 원래 순서)
+    const picks = scored.filter((x) => x.s.tags.length >= 2)
+      .sort((a, b) => b.s.tags.length - a.s.tags.length || !!a.n.auto - !!b.n.auto || b.s.total - a.s.total || a.i - b.i)
+      .slice(0, BRIEF_NEWS_MAX);
+    // 2) 시장이 반응한 재료: 제목 속 종목이 그날 크게 오른 기사 (종목당 한 건)
+    const seen = new Set();
+    const reacts = scored.filter((x) => x.s.react && x.s.react.rate >= BRIEF_REACT_MIN)
+      .sort((a, b) => b.s.react.rate - a.s.react.rate || b.s.tags.length - a.s.tags.length)
+      .filter((x) => !seen.has(x.s.react.name) && seen.add(x.s.react.name)).slice(0, 3);
+    // 3) 주도섹터·주도주 (그날 장 마감 기록이 있을 때)
+    const leads = L ? leadOrder(L).slice(0, 2) : [];
+    // 4) 다가오는 일정: 오늘~3일 뒤, 형광펜(mark)·핵심(hot) 일정
+    const evs = [];
+    for (let i = 0, t = parse(todayStr); i <= BRIEF_EVENT_DAYS; i++, t = addDays(t, 1)) {
+      const d = ymd(t);
+      (byDate[d] || []).filter((e) => (e.mark || e.hot) && (e.date === d || i === 0)).forEach((e) => evs.push({ ...e, _d: d, _k: (e.mark ? 2 : 0) + (e.hot ? 1 : 0) }));
+    }
+    const evPick = evs.sort((a, b) => b._k - a._k || a._d.localeCompare(b._d)).slice(0, 3).sort((a, b) => a._d.localeCompare(b._d) || b._k - a._k);
+    // 5) 장 마감 코멘트: 앞 두 줄
+    const cLines = L?.comment ? L.comment.split("\n").map((x) => x.trim()).filter(Boolean) : [];
+
+    if (!picks.length && !reacts.length && !leads.length && !evPick.length) { box.hidden = true; return; }
+    const x = parse(ds);
+    const more = (sec, d, label = "더보기") => `<button class="br-more" data-brief="${sec}" data-day="${d}">${label}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+    const sec = (k, title, body, link = "") => `<section class="br-sec br-${k}"><h3><span>${title}</span>${link}</h3>${body}</section>`;
+    const label = (s) => `<span class="snp" title="${esc(snpTitle(s))}">${s.tags.map((k) => `<em class="snp-${k}">${SNP.NAMES[k]}</em>`).join("")}</span>`;
+    const rateTxt = (r) => r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${(+r).toFixed(1)}%`;
+    const fmtD = (d) => { const t = parse(d); return d === todayStr ? "오늘" : `${t.getMonth() + 1}/${t.getDate()}(${DOW[t.getDay()]})`; };
+    // 기본: 장 마감(15:30, 한국 시각) 뒤이거나 그날 장 마감 기록이 있으면 '장후', 아니면 '장전'. 카드 안 버튼으로 바꿔 볼 수 있음
+    const kst = new Date(Date.now() + 9 * 3600e3), kDay = kst.toISOString().slice(0, 10), kMin = kst.getUTCHours() * 60 + kst.getUTCMinutes();
+    const autoAfter = !!L || ds < kDay || (ds === kDay && kMin >= 15 * 60 + 30);
+    const after = briefMode ? briefMode === "after" : autoAfter;
+    const parts = {
+      news: picks.length ? sec("news", "오늘의 재료", `<ul class="br-list">${picks.map(({ n, s }) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"><span class="br-t">${esc(n.title)}</span><span class="br-m">${label(s)}<span class="br-src">${esc(newsSrc(n))}</span></span></a></li>`).join("")}</ul>`, more("news", ds, "당일뉴스")) : "",
+      react: reacts.length ? sec("react", "시장이 반응한 재료", `<ul class="br-list">${reacts.map(({ n, s }) => `<li class="br-rx">${stockA({ name: s.react.name }, "br-stk")}<span class="br-rate${s.react.rate >= 29.5 ? " limit" : ""}">${rateTxt(s.react.rate)}</span><a class="br-rt" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a></li>`).join("")}</ul>`) : "",
+      lead: leads.length ? sec("lead", "주도섹터·주도주", `<div class="br-secs">${L.sectors.map((s) => `<span class="br-sname" style="--c:${sectorColor(s.name)}"><i></i>${esc(s.name)}</span>`).join("")}</div><ul class="br-leads">${leads.map((st, i) => `<li><span class="tag lead">주도${i + 1}</span>${stockA(st, "br-stk")}${st.rate != null ? `<span class="br-rate${st.rate >= 29.5 ? " limit" : ""}">${rateTxt(st.rate)}</span>` : ""}${st.amount != null ? `<span class="br-amt">${st.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>`, more("leaders", ds)) : "",
+      ev: evPick.length ? sec("ev", "다가오는 일정", `<ul class="br-evs">${evPick.map((e) => `<li class="${e.hot ? "hot" : ""}"><span class="br-d">${fmtD(e._d)}</span><span class="br-et">${tt(e)}</span></li>`).join("")}</ul>`, more("events", todayStr)) : "",
+      cm: cLines.length ? sec("cm", "장 마감 코멘트", `<p class="br-cm">${cLines.slice(0, 2).map(esc).join("<br>")}${cLines.length > 2 ? "…" : ""}</p>`, more("leaders", ds, "전체 보기")) : "",
+    };
+    // 장전: 오늘의 재료 | 다가오는 일정   ·   장후: 시장이 반응한 재료·주도섹터/주도주·코멘트 먼저, 재료·일정은 뒤로
+    const cols = after ? [["react", "lead", "cm"], ["news", "ev"]] : [["news"], ["ev"]];
+    if (after && !parts.react && !parts.lead && !parts.cm) parts.react = sec("react", "장 마감 정리", `<p class="br-empty">장 마감 기록이 올라오면 시장이 반응한 재료·주도섹터·주도주가 여기에 채워져요.</p>`);
+    let h = `<div class="br-head"><button class="br-toggle" data-btoggle aria-expanded="${briefOpen}" aria-controls="briefBody"><svg class="br-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><h2>${after ? "장후" : "장전"} 1분 요약</h2><span class="br-date">${x.getMonth() + 1}.${pad(x.getDate())} (${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span><span class="br-chev"><span class="br-hint">${briefOpen ? "접기" : "펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+      <span class="br-seg" role="group" aria-label="장전·장후 보기"><button data-bmode="before" aria-pressed="${!after}">장전</button><button data-bmode="after" aria-pressed="${after}">장후</button></span></div><div class="br-body" id="briefBody"><div class="br-grid${after ? " after" : ""}">`;
+    h += cols.map((c) => `<div class="br-col">${c.map((k) => parts[k]).join("")}</div>`).join("");
+    h += `</div><p class="br-note">라벨은 제목·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 투자 권유가 아닙니다.</p></div>`;
+    box.innerHTML = h;
+    box.classList.toggle("open", briefOpen);
+    box.hidden = false;
+  }
+  $("brief").addEventListener("click", (e) => {
+    if (e.target.closest("[data-btoggle]")) { briefOpen = !briefOpen; renderBrief(); return; }
+    const m = e.target.closest("[data-bmode]");
+    if (m) { briefMode = m.dataset.bmode; renderBrief(); return; }
+    const b = e.target.closest("[data-brief]");
+    if (!b) return;
+    state.section = b.dataset.brief; store.set("section", state.section);
+    state.selected = b.dataset.day; hashOn = true;
+    resetAnchor(); render();
+    el.detail.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  renderBrief();
 
   // ── 토스트 ──
   let toastT;
