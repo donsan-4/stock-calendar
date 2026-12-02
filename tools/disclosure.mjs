@@ -1,5 +1,5 @@
 // 주요 공시 알리미: 금융감독원 DART 오픈API에서 새 공시를 받아, 주가에 영향이 큰 유형만 골라 disclosure.json 으로 저장합니다.
-// GitHub Actions(.github/workflows/disclosure.yml)가 장 시간엔 약 2분마다 실행해 disclosure-data 브랜치에 올립니다.
+// GitHub Actions(.github/workflows/disclosure.yml)가 장 시간엔 약 1분마다 실행해 disclosure-data 브랜치에 올립니다.
 //
 // 고르는 기준 (RULES 배열)
 //  · 코스피·코스닥 상장사 공시만 (코넥스·비상장 제외). [기재정정]·[첨부정정] 같은 정정 공시는 뺍니다.
