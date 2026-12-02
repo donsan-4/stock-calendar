@@ -1365,20 +1365,19 @@ td.nm .tag.lead { color: var(--amt-hl-fg); background: var(--amt-hl-bg); box-sha
 
 /* 헤더: 테마 뉴스 관심도 페이지 링크 */
 .trend-link {
-  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 999px;
   font-size: 12.5px; font-weight: 700; text-decoration: none; white-space: nowrap;
-  color: #fff; background: linear-gradient(180deg, #ec3341, #d81f2c); border: 1px solid #c21926;
-  box-shadow: 0 1px 0 rgba(255,255,255,.22) inset, 0 4px 12px -4px rgba(216,31,44,.55);
-  transition: transform .15s, box-shadow .15s, filter .15s;
+  color: #d81f2c; background: var(--surface); border: 1px solid rgba(216,31,44,.55);
+  transition: transform .15s, border-color .15s, background-color .15s;
 }
-.trend-link:hover { filter: brightness(1.06); box-shadow: 0 1px 0 rgba(255,255,255,.22) inset, 0 6px 16px -4px rgba(216,31,44,.65); }
+.trend-link:hover { border-color: #d81f2c; background: rgba(216,31,44,.05); }
 .trend-link:active { transform: scale(.97); }
 .trend-link svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .mast-links { display: inline-flex; align-items: center; gap: 8px; }
-.trend-link.alt { color: #d81f2c; background: var(--surface); border-color: rgba(216,31,44,.55); box-shadow: none; }
-.trend-link.alt:hover { box-shadow: 0 4px 12px -6px rgba(216,31,44,.45); }
-:root[data-theme="dark"] .trend-link.alt { color: #ff5a62; border-color: rgba(255,90,98,.5); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .trend-link.alt { color: #ff5a62; border-color: rgba(255,90,98,.5); } }
+/* 주요 공시·뉴스 관심도: 같은 모양·같은 폭 */
+.mast-links .trend-link:not(.tg) { min-width: 106px; }
+:root[data-theme="dark"] .trend-link:not(.tg) { color: #ff5a62; border-color: rgba(255,90,98,.5); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .trend-link:not(.tg) { color: #ff5a62; border-color: rgba(255,90,98,.5); } }
 /* 텔레그램 채널 버튼 (앱에서는 못 보는 실시간 알림으로 안내) */
 .trend-link.tg { color: #fff; background: linear-gradient(180deg, #33b5f0, #229ed9); border-color: #1d8fc6; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 4px 12px -4px rgba(34,158,217,.55); }
 .trend-link.tg:hover { box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 6px 16px -4px rgba(34,158,217,.65); }
@@ -1388,6 +1387,7 @@ td.nm .tag.lead { color: var(--amt-hl-fg); background: var(--amt-hl-bg); box-sha
 @media (max-width: 720px) {
   .mast-links { grid-column: 2 / -1; grid-row: 2; justify-self: end; align-self: start; margin-top: 2px; gap: 6px; }
   .trend-link { height: 28px; padding: 0 11px; gap: 5px; font-size: 12px; }
+  .mast-links .trend-link:not(.tg) { min-width: 97px; }
   .trend-link svg { width: 13px; height: 13px; }
   .mast-links .trend-link.tg { display: none; }
   .tg-mini { display: flex; }
