@@ -13,6 +13,7 @@
 // 사용법: NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET=... node trend.mjs <출력 경로> [이전 trend.json 경로]
 //         node trend.mjs --demo <출력 경로>   (API 키 없이 화면 확인용 가짜 데이터)
 import { readFile, writeFile } from "node:fs/promises";
+import { checkLeads } from "./lead.mjs";
 
 // id: 고정 이름(바꾸면 기록이 끊김), name: 화면 표시, group: 묶음, q: 네이버 검색어(여러 개면 합산)
 export const KEYWORDS = [
@@ -48,10 +49,15 @@ export const KEYWORDS = [
 ];
 
 const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
-// 세는 기준: 제목이나 기사 첫머리(네이버가 주는 요약문 description)에 검색어가 들어간 기사만
-// (네이버 검색은 본문 어디에 한 번만 나와도 잡혀서 지나가듯 언급한 기사가 급증처럼 보였고, 제목만 세면 너무 적었음)
+// 세는 기준: 제목이나 기사 서두(원문 페이지의 og:description 등 앞 200자, tools/lead.mjs)에 검색어가 들어간 기사만
+// (네이버 검색은 본문 어디에 한 번만 나와도 잡혀서 지나가듯 언급한 기사가 급증처럼 보였고, 제목만 세면 너무 적었음.
+//  네이버가 주는 description 은 검색어 주변 문장이라 서두가 아님 → 원문을 직접 열어 확인)
+// 서두 확인 결과는 lead-cache.json(trend-data 브랜치, 기사 주소 → 1/0/-1)에 1일 보관해 같은 기사를 다시 열지 않음
+// 원문을 못 연 기사(-1)는 제목에 있을 때만 셈
 // 기준을 바꾸면 이전 기록과 섞이지 않게 mode 가 다른 기록은 버리고 처음부터 다시 쌓음
-const COUNT_MODE = "lead";
+const COUNT_MODE = "lead-page";
+const LEAD_PER_KW = 400, LEAD_PER_RUN = 12000; // 한 번 실행에 원문 확인 상한 (처음 기준 바꿀 때만 걸림)
+let leadCache = {}, leadLeft = LEAD_PER_RUN;
 const squash = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
 export const titleHas = (title, qs) => { const t = squash(title); return qs.some((q) => t.includes(squash(q))); };
 const KEEP_HOURS_DAYS = 3;   // 시간 칸은 최근 3일치만 보관
@@ -93,7 +99,7 @@ async function fetchSince(query, since) {
     const page = j.items || [];
     for (const it of page) {
       const t = Date.parse(it.pubDate);
-      if (Number.isFinite(t)) items.push({ t, key: it.originallink || it.link, title: strip(it.title), lead: strip(it.description), link: it.originallink || it.link });
+      if (Number.isFinite(t)) items.push({ t, key: it.originallink || it.link, title: strip(it.title), link: it.originallink || it.link });
     }
     if (page.length < 100) return { items, complete: true };
     const oldest = Math.min(...page.map((it) => Date.parse(it.pubDate)).filter(Number.isFinite));
@@ -117,7 +123,16 @@ async function collect(kw, prev, now) {
     if (!r.complete) { capped = true; coverFrom = Math.max(coverFrom, hourStart(r.reached) + HOUR); }
     for (const it of r.items) if (!seen.has(it.key)) seen.set(it.key, it);
   }
-  const all = [...seen.values()].filter((x) => x.t <= now + 10 * 60e3 && (titleHas(x.title, kw.q) || titleHas(x.lead, kw.q)));
+  // 제목에 없는 기사만 원문 서두 확인(최신순). 확인 못 한 기사가 남으면 그 시각까지만 센 것으로 봄
+  const got = [...seen.values()].filter((x) => x.t <= now + 10 * 60e3);
+  const ck = (x) => `${kw.id}|${x.key}`; // 같은 기사도 키워드마다 따로 판단
+  const need = got.filter((x) => x.t >= coverFrom && !titleHas(x.title, kw.q)).sort((a, b) => b.t - a.t).map((x) => ({ ...x, key: ck(x) }));
+  const budget = Math.max(0, Math.min(LEAD_PER_KW, leadLeft));
+  const r = await checkLeads(need, (lead) => titleHas(lead, kw.q), leadCache, { budget, conc: 24, now });
+  leadLeft -= r.fetched;
+  const unchecked = need.filter((x) => !(x.key in leadCache));
+  if (unchecked.length) { capped = true; coverFrom = Math.max(coverFrom, hourStart(unchecked[0].t) + HOUR); }
+  const all = got.filter((x) => titleHas(x.title, kw.q) || leadCache[ck(x)]?.[0] === 1);
   // coverFrom ~ 현재 시각까지 시간 칸을 0으로 깔고 센다(0건도 '셌음'으로 기록)
   for (let h = coverFrom; h <= now; h += HOUR) hours[kstHour(h)] = 0;
   for (const x of all) if (x.t >= coverFrom) hours[kstHour(x.t)] = (hours[kstHour(x.t)] || 0) + 1;
@@ -184,7 +199,7 @@ if (args[0] === "--demo") {
   console.log("가짜 데이터 저장:", args[1] || "trend.json");
   process.exit(0);
 }
-const [out = "trend.json", oldPath] = args;
+const [out = "trend.json", oldPath, cachePath] = args;
 if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) {
   console.log("NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 이 없어 수집을 건너뜁니다. (저장소 Settings → Secrets 에 등록)");
   process.exit(3);
@@ -193,6 +208,7 @@ let old = {};
 if (oldPath) {
   try { const o = JSON.parse(await readFile(oldPath, "utf8")); if (!o.demo && o.mode === COUNT_MODE) for (const k of o.keywords || []) old[k.id] = k; else console.log("세는 기준이 바뀌어 기록을 처음부터 다시 쌓습니다."); } catch {}
 }
+if (cachePath) { try { leadCache = JSON.parse(await readFile(cachePath, "utf8")); } catch {} }
 const keywords = [];
 let ok = 0;
 for (const kw of KEYWORDS) {
@@ -207,4 +223,9 @@ for (const kw of KEYWORDS) {
 }
 if (!ok) { console.error("모든 키워드 수집 실패"); process.exit(1); }
 await writeFile(out, JSON.stringify({ updated: now, mode: COUNT_MODE, keywords }));
+if (cachePath) {
+  for (const [k, v] of Object.entries(leadCache)) if (now - v[1] > DAY) delete leadCache[k]; // 1일 지난 확인 결과 정리
+  await writeFile(cachePath, JSON.stringify(leadCache));
+  console.log(`서두 확인 ${LEAD_PER_RUN - leadLeft}건 · 보관 ${Object.keys(leadCache).length}건`);
+}
 console.log(`${ok}/${KEYWORDS.length}개 키워드 저장 → ${out}`);
