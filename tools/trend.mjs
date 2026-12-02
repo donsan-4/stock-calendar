@@ -48,6 +48,11 @@ export const KEYWORDS = [
 ];
 
 const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
+// 세는 기준: 제목에 검색어가 들어간 기사만 (네이버 검색은 본문에 한 번만 나와도 잡혀서, 지나가듯 언급한 기사가 급증처럼 보였음)
+// 기준을 바꾸면 이전 기록과 섞이지 않게 mode 가 다른 기록은 버리고 처음부터 다시 쌓음
+const COUNT_MODE = "title";
+const squash = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
+export const titleHas = (title, qs) => { const t = squash(title); return qs.some((q) => t.includes(squash(q))); };
 const KEEP_HOURS_DAYS = 3;   // 시간 칸은 최근 3일치만 보관
 const KEEP_DAYS = 90;        // 일별 합계는 90일 보관
 const BACKFILL_DAYS = 30;    // 첫 실행 때 거슬러 올라가는 최대 기간
@@ -111,7 +116,7 @@ async function collect(kw, prev, now) {
     if (!r.complete) { capped = true; coverFrom = Math.max(coverFrom, hourStart(r.reached) + HOUR); }
     for (const it of r.items) if (!seen.has(it.key)) seen.set(it.key, it);
   }
-  const all = [...seen.values()].filter((x) => x.t <= now + 10 * 60e3);
+  const all = [...seen.values()].filter((x) => x.t <= now + 10 * 60e3 && titleHas(x.title, kw.q));
   // coverFrom ~ 현재 시각까지 시간 칸을 0으로 깔고 센다(0건도 '셌음'으로 기록)
   for (let h = coverFrom; h <= now; h += HOUR) hours[kstHour(h)] = 0;
   for (const x of all) if (x.t >= coverFrom) hours[kstHour(x.t)] = (hours[kstHour(x.t)] || 0) + 1;
@@ -185,7 +190,7 @@ if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) {
 }
 let old = {};
 if (oldPath) {
-  try { const o = JSON.parse(await readFile(oldPath, "utf8")); if (!o.demo) for (const k of o.keywords || []) old[k.id] = k; } catch {}
+  try { const o = JSON.parse(await readFile(oldPath, "utf8")); if (!o.demo && o.mode === COUNT_MODE) for (const k of o.keywords || []) old[k.id] = k; else console.log("세는 기준이 바뀌어 기록을 처음부터 다시 쌓습니다."); } catch {}
 }
 const keywords = [];
 let ok = 0;
@@ -200,5 +205,5 @@ for (const kw of KEYWORDS) {
   }
 }
 if (!ok) { console.error("모든 키워드 수집 실패"); process.exit(1); }
-await writeFile(out, JSON.stringify({ updated: now, keywords }));
+await writeFile(out, JSON.stringify({ updated: now, mode: COUNT_MODE, keywords }));
 console.log(`${ok}/${KEYWORDS.length}개 키워드 저장 → ${out}`);
