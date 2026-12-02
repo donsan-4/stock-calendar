@@ -908,7 +908,7 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
 .pm-jump { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 6px; }
 /* 테마 칩 3줄 넘으면 접고 '테마 전체 보기' (app.js fitJump) */
 .pm-jump { overflow: hidden; }
-.pm-jump-more { display: inline-flex; align-items: center; gap: 2px; margin: 0 0 4px; padding: 2px 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.pm-jump-more { display: flex; width: fit-content; margin-left: auto; align-items: center; gap: 2px; margin-top: 0; margin-bottom: 4px; padding: 2px 0; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
 .pm-jump-more[hidden] { display: none; }
 .pm-jump-more:hover { color: var(--accent); }
 .pm-jump-more svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
