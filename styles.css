@@ -1469,3 +1469,19 @@ a.br-stk:hover { color: var(--accent); }
   .brief:not(.open) { padding-bottom: 6px; }
 }
 .br-sub { font-size: 11.5px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+/* 1분 요약 위계: 섹션 제목 > 내용 (사이트 카드 제목 '오늘의 한마디'와 같은 세로 막대) */
+.br-sec { padding: 16px 0 14px; }
+.br-sec h3 { margin-bottom: 11px; font-size: 16.5px; font-weight: 800; letter-spacing: -0.025em; color: var(--text); gap: 9px; }
+.br-sec h3::before { content: ""; flex: none; width: 3px; height: 15px; border-radius: 3px; background: var(--text-2); }
+.br-sec h3 .br-more { font-size: 12px; letter-spacing: -0.01em; }
+.br-sec h3 .br-sub { font-weight: 500; }
+.br-t { font-size: 14px; font-weight: 500; }
+.br-sname { font-size: 14px; font-weight: 600; }
+.br-rx, .br-leads li, .br-evs li, .br-cm { font-size: 13.5px; }
+a.br-stk { font-weight: 600; }
+@media (max-width: 720px) {
+  .br-sec h3 { font-size: 17px; }
+  .br-t { font-size: 14.5px; }
+}
+.br-head h2 { font-size: 18.5px; font-weight: 800; letter-spacing: -0.03em; }
+.br-ic { width: 19px; height: 19px; }
