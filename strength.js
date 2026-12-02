@@ -9,8 +9,8 @@
  *  pick(분석 기록용): 합계 5점 이상
  *  시황 기사(지수 마감·출발, 환율·금리 숫자 기사)는 재료가 아니라서 올리지 않음
  *
- * 사람이 고친 값이 언제나 우선: data/labels.js 의 NEWS_LABELS[기사 주소] = { f, c, p, pick, note }
- *   (필요한 칸만 넣으면 됨. pick: false 면 재료 점수 칸에서 뺌)
+ * 사람이 고친 값이 언제나 우선: data/labels.js 의 NEWS_LABELS[기사 주소] = { f, c, p, note }
+ *   (필요한 칸만 넣으면 됨. 2점 이상이면 화면 라벨)
  *
  * 브라우저(app.js)와 tools/autonews.mjs(분석 기록)가 이 파일 하나를 같이 씁니다.
  * ============================================================ */
@@ -154,7 +154,9 @@
     const top = !market && pick !== false && f >= 2 && c >= 2 && p >= 2;
     // 가장 높은 항목 (같으면 확장 > 연속 > 신선)
     const main = p >= c && p >= f ? "p" : c >= f ? "c" : "f";
-    return { f, c, p, total, pick, top, main, market, manual, note: L?.note || "", why, react, companies };
+    // 화면 라벨: 2점 이상인 항목. 단 '신선'은 종목·재료가 있는 기사만 (정치·사건 기사가 '처음 나온 소식'이라고 다 붙지 않게)
+    const tags = market ? [] : ["f", "c", "p"].filter((k) => (L?.[k] != null ? +L[k] >= 2 : k === "f" ? f >= 2 && (p >= 1 || companies.length > 0) : (k === "c" ? c : p) >= 2));
+    return { f, c, p, total, pick, top, main, tags, market, manual, note: L?.note || "", why, react, companies };
   }
   const sign = (r) => (r > 0 ? "+" : "") + (+r).toFixed(1);
   const fmtAmt = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조 원` : `${Math.round(v).toLocaleString("ko-KR")}억 원`;

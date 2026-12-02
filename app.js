@@ -336,46 +336,12 @@
   }
   // 칩: 신3·연1·확2 (마우스를 올리면 이유)
   const snpTitle = (s) => ["f", "c", "p"].map((k) => `${SNP.LONG[k]}: ${s.why[k].join(", ") || "-"}`).concat(s.manual ? `직접 고친 값${s.note ? ` (${s.note})` : ""}` : "자동 초안 점수 · 참고용").join("\n");
-  // 점수 숫자 대신 높은(2점 이상) 항목 이름만: 신선·확장
-  const snpChip = (s) => { const hi = ["f", "c", "p"].filter((k) => s[k] >= 2); return hi.length ? `<span class="snp${s.manual ? " fixed" : ""}" title="${esc(snpTitle(s))}">${hi.map((k) => SNP.NAMES[k]).join("<i>·</i>")}</span>` : ""; };
-  const snpBadge = (s) => !s || s.market ? "" : `${s.top ? `<span class="snp-all-tag">세 가지 모두 높음</span>` : ""}${snpChip(s)}`;
-  // 재료 점수 칸: 세 가지 모두 높은 기사는 맨 위, 탭(신선·연속·확장)마다 그 항목 2점 이상인 기사를 점수순으로
-  const SNP_DESC = {
-    f: "신선함: 최근 7일 안에 같은 소식·같은 종목 기사가 없던 첫 재료일수록 높아요",
-    c: "연속성: 같은 종목·키워드가 며칠째 나오고, 테마 관심도와 후속 기사가 늘수록 높아요",
-    p: "확장성: 계약 금액이 크고, 빅네임 상대·수주 재료이고, 이날 관련 종목이 많이 오를수록 높아요",
+  // 기사 아래 라벨: 높은(2점 이상) 항목만 '신선' '연속' '확장' 태그로 — 라벨 없는 기사는 거르면 됨
+  const snpBadge = (s) => {
+    if (!s || s.market) return "";
+    const hi = s.tags;
+    return hi.length ? `<span class="snp${s.manual ? " fixed" : ""}" title="${esc(snpTitle(s))}">${hi.map((k) => `<em class="snp-${k}">${SNP.NAMES[k]}</em>`).join("")}</span>` : "";
   };
-  let snpTab = null;
-  function snpCard(ds) {
-    const all = [...snpOf(ds).entries()].filter(([n, s]) => !s.market && (LABELS[n.url]?.pick ?? true));
-    const tops = all.filter(([, s]) => s.top).sort(([, a], [, b]) => b.total - a.total);
-    const rest = all.filter(([, s]) => !s.top && s.total >= 4);
-    const tabs = {};
-    for (const k of ["f", "c", "p"]) tabs[k] = rest.filter(([, s]) => s[k] >= 2).sort(([, a], [, b]) => b[k] - a[k] || b.total - a.total);
-    if (!tops.length && !tabs.f.length && !tabs.c.length && !tabs.p.length) return "";
-    const cur = snpTab && tabs[snpTab].length ? snpTab : ["p", "c", "f"].find((k) => tabs[k].length) || "p";
-    const row = (n, s, k) => {
-      const th = (n.theme || "").trim() || UNCAT;
-      const why = k ? s.why[k] : [...s.why.p, ...s.why.f, ...s.why.c];
-      return `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
-        <span class="st">${esc(n.title)}</span>
-        <span class="sw">${snpChip(s)}<span class="sth" style="--c:${themeColor(th)}">${esc(th)}</span>${esc(why.slice(0, 2).join(" · "))}</span></a></li>`;
-    };
-    return `<section class="snp-top" aria-label="재료 강도">
-      <h4>재료 강도 <span class="cnt">자동 초안 · 참고용</span></h4>
-      ${tops.length ? `<div class="snp-all"><h5>세 가지 모두 높음</h5><ol>${tops.map(([n, s]) => row(n, s, null)).join("")}</ol></div>` : ""}
-      ${tabs.f.length + tabs.c.length + tabs.p.length ? `<div class="snp-tabs" role="tablist">${["f", "c", "p"].map((k) => `<button type="button" role="tab" data-snp-tab="${k}" aria-selected="${k === cur}"${tabs[k].length ? "" : " disabled"}>${SNP.NAMES[k]}</button>`).join("")}</div>
-      <p class="snp-desc">${SNP_DESC[cur]}</p>
-      <ol>${tabs[cur].slice(0, 8).map(([n, s]) => row(n, s, cur)).join("")}</ol>
-      ${tabs[cur].length > 8 ? `<p class="snp-more">나머지는 아래 테마별 목록에 표시</p>` : ""}` : ""}
-    </section>`;
-  }
-  document.addEventListener("click", (e) => {
-    const t = e.target.closest("[data-snp-tab]");
-    if (!t || t.disabled) return;
-    snpTab = t.dataset.snpTab;
-    renderDetail();
-  });
 
   // 정수 % (반올림). 같은 건수는 언제나 같은 %로 보이게 — 합계는 99~101%가 될 수 있음
   function newsShares(groups) {
@@ -463,7 +429,7 @@
   const newsItem = (n, S) => {
     const d = fmtNewsDate(newsDate(n));
     const sc = S?.get(n);
-    return `<li class="${n.auto ? "auto" : ""}${sc?.top ? " strong" : ""}"><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
+    return `<li class="${n.auto ? "auto" : ""}"><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
       <span class="t">${esc(n.title || newsSrc(n))}</span>
       <span class="m">${snpBadge(sc)}${n.auto ? `<span class="auto-tag" title="아침에 자동으로 모은 기사 후보">자동</span>` : ""}<span class="src">${esc(newsSrc(n))}</span>${d ? `<span class="dt"><b>${d.day}</b>${d.time ? `<i>${d.time}</i>` : ""}</span>` : ""}<span class="go">원문 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
   };
@@ -475,13 +441,12 @@
     const total = groups.reduce((a, g) => a + g.items.length, 0);
     return `<div class="card"><h3>테마별 뉴스 <span class="badge">${groups.filter((g) => g.name !== UNCAT).length}개 테마 · ${total}건</span></h3>
       <nav class="pm-jump" aria-label="테마 바로가기">${groups.map((g, i) => `<a href="#" data-jump="pm-g${i}" style="--c:${themeColor(g.name)}">${esc(g.name)} <b>${g.items.length}</b></a>`).join("")}</nav>
-      ${snpCard(ds)}
       <div class="pm-groups">${groups.map((g, i) => `
         <section class="pm-group" id="pm-g${i}" style="--c:${themeColor(g.name)}">
           <h4>${esc(g.name)}<span class="cnt">${g.items.length}건</span></h4>
           <ul class="pm-news">${g.items.map((n) => newsItem(n, S)).join("")}</ul>
         </section>`).join("")}</div>
-      <p class="pm-note">${groups.some((g) => g.items.some((n) => n.auto)) ? "'자동' 표시는 아침마다 네이버 뉴스에서 여러 언론사가 함께 다룬 소식을 자동으로 모은 기사 후보입니다. " : ""}${S.size ? "<b>재료 강도</b>(신선함·연속성·확장성)는 제목·발행 시각·이전 기사·관련 종목 주가 반응으로 자동으로 매긴 참고용 점수이며, 재료가 호재인지 악재인지는 따로 보지 않습니다. 기사 아래 '신선·확장' 같은 표시는 그 항목이 높다는 뜻이고(PC에서는 마우스를 올리면 이유가 보임), 맨 위 재료 강도 칸에는 이유가 함께 적혀 있습니다. " : ""}기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
+      <p class="pm-note">${groups.some((g) => g.items.some((n) => n.auto)) ? "'자동' 표시는 아침마다 네이버 뉴스에서 여러 언론사가 함께 다룬 소식을 자동으로 모은 기사 후보입니다. " : ""}${S.size ? "기사 아래 <b>신선</b>(처음 나온 재료) · <b>연속</b>(며칠째 이어지는 재료) · <b>확장</b>(계약 규모·빅네임·관련 종목 주가 반응이 큰 재료) 라벨은 제목·발행 시각·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 호재·악재는 따로 보지 않습니다(PC에서는 마우스를 올리면 이유가 보임). " : ""}기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
   }
 
   function eventsCard(ds, title = "이날 주요일정") {
