@@ -1,13 +1,12 @@
-name: (점검) 서두 기준 표본
+name: (점검) 서두 기준 시험 수집
 on:
   push:
     branches: [claude/project-thread-mtitxn]
-    paths: [tools/lead-sample.mjs, tools/lead.mjs, .github/workflows/lead-sample.yml]
 permissions: { contents: read }
 jobs:
   sample:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,4 +14,10 @@ jobs:
       - env:
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
-        run: node tools/lead-sample.mjs "전고체,유리기판,MLCC"
+        run: |
+          echo "{}" > /tmp/c.json; echo "{}" > /tmp/old.json
+          time node tools/trend.mjs /tmp/t.json /tmp/old.json /tmp/c.json
+          node -e 'const d=require("/tmp/t.json");for(const k of d.keywords){const ds=k.days;console.log(k.id,k.capped,Object.keys(ds).length,ds["2026-12-02"],ds["2026-12-01"],JSON.stringify(Object.values(ds).slice(-8)),(k.latest[0]||{}).title)}'
+          echo "== 두 번째 실행(캐시 재사용) =="
+          cp /tmp/t.json /tmp/old2.json; time node tools/trend.mjs /tmp/t2.json /tmp/old2.json /tmp/c.json
+          ls -la /tmp/c.json

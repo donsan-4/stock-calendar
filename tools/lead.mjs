@@ -27,14 +27,14 @@ export async function fetchLead(url) {
   }
   return lead.replace(/\s+/g, " ").trim().slice(0, LEAD_CHARS);
 }
-// 여러 기사를 동시에(최대 conc개) 확인. cache: key → 1(서두에 있음)/0(없음)/-1(못 가져옴)
-export async function checkLeads(items, has, cache, { conc = 12, budget = Infinity } = {}) {
+// 여러 기사를 동시에(최대 conc개) 확인. cache: key → [1(서두에 있음)/0(없음)/-1(못 가져옴), 확인 시각]
+export async function checkLeads(items, has, cache, { conc = 12, budget = Infinity, now = Date.now() } = {}) {
   const todo = items.filter((x) => !(x.key in cache)).slice(0, budget);
   let i = 0, fail = 0;
   await Promise.all(Array.from({ length: conc }, async () => {
     while (i < todo.length) {
       const x = todo[i++];
-      try { cache[x.key] = has(await fetchLead(x.link)) ? 1 : 0; } catch { cache[x.key] = -1; fail++; }
+      try { cache[x.key] = [has(await fetchLead(x.link)) ? 1 : 0, now]; } catch { cache[x.key] = [-1, now]; fail++; }
     }
   }));
   return { fetched: todo.length, fail };
