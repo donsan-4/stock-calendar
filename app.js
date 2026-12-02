@@ -292,8 +292,10 @@
     const P = PREMARKET[ds];
     if (!P) return [];
     const m = new Map();
-    // 테마 안: 사람이 고른 기사 먼저(최신순), 그다음 자동 기사(최신순)
-    newestFirst(P.news || []).sort((a, b) => !!a.auto - !!b.auto).forEach((n) => { const t = (n.theme || "").trim() || UNCAT; if (!m.has(t)) m.set(t, []); m.get(t).push(n); });
+    // 테마 안: 신선·연속·확장 라벨 붙은 기사 먼저(라벨 많은 순), 그다음 사람이 고른 기사 → 자동 기사, 각각 최신순
+    const S = snpOf(ds);
+    const tagN = (n) => { const s = S.get(n); return s && !s.market ? s.tags.length : 0; };
+    newestFirst(P.news || []).sort((a, b) => tagN(b) - tagN(a) || !!a.auto - !!b.auto).forEach((n) => { const t = (n.theme || "").trim() || UNCAT; if (!m.has(t)) m.set(t, []); m.get(t).push(n); });
     return [...m.entries()].map(([name, items], i) => ({ name, items, i }))
       .sort((a, b) => (a.name === UNCAT) - (b.name === UNCAT) || b.items.length - a.items.length || a.name.localeCompare(b.name, "ko"));
   }
