@@ -1537,3 +1537,8 @@ a.br-stk { font-weight: 600; }
 .br-rx2 .br-rt { padding-left: 11px; }
 .br-rx2 > .br-rh:first-child:empty { display: none; }
 .br-rx2 > .br-rh:first-child:empty ~ .br-rep, .br-rx2 > .br-rh:first-child:empty ~ .br-rt { padding-left: 0; }
+/* 시장이 반응한 재료 단순화: '● 테마 1.5조' + 기사 제목 한 줄 */
+.br-rx2 .br-rh { padding-left: 0; }
+.br-rx2 .br-rt { padding-left: 11px; -webkit-line-clamp: 1; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.br-rx2 .br-money { font-weight: 600; color: var(--text-2); }
+.br-tm + .br-money::before, .br-stk + .br-money::before { content: none; }

@@ -895,7 +895,7 @@
       out.push({ n: best.x.n, theme: g.name, rep, lead: leadM ? leadRank.get(leadM.name) : 0, members: [...g.members], impact, amt, cnt: ms.filter((x) => x.amount != null).length });
     }
     const seenN = new Set();
-    return out.sort((a, b) => b.impact - a.impact).filter((r) => !seenN.has(r.n) && seenN.add(r.n)).slice(0, 3);
+    return out.sort((a, b) => b.impact - a.impact).filter((r) => !seenN.has(r.n) && seenN.add(r.n)).slice(0, 2);
   }
 
   // ── 1분 요약 (요약 카드 아래 접힌 한 줄 → 누르면 펼침) ──
@@ -932,7 +932,7 @@
       scored.filter((x) => x.s.react && x.s.react.rate >= BRIEF_REACT_MIN && !used.has(x.s.react.name) && !seen.has(x.n))
         .map((x) => ({ x, amount: amtOf(x.s.react.name) }))
         .sort((a, b) => (b.amount ?? -1) - (a.amount ?? -1) || b.x.s.react.rate - a.x.s.react.rate)
-        .forEach(({ x, amount }) => { if (reacts.length < 3 && !used.has(x.s.react.name)) { used.add(x.s.react.name); reacts.push({ n: x.n, rep: { name: x.s.react.name, rate: x.s.react.rate, amount } }); } });
+        .forEach(({ x, amount }) => { if (reacts.length < 2 && !used.has(x.s.react.name)) { used.add(x.s.react.name); reacts.push({ n: x.n, rep: { name: x.s.react.name, rate: x.s.react.rate, amount } }); } });
     }
     // 3) 주도섹터·주도주 (그날 장 마감 기록이 있을 때)
     const leads = L ? leadOrder(L).slice(0, 2) : [];
@@ -956,6 +956,7 @@
     const sec = (k, title, body, link = "") => `<section class="br-sec br-${k}"><h3><span>${title}</span>${link}</h3>${body}</section>`;
     const label = (s) => `<span class="snp" title="${esc(snpTitle(s))}">${s.tags.map((k) => `<em class="snp-${k}">${SNP.NAMES[k]}</em>`).join("")}</span>`;
     const leadBody = (D, top) => `<div class="br-secs">${D.sectors.map((s) => `<span class="br-sname" style="--c:${sectorColor(s.name)}"><i></i>${esc(s.name)}</span>`).join("")}</div><ul class="br-leads">${top.map((st, i) => `<li><span class="tag lead">주도${i + 1}</span>${stockA(st, "br-stk")}${st.rate != null ? `<span class="br-rate${st.rate >= 29.5 ? " limit" : ""}">${rateTxt(st.rate)}</span>` : ""}${st.amount != null ? `<span class="br-amt">${st.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>`;
+    const fmtMoney = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
     const rateTxt = (r) => r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${(+r).toFixed(1)}%`;
     const fmtD = (d) => { const t = parse(d); return d === todayStr ? "오늘" : `${t.getMonth() + 1}/${t.getDate()}(${DOW[t.getDay()]})`; };
     // 기본: 장 마감(15:30, 한국 시각) 뒤이거나 그날 장 마감 기록이 있으면 '장후', 아니면 '장전'. 카드 안 버튼으로 바꿔 볼 수 있음
@@ -964,8 +965,7 @@
     const after = briefMode ? briefMode === "after" : autoAfter;
     const parts = {
       news: picks.length ? sec("news", "오늘의 재료", `<ul class="br-list">${picks.map(({ n, s }) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"><span class="br-t">${esc(n.title)}</span><span class="br-m">${label(s)}<span class="br-src">${esc(newsSrc(n))}</span></span></a></li>`).join("")}</ul>`, more("news", ds, "당일뉴스")) : "",
-      react: reacts.length ? sec("react", "시장이 반응한 재료", `<ul class="br-list br-rxs">${reacts.map(({ n, theme, rep, lead, amt, cnt }) => `<li class="br-rx2"><span class="br-rh">${theme ? `<span class="br-tm" style="--c:${sectorColor(theme)}"><i></i>${esc(theme)}</span>${amt ? `<span class="br-money" title="테마 종목 거래대금 합">${amt.toLocaleString()}억${cnt > 1 ? ` <small>${cnt}종목</small>` : ""}</span>` : ""}` : ""}</span>
-        <span class="br-rh br-rep">${stockA({ name: rep.name }, "br-stk")}${rep.amount != null ? `<span class="br-amt2">${rep.amount.toLocaleString()}억</span>` : ""}${rep.rate != null ? `<span class="br-rate sm${rep.rate >= 29.5 ? " limit" : ""}">${rateTxt(rep.rate)}</span>` : ""}${lead ? `<span class="tag lead">주도${lead}</span>` : ""}</span><a class="br-rt" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a></li>`).join("")}</ul>`) : "",
+      react: reacts.length ? sec("react", "시장이 반응한 재료", `<ul class="br-list br-rxs">${reacts.map(({ n, theme, rep, lead, amt, cnt }) => `<li class="br-rx2"><span class="br-rh">${theme ? `<span class="br-tm" style="--c:${sectorColor(theme)}"><i></i>${esc(theme)}</span>${amt ? `<span class="br-money" title="테마 종목 거래대금 합 (${cnt}종목)">${fmtMoney(amt)}</span>` : ""}` : `${stockA({ name: rep.name }, "br-stk")}${rep.amount != null ? `<span class="br-money">${fmtMoney(rep.amount)}</span>` : ""}`}</span><a class="br-rt" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a></li>`).join("")}</ul>`) : "",
       lead: leads.length ? sec("lead", "주도섹터·주도주", leadBody(L, leads), more("leaders", ds)) : "",
       prev: prevLeads.length ? sec("lead", `전일 주도섹터·주도주 <small class="br-sub">${fmtD(prevDay)}</small>`, leadBody(PL, prevLeads), more("leaders", prevDay)) : "",
       ev: evPick.length ? sec("ev", "다가오는 일정", `<ul class="br-evs">${evPick.map((e) => `<li class="${e.hot ? "hot" : ""}"><span class="br-d">${fmtD(e._d)}</span><span class="br-et">${tt(e)}</span></li>`).join("")}</ul>`, more("events", todayStr)) : "",
