@@ -5,9 +5,11 @@
   const CATS = window.EVENT_CATEGORIES || {};
   const LEADERS = window.LEADERS || {};
   const CODES = window.STOCK_CODES || {};
-  // 2026-12-02 사용자 요청: 자동 수집 기사는 화면에 붙이지 않음(100건은 너무 많음). 수집·기록(data/autonews.js, news-log)은 그대로.
-  // 다시 보이게 하려면 true 로.
-  const SHOW_AUTONEWS = false;
+  // 2026-12-02: 자동 수집 기사가 너무 많아(약 40~100건) 화면에서 뺐다가,
+  // 2026-12-03 사용자 결정으로 다시 붙임 — 이제 자동 기사는 텔레그램 채널 분석 로직으로 거른 15건만(tools/autonews.mjs).
+  // 사람이 고른 기사(premarket.js)가 늘 테마 맨 위, 같은 소식의 자동 기사는 숨김.
+  const SHOW_AUTONEWS = true;
+  const NEWS_MAX = 40;
   const PREMARKET = SHOW_AUTONEWS ? mergeAutoNews(window.PREMARKET || {}, window.AUTONEWS || {}) : (window.PREMARKET || {});
   const NEWS_DATES = window.NEWS_DATES || {};
   // 당일뉴스 = 사람이 고른 기사(data/premarket.js) + 아침 자동 수집 기사(data/autonews.js, auto: true).
@@ -19,7 +21,9 @@
     for (const [d, A] of Object.entries(auto)) {
       const mine = manual[d]?.news || [];
       const mg = mine.map((n) => grams(n.title));
-      const extra = (A.news || []).filter((n) => { const g = grams(n.title); return !mine.some((m, i) => m.url === n.url || sim(mg[i], g) >= 0.6); }).map((n) => ({ ...n, auto: true }));
+      // 하루 합계 NEWS_MAX 건까지만 자동 기사로 채움(사람이 고른 기사가 많은 날은 자동 기사를 적게·안 붙임)
+      const extra = (A.news || []).filter((n) => { const g = grams(n.title); return !mine.some((m, i) => m.url === n.url || sim(mg[i], g) >= 0.6); })
+        .slice(0, Math.max(0, NEWS_MAX - mine.length)).map((n) => ({ ...n, auto: true }));
       if (mine.length || extra.length) out[d] = { ...(manual[d] || {}), news: [...mine, ...extra] };
     }
     return out;

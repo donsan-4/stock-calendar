@@ -27,10 +27,12 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { pick as pickTop, liveFill } from "./tgnews.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
-const PICK = 3;          // 테마당 화면에 올릴 기사 수
+const PICK = 3;          // 테마당 후보로 표시할 기사 수(기록용)
+const AUTO_TOTAL = 15;   // 화면(당일뉴스)에 올릴 자동 기사 수 — 텔레그램 채널 로직으로 고름
 const LOG_TOP = 10;      // 기록에 남길 테마당 후보 묶음 수
 const KEEP_DAYS = 10;    // data/autonews.js 에 남겨 둘 날짜 수 (전체 기록은 news-log 브랜치)
 const MAX_PER_QUERY = 1000;
@@ -315,8 +317,22 @@ async function main() {
     console.log(`${th.name}: 기사 ${fetched}건 → 묶음 ${groups.length}개 → ${n}건 올림`);
   }
 
+  // 화면에 올릴 자동 기사: 테마당 3건씩 다 올리던 방식(약 40건) 대신, 텔레그램 채널 분석 로직(tools/tgnews.mjs pick)으로
+  // 전체 15건(테마당 최대 3·시장 전체 뉴스 최대 3)만 고름 (2026-12-03 사용자 결정: 매니저 글 없는 날도 당일뉴스를 채우기)
+  // 단, 실시간 속보 기록이 있으면 그쪽(최대 30건)을 우선 씀 — 아래 liveFill
+  const top = pickTop({ themes: logThemes }, { total: AUTO_TOTAL, perTheme: 3, marketMax: 3 });
+  const topUrls = new Set(top.map((c) => c.url));
+  for (const t of logThemes) for (const c of t.candidates) c.picked = topUrls.has(c.url);
+  let shown = top.map((c) => ({ theme: c.theme, title: c.title.replace(/^(단독|속보)\]/, "[$1]"), url: c.url, ...(OUTLETS[outletOf(c.url).host] ? { src: OUTLETS[outletOf(c.url).host] } : {}), date: c.t, outlets: c.outlets, ...(c.exclusive ? { exclusive: true } : {}) }));
+  // 실시간 속보 기록(disclosure-data 브랜치 tgnews.json)이 충분하면 그걸로 채움 — 전날 낮 기사·언론사 한 곳만 쓴 회사 소식까지 잡힘
+  try {
+    const st = await (await fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/disclosure-data/tgnews.json", { signal: AbortSignal.timeout(15000) })).json();
+    const f = liveFill(st, now);
+    console.log(`실시간 기록: ${f.from} 이후 ${f.pool}건 → ${f.news.length}건`);
+    if (f.news.length >= 10) shown = f.news;
+  } catch (e) { console.log("실시간 기록 못 읽음 — 테마 묶음 수집분으로 채움", e.message); }
   const all = loadWin(AUTO_FILE).AUTONEWS || {};
-  all[date] = { updated: kstIso(now), ...(Object.keys(interest).length ? { interest } : {}), news: picked };
+  all[date] = { updated: kstIso(now), ...(Object.keys(interest).length ? { interest } : {}), news: shown };
   writeAuto(all);
 
   fs.mkdirSync(path.join(logDir, "log"), { recursive: true });
@@ -326,7 +342,7 @@ async function main() {
     runs: [...runs, kstIso(now)], themes: logThemes,
   }, null, 1));
   markManual(logDir);
-  console.log(`✓ ${date} 자동 기사 ${picked.length}건`);
+  console.log(`✓ ${date} 자동 기사 ${shown.length}건 (후보 ${picked.length}건 중)`);
 }
 
 // API 없이 규칙 점검
