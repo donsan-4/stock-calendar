@@ -58,7 +58,7 @@ const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
 const COUNT_MODE = "lead-page";
 // 기록이 잘못 쌓인 키워드만 처음부터 다시 쌓기 (값을 바꾸면 한 번 다시 받음)
 //  stable: 12/2 첫 수집 때 네이버가 일부만 줘서 지난 30일이 0으로 기록됨
-const REBUILD = { stable: "2026-12-02" };
+const REBUILD = { stable: "2026-12-02b" };
 const LEAD_PER_KW = 400, LEAD_PER_RUN = 12000; // 한 번 실행에 원문 확인 상한 (처음 기준 바꿀 때만 걸림)
 let leadCache = {}, leadLeft = LEAD_PER_RUN;
 const squash = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
@@ -114,9 +114,10 @@ async function fetchSince(query, since) {
 }
 
 async function collect(kw, prev, now) {
+  if (REBUILD[kw.id] && prev && prev.rebuild !== REBUILD[kw.id]) prev = null; // 다시 쌓기: 이전 기록 통째로 버림
   const hours = { ...(prev?.hours || {}) };
   const days = { ...(prev?.days || {}) };
-  const firstRun = !prev?.lastFetch || (REBUILD[kw.id] && prev.rebuild !== REBUILD[kw.id]);
+  const firstRun = !prev?.lastFetch;
   // 시간 칸 경계(정각)부터 받아야 그 칸을 통째로 다시 셀 수 있음
   const target = hourStart(firstRun ? now - BACKFILL_DAYS * DAY : Math.max(prev.lastFetch - MARGIN, now - BACKFILL_DAYS * DAY));
   // 검색어별로 받고, 모두가 빠짐없이 덮은 구간(coverFrom 이후)만 센다
