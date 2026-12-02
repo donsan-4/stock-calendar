@@ -1485,3 +1485,17 @@ a.br-stk { font-weight: 600; }
 }
 .br-head h2 { font-size: 18.5px; font-weight: 800; letter-spacing: -0.03em; }
 .br-ic { width: 19px; height: 19px; }
+/* 1분 요약 크기 다듬기 (PR #58): 요약 카드 '당일뉴스' 제목(15px/700)에 맞춤. 카드 제목 15.5 > 섹션 제목 14 + 막대 > 내용 13.5~14 */
+.br-head h2 { font-size: 15.5px; font-weight: 700; letter-spacing: -0.02em; }
+.br-ic { width: 17px; height: 17px; }
+.br-sec { padding: 13px 0 12px; }
+.br-sec h3 { margin-bottom: 9px; font-size: 14px; font-weight: 700; letter-spacing: -0.015em; gap: 7px; }
+.br-sec h3::before { width: 3px; height: 12px; }
+.br-t { font-size: 13.5px; font-weight: 500; }
+.br-sname { font-size: 13.5px; }
+.br-rx, .br-leads li, .br-evs li, .br-cm { font-size: 13px; }
+@media (max-width: 720px) {
+  .br-head h2 { font-size: 15.5px; }
+  .br-sec h3 { font-size: 14.5px; }
+  .br-t { font-size: 14px; }
+}
