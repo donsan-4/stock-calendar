@@ -297,6 +297,66 @@
     return [...m.entries()].map(([name, items], i) => ({ name, items, i }))
       .sort((a, b) => (a.name === UNCAT) - (b.name === UNCAT) || b.items.length - a.items.length || a.name.localeCompare(b.name, "ko"));
   }
+  // ── 신연파 재료 강도 (strength.js · 자동 초안, data/labels.js 로 사람이 고친 값이 우선) ──
+  const SNP = window.SNP;
+  const LABELS = window.NEWS_LABELS || {};
+  const MOVERS = {}; // 날짜별 키움 상위 종목 (movers-data 브랜치, 장 마감 뒤 올라옴)
+  const MOVERS_SRC = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/";
+  function loadMovers(ds) {
+    if (ds in MOVERS || ds > todayStr) return;
+    MOVERS[ds] = null;
+    fetch(`${MOVERS_SRC}${ds}.json?t=${Math.floor(Date.now() / 600000)}`, { cache: "no-cache" })
+      .then((r) => r.ok ? r.json() : null).then((j) => {
+        if (!j || j.date !== ds) return;
+        MOVERS[ds] = j; delete snpCache[ds];
+        if (state.section === "news" && state.selected === ds) renderDetail();
+      }).catch(() => {});
+  }
+  let baseNames = null;
+  const snpCache = {};
+  function snpOf(ds) {
+    if (!SNP || !PREMARKET[ds]) return new Map();
+    if (snpCache[ds]) return snpCache[ds];
+    if (!baseNames) {
+      baseNames = new Set(Object.keys(CODES));
+      for (const d of Object.values(LEADERS)) for (const x of [...(d.sectors || []).flatMap((s) => s.stocks || []), ...(d.themes || []).flatMap((s) => s.stocks || []), ...(d.features || []), ...(d.highs || [])]) if (x?.name) baseNames.add(x.name);
+    }
+    const names = new Set(baseNames), moves = {};
+    const M = MOVERS[ds];
+    if (M) for (const r of [...(M.top_rate || []), ...(M.top_amount || [])]) { if (r.name?.length >= 3) names.add(r.name); if (r.ret != null) moves[r.name] = r.ret; }
+    const Ld = LEADERS[ds];
+    if (Ld) for (const x of [...(Ld.sectors || []).flatMap((s) => s.stocks || []), ...(Ld.themes || []).flatMap((s) => s.stocks || []), ...(Ld.features || []), ...(Ld.highs || [])]) if (x?.name && x.rate != null && moves[x.name] == null) moves[x.name] = x.rate;
+    const from = ymd(addDays(parse(ds), -7));
+    const history = [];
+    for (const d of newsDates) if (d >= from && d < ds) for (const n of PREMARKET[d].news || []) history.push({ day: d, title: n.title || "", url: n.url });
+    const ctx = { day: ds, history, names: [...names].sort((a, b) => b.length - a.length), moves, interest: window.AUTONEWS?.[ds]?.interest || {}, labels: LABELS };
+    const out = new Map();
+    for (const n of PREMARKET[ds].news || []) out.set(n, SNP.score(n, ctx));
+    return (snpCache[ds] = out);
+  }
+  const GRADE_CLS = { 강: "g-strong", 좋음: "g-good" };
+  const snpTitle = (s) => [`신선함 ${s.f}점: ${s.why.f.join(", ") || "-"}`, `연속성 ${s.c}점: ${s.why.c.join(", ") || "-"}`, `파급력 ${s.p}점: ${s.why.p.join(", ") || "-"}`, s.manual ? `직접 고친 값${s.note ? ` (${s.note})` : ""}` : "자동 초안 점수 · 참고용"].join("\n");
+  const snpBadge = (s) => !s || s.market ? "" : `${s.grade ? `<span class="grade ${GRADE_CLS[s.grade] || ""}">${esc(SNP.GRADE_NAME[s.grade] || s.grade)}</span>` : ""}<span class="snp${s.manual ? " fixed" : ""}" title="${esc(snpTitle(s))}">신${s.f}<i>·</i>연${s.c}<i>·</i>파${s.p}</span>`;
+  // 강한 재료·좋은 재료만 모아 맨 위에 (강한 재료 → 합계 높은 순)
+  function strongPicks(ds) {
+    const S = snpOf(ds);
+    return [...S.entries()].filter(([, s]) => s.grade && !s.market)
+      .sort(([, a], [, b]) => (b.grade === "강") - (a.grade === "강") || b.total - a.total || b.p - a.p);
+  }
+  function strongCard(ds) {
+    const list = strongPicks(ds);
+    if (!list.length) return "";
+    const nStrong = list.filter(([, s]) => s.grade === "강").length;
+    return `<section class="snp-top" aria-label="강한 재료·좋은 재료">
+      <h4>오늘의 재료 강도 <span class="cnt">${nStrong ? `강한 재료 ${nStrong}건 · ` : ""}좋은 재료 ${list.length - nStrong}건</span></h4>
+      <ol>${list.slice(0, 6).map(([n, s]) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
+        <span class="grade ${GRADE_CLS[s.grade] || ""}">${esc(SNP.GRADE_NAME[s.grade] || s.grade)}</span>
+        <span class="st">${esc(n.title)}</span>
+        <span class="sw"><span class="snp${s.manual ? " fixed" : ""}" title="${esc(snpTitle(s))}">신${s.f}<i>·</i>연${s.c}<i>·</i>파${s.p}</span><span class="sth" style="--c:${themeColor((n.theme || "").trim() || UNCAT)}">${esc((n.theme || "").trim() || UNCAT)}</span>${esc([...s.why.p, ...s.why.f].slice(0, 2).join(" · "))}</span></a></li>`).join("")}</ol>
+      ${list.length > 6 ? `<p class="snp-more">외 ${list.length - 6}건은 아래 테마별 목록에 표시</p>` : ""}
+    </section>`;
+  }
+
   // 정수 % (반올림). 같은 건수는 언제나 같은 %로 보이게 — 합계는 99~101%가 될 수 있음
   function newsShares(groups) {
     const total = groups.reduce((a, g) => a + g.items.length, 0) || 1;
@@ -380,24 +440,28 @@
     const m = String(d).match(/^\d{4}-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/);
     return m ? { day: `${m[1]}.${m[2]}`, time: m[3] || "" } : null;
   };
-  const newsItem = (n) => {
+  const newsItem = (n, S) => {
     const d = fmtNewsDate(newsDate(n));
-    return `<li${n.auto ? ` class="auto"` : ""}><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
+    const sc = S?.get(n);
+    return `<li class="${n.auto ? "auto" : ""}${sc?.grade === "강" ? " strong" : ""}"><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
       <span class="t">${esc(n.title || newsSrc(n))}</span>
-      <span class="m">${n.auto ? `<span class="auto-tag" title="아침에 자동으로 모은 기사 후보">자동</span>` : ""}<span class="src">${esc(newsSrc(n))}</span>${d ? `<span class="dt"><b>${d.day}</b>${d.time ? `<i>${d.time}</i>` : ""}</span>` : ""}<span class="go">원문 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
+      <span class="m">${snpBadge(sc)}${n.auto ? `<span class="auto-tag" title="아침에 자동으로 모은 기사 후보">자동</span>` : ""}<span class="src">${esc(newsSrc(n))}</span>${d ? `<span class="dt"><b>${d.day}</b>${d.time ? `<i>${d.time}</i>` : ""}</span>` : ""}<span class="go">원문 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
   };
 
   function newsDetail(ds) {
     const groups = newsGroups(ds);
+    loadMovers(ds);
+    const S = snpOf(ds);
     const total = groups.reduce((a, g) => a + g.items.length, 0);
     return `<div class="card"><h3>테마별 뉴스 <span class="badge">${groups.filter((g) => g.name !== UNCAT).length}개 테마 · ${total}건</span></h3>
       <nav class="pm-jump" aria-label="테마 바로가기">${groups.map((g, i) => `<a href="#" data-jump="pm-g${i}" style="--c:${themeColor(g.name)}">${esc(g.name)} <b>${g.items.length}</b></a>`).join("")}</nav>
+      ${strongCard(ds)}
       <div class="pm-groups">${groups.map((g, i) => `
         <section class="pm-group" id="pm-g${i}" style="--c:${themeColor(g.name)}">
           <h4>${esc(g.name)}<span class="cnt">${g.items.length}건</span></h4>
-          <ul class="pm-news">${g.items.map(newsItem).join("")}</ul>
+          <ul class="pm-news">${g.items.map((n) => newsItem(n, S)).join("")}</ul>
         </section>`).join("")}</div>
-      <p class="pm-note">${groups.some((g) => g.items.some((n) => n.auto)) ? "'자동' 표시는 아침마다 네이버 뉴스에서 여러 언론사가 함께 다룬 소식을 자동으로 모은 기사 후보입니다. " : ""}기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
+      <p class="pm-note">${groups.some((g) => g.items.some((n) => n.auto)) ? "'자동' 표시는 아침마다 네이버 뉴스에서 여러 언론사가 함께 다룬 소식을 자동으로 모은 기사 후보입니다. " : ""}${S.size ? "<b>신연파</b>(신선함·연속성·파급력, 각 0~3점)는 제목·발행 시각·이전 기사·관련 종목 주가 반응으로 자동으로 매긴 참고용 점수이며, 재료가 호재인지 악재인지는 따로 보지 않습니다. PC에서는 점수에 마우스를 올리면 이유가 보이고, 맨 위 재료 강도 목록에는 이유가 함께 적혀 있습니다. " : ""}기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
   }
 
   function eventsCard(ds, title = "이날 주요일정") {

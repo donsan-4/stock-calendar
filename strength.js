@@ -1,0 +1,159 @@
+/* 신연파 — 당일뉴스 재료 강도 자동 초안 (참고용 통계, 투자 권유 아님)
+ * ------------------------------------------------------------
+ *  신 = 신선함  처음 나온 재료인가? (최근 며칠 안에 같은 소식·같은 종목 기사가 없었으면 높음)
+ *  연 = 연속성  이어질 재료인가?   (같은 종목·키워드가 며칠째 나오는지, 테마 뉴스 관심도, 여러 언론사 후속 기사)
+ *  파 = 파급력  얼마나 큰 재료인가? (계약 금액, 빅네임 상대방, 수주·M&A 같은 재료 유형, 이날 관련 종목 주가 반응)
+ * 항목마다 0~3점, 합계 0~9점 → 등급
+ *  강한 재료: 합계 6점 이상 + 파급력 2점 이상 + 제목에 상장 종목이 나옴 (종목과 이어지는 재료만)
+ *  좋은 재료: 합계 5점 이상 + 파급력 1점 이상
+ *  시황 기사(지수 마감·출발, 환율·금리 숫자 기사)는 재료가 아니라서 등급을 매기지 않음
+ *
+ * 사람이 고친 값이 언제나 우선: data/labels.js 의 NEWS_LABELS[기사 주소] = { f, c, p, grade, note }
+ *   (필요한 칸만 넣으면 됨. grade: "강" | "좋음" | "보통")
+ *
+ * 브라우저(app.js)와 tools/autonews.mjs(분석 기록)가 이 파일 하나를 같이 씁니다.
+ * ============================================================ */
+(function (root) {
+  "use strict";
+
+  // 빅네임 상대방 (제목에 나오면 파급력 +1)
+  const BIG = ["스페이스X", "스페이스엑스", "엔비디아", "테슬라", "애플", "구글", "알파벳", "마이크로소프트", "MS", "아마존", "AWS", "메타", "오픈AI", "OpenAI",
+    "앤트로픽", "TSMC", "브로드컴", "AMD", "인텔", "퀄컴", "마이크론", "ASML", "보잉", "에어버스", "록히드", "록히드마틴", "GE", "지멘스", "일라이릴리", "릴리",
+    "노보노디스크", "화이자", "머크", "J&J", "존슨앤드존슨", "사우디", "아람코", "미 국방부", "펜타곤", "미 해군", "NASA", "나사", "xAI", "오라클", "블룸에너지"];
+  // 연속성·파급력 판단에 쓰는 핵심 키워드 (같은 키워드가 며칠째 나오면 연속성)
+  const TERMS = ["HBM", "D램", "낸드", "파운드리", "유리기판", "MLCC", "기판", "데이터센터", "GPU", "전력", "변압기", "전선", "원전", "SMR", "연료전지", "SOFC", "ESS",
+    "태양광", "2차전지", "배터리", "전고체", "리튬", "휴머노이드", "로봇", "비만", "기술수출", "임상", "FDA", "조선", "LNG선", "방산", "잠수함", "우주", "위성",
+    "발사체", "양자", "보안", "해킹", "스테이블코인", "비트코인", "관세", "희토류", "구리", "유가", "호르무즈", "밸류업", "자사주"];
+  // 시황 기사 (재료가 아님 — 등급 없음)
+  const MARKET = /(코스피|코스닥|뉴욕증시|다우|나스닥|S&P|닛케이|증시)[^…]{0,24}(마감|출발|상승|하락|강세|약세|반등|급등|급락|장종료|거래 마쳐)|\d+(\.\d+)?p\(|\(장종료\)|프리뷰|마감 시황|\[마감|\[시황|\d{3,}선 (반납|회복|돌파|붕괴)|환율[^…]{0,6}\d{3,4}원|환율[^…]{0,12}(마감|출발|원 오른|원 내린)|국채[^…]{0,16}(금리|수익률)[^…]{0,10}(상승|하락|돌파)/;
+  const AMOUNT_CTX = /규모|계약|수주|투자|공급|매출|인수|유치|결성|수출|기술료|기술이전|발주|납품|증설|영업익|영업이익/;
+  const CONTINUE = /연속|잇단|잇따|또 |또…|추가 |2차|3차|확대|후속|장기|다년|연이어|재차/;
+  const STRONG_TYPES = /수주|납품|공급\s*계약|공급사|단독 공급|낙찰|선정|채택|퀄\s*테스트|퀄 통과|최종 승인|인수|합병|M&A|기술수출|FDA[^…]{0,6}(승인|허가)|세계 최초|독점/;
+
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const core = (t) => String(t || "").replace(/\[[^\]]{1,12}\]|\([^)]{0,8}\)|【[^】]*】/g, " ").replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase();
+  const grams = (t) => { const c = core(t), s = new Set(); for (let i = 0; i < c.length - 1; i++) s.add(c.slice(i, i + 2)); return s; };
+  const sim = (A, B) => { if (!A.size || !B.size) return 0; let n = 0; for (const g of A) if (B.has(g)) n++; return n / Math.min(A.size, B.size); };
+  const SAME_STORY = 0.5;
+  const has = (title, w) => /^[A-Za-z0-9&]+$/.test(w) ? new RegExp(`(^|[^A-Za-z])${esc(w)}([^A-Za-z]|$)`).test(title) : title.includes(w);
+
+  // 계약·투자 금액(억 원 단위로 환산). 달러는 1억달러 ≈ 1,400억 원으로 대충 환산
+  function amountOf(title) {
+    let best = 0;
+    if (!AMOUNT_CTX.test(title)) return 0; // 계약·투자 같은 금액 문맥이 없으면(시가총액·랠리 등) 무시
+    const re = /(\d[\d,]*(?:\.\d+)?)\s*(조|억)\s*(\d[\d,]*\s*억)?\s*(원|달러|불|엔)?/g;
+    let m;
+    while ((m = re.exec(title))) {
+      let v = parseFloat(m[1].replace(/,/g, "")) * (m[2] === "조" ? 10000 : 1);
+      if (m[3]) v += parseFloat(m[3].replace(/[^\d.]/g, "")) || 0;
+      if (m[4] === "달러" || m[4] === "불") v *= 1400;
+      if (m[4] === "엔") v *= 9.3;
+      best = Math.max(best, v);
+    }
+    return best;
+  }
+
+  // 제목 맨 앞 "회사명, ~" 꼴의 주어 (종목 사전에 없는 회사도 잡으려고). 사람·나라·기관은 뺌
+  const NOT_CO = /^(美|中|日|韓|北|英|EU|미국|중국|일본|한국|북한|정부|당국|여야|국회|트럼프|머스크|젠슨|시진핑|김정은|파월|대통령|외교|국방|산업부|금융위|금감원|한은|기재부|증권가|업계|외신|전문가)|(시|군|구|도|부|청|처|위|원|당|대|팀|국)$/;
+  function subjectOf(title) {
+    const m = String(title).replace(/^\s*(\[[^\]]{1,10}\]\s*)+/, "").match(/^([A-Za-z0-9가-힣&·.\- ]{2,15}?)\s*[,，]\s/);
+    if (!m) return null;
+    const s = m[1].trim();
+    return s.length >= 2 && !NOT_CO.test(s) && !/\s.*\s/.test(s) ? s : null;
+  }
+
+  // 제목에서 키워드 뽑기: 종목명 + 빅네임 + 핵심 키워드
+  function keysOf(title, names) {
+    const keys = new Set();
+    let rest = title;
+    for (const n of names) if (rest.includes(n)) { keys.add(n); rest = rest.split(n).join(" "); }
+    for (const w of BIG) if (has(title, w)) keys.add(w);
+    for (const w of TERMS) if (has(title, w)) keys.add(w);
+    return keys;
+  }
+
+  /* 기사 하나 점수 매기기
+   *  n: { title, url, theme, outlets?, exclusive? }
+   *  ctx: {
+   *    day: "YYYY-MM-DD",
+   *    history: [{ day, title, url }]   // 그날 이전 며칠치 당일뉴스(사람 + 자동)
+   *    names: ["종목명", ...]            // 종목 이름 사전 (긴 것부터)
+   *    interest: { 테마: 배수 }          // 테마 뉴스 관심도 (최근 24시간 ÷ 7일 평균)
+   *    moves: { 종목명: 등락률 }         // 이날 주가 반응 (주도주 기록·키움 상위 종목)
+   *    labels: { url: {f,c,p,grade,note} } // 사람이 고친 값
+   *  }
+   */
+  function score(n, ctx) {
+    const title = String(n.title || "");
+    const why = { f: [], c: [], p: [] };
+    const market = MARKET.test(title);
+    const g = grams(title);
+    const names = ctx.names || [];
+    const keys = keysOf(title, names);
+    const companies = names.filter((x) => keys.has(x));
+    const subj = subjectOf(title);
+    if (subj && !companies.some((x) => subj.includes(x) || x.includes(subj))) { companies.unshift(subj); keys.add(subj); }
+
+    // 이전 기사 중 같은 소식 / 같은 키워드
+    const sameDays = new Set(), keyDays = new Set();
+    for (const h of ctx.history || []) {
+      if (h.url === n.url || h.day >= ctx.day) continue;
+      if (sim(g, h.g || (h.g = grams(h.title))) >= SAME_STORY) { sameDays.add(h.day); continue; }
+      const hk = h.k || (h.k = keysOf(h.title, names));
+      const specific = [...keys].filter((k) => !TERMS.includes(k) || companies.length === 0);
+      if (specific.some((k) => hk.has(k))) keyDays.add(h.day);
+    }
+
+    // 신선함
+    let f;
+    if (sameDays.size >= 2) { f = 0; why.f.push(`같은 소식 ${sameDays.size}일째`); }
+    else if (sameDays.size === 1) { f = 1; why.f.push("전에 나온 소식"); }
+    else if (keyDays.size) { f = 2; why.f.push("새 소식 (관련 기사는 전에도 있음)"); }
+    else { f = 3; why.f.push("최근 7일 안에 없던 첫 재료"); }
+    if (/\[단독\]|단독\]/.test(title) || n.exclusive) { f = Math.max(f, 2); why.f.push("단독"); }
+    if (market) f = Math.min(f, 1);
+
+    // 연속성
+    let c = 0;
+    const days = new Set([...sameDays, ...keyDays]).size;
+    if (days >= 3) { c += 2; why.c.push(`관련 기사 ${days}일째`); } else if (days >= 1) { c += 1; why.c.push(`관련 기사 ${days}일 전부터`); }
+    const ir = ctx.interest?.[n.theme];
+    if (ir != null && ir >= 1.3) { c += 1; why.c.push(`테마 뉴스 관심도 ${ir}배`); }
+    if ((n.outlets || 0) >= 8) { c += 1; why.c.push(`언론사 ${n.outlets}곳 후속 보도`); }
+    else if (CONTINUE.test(title)) { c += 1; why.c.push("추가·연속 재료"); }
+    c = Math.min(c, 3);
+
+    // 파급력
+    let p = 0;
+    const amt = amountOf(title);
+    if (amt >= 10000) { p += 2; why.p.push(`금액 ${fmtAmt(amt)}`); } else if (amt >= 1000) { p += 1; why.p.push(`금액 ${fmtAmt(amt)}`); }
+    // 빅네임은 국내 종목과 함께 나오거나 수주·공급 같은 재료일 때만 (빅네임 자체 소식은 제외)
+    const big = BIG.filter((w) => keys.has(w));
+    if (big.length && (companies.length || STRONG_TYPES.test(title))) { p += 1; why.p.push(`빅네임 ${big.slice(0, 2).join("·")}`); }
+    if (STRONG_TYPES.test(title)) { p += 1; why.p.push("수주·공급·인수 재료"); }
+    let react = null;
+    for (const name of companies) {
+      const r = ctx.moves?.[name];
+      if (r != null && (react == null || r > react.rate)) react = { name, rate: r };
+    }
+    if (react && react.rate >= 15) { p += 2; why.p.push(`이날 ${react.name} ${sign(react.rate)}%`); }
+    else if (react && react.rate >= 5) { p += 1; why.p.push(`이날 ${react.name} ${sign(react.rate)}%`); }
+    else if (react) why.p.push(`이날 ${react.name} ${sign(react.rate)}% (반응 약함)`);
+    if ((n.outlets || 0) >= 20) { p += 1; why.p.push(`언론사 ${n.outlets}곳`); }
+    if (market) p = Math.min(p, 1);
+    p = Math.min(p, 3);
+
+    // 사람이 고친 값
+    const L = ctx.labels?.[n.url] || n.label || null;
+    const manual = !!L;
+    if (L) { if (L.f != null) f = +L.f; if (L.c != null) c = +L.c; if (L.p != null) p = +L.p; }
+    const total = f + c + p;
+    let grade = market ? null : total >= 6 && p >= 2 && companies.length ? "강" : total >= 5 && p >= 1 ? "좋음" : null;
+    if (L?.grade) grade = L.grade === "보통" ? null : L.grade;
+    return { f, c, p, total, grade, market, manual, note: L?.note || "", why, react, companies };
+  }
+  const sign = (r) => (r > 0 ? "+" : "") + (+r).toFixed(1);
+  const fmtAmt = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조 원` : `${Math.round(v).toLocaleString("ko-KR")}억 원`;
+
+  root.SNP = { score, amountOf, keysOf, subjectOf, BIG, TERMS, MARKET, GRADE_NAME: { 강: "강한 재료", 좋음: "좋은 재료" } };
+})(typeof window !== "undefined" ? window : globalThis);
