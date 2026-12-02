@@ -1,0 +1,97 @@
+# 당일뉴스 자동 초안: 평일 07:00·08:20(한국 시간)에 네이버 뉴스에서 테마별 주요 기사 후보를 골라
+#   · data/autonews.js (main, 사이트에 보이는 자동 기사 — 최근 10일치)
+#   · news-log 브랜치 log/YYYY-MM-DD.json (테마별 후보 전체·점수·재료 유형·관심도 배수 — 분석용 기록, 계속 쌓임)
+# 에 올립니다. 사람이 고른 기사(data/premarket.js)가 있는 날은 기록에 manual 표시를 붙입니다.
+#
+# 필요한 비밀값: NAVER_CLIENT_ID, NAVER_CLIENT_SECRET (뉴스 관심도와 같은 키). 없으면 아무것도 안 하고 끝납니다.
+#
+# 이 저장소는 예약 실행(cron)이 잘 안 켜져서 "이어달리기"로 돕니다:
+# 다음 수집 시각까지 기다렸다가(한 번에 최대 5시간) 수집 → 다음 실행 걸기.
+# 끊기면 Actions 탭에서 이 워크플로를 수동 실행하면 됩니다(수동 실행은 바로 한 번 수집한 뒤 이어달리기 시작).
+name: 당일뉴스 자동 초안
+on:
+  schedule:
+    - cron: "40 21 * * 0-4"   # 평일 06:40 KST (cron이 켜지면 이어달리기 복구용)
+  push:
+    branches: [main]
+    paths: ["tools/autonews.mjs", ".github/workflows/autonews.yml"]
+  workflow_dispatch:
+    inputs:
+      now:
+        description: "지금 바로 한 번 수집"
+        type: boolean
+        default: true
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: autonews
+  cancel-in-progress: true
+jobs:
+  autonews:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+      NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: 키 확인
+        id: key
+        run: |
+          if [ -z "$NAVER_CLIENT_ID" ] || [ -z "$NAVER_CLIENT_SECRET" ]; then echo "네이버 API 키가 없어 건너뜁니다."; echo "ok=no" >> "$GITHUB_OUTPUT"; else echo "ok=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: 다음 수집 시각까지 기다리기
+        id: wait
+        if: steps.key.outputs.ok == 'yes'
+        run: |
+          # 수동 실행(now=true)·코드 변경 push 는 바로 수집
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.inputs.now }}" = "true" ]; then echo "collect=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          next=$(node -e '
+            const KST=9*3600e3, now=Date.now();
+            for (let d=0; d<8; d++) for (const hm of ["07:00","08:20"]) {
+              const day=new Date(now+KST+d*864e5).toISOString().slice(0,10);
+              const t=Date.parse(`${day}T${hm}:00+09:00`), dow=new Date(t+KST).getUTCDay();
+              if (dow>0 && dow<6 && t>now+60e3) { console.log(Math.round((t-now)/1000)); process.exit(0); }
+            }')
+          MAX=18000
+          if [ "$next" -gt "$MAX" ]; then echo "다음 수집까지 ${next}초 — ${MAX}초 기다린 뒤 다시 이어달리기"; sleep $MAX; echo "collect=no" >> "$GITHUB_OUTPUT"
+          else echo "${next}초 뒤 수집"; sleep "$next"; echo "collect=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.wait.outputs.collect == 'yes'
+      - uses: actions/setup-node@v4
+        if: steps.wait.outputs.collect == 'yes'
+        with:
+          node-version: 22
+      - name: 기사 후보 모으기
+        if: steps.wait.outputs.collect == 'yes'
+        run: |
+          git fetch -q origin main
+          git reset -q --hard origin/main   # 기다리는 동안 바뀐 데이터(premarket.js 등) 반영
+          if git fetch -q origin news-log 2>/dev/null; then git worktree add -q /tmp/log FETCH_HEAD; else git worktree add -q --detach /tmp/log && (cd /tmp/log && git checkout -q --orphan news-log && git rm -rqf . ); fi
+          node tools/autonews.mjs /tmp/log
+      - name: 기록 올리기 (news-log 브랜치)
+        if: steps.wait.outputs.collect == 'yes'
+        run: |
+          cd /tmp/log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add log
+          git diff --cached --quiet || git commit -q -m "당일뉴스 후보 기록 $(TZ=Asia/Seoul date +%F\ %H:%M)"
+          git push -q origin HEAD:news-log
+      - name: 사이트 자동 기사 올리기 (main)
+        id: site
+        if: steps.wait.outputs.collect == 'yes'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/autonews.js
+          if git diff --cached --quiet; then echo "변동 없음"; exit 0; fi
+          git commit -q -m "당일뉴스 자동 초안 $(TZ=Asia/Seoul date +%F\ %H:%M)"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && echo "changed=true" >> "$GITHUB_OUTPUT" && break; sleep 5; done
+      - name: Pages 다시 배포
+        if: steps.site.outputs.changed == 'true'
+        continue-on-error: true
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
+      - name: 다음 실행 걸기 (이어달리기)
+        if: ${{ !cancelled() && steps.key.outputs.ok == 'yes' }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/autonews.yml/dispatches" -f ref=main -f "inputs[now]=false" && echo "다음 실행 예약됨"
