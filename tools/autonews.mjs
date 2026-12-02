@@ -173,7 +173,7 @@ export function cluster(items, theme) {
 
 const toNews = (c, theme) => {
   const o = outletOf(c.lead.url);
-  // outlets(같은 소식을 쓴 언론사 수)는 화면의 신연파 점수(연속성·파급력)에 씀
+  // outlets(같은 소식을 쓴 언론사 수)는 화면의 신선·연속·확장 점수(연속성·확장성)에 씀
   return { theme, title: c.lead.title.replace(/^(단독|속보)\]/, "[$1]"), url: c.lead.url, ...(o.name ? { src: o.name } : {}), date: kstIso(c.lead.t), outlets: c.outlets, ...(c.exclusive ? { exclusive: true } : {}) };
 };
 
@@ -230,7 +230,7 @@ export function companiesOf(title) {
   return found;
 }
 
-// ── 신연파 (strength.js 를 화면과 같이 씀) ──
+// ── 신선·연속·확장 점수 (strength.js 를 화면과 같이 씀) ──
 const SNP = (() => { const w = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, "strength.js"), "utf8"), { window: w }); return w.SNP; })();
 // 아침 기록 시점의 자동 점수 (이날 주가 반응은 아직 없음 — 화면에서는 장 마감 뒤 키움 상위 종목으로 다시 매김)
 function snpContext(date) {
@@ -241,7 +241,7 @@ function snpContext(date) {
   for (const src of [P, A]) for (const [d, v] of Object.entries(src)) if (d >= from && d < date) for (const n of v.news || []) history.push({ day: d, title: n.title || "", url: n.url });
   return { day: date, history, names: stockNames(), moves: {}, labels: loadWin(path.join(ROOT, "data/labels.js")).NEWS_LABELS || {} };
 }
-const snpLog = (s) => ({ f: s.f, c: s.c, p: s.p, total: s.total, grade: s.grade, market: s.market, why: s.why });
+const snpLog = (s) => ({ f: s.f, c: s.c, p: s.p, total: s.total, pick: s.pick, top: s.top, main: s.main, market: s.market, why: s.why });
 
 // ── 파일 ──
 const loadWin = (file) => { const win = {}; if (fs.existsSync(file)) vm.runInNewContext(fs.readFileSync(file, "utf8"), { window: win }); return win; };
@@ -357,13 +357,13 @@ function selfTest() {
   assert(NOISE.test("[스팟] 코스피 63.41포인트(1.21%) 오른 5284.58 마감") && NOISE.test("그랜드 조선 제주, 겨울 패키지 출시"), "시황 속보·호텔 제외");
   assert(!materialOf("NH투자증권도 해킹 당해").includes("투자·증설"), "투자증권은 투자 아님");
   assert(similar("[단독] 엔비디아, 삼성 HBM4 최종 승인했다", "엔비디아, 삼성 HBM4 최종 승인") >= SAME, "제목 유사도");
-  const sc = (title, extra = {}) => SNP.score({ title, url: "u:" + title, theme: "반도체", ...extra }, { day: "2026-12-02", history: [{ day: "2026-12-01", title: "엔비디아, 삼성 HBM4 최종 승인", url: "x" }], names: ["삼성전자", "엠젠솔루션"], moves: { 엠젠솔루션: 17.3 }, interest: {}, labels: { "u:라벨": { p: 0, grade: "보통" } } });
+  const sc = (title, extra = {}) => SNP.score({ title, url: "u:" + title, theme: "반도체", ...extra }, { day: "2026-12-02", history: [{ day: "2026-12-01", title: "엔비디아, 삼성 HBM4 최종 승인", url: "x" }], names: ["삼성전자", "엠젠솔루션"], moves: { 엠젠솔루션: 17.3 }, interest: {}, labels: { "u:라벨": { p: 0, pick: false } } });
   const a = sc("엠젠솔루션, 1.25조원 규모 AI 데이터센터 수주");
-  assert(a.grade === "강" && a.f === 3 && a.p === 3, `신연파: 첫 재료 + 1조 수주 + 상한가 근처 반응 → 강한 재료 (${a.f}/${a.c}/${a.p} ${a.grade})`);
-  assert(sc("엔비디아, 삼성 HBM4 최종 승인했다…").f <= 1, "신연파: 전날 나온 소식은 신선함 낮음");
-  assert(sc("[코스피] 98.59p(1.87%) 오른 5383.17 출발").market && !sc("[코스피] 98.59p(1.87%) 오른 5383.17 출발").grade, "신연파: 시황 기사는 등급 없음");
-  assert(SNP.amountOf("美 AI주 5000억달러 랠리") === 0, "신연파: 계약 문맥 없는 금액은 무시");
-  assert(sc("라벨").grade === null && sc("라벨").manual, "신연파: 사람이 고친 값 우선");
+  assert(a.pick && a.main === "p" && a.f === 3 && a.p === 3, `점수: 첫 재료 + 1조 수주 + 급등 반응 → 확장 탭 (${a.f}/${a.c}/${a.p} ${a.main})`);
+  assert(sc("엔비디아, 삼성 HBM4 최종 승인했다…").f <= 1, "점수: 전날 나온 소식은 신선함 낮음");
+  assert(sc("[코스피] 98.59p(1.87%) 오른 5383.17 출발").market && !sc("[코스피] 98.59p(1.87%) 오른 5383.17 출발").pick, "점수: 시황 기사는 탭에 안 올림");
+  assert(SNP.amountOf("美 AI주 5000억달러 랠리") === 0, "점수: 계약 문맥 없는 금액은 무시");
+  assert(sc("라벨").pick === false && sc("라벨").manual, "점수: 사람이 고친 값 우선");
 }
 
 if (process.argv[2] === "--test") selfTest();

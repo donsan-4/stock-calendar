@@ -1,26 +1,27 @@
-/* 신연파 — 당일뉴스 재료 강도 자동 초안 (참고용 통계, 투자 권유 아님)
+/* 신연확 — 당일뉴스 재료 점수 자동 초안 (참고용 통계, 투자 권유 아님)
  * ------------------------------------------------------------
- *  신 = 신선함  처음 나온 재료인가? (최근 며칠 안에 같은 소식·같은 종목 기사가 없었으면 높음)
- *  연 = 연속성  이어질 재료인가?   (같은 종목·키워드가 며칠째 나오는지, 테마 뉴스 관심도, 여러 언론사 후속 기사)
- *  파 = 파급력  얼마나 큰 재료인가? (계약 금액, 빅네임 상대방, 수주·M&A 같은 재료 유형, 이날 관련 종목 주가 반응)
- * 항목마다 0~3점, 합계 0~9점 → 등급
- *  강한 재료: 합계 6점 이상 + 파급력 2점 이상 + 제목에 상장 종목이 나옴 (종목과 이어지는 재료만)
- *  좋은 재료: 합계 5점 이상 + 파급력 1점 이상
- *  시황 기사(지수 마감·출발, 환율·금리 숫자 기사)는 재료가 아니라서 등급을 매기지 않음
+ *  신선 = 신선함  처음 나온 재료인가? (최근 7일 안에 같은 소식·같은 종목 기사가 없었으면 높음)        → f
+ *  연속 = 연속성  이어질 재료인가?   (같은 종목·키워드가 며칠째 나오는지, 테마 뉴스 관심도, 여러 언론사 후속 기사) → c
+ *  확장 = 확장성  얼마나 커질 재료인가? (계약 금액, 빅네임 상대방, 수주·M&A 같은 재료 유형, 이날 관련 종목 주가 반응) → p
+ * 항목마다 0~3점, 합계 0~9점
+ *  화면 '재료 점수' 칸: 신선·연속·확장 탭마다 그 항목 2점 이상(합계 4점 이상)인 기사를 점수순으로
+ *    (한 기사가 여러 탭에 나올 수 있음). 세 가지 모두 2점 이상(top)이면 탭 위에 따로.
+ *  pick(분석 기록용): 합계 5점 이상
+ *  시황 기사(지수 마감·출발, 환율·금리 숫자 기사)는 재료가 아니라서 올리지 않음
  *
- * 사람이 고친 값이 언제나 우선: data/labels.js 의 NEWS_LABELS[기사 주소] = { f, c, p, grade, note }
- *   (필요한 칸만 넣으면 됨. grade: "강" | "좋음" | "보통")
+ * 사람이 고친 값이 언제나 우선: data/labels.js 의 NEWS_LABELS[기사 주소] = { f, c, p, pick, note }
+ *   (필요한 칸만 넣으면 됨. pick: false 면 재료 점수 칸에서 뺌)
  *
  * 브라우저(app.js)와 tools/autonews.mjs(분석 기록)가 이 파일 하나를 같이 씁니다.
  * ============================================================ */
 (function (root) {
   "use strict";
 
-  // 빅네임 상대방 (제목에 나오면 파급력 +1)
+  // 빅네임 상대방 (제목에 나오면 확장성 +1)
   const BIG = ["스페이스X", "스페이스엑스", "엔비디아", "테슬라", "애플", "구글", "알파벳", "마이크로소프트", "MS", "아마존", "AWS", "메타", "오픈AI", "OpenAI",
     "앤트로픽", "TSMC", "브로드컴", "AMD", "인텔", "퀄컴", "마이크론", "ASML", "보잉", "에어버스", "록히드", "록히드마틴", "GE", "지멘스", "일라이릴리", "릴리",
     "노보노디스크", "화이자", "머크", "J&J", "존슨앤드존슨", "사우디", "아람코", "미 국방부", "펜타곤", "미 해군", "NASA", "나사", "xAI", "오라클", "블룸에너지"];
-  // 연속성·파급력 판단에 쓰는 핵심 키워드 (같은 키워드가 며칠째 나오면 연속성)
+  // 연속성·확장성 판단에 쓰는 핵심 키워드 (같은 키워드가 며칠째 나오면 연속성)
   const TERMS = ["HBM", "D램", "낸드", "파운드리", "유리기판", "MLCC", "기판", "데이터센터", "GPU", "전력", "변압기", "전선", "원전", "SMR", "연료전지", "SOFC", "ESS",
     "태양광", "2차전지", "배터리", "전고체", "리튬", "휴머노이드", "로봇", "비만", "기술수출", "임상", "FDA", "조선", "LNG선", "방산", "잠수함", "우주", "위성",
     "발사체", "양자", "보안", "해킹", "스테이블코인", "비트코인", "관세", "희토류", "구리", "유가", "호르무즈", "밸류업", "자사주"];
@@ -116,14 +117,14 @@
     // 연속성
     let c = 0;
     const days = new Set([...sameDays, ...keyDays]).size;
-    if (days >= 3) { c += 2; why.c.push(`관련 기사 ${days}일째`); } else if (days >= 1) { c += 1; why.c.push(`관련 기사 ${days}일 전부터`); }
+    if (days >= 2) { c += 2; why.c.push(`관련 기사 ${days}일째`); } else if (days >= 1) { c += 1; why.c.push(`관련 기사 ${days}일 전부터`); }
     const ir = ctx.interest?.[n.theme];
     if (ir != null && ir >= 1.3) { c += 1; why.c.push(`테마 뉴스 관심도 ${ir}배`); }
     if ((n.outlets || 0) >= 8) { c += 1; why.c.push(`언론사 ${n.outlets}곳 후속 보도`); }
     else if (CONTINUE.test(title)) { c += 1; why.c.push("추가·연속 재료"); }
     c = Math.min(c, 3);
 
-    // 파급력
+    // 확장성
     let p = 0;
     const amt = amountOf(title);
     if (amt >= 10000) { p += 2; why.p.push(`금액 ${fmtAmt(amt)}`); } else if (amt >= 1000) { p += 1; why.p.push(`금액 ${fmtAmt(amt)}`); }
@@ -148,12 +149,15 @@
     const manual = !!L;
     if (L) { if (L.f != null) f = +L.f; if (L.c != null) c = +L.c; if (L.p != null) p = +L.p; }
     const total = f + c + p;
-    let grade = market ? null : total >= 6 && p >= 2 && companies.length ? "강" : total >= 5 && p >= 1 ? "좋음" : null;
-    if (L?.grade) grade = L.grade === "보통" ? null : L.grade;
-    return { f, c, p, total, grade, market, manual, note: L?.note || "", why, react, companies };
+    let pick = !market && total >= 5;
+    if (L?.pick != null) pick = !!L.pick;
+    const top = !market && pick !== false && f >= 2 && c >= 2 && p >= 2;
+    // 가장 높은 항목 (같으면 확장 > 연속 > 신선)
+    const main = p >= c && p >= f ? "p" : c >= f ? "c" : "f";
+    return { f, c, p, total, pick, top, main, market, manual, note: L?.note || "", why, react, companies };
   }
   const sign = (r) => (r > 0 ? "+" : "") + (+r).toFixed(1);
   const fmtAmt = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조 원` : `${Math.round(v).toLocaleString("ko-KR")}억 원`;
 
-  root.SNP = { score, amountOf, keysOf, subjectOf, BIG, TERMS, MARKET, GRADE_NAME: { 강: "강한 재료", 좋음: "좋은 재료" } };
+  root.SNP = { score, amountOf, keysOf, subjectOf, BIG, TERMS, MARKET, NAMES: { f: "신선", c: "연속", p: "확장" }, LONG: { f: "신선함", c: "연속성", p: "확장성" } };
 })(typeof window !== "undefined" ? window : globalThis);

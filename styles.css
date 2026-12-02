@@ -936,24 +936,31 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
 .pm-news .m { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
 .pm-news .src { font-weight: 600; color: var(--muted); }
 .pm-news .auto-tag { font-size: 10.5px; font-weight: 700; line-height: 1; padding: 3px 5px; border-radius: 4px; color: var(--muted); border: 1px solid var(--line); letter-spacing: .02em; }
-/* 신연파 재료 강도 */
-.pm-news .grade, .snp-top .grade { font-size: 10.5px; font-weight: 800; line-height: 1; padding: 3px 6px; border-radius: 4px; letter-spacing: .01em; white-space: nowrap; }
-.grade.g-strong { color: #fff; background: var(--hot); }
-.grade.g-good { color: #8a5a00; background: color-mix(in srgb, #f59e0b 22%, transparent); }
-:root[data-theme="dark"] .grade.g-good { color: #fbbf24; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .grade.g-good { color: #fbbf24; } }
+/* 재료 점수: 신선·연속·확장 */
 .snp { font-size: 11px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: help; }
 .snp i { font-style: normal; opacity: .5; margin: 0 1px; }
 .pm-news .m > .snp:first-child { opacity: .6; }
 .snp.fixed { text-decoration: underline dotted; text-underline-offset: 3px; }
-.pm-news li.strong .t { color: var(--text); }
+.snp-all-tag { font-size: 10.5px; font-weight: 800; line-height: 1; padding: 3px 6px; border-radius: 4px; color: #fff; background: var(--hot); white-space: nowrap; }
 .pm-news li.strong a { box-shadow: inset 3px 0 0 var(--hot); padding-left: 10px; }
-.snp-top { margin: 14px 0 4px; padding: 12px 14px 8px; border: 1px solid color-mix(in srgb, var(--hot) 28%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--hot) 4%, var(--surface)); }
-.snp-top h4 { margin: 0 0 4px; font-size: 15px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.snp-top h4 .cnt { font-size: 12px; font-weight: 700; color: var(--muted); }
+.snp-top { margin: 14px 0 4px; padding: 12px 14px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.snp-top h4 { margin: 0 0 8px; font-size: 15px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.snp-top h4 .cnt { font-size: 12px; font-weight: 600; color: var(--muted); }
+.snp-all { margin: 0 0 10px; padding: 8px 10px 2px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--hot) 35%, var(--line)); background: color-mix(in srgb, var(--hot) 5%, var(--surface)); }
+.snp-all h5 { margin: 0; font-size: 13px; color: var(--hot); }
+.snp-all h5 span { font-weight: 600; color: var(--muted); margin-left: 4px; }
+.snp-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.snp-tabs button { flex: 1; padding: 7px 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.snp-tabs button b { font-weight: 700; font-size: 12px; margin-left: 3px; opacity: .75; }
+.snp-tabs button[aria-selected="true"] { background: var(--text); color: var(--surface); }
+.snp-tabs button:disabled { opacity: .4; cursor: default; }
+.snp-desc { margin: 8px 2px 2px; font-size: 12px; color: var(--muted); }
 .snp-top ol { list-style: none; margin: 0; padding: 0; }
 .snp-top li + li { border-top: 1px solid var(--line); }
-.snp-top a { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: baseline; padding: 9px 2px; color: inherit; text-decoration: none; }
+.snp-top a { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: baseline; padding: 9px 2px; color: inherit; text-decoration: none; }
+.snp-top .sc { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; min-width: 40px; }
+.snp-top .sc b { font-size: 15px; color: var(--text); margin-left: 3px; font-variant-numeric: tabular-nums; }
+.snp-top .sc.all b { color: var(--hot); }
 .snp-top .st { font-size: 14px; font-weight: 600; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
 .snp-top a:hover .st { color: var(--accent); }
 .snp-top .sw { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; color: var(--muted); }
