@@ -335,8 +335,9 @@
     return (snpCache[ds] = out);
   }
   // 칩: 신3·연1·확2 (마우스를 올리면 이유)
-  const snpTitle = (s) => ["f", "c", "p"].map((k) => `${SNP.LONG[k]} ${s[k]}점: ${s.why[k].join(", ") || "-"}`).concat(s.manual ? `직접 고친 값${s.note ? ` (${s.note})` : ""}` : "자동 초안 점수 · 참고용").join("\n");
-  const snpChip = (s) => `<span class="snp${s.manual ? " fixed" : ""}" title="${esc(snpTitle(s))}">신${s.f}<i>·</i>연${s.c}<i>·</i>확${s.p}</span>`;
+  const snpTitle = (s) => ["f", "c", "p"].map((k) => `${SNP.LONG[k]}: ${s.why[k].join(", ") || "-"}`).concat(s.manual ? `직접 고친 값${s.note ? ` (${s.note})` : ""}` : "자동 초안 점수 · 참고용").join("\n");
+  // 점수 숫자 대신 높은(2점 이상) 항목 이름만: 신선·확장
+  const snpChip = (s) => { const hi = ["f", "c", "p"].filter((k) => s[k] >= 2); return hi.length ? `<span class="snp${s.manual ? " fixed" : ""}" title="${esc(snpTitle(s))}">${hi.map((k) => SNP.NAMES[k]).join("<i>·</i>")}</span>` : ""; };
   const snpBadge = (s) => !s || s.market ? "" : `${s.top ? `<span class="snp-all-tag">세 가지 모두 높음</span>` : ""}${snpChip(s)}`;
   // 재료 점수 칸: 세 가지 모두 높은 기사는 맨 위, 탭(신선·연속·확장)마다 그 항목 2점 이상인 기사를 점수순으로
   const SNP_DESC = {
@@ -357,17 +358,16 @@
       const th = (n.theme || "").trim() || UNCAT;
       const why = k ? s.why[k] : [...s.why.p, ...s.why.f, ...s.why.c];
       return `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
-        <span class="sc${k ? "" : " all"}">${k ? `${SNP.NAMES[k]}<b>${s[k]}</b>` : `합계<b>${s.total}</b>`}</span>
         <span class="st">${esc(n.title)}</span>
         <span class="sw">${snpChip(s)}<span class="sth" style="--c:${themeColor(th)}">${esc(th)}</span>${esc(why.slice(0, 2).join(" · "))}</span></a></li>`;
     };
-    return `<section class="snp-top" aria-label="재료 점수">
-      <h4>재료 점수 <span class="cnt">신선·연속·확장 각 0~3점 · 자동 초안</span></h4>
-      ${tops.length ? `<div class="snp-all"><h5>세 가지 모두 높음 <span>${tops.length}건</span></h5><ol>${tops.map(([n, s]) => row(n, s, null)).join("")}</ol></div>` : ""}
-      ${tabs.f.length + tabs.c.length + tabs.p.length ? `<div class="snp-tabs" role="tablist">${["f", "c", "p"].map((k) => `<button type="button" role="tab" data-snp-tab="${k}" aria-selected="${k === cur}"${tabs[k].length ? "" : " disabled"}>${SNP.NAMES[k]} <b>${tabs[k].length}</b></button>`).join("")}</div>
+    return `<section class="snp-top" aria-label="재료 강도">
+      <h4>재료 강도 <span class="cnt">자동 초안 · 참고용</span></h4>
+      ${tops.length ? `<div class="snp-all"><h5>세 가지 모두 높음</h5><ol>${tops.map(([n, s]) => row(n, s, null)).join("")}</ol></div>` : ""}
+      ${tabs.f.length + tabs.c.length + tabs.p.length ? `<div class="snp-tabs" role="tablist">${["f", "c", "p"].map((k) => `<button type="button" role="tab" data-snp-tab="${k}" aria-selected="${k === cur}"${tabs[k].length ? "" : " disabled"}>${SNP.NAMES[k]}</button>`).join("")}</div>
       <p class="snp-desc">${SNP_DESC[cur]}</p>
       <ol>${tabs[cur].slice(0, 8).map(([n, s]) => row(n, s, cur)).join("")}</ol>
-      ${tabs[cur].length > 8 ? `<p class="snp-more">외 ${tabs[cur].length - 8}건은 아래 테마별 목록에 점수와 함께 표시</p>` : ""}` : ""}
+      ${tabs[cur].length > 8 ? `<p class="snp-more">나머지는 아래 테마별 목록에 표시</p>` : ""}` : ""}
     </section>`;
   }
   document.addEventListener("click", (e) => {
@@ -481,7 +481,7 @@
           <h4>${esc(g.name)}<span class="cnt">${g.items.length}건</span></h4>
           <ul class="pm-news">${g.items.map((n) => newsItem(n, S)).join("")}</ul>
         </section>`).join("")}</div>
-      <p class="pm-note">${groups.some((g) => g.items.some((n) => n.auto)) ? "'자동' 표시는 아침마다 네이버 뉴스에서 여러 언론사가 함께 다룬 소식을 자동으로 모은 기사 후보입니다. " : ""}${S.size ? "<b>재료 점수</b>(신선함·연속성·확장성, 각 0~3점)는 제목·발행 시각·이전 기사·관련 종목 주가 반응으로 자동으로 매긴 참고용 점수이며, 재료가 호재인지 악재인지는 따로 보지 않습니다. PC에서는 점수에 마우스를 올리면 이유가 보이고, 맨 위 재료 점수 칸에는 이유가 함께 적혀 있습니다. " : ""}기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
+      <p class="pm-note">${groups.some((g) => g.items.some((n) => n.auto)) ? "'자동' 표시는 아침마다 네이버 뉴스에서 여러 언론사가 함께 다룬 소식을 자동으로 모은 기사 후보입니다. " : ""}${S.size ? "<b>재료 강도</b>(신선함·연속성·확장성)는 제목·발행 시각·이전 기사·관련 종목 주가 반응으로 자동으로 매긴 참고용 점수이며, 재료가 호재인지 악재인지는 따로 보지 않습니다. 기사 아래 '신선·확장' 같은 표시는 그 항목이 높다는 뜻이고(PC에서는 마우스를 올리면 이유가 보임), 맨 위 재료 강도 칸에는 이유가 함께 적혀 있습니다. " : ""}기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
   }
 
   function eventsCard(ds, title = "이날 주요일정") {
