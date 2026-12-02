@@ -1,0 +1,64 @@
+# 테마 뉴스 관심도: 키워드별 네이버 뉴스 기사 수를 세어 trend-data 브랜치의 trend.json 으로 올립니다.
+# 사이트의 trend.html 이 그 파일을 읽어 보여줍니다. (main 기록을 더럽히지 않도록 별도 브랜치에 한 커밋만 덮어씀)
+#
+# 필요한 비밀값: 저장소 Settings → Secrets and variables → Actions 에
+#   NAVER_CLIENT_ID, NAVER_CLIENT_SECRET (developers.naver.com 에서 발급한 검색 API 키)
+# 키가 없으면 아무것도 하지 않고 끝납니다(다음 실행도 걸지 않음). 키 등록 후 Actions 탭에서 수동 실행 한 번이면 시작됩니다.
+#
+# 이 저장소는 예약 실행(cron)이 켜지지 않아 시장 지표처럼 "이어달리기"로 돕니다:
+# 받기 → 30분 쉬고 받기 → 다음 실행 걸기 (약 30분마다 1번, 하루 약 48번 · 네이버 API 하루 한도 2만5천 회 중 수천 회 사용)
+name: 뉴스 관심도 갱신
+on:
+  schedule:
+    - cron: "17 * * * *"
+  push:
+    branches: [main]
+    paths: ["tools/trend.mjs", ".github/workflows/trend.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: trend-data
+  cancel-in-progress: true
+jobs:
+  trend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 기사 수 세기·올리기 (30분 간격 2번)
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+        run: |
+          if [ -z "$NAVER_CLIENT_ID" ] || [ -z "$NAVER_CLIENT_SECRET" ]; then
+            echo "네이버 API 키(Secrets)가 아직 없어 건너뜁니다."; echo "relay=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "relay=yes" >> "$GITHUB_OUTPUT"
+          for i in 1 2; do
+            [ "$i" -gt 1 ] && sleep 1800
+            git fetch -q origin trend-data 2>/dev/null && git show FETCH_HEAD:trend.json > /tmp/old.json || echo "{}" > /tmp/old.json
+            rm -rf /tmp/out && mkdir -p /tmp/out
+            node tools/trend.mjs /tmp/out/trend.json /tmp/old.json || { echo "[$i] 수집 실패"; continue; }
+            ( cd /tmp/out
+              git init -q -b trend-data
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add trend.json
+              git commit -q -m "뉴스 관심도 $(date -u +%FT%TZ)"
+              git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" trend-data ) && echo "[$i] 업로드 완료"
+          done
+      - name: 다음 실행 걸기 (이어달리기)
+        if: ${{ !cancelled() && steps.run.outputs.relay == 'yes' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/trend.yml/dispatches" -f ref=main && echo "다음 실행 예약됨"
