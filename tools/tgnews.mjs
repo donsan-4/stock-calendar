@@ -93,7 +93,7 @@ const liveQ = () => [...new Set([
   "단독", "속보", "공급", "수주", "계약", "납품", "협력", "투자", "인수", "합병", "지분", "증설", "양산", "허가", "특허", "목표가", "자사주", "실적",
   "해킹", "엔비디아", "스페이스X", "테슬라", "애플", "앤트로픽", "구글", "메타", "머스크", "빅테크", "증안펀드", "뉴욕증시",
 ])];
-const LIVE_GROUPS = 6, LIVE_DAILY = 30, LIVE_HOURLY = 4, LIVE_PER_RUN = 2, SAME = 0.55;
+const LIVE_GROUPS = 6, LIVE_DAILY = 60, LIVE_HOURLY = 8, LIVE_PER_RUN = 2, SAME = 0.55;
 // 텔레방으로 바로 보내는 건 '강한 것'만(2026-12-03 사용자 승인): 거래(인수·합병·금액 있는 계약 등), [단독], 빅네임+거래 동사, 금액 있는 수주·공급·계약. 나머지는 앱 당일뉴스로
 const STRONG_DEAL = /공급|수주|계약|납품|협업|협력|파트너|공동 ?개발|채택|선정|인수|합병|지분|MOU|양해각서|독점|승인|허가|기술이전|기술수출/;
 export const liveStrong = (c) => c.why === "거래" || /\[단독\]/.test(c.title) || (c.why === "빅네임" && STRONG_DEAL.test(c.title)) || (/수주|공급|계약|인수/.test(c.title) && MONEY.test(c.title));
@@ -249,7 +249,8 @@ async function live(outFile, oldFile) {
     const inHour = real.filter((x) => x.t.slice(0, 2) === hour).length;
     if (sending && (real.length >= LIVE_DAILY || n >= LIVE_PER_RUN || inHour >= LIVE_HOURLY)) break;
     st.seen.push(c.url);
-    if (!liveStrong(c)) continue; // 약한 기사는 items(앱 당일뉴스)에만
+    // 2026-12-03 사용자 '바로보내 그냥': 기준 통과 기사는 모두 보냄. TG_STRONG_ONLY=1 이면 강한 것만
+    if (process.env.TG_STRONG_ONLY === "1" && !liveStrong(c)) continue;
     if (st.sent.some((x) => x.url === c.url || similar(x.title, c.title) >= SAME)) continue;
     if (sending) { try { await send(liveText(c)); } catch (e) { console.log(e.message); break; } }
     st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
