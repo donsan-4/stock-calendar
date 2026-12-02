@@ -1,0 +1,35 @@
+/* 주요 공시 페이지 (disclosure.html) — trend.css 위에 얹음, 색은 styles.css 토큰 */
+.dc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.dc-days, .dc-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.dc-days button, .dc-chips button {
+  border: 1px solid var(--line); background: var(--surface); color: var(--text-2);
+  border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.dc-days button[aria-pressed="true"], .dc-chips button[aria-pressed="true"] { background: var(--text); color: var(--surface); border-color: var(--text); }
+.dc-chips { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.dc-chips small { font-size: 11px; opacity: .7; margin-left: 2px; }
+.dc-small { font-size: 12px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+
+.dc-ul { list-style: none; margin: 0; padding: 0; }
+.dc-item { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; padding: 11px 4px; border-bottom: 1px solid var(--line); }
+.dc-item:last-child { border-bottom: 0; }
+.dc-time { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.dc-top { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.dc-corp { font-size: 14.5px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); text-decoration: none; }
+.dc-corp:hover { text-decoration: underline; }
+.dc-mkt { font-size: 11px; color: var(--muted); }
+.dc-cat, .dc-sub { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; border: 1px solid var(--line); color: var(--text-2); }
+.tone-up .dc-cat { color: var(--up); border-color: color-mix(in srgb, var(--up) 40%, transparent); }
+.tone-down .dc-cat { color: var(--down); border-color: color-mix(in srgb, var(--down) 40%, transparent); }
+.dc-sub { font-weight: 500; color: var(--muted); }
+.dc-title { display: block; margin-top: 2px; font-size: 13px; color: var(--text-2); text-decoration: none; word-break: break-all; }
+.dc-title:hover { color: var(--text); }
+.dc-facts { margin-top: 3px; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.dc-facts b { color: var(--text); font-weight: 700; }
+.dc-facts b.dc-big { color: var(--up); }
+.dc-dot { margin: 0 5px; color: var(--muted); }
+.dc-none, .dc-hidden { color: var(--muted); font-size: 12.5px; padding: 14px 4px 2px; }
+@media (max-width: 720px) {
+  .dc-item { grid-template-columns: 38px minmax(0, 1fr); gap: 8px; }
+  .dc-head { flex-direction: column; align-items: flex-start; }
+}
