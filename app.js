@@ -817,7 +817,7 @@
   });
   renderHero();
 
-  // ── 1분 요약 (홈 맨 위) ──
+  // ── 1분 요약 (요약 카드 아래 접힌 한 줄 → 누르면 펼침) ──
   // 장 전엔 '오늘의 재료'·'다가오는 일정' 위주, 장 마감 기록이 올라오면 '시장이 반응한 재료'·'주도섹터·주도주'·'장 마감 코멘트'가 채워짐.
   // 점수·등급·판단 표현 없이 신선·연속·확장 라벨만. 기사는 제목·출처·원문 링크만.
   const BRIEF_NEWS_MAX = 5;   // 오늘의 재료: 라벨 2개 이상 기사 최대 건수
@@ -825,6 +825,7 @@
   const BRIEF_EVENT_DAYS = 3; // 다가오는 일정: 오늘부터 며칠 뒤까지
   const briefDay = latestNews;
   let briefMode = null; // null = 시간 기준 자동, "before" | "after" = 버튼으로 고른 쪽
+  let briefOpen = false; // 처음엔 접힌 한 줄, 누르면 바로 펼쳐짐
   function renderBrief() {
     const box = $("brief");
     const ds = briefDay;
@@ -876,14 +877,16 @@
     // 장전: 오늘의 재료 | 다가오는 일정   ·   장후: 시장이 반응한 재료·주도섹터/주도주·코멘트 먼저, 재료·일정은 뒤로
     const cols = after ? [["react", "lead", "cm"], ["news", "ev"]] : [["news"], ["ev"]];
     if (after && !parts.react && !parts.lead && !parts.cm) parts.react = sec("react", "장 마감 정리", `<p class="br-empty">장 마감 기록이 올라오면 시장이 반응한 재료·주도섹터·주도주가 여기에 채워져요.</p>`);
-    let h = `<div class="br-head"><h2>${after ? "장후" : "장전"} 1분 요약</h2><span class="br-date">${x.getMonth() + 1}.${pad(x.getDate())} (${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span>
-      <span class="br-seg" role="group" aria-label="장전·장후 보기"><button data-bmode="before" aria-pressed="${!after}">장전</button><button data-bmode="after" aria-pressed="${after}">장후</button></span></div><div class="br-grid${after ? " after" : ""}">`;
+    let h = `<div class="br-head"><button class="br-toggle" data-btoggle aria-expanded="${briefOpen}" aria-controls="briefBody"><svg class="br-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><h2>${after ? "장후" : "장전"} 1분 요약</h2><span class="br-date">${x.getMonth() + 1}.${pad(x.getDate())} (${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span><span class="br-chev"><span class="br-hint">${briefOpen ? "접기" : "펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+      <span class="br-seg" role="group" aria-label="장전·장후 보기"><button data-bmode="before" aria-pressed="${!after}">장전</button><button data-bmode="after" aria-pressed="${after}">장후</button></span></div><div class="br-body" id="briefBody"><div class="br-grid${after ? " after" : ""}">`;
     h += cols.map((c) => `<div class="br-col">${c.map((k) => parts[k]).join("")}</div>`).join("");
-    h += `</div><p class="br-note">라벨은 제목·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 투자 권유가 아닙니다.</p>`;
+    h += `</div><p class="br-note">라벨은 제목·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 투자 권유가 아닙니다.</p></div>`;
     box.innerHTML = h;
+    box.classList.toggle("open", briefOpen);
     box.hidden = false;
   }
   $("brief").addEventListener("click", (e) => {
+    if (e.target.closest("[data-btoggle]")) { briefOpen = !briefOpen; renderBrief(); return; }
     const m = e.target.closest("[data-bmode]");
     if (m) { briefMode = m.dataset.bmode; renderBrief(); return; }
     const b = e.target.closest("[data-brief]");
