@@ -1,0 +1,260 @@
+/* 돈산 텔레그램 채널(@donsan4)에 08:30 '장전 핵심 뉴스' 묶음을 보냅니다.
+ *
+ *   TELEGRAM_BOT_TOKEN=... TELEGRAM_CHAT=@donsan4 node tools/tgnews.mjs <news-log 폴더>
+ *   node tools/tgnews.mjs --dry <log json 파일>   (보내지 않고 고른 결과·메시지만 출력)
+ *
+ * autonews.yml 의 08:20 수집 직후 실행. 재료는 tools/autonews.mjs 가 남긴 news-log 후보(테마별 상위 10묶음).
+ * 고르는 기준 = 텔레그램 채널 5곳 분석(스톡메신저·급등일보 등)에서 뽑은 로직:
+ *  · 빅네임(엔비디아·애플·스페이스X·앤트로픽 등) + 거래 동사(공급·수주·계약·납품·협업·투자) → 최우선
+ *  · [단독] 가산, [속보] 소폭 가산, 제목에 금액(억·조·달러) 가산, 재료 유형(수주·투자·M&A) 가산, 여러 언론사가 다룰수록 가산
+ *  · 해킹·유출·구속·적발 같은 사건 기사는 감점
+ *  · 특징주·급등·상한가·마감 시황처럼 '주가가 움직인 뒤 쓴 기사'는 제외
+ *  · 시장 전체 뉴스(증시·금리·환율·관세·지정학)는 합쳐 최대 2건, 테마당 최대 2건, 전체 7건
+ *
+ *   node tools/tgnews.mjs --live <새 상태 json> [이전 상태 json]   (실시간 속보: 네이버 최신 기사 → 기준 넘는 것만 바로 전송)
+ *   node tools/tgnews.mjs --live-dry                                  (보내지 않고 지금 기준에 걸리는 기사만 출력)
+ * 실시간은 .github/workflows/disclosure.yml 의 1분 루프에서 평일 07~20시에 돌고, 상태(보낸 기사)는 disclosure-data 브랜치 tgnews.json.
+ *   검색어(당일뉴스 테마 검색어 + 거래·사건 낱말 + 빅네임)를 6조로 나눠 1분마다 한 조씩 조회.
+ *   기준은 FastStockNews 최근 글 200개(시장 관련 159건 중 155건)·스톡메신저 제목 있는 글 62건 중 57건을 잡도록 맞춤(liveWorthy):
+ *   빅네임 / 증시 정책 / 해외 증시 / 인수·매각·경영권·금액 있는 거래 / 회사가 주어인 사업 소식 / [단독]·[속보] / 테마+사건.
+ *   정치·사건사고·행사·특징주는 제외. 모든 속보에 [테마·섹터]를 붙임(당일뉴스 테마 → 일반 업종 → 기타).
+ *   TG_LIVE_SEND=1 이 아니면 보내지 않고 '보냈을 기사'만 기록(시험 운영).
+ * 보내는 것: 기사 제목·언론사·원문 링크뿐(본문·요약 없음). 신선·연속·확장 라벨은 앱 전용이라 넣지 않음.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { similar, outletOf, companiesOf, THEMES } from "./autonews.mjs";
+
+const TOTAL = 7, PER_THEME = 2, MARKET_MAX = 2;
+const MARKET_THEMES = new Set(["증시·정책", "금리·환율", "관세·통상", "지정학·유가"]);
+const BIG = /버핏|머스크|젠슨 ?황|손정의|올트먼|엔비디아|NVIDIA|애플|테슬라|스페이스X|스페이스엑스|앤트로픽|오픈AI|OpenAI|구글|알파벳|마이크로소프트|MS|아마존|메타|브로드컴|TSMC|마이크론|AMD|퀄컴|록히드|보잉|웨이모|삼성전자|SK하이닉스|하이닉스|현대차|LG에너지|빅테크|美 국방부|미 국방부|나토|NATO/;
+const DEAL = /공급|수주|계약|납품|협업|협력|파트너|투자 유치|투자|공동 ?개발|채택|선정|인수|합병|지분|MOU|양해각서|독점|승인|허가|기술이전|기술수출/;
+const MONEY = /\d[\d,.]*\s?(억|조|만 ?달러|억 ?달러|달러)/;
+const NOISE = /해킹|유출|구속|적발|압수수색|기소|검찰|소송|사기|횡령|시세조종|사고|화재|사망/;
+const REACTION = /특징주|급등|급락|상한가|하한가|강세|약세|들썩|훨훨|폭등|폭락|신고가|장중|마감|장종료|장 ?초반|주가 \d+(\.\d+)?%|\d+(\.\d+)?%\s?(상승|하락|올라|내려)|오른 \d|내린 \d|\(\d보\)/;
+const OVERSEAS = /뉴욕증시|美증시|美 증시|미 증시|월가|애크먼|나스닥|다우|S&P|서학개미|\(외신\)/;
+
+export function score(c) {
+  let s = Math.log2(1 + (c.outlets || 1));
+  if (c.exclusive) s += 3;
+  if (c.breaking) s += 1;
+  const big = BIG.test(c.title), deal = DEAL.test(c.title);
+  if (big && deal) s += 5; else if (deal) s += 1.5; else if (big) s += 1;
+  if (MONEY.test(c.title)) s += 2;
+  if ((c.material || []).some((m) => /납품|수주|투자|증설|M&A|지분/.test(m))) s += 2;
+  if ((c.companies || []).length) s += 1;
+  if (NOISE.test(c.title)) s -= 4;   // 사건·사고·수사 기사는 재료가 아님
+  return s;
+}
+
+export function pick(log) {
+  const all = [];
+  for (const t of log.themes || []) for (const c of t.candidates || []) {
+    if (REACTION.test(c.title)) continue;
+    all.push({ ...c, theme: t.theme, s: score(c) });
+  }
+  all.sort((a, b) => b.s - a.s);
+  const out = [], perTheme = {}, seen = new Set();
+  let market = 0;
+  for (const c of all) {
+    if (out.length >= TOTAL) break;
+    if (seen.has(c.url)) continue;
+    if ((perTheme[c.theme] || 0) >= PER_THEME) continue;
+    if (MARKET_THEMES.has(c.theme) && market >= MARKET_MAX) continue;
+    out.push(c); seen.add(c.url);
+    perTheme[c.theme] = (perTheme[c.theme] || 0) + 1;
+    if (MARKET_THEMES.has(c.theme)) market++;
+  }
+  return out;
+}
+
+const h = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const WD = "일월화수목금토";
+
+export function message(log, items) {
+  const d = log.date, dt = new Date(`${d}T00:00:00Z`);
+  const head = `<b>📰 ${+d.slice(5, 7)}/${+d.slice(8, 10)}(${WD[dt.getUTCDay()]}) 장전 핵심 뉴스</b>`;
+  const groups = [];
+  for (const c of items) {
+    let g = groups.find((x) => x.theme === c.theme);
+    if (!g) groups.push((g = { theme: c.theme, list: [] }));
+    g.list.push(c);
+  }
+  const body = groups.map((g) => `\n<b>[${h(g.theme)}]</b>\n` + g.list.map((c) => `· <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`).join("\n")).join("\n");
+  const link = `https://donsan.kr/?ref=telegram#news/${d}`;
+  return `${head}\n${body}\n\n테마별 전체 정리 👉 <a href="${link}">돈산 당일뉴스</a>`;
+}
+
+// ── 실시간 속보 ──
+// 검색어 = 당일뉴스 테마 검색어 + 거래·사건 낱말 + 빅네임. 1분마다 6조 중 한 조씩 돌아가며 조회(검색어마다 6분 간격, 최신 100건).
+const LIVE_Q = [...new Set([
+  ...THEMES.flatMap((t) => t.q),
+  "단독", "속보", "공급", "수주", "계약", "납품", "협력", "투자", "인수", "합병", "지분", "증설", "양산", "허가", "특허", "목표가", "자사주", "실적",
+  "해킹", "엔비디아", "스페이스X", "테슬라", "애플", "앤트로픽", "구글", "메타", "머스크", "빅테크", "증안펀드", "뉴욕증시",
+])];
+const LIVE_GROUPS = 6, LIVE_DAILY = 80, LIVE_PER_RUN = 5, SAME = 0.55;
+const JUNK = /\[(포토|사진|영상|인사|부고|게시판|광고|AD|카드뉴스|그래픽|표)\]|사설|칼럼|오피니언|기자수첩|\[기고\]|\[시론\]|운세|헤드라인|주요뉴스|브리핑|이 시각|\[마켓|\[설왕설래\]/;
+const strip = (x) => String(x || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+
+// 실시간 속보 기준 (FastStockNews 최근 글 200개로 맞춤 — 그 채널이 올린 시장 관련 기사를 거의 다 잡도록 넓게)
+const POLITICS = /지지율|대권|대선|총선|지방선거|특검|기소|구형|항소|선고|재판|검찰|경찰|체포|구속|민주당|국민의힘|국힘|여당|야당|낙태|수능|논술|부정행위|산재|외교부 메일|주민번호|날씨|사망사고|교통사고|살인|폭행|연예|열애|결혼|이혼|혐의자/;
+const FLUFF = /봉사|기부|후원|나눔|캠페인|시상|수상|기념식|축제|채용|사회공헌|이벤트|프로모션|할인|세일|간담회|세미나|포럼|컨퍼런스 참가|임상경험|공유의 장/;
+const EVENT = /공급|수주|계약|납품|협업|협력|파트너|투자|유치|인수|합병|매각|지분|경영권|최대주주|M&A|재편|증설|공장|생산능력|가동|양산|출시|공개|개발|특허|허가|승인|인증|선정|진출|상륙|출하|인도|수출|수입|판매|실적|영업익|영업이익|매출|흑자|적자|배당|자사주|소각|회수|목표가|매수 유지|임상|FDA|국산화|확보|돌파|성공|재조명|공략|흥행|품귀|공급난|숏티지|부족|판가|가격 인상|급증|최대|최초|독점|규제|세액공제|보조금|예산|계획|법안|의결|통과|타결|무비자|한한령|판호|휴전|회담|중재|해킹|유출|개인정보|랜섬웨어|취약점|탈취|증안펀드|밸류업|상장|IPO|시험 통과|시험비행|발사|도입|입주|임차|채택|MOU|협약|턴키|기술이전|기술수출|전망|위협|제재|협상|종전|침범|군비|승부수|전진 배치|확장|중단|전환/;
+const HARD = /인수|합병|매각|경영권|최대주주|공개매수|자사주 소각|유상증자|무상증자|상장폐지|거래정지/;
+const CORP = /(전자|전기|전선|바이오|제약|약품|로보틱스|로봇|에너지|에너빌리티|소재|머트리얼즈|건설|중공업|重|화학|케미칼|증권|證|테크|텍|시스템|시스템즈|반도체|산업|엔진|조선|해양|항공|우주|스페이스|모빌리티|자동차|SDI|솔루션|엔터|게임즈|소프트|홀딩스|그룹|금융|생명|카드|은행|통신|텔레콤|랩|팜|젠|셀|메디|헬스|푸드|코리아|인터내셔널|글로벌|인더스트리|이노텍|디스플레이|정밀|기계|E&A|D&A|에스엠|게이트|나비엔)$/;
+const POLICY = /(대통령|정부|금융위|금감원|당정|여야|국회|기재부|산업부).*(주식시장|증시|주주|밸류업|상법|공매도|배당소득|세제|증안펀드|코스피)|(주식시장|증시|코스피).*(정부|대통령|금융위|증안펀드)/;
+const PEOPLE = /김정은|김여정|시진핑|트럼프|푸틴|젤렌스키|이 대통령|李|대통령|장관|총리|위원장/;
+const BREAK = /\[(단독|속보)\]|^단독[\s/]|\(단독\)/;
+function subjectOf(title) {
+  const t = title.replace(/^\[[^\]]+\]\s*|^[»"“'‘]+/, "");
+  const comma = (t.match(/^([^\s,…·"'“‘]{2,15}),/) || [])[1];
+  if (comma && !PEOPLE.test(comma) && !/정부|국회|당정|[부처청원시도군구위]$|협회|공사$|공단$|연구원$|대학|중국|미국|日|中|美/.test(comma)) return comma;
+  const first = (t.match(/^([^\s,…·"'“‘]{2,15})(\s+[”"“'‘]|\s|$)/) || []);
+  if (first[1] && (CORP.test(first[1]) || /[A-Z]{2,}/.test(first[1]) || /[”"“'‘]/.test(first[2] || "")) && !PEOPLE.test(first[1])) return first[1];
+  return companiesOf(title)[0] || null;
+}
+export function liveWorthy(title) {
+  if (JUNK.test(title) || POLITICS.test(title) || FLUFF.test(title)) return null;
+  if (/특징주|상한가|하한가/.test(title)) return null;
+  const overseas = OVERSEAS.test(title), big = BIG.test(title);
+  if (POLICY.test(title)) return "정책";
+  if (REACTION.test(title) && !overseas && !big) return null;
+  const sector = sectorOf(title), brk = BREAK.test(title), ev = EVENT.test(title), money = MONEY.test(title);
+  if (big) return "빅네임";
+  if (overseas) return "해외";
+  if (HARD.test(title) || (DEAL.test(title) && money)) return "거래";
+  if (subjectOf(title) && (ev || money || sector !== "기타")) return "기업";
+  if (brk && (sector !== "기타" || ev)) return "단독·속보";
+  if (sector !== "기타" && (ev || money)) return "테마";
+  return null;
+}
+
+async function naverLatest(query) {
+  const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(query)}&display=100&start=1&sort=date&format=json`;
+  const res = await fetch(url, {
+    headers: { "X-NCP-APIGW-API-KEY-ID": process.env.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": process.env.NAVER_CLIENT_SECRET },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`네이버 HTTP ${res.status}`);
+  return ((await res.json()).items || []).map((it) => ({ t: Date.parse(it.pubDate), title: strip(it.title), url: it.originallink || it.link }));
+}
+
+export async function liveCandidates(since, queries = LIVE_Q) {
+  const out = [];
+  for (const q of queries) {
+    let items = [];
+    try { items = await naverLatest(q); } catch (e) { console.log(q, e.message); }
+    for (const it of items) {
+      if (!(it.t >= since) || out.some((o) => o.url === it.url)) continue;
+      const src = outletOf(it.url).name;
+      if (!src) continue;                 // 이름 있는 언론사만
+      const why = liveWorthy(it.title);
+      if (why) out.push({ ...it, src, why, sector: sectorOf(it.title) });
+    }
+    await new Promise((ok) => setTimeout(ok, 150));
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+// 테마·섹터 분류: 당일뉴스 테마(제목 낱말) → 없으면 일반 업종 → 그래도 없으면 '기타'
+const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const SECTORS = [
+  ...THEMES.filter((t) => !MARKET_THEMES.has(t.name)).map((t) => [t.name, t.must]),
+  ["양자·보안", ["해킹", "유출", "랜섬웨어", "탈취", "암호", "PQC", "보안"]],
+  ["조선·방산", ["조선 3사", "마스가", "MASGA", "화물창", "삼성重", "기자재", "나토", "KF-21", "K9"]],
+  ["전력·에너지", ["터빈", "가스터빈", "핵융합", "히트펌프", "LNG 복합"]],
+  ["여행·레저", ["항공", "여행", "면세", "카지노", "무비자", "한한령", "관광"]],
+  ["지정학·유가", ["휴전", "종전", "푸틴", "젤렌스키", "후티", "예멘", "북미", "북·중", "시진핑", "김정은", "김여정"]],
+  ["자동차", ["자동차", "현대차", "기아", "완성차", "자율주행", "웨이모", "테슬라"]],
+  ["건설·인프라", ["건설", "플랜트", "수주잔고", "인프라", "철도"]],
+  ["화장품·소비재", ["화장품", "K뷰티", "뷰티", "식품", "라면", "면세"]],
+  ["게임·엔터", ["게임", "엔터", "콘텐츠", "웹툰", "아이돌", "K팝", "판호", "드라마", "IP"]],
+  ["금융", ["은행", "증권사", "증권", "보험", "카드사", "금융지주", "증안펀드", "PBR"]],
+  ["통신·플랫폼", ["통신", "네이버", "카카오", "플랫폼"]],
+  ["철강·화학", ["철강", "포스코", "석유화학", "화학"]],
+  ...THEMES.filter((t) => MARKET_THEMES.has(t.name)).map((t) => [t.name, t.must]),
+].map(([name, words]) => [name, new RegExp(words.map(esc).join("|"), "i")]);
+export const sectorOf = (title) => (SECTORS.find(([, re]) => re.test(title)) || ["기타"])[0];
+
+const liveText = (c) => `🗞 <b>[${h(c.sector)}]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`;
+
+async function send(text) {
+  const res = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: process.env.TELEGRAM_CHAT, text, parse_mode: "HTML", disable_web_page_preview: true }),
+    signal: AbortSignal.timeout(20000),
+  });
+  const j = await res.json();
+  if (!j.ok) throw new Error(`텔레그램 실패 ${j.error_code} ${j.description}`);
+}
+
+async function live(outFile, oldFile) {
+  const now = Date.now(), today = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
+  let st = {};
+  try { st = JSON.parse(fs.readFileSync(oldFile, "utf8")); } catch {}
+  if (st.date !== today) st = { date: today, sent: [], seen: [], turn: st.turn };
+  const save = () => outFile && fs.writeFileSync(outFile, JSON.stringify(st));
+  if (!process.env.NAVER_CLIENT_ID || !process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT) { console.log("키 없음 — 실시간 뉴스 건너뜀"); return save(); }
+  // 처음(또는 오래 끊겼다 다시) 돌 때는 최근 10분만 봄 — 몰아서 보내지 않게
+  // 검색어마다 6분에 한 번 돌므로 넉넉히 10분 겹쳐 봄(이미 본 기사는 seen 으로 거름)
+  const since = Math.max(st.last || 0, now - 10 * 60e3) - 10 * 60e3;
+  st.turn = ((st.turn ?? -1) + 1) % LIVE_GROUPS;
+  st.seen = st.seen || [];
+  const seen = new Set(st.seen);
+  const cands = (await liveCandidates(since, LIVE_Q.filter((_, i) => i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url));
+  // TG_LIVE_SEND=1 일 때만 실제로 보냄. 아니면 '보냈을 기사'만 기록(시험 운영)
+  const sending = process.env.TG_LIVE_SEND === "1";
+  let n = 0;
+  for (const c of cands) {
+    // 한 번에·하루에 너무 많으면 남은 건 다음 차례로 미룸(seen 에 안 넣으니 버려지지 않음)
+    if (sending && (st.sent.length >= LIVE_DAILY || n >= LIVE_PER_RUN)) break;
+    st.seen.push(c.url);
+    if (st.sent.some((x) => x.url === c.url || similar(x.title, c.title) >= SAME)) continue;
+    if (sending) { try { await send(liveText(c)); } catch (e) { console.log(e.message); break; } }
+    st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
+    n++; console.log("보냄", c.why, c.title);
+  }
+  if (st.seen.length > 3000) st.seen = st.seen.slice(-3000);
+  st.last = now;
+  save();
+  console.log(`실시간 뉴스 후보 ${cands.length}건, 보냄 ${n}건 (오늘 ${st.sent.length}건)`);
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  if (args[0] === "--live") return live(args[1], args[2]);
+  if (args[0] === "--live-dry") {
+    for (const t of args.slice(1)) console.log(liveWorthy(t) || "-", sectorOf(t), t);
+    if (args.length === 1) for (const c of await liveCandidates(Date.now() - 6 * 3600e3)) console.log(c.why, c.src, c.title);
+    return;
+  }
+  if (args[0] === "--dry") {
+    const log = JSON.parse(fs.readFileSync(args[1], "utf8"));
+    const items = pick(log);
+    for (const c of items) console.log(c.s.toFixed(1), c.theme, c.title);
+    console.log("\n" + message(log, items));
+    return;
+  }
+  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT;
+  if (!token || !chat) { console.log("텔레그램 토큰·채널 없음 — 건너뜀"); return; }
+  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const file = path.join(args[0], "log", `${today}.json`);
+  if (!fs.existsSync(file)) { console.log("오늘 기록 없음 — 건너뜀"); return; }
+  const log = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (log.tgSent) { console.log("오늘 이미 보냄", log.tgSent); return; }
+  const items = pick(log);
+  if (items.length < 3) { console.log("보낼 기사가 너무 적음 — 건너뜀"); return; }
+  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: chat, text: message(log, items), parse_mode: "HTML", disable_web_page_preview: true }),
+    signal: AbortSignal.timeout(20000),
+  });
+  const j = await res.json();
+  if (!j.ok) { console.log("텔레그램 실패", j.error_code, j.description); process.exitCode = 0; return; }
+  log.tgSent = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16);
+  log.tgPicked = items.map((c) => c.url);
+  fs.writeFileSync(file, JSON.stringify(log, null, 1));
+  console.log(`장전 핵심 뉴스 ${items.length}건 보냄`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) await main();
