@@ -1,0 +1,67 @@
+# 주요 공시 알리미: DART 오픈API에서 새 공시를 받아 주요 유형만 골라 disclosure-data 브랜치의 disclosure.json 으로 올립니다.
+# 사이트의 disclosure.html 이 그 파일을 읽어 보여줍니다.
+#
+# 필요한 비밀값: 저장소 Settings → Secrets and variables → Actions → DART_API_KEY (opendart.fss.or.kr 에서 무료 발급)
+# 키가 없으면 아무것도 하지 않고 끝납니다. 키 등록 후 Actions 탭에서 수동 실행 한 번이면 시작됩니다.
+#
+# 이 저장소는 예약 실행(cron)이 켜지지 않아 "이어달리기"로 돕니다: 한 번 실행에 약 50분 동안
+#   평일 07~19시(한국 시간)는 2분마다, 그 밖에는 20분마다 확인 → 끝나면 다음 실행을 겁니다.
+name: 주요 공시 갱신
+on:
+  push:
+    branches: [main]
+    paths: ["tools/disclosure.mjs", ".github/workflows/disclosure.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: disclosure-data
+  cancel-in-progress: true
+jobs:
+  disclosure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 공시 받기·올리기 (약 50분)
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+        run: |
+          if [ -z "$DART_API_KEY" ]; then
+            echo "DART_API_KEY(Secrets)가 아직 없어 건너뜁니다."; echo "relay=no" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "relay=yes" >> "$GITHUB_OUTPUT"
+          end=$(( $(date +%s) + 3000 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            git fetch -q origin disclosure-data 2>/dev/null && git show FETCH_HEAD:disclosure.json > /tmp/old.json || echo '{}' > /tmp/old.json
+            rm -rf /tmp/out && mkdir -p /tmp/out
+            if node tools/disclosure.mjs /tmp/out/disclosure.json /tmp/old.json; then
+              if ! cmp -s <(jq -c '.items' /tmp/old.json) <(jq -c '.items' /tmp/out/disclosure.json) || [ ! -s /tmp/old.json ] || [ "$(jq -r '.lastNo' /tmp/old.json)" != "$(jq -r '.lastNo' /tmp/out/disclosure.json)" ]; then
+                ( cd /tmp/out
+                  git init -q -b disclosure-data
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git add disclosure.json
+                  git commit -q -m "주요 공시 $(date -u +%FT%TZ)"
+                  git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" disclosure-data ) && echo "업로드 완료"
+              fi
+            else
+              echo "수집 실패"
+            fi
+            h=$(TZ=Asia/Seoul date +%H); dow=$(TZ=Asia/Seoul date +%u)
+            if [ "$dow" -le 5 ] && [ "$h" -ge 7 ] && [ "$h" -lt 19 ]; then sleep 120; else sleep 1200; fi
+          done
+      - name: 다음 실행 걸기 (이어달리기)
+        if: ${{ !cancelled() && steps.run.outputs.relay == 'yes' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/disclosure.yml/dispatches" -f ref=main && echo "다음 실행 예약됨"

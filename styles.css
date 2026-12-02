@@ -1373,9 +1373,15 @@ td.nm .tag.lead { color: var(--amt-hl-fg); background: var(--amt-hl-bg); box-sha
 .trend-link:hover { filter: brightness(1.06); box-shadow: 0 1px 0 rgba(255,255,255,.22) inset, 0 6px 16px -4px rgba(216,31,44,.65); }
 .trend-link:active { transform: scale(.97); }
 .trend-link svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.mast-links { display: inline-flex; align-items: center; gap: 8px; }
+.trend-link.alt { color: #d81f2c; background: var(--surface); border-color: rgba(216,31,44,.55); box-shadow: none; }
+.trend-link.alt:hover { box-shadow: 0 4px 12px -6px rgba(216,31,44,.45); }
+:root[data-theme="dark"] .trend-link.alt { color: #ff5a62; border-color: rgba(255,90,98,.5); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .trend-link.alt { color: #ff5a62; border-color: rgba(255,90,98,.5); } }
 .foot a { color: var(--text-2); }
 @media (max-width: 720px) {
-  .trend-link { grid-column: 2 / -1; grid-row: 2; justify-self: end; align-self: start; margin-top: 2px; height: 28px; padding: 0 11px; gap: 5px; font-size: 12px; }
+  .mast-links { grid-column: 2 / -1; grid-row: 2; justify-self: end; align-self: start; margin-top: 2px; gap: 6px; }
+  .trend-link { height: 28px; padding: 0 11px; gap: 5px; font-size: 12px; }
   .trend-link svg { width: 13px; height: 13px; }
 }
 

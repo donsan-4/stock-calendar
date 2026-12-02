@@ -1,0 +1,190 @@
+// 주요 공시 알리미: 금융감독원 DART 오픈API에서 새 공시를 받아, 주가에 영향이 큰 유형만 골라 disclosure.json 으로 저장합니다.
+// GitHub Actions(.github/workflows/disclosure.yml)가 장 시간엔 약 2분마다 실행해 disclosure-data 브랜치에 올립니다.
+//
+// 고르는 기준 (RULES 배열)
+//  · 코스피·코스닥 상장사 공시만 (코넥스·비상장 제외). [기재정정]·[첨부정정] 같은 정정 공시는 뺍니다.
+//  · 유형: 수주(단일판매·공급계약), 실적(잠정실적·손익 30% 변동), 무상증자, 자사주 취득·소각, 공개매수, 경영사항(임상·기술이전 등)
+//          / 유상증자, CB·BW·EB, 감자, 자사주 처분, 계약 해지, 거래정지·관리종목·상장폐지·횡령 등
+//  · 수주 공시는 원문을 받아 계약금액·최근 매출액·매출액 대비(%)·계약 상대를 뽑습니다(돈의 크기로 강도 판단).
+// 공시 제목·회사명·숫자 같은 사실만 저장하고, 원문은 DART 링크로 보냅니다.
+//
+// 사용법: DART_API_KEY=... node disclosure.mjs <출력 disclosure.json> [이전 disclosure.json]
+//         node disclosure.mjs --demo <출력>   (키 없이 화면 확인용 예시)
+import { readFile, writeFile } from "node:fs/promises";
+import { inflateRawSync } from "node:zlib";
+
+const KEY = process.env.DART_API_KEY;
+const API = "https://opendart.fss.or.kr/api";
+const KEEP_DAYS = 10;
+const KST = 9 * 3600e3;
+
+// cat: 화면 분류 / tone: up(호재성)·down(악재성)·flat(방향은 내용 따라)
+export const RULES = [
+  { re: /단일판매.?공급계약해지/, cat: "계약해지", tone: "down" },
+  { re: /단일판매.?공급계약체결/, cat: "수주", tone: "up", detail: "contract" },
+  { re: /영업\(잠정\)실적|매출액또는손익구조|손익구조.*변동/, cat: "실적", tone: "flat" },
+  { re: /무상증자결정/, cat: "무상증자", tone: "up" },
+  { re: /유무상증자결정/, cat: "유상증자", tone: "down" },
+  { re: /유상증자결정/, cat: "유상증자", tone: "down" },
+  { re: /전환사채권발행결정|신주인수권부사채권발행결정|교환사채권발행결정/, cat: "CB·BW", tone: "down" },
+  { re: /감자결정/, cat: "감자", tone: "down" },
+  { re: /자기주식취득결정|자기주식취득신탁계약체결결정|주식소각결정/, cat: "자사주", tone: "up" },
+  { re: /자기주식처분결정/, cat: "자사주처분", tone: "down" },
+  { re: /공개매수/, cat: "공개매수", tone: "up" },
+  { re: /최대주주변경|경영권변경등에관한계약/, cat: "최대주주변경", tone: "flat" },
+  { re: /경영권분쟁소송/, cat: "경영권분쟁", tone: "flat" },
+  { re: /투자판단관련주요경영사항/, cat: "경영사항", tone: "flat" },
+  { re: /관리종목지정|상장적격성|상장폐지|불성실공시법인|회생절차|파산|횡령|배임|감사의견|해산사유/, cat: "거래정지·위험", tone: "down" },
+];
+const SKIP = /^\[(기재정정|첨부정정|첨부추가|변경등록|연장결정)\]/;
+
+export function classify(title) {
+  const t = String(title || "").replace(/\s+/g, "");
+  if (SKIP.test(t)) return null;
+  // '…해제'는 경계 신호가 아님. '주권매매거래정지(무상증자·단일판매공급계약 등)'는 중요 공시 때문에 잠깐 멈춘 것이라
+  // 원래 공시(무상증자결정·공급계약)로 이미 잡히므로 제외. 위험 사유(상장적격성·횡령 등)가 붙은 정지만 아래 규칙으로 잡힘
+  if (/해제/.test(t) && /거래정지|관리종목/.test(t)) return null;
+  if (/매매거래정지/.test(t) && !/상장적격성|불성실|회생|파산|감사의견|횡령|배임|상장폐지|관리종목/.test(t)) return null;
+  if (/증권발행결과|권리락|발행가액확정|유동성공급계약/.test(t)) return null; // 결정 공시에서 이미 잡힘 / 절차 공시
+  for (const r of RULES) if (r.re.test(t)) return r;
+  return null;
+}
+
+const ymd = (t) => new Date(t + KST).toISOString().slice(0, 10).replace(/-/g, "");
+
+async function getJSON(path, params) {
+  const u = new URL(`${API}/${path}`);
+  u.searchParams.set("crtfc_key", KEY);
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  const res = await fetch(u, { signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw new Error(`${path} HTTP ${res.status}`);
+  return res.json();
+}
+
+// 오늘(한국 시간) 공시를 최신순으로 받아, 지난번 본 접수번호(lastNo)까지 내려가면 멈춤
+async function fetchNew(lastNo, now) {
+  const out = [];
+  const today = ymd(now);
+  const bgn = lastNo && lastNo.slice(0, 8) < today ? lastNo.slice(0, 8) : today;
+  for (let page = 1; page <= 30; page++) {
+    const j = await getJSON("list.json", { bgn_de: bgn, end_de: today, page_no: page, page_count: 100, sort: "date", sort_mth: "desc" });
+    if (j.status === "013") break; // 조회된 데이터 없음
+    if (j.status !== "000") throw new Error(`list.json status ${j.status} ${j.message}`);
+    let reached = false;
+    for (const it of j.list || []) {
+      if (lastNo && it.rcept_no <= lastNo) { reached = true; continue; }
+      out.push(it);
+    }
+    if (reached || page >= (j.total_page || 1)) break;
+  }
+  return out;
+}
+
+// --- 수주 공시 원문(zip 안의 XML)에서 숫자 뽑기 ---
+function unzipFirst(buf) {
+  // 중앙 디렉터리 대신 로컬 헤더를 순서대로 읽음 (DART zip은 파일 1~2개)
+  const files = [];
+  let p = 0;
+  while (p + 30 <= buf.length && buf.readUInt32LE(p) === 0x04034b50) {
+    const method = buf.readUInt16LE(p + 8), csize = buf.readUInt32LE(p + 18);
+    const nlen = buf.readUInt16LE(p + 26), xlen = buf.readUInt16LE(p + 28);
+    const name = buf.slice(p + 30, p + 30 + nlen).toString();
+    const start = p + 30 + nlen + xlen;
+    const data = buf.slice(start, start + csize);
+    files.push({ name, data: method === 8 ? inflateRawSync(data) : data });
+    p = start + csize;
+  }
+  return files;
+}
+function decodeXml(b) {
+  const head = b.slice(0, 200).toString("latin1");
+  const enc = /encoding="([^"]+)"/i.exec(head)?.[1]?.toLowerCase() || "utf-8";
+  try { return new TextDecoder(enc.includes("euc") ? "euc-kr" : enc).decode(b); } catch { return b.toString("utf8"); }
+}
+const toNum = (s) => { const n = Number(String(s).replace(/[^\d.-]/g, "")); return Number.isFinite(n) ? n : null; };
+
+export function parseContract(text) {
+  // 표를 글자로 펼친 뒤 '항목 값' 순서로 찾음
+  const t = text.replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+  const after = (label, re) => { const m = new RegExp(label + "[^0-9가-힣A-Za-z]{0,40}" + re).exec(t); return m ? m[1] : null; };
+  const amt = toNum(after("계약금액\\s*(?:총액)?\\s*\\(원\\)", "([\\d,]{4,})") ?? after("확정\\s*계약금액", "([\\d,]{4,})") ?? after("계약금액", "([\\d,]{4,})"));
+  const sales = toNum(after("최근\\s*매출액\\s*\\(원\\)", "([\\d,]{4,})") ?? after("최근\\s*매출액", "([\\d,]{4,})"));
+  let ratio = toNum(after("매출액\\s*대비\\s*\\(%\\)", "([\\d.,]+)") ?? after("매출액\\s*대비", "([\\d.,]+)"));
+  if (ratio == null && amt && sales) ratio = Math.round((amt / sales) * 1000) / 10;
+  const pm = /계약\s*상대(?:방)?\s*([^\s].{0,60}?)\s*(?:-\s*)?(?:최근\s*매출액|회사와의\s*관계|판매ㆍ공급지역|계약기간|$)/.exec(t);
+  const party = pm ? pm[1].replace(/^[-:\s]+/, "").trim().slice(0, 50) : null;
+  const what = /체결계약명\s*(.{1,60}?)\s*(?:2\.|계약내역|$)/.exec(t)?.[1]?.trim() || /판매ㆍ공급계약\s*내용\s*(.{1,60}?)\s*(?:2\.|계약내역|$)/.exec(t)?.[1]?.trim() || null;
+  return { amt, sales, ratio, party, what };
+}
+
+async function contractDetail(rcept_no) {
+  const u = new URL(`${API}/document.xml`);
+  u.searchParams.set("crtfc_key", KEY);
+  u.searchParams.set("rcept_no", rcept_no);
+  const res = await fetch(u, { signal: AbortSignal.timeout(30000) });
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.readUInt32LE(0) !== 0x04034b50) throw new Error("document.xml: zip 아님 " + buf.slice(0, 120).toString());
+  const files = unzipFirst(buf);
+  const main = files.sort((a, b) => b.data.length - a.data.length)[0];
+  return parseContract(decodeXml(main.data));
+}
+
+const MARKET = { Y: "코스피", K: "코스닥" };
+
+async function run(outPath, oldPath) {
+  const now = Date.now();
+  let old = { items: [], lastNo: null };
+  try { old = JSON.parse(await readFile(oldPath, "utf8")); } catch {}
+  const fresh = await fetchNew(old.lastNo, now);
+  const seenAt = new Date(now).toISOString();
+  const known = new Set((old.items || []).map((x) => x.no));
+  const added = [];
+  for (const it of fresh.reverse()) { // 오래된 것부터
+    if (!MARKET[it.corp_cls] || known.has(it.rcept_no)) continue;
+    const r = classify(it.report_nm);
+    if (!r) continue;
+    const item = {
+      no: it.rcept_no, d: it.rcept_dt, seen: seenAt, corp: it.corp_name, code: it.stock_code, mkt: MARKET[it.corp_cls],
+      title: it.report_nm.replace(/\s+/g, " ").trim(), cat: r.cat, tone: r.tone, rm: it.rm || "",
+      sub: /자회사|종속회사/.test(it.report_nm) || undefined,
+    };
+    if (r.detail === "contract") {
+      try { Object.assign(item, await contractDetail(it.rcept_no)); }
+      catch (e) { console.log("원문 읽기 실패", it.rcept_no, e.message); }
+    }
+    added.push(item);
+  }
+  const lastNo = [old.lastNo, ...fresh.map((x) => x.rcept_no)].filter(Boolean).sort().pop() || null;
+  const cut = ymd(now - KEEP_DAYS * 86400e3);
+  const items = [...(old.items || []), ...added].filter((x) => x.d >= cut).sort((a, b) => (a.no < b.no ? 1 : -1));
+  await writeFile(outPath, JSON.stringify({ updated: seenAt, lastNo, items }));
+  console.log(`새 공시 ${fresh.length}건 중 주요 ${added.length}건 추가 (보관 ${items.length}건)`);
+  for (const x of added) console.log(" ·", x.cat, x.corp, x.title, x.ratio != null ? `매출대비 ${x.ratio}%` : "");
+  return added.length;
+}
+
+async function demo(outPath) {
+  const now = Date.now(), d = ymd(now);
+  const mk = (i, corp, title, extra = {}) => {
+    const r = classify(title);
+    return { no: `${d}8${String(100 - i).padStart(5, "0")}`, d, seen: new Date(now - i * 7 * 60e3).toISOString(), corp, code: "", mkt: i % 2 ? "코스닥" : "코스피", title, cat: r.cat, tone: r.tone, rm: "", ...extra };
+  };
+  const items = [
+    mk(1, "예시전선", "단일판매ㆍ공급계약체결", { amt: 182_400_000_000, sales: 410_000_000_000, ratio: 44.5, party: "미국 전력회사", what: "초고압 케이블 공급" }),
+    mk(2, "예시바이오", "투자판단관련주요경영사항(기술이전계약체결)"),
+    mk(3, "예시반도체", "연결재무제표기준영업(잠정)실적(공정공시)"),
+    mk(4, "예시로봇", "전환사채권발행결정(제3회차)"),
+    mk(5, "예시조선", "단일판매ㆍ공급계약체결", { amt: 52_000_000_000, sales: 1_900_000_000_000, ratio: 2.7, party: "국내 선사" }),
+    mk(6, "예시지주", "자기주식취득결정"),
+    mk(7, "예시소재", "유상증자결정"),
+    mk(8, "예시게임", "무상증자결정"),
+  ];
+  await writeFile(outPath, JSON.stringify({ updated: new Date(now).toISOString(), lastNo: null, demo: true, items }));
+}
+
+const [a1, a2, a3] = process.argv.slice(2);
+if (a1 === "--demo") await demo(a2);
+else if (a1) {
+  if (!KEY) { console.log("DART_API_KEY 없음"); process.exit(0); }
+  await run(a1, a2);
+}
