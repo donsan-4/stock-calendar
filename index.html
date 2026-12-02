@@ -30,6 +30,60 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="styles.css?v=20261201-35" />
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <script>
+  /* 방문 출처를 채널 이름으로 정리해 GoatCounter '출처(Referrers)'에 남긴다. 개인정보는 더 모으지 않는다.
+     1) 주소의 ?ref= 꼬리표 우선 (?ref=kakao, x, threads, insta, telegram, naver, community 등)
+     2) 없으면 document.referrer 도메인으로 분류  3) 둘 다 없으면 unknown (홈 화면 앱으로 열면 pwa)
+     카톡·텔레그램 앱 등은 referrer를 안 보내서 꼬리표로만 구분된다.
+     꼬리표는 읽은 뒤 주소창에서 지운다: GoatCounter 서버가 ?ref= 원문으로 채널 이름을 덮어쓰지 않게 하고,
+     방문자가 주소를 다시 공유해도 엉뚱한 채널로 잡히지 않게 하려는 것. #날짜 링크는 그대로 둔다. */
+  (function () {
+    var TAGS = { kakao: "kakao", kakaotalk: "kakao", katalk: "kakao", ktalk: "kakao",
+      x: "x", twitter: "x", tw: "x", threads: "threads", thread: "threads",
+      insta: "insta", instagram: "insta", ig: "insta", telegram: "telegram", tg: "telegram",
+      naver: "naver", blog: "naver", community: "community", band: "band",
+      facebook: "facebook", fb: "facebook", youtube: "youtube", yt: "youtube", pwa: "pwa" };
+    var HOSTS = [
+      ["threads", /(^|\.)threads\.(net|com)$/],
+      ["x", /(^|\.)(t\.co|twitter\.com|x\.com)$/],
+      ["insta", /(^|\.)instagram\.com$/],
+      ["facebook", /(^|\.)(facebook\.com|fb\.com|fb\.me)$/],
+      ["telegram", /(^|\.)(t\.me|telegram\.(org|me))$/],
+      ["kakao", /(^|\.)kakao\.com$/],
+      ["band", /(^|\.)band\.us$/],
+      ["naver", /(^|\.)naver\.(com|me)$/],
+      ["daum", /(^|\.)daum\.net$/],
+      ["google", /(^|\.)google\.[a-z.]+$/],
+      ["youtube", /(^|\.)(youtube\.com|youtu\.be)$/],
+      ["community", /(^|\.)(dcinside\.com|fmkorea\.com|clien\.net|ppomppu\.co\.kr|theqoo\.net|ruliweb\.com|mlbpark\.donga\.com|inven\.co\.kr|bobaedream\.co\.kr|82cook\.com|instiz\.net|paxnet\.co\.kr|38\.co\.kr|reddit\.com)$/]
+    ];
+    var PARAMS = ["ref", "utm_source", "source", "src"];
+    var tag = "";
+    try {
+      var u = new URL(location.href);
+      for (var i = 0; i < PARAMS.length && !tag; i++) tag = (u.searchParams.get(PARAMS[i]) || "").trim().toLowerCase();
+      if (tag) {
+        PARAMS.forEach(function (k) { u.searchParams.delete(k); });
+        history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+      }
+    } catch (e) {}
+    window.goatcounter = {
+      referrer: function (r) {
+        if (tag) return TAGS[tag] || tag;
+        try {
+          if (r) {
+            var host = new URL(r).hostname.replace(/^www\./, "").toLowerCase();
+            if (host === location.hostname.replace(/^www\./, "")) return r;
+            for (var i = 0; i < HOSTS.length; i++) if (HOSTS[i][1].test(host)) return HOSTS[i][0];
+            return host;
+          }
+          if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) return "pwa";
+        } catch (e) { return r; }
+        return "unknown";
+      }
+    };
+  })();
+  </script>
   <script data-goatcounter="https://donsan.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
