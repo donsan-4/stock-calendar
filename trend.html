@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="styles.css?v=20261202-2" />
-  <link rel="stylesheet" href="trend.css?v=20261202-2" />
+  <link rel="stylesheet" href="trend.css?v=20261203-1" />
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script data-goatcounter="https://donsan.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -59,6 +59,12 @@
     <div class="tr-demo" id="trDemo" hidden>지금 보이는 숫자는 화면 확인용 <b>예시 데이터</b>예요. 실제 수집이 시작되면 자동으로 바뀝니다.</div>
     <div class="tr-empty card" id="trEmpty" hidden>뉴스 관심도 수집을 준비하고 있어요. 곧 키워드별 기사 수가 여기에 표시됩니다.</div>
 
+    <section class="card tr-hot" id="trPre" hidden>
+      <h3>장 시작 전 기사가 몰린 키워드 <span class="badge" id="trPreWhen"></span></h3>
+      <p class="tr-sub">장 전날 16시~당일 9시에 나온 기사 수를 최근 7거래일 같은 시간대와 비교했어요.</p>
+      <div class="tr-hot-row" id="trPreRow"></div>
+    </section>
+
     <section class="card tr-hot" id="trHot" hidden>
       <h3>평소보다 기사가 많은 키워드 <span class="badge">최근 24시간</span></h3>
       <div class="tr-hot-row" id="trHotRow"></div>
@@ -83,6 +89,8 @@
         <li><b>최근 24시간</b>: 지금부터 거슬러 24시간 동안 네이버 뉴스 중 <b>제목이나 기사 서두(첫 한두 문장)</b>에 해당 키워드가 들어간 기사 수예요(본문 뒤쪽에 지나가듯 나온 기사는 세지 않아요). 키워드에 검색어가 여러 개면 같은 기사는 한 번만 셉니다.</li>
         <li><b>전날 대비</b>: 바로 앞 24시간(24~48시간 전)과 비교한 증감률이에요. 앞 24시간 기사가 5건 미만이면 %가 부풀려지므로 건수 차이(예: +20건)로 보여줘요.</li>
         <li><b>평소 대비</b>: 오늘을 뺀 최근 7일의 하루 평균 기사 수와 비교한 배수예요. 1.5배 이상이면 위쪽 카드로 올라갑니다.</li>
+        <li><b>장 시작 전</b>: 거래일마다 전날 16시~그날 9시에 나온 기사 수를 따로 세서, 최근 7거래일 같은 시간대 평균과 비교해요. 주가보다 먼저 나온 기사가 얼마나 몰렸는지 보려는 숫자예요.</li>
+        <li>[특징주]·급등·상한가·강세처럼 <b>주가가 움직인 뒤 따라 쓴 기사</b>는 모든 숫자에서 뺍니다.</li>
         <li>주말·공휴일에는 기사가 줄어 평소 대비가 낮게 나올 수 있어요. 키워드마다 기사가 원래 많고 적음이 달라서 키워드끼리 절대 건수보다는 <b>각 키워드의 평소 대비 변화</b>를 보는 데 알맞습니다.</li>
         <li>기사 본문은 모으지 않고, 최신 기사 제목과 원문 링크만 보여줍니다.</li>
       </ul>
@@ -97,6 +105,6 @@
   </footer>
 
   <div class="tr-tip" id="trTip" role="tooltip" hidden></div>
-  <script src="trend.js?v=20261202-4"></script>
+  <script src="trend.js?v=20261203-1"></script>
 </body>
 </html>
