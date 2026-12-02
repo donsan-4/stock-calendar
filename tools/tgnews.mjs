@@ -93,8 +93,8 @@ const liveQ = () => [...new Set([
   "단독", "속보", "공급", "수주", "계약", "납품", "협력", "투자", "인수", "합병", "지분", "증설", "양산", "허가", "특허", "목표가", "자사주", "실적",
   "해킹", "엔비디아", "스페이스X", "테슬라", "애플", "앤트로픽", "구글", "메타", "머스크", "빅테크", "증안펀드", "뉴욕증시",
 ])];
-// 몰아서 보내고 한참 끊기지 않게: 시간당 상한 대신 '최소 간격'(2026-12-03, 08:18에 시간당 8건이 차서 09시까지 끊김)
-const LIVE_GROUPS = 6, LIVE_DAILY = 100, LIVE_GAP_MIN = 3, LIVE_PER_RUN = 1, SAME = 0.55;
+// 2026-12-03 사용자: 중요한 기사는 잡히는 즉시 바로 보내고 하루 총량만 정함(시간당·간격 제한 없음). LIVE_PER_RUN 은 텔레그램 전송 한도(채널 분당 약 20건) 보호용
+const LIVE_GROUPS = 6, LIVE_DAILY = 100, LIVE_PER_RUN = 10, SAME = 0.55;
 // 텔레방으로 바로 보내는 건 '강한 것'만(2026-12-03 사용자 승인): 거래(인수·합병·금액 있는 계약 등), [단독], 빅네임+거래 동사, 금액 있는 수주·공급·계약. 나머지는 앱 당일뉴스로
 const STRONG_DEAL = /공급|수주|계약|납품|협업|협력|파트너|공동 ?개발|채택|선정|인수|합병|지분|MOU|양해각서|독점|승인|허가|기술이전|기술수출/;
 export const liveStrong = (c) => c.why === "거래" || /\[단독\]/.test(c.title) || (c.why === "빅네임" && STRONG_DEAL.test(c.title)) || (/수주|공급|계약|인수/.test(c.title) && MONEY.test(c.title));
@@ -254,8 +254,7 @@ async function live(outFile, oldFile) {
   for (const c of [...cands].sort((a, b) => liveScore(b) - liveScore(a))) {
     // 한 번에·하루에 너무 많으면 남은 건 다음 차례로 미룸(seen 에 안 넣으니 버려지지 않음)
     const real = st.sent.filter((x) => !x.dry); // 시험 운영 때 '보냈을 기사'는 세지 않음
-    const gapOk = !st.lastSend || now - st.lastSend >= LIVE_GAP_MIN * 60e3 - 15e3;
-    if (sending && (real.length >= LIVE_DAILY || n >= LIVE_PER_RUN || !gapOk)) break;
+    if (sending && (real.length >= LIVE_DAILY || n >= LIVE_PER_RUN)) break;
     st.seen.push(c.url);
     // 2026-12-03 사용자 '바로보내 그냥': 기준 통과 기사는 모두 보냄. TG_STRONG_ONLY=1 이면 강한 것만
     if (process.env.TG_STRONG_ONLY === "1" && !liveStrong(c)) continue;
