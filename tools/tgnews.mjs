@@ -166,20 +166,32 @@ const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 let SECTORS_ = null;
 const sectorList = () => SECTORS_ || (SECTORS_ = [
   ...THEMES.filter((t) => !MARKET_THEMES.has(t.name)).map((t) => [t.name, t.must]),
-  ["양자·보안", ["해킹", "유출", "랜섬웨어", "탈취", "암호", "PQC", "보안"]],
-  ["조선·방산", ["조선 3사", "마스가", "MASGA", "화물창", "삼성重", "기자재", "나토", "KF-21", "K9"]],
+  ["양자·보안", ["해킹", "유출", "랜섬웨어", "탈취", "양자암호", "PQC", "보안"]],
+  ["조선·방산", ["조선 3사", "마스가", "MASGA", "화물창", "삼성重", "조선 기자재", "KF-21", "K9"]],
   ["전력·에너지", ["터빈", "가스터빈", "핵융합", "히트펌프", "LNG 복합"]],
-  ["여행·레저", ["항공", "여행", "면세", "카지노", "무비자", "한한령", "관광"]],
-  ["지정학·유가", ["휴전", "종전", "푸틴", "젤렌스키", "후티", "예멘", "북미", "북·중", "시진핑", "김정은", "김여정"]],
+  ["여행·레저", ["항공권", "항공사", "저비용항공", "LCC", "여객", "여행", "면세", "카지노", "무비자", "한한령", "관광"]],
+  ["지정학·유가", ["휴전", "종전", "푸틴", "젤렌스키", "후티", "예멘", "나토", "NATO", "북미 회담", "북미 대화", "북미 정상", "북·미", "북·중", "시진핑", "김정은", "김여정"]],
   ["자동차", ["자동차", "현대차", "기아", "완성차", "자율주행", "웨이모", "테슬라"]],
   ["건설·인프라", ["건설", "플랜트", "수주잔고", "인프라", "철도"]],
   ["화장품·소비재", ["화장품", "K뷰티", "뷰티", "식품", "라면", "면세"]],
-  ["게임·엔터", ["게임", "엔터", "콘텐츠", "웹툰", "아이돌", "K팝", "판호", "드라마", "IP"]],
-  ["금융", ["은행", "증권사", "증권", "보험", "카드사", "금융지주", "증안펀드", "PBR"]],
+  ["게임·엔터", ["게임", "엔터", "콘텐츠", "웹툰", "아이돌", "K팝", "판호", "드라마", "IP", "OTT", "애니메이션", "영화"]],
+  ["금융", ["은행", "증권사", "증권주", "보험", "카드사", "금융지주", "증안펀드", "PBR"]],
   ["통신·플랫폼", ["통신", "네이버", "카카오", "플랫폼"]],
   ["철강·화학", ["철강", "포스코", "석유화학", "화학"]],
   ...THEMES.filter((t) => MARKET_THEMES.has(t.name)).map((t) => [t.name, t.must]),
-].map(([name, words]) => [name, new RegExp(words.map(esc).join("|"), "i")]));
+].map(([name, words]) => [name, new RegExp(words.map(liveWord).join("|"), "i")]));
+// 흔한 낱말 하나로 엉뚱한 테마에 걸리지 않게(2026-12-03 '애니플러스 북미 OTT'가 지정학·유가로 감)
+//  영문 약어는 앞뒤가 영문이 아닐 때만(IPO 속 IP, Business 속 ESS 등 방지), 회사 이름 속 낱말(셀바이오휴먼텍의 바이오 등)은 제외,
+//  '보안관'·'현대차증권'·'170억달러' 같은 다른 뜻은 빼기
+const LIVE_FIX = {
+  "바이오": "(?<![가-힣])바이오", "보안": "보안(?!관)", "현대차": "현대차(?!증권|證)", "달러": "원·?달러|강달러|약달러|달러 ?(강세|약세|인덱스)",
+  "코인": "(?<![가-힣])코인", "항공사": "항공사(?!업)", "이란": "(?<![가-힣])이란(?![가-힣])|이란[과의은이에산]", "통상": "통상(?!적|임금)",
+};
+function liveWord(w) {
+  if (LIVE_FIX[w]) return LIVE_FIX[w];
+  const e = esc(w);
+  return /^[A-Za-z0-9]+$/.test(w) ? `(?<![A-Za-z])${e}(?![A-Za-z])` : e;
+}
 export const sectorOf = (title) => (sectorList().find(([, re]) => re.test(title)) || ["기타"])[0];
 
 // 실시간 기사 점수(당일뉴스 자동 채우기 순위용): 장전 묶음 점수 + 기준 유형 가산
@@ -225,6 +237,27 @@ async function send(text) {
   if (!j.ok) throw new Error(`텔레그램 실패 ${j.error_code} ${j.description}`);
 }
 
+// 같은 사건 판별: 같은 회사·빅네임이 나오고, 그 밖의 낱말(앞 3글자)이 하나라도 겹치면 같은 소식으로 봄
+// 예) "구글, 조지아주에 170억달러 투자" ↔ "구글, 미국 조지아에 23조원대 데이터센터" / "벤츠-메타 협업" ↔ "벤츠, 메타와 연동"
+const STOP = new Set(["美", "中", "日", "韓", "미국", "중국", "국내", "올해", "내년", "단독", "속보", "종합", "본격", "추진", "확대", "전망", "기대", "대비", "관련"]);
+function entities(t) {
+  const out = new Set([subjectOf(t), ...companiesOf(t), ...(t.match(new RegExp(BIG.source, "g")) || [])].filter(Boolean).map((x) => x.replace(/\s/g, "")));
+  return out;
+}
+function stems(t, ents) {
+  let x = t; for (const e of ents) x = x.split(e).join(" ");
+  return new Set((x.match(/[가-힣A-Za-z0-9]{2,}/g) || []).filter((w) => !STOP.has(w) && !/^\d+$/.test(w)).map((w) => w.slice(0, 3)));
+}
+export function sameEvent(a, b) {
+  if (similar(a, b) >= SAME) return true;
+  const ea = entities(a), eb = entities(b);
+  if (![...ea].some((e) => eb.has(e))) return false;
+  const all = new Set([...ea, ...eb]), sa = stems(a, all), sb = stems(b, all);
+  return [...sa].some((w) => sb.has(w));
+}
+// 텔레방으로 보낼 만한가: '강한 것' 또는 점수 5점 이상(2026-12-03 사용자 승인: 통과 기준 한 단계 올림)
+const LIVE_MIN_SCORE = 5, LIVE_MAX_AGE = 10 * 60e3;
+
 async function live(outFile, oldFile) {
   const now = Date.now(), today = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
   let st = {};
@@ -258,7 +291,10 @@ async function live(outFile, oldFile) {
     st.seen.push(c.url);
     // 2026-12-03 사용자 '바로보내 그냥': 기준 통과 기사는 모두 보냄. TG_STRONG_ONLY=1 이면 강한 것만
     if (process.env.TG_STRONG_ONLY === "1" && !liveStrong(c)) continue;
-    if (st.sent.some((x) => x.url === c.url || similar(x.title, c.title) >= SAME)) continue;
+    // 2026-12-03 사용자 승인: 나온 지 10분 넘은 기사는 안 보냄(밀린 기사 몰아 보내기 방지), 통과 기준 상향, 같은 사건은 첫 기사 1건만
+    if (now - c.t > LIVE_MAX_AGE) continue;
+    if (!liveStrong(c) && liveScore(c) < LIVE_MIN_SCORE) continue;
+    if (st.sent.some((x) => x.url === c.url || sameEvent(x.title, c.title))) continue;
     if (sending) { try { await send(liveText(c)); st.lastSend = now; } catch (e) { console.log(e.message); break; } }
     st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
     n++; console.log("보냄", c.why, c.title);
