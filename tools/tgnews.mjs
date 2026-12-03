@@ -48,11 +48,35 @@ export function score(c) {
 }
 
 // opts: 텔레그램 묶음은 기본(7건·테마당 2·시장 2), 앱 당일뉴스 자동 선별은 tools/autonews.mjs 가 15건·테마당 3·시장 3 으로 씀
-export function pick(log, { total = TOTAL, perTheme: PER = PER_THEME, marketMax = MARKET_MAX } = {}) {
+// 돈 기준(2026-12-03 점검): 직전 거래일 주도섹터(거래대금으로 고른 것)·특징테마 종목이 나오는 기사에 가산.
+// 예) 12/2 전선·전력 대원전선 2,988억 → 12/3 아침 묶음에 전선·전력 기사가 하나도 없던 문제
+export function leadWords(date, file = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "data/leaders.js")) {
+  const w = {};
+  try { new Function("window", fs.readFileSync(file, "utf8"))(w); } catch { return { strong: [], weak: [] }; }
+  const day = Object.keys(w.LEADERS || {}).filter((d) => d < date).sort().pop();
+  const L = day ? w.LEADERS[day] : null;
+  if (!L) return { strong: [], weak: [] };
+  const strong = new Set(), weak = new Set();
+  for (const s of L.sectors || []) {
+    for (const x of s.name.split(/[\/·]/)) if (x.trim().length >= 2) strong.add(x.trim());
+    for (const st of s.stocks || []) strong.add(st.name);
+  }
+  for (const t of L.themes || []) for (const st of t.stocks || []) if (!strong.has(st.name)) weak.add(st.name);
+  return { day, strong: [...strong], weak: [...weak] };
+}
+export function pick(log, { total = TOTAL, perTheme: PER = PER_THEME, marketMax = MARKET_MAX, lead = null } = {}) {
   const all = [];
   for (const t of log.themes || []) for (const c of t.candidates || []) {
     if (REACTION.test(c.title) || c.dupOfOtherTheme) continue;
-    all.push({ ...c, theme: t.theme, s: score(c) });
+    // 추측 기사(수혜·기대 등)는 묶음에서도 뺌. 시장 테마가 아니면서 상장사·빅네임이 없는 기사(비상장 벤처 선정 등)는 감점
+    if (IMP_SPEC.test(c.title)) continue;
+    let s = score(c);
+    if (!MARKET_THEMES.has(t.theme) && !companiesOf(c.title).length && !BIG.test(c.title) && !/\[단독\]/.test(c.title)) s -= 3;
+    if (lead) {
+      if (lead.strong.some((x) => c.title.includes(x))) s += 4;
+      else if (lead.weak.some((x) => c.title.includes(x))) s += 1.5;
+    }
+    all.push({ ...c, theme: t.theme, s });
   }
   all.sort((a, b) => b.s - a.s);
   const out = [], perTheme = {}, seen = new Set();
@@ -111,13 +135,15 @@ const HARD = /인수|합병|매각|경영권|최대주주|공개매수|자사주
 const CORP = /(전자|전기|전선|바이오|제약|약품|로보틱스|로봇|에너지|에너빌리티|소재|머트리얼즈|건설|중공업|重|화학|케미칼|증권|證|테크|텍|시스템|시스템즈|반도체|산업|엔진|조선|해양|항공|우주|스페이스|모빌리티|자동차|SDI|솔루션|엔터|게임즈|소프트|홀딩스|그룹|금융|생명|카드|은행|통신|텔레콤|랩|팜|젠|셀|메디|헬스|푸드|코리아|인터내셔널|글로벌|인더스트리|이노텍|디스플레이|정밀|기계|E&A|D&A|에스엠|게이트|나비엔)$/;
 const POLICY = /(대통령|정부|금융위|금감원|당정|여야|국회|기재부|산업부).*(주식시장|증시|주주|밸류업|상법|공매도|배당소득|세제|증안펀드|코스피)|(주식시장|증시|코스피).*(정부|대통령|금융위|증안펀드)/;
 const PEOPLE = /김정은|김여정|시진핑|트럼프|푸틴|젤렌스키|이 대통령|李|대통령|장관|총리|위원장/;
+// '자동차 생산기지로…', '반도체 소재…' 처럼 업종 낱말 자체가 첫 낱말인 경우는 회사가 아님(2026-12-03 '베트남 공장 착공·해외 인수' 통과)
+const GENERIC = /^(국내|해외|글로벌|K-?|美|中|日|미국|중국|일본|베트남|인도|유럽)/;
 const BREAK = /\[(단독|속보)\]|^단독[\s/]|\(단독\)/;
 function subjectOf(title) {
   const t = title.replace(/^\[[^\]]+\]\s*|^[»"“'‘]+/, "");
   const comma = (t.match(/^([^\s,…·"'“‘]{2,15}),/) || [])[1];
   if (comma && !PEOPLE.test(comma) && !/정부|국회|당정|[부처청원시도군구위]$|협회|공사$|공단$|연구원$|대학|중국|미국|日|中|美/.test(comma)) return comma;
   const first = (t.match(/^([^\s,…·"'“‘]{2,15})(\s+[”"“'‘]|\s|$)/) || []);
-  if (first[1] && (CORP.test(first[1]) || /[A-Z]{2,}/.test(first[1]) || /[”"“'‘]/.test(first[2] || "")) && !PEOPLE.test(first[1])) return first[1];
+  if (first[1] && ((CORP.test(first[1]) && first[1].replace(CORP, "").length >= 1 && !GENERIC.test(first[1])) || /[A-Z]{2,}/.test(first[1]) || /[”"“'‘]/.test(first[2] || "")) && !PEOPLE.test(first[1])) return first[1];
   return companiesOf(title)[0] || null;
 }
 export function liveWorthy(title) {
@@ -187,14 +213,20 @@ const sectorList = () => SECTORS_ || (SECTORS_ = [
 //  '보안관'·'현대차증권'·'170억달러' 같은 다른 뜻은 빼기
 const LIVE_FIX = {
   "바이오": "(?<![가-힣])바이오", "보안": "보안(?!관)", "현대차": "현대차(?!증권|證)", "달러": "원·?달러|강달러|약달러|달러 ?(강세|약세|인덱스)",
-  "코인": "(?<![가-힣])코인", "항공사": "항공사(?!업)", "이란": "(?<![가-힣])이란(?![가-힣])|이란[과의은이에산]", "통상": "통상(?!적|임금)",
+  "코인": "(?<![가-힣])코인", "항공사": "항공사(?!업)", "이란": "(?<![가-힣])이란(?![가-힣])|이란[과의은이에산]", "통상": "통상(?!적|임금)", "파운드리": "(?<!바이오 ?)파운드리",
 };
 function liveWord(w) {
   if (LIVE_FIX[w]) return LIVE_FIX[w];
   const e = esc(w);
   return /^[A-Za-z0-9]+$/.test(w) ? `(?<![A-Za-z])${e}(?![A-Za-z])` : e;
 }
-export const sectorOf = (title) => (sectorList().find(([, re]) => re.test(title)) || ["기타"])[0];
+// 회사 이름으로 먼저 정함(2026-12-03 셀트리온→금융·기타, 지투지바이오→기타로 감)
+const BIO_CO = /바이오|제약|약품|셀트리온|메디|파마|팜$|젠$|지노믹스|진단|헬스케어|테라퓨틱스|사이언스|생명과학/;
+export const sectorOf = (title) => {
+  const co = subjectOf(title) || companiesOf(title)[0];
+  if (co && BIO_CO.test(co)) return "바이오";
+  return (sectorList().find(([, re]) => re.test(title)) || ["기타"])[0];
+};
 
 // 실시간 기사 점수(당일뉴스 자동 채우기 순위용): 장전 묶음 점수 + 기준 유형 가산
 const WHY_BONUS = { "거래": 3, "빅네임": 2, "단독·속보": 2, "기업": 1.5, "정책": 1.5, "해외": 1, "테마": 0 };
@@ -267,14 +299,16 @@ const IMP_EARN = /어닝 ?서프라이즈|깜짝 실적|사상 최대 (실적|�
 const IMP_PARTNER = /협력|파트너|MOU|공동 ?개발|채택|선정|협업|탑재/;
 const IMP_SHARE = /자사주 소각|무상증자/;
 const IMP_EXCL = /예산|지자체|특별시|광역시|공적주택|공공주택|국비|투입|전망|칼럼|기고|인터뷰|개최|참가|전시회|수상|기부|후원|봉사|채용|목표가|투자의견|ETF|펀드|코스피|증시|시황|\[모닝|리포트|브리핑|사설|(증권|證),?\s?["“]/;
+// '수주 기대'·'수혜'·'가능성' 같은 추측 기사는 재료가 아님(2026-12-03 'HD현대일렉트릭·산일전기 수주 기대' 통과)
+const IMP_SPEC = /기대감?|수혜|가능성|검토|모색|저울질|노린다|관심|주목|탄력|속도전|청신호|\?/;
 export function liveImportant(t) {
-  if (IMP_EXCL.test(t) || JUNK.test(t) || POLITICS.test(t)) return null;
+  if (IMP_EXCL.test(t) || IMP_SPEC.test(t) || JUNK.test(t) || POLITICS.test(t)) return null;
   const co = companiesOf(t).length > 0 || !!subjectOf(t), big = BIG.test(t), money = MONEY.test(t);
   if (/\[단독\]|\(단독\)/.test(t) && (co || big)) return "단독";
   if (IMP_MNA.test(t) && (co || big)) return "M&A";
   if (IMP_ORDER.test(t) && (co || big) && (money || (co && big))) return "수주·계약";
   if (IMP_START.test(t) && co) return "수주·계약";
-  if (IMP_BIO.test(t) && co) return "임상·허가";
+  if (IMP_BIO.test(t) && co && !/추진|목표|계획/.test(t)) return "임상·허가";
   if (IMP_EARN.test(t) && co) return "실적";
   if (IMP_SHARE.test(t) && co) return "주주환원";
   if (IMP_PARTNER.test(t) && big && (co || money)) return "빅네임 협력";
@@ -341,7 +375,7 @@ async function main() {
   }
   if (args[0] === "--dry") {
     const log = JSON.parse(fs.readFileSync(args[1], "utf8"));
-    const items = pick(log);
+    const items = pick(log, { lead: leadWords(log.date) });
     for (const c of items) console.log(c.s.toFixed(1), c.theme, c.title);
     console.log("\n" + message(log, items));
     return;
@@ -353,7 +387,7 @@ async function main() {
   if (!fs.existsSync(file)) { console.log("오늘 기록 없음 — 건너뜀"); return; }
   const log = JSON.parse(fs.readFileSync(file, "utf8"));
   if (log.tgSent) { console.log("오늘 이미 보냄", log.tgSent); return; }
-  const items = pick(log);
+  const items = pick(log, { lead: leadWords(today) });
   if (items.length < 3) { console.log("보낼 기사가 너무 적음 — 건너뜀"); return; }
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST", headers: { "content-type": "application/json" },

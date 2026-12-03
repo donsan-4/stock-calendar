@@ -82,17 +82,23 @@ async function fetchNew(lastNo, now) {
 
 // --- 수주 공시 원문(zip 안의 XML)에서 숫자 뽑기 ---
 function unzipFirst(buf) {
-  // 중앙 디렉터리 대신 로컬 헤더를 순서대로 읽음 (DART zip은 파일 1~2개)
+  // DART zip은 로컬 헤더에 압축 크기를 0으로 두고 뒤(data descriptor)에 적는 경우가 있어
+  // 로컬 헤더만 읽으면 빈 데이터를 풀다 'unexpected end of file'로 실패함(2026-12-03 확인) → 끝의 중앙 디렉터리에서 크기를 읽음
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("zip 끝 정보 없음");
+  const n = buf.readUInt16LE(eocd + 10);
+  let p = buf.readUInt32LE(eocd + 16);
   const files = [];
-  let p = 0;
-  while (p + 30 <= buf.length && buf.readUInt32LE(p) === 0x04034b50) {
-    const method = buf.readUInt16LE(p + 8), csize = buf.readUInt32LE(p + 18);
-    const nlen = buf.readUInt16LE(p + 26), xlen = buf.readUInt16LE(p + 28);
-    const name = buf.slice(p + 30, p + 30 + nlen).toString();
-    const start = p + 30 + nlen + xlen;
+  for (let k = 0; k < n && buf.readUInt32LE(p) === 0x02014b50; k++) {
+    const method = buf.readUInt16LE(p + 10), csize = buf.readUInt32LE(p + 20);
+    const nlen = buf.readUInt16LE(p + 28), xlen = buf.readUInt16LE(p + 30), clen = buf.readUInt16LE(p + 32);
+    const off = buf.readUInt32LE(p + 42);
+    const name = buf.slice(p + 46, p + 46 + nlen).toString();
+    const start = off + 30 + buf.readUInt16LE(off + 26) + buf.readUInt16LE(off + 28);
     const data = buf.slice(start, start + csize);
     files.push({ name, data: method === 8 ? inflateRawSync(data) : data });
-    p = start + csize;
+    p += 46 + nlen + xlen + clen;
   }
   return files;
 }
