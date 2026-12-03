@@ -12,6 +12,7 @@
 //         node disclosure.mjs --demo <출력>   (키 없이 화면 확인용 예시)
 import { readFile, writeFile } from "node:fs/promises";
 import { inflateRawSync } from "node:zlib";
+import { naverLatest } from "./tgnews.mjs";
 
 const KEY = process.env.DART_API_KEY;
 const API = "https://opendart.fss.or.kr/api";
@@ -169,7 +170,7 @@ export function tgWorthy(x) {
   return true;
 }
 export function tgText(x) {
-  const lines = [`${x.cat === "시장경보" ? "⚠️ " : ""}<b>[${h(x.cat === "시장경보" ? x.warn || x.cat : x.cat)}] ${h(x.corp)}</b> <i>${h(x.mkt)}</i>`, h(x.title.replace(/^주요사항보고서/, ""))];
+  const lines = [`${x.cat === "시장경보" ? "⚠️ " : ""}<b>[${h(x.cat === "시장경보" ? x.warn || x.cat : x.cat)}] ${h(x.corp)}</b>${x.mkt ? ` <i>${h(x.mkt)}</i>` : ""}`, h(x.title.replace(/^주요사항보고서/, ""))];
   if (x.cat === "수주") {
     const bits = [];
     if (x.amt != null) bits.push(`계약 ${eok(x.amt)}`);
@@ -177,7 +178,7 @@ export function tgText(x) {
     if (bits.length) lines.push(bits.join(" · "));
     if (x.party) lines.push(`상대: ${h(x.party)}`);
   }
-  lines.push(`<a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${x.no}">공시 원문</a> · <a href="${TG_SITE}">돈산 주요공시</a>`);
+  lines.push(x.url ? `<a href="${h(x.url)}">관련 기사</a> · <a href="${TG_SITE}">돈산 주요공시</a>` : `<a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${x.no}">공시 원문</a> · <a href="${TG_SITE}">돈산 주요공시</a>`);
   return lines.join("\n");
 }
 async function sendTelegram(added, oldItems) {
@@ -197,6 +198,52 @@ async function sendTelegram(added, oldItems) {
       if (j.ok) { x.tg = true; sent++; } else console.log("텔레그램 실패", j.error_code, j.description);
     } catch (e) { console.log("텔레그램 실패", e.message); }
   }
+}
+
+// ── 거래소 시장경보(투자경고·위험·단기과열 등) ──
+// DART에는 안 올라오고(2026-12-03 하루 0건 확인), KIND는 Actions 접속을 막음(Access Denied) →
+// 경보가 나오면 바로 나오는 자동 기사('OO, 투자경고종목 지정예고')를 네이버 뉴스에서 받아 씀
+const WARN_Q = ["투자경고종목", "투자위험종목", "단기과열", "투자주의환기종목"];
+const WARN_KIND = [
+  [/투자위험종목/, "투자위험"], [/투자경고종목/, "투자경고"], [/단기과열/, "단기과열"], [/투자주의환기종목/, "투자주의"],
+];
+export function warnOf(title) {
+  const t = title.replace(/\s+/g, " ").trim();
+  if (/\?|왜|이유|잇따|속출|무더기|종목들|관련주|테마|분석|기자수첩|사설|칼럼|\d+개 종목|\d+곳/.test(t)) return null;
+  const k = WARN_KIND.find(([re]) => re.test(t));
+  if (!k) return null;
+  const step = /해제/.test(t) ? "해제" : /지정\s?예고/.test(t) ? "지정예고" : /매매거래\s?정지|거래정지/.test(t) ? "매매거래정지" : /지정/.test(t) ? "지정" : null;
+  if (!step) return null;
+  const m = t.replace(/^(\[[^\]]*\]\s*)+/, "").match(/^([^\s,·…'"‘“][^,·…'"]{0,18}?)\s*(?:[,·]|\s(?:주가|주식|주권))/);
+  if (!m) return null;
+  const corp = m[1].trim();
+  if (!corp || /거래소|한국|코스닥|코스피|증시|시장/.test(corp)) return null;
+  return { corp, warn: k[1], step };
+}
+async function warnNews(now, oldItems) {
+  if (!process.env.NAVER_CLIENT_ID) return [];
+  const d = ymd(now), since = now - 60 * 60e3, out = [];
+  const have = new Set(oldItems.filter((x) => x.cat === "시장경보").map((x) => x.key));
+  for (const q of WARN_Q) {
+    let list = [];
+    try { list = await naverLatest(q); } catch (e) { console.log("시장경보 뉴스", q, e.message); continue; }
+    for (const it of list) {
+      if (!(it.t >= since)) continue;
+      const w = warnOf(it.title);
+      console.log("시장경보 뉴스", w ? "→" : "×", it.title);
+      if (!w) continue;
+      const key = `${d}|${w.corp}|${w.warn}|${w.step}`;
+      if (have.has(key)) continue;
+      have.add(key);
+      out.push({
+        no: `W${d}${String(now).slice(-6)}${out.length}`, d, seen: new Date(now).toISOString(), corp: w.corp, code: "", mkt: "",
+        title: `${w.warn === "투자주의" ? "투자주의환기종목" : w.warn === "단기과열" ? "단기과열종목" : w.warn + "종목"} ${w.step}`,
+        cat: "시장경보", tone: w.step === "해제" ? "flat" : "down", rm: "", warn: w.step === "해제" ? "해제" : w.warn, key, url: it.url,
+      });
+    }
+    await new Promise((ok) => setTimeout(ok, 200));
+  }
+  return out;
 }
 
 async function run(outPath, oldPath) {
@@ -221,6 +268,7 @@ async function run(outPath, oldPath) {
     if (r.detail === "contract") await fillContract(item);
     added.push(item);
   }
+  try { added.push(...(await warnNews(now, old.items || []))); } catch (e) { console.log("시장경보 뉴스 실패", e.message); }
   // 공시 직후엔 DART 원문(document.xml)이 아직 없어서(status 014) 금액·매출 대비·상대가 비는 일이 많음(2026-12-03 수주 6건 모두 빈칸)
   // → 다음 실행(1분 뒤)부터 최대 DETAIL_TRIES 번 다시 읽음. 그동안 텔레그램은 금액이 채워질 때까지 기다림
   const retried = [];
