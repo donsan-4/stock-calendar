@@ -241,6 +241,7 @@ async function main() {
       rows.push({
         t: t || null, timing, base, next: d1, source: n.source, shown: n.shown, theme: n.theme || "미분류", title: n.title, url: n.url,
         label0: { f: s0.f, c: s0.c, p: s0.p, tags: s0.tags }, label: { f: s.f, c: s.c, p: s.p, tags: s.tags, manual: s.manual }, market: s.market,
+        ...(LABELS[n.url]?.good != null ? { human: LABELS[n.url].good ? "good" : "bad", humanNote: LABELS[n.url].note || "" } : {}),
         companies,
       });
     }
@@ -253,12 +254,12 @@ async function main() {
   }
 
   // 전체 CSV (기사×종목 한 줄, 종목 없는 기사도 한 줄)
-  const head = ["date", "time", "timing", "source", "shown", "theme", "title", "url", "tags0", "n_tags0", "tags_now", "market_news", "company", "code", "d0", "d0_open", "d0_high", "d0_close", "d0_tv", "d0_tv_est", "d1", "d1_high", "d1_close", "d1_tv"];
+  const head = ["date", "time", "timing", "source", "shown", "theme", "title", "url", "tags0", "n_tags0", "tags_now", "human", "market_news", "company", "code", "d0", "d0_open", "d0_high", "d0_close", "d0_tv", "d0_tv_est", "d1", "d1_high", "d1_close", "d1_tv"];
   const lines = [head.join(",")];
   for (const f of fs.readdirSync(path.join(logDir, "reaction")).filter((x) => /^\d{4}-\d{2}-\d{2}\.json$/.test(x)).sort()) {
     const J = JSON.parse(fs.readFileSync(path.join(logDir, "reaction", f), "utf8"));
     for (const r of J.news) {
-      const base = [J.date, r.t ? r.t.slice(11, 16) : "", r.timing, r.source, r.shown ? 1 : 0, r.theme, r.title, r.url, tagsTxt(r.label0.tags), r.label0.tags.length, tagsTxt(r.label.tags), r.market ? 1 : 0];
+      const base = [J.date, r.t ? r.t.slice(11, 16) : "", r.timing, r.source, r.shown ? 1 : 0, r.theme, r.title, r.url, tagsTxt(r.label0.tags), r.label0.tags.length, tagsTxt(r.label.tags), r.human || "", r.market ? 1 : 0];
       const cs = r.companies.length ? r.companies : [null];
       for (const c of cs) lines.push([...base, c?.name, c?.code, r.base, c?.d0?.open, c?.d0?.high, c?.d0?.close, c?.d0?.tv, c?.d0?.tvEst ? 1 : "", r.next, c?.d1?.high, c?.d1?.close, c?.d1?.tv].map(csvCell).join(","));
     }

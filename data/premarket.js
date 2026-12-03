@@ -134,6 +134,7 @@ window.PREMARKET = {
   },
   "2026-12-01": {
     news: [
+      { theme: "양자·보안", title: "엑스게이트, 앤트로픽 AI 활용해 신규 보안 취약점 발굴", url: "https://www.bloter.net/news/articleView.html?idxno=680080", src: "블로터" },
       { theme: "지정학·유가", title: "11월 유가 20% 급락…중동 원유 공급 회복에 OPEC+ 내부 균열", url: "https://www.news1.kr/world/usa-canada/6371167" },
       { theme: "지정학·유가", title: "이란 안보수장 \"美 공격시 역내 데이터센터 보복…대공황 파국\"(종합)", url: "https://www.news1.kr/world/middleeast-africa/6371190" },
       { theme: "반도체", title: "젠슨황 美하원 청문회 정보委 제외…여야 4명만 비공개 질의", url: "https://www.yna.co.kr/view/AKR20261201003000071?input=1195m" },
