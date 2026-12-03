@@ -1678,3 +1678,24 @@ a.br-stk { font-weight: 600; }
 .fl-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
 .fl-am-key { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); }
 .fl-am-key i { width: 14px; height: 9px; border-radius: 2px; background: var(--am-hl-bg); }
+
+/* 시작 화면: 하루 한 번(한국 날짜 기준) 1초쯤 */
+.splash {
+  position: fixed; inset: 0; z-index: 9999;
+  display: grid; place-items: center;
+  background: var(--bg);
+  transition: opacity .4s ease;
+}
+.no-splash .splash { display: none; }
+.splash.out { opacity: 0; pointer-events: none; }
+.splash-in {
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  transform: translateY(-4vh);
+  animation: splash-up .5s ease both;
+}
+.splash-tag { font-size: 13px; font-weight: 600; letter-spacing: .14em; padding-left: .14em; color: var(--text-2); }
+.splash .splash-mark { width: 64px; height: 64px; border-radius: 18px; margin: 0; }
+.splash .splash-mark svg { width: 48px; height: 48px; }
+.splash-name { font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--text); }
+@keyframes splash-up { from { opacity: 0; transform: translateY(calc(-4vh + 6px)); } to { opacity: 1; transform: translateY(-4vh); } }
+@media (prefers-reduced-motion: reduce) { .splash-in { animation: none; } }
