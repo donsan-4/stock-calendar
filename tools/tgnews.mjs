@@ -263,10 +263,10 @@ const liveText = (c, lane) => lane === "시장"
 const PHOTO_URL = /NISI\d|\/photo|\/pic\/|photo\.|\/gallery/i;
 const PHOTO_T = /(인사하는|미소 ?짓는|웃음 짓는|포즈 취하는|발언하는|입장하는|박수 치는|박수치는|악수하는|손 흔드는|답변하는|기념촬영|생각에 잠긴|등장하는|이동하는|참석한|모습)\s*$|\[(포토|사진|화보|PHOTO)/i;
 
-async function send(text) {
+async function send(text, silent = false) {
   const res = await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ chat_id: process.env.TELEGRAM_CHAT, text, parse_mode: "HTML" }),
+    body: JSON.stringify({ chat_id: process.env.TELEGRAM_CHAT, text, parse_mode: "HTML", disable_notification: silent || undefined }),
     signal: AbortSignal.timeout(20000),
   });
   const j = await res.json();
@@ -349,6 +349,13 @@ export function liveMarket(t) {
   return MKT_LVL.test(t) || MKT_FX.test(t) || MKT_POLICY.test(t);
 }
 const FLOW_DAILY = 5, FLOW_GAP = 60 * 60e3, MKT_DAILY = 6;
+// ── 밤사이(평일 20~07시·주말) 속보 — 2026-12-03 사용자 '밤사이 중요한 뉴스도 가긴 가야지' ──
+// 밤엔 정말 큰 것만: 🚨 시장(나스닥 급변·환율 등), 빅네임 재료, 1,000억 넘는 재료. 큰 흐름은 안 보냄. 날짜별 밤 최대 6건
+// 22~07시엔 무음 전송(disable_notification) — 구독자 잠 깨우지 않게
+const NIGHT_MAX = 6;
+const bigMoney = (t) => /\d+(?:\.\d+)?\s?조/.test(t) || /(\d+(?:\.\d+)?)\s?억\s?달러/.test(t) || [...t.matchAll(/([\d,]+)\s?억/g)].some((m) => +m[1].replace(/,/g, "") >= 1000);
+export const isNight = (now = Date.now()) => { const k = new Date(now + 9 * 3600e3); const h = k.getUTCHours(), dow = k.getUTCDay(); return dow === 0 || dow === 6 || h >= 20 || h < 7; };
+export const isQuiet = (now = Date.now()) => { const h = new Date(now + 9 * 3600e3).getUTCHours(); return h >= 22 || h < 7; };
 // 텔레방으로 보낼 만한가: '강한 것' 또는 점수 5점 이상(2026-12-03 사용자 승인: 통과 기준 한 단계 올림)
 const LIVE_MIN_SCORE = 5, LIVE_MAX_AGE = 10 * 60e3;
 
@@ -365,9 +372,10 @@ async function live(outFile, oldFile) {
   // 검색어마다 6분에 한 번 돌므로 넉넉히 10분 겹쳐 봄(이미 본 기사는 seen 으로 거름)
   const since = Math.max(st.last || 0, now - 10 * 60e3) - 10 * 60e3;
   st.turn = ((st.turn ?? -1) + 1) % LIVE_GROUPS;
+  const night = isNight(now);
   st.seen = st.seen || [];
   const seen = new Set(st.seen);
-  const cands = (await liveCandidates(since, liveQ().filter((_, i) => i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url) && !PHOTO_URL.test(c.url) && !PHOTO_T.test(c.title));
+  const cands = (await liveCandidates(since, liveQ().filter((_, i) => night || i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url) && !PHOTO_URL.test(c.url) && !PHOTO_T.test(c.title));
   // TG_LIVE_SEND=1 일 때만 실제로 보냄. 아니면 '보냈을 기사'만 기록(시험 운영)
   const sending = process.env.TG_LIVE_SEND === "1";
   // 큰 흐름용 주도테마 낱말(오늘·최근 장 마감 기록의 주도섹터 이름·주도주)
@@ -394,6 +402,12 @@ async function live(outFile, oldFile) {
     const todays = st.sent.filter((x) => !x.dry);
     let lane = liveImportant(c.title) ? "재료" : null;
     if (!lane && liveMarket(c.title) && todays.filter((x) => x.lane === "시장").length < MKT_DAILY) lane = "시장";
+    if (night) {
+      // 밤엔 시장 알림, 빅네임 재료, 1,000억 넘는 재료만
+      if (lane === "재료" && !(BIG.test(c.title) || bigMoney(c.title))) lane = null;
+      if (lane && todays.filter((x) => x.night).length >= NIGHT_MAX) lane = null;
+      if (!lane) continue;
+    }
     if (!lane && liveFlow(c.title, leads)) {
       const fl = todays.filter((x) => x.lane === "흐름");
       const lastFlow = Math.max(0, ...fl.map((x) => x.at || 0));
@@ -401,8 +415,8 @@ async function live(outFile, oldFile) {
     }
     if (!lane) continue;
     if (st.sent.some((x) => x.url === c.url || sameEvent(x.title, c.title))) continue;
-    if (sending) { try { await send(liveText(c, lane)); st.lastSend = now; } catch (e) { console.log(e.message); break; } }
-    st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), at: now, lane, title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
+    if (sending) { try { await send(liveText(c, lane), isQuiet(now)); st.lastSend = now; } catch (e) { console.log(e.message); break; } }
+    st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), at: now, lane, night: night || undefined, title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
     n++; console.log("보냄", lane, c.why, c.title);
   }
   if (st.seen.length > 3000) st.seen = st.seen.slice(-3000);

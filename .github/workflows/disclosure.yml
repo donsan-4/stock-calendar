@@ -9,7 +9,7 @@
 # 같은 루프에서 평일 07~20시에 1분마다 tools/tgnews.mjs --live 로 실시간 뉴스 속보도 채널에 보냅니다
 #   (네이버 키 NAVER_CLIENT_ID·SECRET 필요, 보낸 기록은 disclosure-data 브랜치 tgnews.json).
 #
-#   평일 07~20시(한국 시간)는 1분마다, 그 밖에는 20분마다 확인 → 끝나면 다음 실행을 겁니다.
+#   평일 07~20시(한국 시간)는 1분마다, 그 밖에는 5분마다 확인(밤사이 큰 속보도 보냄) → 끝나면 다음 실행을 겁니다.
 name: 주요 공시 갱신
 on:
   push:
@@ -54,8 +54,8 @@ jobs:
             git show FETCH_HEAD:tgnews.json > /tmp/oldtg.json 2>/dev/null || echo '{}' > /tmp/oldtg.json
             rm -rf /tmp/out && mkdir -p /tmp/out
             cp /tmp/oldtg.json /tmp/out/tgnews.json
-            # 실시간 뉴스 속보: 평일 07~20시, 1분마다
-            if [ "$dow" -le 5 ] && [ "$h" -ge 7 ] && [ "$h" -lt 20 ] && true; then
+            # 실시간 뉴스 속보: 평일 07~20시는 1분마다, 밤·주말은 5분마다 '정말 큰 것만'(tools/tgnews.mjs 가 시간대로 판단)
+            if true; then
               node tools/tgnews.mjs --live /tmp/out/tgnews.json /tmp/oldtg.json || cp /tmp/oldtg.json /tmp/out/tgnews.json
             fi
             i=$((i + 1))
@@ -73,7 +73,7 @@ jobs:
               echo "수집 실패"
             fi
             h=$(TZ=Asia/Seoul date +%H); dow=$(TZ=Asia/Seoul date +%u)
-            if [ "$dow" -le 5 ] && [ "$h" -ge 7 ] && [ "$h" -lt 20 ]; then sleep 60; else sleep 1200; fi
+            if [ "$dow" -le 5 ] && [ "$h" -ge 7 ] && [ "$h" -lt 20 ]; then sleep 60; else sleep 300; fi
           done
       - name: 다음 실행 걸기 (이어달리기)
         if: ${{ !cancelled() && steps.run.outputs.relay == 'yes' }}
