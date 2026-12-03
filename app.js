@@ -1073,7 +1073,9 @@
     const FLOW_AMT = flowAmtMin(F.t);
     const ok = (amt, rate, high) => amt >= FLOW_AMT && (high ?? rate) >= FLOW_RATE;
     // 12:00~15:20: 12시(그 전 마지막 수집) 때 조건을 넘은 종목으로 고정, 대금·등락률만 갱신 (사용자 결정 2026-12-03)
-    const fixed = F.t >= "12:00" && FLOW_AMT < 2000 ? (FLOW.snaps || []).filter((x) => x.t <= "12:00").pop() : null;
+    // 2026-12-03만 12:30 기준: 12:00 수집엔 고가가 아직 없어서 (사용자 요청)
+    const FIX_T = FLOW.date === "2026-12-03" ? "12:30" : "12:00";
+    const fixed = F.t >= FIX_T && FLOW_AMT < 2000 ? (FLOW.snaps || []).filter((x) => x.t <= FIX_T).pop() : null;
     const fixedSet = fixed ? new Set(fixed.s.filter((r) => ok(r[3], r[2], r[4])).map((r) => r[0])) : null;
     const pass = (st) => (fixedSet ? fixedSet.has(st.code) : ok(st.amt, st.rate, st.high));
     const groups = F.groups.map((g) => ({ name: g.name, stocks: g.stocks.filter(pass) })).filter((g) => g.stocks.length);
