@@ -1021,7 +1021,7 @@
   const FLOW_API = "https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday/latest.json?ref=movers-data";
   const FLOW_RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/intraday/latest.json";
   const FLOW_TOP = 5, FLOW_WIN = 30;
-  let FLOW = null, flowMode = "sum";
+  let FLOW = null;
   const flowMap = (() => {
     const m = new Map();
     for (const [sec, names] of Object.entries(window.SECTOR_MAP || {})) for (const n of names) if (!m.has(n)) m.set(n, sec);
@@ -1059,37 +1059,29 @@
     const mk = (r) => ({ code: r[0], name: r[1], rate: r[2], amt: r[3] });
     return { t: cur.t, past: past?.t || null, groups: [...groups.values()], other, up: (cur.up || []).map(mk), dn: (cur.dn || []).map(mk), view: (cur.view || []).map(mk) };
   }
-  const flLine = (label, list, rt) => list.length ? `<p class="fl-oth"><span>${label}</span><span class="fl-its">${list.map((s) => `<span class="fl-s">${stockA(s, "fl-stk")}${rt(s.rate)}</span>`).join("")}</span></p>` : "";
+  let flowOpen = false; // 1분 요약처럼 접힌 한 줄 → 누르면 펼침
   function renderFlow() {
     const box = $("flow");
     const kst = new Date(Date.now() + 9 * 3600e3), kDay = kst.toISOString().slice(0, 10);
     if (!FLOW || FLOW.date !== kDay) { box.hidden = true; return; }
     const F = flowThemes(FLOW);
     if (!F) { box.hidden = true; return; }
-    const by = flowMode === "in" && F.past ? "inflow" : "sum";
-    const top = F.groups.filter((g) => g[by] > 0).sort((a, b) => b[by] - a[by]).slice(0, FLOW_TOP);
+    const top = F.groups.filter((g) => g.sum > 0).sort((a, b) => b.sum - a.sum).slice(0, FLOW_TOP);
+    if (!top.length) { box.hidden = true; return; }
     const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
     const rt = (r) => `<span class="fl-r${r < 0 ? " neg" : ""}">${r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</span>`;
     const closed = +F.t.replace(":", "") >= 1530;
-    const hot = new Set(F.view.slice(0, 10).map((s) => s.name));
     const rows = top.map((g, i) => {
-      // 대장 = 그 테마 거래대금 1등, 그다음 2·3등 (최근 30분 보기에서도 대장은 누적 대금 기준)
-      const ss = g.stocks.slice().sort((a, b) => b.amt - a.amt).slice(0, 3);
-      return `<li><span class="fl-n">${i + 1}</span><span class="fl-tm" style="--c:${sectorColor(g.name)}"><i></i>${esc(g.name)}</span>`
-        + `<span class="fl-m">${money(g[by])}${by === "sum" && F.past && g.inflow >= 1 ? `<small>30분 +${money(g.inflow)}</small>` : ""}</span>`
-        + `<span class="fl-ss">${ss.map((s, k) => `<span class="fl-s">${k === 0 ? `<b class="fl-tag">대장</b>` : ""}${stockA(s, "fl-stk")}${rt(s.rate)}${hot.has(s.name) ? `<i class="fl-eye" title="실시간 조회 상위">👀</i>` : ""}</span>`).join("")}</span></li>`;
+      const lead = g.stocks.reduce((a, b) => (b.amt > a.amt ? b : a)); // 대장 = 테마 안 거래대금 1등
+      return `<li><span class="fl-n">${i + 1}</span><span class="fl-tm">${esc(g.name)}</span><span class="fl-m">${money(g.sum)}</span>`
+        + `<span class="fl-s"><b class="fl-tag">대장</b>${stockA(lead, "fl-stk")}${rt(lead.rate)}</span></li>`;
     }).join("");
-    const oth = F.other.filter((s) => s.amt >= 300).sort((a, b) => b.amt - a.amt).slice(0, 4);
-    box.innerHTML = `<div class="fl-head"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg><h2>${closed ? "오늘 돈 몰린 테마" : "지금 돈 몰리는 테마"}</h2><span class="fl-time">${F.t} 기준${closed ? "" : " · 10분마다"}</span>`
-      + `<span class="br-seg fl-seg" role="group" aria-label="순위 기준"><button data-fmode="sum" aria-pressed="${by === "sum"}">누적</button><button data-fmode="in" aria-pressed="${by === "inflow"}"${F.past ? "" : " disabled"}>최근 30분</button></span></div>`
-      + `<ol class="fl-list">${rows}</ol>`
-      + `<div class="fl-lines">`
-      + flLine("많이 찾는 종목", F.view.slice(0, 5), rt)
-      + flLine("급등", F.up.filter((s) => s.rate >= 10).slice(0, 5), rt)
-      + flLine("급락", F.dn.filter((s) => s.rate <= -5).slice(0, 3), rt)
-      + flLine("미분류 대금", oth, rt)
-      + `</div>`
-      + `<p class="fl-note">키움 거래대금 상위 60·등락률 상위 종목(ETF 제외)을 돈산 테마 기록으로 묶은 거래대금 합이에요. 대장은 테마 안 거래대금 1등. 참고용이며 투자 권유가 아닙니다.</p>`;
+    box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${flowOpen}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>`
+      + `<h2>${closed ? "오늘 돈 몰린 테마" : "지금 돈 몰리는 테마"}</h2><span class="fl-time">${F.t}</span>`
+      + `<span class="fl-peek">${top.slice(0, 3).map((g) => esc(g.name)).join(" · ")}</span>`
+      + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
+      + `<div class="fl-body"><ol class="fl-list">${rows}</ol><p class="fl-note">거래대금 상위 종목을 테마로 묶은 합계 · 10분마다 · 참고용</p></div>`;
+    box.classList.toggle("open", flowOpen);
     box.hidden = false;
   }
   function loadFlow() {
@@ -1099,8 +1091,7 @@
       .then((j) => { FLOW = j; renderFlow(); }).catch(() => {});
   }
   $("flow").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-fmode]");
-    if (b && !b.disabled) { flowMode = b.dataset.fmode; renderFlow(); }
+    if (e.target.closest("[data-ftoggle]")) { flowOpen = !flowOpen; renderFlow(); }
   });
   loadFlow();
   // 장중(평일 08:55~15:45, 한국 시각)에만 3분마다 다시 읽음
