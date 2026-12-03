@@ -162,7 +162,7 @@ export function liveWorthy(title) {
   return null;
 }
 
-async function naverLatest(query) {
+export async function naverLatest(query) {
   const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(query)}&display=100&start=1&sort=date&format=json`;
   const res = await fetch(url, {
     headers: { "X-NCP-APIGW-API-KEY-ID": process.env.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": process.env.NAVER_CLIENT_SECRET },

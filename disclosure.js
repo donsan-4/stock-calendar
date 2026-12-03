@@ -64,7 +64,7 @@
       <span class="dc-time">${time}</span>
       <div class="dc-body">
         <div class="dc-top">${stock}<span class="dc-mkt">${esc(x.mkt)}</span><span class="dc-cat">${esc(x.cat)}</span>${x.sub ? '<span class="dc-sub">자회사</span>' : ""}</div>
-        <a class="dc-title" href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${esc(x.no)}" target="_blank" rel="noopener">${esc(title)} ↗</a>
+        <a class="dc-title" href="${x.url ? esc(x.url) : `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${esc(x.no)}`}" target="_blank" rel="noopener">${esc(title)} ↗</a>
         ${facts}
       </div>
     </li>`;
