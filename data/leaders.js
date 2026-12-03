@@ -24,7 +24,7 @@ window.LEADERS = {
     sectors: [
       {
         name: "양자암호/보안",
-        reason: "EU 양자내성암호 의무화 추진, 李 대통령 '사이버 보안 장성 구축' 발언, 美 NSA 양자내성암호 전환 촉구",
+        reason: "엑스게이트, 앤트로픽 클로드 AI로 신규 보안 취약점 발굴 → 상한가 기점으로 보안주 확산 (EU 양자내성암호 의무화 추진, 美 NSA 전환 촉구)",
         stocks: [
           { name: "엑스게이트", rate: 29.90, amount: 3312, rank: 1 },
         ],
@@ -112,7 +112,7 @@ window.LEADERS = {
     features: [
       { name: "에이엘로봇", rate: 29.99, amount: 902, reason: "글로벌 車부품사와 휴머노이드 관절 공동개발 소식 등에 상한가" },
       { name: "아이씨티케이", rate: 29.96, amount: 2418, reason: "EU 양자내성암호 의무화 추진(11/30) 소식 등에 관련주 상한가" },
-      { name: "엑스게이트", rate: 29.90, amount: 3312, reason: "EU 양자내성암호 의무화 추진(11/30) 소식 등에 관련주 상한가" },
+      { name: "엑스게이트", rate: 29.90, amount: 3312, reason: "앤트로픽 클로드 AI 활용해 신규 보안 취약점 발굴 소식에 상한가" },
       { name: "드림시큐리티", rate: 24.91, amount: 1650, reason: "EU 양자내성암호 의무화 추진(11/30) 소식 등에 관련주 강세" },
       { name: "아톤", rate: 23.04, amount: 953, reason: "EU 양자내성암호 의무화 추진(11/30) 소식 등에 관련주 강세" },
       { name: "LG씨엔에스", rate: 20.58, amount: 3292, reason: "기업들의 AX 전환 본격화에 따른 대형 IT 프로젝트 수주 증가 전망 등에 강세" },
