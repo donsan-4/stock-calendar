@@ -22,24 +22,22 @@ window.LEADERS = {
   "2026-12-03": {
     sectors: [
       {
-        name: "양자암호/보안",
-        reason: "李 대통령 '사이버 보안 장성 구축' 발언, 美 NSA 양자내성암호 전환 촉구, EU 양자내성암호 의무화 추진",
-        stocks: [
-          { name: "엑스게이트", rate: 29.90, amount: 3312 },
-          { name: "아이씨티케이", rate: 29.96, amount: 2418 },
-        ],
-      },
-      {
         name: "전선/전력설비",
         reason: "美 BAAJA 통과에 따른 불확실성 완화, 美 전력망 투자 확대 기대감에 전력기기·전선 대형주 동반 강세",
         stocks: [
-          { name: "HD현대일렉트릭", rate: 20.08, amount: 4255 },
           { name: "대한전선", rate: 17.28, amount: 3831 },
-          { name: "효성중공업", rate: 13.61, amount: 4518 },
-          { name: "LS ELECTRIC", rate: 13.38, amount: 4533 },
+        ],
+      },
+      {
+        name: "양자암호/보안",
+        reason: "EU 양자내성암호 의무화 추진, 李 대통령 '사이버 보안 장성 구축' 발언, 美 NSA 양자내성암호 전환 촉구",
+        stocks: [
+          { name: "엑스게이트", rate: 29.90, amount: 3312 },
         ],
       },
     ],
+    comment:
+      "오늘 국장 주도테마는 오전 전력설비/전선이고\n오후장 엑스게이트 상한가를 기점으로\n양자암호/보안쪽으로 돈이 몰렸습니다\n\n주도주는 대한전선, 엑스게이트\n\n오전엔 美 송전망 법안(BAAJA) 통과로\nLS ELECTRIC, 효성중공업, HD현대일렉트릭이\n끌고 갔고 (마감까지 각각 4000억대 대금)\n\n1시반 엑스게이트 상한가 이후\n아이씨티케이 상한가, 드림시큐리티 +25%까지\n보안주로 돈이 번졌습니다\n\n2000억 넘는 종목이 20개 가까이 나오며\n돈이 확실히 돌아오는 중이지만\n5000억 넘는 건 아직 반도체뿐입니다",
 
     themes: [
       {
@@ -57,8 +55,8 @@ window.LEADERS = {
         name: "전선/전력설비",
         reason: "美 BAAJA 통과에 따른 불확실성 완화 및 샌디스크 \"낸드수요 견조\" 언급",
         stocks: [
-          { name: "HD현대일렉트릭", rate: 20.08, lead: true },
-          { name: "대한전선", rate: 17.28 },
+          { name: "HD현대일렉트릭", rate: 20.08 },
+          { name: "대한전선", rate: 17.28, lead: true },
           { name: "효성중공업", rate: 13.61 },
           { name: "LS ELECTRIC", rate: 13.38 },
           { name: "티엠씨", rate: 10.43 },
