@@ -51,6 +51,7 @@ window.NEWS_DATES = {
   "https://www.asiae.co.kr/article/2026120108262441819": "2026-12-01T08:26",
   "https://www.bloter.net/news/articleView.html?idxno=679969": "2026-11-30T10:43",
   "https://www.bloter.net/news/articleView.html?idxno=680040": "2026-11-30T16:37",
+  "https://www.bloter.net/news/articleView.html?idxno=680080": "2026-12-01T11:10",
   "https://www.bloter.net/news/articleView.html?idxno=680094": "2026-12-01T11:46",
   "https://www.dailysecu.com/news/articleView.html?idxno=209856": "2026-11-30T17:50",
   "https://www.datatooza.com/article/202611241658589424afd33d0cda_80": "2026-12-01T10:04",
