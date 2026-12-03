@@ -1082,7 +1082,8 @@
     const rt = (r) => `<span class="fl-r${r < 0 ? " neg" : ""}">${r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</span>`;
     const closed = +F.t.replace(":", "") >= 1530;
     const rows = groups.map((g) => `<li><span class="fl-tm${g.etc ? " etc" : ""}">${esc(g.name)}</span><span class="fl-ss">${g.stocks.map((x) => `<span class="fl-s">${stockA(x, "fl-stk")}${rt(x.rate)}${x.high != null && x.high - x.rate >= 1 ? `<span class="fl-h">고가 ${x.high >= 29.5 ? "상한가" : `+${x.high.toFixed(1)}%`}</span>` : ""}<span class="fl-a"><span class="amt-hl">${money(x.amt)}</span></span></span>`).join("")}</span></li>`).join("");
-    const peek = n ? `${n}종목 · ${groups.filter((g) => !g.etc).slice(0, 2).map((g) => esc(g.name)).join(" · ") || "미분류"}` : "아직 없음";
+    const nt = groups.filter((g) => !g.etc).length;
+    const peek = n ? `${n}종목${nt ? ` ${nt}테마` : ""}` : "아직 없음";
     box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${flowOpen}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
       + `<h2>${closed ? "장마감" : "장중"} 1초 종목압축</h2>${closed ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${F.t}</span>`
       + `<span class="fl-peek">${peek}</span>`
