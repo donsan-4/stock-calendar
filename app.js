@@ -578,7 +578,12 @@
         <ul>${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
       </article>`).join("")}</div>`;
 
-    if (L.comment) html += `<div class="card"><h3>오늘의 한마디</h3><div class="comment">${esc(L.comment)}</div></div>`;
+    // 코멘트 안의 '---' 한 줄 = 여기까지 보이고 나머지는 '더 보기'로 접기
+    if (L.comment) {
+      const [head, ...rest] = L.comment.split(/\n-{3,}\n/);
+      const tail = rest.join("\n\n");
+      html += `<div class="card"><h3>오늘의 한마디</h3><div class="comment">${esc(head.trim())}${tail ? `<details class="comment-more"><summary></summary><div>${esc(tail.trim())}</div></details>` : ""}</div></div>`;
+    }
 
     // 특징테마
     if (L.themes?.length) {
@@ -970,7 +975,7 @@
     }
     const evPick = evs.sort((a, b) => b._k - a._k || a._d.localeCompare(b._d)).slice(0, 3).sort((a, b) => a._d.localeCompare(b._d) || b._k - a._k);
     // 5) 장 마감 코멘트: 앞 두 줄
-    const cLines = L?.comment ? L.comment.split("\n").map((x) => x.trim()).filter(Boolean) : [];
+    const cLines = L?.comment ? L.comment.split("\n").map((x) => x.trim()).filter((x) => x && !/^-{3,}$/.test(x)) : [];
 
     if (!picks.length && !reacts.length && !leads.length && !prevLeads.length && !evPick.length) { box.hidden = true; return; }
     const x = parse(ds);
