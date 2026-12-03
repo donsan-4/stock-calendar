@@ -1015,7 +1015,7 @@
   });
   renderBrief();
 
-  // ── 장중 '지금 돈 몰리는 테마' (키움 거래대금 상위 60, 노트북이 평일 장중 10분마다 movers-data/intraday/latest.json 에 올림) ──
+  // ── 장중 '지금 돈 몰리는 테마' (키움 거래대금 상위 60, 노트북이 평일 장중 5분마다 movers-data/intraday/latest.json 에 올림) ──
   //    테마 = 최근 30일 장 마감 기록(leaders.js 주도섹터 > 특징테마) → 없으면 기본 업종 사전(data/sectormap.js) → 없으면 '미분류'
   //    순위 = 테마 종목 거래대금 합(돈 기준). '최근 30분'으로 바꾸면 30분 동안 새로 들어온 거래대금 순
   const FLOW_API = "https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday/latest.json?ref=movers-data";
@@ -1061,7 +1061,7 @@
   }
   let flowOpen = false; // 1분 요약처럼 접힌 한 줄 → 누르면 펼침
   // 조건식(사용자 기준 2026-12-03 고정): 고가 등락률 +15%↑ & 거래대금 1,500억↑ (장중), 15:20부터는 종가 기준 2,000억↑
-  //   기준은 시각 따라 안 바뀜 → 매일 같은 잣대로 '강한 종목'을 봄. 종목만 10분마다 갱신
+  //   기준은 시각 따라 안 바뀜 → 매일 같은 잣대로 '강한 종목'을 봄. 종목만 5분마다 갱신
   const FLOW_RATE = 15;
   const flowAmtMin = (t) => (+t.replace(":", "") >= 1520 ? 2000 : 1500);
   function renderFlow() {
@@ -1090,7 +1090,7 @@
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span></p>`
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
-      + `<p class="fl-note">10분마다 갱신 · 참고용이며 투자 권유가 아닙니다</p></div>`;
+      + `<p class="fl-note">5분마다 갱신 · 참고용이며 투자 권유가 아닙니다</p></div>`;
     box.classList.toggle("open", flowOpen);
     box.hidden = false;
   }
@@ -1104,9 +1104,9 @@
     if (e.target.closest("[data-ftoggle]")) { flowOpen = !flowOpen; renderFlow(); }
   });
   loadFlow();
-  // 장중(평일 08:55~15:45, 한국 시각)에만 3분마다 다시 읽음
+  // 장중(평일 08:55~15:45, 한국 시각)에만 2분마다 다시 읽음
   const flowLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && m >= 535 && m <= 945; };
-  setInterval(() => document.visibilityState === "visible" && flowLive() && loadFlow(), 3 * 60 * 1000);
+  setInterval(() => document.visibilityState === "visible" && flowLive() && loadFlow(), 2 * 60 * 1000);
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && flowLive() && loadFlow());
 
   // ── 토스트 ──
