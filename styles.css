@@ -508,6 +508,7 @@ mark.hl {
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow-sm); }
 .card h3 { font-size: 16px; font-weight: 800; letter-spacing: -0.025em; margin-bottom: 14px; display: flex; align-items: center; gap: 9px; }
 .card h3::before { content: ""; width: 4px; height: 15px; border-radius: 3px; background: linear-gradient(var(--accent-2), var(--accent)); }
+.krx-note { margin: 6px 2px 0; font-size: 11.5px; color: var(--muted); text-align: right; line-height: 1.5; }
 .card h3 .badge { font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); padding: 1px 8px; border-radius: 999px; }
 
 .leads { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }

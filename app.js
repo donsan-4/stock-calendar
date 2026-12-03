@@ -576,7 +576,7 @@
         <h4>${esc(s.name)}</h4>
         ${s.reason ? `<p>${esc(s.reason)}</p>` : ""}
         <ul>${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
-      </article>`).join("")}</div>`;
+      </article>`).join("")}</div><p class="krx-note">시세는 KRX 정규장 종가 기준 · NXT 애프터마켓 미반영</p>`;
 
     // 코멘트 안의 '---' 한 줄 = 여기까지 보이고 나머지는 '더 보기'로 접기
     if (L.comment) {
@@ -588,7 +588,7 @@
     // 특징테마
     if (L.themes?.length) {
       const leadSectorOfTheme = (t) => t.stocks.map((x) => leadNames.get(x.name)).find(Boolean);
-      html += `<div class="card"><h3>오늘의 핫한 특징테마 <span class="badge">KRX 장마감</span></h3><div class="themes">${L.themes.map((t) => {
+      html += `<div class="card"><h3>오늘의 핫한 특징테마 <span class="badge">KRX 장마감 · NXT 미반영</span></h3><div class="themes">${L.themes.map((t) => {
         const ls = leadSectorOfTheme(t);
         const c = ls ? sectorColor(ls) : "var(--accent)";
         return `<div class="theme ${ls ? "is-lead" : ""}" style="--c:${c}">
@@ -604,7 +604,7 @@
         <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount, hlAmt && isAmtHl(r))}</td><td class="rs">${esc(r.reason)}</td></tr>`;
     }).join("")}</tbody></table></div>`;
 
-    if (L.features?.length) html += `<div class="card"><h3>오늘의 특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true, true)}<p class="tbl-note">거래대금 ${AMT_BOLD_MIN.toLocaleString()}억 이상은 굵게, ${AMT_HL_MIN.toLocaleString()}억 이상이면서 +${RATE_HL_MIN}% 이상은 <span class="amt-hl">노란 표시</span></p></div>`;
+    if (L.features?.length) html += `<div class="card"><h3>오늘의 특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true, true)}<p class="tbl-note">KRX 정규장 종가 기준(NXT 미반영). 거래대금 ${AMT_BOLD_MIN.toLocaleString()}억 이상은 굵게, ${AMT_HL_MIN.toLocaleString()}억 이상이면서 +${RATE_HL_MIN}% 이상은 <span class="amt-hl">노란 표시</span></p></div>`;
 
     html += L.highs?.length
       ? `<div class="card"><h3>오늘의 신고가 <span class="badge">거래대금 500억 & +3% 이상</span></h3>${table(L.highs, false)}</div>`
@@ -1115,7 +1115,7 @@
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span></p>`
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
-      + `<p class="fl-note"><span>5분마다 갱신 · 참고용이며 투자 권유가 아닙니다</span>${amN ? `<span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span>` : ""}</p></div>`;
+      + `<p class="fl-note"><span>5분마다 갱신 · KRX 정규장 기준(NXT 미반영) · 참고용이며 투자 권유가 아닙니다</span>${amN ? `<span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span>` : ""}</p></div>`;
     box.classList.toggle("open", flowOpen);
     box.hidden = false;
   }
