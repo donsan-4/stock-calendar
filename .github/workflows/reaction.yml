@@ -1,0 +1,73 @@
+# 재료 vs 주가 반응 기록: 평일 16:10(한국 시간)에 최근 10일치 당일뉴스 기사마다
+# 제목 속 종목의 반응일·다음 거래일 시가·고가·종가 등락률과 거래대금을 붙여
+# reaction-log 브랜치(reaction/YYYY-MM-DD.json, reaction.csv)에 남깁니다. 앱 화면에는 아직 안 붙임(내부 기록).
+# 시세는 네이버 일봉 — 사용자 노트북(키움)이 꺼져 있어도 돌아갑니다.
+#
+# 이 저장소는 예약 실행(cron)이 잘 안 켜져서 "이어달리기"로 돕니다:
+# 다음 기록 시각까지 기다렸다가(한 번에 최대 5시간) 기록 → 다음 실행 걸기.
+# 끊기면 Actions 탭에서 이 워크플로를 수동 실행하면 됩니다(수동 실행은 바로 한 번 기록한 뒤 이어달리기 시작).
+name: 재료 반응 기록
+on:
+  schedule:
+    - cron: "10 7 * * 1-5"   # 평일 16:10 KST (cron이 켜지면 이어달리기 복구용)
+  push:
+    branches: [main]
+    paths: ["tools/reaction.mjs", ".github/workflows/reaction.yml"]
+  workflow_dispatch:
+    inputs:
+      now:
+        description: "지금 바로 한 번 기록"
+        type: boolean
+        default: true
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: reaction
+  cancel-in-progress: true
+jobs:
+  reaction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: 다음 기록 시각까지 기다리기
+        id: wait
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.inputs.now }}" = "true" ]; then echo "go=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          next=$(node -e '
+            const KST=9*3600e3, now=Date.now();
+            for (let d=0; d<8; d++) {
+              const day=new Date(now+KST+d*864e5).toISOString().slice(0,10);
+              const t=Date.parse(`${day}T16:10:00+09:00`), dow=new Date(t+KST).getUTCDay();
+              if (dow>0 && dow<6 && t>now+60e3) { console.log(Math.round((t-now)/1000)); process.exit(0); }
+            }')
+          MAX=18000
+          if [ "$next" -gt "$MAX" ]; then echo "다음 기록까지 ${next}초 — ${MAX}초 기다린 뒤 다시 이어달리기"; sleep $MAX; echo "go=no" >> "$GITHUB_OUTPUT"
+          else echo "${next}초 뒤 기록"; sleep "$next"; echo "go=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.wait.outputs.go == 'yes'
+      - uses: actions/setup-node@v4
+        if: steps.wait.outputs.go == 'yes'
+        with:
+          node-version: 22
+      - name: 반응 붙이기
+        if: steps.wait.outputs.go == 'yes'
+        run: |
+          git fetch -q origin main
+          [ "${{ github.ref_name }}" = "main" ] && git reset -q --hard origin/main   # 기다리는 동안 바뀐 데이터 반영
+          if git fetch -q origin reaction-log 2>/dev/null; then git worktree add -q /tmp/log FETCH_HEAD; else git worktree add -q --detach /tmp/log && (cd /tmp/log && git checkout -q --orphan reaction-log && git rm -rqf . ); fi
+          node tools/reaction.mjs /tmp/log
+      - name: 기록 올리기 (reaction-log 브랜치)
+        if: steps.wait.outputs.go == 'yes'
+        run: |
+          cd /tmp/log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -q -m "재료 반응 기록 $(TZ=Asia/Seoul date +%F\ %H:%M)"
+          git push -q origin HEAD:reaction-log
+      - name: 다음 실행 걸기 (이어달리기)
+        if: ${{ !cancelled() && github.ref_name == 'main' }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/reaction.yml/dispatches" -f ref=main -f "inputs[now]=false" && echo "다음 실행 예약됨"
