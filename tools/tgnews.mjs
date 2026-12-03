@@ -340,12 +340,16 @@ const MKT_HALT = /(사이드카|서킷 ?브레이커)/;
 const MKT_IDX = /(코스피|코스닥|나스닥|닛케이|필라델피아 반도체)[^…]{0,20}?(\d+(?:\.\d+)?)%[^…]{0,12}?(급락|급등|폭락|폭등|하락|상승|빠져|올라|밀려|뛰어)/;
 const MKT_LVL = /(코스피|코스닥)[^…]{0,12}?[\d,]{3,6}\s?선[^…]{0,8}?(돌파|붕괴|탈환|회복|무너|내줘|반납)/;
 const MKT_FX = /(환율|원·달러|원달러)[^…]{0,14}?[\d,]{5}(?:\.\d+)?\s?원[^…]{0,10}?(돌파|넘|급등|급락|폭등|최고|최저)/;
+// 코인 5% 넘는 급변도 시장 알림(2026-12-03 20:45 '비트코인, 빅테크 성명에 11%대 급락'이 밤에 안 나감)
+const MKT_COIN = /(비트코인|이더리움|가상자산|암호화폐)[^…]{0,20}?(\d+(?:\.\d+)?)%[^…]{0,12}?(급락|급등|폭락|폭등|하락|상승|빠져|올라)/;
 const MKT_POLICY = /증안펀드|증시안정|공매도 (전면 )?(금지|재개)|거래 ?중단|매매 ?정지/;
 export function liveMarket(t) {
   if (JUNK.test(t) || /전망|분석|진단|\?|왜|이유|칼럼|기고|사설|인터뷰|ETF|펀드 수익|입성|상장 첫날|새내기|공모주/.test(t)) return false;
   if (MKT_HALT.test(t) && /발동|해제|\[속보\]/.test(t)) return true;
   const m = t.match(MKT_IDX);
   if (m && +m[2] >= 2) return true;
+  const cm = t.match(MKT_COIN);
+  if (cm && +cm[2] >= 5) return true;
   return MKT_LVL.test(t) || MKT_FX.test(t) || MKT_POLICY.test(t);
 }
 const FLOW_DAILY = 5, FLOW_GAP = 60 * 60e3, MKT_DAILY = 6;
