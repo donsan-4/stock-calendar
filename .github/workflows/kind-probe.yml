@@ -1,0 +1,16 @@
+name: KIND 시장경보 시험
+on:
+  push:
+    branches: [claude/kind-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/kind-probe.mjs
