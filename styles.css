@@ -1403,12 +1403,13 @@ td.nm .tag.lead { color: var(--amt-hl-fg); background: var(--amt-hl-bg); box-sha
   .tg-mini { display: flex; }
 }
 /* 모바일 텔레그램: 작은 텔레그램색 동그라미 + 아래 '속보 받기' (공유 버튼으로 착각하지 않게) */
-.tg-mini { flex-direction: column; align-items: center; gap: 2px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.tg-mini { position: relative; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .tg-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff;
   background: linear-gradient(180deg, #33b5f0, #229ed9); border: 1px solid #1d8fc6; box-shadow: 0 3px 10px -4px rgba(34,158,217,.7); transition: transform .15s; }
 .tg-mini:active .tg-dot { transform: scale(.94); }
 .tg-dot svg { width: 14px; height: 14px; margin-left: -1px; }
-.tg-lbl { font-size: 9.5px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: #1e96cf; white-space: nowrap; }
+/* 글자는 동그라미 아래에 매달아서, 동그라미가 옆 버튼(다크모드)과 같은 높이에 오게 */
+.tg-lbl { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 3px; font-size: 9.5px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: #1e96cf; white-space: nowrap; }
 :root[data-theme="dark"] .tg-lbl { color: #5cc3f2; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tg-lbl { color: #5cc3f2; } }
 
