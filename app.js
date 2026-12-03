@@ -1115,7 +1115,7 @@
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span></p>`
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
-      + `<p class="fl-note"><span>5분마다 갱신 · 참고용이며 투자 권유가 아닙니다</span>${amN ? `<span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span>` : ""}</p></div>`;
+      + `<p class="fl-note"><span>5분마다 갱신 · KRX 정규장 기준(NXT 미반영) · 참고용이며 투자 권유가 아닙니다</span>${amN ? `<span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span>` : ""}</p></div>`;
     box.classList.toggle("open", flowOpen);
     box.hidden = false;
   }
