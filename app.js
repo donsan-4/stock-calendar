@@ -641,8 +641,16 @@
     state.section = sec; store.set("section", state.section);
     if (state.section === "news" && !PREMARKET[state.selected]) state.selected = latestNews;
     resetAnchor(); render();
-    // 고정 탭에서 바꿨을 때: 바뀐 캘린더가 바로 보이도록 컨트롤 바까지 이동
-    // (PC에선 접기 버튼 줄이 없으므로 본문 머리로)
+    // 모바일: 탭(요약 카드·고정 탭)을 누르면 그날 날짜 제목(예: 12월 3일(목))이 고정 탭 바로 아래 오도록 내려감
+    if (matchMedia("(max-width: 720px)").matches) {
+      const nav = document.querySelector(".topnav");
+      const navH = nav.firstElementChild.offsetHeight || 56;
+      const navTop = document.querySelector(".doors-band").getBoundingClientRect().bottom + window.scrollY;   // 고정 탭이 붙기 시작하는 지점
+      const y = el.detail.getBoundingClientRect().top + window.scrollY - navH - 8;
+      window.scrollTo({ top: Math.max(y, navTop + 1), behavior: "smooth" });   // 고정 탭이 꼭 보이도록
+      return;
+    }
+    // PC 고정 탭에서 바꿨을 때: 바뀐 캘린더가 바로 보이도록 본문 머리로
     const ctl = document.querySelector(".controls");
     const c = ctl.offsetParent ? ctl : document.querySelector("main.wrap");
     if (window.scrollY > c.offsetTop) c.scrollIntoView({ behavior: "smooth", block: "start" });
