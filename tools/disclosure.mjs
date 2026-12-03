@@ -136,24 +136,29 @@ async function contractDetail(rcept_no) {
   u.searchParams.set("rcept_no", rcept_no);
   const res = await fetch(u, { signal: AbortSignal.timeout(30000) });
   const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.readUInt32LE(0) !== 0x04034b50) throw new Error("document.xml: zip 아님 " + buf.slice(0, 120).toString());
+  if (buf.readUInt32LE(0) !== 0x04034b50) throw new Error("document.xml: zip 아님 " + buf.slice(0, 300).toString());
   const files = unzipFirst(buf);
   const main = files.sort((a, b) => b.data.length - a.data.length)[0];
   return parseContract(decodeXml(main.data));
 }
 
 const MARKET = { Y: "코스피", K: "코스닥" };
-const DETAIL_TRIES = 15;
-const needsDetail = (x) => x.cat === "수주" && x.amt == null && !x.nodetail;
+// 처음 15번(약 15분)은 매번, 그 뒤엔 5분마다 공시 후 12시간까지 다시 읽음.
+// 15번 넘으면 nodetail 표시 → 텔레그램은 금액 없이 먼저 보내고, 화면은 나중에라도 채움
+// (2026-12-03 17:03 비츠로넥스텍: 15분 안에 원문이 안 올라와 매출 대비가 끝내 빈칸)
+const DETAIL_TRIES = 15, DETAIL_LATE_GAP = 5 * 60e3, DETAIL_MAX_AGE = 12 * 3600e3;
+const needsDetail = (x, now = Date.now()) => x.cat === "수주" && x.amt == null && x.ratio == null
+  && now - Date.parse(x.seen) < DETAIL_MAX_AGE && (!x.nodetail || !x.lastTry || now - x.lastTry >= DETAIL_LATE_GAP);
 async function fillContract(x) {
   try {
     const d = await contractDetail(x.no);
     if (d.amt == null && d.ratio == null) throw new Error("금액 못 찾음");
-    Object.assign(x, d); delete x.tries;
+    Object.assign(x, d); delete x.tries; delete x.lastTry; delete x.nodetail;
   } catch (e) {
-    x.tries = (x.tries || 0) + 1;
-    if (x.tries >= DETAIL_TRIES) { x.nodetail = true; delete x.tries; }
-    console.log("원문 읽기 실패", x.no, x.tries ?? "포기", e.message.slice(0, 80));
+    x.tries = (x.tries || 0) + 1; x.lastTry = Date.now();
+    if (x.tries >= DETAIL_TRIES) x.nodetail = true;
+    const st = e.message.match(/<status>(\d+)<\/status>\s*<message>([^<]*)/);
+    console.log("원문 읽기 실패", x.no, x.tries, st ? `status ${st[1]} ${st[2]}` : e.message.slice(0, 80));
   }
 }
 
@@ -272,7 +277,7 @@ async function run(outPath, oldPath) {
   // 공시 직후엔 DART 원문(document.xml)이 아직 없어서(status 014) 금액·매출 대비·상대가 비는 일이 많음(2026-12-03 수주 6건 모두 빈칸)
   // → 다음 실행(1분 뒤)부터 최대 DETAIL_TRIES 번 다시 읽음. 그동안 텔레그램은 금액이 채워질 때까지 기다림
   const retried = [];
-  for (const x of old.items || []) if (needsDetail(x)) { await fillContract(x); if (!needsDetail(x)) retried.push(x); }
+  for (const x of old.items || []) if (needsDetail(x)) { await fillContract(x); if (x.amt != null || x.ratio != null || x.tries === DETAIL_TRIES) retried.push(x); }
   if (old.lastNo) await sendTelegram([...retried.filter((x) => !x.tg), ...added], old.items || []); // 첫 실행(기록 없음)엔 몰아서 보내지 않음
   const lastNo = [old.lastNo, ...fresh.map((x) => x.rcept_no)].filter(Boolean).sort().pop() || null;
   const cut = ymd(now - KEEP_DAYS * 86400e3);
