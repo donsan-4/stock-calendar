@@ -1602,7 +1602,7 @@ a.br-stk { font-weight: 600; }
 .fl-tm { font-weight: 600; color: var(--text); }
 .fl-tm.etc { color: var(--muted); font-weight: 500; }
 .fl-ss { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.fl-s { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; color: var(--text-2); }
+.fl-s { display: grid; grid-template-columns: minmax(0, 1fr) 58px 76px 64px; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; color: var(--text-2); }
 .fl-s .stk { color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
 .fl-s .stk:hover { color: var(--accent); }
 .fl-r { font-size: 12.5px; font-weight: 600; color: var(--up); font-variant-numeric: tabular-nums; }
@@ -1625,3 +1625,6 @@ a.br-stk { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .fl-live::after { animation: none; } }
 .fl-a .amt-hl { margin-right: 0; font-weight: 600; }
 .fl-cond .amt-hl { margin-right: 0; padding: 0 4px; }
+/* 1초 종목압축: 등락률·고가·금액 고정 칸 (오른쪽 정렬) */
+.fl-s .fl-r, .fl-s .fl-h, .fl-s .fl-a { text-align: right; margin-left: 0; }
+@media (max-width: 400px) { .fl-s { grid-template-columns: minmax(0, 1fr) 54px 70px 58px; gap: 4px; } }
