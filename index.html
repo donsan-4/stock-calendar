@@ -121,11 +121,11 @@
   </header>
   <!-- 요약 카드 = 탭: 카드를 누르면 바로 아래 캘린더가 그 내용으로 바뀜 -->
   <div class="doors-band">
-    <!-- 장중 지금 돈 몰리는 테마: 요약 카드(=탭) 위. 탭 꼬리와 아래 캘린더 사이에 끼지 않게 (평일 장중 10분마다, 오늘 데이터 있을 때만 보임) -->
-    <section class="flow" id="flow" aria-label="지금 돈 몰리는 테마" hidden></section>
     <div class="doors" id="doors" role="tablist" aria-label="캘린더 선택"></div>
     <!-- 1분 요약 (요약 카드 아래 · 달력 컨트롤 위): 오늘의 재료 · 시장이 반응한 재료 · 주도섹터·주도주 · 다가오는 일정 · 장 마감 코멘트 -->
     <section class="brief" id="brief" aria-label="1분 요약" hidden></section>
+    <!-- 장중 10초 종목압축 (1분 요약 아래): 거래대금 1,000억↑ · +15%↑ 종목만 골라 테마로 묶음, 평일 장중 10분마다 -->
+    <section class="flow" id="flow" aria-label="장중 10초 종목압축" hidden></section>
   </div>
   <!-- 스크롤해서 요약 카드가 지나가면 위에 붙는 얇은 탭 -->
   <nav class="topnav" aria-label="캘린더 선택 (고정 탭)">

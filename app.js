@@ -1060,27 +1060,33 @@
     return { t: cur.t, past: past?.t || null, groups: [...groups.values()], other, up: (cur.up || []).map(mk), dn: (cur.dn || []).map(mk), view: (cur.view || []).map(mk) };
   }
   let flowOpen = false; // 1분 요약처럼 접힌 한 줄 → 누르면 펼침
+  // 조건식: 거래대금 1,000억↑ + 등락률 +15%↑ 종목만 골라 테마로 묶음 (종목 압축)
+  const FLOW_AMT = 1000, FLOW_RATE = 15;
   function renderFlow() {
     const box = $("flow");
     const kst = new Date(Date.now() + 9 * 3600e3), kDay = kst.toISOString().slice(0, 10);
     if (!FLOW || FLOW.date !== kDay) { box.hidden = true; return; }
     const F = flowThemes(FLOW);
     if (!F) { box.hidden = true; return; }
-    const top = F.groups.filter((g) => g.sum > 0).sort((a, b) => b.sum - a.sum).slice(0, FLOW_TOP);
-    if (!top.length) { box.hidden = true; return; }
+    const pass = (st) => st.amt >= FLOW_AMT && st.rate >= FLOW_RATE;
+    const groups = F.groups.map((g) => ({ name: g.name, stocks: g.stocks.filter(pass) })).filter((g) => g.stocks.length);
+    const etc = F.other.filter(pass);
+    if (etc.length) groups.push({ name: "미분류", stocks: etc, etc: true });
+    groups.forEach((g) => { g.stocks.sort((a, b) => b.amt - a.amt); g.sum = g.stocks.reduce((t, x) => t + x.amt, 0); });
+    groups.sort((a, b) => !!a.etc - !!b.etc || b.sum - a.sum);
+    const n = groups.reduce((t, g) => t + g.stocks.length, 0);
     const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
-    const rt = (r) => `<span class="fl-r${r < 0 ? " neg" : ""}">${r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</span>`;
+    const rt = (r) => `<span class="fl-r">${r >= 29.5 ? "상한가" : `+${r.toFixed(1)}%`}</span>`;
     const closed = +F.t.replace(":", "") >= 1530;
-    const rows = top.map((g, i) => {
-      const lead = g.stocks.reduce((a, b) => (b.amt > a.amt ? b : a)); // 대장 = 테마 안 거래대금 1등
-      return `<li><span class="fl-n">${i + 1}</span><span class="fl-tm">${esc(g.name)}</span><span class="fl-m">${money(g.sum)}</span>`
-        + `<span class="fl-s"><b class="fl-tag">대장</b>${stockA(lead, "fl-stk")}${rt(lead.rate)}</span></li>`;
-    }).join("");
-    box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${flowOpen}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 4 8-8"/><path d="M14 8h6v6"/></svg>`
-      + `<h2>${closed ? "오늘 돈 몰린 테마" : "지금 돈 몰리는 테마"}</h2><span class="fl-time">${F.t}</span>`
-      + `<span class="fl-peek">${top.slice(0, 3).map((g) => esc(g.name)).join(" · ")}</span>`
+    const rows = groups.map((g) => `<li><span class="fl-tm${g.etc ? " etc" : ""}">${esc(g.name)}</span><span class="fl-ss">${g.stocks.map((x) => `<span class="fl-s">${stockA(x, "fl-stk")}${rt(x.rate)}<span class="fl-a">${money(x.amt)}</span></span>`).join("")}</span></li>`).join("");
+    const peek = n ? `${n}종목 · ${groups.filter((g) => !g.etc).slice(0, 2).map((g) => esc(g.name)).join(" · ") || "미분류"}` : "아직 없음";
+    box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${flowOpen}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
+      + `<h2>${closed ? "장마감" : "장중"} 10초 종목압축</h2><span class="fl-time">${F.t}</span>`
+      + `<span class="fl-peek">${peek}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
-      + `<div class="fl-body"><ol class="fl-list">${rows}</ol><p class="fl-note">거래대금 상위 종목을 테마로 묶은 합계 · 10분마다 · 참고용</p></div>`;
+      + `<div class="fl-body"><p class="fl-cond">거래대금 ${FLOW_AMT.toLocaleString()}억↑ · 등락률 +${FLOW_RATE}%↑</p>`
+      + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
+      + `<p class="fl-note">10분마다 갱신 · 참고용이며 투자 권유가 아닙니다</p></div>`;
     box.classList.toggle("open", flowOpen);
     box.hidden = false;
   }
