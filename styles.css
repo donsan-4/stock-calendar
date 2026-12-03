@@ -1655,3 +1655,14 @@ a.br-stk { font-weight: 600; }
   body.cal-open .ct-chev svg { transform: rotate(180deg); }
   .cal-nav { gap: 8px; flex-wrap: nowrap; }
 }
+/* 장마감: 오전(12시 이전 1,500억+15%)에도 조건을 채운 종목 = 초록 형광펜 + 우하단 범례 */
+:root { --am-hl-bg: #c8f3d4; --am-hl-fg: #0f3d22; }
+:root[data-theme="dark"] { --am-hl-bg: rgba(74, 222, 128, .24); --am-hl-fg: #c9f7d8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --am-hl-bg: rgba(74, 222, 128, .24); --am-hl-fg: #c9f7d8; } }
+.fl-s.am .stk {
+  justify-self: start; max-width: 100%; padding: 0 4px; margin-left: -4px; border-radius: 3px; font-weight: 600;
+  background: linear-gradient(transparent 8%, var(--am-hl-bg) 8%, var(--am-hl-bg) 94%, transparent 94%); color: var(--am-hl-fg);
+}
+.fl-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.fl-am-key { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); }
+.fl-am-key i { width: 14px; height: 9px; border-radius: 2px; background: var(--am-hl-bg); }

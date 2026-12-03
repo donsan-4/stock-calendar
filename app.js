@@ -1073,12 +1073,15 @@
     const F = flowThemes(FLOW);
     if (!F) { box.hidden = true; return; }
     const FLOW_AMT = flowAmtMin(F.t);
-    const ok = (amt, rate, high) => amt >= FLOW_AMT && (high ?? rate) >= FLOW_RATE;
+    const ok = (amt, rate, high, min = FLOW_AMT) => amt >= min && (high ?? rate) >= FLOW_RATE;
     // 12:00~15:20: 12시(그 전 마지막 수집) 때 조건을 넘은 종목으로 고정, 대금·등락률만 갱신 (사용자 결정 2026-12-03)
     // 2026-12-03만 12:30 기준: 12:00 수집엔 고가가 아직 없어서 (사용자 요청)
     const FIX_T = FLOW.date === "2026-12-03" ? "12:30" : "12:00";
     const fixed = F.t >= FIX_T && FLOW_AMT < 2000 ? (FLOW.snaps || []).filter((x) => x.t <= FIX_T).pop() : null;
     const fixedSet = fixed ? new Set(fixed.s.filter((r) => ok(r[3], r[2], r[4])).map((r) => r[0])) : null;
+    // 15:20 이후(종가 2,000억): 오전(12시 이전 1,500억+15%)에도 조건을 채운 종목은 초록 형광펜 (사용자 요청 2026-12-03)
+    const amSnap = FLOW_AMT >= 2000 ? (FLOW.snaps || []).filter((x) => x.t <= FIX_T).pop() : null;
+    const amSet = amSnap ? new Set(amSnap.s.filter((r) => ok(r[3], r[2], r[4], 1500)).map((r) => r[0])) : null;
     const pass = (st) => (fixedSet ? fixedSet.has(st.code) : ok(st.amt, st.rate, st.high));
     const groups = F.groups.map((g) => ({ name: g.name, stocks: g.stocks.filter(pass) })).filter((g) => g.stocks.length);
     const etc = F.other.filter(pass);
@@ -1089,7 +1092,8 @@
     const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
     const rt = (r) => `<span class="fl-r${r < 0 ? " neg" : ""}">${r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</span>`;
     const closed = +F.t.replace(":", "") >= 1530;
-    const rows = groups.map((g) => `<li><span class="fl-tm${g.etc ? " etc" : ""}">${esc(g.name)}</span><span class="fl-ss">${g.stocks.map((x) => `<span class="fl-s">${stockA(x, "fl-stk")}${rt(x.rate)}<span class="fl-h">${x.high != null && x.high - x.rate >= 1 ? `고가 ${x.high >= 29.5 ? "상한가" : `+${x.high.toFixed(1)}%`}` : ""}</span><span class="fl-a">${money(x.amt)}</span></span>`).join("")}</span></li>`).join("");
+    const rows = groups.map((g) => `<li><span class="fl-tm${g.etc ? " etc" : ""}">${esc(g.name)}</span><span class="fl-ss">${g.stocks.map((x) => `<span class="fl-s${amSet?.has(x.code) ? " am" : ""}">${stockA(x, "fl-stk")}${rt(x.rate)}<span class="fl-h">${x.high != null && x.high - x.rate >= 1 ? `고가 ${x.high >= 29.5 ? "상한가" : `+${x.high.toFixed(1)}%`}` : ""}</span><span class="fl-a">${money(x.amt)}</span></span>`).join("")}</span></li>`).join("");
+    const amN = amSet ? groups.reduce((t, g) => t + g.stocks.filter((x) => amSet.has(x.code)).length, 0) : 0;
     const nt = groups.filter((g) => !g.etc).length;
     const peek = n ? `${n}종목${nt ? ` ${nt}테마` : ""}` : "아직 없음";
     box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${flowOpen}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
@@ -1098,7 +1102,7 @@
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span></p>`
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
-      + `<p class="fl-note">5분마다 갱신 · 참고용이며 투자 권유가 아닙니다</p></div>`;
+      + `<p class="fl-note"><span>5분마다 갱신 · 참고용이며 투자 권유가 아닙니다</span>${amN ? `<span class="fl-am-key"><i></i>오전 1,500억+15% 종목</span>` : ""}</p></div>`;
     box.classList.toggle("open", flowOpen);
     box.hidden = false;
   }
