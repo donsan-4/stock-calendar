@@ -3,7 +3,7 @@
  *   TELEGRAM_BOT_TOKEN=... TELEGRAM_CHAT=@donsan4 node tools/tgnews.mjs <news-log 폴더>
  *   node tools/tgnews.mjs --dry <log json 파일>   (보내지 않고 고른 결과·메시지만 출력)
  *
- * autonews.yml 의 08:20 수집 직후 실행. 재료는 tools/autonews.mjs 가 남긴 news-log 후보(테마별 상위 10묶음).
+ * autonews.yml 의 07:40 수집 직후 실행(넥스트 프리마켓 08:00 전). 재료는 tools/autonews.mjs 가 남긴 news-log 후보(테마별 상위 10묶음).
  * 고르는 기준 = 텔레그램 채널 5곳 분석(스톡메신저·급등일보 등)에서 뽑은 로직:
  *  · 빅네임(엔비디아·애플·스페이스X·앤트로픽 등) + 거래 동사(공급·수주·계약·납품·협업·투자) → 최우선
  *  · [단독] 가산, [속보] 소폭 가산, 제목에 금액(억·조·달러) 가산, 재료 유형(수주·투자·M&A) 가산, 여러 언론사가 다룰수록 가산
@@ -64,6 +64,16 @@ export function leadWords(date, file = path.join(path.dirname(new URL(import.met
   for (const t of L.themes || []) for (const st of t.stocks || []) if (!strong.has(st.name)) weak.add(st.name);
   return { day, strong: [...strong], weak: [...weak] };
 }
+// 같은 금액(1조·254억 등)과 같은 핵심 낱말(LNG선·수주 등)을 함께 쓰면 같은 거래로 봄
+const amtOf = (t) => (t.match(/\d[\d,.]*\s?(조|억 ?달러|억|만 ?달러)/g) || []).map((x) => x.replace(/[\s,]/g, ""));
+const sameDeal = (a, b) => {
+  const A = amtOf(a), B = amtOf(b);
+  if (!A.some((x) => B.includes(x))) return false;
+  const w = (t) => new Set(t.match(/[가-힣A-Z]{2,}/g) || []);
+  const wa = w(a); let n = 0;
+  for (const x of w(b)) if (wa.has(x) && !/규모|억|조원/.test(x)) n++;
+  return n >= 2;
+};
 export function pick(log, { total = TOTAL, perTheme: PER = PER_THEME, marketMax = MARKET_MAX, lead = null } = {}) {
   const all = [];
   for (const t of log.themes || []) for (const c of t.candidates || []) {
@@ -71,7 +81,11 @@ export function pick(log, { total = TOTAL, perTheme: PER = PER_THEME, marketMax 
     // 추측 기사(수혜·기대 등)는 묶음에서도 뺌. 시장 테마가 아니면서 상장사·빅네임이 없는 기사(비상장 벤처 선정 등)는 감점
     if (IMP_SPEC.test(c.title)) continue;
     let s = score(c);
-    if (!MARKET_THEMES.has(t.theme) && !companiesOf(c.title).length && !BIG.test(c.title) && !/\[단독\]/.test(c.title)) s -= 3;
+    // 회사 감점은 회사 이름을 아예 못 찾을 때만(2026-12-04 'HD한국조선해양, 1조 LNG선 수주'·'SK바이오팜 7.95억달러'가 종목 사전에 없어 감점돼 빠짐)
+    if (!MARKET_THEMES.has(t.theme) && !companiesOf(c.title).length && !subjectOf(c.title) && !BIG.test(c.title) && !/\[단독\]/.test(c.title)) s -= 3;
+    // 실시간 속보 '재료' 기준(회사+수주·M&A·임상 등)을 통과하면 가산, 사회·사건 기사는 감점 → 중요도순이 재료 중심이 되게
+    if (liveImportant(c.title)) s += 3;
+    if (IMP_SOCIAL.test(c.title) || /누명|성범죄|영구정지/.test(c.title)) s -= 3;
     if (lead) {
       if (lead.strong.some((x) => c.title.includes(x))) s += 4;
       else if (lead.weak.some((x) => c.title.includes(x))) s += 1.5;
@@ -84,6 +98,7 @@ export function pick(log, { total = TOTAL, perTheme: PER = PER_THEME, marketMax 
   for (const c of all) {
     if (out.length >= total) break;
     if (seen.has(c.url)) continue;
+    if (out.some((x) => sameEvent(x.title, c.title) || sameDeal(x.title, c.title))) continue; // 같은 사건(테슬라-스페이스X 합병 2건, HD현대·HD한국조선해양 같은 1조 LNG선 수주 등)은 하나만
     if ((perTheme[c.theme] || 0) >= PER) continue;
     if (MARKET_THEMES.has(c.theme) && market >= marketMax) continue;
     out.push(c); seen.add(c.url);
