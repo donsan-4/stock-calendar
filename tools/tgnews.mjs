@@ -301,10 +301,11 @@ const IMP_SHARE = /자사주 소각|무상증자/;
 const IMP_EXCL = /예산|지자체|특별시|광역시|공적주택|공공주택|국비|투입|전망|칼럼|기고|인터뷰|개최|참가|전시회|수상|기부|후원|봉사|채용|목표가|투자의견|ETF|펀드|코스피|증시|시황|\[모닝|리포트|브리핑|사설|(증권|證),?\s?["“]/;
 // '수주 기대'·'수혜'·'가능성' 같은 추측 기사는 재료가 아님(2026-12-03 'HD현대일렉트릭·산일전기 수주 기대' 통과)
 const IMP_SPEC = /기대감?|수혜|가능성|검토|모색|저울질|노린다|관심|주목|탄력|속도전|청신호|\?/;
+const IMP_SOCIAL = /대법원|대법관|법관|판사|헌재|헌법재판|탄핵|법원|국정감사|국감|의원|정당|청문회|시민단체|노조|파업|협회|학회|교육청|학교|집회|시위/;
 export function liveImportant(t) {
-  if (IMP_EXCL.test(t) || IMP_SPEC.test(t) || JUNK.test(t) || POLITICS.test(t)) return null;
+  // 정치·사법·사회 기사는 [단독]이어도 제외. [단독]만으로는 통과 안 함 — 재료가 있을 때만(2026-12-03 '[단독] 국제법관협회 대법원장 탄핵' 기사가 나감)
+  if (IMP_EXCL.test(t) || IMP_SPEC.test(t) || JUNK.test(t) || POLITICS.test(t) || IMP_SOCIAL.test(t)) return null;
   const co = companiesOf(t).length > 0 || !!subjectOf(t), big = BIG.test(t), money = MONEY.test(t);
-  if (/\[단독\]|\(단독\)/.test(t) && (co || big)) return "단독";
   if (IMP_MNA.test(t) && (co || big)) return "M&A";
   if (IMP_ORDER.test(t) && (co || big) && (money || (co && big))) return "수주·계약";
   if (IMP_START.test(t) && co) return "수주·계약";
