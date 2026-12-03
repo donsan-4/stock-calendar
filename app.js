@@ -1071,7 +1071,11 @@
     const F = flowThemes(FLOW);
     if (!F) { box.hidden = true; return; }
     const FLOW_AMT = flowAmtMin(F.t);
-    const pass = (st) => st.amt >= FLOW_AMT && (st.high ?? st.rate) >= FLOW_RATE;
+    const ok = (amt, rate, high) => amt >= FLOW_AMT && (high ?? rate) >= FLOW_RATE;
+    // 12:00~15:20: 12시(그 전 마지막 수집) 때 조건을 넘은 종목으로 고정, 대금·등락률만 갱신 (사용자 결정 2026-12-03)
+    const fixed = F.t >= "12:00" && FLOW_AMT < 2000 ? (FLOW.snaps || []).filter((x) => x.t <= "12:00").pop() : null;
+    const fixedSet = fixed ? new Set(fixed.s.filter((r) => ok(r[3], r[2], r[4])).map((r) => r[0])) : null;
+    const pass = (st) => (fixedSet ? fixedSet.has(st.code) : ok(st.amt, st.rate, st.high));
     const groups = F.groups.map((g) => ({ name: g.name, stocks: g.stocks.filter(pass) })).filter((g) => g.stocks.length);
     const etc = F.other.filter(pass);
     if (etc.length) groups.push({ name: "미분류", stocks: etc, etc: true });
@@ -1088,7 +1092,7 @@
       + `<h2>${closed ? "장마감" : "장중"} 1초 종목압축</h2>${closed ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${F.t}</span>`
       + `<span class="fl-peek">${peek}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
-      + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span></p>`
+      + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : fixedSet ? "12시 확정 ·" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span></p>`
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
       + `<p class="fl-note">5분마다 갱신 · 참고용이며 투자 권유가 아닙니다</p></div>`;
     box.classList.toggle("open", flowOpen);
