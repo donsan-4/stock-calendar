@@ -136,6 +136,19 @@ async function contractDetail(rcept_no) {
 }
 
 const MARKET = { Y: "코스피", K: "코스닥" };
+const DETAIL_TRIES = 15;
+const needsDetail = (x) => x.cat === "수주" && x.amt == null && !x.nodetail;
+async function fillContract(x) {
+  try {
+    const d = await contractDetail(x.no);
+    if (d.amt == null && d.ratio == null) throw new Error("금액 못 찾음");
+    Object.assign(x, d); delete x.tries;
+  } catch (e) {
+    x.tries = (x.tries || 0) + 1;
+    if (x.tries >= DETAIL_TRIES) { x.nodetail = true; delete x.tries; }
+    console.log("원문 읽기 실패", x.no, x.tries ?? "포기", e.message.slice(0, 80));
+  }
+}
 
 // --- 돈산 텔레그램 채널로 보내기 (TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT 이 있을 때만) ---
 // 보내는 것: 매출 대비 10% 미만 수주·자회사 공시는 빼고, 하루 최대 TG_DAILY_MAX 건. 종목 추천 표현 없이 사실만.
@@ -145,6 +158,7 @@ const h = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": 
 const eok = (n) => { const e = n / 1e8; return e >= 10000 ? `${(e / 10000).toFixed(1)}조` : `${Math.round(e).toLocaleString("ko-KR")}억`; };
 export function tgWorthy(x) {
   if (x.sub) return false;
+  if (x.cat === "수주" && x.amt == null && !x.nodetail) return false; // 원문 금액이 채워지면 그때 보냄
   if (x.cat === "수주" && x.ratio != null && x.ratio < TG_RATIO_MIN) return false;
   return true;
 }
@@ -196,13 +210,14 @@ async function run(outPath, oldPath) {
       title: it.report_nm.replace(/\s+/g, " ").trim(), cat: r.cat, tone: r.tone, rm: it.rm || "",
       sub: /자회사|종속회사/.test(it.report_nm) || undefined,
     };
-    if (r.detail === "contract") {
-      try { Object.assign(item, await contractDetail(it.rcept_no)); }
-      catch (e) { console.log("원문 읽기 실패", it.rcept_no, e.message); }
-    }
+    if (r.detail === "contract") await fillContract(item);
     added.push(item);
   }
-  if (old.lastNo) await sendTelegram(added, old.items || []); // 첫 실행(기록 없음)엔 몰아서 보내지 않음
+  // 공시 직후엔 DART 원문(document.xml)이 아직 없어서(status 014) 금액·매출 대비·상대가 비는 일이 많음(2026-12-03 수주 6건 모두 빈칸)
+  // → 다음 실행(1분 뒤)부터 최대 DETAIL_TRIES 번 다시 읽음. 그동안 텔레그램은 금액이 채워질 때까지 기다림
+  const retried = [];
+  for (const x of old.items || []) if (needsDetail(x)) { await fillContract(x); if (!needsDetail(x)) retried.push(x); }
+  if (old.lastNo) await sendTelegram([...retried.filter((x) => !x.tg), ...added], old.items || []); // 첫 실행(기록 없음)엔 몰아서 보내지 않음
   const lastNo = [old.lastNo, ...fresh.map((x) => x.rcept_no)].filter(Boolean).sort().pop() || null;
   const cut = ymd(now - KEEP_DAYS * 86400e3);
   const items = [...(old.items || []), ...added].filter((x) => x.d >= cut).sort((a, b) => (a.no < b.no ? 1 : -1));
