@@ -541,6 +541,16 @@ mark.hl {
 }
 .comment::before { content: "\201C"; position: absolute; left: 0; top: -10px; font-size: 48px; font-weight: 800; color: var(--silver); line-height: 1; font-family: Georgia, serif; }
 .comment b { color: var(--text); }
+.comment-more { margin-top: 0; }
+.comment-more > div { margin-top: 1.65em; }
+.comment-more > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.4; }
+.comment-more > summary::-webkit-details-marker { display: none; }
+.comment-more > summary::before { content: "더 보기"; }
+.comment-more > summary::after { content: ""; width: 6px; height: 6px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.comment-more[open] > summary { order: 2; }
+.comment-more[open] { display: flex; flex-direction: column; align-items: flex-start; }
+.comment-more[open] > summary::before { content: "접기"; }
+.comment-more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
 
 .rate { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--up); white-space: nowrap; }
 .rate.neg { color: var(--down); }
