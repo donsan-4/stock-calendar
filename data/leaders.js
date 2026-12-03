@@ -19,6 +19,116 @@
  * ============================================================ */
 
 window.LEADERS = {
+  "2026-12-03": {
+    sectors: [
+      {
+        name: "양자암호/보안",
+        reason: "李 대통령 '사이버 보안 장성 구축' 발언, 美 NSA 양자내성암호 전환 촉구, EU 양자내성암호 의무화 추진",
+        stocks: [
+          { name: "엑스게이트", rate: 29.90, amount: 3312 },
+          { name: "아이씨티케이", rate: 29.96, amount: 2418 },
+        ],
+      },
+      {
+        name: "전선/전력설비",
+        reason: "美 BAAJA 통과에 따른 불확실성 완화, 美 전력망 투자 확대 기대감에 전력기기·전선 대형주 동반 강세",
+        stocks: [
+          { name: "HD현대일렉트릭", rate: 20.08, amount: 4255 },
+          { name: "대한전선", rate: 17.28, amount: 3831 },
+          { name: "효성중공업", rate: 13.61, amount: 4518 },
+          { name: "LS ELECTRIC", rate: 13.38, amount: 4533 },
+        ],
+      },
+    ],
+
+    themes: [
+      {
+        name: "양자암호/보안",
+        reason: "李 대통령 '사이버 보안 장성 구축' 발언, 美 NSA 양자내성암호 전환 촉구",
+        stocks: [
+          { name: "엑스게이트", rate: 29.90, lead: true },
+          { name: "케이씨에스", rate: 29.96 },
+          { name: "우리넷", rate: 29.93 },
+          { name: "케이사인", rate: 29.92 },
+          { name: "아이씨티케이", rate: 29.96 },
+        ],
+      },
+      {
+        name: "전선/전력설비",
+        reason: "美 BAAJA 통과에 따른 불확실성 완화 및 샌디스크 \"낸드수요 견조\" 언급",
+        stocks: [
+          { name: "HD현대일렉트릭", rate: 20.08, lead: true },
+          { name: "대한전선", rate: 17.28 },
+          { name: "효성중공업", rate: 13.61 },
+          { name: "LS ELECTRIC", rate: 13.38 },
+          { name: "티엠씨", rate: 10.43 },
+        ],
+      },
+      {
+        name: "지역화폐/핀테크",
+        reason: "내년 지역화폐 예산 확대 소식 등에 상승",
+        stocks: [
+          { name: "코나아이", rate: 29.91 },
+          { name: "아이티센피엔에스", rate: 29.81 },
+          { name: "아톤", rate: 23.04 },
+          { name: "쿠콘", rate: 19.76 },
+          { name: "유라클", rate: 13.17 },
+        ],
+      },
+      {
+        name: "원전주",
+        reason: "美 AI 데이터센터 수요 여전한 속 자체발전 가능한 SMR 유망 소식",
+        stocks: [
+          { name: "오르비텍", rate: 29.94 },
+          { name: "지투파워", rate: 17.10 },
+          { name: "한전기술", rate: 15.56 },
+          { name: "태광", rate: 13.55 },
+          { name: "두산에너빌리티", rate: 12.32 },
+        ],
+      },
+      {
+        name: "우주항공",
+        reason: "젠슨 황, 우주 데이터센터 구상 재차 언급 속 관련 사업 기대감 확대",
+        stocks: [
+          { name: "알멕", rate: 17.86 },
+          { name: "인텔리안테크", rate: 17.84 },
+          { name: "하나에어로", rate: 16.94 },
+          { name: "미래에셋벤처투자", rate: 12.06 },
+          { name: "루미르", rate: 11.37 },
+        ],
+      },
+      {
+        name: "방산주",
+        reason: "국방예산 통과 목적 美 국방장관 교체 검토 및 내년 국방예산 70조원 돌파",
+        stocks: [
+          { name: "대성하이텍", rate: 17.18 },
+          { name: "현대로템", rate: 10.54 },
+          { name: "한화시스템", rate: 9.97 },
+          { name: "한화", rate: 9.74 },
+          { name: "한화에어로스페이스", rate: 8.06 },
+        ],
+      },
+    ],
+
+    features: [
+      { name: "에이엘로봇", rate: 29.99, amount: 902, reason: "글로벌 車부품사와 휴머노이드 관절 공동개발 소식 등에 상한가" },
+      { name: "아이씨티케이", rate: 29.96, amount: 2418, reason: "EU 양자내성암호 의무화 추진(11/30) 소식 등에 관련주 상한가" },
+      { name: "엑스게이트", rate: 29.90, amount: 3312, reason: "EU 양자내성암호 의무화 추진(11/30) 소식 등에 관련주 상한가" },
+      { name: "드림시큐리티", rate: 24.91, amount: 1650, reason: "EU 양자내성암호 의무화 추진(11/30) 소식 등에 관련주 강세" },
+      { name: "아톤", rate: 23.04, amount: 953, reason: "EU 양자내성암호 의무화 추진(11/30) 소식 등에 관련주 강세" },
+      { name: "LG씨엔에스", rate: 20.58, amount: 3292, reason: "기업들의 AX 전환 본격화에 따른 대형 IT 프로젝트 수주 증가 전망 등에 강세" },
+      { name: "HD현대일렉트릭", rate: 20.08, amount: 4255, reason: "美 전력망 투자 확대 기대감 등에 관련주 강세" },
+      { name: "엘리스", rate: 18.10, amount: 1033, reason: "모듈형 AI PMDC 기술력 부각 등에 강세" },
+      { name: "대한전선", rate: 17.28, amount: 3831, reason: "美 전력망 투자 확대 기대감 등에 관련주 강세" },
+      { name: "하나에어로", rate: 16.94, amount: 1490, reason: "젠슨 황 우주 데이터센터 언급 속 관련주 강세" },
+      { name: "효성중공업", rate: 13.61, amount: 4518, reason: "美 전력망 투자 확대 기대감 등에 관련주 강세" },
+      { name: "LS ELECTRIC", rate: 13.38, amount: 4533, reason: "美 전력망 투자 확대 기대감 등에 관련주 강세" },
+      { name: "고영", rate: 13.14, amount: 825, reason: "스타링크 공급망서 추가 수주 소식 등에 강세" },
+      { name: "두산에너빌리티", rate: 12.32, amount: 4534, reason: "원전 해체 시장 개화 기대감 등에 관련주 강세" },
+      { name: "두산퓨얼셀", rate: 12.07, amount: 754, reason: "안산그린솔루션과 310억원 규모 연료전지 시스템 공급 계약 소식 등에 강세" },
+    ],
+  },
+
   "2026-12-02": {
     sectors: [
       {
