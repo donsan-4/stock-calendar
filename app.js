@@ -1015,6 +1015,99 @@
   });
   renderBrief();
 
+  // ── 장중 '지금 돈 몰리는 테마' (키움 거래대금 상위 60, 노트북이 평일 장중 10분마다 movers-data/intraday/latest.json 에 올림) ──
+  //    테마 = 최근 30일 장 마감 기록(leaders.js 주도섹터 > 특징테마) → 없으면 기본 업종 사전(data/sectormap.js) → 없으면 '미분류'
+  //    순위 = 테마 종목 거래대금 합(돈 기준). '최근 30분'으로 바꾸면 30분 동안 새로 들어온 거래대금 순
+  const FLOW_API = "https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday/latest.json?ref=movers-data";
+  const FLOW_RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/intraday/latest.json";
+  const FLOW_TOP = 5, FLOW_WIN = 30;
+  let FLOW = null;
+  const flowMap = (() => {
+    const m = new Map();
+    for (const [sec, names] of Object.entries(window.SECTOR_MAP || {})) for (const n of names) if (!m.has(n)) m.set(n, sec);
+    const since = ymd(addDays(parse(todayStr), -30));
+    for (const d of leaderDates.filter((x) => x >= since)) { // 오래된 날 → 최근 날 순으로 덮어씀
+      const D = LEADERS[d];
+      for (const t of D.themes || []) for (const s of t.stocks || []) if (s?.name) m.set(s.name, t.name);
+      for (const t of D.sectors || []) for (const s of t.stocks || []) if (s?.name) m.set(s.name, t.name);
+    }
+    return m;
+  })();
+  // '반도체 관련주'·'반도체'처럼 같은 테마가 둘로 갈리지 않게 '관련주'·'테마' 꼬리는 떼고 묶음
+  const flowTheme = (nm) => { const t = flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, "")); return t ? t.replace(/\s*(관련주|테마|관련)$/, "").trim() : null; };
+  function flowThemes(j) {
+    const snaps = j.snaps || [], cur = snaps[snaps.length - 1];
+    if (!cur) return null;
+    const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+    const nowM = toMin(cur.t);
+    const past = snaps.filter((s) => toMin(s.t) <= nowM - FLOW_WIN + 2).pop() || null; // 30분 전(없으면 null)
+    const pm = past ? new Map(past.s.map((r) => [r[0], r[3]])) : null;
+    const pmMin = past ? Math.min(...past.s.map((r) => r[3])) : 0;
+    const groups = new Map(), other = [];
+    // 거래대금 상위 60 + 등락률 상위(30억↑) 종목을 함께 테마로 묶음 → 대형주에 안 걸리는 새 테마도 잡힘
+    const pool = [...cur.s], seen = new Set(cur.s.map((r) => r[0]));
+    for (const r of cur.up || []) if (!seen.has(r[0])) { seen.add(r[0]); pool.push(r); }
+    for (const [code, name, rate, amt, high] of pool) {
+      // 30분 전 목록에 없던 종목은 그때 60위 대금 이하였으니, 그 값을 빼서 '적게' 잡음
+      const inflow = pm ? Math.max(0, amt - (pm.has(code) ? pm.get(code) : Math.min(pmMin, amt))) : null;
+      const st = { code, name, rate, amt, inflow, high: high ?? null };
+      const th = flowTheme(name);
+      if (!th) { other.push(st); continue; }
+      if (!groups.has(th)) groups.set(th, { name: th, sum: 0, inflow: 0, stocks: [] });
+      const g = groups.get(th); g.sum += amt; g.inflow += inflow || 0; g.stocks.push(st);
+    }
+    const mk = (r) => ({ code: r[0], name: r[1], rate: r[2], amt: r[3] });
+    return { t: cur.t, past: past?.t || null, groups: [...groups.values()], other, up: (cur.up || []).map(mk), dn: (cur.dn || []).map(mk), view: (cur.view || []).map(mk) };
+  }
+  let flowOpen = false; // 1분 요약처럼 접힌 한 줄 → 누르면 펼침
+  // 조건식(사용자 기준 2026-12-03 고정): 고가 등락률 +15%↑ & 거래대금 1,500억↑ (장중), 15:20부터는 종가 기준 2,000억↑
+  //   기준은 시각 따라 안 바뀜 → 매일 같은 잣대로 '강한 종목'을 봄. 종목만 10분마다 갱신
+  const FLOW_RATE = 15;
+  const flowAmtMin = (t) => (+t.replace(":", "") >= 1520 ? 2000 : 1500);
+  function renderFlow() {
+    const box = $("flow");
+    const kst = new Date(Date.now() + 9 * 3600e3), kDay = kst.toISOString().slice(0, 10);
+    if (!FLOW || FLOW.date !== kDay) { box.hidden = true; return; }
+    const F = flowThemes(FLOW);
+    if (!F) { box.hidden = true; return; }
+    const FLOW_AMT = flowAmtMin(F.t);
+    const pass = (st) => st.amt >= FLOW_AMT && (st.high ?? st.rate) >= FLOW_RATE;
+    const groups = F.groups.map((g) => ({ name: g.name, stocks: g.stocks.filter(pass) })).filter((g) => g.stocks.length);
+    const etc = F.other.filter(pass);
+    if (etc.length) groups.push({ name: "미분류", stocks: etc, etc: true });
+    groups.forEach((g) => { g.stocks.sort((a, b) => b.amt - a.amt); g.sum = g.stocks.reduce((t, x) => t + x.amt, 0); });
+    groups.sort((a, b) => !!a.etc - !!b.etc || b.sum - a.sum);
+    const n = groups.reduce((t, g) => t + g.stocks.length, 0);
+    const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
+    const rt = (r) => `<span class="fl-r${r < 0 ? " neg" : ""}">${r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</span>`;
+    const closed = +F.t.replace(":", "") >= 1530;
+    const rows = groups.map((g) => `<li><span class="fl-tm${g.etc ? " etc" : ""}">${esc(g.name)}</span><span class="fl-ss">${g.stocks.map((x) => `<span class="fl-s">${stockA(x, "fl-stk")}${rt(x.rate)}${x.high != null && x.high - x.rate >= 1 ? `<span class="fl-h">고가 ${x.high >= 29.5 ? "상한가" : `+${x.high.toFixed(1)}%`}</span>` : ""}<span class="fl-a">${money(x.amt)}</span></span>`).join("")}</span></li>`).join("");
+    const peek = n ? `${n}종목 · ${groups.filter((g) => !g.etc).slice(0, 2).map((g) => esc(g.name)).join(" · ") || "미분류"}` : "아직 없음";
+    box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${flowOpen}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
+      + `<h2>${closed ? "장마감" : "장중"} 1초 종목압축</h2>${closed ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${F.t}</span>`
+      + `<span class="fl-peek">${peek}</span>`
+      + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
+      + `<div class="fl-body"><p class="fl-cond">${FLOW_AMT >= 2000 ? "종가 기준 " : ""}거래대금 ${FLOW_AMT.toLocaleString()}억↑ · 고가 +${FLOW_RATE}%↑</p>`
+      + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
+      + `<p class="fl-note">10분마다 갱신 · 참고용이며 투자 권유가 아닙니다</p></div>`;
+    box.classList.toggle("open", flowOpen);
+    box.hidden = false;
+  }
+  function loadFlow() {
+    fetch(FLOW_API, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .catch(() => fetch(`${FLOW_RAW}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))))
+      .then((j) => { FLOW = j; renderFlow(); }).catch(() => {});
+  }
+  $("flow").addEventListener("click", (e) => {
+    if (e.target.closest("[data-ftoggle]")) { flowOpen = !flowOpen; renderFlow(); }
+  });
+  loadFlow();
+  // 장중(평일 08:55~15:45, 한국 시각)에만 3분마다 다시 읽음
+  const flowLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && m >= 535 && m <= 945; };
+  setInterval(() => document.visibilityState === "visible" && flowLive() && loadFlow(), 3 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && flowLive() && loadFlow());
+
   // ── 토스트 ──
   let toastT;
   const toast = (msg) => {
