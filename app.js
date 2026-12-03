@@ -526,13 +526,13 @@
     return `<div class="d-nav"><button class="icon-btn" data-step="-1" aria-label="이전 날"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon-btn" data-step="1" aria-label="다음 날"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
   }
 
-  // 주도1·주도2…: 노란 표시 조건(거래대금·등락률)을 모두 채운 주도주가 먼저, 그다음은 거래대금 큰 순
+  // 주도1·주도2…: rank 를 직접 넣은 종목이 먼저(사람 지정), 그다음 노란 표시 조건(거래대금·등락률)을 모두 채운 주도주가 먼저, 그다음은 거래대금 큰 순
   function leadOrder(L) {
     const pool = [...(L.features || []), ...(L.highs || [])];
     const info = (x) => { const f = pool.find((r) => r.name === x.name) || {}; return { ...x, amount: x.amount ?? f.amount, rate: x.rate ?? f.rate }; };
     const seen = new Set();
     return (L.sectors || []).flatMap((s) => (s.stocks || []).map((x) => ({ ...x, sector: s.name }))).filter((x) => !seen.has(x.name) && seen.add(x.name)).map(info)
-      .sort((a, b) => (isAmtHl(b) - isAmtHl(a)) || ((b.amount ?? -1) - (a.amount ?? -1)));
+      .sort((a, b) => ((a.rank ?? 99) - (b.rank ?? 99)) || (isAmtHl(b) - isAmtHl(a)) || ((b.amount ?? -1) - (a.amount ?? -1)));
   }
 
   function renderDetail() {
