@@ -1693,7 +1693,7 @@ a.br-stk { font-weight: 600; }
   transform: translateY(-4vh);
   animation: splash-up .5s ease both;
 }
-.splash-tag { font-size: 13px; font-weight: 600; letter-spacing: .14em; padding-left: .14em; color: var(--muted); }
+.splash-tag { font-size: 13px; font-weight: 600; letter-spacing: .14em; padding-left: .14em; color: var(--text-2); }
 .splash .splash-mark { width: 64px; height: 64px; border-radius: 18px; margin: 0; }
 .splash .splash-mark svg { width: 48px; height: 48px; }
 .splash-name { font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--text); }
