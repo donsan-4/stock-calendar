@@ -1581,3 +1581,47 @@ a.br-stk { font-weight: 600; }
 .br-rx2 a.br-ra:hover { color: var(--accent); }
 .br-ra b { font-weight: 500; }
 .br-rl { color: var(--muted); }
+/* 장중 지금 돈 몰리는 테마 (1분 요약 아래) */
+.flow { max-width: 1280px; margin: 0 auto; padding: 0 24px 22px; }
+.flow > * { background: var(--surface); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+.fl-head { display: flex; align-items: center; gap: 9px; padding: 12px 12px 6px 16px; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; }
+.fl-ic { flex: none; width: 17px; height: 17px; fill: none; stroke: var(--up); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.fl-head h2 { font-size: 14px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+.fl-time { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.fl-seg { margin-left: auto; flex: none; }
+.fl-seg button:disabled { opacity: .45; }
+.fl-list { list-style: none; margin: 0; padding: 2px 16px 4px; display: flex; flex-direction: column; }
+.fl-list li { display: grid; grid-template-columns: 16px minmax(96px, 150px) 92px minmax(0, 1fr); align-items: baseline; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.fl-list li:first-child { border-top: 0; }
+.fl-n { color: var(--muted); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fl-tm { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 700; color: var(--text-2); letter-spacing: -0.02em; }
+.fl-tm i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.fl-m { font-weight: 700; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; line-height: 1.25; }
+.fl-m small { font-size: 11px; font-weight: 600; color: var(--up); }
+.fl-ss { display: flex; flex-wrap: wrap; gap: 3px 12px; min-width: 0; color: var(--text-2); }
+.fl-s { display: inline-flex; gap: 5px; white-space: nowrap; font-weight: 500; }
+.fl-s .stk { color: inherit; text-decoration: none; }
+.fl-s .stk:hover { color: var(--accent); }
+.fl-r { font-size: 12.5px; font-weight: 700; color: var(--up); font-variant-numeric: tabular-nums; }
+.fl-r.neg { color: var(--down); }
+.fl-oth { display: flex; flex-wrap: wrap; gap: 3px 12px; padding: 8px 16px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--text-2); }
+.fl-oth > span:first-child { color: var(--muted); font-size: 12px; font-weight: 600; }
+.fl-note { padding: 6px 16px 10px; font-size: 11.5px; color: var(--muted); border-bottom: 1px solid var(--line); border-radius: 0 0 14px 14px; }
+@media (max-width: 720px) {
+  .flow { padding: 0 16px 16px; }
+  .fl-head { padding: 10px 10px 4px 14px; flex-wrap: wrap; row-gap: 6px; }
+  .fl-seg { order: 3; margin-left: 26px; }
+  .fl-head .fl-time { margin-right: auto; }
+  .fl-list { padding: 0 14px 2px; }
+  .fl-list li { grid-template-columns: 14px minmax(0, 1fr) auto; gap: 4px 8px; }
+  .fl-m { flex-direction: row; gap: 6px; align-items: baseline; text-align: right; }
+  .fl-ss { grid-column: 2 / -1; font-size: 13px; }
+  .fl-oth { padding: 8px 14px; }
+  .fl-note { padding: 6px 14px 10px; }
+}
+.fl-tag { flex: none; align-self: center; font-size: 10px; font-weight: 800; line-height: 1; padding: 3px 5px; border-radius: 999px; color: var(--amt-hl-fg); background: var(--amt-hl-bg); box-shadow: inset 0 0 0 1px var(--amt-hl-line); }
+.fl-eye { font-style: normal; font-size: 11px; }
+.fl-lines { padding: 2px 0; border-top: 1px dashed var(--line); }
+.fl-lines .fl-oth { border-top: 0; padding: 5px 16px; }
+.fl-lines .fl-oth > span:first-child { min-width: 64px; }
+@media (max-width: 720px) { .fl-lines .fl-oth { padding: 5px 14px; } }
