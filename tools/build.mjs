@@ -110,7 +110,7 @@ function ogHtml(ds, L) {
     <path d="M0 400 L150 290 L230 340 L400 200 L480 260 L660 70 L760 400Z" fill="url(#dg)"/>
     <path d="M0 400 L150 290 L230 340 L400 200 L480 260 L660 70 L760 400" stroke="#e0313a" stroke-opacity=".2" stroke-width="3" stroke-linejoin="round"/></svg>
   <div class="wrap">
-    <div class="top"><div class="mark">${markSvg({ id: "og", fit: MARK_FIT.og })}</div><div class="brand"><small>DONSAN · K-MARKET</small>돈산 국장 캘린더</div>
+    <div class="top"><div class="mark">${markSvg({ id: "og", fit: MARK_FIT.og })}</div><div class="brand"><small>DONSAN · K-MARKET</small>돈산 국장노트</div>
       <div class="date"><i></i>${m}.${String(d).padStart(2, "0")} (${dow}) 장마감</div></div>
     <h1><em>${m}월 ${d}일</em> 주도섹터<span>·</span>주도주</h1>
     <div class="cards">${secs.map((s, i) => `<div class="c" style="--c:${sectorColor(s.name)}">
