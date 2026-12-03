@@ -1060,10 +1060,10 @@
     return { t: cur.t, past: past?.t || null, groups: [...groups.values()], other, up: (cur.up || []).map(mk), dn: (cur.dn || []).map(mk), view: (cur.view || []).map(mk) };
   }
   let flowOpen = false; // 1분 요약처럼 접힌 한 줄 → 누르면 펼침
-  // 조건식(사용자 기준 2026-12-03): 고가 등락률 +15%↑ 이고 거래대금이 시각별 기준 이상인 종목만 테마로 묶음 (잡주 거르기)
-  //   거래대금 기준: 12:00 = 1,500억, 15:20 = 2,000억, 그 사이·그 전은 시각에 비례 (예: 09:30 ≈ 1,130억), 15:20 뒤는 2,000억
+  // 조건식(사용자 기준 2026-12-03 고정): 고가 등락률 +15%↑ & 거래대금 1,500억↑ (장중), 15:20부터는 종가 기준 2,000억↑
+  //   기준은 시각 따라 안 바뀜 → 매일 같은 잣대로 '강한 종목'을 봄. 종목만 10분마다 갱신
   const FLOW_RATE = 15;
-  const flowAmtMin = (t) => { const m = +t.slice(0, 2) * 60 + +t.slice(3, 5); return Math.round(Math.min(2000, 1500 + (m - 720) * 500 / 200) / 10) * 10; };
+  const flowAmtMin = (t) => (+t.replace(":", "") >= 1520 ? 2000 : 1500);
   function renderFlow() {
     const box = $("flow");
     const kst = new Date(Date.now() + 9 * 3600e3), kDay = kst.toISOString().slice(0, 10);
@@ -1087,7 +1087,7 @@
       + `<h2>${closed ? "장마감" : "장중"} 10초 종목압축</h2><span class="fl-time">${F.t}</span>`
       + `<span class="fl-peek">${peek}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
-      + `<div class="fl-body"><p class="fl-cond">${F.t} 기준 거래대금 ${FLOW_AMT.toLocaleString()}억↑ · 고가 +${FLOW_RATE}%↑</p>`
+      + `<div class="fl-body"><p class="fl-cond">${FLOW_AMT >= 2000 ? "종가 기준 " : ""}거래대금 ${FLOW_AMT.toLocaleString()}억↑ · 고가 +${FLOW_RATE}%↑</p>`
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
       + `<p class="fl-note">10분마다 갱신 · 참고용이며 투자 권유가 아닙니다</p></div>`;
     box.classList.toggle("open", flowOpen);
