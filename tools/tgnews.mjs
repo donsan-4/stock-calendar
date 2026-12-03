@@ -97,7 +97,9 @@ const liveQ = () => [...new Set([
 const LIVE_GROUPS = 6, LIVE_DAILY = 100, LIVE_PER_RUN = 10, SAME = 0.55;
 // 텔레방으로 바로 보내는 건 '강한 것'만(2026-12-03 사용자 승인): 거래(인수·합병·금액 있는 계약 등), [단독], 빅네임+거래 동사, 금액 있는 수주·공급·계약. 나머지는 앱 당일뉴스로
 const STRONG_DEAL = /공급|수주|계약|납품|협업|협력|파트너|공동 ?개발|채택|선정|인수|합병|지분|MOU|양해각서|독점|승인|허가|기술이전|기술수출/;
-export const liveStrong = (c) => c.why === "거래" || /\[단독\]/.test(c.title) || (c.why === "빅네임" && STRONG_DEAL.test(c.title)) || (/수주|공급|계약|인수/.test(c.title) && MONEY.test(c.title));
+// 정부·지자체 예산·주택 공급 같은 기사가 '금액 있는 공급'으로 통과하지 않게(2026-12-03 아침 하루 100건이 09:04에 참)
+const GOVT = /예산|지자체|특별시|광역시|도청|시청|군청|공적주택|공공주택|주택 ?공급|국비|투입|정부|국회|의회/;
+export const liveStrong = (c) => !GOVT.test(c.title) && (c.why === "거래" || /\[단독\]/.test(c.title) || (c.why === "빅네임" && STRONG_DEAL.test(c.title)) || (/수주|공급|계약|인수/.test(c.title) && MONEY.test(c.title) && !!subjectOf(c.title)));
 const JUNK = /\[(포토|사진|영상|인사|부고|게시판|광고|AD|카드뉴스|그래픽|표)\]|사설|칼럼|오피니언|기자수첩|\[기고\]|\[시론\]|운세|헤드라인|주요뉴스|브리핑|이 시각|\[마켓|\[설왕설래\]/;
 const strip = (x) => String(x || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
@@ -255,6 +257,29 @@ export function sameEvent(a, b) {
   const all = new Set([...ea, ...eb]), sa = stems(a, all), sb = stems(b, all);
   return [...sa].some((w) => sb.has(w));
 }
+// ── 텔레방 재료 선별(2026-12-03 사용자: "진짜 가격에 영향 줄 재료만, 건수를 조이지 말고 선별 기준을 엄격히") ──
+// 회사(상장사·제목 주어)가 있고 구체적 재료가 있는 기사만. 정부·지자체 예산, 시황·전망·리포트, 행사·인터뷰는 제외
+const IMP_ORDER = /수주|공급 ?계약|공급|납품|단일판매|계약/;
+const IMP_START = /첫 (출하|수출|양산|공급)|양산 (돌입|개시|시작)|공급 (개시|시작)|본격 (공급|양산)/;
+const IMP_MNA = /인수|합병|M&A|공개매수|경영권|최대주주 변경/;
+const IMP_BIO = /임상.{0,6}(성공|달성|충족|승인)|품목허가|허가 (획득|받|뚫)|FDA.{0,8}(승인|허가)|기술수출|기술이전|라이선스 ?아웃/;
+const IMP_EARN = /어닝 ?서프라이즈|깜짝 실적|사상 최대 (실적|매출|영업익)|최대 실적|흑자 ?전환|영업익.{0,12}(\d+%|배)|실적 (급증|폭증)/;
+const IMP_PARTNER = /협력|파트너|MOU|공동 ?개발|채택|선정|협업|탑재/;
+const IMP_SHARE = /자사주 소각|무상증자/;
+const IMP_EXCL = /예산|지자체|특별시|광역시|공적주택|공공주택|국비|투입|전망|칼럼|기고|인터뷰|개최|참가|전시회|수상|기부|후원|봉사|채용|목표가|투자의견|ETF|펀드|코스피|증시|시황|\[모닝|리포트|브리핑|사설|(증권|證),?\s?["“]/;
+export function liveImportant(t) {
+  if (IMP_EXCL.test(t) || JUNK.test(t) || POLITICS.test(t)) return null;
+  const co = companiesOf(t).length > 0 || !!subjectOf(t), big = BIG.test(t), money = MONEY.test(t);
+  if (/\[단독\]|\(단독\)/.test(t) && (co || big)) return "단독";
+  if (IMP_MNA.test(t) && (co || big)) return "M&A";
+  if (IMP_ORDER.test(t) && (co || big) && (money || (co && big))) return "수주·계약";
+  if (IMP_START.test(t) && co) return "수주·계약";
+  if (IMP_BIO.test(t) && co) return "임상·허가";
+  if (IMP_EARN.test(t) && co) return "실적";
+  if (IMP_SHARE.test(t) && co) return "주주환원";
+  if (IMP_PARTNER.test(t) && big && (co || money)) return "빅네임 협력";
+  return null;
+}
 // 텔레방으로 보낼 만한가: '강한 것' 또는 점수 5점 이상(2026-12-03 사용자 승인: 통과 기준 한 단계 올림)
 const LIVE_MIN_SCORE = 5, LIVE_MAX_AGE = 10 * 60e3;
 
@@ -286,14 +311,15 @@ async function live(outFile, oldFile) {
   // 점수 높은 기사부터 보냄(3분에 1건이라 밀리면 약한 기사가 빠짐)
   for (const c of [...cands].sort((a, b) => liveScore(b) - liveScore(a))) {
     // 한 번에·하루에 너무 많으면 남은 건 다음 차례로 미룸(seen 에 안 넣으니 버려지지 않음)
-    const real = st.sent.filter((x) => !x.dry); // 시험 운영 때 '보냈을 기사'는 세지 않음
+    // 시험 운영 때 '보냈을 기사'는 세지 않음. 2026-12-03은 아침 몰아 보내기로 09:04에 100건이 차서 09시부터 다시 셈(사용자 승인)
+    const real = st.sent.filter((x) => !x.dry && !(st.date === "2026-12-03" && x.t < "09:05"));
     if (sending && (real.length >= LIVE_DAILY || n >= LIVE_PER_RUN)) break;
     st.seen.push(c.url);
     // 2026-12-03 사용자 '바로보내 그냥': 기준 통과 기사는 모두 보냄. TG_STRONG_ONLY=1 이면 강한 것만
     if (process.env.TG_STRONG_ONLY === "1" && !liveStrong(c)) continue;
     // 2026-12-03 사용자 승인: 나온 지 10분 넘은 기사는 안 보냄(밀린 기사 몰아 보내기 방지), 통과 기준 상향, 같은 사건은 첫 기사 1건만
     if (now - c.t > LIVE_MAX_AGE) continue;
-    if (!liveStrong(c) && liveScore(c) < LIVE_MIN_SCORE) continue;
+    if (!liveImportant(c.title)) continue; // 재료 선별을 통과한 기사만 텔레방으로(나머지는 앱 당일뉴스 기록에만)
     if (st.sent.some((x) => x.url === c.url || sameEvent(x.title, c.title))) continue;
     if (sending) { try { await send(liveText(c)); st.lastSend = now; } catch (e) { console.log(e.message); break; } }
     st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
