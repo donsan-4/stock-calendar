@@ -1,6 +1,8 @@
 /* 장전뉴스 기사 발행 시각 (한국 시간) — tools/newsdates.mjs 가 원문 페이지에서 자동으로 채움 · 직접 고쳐도 됨 */
 window.NEWS_DATES = {
   "http://www.newspim.com/news/view/20261202000314": "2026-12-02T09:51",
+  "http://www.newsprime.co.kr/news/article.html?no=757582": "2026-12-03T09:49",
+  "http://www.newsprime.co.kr/news/article.html?no=757613": "2026-12-03T10:44",
   "https://biz.chosun.com/it-science/ict/2026/12/02/5XYXHE5WBRCXTHVULBDZXGCVTM/": "2026-12-02T14:33",
   "https://biz.chosun.com/policy/policy_sub/2026/12/02/CWR4CHYWOFCZZOXSPL7ZW7OOHY/": "2026-12-02T12:27",
   "https://biz.chosun.com/real_estate/real_estate_general/2026/12/03/OOOVNAWSWVGAPKPC657IXIKU24/": "2026-12-03T11:38",
@@ -12,6 +14,7 @@ window.NEWS_DATES = {
   "https://m.edaily.co.kr/news/read?mediaCodeNo=257&newsId=03804806645674912": "2026-12-03T16:17",
   "https://m.etoday.co.kr/news/view/2656118": "2026-12-03T07:58",
   "https://m.sedaily.com/article/20121175": "2026-12-01T12:27",
+  "https://m.thebell.co.kr/m/newsview.asp?newskey=202612030929222120106992": "2026-12-03T09:29",
   "https://n.news.naver.com/article/001/0016475318?sid=101": "2026-12-02T08:41",
   "https://n.news.naver.com/article/003/0014361703": "2026-12-03T13:58",
   "https://n.news.naver.com/article/014/0005612077": "2026-12-01T08:11",
@@ -153,6 +156,7 @@ window.NEWS_DATES = {
   "https://www.newspim.com/news/view/20261203000027": "2026-12-03T05:59",
   "https://www.newspim.com/news/view/20261203000030": "2026-12-03T06:24",
   "https://www.newspim.com/news/view/20261203000287": "2026-12-03T09:58",
+  "https://www.newsprime.co.kr/news/article/?no=757730": "2026-12-03T16:19",
   "https://www.sedaily.com/article/20122136": "2026-12-03T09:38",
   "https://www.sentv.co.kr/article/view/sentv202612030145": "2026-12-03T13:48",
   "https://www.seoulfn.com/news/articleView.html?idxno=644503": "2026-12-01T15:53",
