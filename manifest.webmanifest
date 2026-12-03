@@ -1,7 +1,7 @@
 {
-  "name": "돈산 국장 캘린더",
-  "short_name": "돈산캘린더",
-  "description": "매일의 주도섹터·주도주와 증시 주요일정을 한눈에",
+  "name": "돈산 국장노트",
+  "short_name": "돈산 국장노트",
+  "description": "돈산 국장노트 — 매일의 주도섹터·주도주와 증시 주요일정 캘린더를 한눈에",
   "lang": "ko",
   "start_url": "./?source=pwa",
   "scope": "./",
