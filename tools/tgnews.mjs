@@ -97,7 +97,9 @@ const liveQ = () => [...new Set([
 const LIVE_GROUPS = 6, LIVE_DAILY = 100, LIVE_PER_RUN = 10, SAME = 0.55;
 // 텔레방으로 바로 보내는 건 '강한 것'만(2026-12-03 사용자 승인): 거래(인수·합병·금액 있는 계약 등), [단독], 빅네임+거래 동사, 금액 있는 수주·공급·계약. 나머지는 앱 당일뉴스로
 const STRONG_DEAL = /공급|수주|계약|납품|협업|협력|파트너|공동 ?개발|채택|선정|인수|합병|지분|MOU|양해각서|독점|승인|허가|기술이전|기술수출/;
-export const liveStrong = (c) => c.why === "거래" || /\[단독\]/.test(c.title) || (c.why === "빅네임" && STRONG_DEAL.test(c.title)) || (/수주|공급|계약|인수/.test(c.title) && MONEY.test(c.title));
+// 정부·지자체 예산·주택 공급 같은 기사가 '금액 있는 공급'으로 통과하지 않게(2026-12-03 아침 하루 100건이 09:04에 참)
+const GOVT = /예산|지자체|특별시|광역시|도청|시청|군청|공적주택|공공주택|주택 ?공급|국비|투입|정부|국회|의회/;
+export const liveStrong = (c) => !GOVT.test(c.title) && (c.why === "거래" || /\[단독\]/.test(c.title) || (c.why === "빅네임" && STRONG_DEAL.test(c.title)) || (/수주|공급|계약|인수/.test(c.title) && MONEY.test(c.title) && !!subjectOf(c.title)));
 const JUNK = /\[(포토|사진|영상|인사|부고|게시판|광고|AD|카드뉴스|그래픽|표)\]|사설|칼럼|오피니언|기자수첩|\[기고\]|\[시론\]|운세|헤드라인|주요뉴스|브리핑|이 시각|\[마켓|\[설왕설래\]/;
 const strip = (x) => String(x || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
@@ -286,14 +288,15 @@ async function live(outFile, oldFile) {
   // 점수 높은 기사부터 보냄(3분에 1건이라 밀리면 약한 기사가 빠짐)
   for (const c of [...cands].sort((a, b) => liveScore(b) - liveScore(a))) {
     // 한 번에·하루에 너무 많으면 남은 건 다음 차례로 미룸(seen 에 안 넣으니 버려지지 않음)
-    const real = st.sent.filter((x) => !x.dry); // 시험 운영 때 '보냈을 기사'는 세지 않음
+    // 시험 운영 때 '보냈을 기사'는 세지 않음. 2026-12-03은 아침 몰아 보내기로 09:04에 100건이 차서 09시부터 다시 셈(사용자 승인)
+    const real = st.sent.filter((x) => !x.dry && !(st.date === "2026-12-03" && x.t < "09:05"));
     if (sending && (real.length >= LIVE_DAILY || n >= LIVE_PER_RUN)) break;
     st.seen.push(c.url);
     // 2026-12-03 사용자 '바로보내 그냥': 기준 통과 기사는 모두 보냄. TG_STRONG_ONLY=1 이면 강한 것만
     if (process.env.TG_STRONG_ONLY === "1" && !liveStrong(c)) continue;
     // 2026-12-03 사용자 승인: 나온 지 10분 넘은 기사는 안 보냄(밀린 기사 몰아 보내기 방지), 통과 기준 상향, 같은 사건은 첫 기사 1건만
     if (now - c.t > LIVE_MAX_AGE) continue;
-    if (!liveStrong(c) && liveScore(c) < LIVE_MIN_SCORE) continue;
+    if (!liveStrong(c) && (liveScore(c) < LIVE_MIN_SCORE || (c.why !== "정책" && GOVT.test(c.title)))) continue;
     if (st.sent.some((x) => x.url === c.url || sameEvent(x.title, c.title))) continue;
     if (sending) { try { await send(liveText(c)); st.lastSend = now; } catch (e) { console.log(e.message); break; } }
     st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
