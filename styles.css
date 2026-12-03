@@ -1628,3 +1628,7 @@ a.br-stk { font-weight: 600; }
 .fl-lines .fl-oth { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 0 8px; align-items: baseline; }
 .fl-its { display: flex; flex-wrap: wrap; gap: 3px 12px; min-width: 0; }
 @media (max-width: 720px) { .fl-lines .fl-oth { grid-template-columns: 62px minmax(0, 1fr); } }
+/* 요약 카드 위로 옮김 */
+.flow { padding: 6px 24px 8px; color: var(--text); }
+@media (max-width: 720px) { .flow { padding: 4px 16px 6px; } }
+@media (max-width: 720px) { .fl-list li:nth-child(n+4) { display: none; } } /* 모바일은 테마 3개만 */
