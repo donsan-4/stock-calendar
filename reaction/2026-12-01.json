@@ -1,11 +1,62 @@
 {
  "date": "2026-12-01",
- "made": "2026-12-03T10:48",
+ "made": "2026-12-03T13:44",
  "note": "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억)",
- "count": 45,
- "withCompany": 12,
- "withReaction": 12,
+ "count": 46,
+ "withCompany": 13,
+ "withReaction": 13,
  "news": [
+  {
+   "t": null,
+   "timing": "시각모름",
+   "base": "2026-12-01",
+   "next": "2026-12-02",
+   "source": "manual",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "엑스게이트, 앤트로픽 AI 활용해 신규 보안 취약점 발굴",
+   "url": "https://www.bloter.net/news/articleView.html?idxno=680080",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 1,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 2,
+    "p": 2,
+    "tags": [
+     "f",
+     "c",
+     "p"
+    ],
+    "manual": true
+   },
+   "market": false,
+   "human": "good",
+   "humanNote": "사용자: 되게 좋았던 재료 (엑스게이트 × 앤트로픽 클로드, 12/3)",
+   "companies": [
+    {
+     "name": "엑스게이트",
+     "code": "356680",
+     "d0": {
+      "open": 1.3,
+      "high": 10.8,
+      "close": 5.9,
+      "tv": 2722
+     },
+     "d1": {
+      "open": 1.8,
+      "high": 4.3,
+      "close": 1.8,
+      "tv": 993
+     }
+    }
+   ]
+  },
   {
    "t": "2026-12-01T05:28",
    "timing": "장전",
@@ -225,8 +276,7 @@
       "open": 2.1,
       "high": 6.4,
       "close": 3,
-      "tv": 65458,
-      "tvEst": true
+      "tv": 65395
      },
      "d1": {
       "open": 1.4,
@@ -810,8 +860,7 @@
       "open": 1.6,
       "high": 4,
       "close": 1.9,
-      "tv": 34801,
-      "tvEst": true
+      "tv": 34802
      },
      "d1": {
       "open": 1.3,
@@ -866,13 +915,17 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": []
+    "tags": [
+     "f"
+    ]
    },
    "label": {
     "f": 3,
-    "c": 0,
+    "c": 1,
     "p": 0,
-    "tags": [],
+    "tags": [
+     "f"
+    ],
     "manual": false
    },
    "market": false,
@@ -914,8 +967,7 @@
       "open": 14.2,
       "high": 23.4,
       "close": 14.5,
-      "tv": 1782,
-      "tvEst": true
+      "tv": 1797
      },
      "d1": {
       "open": -1.9,
@@ -1041,10 +1093,11 @@
    },
    "label": {
     "f": 3,
-    "c": 1,
+    "c": 2,
     "p": 0,
     "tags": [
-     "f"
+     "f",
+     "c"
     ],
     "manual": false
    },
@@ -1113,15 +1166,13 @@
       "open": 6.2,
       "high": 11.5,
       "close": 8.5,
-      "tv": 2305,
-      "tvEst": true
+      "tv": 2308
      },
      "d1": {
       "open": -2.8,
       "high": 4,
       "close": 2.1,
-      "tv": 1660,
-      "tvEst": true
+      "tv": 1668
      }
     }
    ]
@@ -1146,7 +1197,7 @@
    },
    "label": {
     "f": 3,
-    "c": 0,
+    "c": 1,
     "p": 0,
     "tags": [
      "f"
@@ -1162,15 +1213,13 @@
       "open": 1.5,
       "high": 4.9,
       "close": 4.7,
-      "tv": 1496,
-      "tvEst": true
+      "tv": 1487
      },
      "d1": {
       "open": -0.1,
       "high": 7.4,
       "close": 4.4,
-      "tv": 1309,
-      "tvEst": true
+      "tv": 1309
      }
     }
    ]
