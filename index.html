@@ -152,23 +152,27 @@
 
   <div class="controls">
     <div class="controls-inner">
-      <div class="seg" id="modeSeg" role="group" aria-label="보기 단위">
-        <button data-mode="month" aria-pressed="true">월간</button>
-        <button data-mode="week" aria-pressed="false">주간</button>
-      </div>
-      <button class="pill-btn cal-toggle" id="calToggle" aria-controls="calendar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>달력에서 날짜 고르기</span></button>
-      <div class="period">
-        <button class="icon-btn" id="prev" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <strong id="periodLabel">2026년 11월</strong>
-        <button class="icon-btn" id="next" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-        <button class="pill-btn" id="today">오늘</button>
-      </div>
+      <button class="pill-btn cal-toggle" id="calToggle" aria-controls="calendar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="ct-label">달력에서 날짜 고르기</span><span class="ct-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></button>
     </div>
   </div>
 
   <main class="wrap">
     <section class="toolbar">
       <p class="section-desc" id="sectionDesc"></p>
+    </section>
+
+    <!-- 월간/주간 · 기간 이동 (설명 줄 바로 아래, 달력 바로 위) -->
+    <section class="cal-nav">
+        <div class="seg" id="modeSeg" role="group" aria-label="보기 단위">
+          <button data-mode="month" aria-pressed="true">월간</button>
+          <button data-mode="week" aria-pressed="false">주간</button>
+        </div>
+        <div class="period">
+          <button class="icon-btn" id="prev" aria-label="이전"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <strong id="periodLabel">2026년 11월</strong>
+          <button class="icon-btn" id="next" aria-label="다음"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button class="pill-btn" id="today">오늘</button>
+        </div>
     </section>
 
     <!-- 필터 (일정·이슈에서만) -->

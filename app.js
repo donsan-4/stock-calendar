@@ -637,7 +637,9 @@
     if (state.section === "news" && !PREMARKET[state.selected]) state.selected = latestNews;
     resetAnchor(); render();
     // 고정 탭에서 바꿨을 때: 바뀐 캘린더가 바로 보이도록 컨트롤 바까지 이동
-    const c = document.querySelector(".controls");
+    // (PC에선 접기 버튼 줄이 없으므로 본문 머리로)
+    const ctl = document.querySelector(".controls");
+    const c = ctl.offsetParent ? ctl : document.querySelector("main.wrap");
     if (window.scrollY > c.offsetTop) c.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   document.querySelector(".tabs").addEventListener("click", (e) => {
@@ -707,7 +709,7 @@
   const syncCal = () => {
     const open = document.body.classList.contains("cal-open");
     $("calToggle").setAttribute("aria-expanded", String(open));
-    $("calToggle").querySelector("span").textContent = open ? "달력 접기" : "달력에서 날짜 고르기";
+    $("calToggle").querySelector(".ct-label").textContent = open ? "달력 접기" : "달력에서 날짜 고르기";
   };
   document.body.classList.toggle("cal-open", store.get("calOpen", false));
   $("calToggle").addEventListener("click", () => {
