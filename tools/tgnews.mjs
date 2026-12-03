@@ -115,7 +115,7 @@ export function message(log, items) {
 const liveQ = () => [...new Set([
   ...THEMES.flatMap((t) => t.q),
   "단독", "속보", "공급", "수주", "계약", "납품", "협력", "투자", "인수", "합병", "지분", "증설", "양산", "허가", "특허", "목표가", "자사주", "실적",
-  "해킹", "엔비디아", "스페이스X", "테슬라", "애플", "앤트로픽", "구글", "메타", "머스크", "빅테크", "증안펀드", "뉴욕증시",
+  "사이드카", "서킷브레이커", "코스피", "코스닥", "환율", "휴머노이드", "우주항공", "젠슨 황", "해킹", "엔비디아", "스페이스X", "테슬라", "애플", "앤트로픽", "구글", "메타", "머스크", "빅테크", "증안펀드", "뉴욕증시",
 ])];
 // 2026-12-03 사용자: 중요한 기사는 잡히는 즉시 바로 보내고 하루 총량만 정함(시간당·간격 제한 없음). LIVE_PER_RUN 은 텔레그램 전송 한도(채널 분당 약 20건) 보호용
 const LIVE_GROUPS = 6, LIVE_DAILY = 100, LIVE_PER_RUN = 10, SAME = 0.55;
@@ -181,7 +181,7 @@ export async function liveCandidates(since, queries = liveQ()) {
       if (!(it.t >= since) || out.some((o) => o.url === it.url)) continue;
       const src = outletOf(it.url).name;
       if (!src) continue;                 // 이름 있는 언론사만
-      const why = liveWorthy(it.title);
+      const why = liveWorthy(it.title) || (liveMarket(it.title) ? "시장" : liveFlow(it.title) ? "흐름" : null);
       if (why) out.push({ ...it, src, why, sector: sectorOf(it.title) });
     }
     await new Promise((ok) => setTimeout(ok, 150));
@@ -254,7 +254,9 @@ export function liveFill(state, now = Date.now(), { total = 30, perSector = 5 } 
 
 // 테마별 이모지(2026-12-03 사용자: 반도체면 칩, 자동차면 차). 못 정한 기사는 [기타] 없이 🗞 만
 const EMOJI = { "증시·정책": "📈", 반도체: "💾", "기판·MLCC": "🔌", "AI·데이터센터": "🤖", "전력·에너지": "⚡", "2차전지·전기차": "🔋", 로봇: "🦾", 바이오: "💊", "조선·방산": "🚢", 우주항공: "🚀", "양자·보안": "🔐", "지정학·유가": "🛢️", "금리·환율": "💱", "관세·통상": "🌐", 가상자산: "🪙", "여행·레저": "✈️", 자동차: "🚗", "건설·인프라": "🏗️", "화장품·소비재": "💄", "게임·엔터": "🎮", 금융: "🏦", "통신·플랫폼": "📡", "철강·화학": "🏭" };
-const liveText = (c) => c.sector === "기타"
+const liveText = (c, lane) => lane === "시장"
+  ? `🚨 <b>[시장]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`
+  : c.sector === "기타"
   ? `🗞 <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`
   : `${EMOJI[c.sector] || "🗞"} <b>[${h(c.sector)}]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`;
 // 사진 기사(뉴시스 NISI 사진, 사진 설명형 제목)는 거름
@@ -323,6 +325,30 @@ export function liveImportant(t) {
   if (/CVE/.test(t) && AI_MODEL.test(t) && co) return "빅네임 협력";
   return null;
 }
+// ── 2026-12-03 사용자 선택: 번개맞은뉴스(t.me/stock_messenger4, 8/1~12/3 1,351개) 분석 → '재료'에 더해 두 갈래 추가 ──
+// 큰 흐름: 회사 이름이 없어도 빅네임·주도테마 이야기 + 실제 진전(등장·공개·최초·조원 투자·준공…). 추측(기대·수혜·전망·검토)·목표가는 계속 뺌. 하루 5건, 1시간 간격, 테마당 하루 1건
+const FLOW_SUBJ = /휴머노이드|로봇|우주|위성|발사체|저궤도|HBM|데이터센터|양자|원전|SMR|전고체|자율주행|AI ?반도체|AI ?칩|GPU|방산|조선|LNG|변압기|전력망|디스플레이|유리기판|CPO|피지컬 ?AI|AI 모델/;
+const FLOW_PROG = /등장|공개|개발|출시|발표|선정|돌파|최초|처음|만에|최대|\d+조|억 ?달러|투자|준공|착공|통과|승인|양산|가동|로드맵|착수|합의|타결|체결|확정|완공|성공|첫|투입|실증|돌입|진출/;
+const FLOW_EXCL = /전망|관측|우려|논란|의혹|목표가|투자의견|리포트|분석|진단|해설|인터뷰|[\[(](기고|칼럼|사설|시론|오피니언|기획)|특징주|급등|급락|상한가|하한가|강세|약세|주가/;
+export function liveFlow(t, leads = []) {
+  if (IMP_SPEC.test(t) || FLOW_EXCL.test(t) || JUNK.test(t) || POLITICS.test(t) || IMP_SOCIAL.test(t) || IMP_SPORT.test(t) || IMP_PUBLIC.test(t)) return false;
+  const subj = BIG.test(t) || AI_MODEL.test(t) || FLOW_SUBJ.test(t) || leads.some((w) => w.length >= 2 && t.includes(w));
+  return subj && FLOW_PROG.test(t);
+}
+// 시장 상황 알림: 사이드카·서킷브레이커·지수 2% 넘는 급변·환율 급변·증안펀드처럼 '지금 시장에 일어난 일'. 하루 6건
+const MKT_HALT = /(사이드카|서킷 ?브레이커)/;
+const MKT_IDX = /(코스피|코스닥|나스닥|닛케이|필라델피아 반도체)[^…]{0,20}?(\d+(?:\.\d+)?)%[^…]{0,12}?(급락|급등|폭락|폭등|하락|상승|빠져|올라|밀려|뛰어)/;
+const MKT_LVL = /(코스피|코스닥)[^…]{0,12}?[\d,]{3,6}\s?선[^…]{0,8}?(돌파|붕괴|탈환|회복|무너|내줘|반납)/;
+const MKT_FX = /(환율|원·달러|원달러)[^…]{0,14}?[\d,]{5}(?:\.\d+)?\s?원[^…]{0,10}?(돌파|넘|급등|급락|폭등|최고|최저)/;
+const MKT_POLICY = /증안펀드|증시안정|공매도 (전면 )?(금지|재개)|거래 ?중단|매매 ?정지/;
+export function liveMarket(t) {
+  if (JUNK.test(t) || /전망|분석|진단|\?|왜|이유|칼럼|기고|사설|인터뷰|ETF|펀드 수익|입성|상장 첫날|새내기|공모주/.test(t)) return false;
+  if (MKT_HALT.test(t) && /발동|해제|\[속보\]/.test(t)) return true;
+  const m = t.match(MKT_IDX);
+  if (m && +m[2] >= 2) return true;
+  return MKT_LVL.test(t) || MKT_FX.test(t) || MKT_POLICY.test(t);
+}
+const FLOW_DAILY = 5, FLOW_GAP = 60 * 60e3, MKT_DAILY = 6;
 // 텔레방으로 보낼 만한가: '강한 것' 또는 점수 5점 이상(2026-12-03 사용자 승인: 통과 기준 한 단계 올림)
 const LIVE_MIN_SCORE = 5, LIVE_MAX_AGE = 10 * 60e3;
 
@@ -344,6 +370,8 @@ async function live(outFile, oldFile) {
   const cands = (await liveCandidates(since, liveQ().filter((_, i) => i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url) && !PHOTO_URL.test(c.url) && !PHOTO_T.test(c.title));
   // TG_LIVE_SEND=1 일 때만 실제로 보냄. 아니면 '보냈을 기사'만 기록(시험 운영)
   const sending = process.env.TG_LIVE_SEND === "1";
+  // 큰 흐름용 주도테마 낱말(오늘·최근 장 마감 기록의 주도섹터 이름·주도주)
+  const leads = leadWords(new Date(now + 9 * 3600e3 + 86400e3).toISOString().slice(0, 10)).strong;
   let n = 0;
   const kst = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 16);
   for (const c of cands) {
@@ -362,11 +390,20 @@ async function live(outFile, oldFile) {
     if (process.env.TG_STRONG_ONLY === "1" && !liveStrong(c)) continue;
     // 2026-12-03 사용자 승인: 나온 지 10분 넘은 기사는 안 보냄(밀린 기사 몰아 보내기 방지), 통과 기준 상향, 같은 사건은 첫 기사 1건만
     if (now - c.t > LIVE_MAX_AGE) continue;
-    if (!liveImportant(c.title)) continue; // 재료 선별을 통과한 기사만 텔레방으로(나머지는 앱 당일뉴스 기록에만)
+    // 재료(회사+사건) → 시장 상황 → 큰 흐름 순. 어느 것도 아니면 앱 당일뉴스 기록에만
+    const todays = st.sent.filter((x) => !x.dry);
+    let lane = liveImportant(c.title) ? "재료" : null;
+    if (!lane && liveMarket(c.title) && todays.filter((x) => x.lane === "시장").length < MKT_DAILY) lane = "시장";
+    if (!lane && liveFlow(c.title, leads)) {
+      const fl = todays.filter((x) => x.lane === "흐름");
+      const lastFlow = Math.max(0, ...fl.map((x) => x.at || 0));
+      if (fl.length < FLOW_DAILY && now - lastFlow >= FLOW_GAP && !fl.some((x) => x.sector !== "기타" && x.sector === c.sector)) lane = "흐름";
+    }
+    if (!lane) continue;
     if (st.sent.some((x) => x.url === c.url || sameEvent(x.title, c.title))) continue;
-    if (sending) { try { await send(liveText(c)); st.lastSend = now; } catch (e) { console.log(e.message); break; } }
-    st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
-    n++; console.log("보냄", c.why, c.title);
+    if (sending) { try { await send(liveText(c, lane)); st.lastSend = now; } catch (e) { console.log(e.message); break; } }
+    st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), at: now, lane, title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
+    n++; console.log("보냄", lane, c.why, c.title);
   }
   if (st.seen.length > 3000) st.seen = st.seen.slice(-3000);
   st.last = now;
