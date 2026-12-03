@@ -3,7 +3,7 @@
  *   NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET=... node tools/autonews.mjs [기록 폴더]
  *   node tools/autonews.mjs --test        (API 없이 묶기·고르기 규칙만 점검)
  *
- * GitHub Actions(.github/workflows/autonews.yml)가 평일 07:00·08:20(한국 시간)에 돌립니다.
+ * GitHub Actions(.github/workflows/autonews.yml)가 평일 07:00·07:40(한국 시간)에 돌립니다.
  *
  * 고르는 방법
  *  · 수집 구간: 직전 거래일 15:30(장 마감) ~ 지금. 테마마다 검색어 여러 개를 최신순으로 받음(검색어당 최대 1,000건).
@@ -336,10 +336,13 @@ async function main() {
   writeAuto(all);
 
   fs.mkdirSync(path.join(logDir, "log"), { recursive: true });
-  const runs = (() => { try { return JSON.parse(fs.readFileSync(path.join(logDir, "log", `${date}.json`), "utf8")).runs || []; } catch { return []; } })();
+  const prevLog = (() => { try { return JSON.parse(fs.readFileSync(path.join(logDir, "log", `${date}.json`), "utf8")); } catch { return {}; } })();
+  const runs = prevLog.runs || [];
   fs.writeFileSync(path.join(logDir, "log", `${date}.json`), JSON.stringify({
     date, runAt: kstIso(now), window: { from: kstIso(since), to: kstIso(now) }, pickPerTheme: PICK,
     runs: [...runs, kstIso(now)], themes: logThemes,
+    // 텔레그램 장전 묶음을 이미 보냈으면 그 표시를 지켜서 다시 수집해도 두 번 안 보내게
+    ...(prevLog.tgSent ? { tgSent: prevLog.tgSent, tgPicked: prevLog.tgPicked } : {}),
   }, null, 1));
   markManual(logDir);
   console.log(`✓ ${date} 자동 기사 ${shown.length}건 (후보 ${picked.length}건 중)`);

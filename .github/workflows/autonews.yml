@@ -1,7 +1,7 @@
-# 당일뉴스 자동 초안: 평일 07:00·08:20(한국 시간)에 네이버 뉴스에서 테마별 주요 기사 후보를 골라
+# 당일뉴스 자동 초안: 평일 07:00·07:40(한국 시간)에 네이버 뉴스에서 테마별 주요 기사 후보를 골라
 #   · data/autonews.js (main, 사이트에 보이는 자동 기사 — 최근 10일치)
 #   · news-log 브랜치 log/YYYY-MM-DD.json (테마별 후보 전체·점수·재료 유형·관심도 배수 — 분석용 기록, 계속 쌓임)
-# 에 올립니다. 08:20 수집 뒤에는 tools/tgnews.mjs 가 텔레그램 채널(@donsan4)에 '장전 핵심 뉴스' 묶음을 한 번 보냅니다.
+# 에 올립니다. 07:40 수집 뒤에는(넥스트 프리마켓 08:00 전, 2026-12-04 사용자 요청으로 08:20→07:40) tools/tgnews.mjs 가 텔레그램 채널(@donsan4)에 '장전 핵심 뉴스' 묶음을 한 번 보냅니다.
 # 사람이 고른 기사(data/premarket.js)가 있는 날은 기록에 manual 표시를 붙입니다.
 #
 # 필요한 비밀값: NAVER_CLIENT_ID, NAVER_CLIENT_SECRET (뉴스 관심도와 같은 키). 없으면 아무것도 안 하고 끝납니다.
@@ -49,7 +49,7 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.inputs.now }}" = "true" ]; then echo "collect=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
           next=$(node -e '
             const KST=9*3600e3, now=Date.now();
-            for (let d=0; d<8; d++) for (const hm of ["07:00","08:20"]) {
+            for (let d=0; d<8; d++) for (const hm of ["07:00","07:40"]) {
               const day=new Date(now+KST+d*864e5).toISOString().slice(0,10);
               const t=Date.parse(`${day}T${hm}:00+09:00`), dow=new Date(t+KST).getUTCDay();
               if (dow>0 && dow<6 && t>now+60e3) { console.log(Math.round((t-now)/1000)); process.exit(0); }
@@ -70,7 +70,7 @@ jobs:
           git reset -q --hard origin/main   # 기다리는 동안 바뀐 데이터(premarket.js 등) 반영
           if git fetch -q origin news-log 2>/dev/null; then git worktree add -q /tmp/log FETCH_HEAD; else git worktree add -q --detach /tmp/log && (cd /tmp/log && git checkout -q --orphan news-log && git rm -rqf . ); fi
           node tools/autonews.mjs /tmp/log
-      - name: 텔레그램 장전 핵심 뉴스 (08:20 수집 뒤 한 번)
+      - name: 텔레그램 장전 핵심 뉴스 (07:40 수집 뒤 한 번)
         if: steps.wait.outputs.collect == 'yes'
         continue-on-error: true
         env:
@@ -78,7 +78,7 @@ jobs:
           TELEGRAM_CHAT: "@donsan4"
         run: |
           h=$(TZ=Asia/Seoul date +%H%M)
-          if [ "$h" -ge 0815 ] && [ "$h" -lt 1000 ]; then node tools/tgnews.mjs /tmp/log; else echo "08:20 수집이 아니라 건너뜀"; fi
+          if [ "$h" -ge 0735 ] && [ "$h" -lt 1000 ]; then node tools/tgnews.mjs /tmp/log; else echo "07:40 수집이 아니라 건너뜀"; fi
       - name: 기록 올리기 (news-log 브랜치)
         if: steps.wait.outputs.collect == 'yes'
         run: |
