@@ -297,6 +297,9 @@ const IMP_MNA = /인수|합병|M&A|공개매수|경영권|최대주주 변경/;
 const IMP_BIO = /임상.{0,6}(성공|달성|충족|승인)|품목허가|허가 (획득|받|뚫)|FDA.{0,8}(승인|허가)|기술수출|기술이전|라이선스 ?아웃/;
 const IMP_EARN = /어닝 ?서프라이즈|깜짝 실적|사상 최대 (실적|매출|영업익)|최대 실적|흑자 ?전환|영업익.{0,12}(\d+%|배)|실적 (급증|폭증)/;
 const IMP_PARTNER = /협력|파트너|MOU|공동 ?개발|채택|선정|협업|탑재/;
+// 빅테크 AI를 실제로 써서 구체적 성과를 낸 기사(2026-12-03 사용자: '엑스게이트, 앤트로픽 AI 활용해 신규 보안 취약점 발굴'은 보냈어야 함)
+const AI_MODEL = /클로드|Claude|제미나이|Gemini|챗GPT|ChatGPT|GPT-?\d/;
+const IMP_BIGUSE = /활용|도입|적용|기반|이용|접목/, IMP_RESULT = /발굴|등재|CVE|성공|상용화|개발 완료|출시|인증|공급|납품/;
 const IMP_SHARE = /자사주 소각|무상증자/;
 const IMP_EXCL = /예산|지자체|특별시|광역시|공적주택|공공주택|국비|투입|전망|칼럼|기고|인터뷰|개최|참가|전시회|수상|기부|후원|봉사|채용|목표가|투자의견|ETF|펀드|코스피|증시|시황|\[모닝|리포트|브리핑|사설|(증권|證),?\s?["“]/;
 // '수주 기대'·'수혜'·'가능성' 같은 추측 기사는 재료가 아님(2026-12-03 'HD현대일렉트릭·산일전기 수주 기대' 통과)
@@ -313,6 +316,8 @@ export function liveImportant(t) {
   if (IMP_EARN.test(t) && co) return "실적";
   if (IMP_SHARE.test(t) && co) return "주주환원";
   if (IMP_PARTNER.test(t) && big && (co || money)) return "빅네임 협력";
+  if (IMP_BIGUSE.test(t) && IMP_RESULT.test(t) && (big || AI_MODEL.test(t)) && co) return "빅네임 협력";
+  if (/CVE/.test(t) && AI_MODEL.test(t) && co) return "빅네임 협력";
   return null;
 }
 // 텔레방으로 보낼 만한가: '강한 것' 또는 점수 5점 이상(2026-12-03 사용자 승인: 통과 기준 한 단계 올림)
