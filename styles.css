@@ -1623,3 +1623,5 @@ a.br-stk { font-weight: 600; }
 .fl-live::after { content: ""; animation: flPulse 1.6s ease-out infinite; }
 @keyframes flPulse { from { transform: scale(1); opacity: .7; } to { transform: scale(2.8); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fl-live::after { animation: none; } }
+.fl-a .amt-hl { margin-right: 0; font-weight: 600; }
+.fl-cond .amt-hl { margin-right: 0; padding: 0 4px; }
