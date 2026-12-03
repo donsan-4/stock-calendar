@@ -806,7 +806,7 @@ a.stk:hover { text-decoration: underline; text-decoration-color: color-mix(in sr
   .d-tools { width: 100%; }
   .d-tools .share-btn { margin-right: auto; height: 32px; padding: 0 12px; font-size: 12.5px; }
 }
-.detail { scroll-margin-top: calc(var(--nav-h) + env(safe-area-inset-top) + 76px); }
+.detail { scroll-margin-top: calc(var(--nav-h) + env(safe-area-inset-top) + 12px); }
 @media (max-width: 720px) { .detail { scroll-margin-top: calc(var(--nav-h) + env(safe-area-inset-top) + 8px); } }
 
 /* 종목명 말줄임(…) 없이 줄바꿈 — 글씨 크게 설정한 폰에서도 이름이 다 보이게 */
@@ -1628,3 +1628,30 @@ a.br-stk { font-weight: 600; }
 /* 1초 종목압축: 등락률·고가·금액 고정 칸 (오른쪽 정렬) */
 .fl-s .fl-r, .fl-s .fl-h, .fl-s .fl-a { text-align: right; margin-left: 0; }
 @media (max-width: 400px) { .fl-s { grid-template-columns: minmax(0, 1fr) 54px 70px 58px; gap: 4px; } }
+
+/* ── 월간/주간·기간 이동은 설명 줄 아래(달력 바로 위)로, 위 줄엔 '달력 접기'만 ── */
+.cal-nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.wrap { scroll-margin-top: calc(var(--nav-h) + env(safe-area-inset-top)); }
+@media (min-width: 721px) { .controls { display: none; } }
+.ct-chev { display: none; }
+@media (max-width: 720px) {
+  body:not(.cal-open) .cal-nav { display: none !important; }
+  .controls { border-bottom: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .controls { margin-top: -6px; }
+  .controls-inner { padding: 0 16px 6px; }
+  /* '달력 접기'는 위의 1분 요약·종목압축 카드와 같은 모양: 흰 카드, 왼쪽 아이콘+제목, 오른쪽 꺾쇠 */
+  .controls .cal-toggle,
+  body:not(.cal-open) .controls .cal-toggle,
+  body.cal-open .controls .cal-toggle {
+    flex: 1 1 100%; order: 0; height: auto; justify-content: flex-start; gap: 9px;
+    padding: 12px 12px 12px 14px; border-radius: 14px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--text); box-shadow: none;
+    font-size: 14px; font-weight: 600; letter-spacing: -0.02em; text-align: left;
+  }
+  .controls .cal-toggle:hover { border-color: var(--line-strong); color: var(--text); }
+  .controls .cal-toggle > svg { width: 16px; height: 16px; stroke: var(--accent); stroke-width: 2.1; }
+  .ct-chev { display: inline-flex; margin-left: auto; color: var(--muted); }
+  .ct-chev svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+  body.cal-open .ct-chev svg { transform: rotate(180deg); }
+  .cal-nav { gap: 8px; flex-wrap: nowrap; }
+}
