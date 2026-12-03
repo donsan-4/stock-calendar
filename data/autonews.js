@@ -3,7 +3,7 @@
  * 테마별 후보 전체·점수 기록은 news-log 브랜치 log/YYYY-MM-DD.json */
 window.AUTONEWS = {
   "2026-12-04": {
-    updated: "2026-12-04T08:20",
+    updated: "2026-12-04T08:32",
     interest: {"증시·정책":1.94,"기판·MLCC":1.15,"2차전지·전기차":1.84,"우주항공":1.24,"지정학·유가":2,"가상자산":0.77},
     news: [
       {"theme":"미분류","title":"[단독] 美에 투자금 3.2조원 보냈는데 두 달 넘게 사업정보도 못 받아","url":"https://www.chosun.com/economy/economy_general/2026/12/04/OTBQI23Q45AW3HA65UI37TB4TE/?utm_source=naver&utm_medium=referral&utm_campaign=naver-news","src":"조선일보","date":"2026-12-04T05:01"},
