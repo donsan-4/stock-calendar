@@ -1693,8 +1693,8 @@ a.br-stk { font-weight: 600; }
   transform: translateY(-4vh);
   animation: splash-up .5s ease both;
 }
-.splash-tag { font-size: 13px; font-weight: 600; letter-spacing: .14em; color: var(--muted); }
-.splash .splash-mark { width: 64px; height: 64px; border-radius: 18px; }
+.splash-tag { font-size: 13px; font-weight: 600; letter-spacing: .14em; padding-left: .14em; color: var(--muted); }
+.splash .splash-mark { width: 64px; height: 64px; border-radius: 18px; margin: 0; }
 .splash .splash-mark svg { width: 48px; height: 48px; }
 .splash-name { font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--text); }
 @keyframes splash-up { from { opacity: 0; transform: translateY(calc(-4vh + 6px)); } to { opacity: 1; transform: translateY(-4vh); } }
