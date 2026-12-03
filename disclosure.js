@@ -8,6 +8,7 @@
   const KST = 9 * 3600e3;
   const GROUPS = [
     { id: "all", name: "전체" },
+    { id: "warn", name: "시장경보", cats: ["시장경보"] },
     { id: "order", name: "수주", cats: ["수주"] },
     { id: "earn", name: "실적", cats: ["실적"] },
     { id: "ret", name: "주주환원", cats: ["무상증자", "자사주", "공개매수"] },

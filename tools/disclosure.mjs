@@ -20,6 +20,12 @@ const KST = 9 * 3600e3;
 
 // cat: 화면 분류 / tone: up(호재성)·down(악재성)·flat(방향은 내용 따라)
 export const RULES = [
+  // 거래소 시장경보(2026-12-03 사용자: 갑자기 지정되면 단타에 치명적 → 빠르게 알림). DART '거래소공시'로 들어오는 시장조치
+  { re: /투자위험종목.*해제|투자경고종목.*해제|투자주의환기종목.*해제|단기과열.*해제/, cat: "시장경보", tone: "flat", warn: "해제" },
+  { re: /투자위험종목/, cat: "시장경보", tone: "down", warn: "투자위험" },
+  { re: /투자경고종목/, cat: "시장경보", tone: "down", warn: "투자경고" },
+  { re: /단기과열/, cat: "시장경보", tone: "down", warn: "단기과열" },
+  { re: /투자주의환기종목|투자주의종목/, cat: "시장경보", tone: "down", warn: "투자주의" },
   { re: /단일판매.?공급계약해지/, cat: "계약해지", tone: "down" },
   { re: /단일판매.?공급계약체결/, cat: "수주", tone: "up", detail: "contract" },
   { re: /영업\(잠정\)실적|매출액또는손익구조|손익구조.*변동/, cat: "실적", tone: "flat" },
@@ -43,8 +49,8 @@ export function classify(title) {
   if (SKIP.test(t)) return null;
   // '…해제'는 경계 신호가 아님. '주권매매거래정지(무상증자·단일판매공급계약 등)'는 중요 공시 때문에 잠깐 멈춘 것이라
   // 원래 공시(무상증자결정·공급계약)로 이미 잡히므로 제외. 위험 사유(상장적격성·횡령 등)가 붙은 정지만 아래 규칙으로 잡힘
-  if (/해제/.test(t) && /거래정지|관리종목/.test(t)) return null;
-  if (/매매거래정지/.test(t) && !/상장적격성|불성실|회생|파산|감사의견|횡령|배임|상장폐지|관리종목/.test(t)) return null;
+  if (/해제/.test(t) && /거래정지|관리종목/.test(t) && !/투자경고|투자위험|단기과열/.test(t)) return null;
+  if (/매매거래정지/.test(t) && !/상장적격성|불성실|회생|파산|감사의견|횡령|배임|상장폐지|관리종목|투자경고|투자위험|단기과열/.test(t)) return null;
   if (/증권발행결과|권리락|발행가액확정|유동성공급계약/.test(t)) return null; // 결정 공시에서 이미 잡힘 / 절차 공시
   for (const r of RULES) if (r.re.test(t)) return r;
   return null;
@@ -163,7 +169,7 @@ export function tgWorthy(x) {
   return true;
 }
 export function tgText(x) {
-  const lines = [`<b>[${h(x.cat)}] ${h(x.corp)}</b> <i>${h(x.mkt)}</i>`, h(x.title.replace(/^주요사항보고서/, ""))];
+  const lines = [`${x.cat === "시장경보" ? "⚠️ " : ""}<b>[${h(x.cat === "시장경보" ? x.warn || x.cat : x.cat)}] ${h(x.corp)}</b> <i>${h(x.mkt)}</i>`, h(x.title.replace(/^주요사항보고서/, ""))];
   if (x.cat === "수주") {
     const bits = [];
     if (x.amt != null) bits.push(`계약 ${eok(x.amt)}`);
@@ -204,11 +210,13 @@ async function run(outPath, oldPath) {
   for (const it of fresh.reverse()) { // 오래된 것부터
     if (!MARKET[it.corp_cls] || known.has(it.rcept_no)) continue;
     const r = classify(it.report_nm);
+    if (/투자경고|투자위험|투자주의|단기과열|시장경보/.test(it.report_nm)) console.log("시장경보 후보", it.corp_name, it.report_nm, r ? "→ " + r.cat : "(안 잡힘)");
     if (!r) continue;
     const item = {
       no: it.rcept_no, d: it.rcept_dt, seen: seenAt, corp: it.corp_name, code: it.stock_code, mkt: MARKET[it.corp_cls],
       title: it.report_nm.replace(/\s+/g, " ").trim(), cat: r.cat, tone: r.tone, rm: it.rm || "",
       sub: /자회사|종속회사/.test(it.report_nm) || undefined,
+      warn: r.warn,
     };
     if (r.detail === "contract") await fillContract(item);
     added.push(item);
