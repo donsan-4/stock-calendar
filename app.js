@@ -1059,7 +1059,7 @@
     const mk = (r) => ({ code: r[0], name: r[1], rate: r[2], amt: r[3] });
     return { t: cur.t, past: past?.t || null, groups: [...groups.values()], other, up: (cur.up || []).map(mk), dn: (cur.dn || []).map(mk), view: (cur.view || []).map(mk) };
   }
-  const flLine = (label, list, rt) => list.length ? `<p class="fl-oth"><span>${label}</span>${list.map((s) => `<span class="fl-s">${stockA(s, "fl-stk")}${rt(s.rate)}</span>`).join("")}</p>` : "";
+  const flLine = (label, list, rt) => list.length ? `<p class="fl-oth"><span>${label}</span><span class="fl-its">${list.map((s) => `<span class="fl-s">${stockA(s, "fl-stk")}${rt(s.rate)}</span>`).join("")}</span></p>` : "";
   function renderFlow() {
     const box = $("flow");
     const kst = new Date(Date.now() + 9 * 3600e3), kDay = kst.toISOString().slice(0, 10);
@@ -1087,7 +1087,7 @@
       + flLine("많이 찾는 종목", F.view.slice(0, 5), rt)
       + flLine("급등", F.up.filter((s) => s.rate >= 10).slice(0, 5), rt)
       + flLine("급락", F.dn.filter((s) => s.rate <= -5).slice(0, 3), rt)
-      + flLine("테마 미분류 대금 상위", oth, rt)
+      + flLine("미분류 대금", oth, rt)
       + `</div>`
       + `<p class="fl-note">키움 거래대금 상위 60·등락률 상위 종목(ETF 제외)을 돈산 테마 기록으로 묶은 거래대금 합이에요. 대장은 테마 안 거래대금 1등. 참고용이며 투자 권유가 아닙니다.</p>`;
     box.hidden = false;

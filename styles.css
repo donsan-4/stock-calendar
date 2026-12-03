@@ -1625,3 +1625,6 @@ a.br-stk { font-weight: 600; }
 .fl-lines .fl-oth { border-top: 0; padding: 5px 16px; }
 .fl-lines .fl-oth > span:first-child { min-width: 64px; }
 @media (max-width: 720px) { .fl-lines .fl-oth { padding: 5px 14px; } }
+.fl-lines .fl-oth { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 0 8px; align-items: baseline; }
+.fl-its { display: flex; flex-wrap: wrap; gap: 3px 12px; min-width: 0; }
+@media (max-width: 720px) { .fl-lines .fl-oth { grid-template-columns: 62px minmax(0, 1fr); } }
