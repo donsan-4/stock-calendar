@@ -3,6 +3,7 @@
 //
 //   node tools/kis.mjs probe   접속 시험: 토큰·API별 건수와 필드 이름만 출력 (키·토큰은 출력 안 함)
 //   node tools/kis.mjs snap    장중 스냅샷 → intraday/kis-latest.json (15:20 이후엔 intraday/kis-날짜.json 도)
+//   node tools/kis.mjs pre     NXT 프리마켓(08:00~08:50) 거래대금 순위 → intraday/kis-pre.json (KRX 정규장 값과 따로 보관)
 //   node tools/kis.mjs close   장마감 기록 → movers/kis-날짜.json (키움 movers/날짜.json 과 같은 형식, 빠진 날 대체용)
 //
 // 형식은 노트북 키움 donsan_intraday.py / donsan_movers.py 출력과 같게 맞춤 (사이트가 두 파일을 합쳐 씀, 키움 우선).
@@ -100,6 +101,22 @@ async function amountRank() {
   return out.sort((a, b) => b.amt_eok - a.amt_eok);
 }
 
+// NXT(넥스트레이드) 거래대금 순위 — 프리마켓용. 시장 구분 "NX", 전체(0000) 30개
+async function nxtRank() {
+  const j = await get("/uapi/domestic-stock/v1/quotations/volume-rank", "FHPST01710000", {
+    FID_COND_MRKT_DIV_CODE: "NX", FID_COND_SCR_DIV_CODE: "20171", FID_INPUT_ISCD: "0000", FID_DIV_CLS_CODE: "0",
+    FID_BLNG_CLS_CODE: "3", FID_TRGT_CLS_CODE: "111111111", FID_TRGT_EXLS_CLS_CODE: EXCL,
+    FID_INPUT_PRICE_1: "", FID_INPUT_PRICE_2: "", FID_VOL_CNT: "", FID_INPUT_DATE_1: "",
+  });
+  const out = [];
+  for (const r of j.output || []) {
+    const code = String(r.mksc_shrn_iscd || "").trim(), name = String(r.hts_kor_isnm || "").trim();
+    if (!code || !name || BAD.test(name)) continue;
+    out.push([code, name, r2(num(r.prdy_ctrt)), r1(num(r.acml_tr_pbmn) / 1e8)]);
+  }
+  return out.sort((a, b) => b[3] - a[3]);
+}
+
 // 등락률 순위 — sort "0" 상승률순, "1" 하락률순 (한 글자, 0000은 OPSQ2002 오류) (시장별 30개)
 async function rateRank(sort) {
   const out = [];
@@ -194,6 +211,30 @@ async function snap() {
   console.log(`${hm} 상위 ${s.length}종목 (1위 ${s[0][1]} ${Math.round(s[0][3]).toLocaleString()}억) · 등락 상위 ${up.length} · 하위 ${dn.length}${mkt ? ` · 코스피 ${mkt.KOSPI.toLocaleString()}억 코스닥 ${mkt.KOSDAQ.toLocaleString()}억` : ""}`);
 }
 
+// ── NXT 프리마켓 스냅샷 (KRX 정규장 파일과 섞지 않음) ──
+async function pre() {
+  const day = kDay(), hm = kHM();
+  // 장 시작 전엔 일별 시세에 오늘 줄이 없을 수 있어 휴장일 조회 API(하루 1번 권장)를 씀 → 결과는 kis-pre.json 에 적어 재사용
+  const prev = await ghRead("intraday/kis-pre.json");
+  let open = prev?.date === day ? prev.open : undefined;
+  if (open === undefined) {
+    const h = await get("/uapi/domestic-stock/v1/quotations/chk-holiday", "CTCA0903R", { BASS_DT: day.replace(/-/g, ""), CTX_AREA_FK: "", CTX_AREA_NK: "" });
+    open = (h.output || []).find((x) => x.bass_dt === day.replace(/-/g, ""))?.opnd_yn === "Y";
+  }
+  if (!open) {
+    if (prev?.date !== day) await ghWrite("intraday/kis-pre.json", JSON.stringify({ ...(prev || {}), date: day, open: false, snaps: [] }), `한투 NXT ${day} 휴장`);
+    console.log(`${day} 휴장일 — 수집 안 함`); return;
+  }
+  const s = await nxtRank();
+  if (!s.length) { console.log("NXT 순위 비어 있음"); return; }
+  const data = prev && prev.date === day && prev.snaps ? prev : { date: day, source: "kis volume-rank NXT", market: "NXT 프리마켓", unit: "억", fields: ["code", "name", "rate", "amt"], snaps: [] };
+  data.open = true;
+  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s }]);
+  data.made = kstNow().toISOString().slice(0, 19);
+  await ghWrite("intraday/kis-pre.json", JSON.stringify(data), `한투 NXT 프리마켓 ${day} ${hm}`);
+  console.log(`${hm} NXT 프리마켓 ${s.length}종목 (1위 ${s[0][1]} ${Math.round(s[0][3]).toLocaleString()}억)`);
+}
+
 // ── 장마감 기록 (키움 movers/날짜.json 형식) ──
 async function close() {
   const day = kDay();
@@ -223,6 +264,7 @@ async function probe() {
   const d = await rateRank("1");
   console.log(`등락률 하위: ${d.length}종목 · 1위 ${d[0]?.name} ${d[0]?.ret}%`);
   if (a[0]) console.log(`고가 등락률(${a[0].name}): ${await highRate(a[0].code)}%`);
+  try { const n = await nxtRank(); console.log(`NXT 거래대금 순위: ${n.length}종목 · 1위 ${n[0]?.[1]} ${n[0]?.[3]}억`); } catch (e) { console.log(`NXT 순위 실패: ${e.message}`); }
   const m = await marketAmt();
   console.log(`시장 거래대금: 코스피 ${m.KOSPI.toLocaleString()}억 · 코스닥 ${m.KOSDAQ.toLocaleString()}억 (키움 market_amt.json 과 비교용)`);
   const km = await ghRead("movers/market_amt.json");
@@ -233,6 +275,7 @@ async function probe() {
 const cmd = process.argv[2] || "probe";
 try {
   if (cmd === "snap") await snap();
+  else if (cmd === "pre") await pre();
   else if (cmd === "close") await close();
   else await probe();
 } catch (e) {
