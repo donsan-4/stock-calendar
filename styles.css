@@ -1895,5 +1895,3 @@ a.br-stk { font-weight: 600; }
   .mk-price { font-size: 13px; letter-spacing: -0.04em; }
   .mk-item.mk-link .mk-price { font-size: 12px; }
 }
-/* 특징주·신고가: 반복되는 재료 문장은 짧게 (첫 방문 점검 B) */
-.rs-same { color: var(--muted); font-size: .92em; }

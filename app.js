@@ -613,22 +613,16 @@
       }).join("")}</div></div>`;
     }
 
-    // 같은 재료 문장이 여러 줄 반복되면 처음 한 번만 보이고 나머지는 'N번과 같은 재료' (첫 방문 점검 B, 2026-12-05)
-    //   seenElse: 다른 표(특징주)에 이미 나온 종목은 재료 대신 '특징주에 있음'
-    const table = (rows, numbered, hlAmt, seenElse) => { const firstOf = new Map(); return `<div class="tbl-wrap"><table><thead><tr>${numbered ? "<th></th>" : ""}<th>종목</th><th class="num">등락률</th><th class="num">거래대금</th><th>상승 재료</th></tr></thead><tbody>${rows.map((r, i) => {
+    const table = (rows, numbered, hlAmt) => `<div class="tbl-wrap"><table><thead><tr>${numbered ? "<th></th>" : ""}<th>종목</th><th class="num">등락률</th><th class="num">거래대금</th><th>상승 재료</th></tr></thead><tbody>${rows.map((r, i) => {
       const ls = leadNames.get(r.name);
-      const key = (r.reason || "").trim(), first = key ? firstOf.get(key) : undefined;
-      if (key && first === undefined) firstOf.set(key, i);
-      const rs = seenElse?.has(r.name) ? `<span class="rs-same">특징주에 있음</span>`
-        : first !== undefined ? `<span class="rs-same">${numbered ? `${first + 1}번과` : "위와"} 같은 재료</span>` : esc(r.reason);
       return `<tr>${numbered ? `<td class="rk">${i + 1}</td>` : ""}<td class="nm">${stockA(r)}${ls ? `<span class="tag lead">주도${leadRank.get(r.name) ?? ""}</span>` : ""}${r.ath ? `<span class="tag" style="--c:var(--hot)">사상최고</span>` : ""}</td>
-        <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount, hlAmt && isAmtHl(r))}</td><td class="rs">${rs}</td></tr>`;
-    }).join("")}</tbody></table></div>`; };
+        <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount, hlAmt && isAmtHl(r))}</td><td class="rs">${esc(r.reason)}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
 
     if (L.features?.length) html += `<div class="card"><h3>오늘의 특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true, true)}<p class="tbl-note">KRX 정규장 종가 기준(NXT 미반영). 거래대금 ${AMT_BOLD_MIN.toLocaleString()}억 이상은 굵게, ${AMT_HL_MIN.toLocaleString()}억 이상이면서 +${RATE_HL_MIN}% 이상은 <span class="amt-hl">노란 표시</span></p></div>`;
 
     html += L.highs?.length
-      ? `<div class="card"><h3>오늘의 신고가 <span class="badge">거래대금 500억 & +3% 이상</span></h3>${table(L.highs, false, false, new Set((L.features || []).map((x) => x.name)))}</div>`
+      ? `<div class="card"><h3>오늘의 신고가 <span class="badge">거래대금 500억 & +3% 이상</span></h3>${table(L.highs, false)}</div>`
       : `<div class="card"><h3>오늘의 신고가</h3><p class="muted">기록 없음</p></div>`;
     html += crossLink(ds);
     if (PREMARKET[ds]) html += newsLink(ds);
