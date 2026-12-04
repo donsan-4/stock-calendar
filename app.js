@@ -958,7 +958,7 @@
   //  양: 코스피·코스닥 당일 전체 거래대금(키움 수집기 market_amt.json)을 각각 최근 60거래일 평균과 비교 → 합계 기준 많음·보통·적음, 5000억↑ 종목 수
   //  방향: 그날 장 마감 기록에서 돈(테마 종목 거래대금 합)이 몰린 테마 1·2위와 대장주(주도1·2 지정 우선)
   //  심리: 사람이 쓴 한 줄(leaders.js 장후 / premarket.js 장전 의 mood)이 우선, 없으면 텔레 채널에 나간 시장·시장 이슈 기사 제목(자동) + CNN 공포탐욕
-  const MONEY_RICH = 1.2, MONEY_DRY = 0.85; // 평소 대비 배수 기준 (많음 ≥1.2배, 적음 ≤0.85배)
+  const MONEY_RICH = 1.2, MONEY_DRY = 0.8; // 평소 대비 배수 기준 (많음 ≥1.2배, 적음 ≤0.8배). 2021.10~2026.12 5년치로 보면 위 20%·아래 17%
   const MONEY_BASE_DAYS = 60; // 평소 = 최근 60거래일 평균 (2026-12-05 사용자와 정함. 120일은 5~6월 과열장이 기준을 끌어올려 거의 매일 '적음')
   const TG_SRC = "https://raw.githubusercontent.com/donsan-4/stock-calendar/disclosure-data/tgnews.json";
   let TG = null;
@@ -1076,7 +1076,7 @@
       const tag = !after && mDay ? `<small class="mx-d">${fmtD(mDay)}</small>` : "";
       const row = (k, name, body) => `<div class="mx-row mx-${k}"><span class="mx-k">${name}</span><span class="mx-v">${body}</span></div>`;
       const rx = (v) => v ? `<small class="mx-r${v >= MONEY_RICH ? " rich" : v <= MONEY_DRY ? " dry" : ""}">평소 ${v.toFixed(1)}배</small>` : "";
-      const qty = mo ? `${mo.lv ? `<b class="mx-lv ${mo.lv}" title="코스피+코스닥 거래대금이 최근 60거래일 평균의 ${mo.ratio.toFixed(2)}배 (1.2배↑ 많음, 0.85배↓ 적음)">${LV[mo.lv]}</b>` : ""}<span class="mx-t" title="전 종목 거래대금 (ETF·ETN·스팩 제외, KRX 정규장) · 평소 = 최근 60거래일 평균">코스피 ${fmtMoney(mo.kospi)} ${rx(mo.rKospi)}</span><span class="mx-t">코스닥 ${fmtMoney(mo.kosdaq)} ${rx(mo.rKosdaq)}</span>${mo.n5k != null ? `<span class="mx-t mx-t2">5000억↑ ${mo.n5k}개</span>` : ""}`
+      const qty = mo ? `${mo.lv ? `<b class="mx-lv ${mo.lv}" title="코스피+코스닥 거래대금이 최근 60거래일 평균의 ${mo.ratio.toFixed(2)}배 (1.2배↑ 많음, 0.8배↓ 적음)">${LV[mo.lv]}</b>` : ""}<span class="mx-t" title="전 종목 거래대금 (ETF·ETN·스팩 제외, KRX 정규장) · 평소 = 최근 60거래일 평균">코스피 ${fmtMoney(mo.kospi)} ${rx(mo.rKospi)}</span><span class="mx-t">코스닥 ${fmtMoney(mo.kosdaq)} ${rx(mo.rKosdaq)}</span>${mo.n5k != null ? `<span class="mx-t mx-t2">5000억↑ ${mo.n5k}개</span>` : ""}`
         : `<span class="mx-e">${after ? "장 마감 뒤(16:30쯤) 채워져요" : "기록 없음"}</span>`;
       const way = dir.length ? dir.map((r) => `<span class="mx-th"><span class="br-tm" style="--c:${sectorColor(r.theme)}"><i></i>${esc(r.theme)}</span>${r.rep ? `<span class="mx-ar">→</span>${stockA({ name: r.rep.name }, "br-stk")}` : ""}</span>`).join("")
         : `<span class="mx-e">${after ? "장 마감 기록이 올라오면 채워져요" : "기록 없음"}</span>`;
