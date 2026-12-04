@@ -591,7 +591,7 @@
         <h4>${esc(s.name)}</h4>
         ${s.reason ? `<p>${esc(s.reason)}</p>` : ""}
         <ul>${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
-      </article>`).join("")}</div><p class="krx-note">시세는 KRX 정규장 종가 기준 · NXT 애프터마켓 미반영</p>`;
+      </article>`).join("")}</div><p class="krx-note">주도주는 등락률이 아니라 거래대금(돈) 기준 · 시세는 KRX 정규장 종가 기준 · NXT 애프터마켓 미반영</p>`;
 
     // 코멘트 안의 '---' 한 줄 = 여기까지 보이고 나머지는 '더 보기'로 접기
     if (L.comment) {
@@ -1144,7 +1144,20 @@
     return m;
   })();
   // '반도체 관련주'·'반도체'처럼 같은 테마가 둘로 갈리지 않게 '관련주'·'테마' 꼬리는 떼고 묶음
-  const flowTheme = (nm) => { const t = flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, "")); return t ? t.replace(/\s*(관련주|테마|관련)$/, "").trim() : null; };
+  // 날마다 이름이 조금씩 다른 같은 테마(양자암호/보안·양자·보안·정보 보안/양자컴 등)는 하나로 묶고, 가장 최근 장마감 기록의 이름을 씀 (첫 방문 점검 B, 2026-12-05)
+  const THEME_SAME = [/양자|보안/, /초전도/, /로봇/, /2차전지|이차전지/, /원전|원자력|SMR/i, /핵융합/];
+  const themeCanon = (() => {
+    const c = new Map();
+    for (const d of leaderDates) { const D = LEADERS[d]; for (const t of [...(D.themes || []), ...(D.sectors || [])]) { const i = THEME_SAME.findIndex((re) => re.test(t.name || "")); if (i >= 0) c.set(i, t.name.replace(/\s*(관련주|테마|관련)$/, "").trim()); } }
+    return c;
+  })();
+  const flowTheme = (nm) => {
+    let t = flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, ""));
+    if (!t) return null;
+    t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();
+    const i = THEME_SAME.findIndex((re) => re.test(t));
+    return i >= 0 && themeCanon.has(i) ? themeCanon.get(i) : t;
+  };
   function flowThemes(j) {
     const snaps = j.snaps || [], cur = snaps[snaps.length - 1];
     if (!cur) return null;
