@@ -1812,3 +1812,8 @@ a.br-stk { font-weight: 600; }
 .mk-item.mk-link .mk-price svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .mk-item.mk-link:hover .mk-price { color: var(--sh-1); }
 .mk-item.mk-link .mk-chg { font-weight: 500; color: var(--sh-3); }
+/* 시황 요약: 아래 '시장이 반응한 재료'와 같은 위계의 소제목으로 묶음 */
+.mx { display: block; padding: 0 18px; }
+.mx > .br-sec { border-top: 0; padding-bottom: 14px; }
+.mx-rows { display: flex; flex-direction: column; gap: 7px; }
+@media (max-width: 720px) { .mx { padding: 0 15px; } .mx-rows { gap: 8px; } }
