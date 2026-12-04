@@ -23,6 +23,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { similar, outletOf, companiesOf, THEMES } from "./autonews.mjs";
 
 const TOTAL = 7, PER_THEME = 2, MARKET_MAX = 2;
@@ -70,7 +71,7 @@ const BIG_G = new RegExp(BIG.source, "g");
 const sameTopic = (a, b) => { const A = NAMES(a), B = NAMES(b); let n = 0; for (const x of B) if (A.has(x)) n++; return n >= 2 || (A.size === 1 && B.size === 1 && [...A][0] === [...B][0] && similar(a, b) >= 0.3); };
 // 같은 금액(1조·254억 등)과 같은 핵심 낱말(LNG선·수주 등)을 함께 쓰면 같은 거래로 봄
 const amtOf = (t) => (t.match(/\d[\d,.]*\s?(조|억 ?달러|억|만 ?달러)/g) || []).map((x) => x.replace(/[\s,]/g, ""));
-const sameDeal = (a, b) => {
+export const sameDeal = (a, b) => {
   const A = amtOf(a), B = amtOf(b);
   if (!A.some((x) => B.includes(x))) return false;
   const w = (t) => new Set(t.match(/[가-힣A-Z]{2,}/g) || []);
@@ -275,6 +276,8 @@ export function liveFill(state, now = Date.now(), { total = 30, perSector = 5 } 
 const EMOJI = { "증시·정책": "📈", 반도체: "💾", "기판·MLCC": "🔌", "AI·데이터센터": "🤖", "전력·에너지": "⚡", "2차전지·전기차": "🔋", 로봇: "🦾", 바이오: "💊", "조선·방산": "🚢", 우주항공: "🚀", "양자·보안": "🔐", "지정학·유가": "🛢️", "금리·환율": "💱", "관세·통상": "🌐", 가상자산: "🪙", "여행·레저": "✈️", 자동차: "🚗", "건설·인프라": "🏗️", "화장품·소비재": "💄", "게임·엔터": "🎮", 금융: "🏦", "통신·플랫폼": "📡", "철강·화학": "🏭" };
 const liveText = (c, lane) => lane === "시장"
   ? `🚨 <b>[시장]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`
+  : lane === "내러티브"
+  ? `🔥 <b>[시장 이슈]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`
   : c.sector === "기타"
   ? `🗞 <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`
   : `${EMOJI[c.sector] || "🗞"} <b>[${h(c.sector)}]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`;
@@ -351,6 +354,55 @@ export function liveImportant(t) {
   if (/CVE/.test(t) && AI_MODEL.test(t) && co) return "빅네임 협력";
   return null;
 }
+// ── 2026-12-04 사용자 '진짜 좋은 재료만', '내가 장 코멘트를 하니까 기사가 너무 많으면 좀 그래' ──
+// 낮(07~20시) 텔방 재료는 보는 순간 기대감이 확 드는 것만: 국내 상장사(또는 빅네임)가 주인공 +
+//  · 수주·계약 200억 이상(조·억 달러 포함) 또는 빅네임 상대 · M&A · 허가·승인 · 흑자전환/100% 넘는 증익/사상 최대 · 빅네임 협력
+// 해외 회사끼리 거래(허쉬·F5·사모펀드 매각)와 작은 계약·평범한 실적은 앱 당일뉴스에만 남김
+// 상장사 이름: data/codes.js(주도주) + DART 회사 목록(corpCode.xml, 종목코드 있는 회사)을 tgnews.json 에 7일마다 새로 받아 둠
+let LISTED = null;
+export function unzipFirst(buf) {
+  // zip 안 첫 파일을 풂(중앙 디렉터리에서 크기를 읽음 — DART zip 은 로컬 헤더 크기가 0일 수 있음)
+  let e = buf.length - 22; while (e >= 0 && buf.readUInt32LE(e) !== 0x06054b50) e--;
+  const cd = buf.readUInt32LE(e + 16), method = buf.readUInt16LE(cd + 10), size = buf.readUInt32LE(cd + 20), lh = buf.readUInt32LE(cd + 42);
+  const start = lh + 30 + buf.readUInt16LE(lh + 26) + buf.readUInt16LE(lh + 28), data = buf.subarray(start, start + size);
+  return method === 8 ? zlib.inflateRawSync(data) : data;
+}
+async function loadListed(st, now) {
+  if (st.listed?.length > 1000 && now - (st.listedAt || 0) < 7 * 86400e3) return;
+  if (!process.env.DART_API_KEY) return;
+  try {
+    const r = await fetch(`https://opendart.fss.or.kr/api/corpCode.xml?crtfc_key=${process.env.DART_API_KEY}`, { signal: AbortSignal.timeout(30000) });
+    const xml = unzipFirst(Buffer.from(await r.arrayBuffer())).toString("utf8");
+    const names = [...xml.matchAll(/<corp_name>([^<]+)<\/corp_name>(?:(?!<\/list>)[\s\S])*?<stock_code>\s*(\d{6})\s*<\/stock_code>/g)].map((m) => m[1].trim());
+    if (names.length > 1000) { st.listed = [...new Set(names)]; st.listedAt = now; LISTED = null; }
+    console.log("상장사 목록", names.length);
+  } catch (e) { console.log("상장사 목록 실패", e.message); }
+}
+export function listed(extra) {
+  if (LISTED && !extra) return LISTED;
+  LISTED = new Set(extra || []);
+  try {
+    const src = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "data", "codes.js"), "utf8");
+    for (const m of src.matchAll(/"([^"]{2,20})"\s*:\s*"\d{6}"/g)) LISTED.add(m[1]);
+  } catch {}
+  return LISTED;
+}
+export const krListed = (t) => { const L = listed(); const names = [subjectOf(t), ...companiesOf(t)].filter(Boolean); return names.some((n) => L.has(n) || L.has(n.replace(/[,'"“”‘’]/g, ""))) || [...L].some((n) => n.length >= 3 && t.includes(n)); };
+const amtEok = (t) => { let v = 0; for (const m of t.matchAll(/([\d,.]+)\s?조/g)) v = Math.max(v, +m[1].replace(/,/g, "") * 1e4); for (const m of t.matchAll(/([\d,.]+)\s?억\s?달러/g)) v = Math.max(v, +m[1].replace(/,/g, "") * 1400); for (const m of t.matchAll(/([\d,.]+)\s?억(?!\s?달러)/g)) v = Math.max(v, +m[1].replace(/,/g, "")); return v; };
+export function liveGood(t) {
+  // 2026-12-04 사용자 '하루 10건이라기보다 진짜 중요한거만' — 건수는 안전장치, 문턱을 올림(0~3건인 날도 괜찮음)
+  const kind = liveImportant(t);
+  if (!kind) return null;
+  const big = BIG.test(t), kr = krListed(t), amt = amtEok(t);
+  if (!kr) return null; // 국내 상장사가 주인공일 때만(해외끼리 거래·빅네임 단독 소식은 밤 규칙·앱으로)
+  // 실제 계약만(누적 수출 달성 같은 이정표는 제외 — 2026-12-04 '삼양식품 수출 10억달러')
+  if (kind === "수주·계약") return /수주|계약|납품|도급/.test(t) && (amt >= 1000 || big) ? kind : null;
+  if (kind === "M&A") return /반발|철회|무산|결렬|해명|부인|검토|추진/.test(t) ? null : (amt >= 1000 || big || /경영권|최대주주/.test(t) ? kind : null);
+  if (kind === "실적") return /사상 최대|역대 최대|최대 실적|어닝 ?서프라이즈|깜짝 실적/.test(t) ? kind : null;
+  if (kind === "임상·허가") return /FDA|EMA|품목 ?허가|3상|기술 ?수출|기술 ?이전|라이선스/.test(t) && (amt >= 1000 || /FDA|EMA|품목 ?허가/.test(t)) ? kind : null;
+  if (kind === "주주환원") return amt >= 1000 ? kind : null;
+  return big ? kind : null; // 빅네임 협력: 국내 상장사 + 빅네임
+}
 // ── 2026-12-03 사용자 선택: 번개맞은뉴스(t.me/stock_messenger4, 8/1~12/3 1,351개) 분석 → '재료'에 더해 두 갈래 추가 ──
 // 큰 흐름: 회사 이름이 없어도 빅네임·주도테마 이야기 + 실제 진전(등장·공개·최초·조원 투자·준공…). 추측(기대·수혜·전망·검토)·목표가는 계속 뺌. 하루 5건, 1시간 간격, 테마당 하루 1건
 const FLOW_SUBJ = /휴머노이드|로봇|우주|위성|발사체|저궤도|HBM|데이터센터|양자|원전|SMR|전고체|자율주행|AI ?반도체|AI ?칩|GPU|방산|조선|LNG|변압기|전력망|디스플레이|유리기판|CPO|피지컬 ?AI|AI 모델/;
@@ -363,17 +415,37 @@ export function liveFlow(t, leads = []) {
   const subj = strong || (FLOW_SUBJ.test(t) && (/최초|세계|처음|만에/.test(t) || bigMoney(t)));
   return subj && FLOW_PROG.test(t);
 }
+// ── 2026-12-04 사용자 1순위: '증시의 흐름, 돈의 흐름, 시장의 내러티브, 센티에 영향을 주는 기사' ──
+// 오늘 '오픈AI 매출 목표 20% 미달 → 코스피 5% 급락·사이드카'를 통째로 놓침(회사 재료 위주 필터라서).
+// 내러티브 = 빅네임·AI 모델·매크로 낱말이 최근 90분 안에 언론사 3곳 이상에서 '시장 영향'과 함께 쏟아지는 것. 낱말마다 6시간에 1번
+const MACRO = /파월|연준|FOMC|금리 ?(인하|인상|동결)|관세|국채 ?금리|엔 ?캐리|유가|CPI|PCE|고용 ?지표|셧다운|환율|위안화|엔화|트럼프/;
+const IMPACT = /코스피|코스닥|증시|나스닥|S&P|반도체주|주가|시총|급락|급등|폭락|폭등|쇼크|악재|호재|충격|휘청|와르르|하락 ?전환|상승 ?전환|발 |발\)|발…|빨간불|비상|미달|하회|상회|서프라이즈|둔화|부진/;
+const NARR_EXCL = /\[[^\]]*(기고|칼럼|사설|시론|오피니언|기획|인터뷰|인물|食전食후|증시|시황|브리핑|MUST|모닝|굿모닝|이모저모|마감)[^\]]*\]|\?|무슨|목표가|목표주가|리포트|證|투자의견|ETF|펀드|여행|관광|들썩|특징주/;
+const MKTWORD = /코스피|코스닥|증시|나스닥|S&P|반도체주|亞 증시|시총/;
+const wordsOf = (t) => [...new Set([BIG, AI_MODEL, MACRO].flatMap((re) => t.match(new RegExp(re.source, "g")) || []))];
+export function narrativeOf(t, items, now) {
+  // 보낼 기사 자체도 '시장이 움직였다' 또는 '실적·매출 충격'을 말해야 함(같은 회사 다른 소식 말고)
+  if (JUNK.test(t) || POLITICS.test(t) || IMP_SOCIAL.test(t) || NARR_EXCL.test(t) || !(MKTWORD.test(t) || /매출|실적|가이던스|미달|하회|상회|서프라이즈|쇼크|악재/.test(t))) return null;
+  for (const w of wordsOf(t)) {
+    const hit = items.filter((x) => { const at = Date.parse(x.t + ":00+09:00"); return now - at < 90 * 60e3 && at <= now + 60e3 && x.title.includes(w) && IMPACT.test(x.title) && !NARR_EXCL.test(x.title); });
+    // 시장을 실제로 움직였다는 기사(지수·증시 + 그 낱말)가 2건 이상일 때만 — 단순히 많이 나온 소식은 아님
+    if (hit.length >= 4 && new Set(hit.map((x) => x.src)).size >= 3 && hit.filter((x) => MKTWORD.test(x.title)).length >= 2) return w;
+  }
+  return null;
+}
 // 시장 상황 알림: 사이드카·서킷브레이커·지수 2% 넘는 급변·환율 급변·증안펀드처럼 '지금 시장에 일어난 일'. 하루 6건
 const MKT_HALT = /(사이드카|서킷 ?브레이커)/;
 const MKT_IDX = /(코스피|코스닥|나스닥|닛케이|필라델피아 반도체)[^…]{0,20}?(\d+(?:\.\d+)?)%[^…]{0,12}?(급락|급등|폭락|폭등|하락|상승|빠져|올라|밀려|뛰어)/;
-const MKT_LVL = /(코스피|코스닥)[^…]{0,12}?[\d,]{3,6}\s?선[^…]{0,8}?(돌파|붕괴|탈환|회복|무너|내줘|반납)/;
+const MKT_LVL = /(코스피|코스닥)[^…]{0,12}?[\d,]{3,6}\s?선?[^…]{0,8}?(돌파|붕괴|탈환|회복|무너|내줘|반납|추락|후퇴)/;
 const MKT_FX = /(환율|원·달러|원달러)[^…]{0,14}?[\d,]{5}(?:\.\d+)?\s?원[^…]{0,10}?(돌파|넘|급등|급락|폭등|최고|최저)/;
 // 코인 5% 넘는 급변도 시장 알림(2026-12-03 20:45 '비트코인, 빅테크 성명에 11%대 급락'이 밤에 안 나감)
 const MKT_COIN = /(비트코인|이더리움|가상자산|암호화폐)[^…]{0,20}?(\d+(?:\.\d+)?)%[^…]{0,12}?(급락|급등|폭락|폭등|하락|상승|빠져|올라)/;
-const MKT_POLICY = /증안펀드|증시안정|공매도 (전면 )?(금지|재개)|거래 ?중단|매매 ?정지/;
+const MKT_POLICY = /(증안펀드|증시안정).{0,12}(투입|가동|집행|출동)|공매도 (전면 )?(금지|재개)|거래 ?중단|매매 ?정지/;
 export function liveMarket(t, now = Date.now()) {
-  if (JUNK.test(t) || IMP_SPEC.test(t) || /전망|분석|진단|\?|왜|이유|칼럼|기고|사설|인터뷰|ETF|펀드 수익|입성|상장 첫날|새내기|공모주|랠리|까지/.test(t)) return false;
-  if (MKT_HALT.test(t) && /발동|해제|\[속보\]/.test(t)) return true;
+  if (JUNK.test(t) || /\?|칼럼|기고|사설|인터뷰|ETF|펀드 수익|입성|상장 첫날|새내기|공모주|\[마감시황\]|\[[^\]]*식후\]/.test(t)) return false;
+  // 사이드카·서킷은 '발동' 낱말이 없어도('코스피·코스닥 시장 매도 사이드카…') 잡음 — 2026-12-04 15:02 놓침
+  if (MKT_HALT.test(t) && /발동|해제|\[속보\]|매도 ?사이드카|매수 ?사이드카|서킷 ?브레이커/.test(t)) return true;
+  if (IMP_SPEC.test(t) || /전망|분석|진단|왜|이유|랠리|까지|에도|미지수|분수령|신중론|함구령|약정|모은|시도|\[[^\]]*\]/.test(t)) return false;
   const m = t.match(MKT_IDX);
   if (m && +m[2] >= 2) return true;
   const cm = t.match(MKT_COIN);
@@ -385,7 +457,9 @@ export function liveMarket(t, now = Date.now()) {
 // 시장 알림 종류(같은 종류는 몇 시간에 한 번만: 비트코인 급락이 밤새 4번 나감)
 export const mktKind = (t) => MKT_COIN.test(t) ? "coin" : MKT_HALT.test(t) ? "halt" : MKT_FX.test(t) ? "fx" : /나스닥|다우|S&P|필라델피아|닛케이/.test(t) ? "us" : /코스닥/.test(t) ? "kq" : /코스피/.test(t) ? "ks" : "etc";
 const MKT_KIND_GAP = { coin: 6, us: 6, fx: 3, halt: 0.5, kq: 2, ks: 2, etc: 3 };
-const FLOW_DAILY = 5, FLOW_GAP = 60 * 60e3, MKT_DAILY = 6;
+const FLOW_DAILY = 1, FLOW_GAP = 3 * 3600e3, MKT_DAILY = 4, NARR_DAILY = 4;
+// 낮 속보 안전장치(2026-12-04 사용자: 직접 장 코멘트를 쓰니 기사에 묻히지 않게 — 목표 건수가 아니라 상한): 재료+흐름 하루 10건, 1시간에 2건, 직전 전송과 20분 간격(사이드카·서킷은 예외)
+const DAY_MAX = 10, HOUR_MAX = 2, MIN_GAP = 20 * 60e3;
 // ── 밤사이(평일 20~07시·주말) 속보 — 2026-12-03 사용자 '밤사이 중요한 뉴스도 가긴 가야지' ──
 // 밤엔 정말 큰 것만: 🚨 시장(나스닥 급변·환율 등), 빅네임 재료, 1,000억 넘는 재료. 큰 흐름은 안 보냄. 날짜별 밤 최대 6건
 // 22~07시엔 무음 전송(disable_notification) — 구독자 잠 깨우지 않게
@@ -401,7 +475,7 @@ async function live(outFile, oldFile) {
   let st = {};
   try { st = JSON.parse(fs.readFileSync(oldFile, "utf8")); } catch {}
   // 날짜가 바뀌면 어제 모은 기사는 prev 로 넘김 — 08:20 당일뉴스 자동 채우기가 '전날 낮 ~ 오늘 아침' 기사를 씀(tools/autonews.mjs)
-  if (st.date !== today) st = { date: today, sent: [], seen: [], items: [], prev: st.items || [], prevDate: st.date, turn: st.turn, prevSent: (st.sent || []).filter((x) => x.at && now - x.at < 12 * 3600e3) };
+  if (st.date !== today) st = { date: today, sent: [], seen: [], items: [], prev: st.items || [], prevDate: st.date, turn: st.turn, prevSent: (st.sent || []).filter((x) => x.at && now - x.at < 12 * 3600e3), listed: st.listed, listedAt: st.listedAt };
   st.items = st.items || [];
   const save = () => outFile && fs.writeFileSync(outFile, JSON.stringify(st));
   if (!process.env.NAVER_CLIENT_ID || !process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT) { console.log("키 없음 — 실시간 뉴스 건너뜀"); return save(); }
@@ -415,6 +489,8 @@ async function live(outFile, oldFile) {
   const cands = (await liveCandidates(since, liveQ().filter((_, i) => night || i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url) && !PHOTO_URL.test(c.url) && !PHOTO_T.test(c.title));
   // TG_LIVE_SEND=1 일 때만 실제로 보냄. 아니면 '보냈을 기사'만 기록(시험 운영)
   const sending = process.env.TG_LIVE_SEND === "1";
+  await loadListed(st, now);
+  listed(st.listed);
   // 큰 흐름용 주도테마 낱말(오늘·최근 장 마감 기록의 주도섹터 이름·주도주)
   const leads = leadWords(new Date(now + 9 * 3600e3 + 86400e3).toISOString().slice(0, 10)).strong;
   let n = 0;
@@ -437,15 +513,23 @@ async function live(outFile, oldFile) {
     if (now - c.t > LIVE_MAX_AGE) continue;
     // 재료(회사+사건) → 시장 상황 → 큰 흐름 순. 어느 것도 아니면 앱 당일뉴스 기록에만
     const todays = st.sent.filter((x) => !x.dry);
-    let lane = liveImportant(c.title) ? "재료" : null;
-    if (!lane && liveMarket(c.title, now) && todays.filter((x) => x.lane === "시장").length < MKT_DAILY) {
+    // 낮엔 '확 드는' 재료만(liveGood), 밤엔 기존대로 빅네임·1,000억 넘는 재료
+    let lane = null, narr = null;
+    // 1순위 시장(사이드카·지수 급변) → 2순위 내러티브(시장을 흔드는 빅네임·매크로 소식) → 3순위 재료 → 흐름
+    if (liveMarket(c.title, now) && (mktKind(c.title) === "halt" || todays.filter((x) => x.lane === "시장" && !x.night && mktKind(x.title) !== "halt").length < MKT_DAILY || night)) {
       const kind = mktKind(c.title), gap = MKT_KIND_GAP[kind] * 3600e3;
       const recent = [...todays, ...(st.prevSent || [])].some((x) => x.lane === "시장" && mktKind(x.title) === kind && now - (x.at || 0) < gap);
       if (!recent) lane = "시장";
     }
+    if (!lane && (narr = narrativeOf(c.title, st.items, now))) {
+      const nr = [...todays, ...(st.prevSent || [])].filter((x) => x.lane === "내러티브");
+      if (todays.filter((x) => x.lane === "내러티브" && !x.night).length < NARR_DAILY && !nr.some((x) => x.word === narr && now - (x.at || 0) < 6 * 3600e3)) lane = "내러티브";
+    }
+    if (!lane && (night ? liveImportant(c.title) : liveGood(c.title))) lane = "재료";
     if (night) {
       // 밤엔 시장 알림, 빅네임 재료, 1,000억 넘는 재료만
       if (lane === "재료" && !(BIG.test(c.title) || bigMoney(c.title))) lane = null;
+      if (lane === "흐름") lane = null;
       if (lane && todays.filter((x) => x.night).length >= NIGHT_MAX) lane = null;
       if (!lane) continue;
     }
@@ -455,9 +539,17 @@ async function live(outFile, oldFile) {
       if (fl.length < FLOW_DAILY && now - lastFlow >= FLOW_GAP && !fl.some((x) => x.sector !== "기타" && x.sector === c.sector)) lane = "흐름";
     }
     if (!lane) continue;
+    if (!night) {
+      const halt = lane === "시장" && mktKind(c.title) === "halt";
+      const lastAt = Math.max(0, ...todays.map((x) => x.at || 0));
+      const dayN = todays.filter((x) => !x.night && (x.lane === "재료" || x.lane === "흐름")).length;
+      const hourN = todays.filter((x) => (x.lane === "재료" || x.lane === "흐름") && now - (x.at || 0) < 3600e3).length;
+      if (!halt && now - lastAt < MIN_GAP) continue;
+      if ((lane === "재료" || lane === "흐름") && (dayN >= DAY_MAX || hourN >= HOUR_MAX)) continue;
+    }
     if ([...st.sent, ...(st.prevSent || [])].some((x) => x.url === c.url || sameEvent(x.title, c.title) || sameDeal(x.title, c.title) || sameTopic(x.title, c.title))) continue;
     if (sending) { try { await send(liveText(c, lane), isQuiet(now)); st.lastSend = now; } catch (e) { console.log(e.message); break; } }
-    st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), at: now, lane, night: night || undefined, title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
+    st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), at: now, lane, word: narr || undefined, night: night || undefined, title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
     n++; console.log("보냄", lane, c.why, c.title);
   }
   if (st.seen.length > 3000) st.seen = st.seen.slice(-3000);
