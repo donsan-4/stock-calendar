@@ -467,6 +467,9 @@
 
   // 재료 성격 거르기: 신선·연속·확장 칩을 누르면 그 라벨이 달린 기사만, 여러 개 누르면 모두 달린 기사만
   const snpFilter = new Set();
+  // 테마마다 위 2개만 보이고 나머지는 '+N개 더보기'로 접어 둠 (펼친 테마는 날짜|테마 이름으로 기억 → 필터를 바꿔도 유지)
+  const NEWS_FOLD = 2;
+  const pmOpen = new Set();
   function newsDetail(ds) {
     loadMovers(ds);
     const S = snpOf(ds);
@@ -482,9 +485,10 @@
       <button class="pm-jump-more" data-jumpmore aria-expanded="false" hidden><span class="o">테마 전체 보기</span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       ${filterRow}
       <div class="pm-groups">${groups.map((g, i) => `
-        <section class="pm-group" id="pm-g${i}" style="--c:${themeColor(g.name)}">
+        <section class="pm-group${g.items.length > NEWS_FOLD && !pmOpen.has(ds + "|" + g.name) ? " folded" : ""}" id="pm-g${i}" style="--c:${themeColor(g.name)}">
           <h4>${esc(g.name)}<span class="cnt">${g.items.length}건</span></h4>
-          <ul class="pm-news">${g.items.map((n) => newsItem(n, S)).join("")}</ul>
+          <ul class="pm-news">${g.items.map((n) => newsItem(n, S)).join("")}</ul>${g.items.length > NEWS_FOLD ? `
+          <button type="button" class="pm-more" data-pmmore="${esc(ds + "|" + g.name)}" aria-expanded="${pmOpen.has(ds + "|" + g.name)}"><span class="o">+${g.items.length - NEWS_FOLD}개 더보기</span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : ""}
         </section>`).join("")}</div>
       <p class="pm-note">${S.size ? "기사 아래 <b>신선</b>(처음 나온 재료) · <b>연속</b>(며칠째 이어지는 재료) · <b>확장</b>(계약 규모·빅네임·관련 종목 주가 반응이 큰 재료) 라벨은 제목·발행 시각·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 호재·악재는 따로 보지 않습니다(PC에서는 마우스를 올리면 이유가 보임). " : ""}기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
   }
@@ -781,6 +785,14 @@
     }
     const nm = e.target.closest("[data-nsmore]");
     if (nm) { e.preventDefault(); e.stopPropagation(); const box = nm.parentElement, open = box.classList.toggle("open"); nm.setAttribute("aria-expanded", open); return; }
+    const pm = e.target.closest("[data-pmmore]");
+    if (pm) {
+      const key = pm.dataset.pmmore, sec = pm.closest(".pm-group"), open = !pmOpen.has(key);
+      if (open) pmOpen.add(key); else pmOpen.delete(key);
+      sec.classList.toggle("folded", !open); pm.setAttribute("aria-expanded", open);
+      if (!open && sec.getBoundingClientRect().top < 0) sec.scrollIntoView({ block: "start" });
+      return;
+    }
     const sf = e.target.closest("[data-snpf]");
     if (sf) { const k = sf.dataset.snpf; if (!k) snpFilter.clear(); else if (snpFilter.has(k)) snpFilter.delete(k); else snpFilter.add(k); renderDetail(); return; }
     const jm = e.target.closest("[data-jumpmore]");
