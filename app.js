@@ -1175,6 +1175,8 @@
     if (!FLOW || !FLOW.date) { box.hidden = true; return; }
     // 오늘 데이터가 아직 없으면(장 시작 전·주말) 칸은 두고 직전 거래일 장마감분을 보여 줌 (사용자 요청 2026-12-04)
     const prev = FLOW.date !== kDay;
+    // 단, 오늘 08:00~08:55 NXT 프리마켓 순위가 있으면 그걸 먼저 (KRX 정규장 값과 섞지 않고 따로 표시, 2026-12-05 사용자 요청)
+    if (prev && PRE?.date === kDay && PRE.snaps?.length) return renderPre(box);
     const F = flowThemes(FLOW);
     if (!F) { box.hidden = true; return; }
     const FLOW_AMT = flowAmtMin(F.t);
@@ -1226,16 +1228,43 @@
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .catch(() => fetch(`${raw}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))))
     .catch(() => null);
+  // NXT 프리마켓(08:00~08:50): 넥스트레이드 거래대금 상위 15 — 테마로 묶어 보여 주기만, 조건식(1,500억+15%)은 안 씀
+  let PRE = null;
+  const PRE_TOP = 15;
+  function renderPre(box) {
+    const cur = PRE.snaps[PRE.snaps.length - 1];
+    const rows = (cur.s || []).slice(0, PRE_TOP).map(([code, name, rate, amt]) => ({ code, name, rate, amt }));
+    const groups = new Map();
+    for (const x of rows) { const th = flowTheme(x.name) || "미분류"; if (!groups.has(th)) groups.set(th, []); groups.get(th).push(x); }
+    const list = [...groups.entries()].map(([name, stocks]) => ({ name, stocks, etc: name === "미분류", sum: stocks.reduce((t, x) => t + x.amt, 0) }))
+      .sort((a, b) => a.etc - b.etc || b.sum - a.sum);
+    const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
+    const rt = (r) => `<span class="fl-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${r.toFixed(1)}%</span>`;
+    const top = rows[0];
+    box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${flowOpen}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
+      + `<h2>NXT 프리마켓 1초 종목압축</h2><span class="fl-live" title="프리마켓 갱신 중"><i></i></span><span class="fl-time">${cur.t}</span>`
+      + `<span class="fl-peek">${top ? `대금 1위 ${esc(top.name)}` : "아직 없음"}</span>`
+      + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
+      + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">넥스트레이드 08:00~ 거래대금 상위 ${PRE_TOP}</span></p>`
+      + `<ol class="fl-list">${list.map((g) => `<li><span class="fl-tm${g.etc ? " etc" : ""}">${esc(g.name)}</span><span class="fl-ss">${g.stocks.map((x) => `<span class="fl-s">${stockA(x, "fl-stk")}${rt(x.rate)}<span class="fl-h"></span><span class="fl-a">${money(x.amt)}</span></span>`).join("")}</span></li>`).join("")}</ol>`
+      + `<p class="fl-note"><span>NXT 프리마켓 값이라 KRX 정규장 기준과 따로 봅니다 · 9시 장 시작 후 KRX 기준으로 바뀝니다 · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p></div>`;
+    box.classList.toggle("open", flowOpen);
+    box.hidden = false;
+  }
   function loadFlow() {
     Promise.all([flowGet(FLOW_API, FLOW_RAW), flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"))])
       .then(([k, h]) => { const j = mergeFlow(k, h); if (j) { FLOW = j; renderFlow(); } });
+    // 장 시작 전(08:00~09:10)엔 NXT 프리마켓 파일도 읽음
+    const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
+    if (m >= 475 && m <= 550) flowGet(FLOW_API.replace("latest.json", "kis-pre.json"), FLOW_RAW.replace("latest.json", "kis-pre.json"))
+      .then((j) => { if (j?.snaps?.length) { PRE = j; if (FLOW) renderFlow(); } });
   }
   $("flow").addEventListener("click", (e) => {
     if (e.target.closest("[data-ftoggle]")) { flowOpen = !flowOpen; renderFlow(); }
   });
   loadFlow();
   // 장중(평일 08:55~15:45, 한국 시각)에만 2분마다 다시 읽음
-  const flowLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && m >= 535 && m <= 945; };
+  const flowLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && m >= 475 && m <= 945; };
   setInterval(() => document.visibilityState === "visible" && flowLive() && loadFlow(), 2 * 60 * 1000);
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && flowLive() && loadFlow());
 

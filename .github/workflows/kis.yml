@@ -3,8 +3,9 @@
 # 사이트는 키움 파일과 이 파일(kis-*)을 합쳐 쓰고, 같은 시각대엔 키움을 우선합니다.
 #
 # 이어달리기(market.yml과 같은 방식, GitHub cron이 안 켜지는 일이 있어서):
-# · 평일 08:55~15:50 KST: 5분마다 스냅샷 6번(약 30분) → 다음 실행 걸기. 15:45 이후 첫 실행에 장마감 기록
-# · 그 밖의 시간: 다음 08:55까지(최대 5시간) 기다렸다가 다음 실행 걸기
+# · 평일 08:00~08:54 KST: NXT 프리마켓 거래대금 순위(kis-pre.json, KRX 값과 따로)
+# · 평일 08:55~15:50 KST: 5분마다 KRX 스냅샷 (한 실행에 6번, 약 30분) → 다음 실행 걸기. 15:45 이후 첫 실행에 장마감 기록
+# · 그 밖의 시간: 다음 08:00까지(최대 5시간) 기다렸다가 다음 실행 걸기
 # 끊기면 Actions 탭 → "한투 장중 수집" → Run workflow 로 다시 잇습니다.
 # 시크릿: KIS_APP_KEY, KIS_APP_SECRET (Settings → Secrets and variables → Actions)
 name: 한투 장중 수집
@@ -14,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / close(장마감 기록만)"
+        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만)"
         default: relay
 permissions:
   contents: write
@@ -52,21 +53,22 @@ jobs:
         run: |
           mkdir -p .kis
           if [ -z "$KIS_APP_KEY" ]; then echo "KIS_APP_KEY 시크릿이 아직 없어 건너뜀 (이어달리기도 멈춤)"; echo "nokey=1" >> "$GITHUB_OUTPUT"; exit 0; fi
-          case "$MODE" in probe|snap|close) node tools/kis.mjs "$MODE"; exit $? ;; esac
+          case "$MODE" in probe|snap|pre|close) node tools/kis.mjs "$MODE"; exit $? ;; esac
           hm() { TZ=Asia/Seoul date +%H%M; }
           dow=$(TZ=Asia/Seoul date +%u); now=$(hm)
-          if [ "$dow" -le 5 ] && [ "$now" -ge 0855 ] && [ "$now" -lt 1550 ]; then
+          if [ "$dow" -le 5 ] && [ "$now" -ge 0800 ] && [ "$now" -lt 1550 ]; then
             for i in 1 2 3 4 5 6; do
-              node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"
+              if [ "$(hm)" -lt 0855 ]; then node tools/kis.mjs pre || echo "[$i] 프리마켓 실패"
+              else node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"; fi
               if [ "$(hm)" -ge 1545 ] && [ ! -f .kis/closed ]; then node tools/kis.mjs close && touch .kis/closed; fi
               [ "$(hm)" -ge 1550 ] && break
               [ "$i" -lt 6 ] && sleep $(( 300 - $(date +%s) % 300 + 20 ))   # 5분 경계 + 20초에 맞춤
             done
           else
-            # 장 밖: 다음 평일 08:55까지 기다림 (최대 5시간씩 끊어서)
+            # 장 밖: 다음 평일 08:00까지 기다림 (최대 5시간씩 끊어서)
             secs=$(TZ=Asia/Seoul python3 -c '
           import datetime as d
-          n=d.datetime.now(); t=n.replace(hour=8,minute=55,second=0,microsecond=0)
+          n=d.datetime.now(); t=n.replace(hour=8,minute=0,second=0,microsecond=0)
           if n>=t: t+=d.timedelta(days=1)
           while t.weekday()>=5: t+=d.timedelta(days=1)
           print(int((t-n).total_seconds()))')
