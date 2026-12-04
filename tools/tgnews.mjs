@@ -388,15 +388,18 @@ export function listed(extra) {
 export const krListed = (t) => { const L = listed(); const names = [subjectOf(t), ...companiesOf(t)].filter(Boolean); return names.some((n) => L.has(n) || L.has(n.replace(/[,'"“”‘’]/g, ""))) || [...L].some((n) => n.length >= 3 && t.includes(n)); };
 const amtEok = (t) => { let v = 0; for (const m of t.matchAll(/([\d,.]+)\s?조/g)) v = Math.max(v, +m[1].replace(/,/g, "") * 1e4); for (const m of t.matchAll(/([\d,.]+)\s?억\s?달러/g)) v = Math.max(v, +m[1].replace(/,/g, "") * 1400); for (const m of t.matchAll(/([\d,.]+)\s?억(?!\s?달러)/g)) v = Math.max(v, +m[1].replace(/,/g, "")); return v; };
 export function liveGood(t) {
+  // 2026-12-04 사용자 '하루 10건이라기보다 진짜 중요한거만' — 건수는 안전장치, 문턱을 올림(0~3건인 날도 괜찮음)
   const kind = liveImportant(t);
   if (!kind) return null;
-  const big = BIG.test(t), kr = krListed(t);
-  if (!kr && !big) return null;
-  if (kind === "수주·계약") return amtEok(t) >= 200 || (big && kr) ? kind : null;
-  if (kind === "M&A") return /반발|철회|무산|결렬|해명|부인/.test(t) ? null : kind;
-  if (kind === "실적") { const pct = Math.max(0, ...[...t.matchAll(/([\d,.]+)\s?%/g)].map((m) => +m[1].replace(/,/g, ""))); return /흑자 ?전환|사상 최대|역대 최대|최대 실적|어닝 ?서프라이즈/.test(t) || pct >= 100 ? kind : null; }
-  if (kind === "임상·허가") return kr ? kind : null;
-  return kind; // 빅네임 협력·주주환원
+  const big = BIG.test(t), kr = krListed(t), amt = amtEok(t);
+  if (!kr) return null; // 국내 상장사가 주인공일 때만(해외끼리 거래·빅네임 단독 소식은 밤 규칙·앱으로)
+  // 실제 계약만(누적 수출 달성 같은 이정표는 제외 — 2026-12-04 '삼양식품 수출 10억달러')
+  if (kind === "수주·계약") return /수주|계약|납품|도급/.test(t) && (amt >= 1000 || big) ? kind : null;
+  if (kind === "M&A") return /반발|철회|무산|결렬|해명|부인|검토|추진/.test(t) ? null : (amt >= 1000 || big || /경영권|최대주주/.test(t) ? kind : null);
+  if (kind === "실적") return /사상 최대|역대 최대|최대 실적|어닝 ?서프라이즈|깜짝 실적/.test(t) ? kind : null;
+  if (kind === "임상·허가") return /FDA|EMA|품목 ?허가|3상|기술 ?수출|기술 ?이전|라이선스/.test(t) && (amt >= 1000 || /FDA|EMA|품목 ?허가/.test(t)) ? kind : null;
+  if (kind === "주주환원") return amt >= 1000 ? kind : null;
+  return big ? kind : null; // 빅네임 협력: 국내 상장사 + 빅네임
 }
 // ── 2026-12-03 사용자 선택: 번개맞은뉴스(t.me/stock_messenger4, 8/1~12/3 1,351개) 분석 → '재료'에 더해 두 갈래 추가 ──
 // 큰 흐름: 회사 이름이 없어도 빅네임·주도테마 이야기 + 실제 진전(등장·공개·최초·조원 투자·준공…). 추측(기대·수혜·전망·검토)·목표가는 계속 뺌. 하루 5건, 1시간 간격, 테마당 하루 1건
@@ -432,8 +435,8 @@ export function liveMarket(t, now = Date.now()) {
 // 시장 알림 종류(같은 종류는 몇 시간에 한 번만: 비트코인 급락이 밤새 4번 나감)
 export const mktKind = (t) => MKT_COIN.test(t) ? "coin" : MKT_HALT.test(t) ? "halt" : MKT_FX.test(t) ? "fx" : /나스닥|다우|S&P|필라델피아|닛케이/.test(t) ? "us" : /코스닥/.test(t) ? "kq" : /코스피/.test(t) ? "ks" : "etc";
 const MKT_KIND_GAP = { coin: 6, us: 6, fx: 3, halt: 0.5, kq: 2, ks: 2, etc: 3 };
-const FLOW_DAILY = 2, FLOW_GAP = 3 * 3600e3, MKT_DAILY = 4;
-// 낮 속보 총량(2026-12-04 사용자: 직접 장 코멘트를 쓰니 기사에 묻히지 않게): 재료+흐름 하루 10건, 1시간에 2건, 직전 전송과 20분 간격(사이드카·서킷은 예외)
+const FLOW_DAILY = 1, FLOW_GAP = 3 * 3600e3, MKT_DAILY = 4;
+// 낮 속보 안전장치(2026-12-04 사용자: 직접 장 코멘트를 쓰니 기사에 묻히지 않게 — 목표 건수가 아니라 상한): 재료+흐름 하루 10건, 1시간에 2건, 직전 전송과 20분 간격(사이드카·서킷은 예외)
 const DAY_MAX = 10, HOUR_MAX = 2, MIN_GAP = 20 * 60e3;
 // ── 밤사이(평일 20~07시·주말) 속보 — 2026-12-03 사용자 '밤사이 중요한 뉴스도 가긴 가야지' ──
 // 밤엔 정말 큰 것만: 🚨 시장(나스닥 급변·환율 등), 빅네임 재료, 1,000억 넘는 재료. 큰 흐름은 안 보냄. 날짜별 밤 최대 6건
