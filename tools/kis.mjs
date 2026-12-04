@@ -100,7 +100,7 @@ async function amountRank() {
   return out.sort((a, b) => b.amt_eok - a.amt_eok);
 }
 
-// 등락률 순위 — sort "0000" 상승률순, "0001" 하락률순 (시장별 30개)
+// 등락률 순위 — sort "0" 상승률순, "1" 하락률순 (한 글자, 0000은 OPSQ2002 오류) (시장별 30개)
 async function rateRank(sort) {
   const out = [];
   for (const [mkt, iscd] of MKTS) {
@@ -179,8 +179,8 @@ async function snap() {
   }
   const mk = (x) => [x.code, x.name, x.ret, x.amt_eok];
   let up = [], dn = [];
-  try { up = (await rateRank("0000")).filter((x) => x.ret > 0 && x.amt_eok >= 30).sort((a, b) => b.ret - a.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 상위 실패: ${e.message}`); }
-  try { dn = (await rateRank("0001")).filter((x) => x.ret < 0 && x.amt_eok >= 30).sort((a, b) => a.ret - b.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 하위 실패: ${e.message}`); }
+  try { up = (await rateRank("0")).filter((x) => x.ret > 0 && x.amt_eok >= 30).sort((a, b) => b.ret - a.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 상위 실패: ${e.message}`); }
+  try { dn = (await rateRank("1")).filter((x) => x.ret < 0 && x.amt_eok >= 30).sort((a, b) => a.ret - b.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 하위 실패: ${e.message}`); }
   let mkt = null;
   try { mkt = await marketAmt(); } catch (e) { console.log(`시장 거래대금 실패: ${e.message}`); }
 
@@ -200,7 +200,7 @@ async function close() {
   if (!(await tradingToday())) { console.log(`${day} 휴장일 — 기록 안 함`); return; }
   const amount = (await amountRank()).slice(0, 40);
   for (const x of amount) { try { x.high_ret = await highRate(x.code); } catch {} }
-  const rate = (await rateRank("0000")).filter((x) => x.amt_eok >= 100).sort((a, b) => b.ret - a.ret).slice(0, 40)
+  const rate = (await rateRank("0")).filter((x) => x.amt_eok >= 100).sort((a, b) => b.ret - a.ret).slice(0, 40)
     .map(({ high, base, ...x }) => ({ ...x, high_ret: high && base ? r2((high / base - 1) * 100) : null }));
   const m = await marketAmt();
   const out = {
@@ -218,9 +218,9 @@ async function probe() {
   console.log(`오늘(${kDay()}) 장 열림: ${await tradingToday()}`);
   const a = await amountRank();
   console.log(`거래대금 순위: ${a.length}종목 · 1~3위 ${a.slice(0, 3).map((x) => `${x.name} ${Math.round(x.amt_eok)}억`).join(", ")}`);
-  const u = await rateRank("0000");
+  const u = await rateRank("0");
   console.log(`등락률 상위: ${u.length}종목 · 1위 ${u[0]?.name} ${u[0]?.ret}% · 대금 ${u[0]?.amt_eok}억`);
-  const d = await rateRank("0001");
+  const d = await rateRank("1");
   console.log(`등락률 하위: ${d.length}종목 · 1위 ${d[0]?.name} ${d[0]?.ret}%`);
   if (a[0]) console.log(`고가 등락률(${a[0].name}): ${await highRate(a[0].code)}%`);
   const m = await marketAmt();
