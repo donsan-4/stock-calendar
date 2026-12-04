@@ -1806,3 +1806,9 @@ a.br-stk { font-weight: 600; }
 .mx-v > .mx-t + .mx-t:not(.mx-t2)::before { content: "·"; margin-right: 6px; color: var(--muted); }
 .mx-v > .mx-t + .mx-t:not(.mx-t2) { margin-left: -6px; }
 @media (max-width: 720px) { .mx-v > .mx-t + .mx-t:not(.mx-t2)::before { content: none; } .mx-v > .mx-t + .mx-t:not(.mx-t2) { margin-left: 0; } }
+
+/* 맨 위 지표 띠의 야간선물 바로가기 칸 (숫자 없이 링크만) */
+.mk-item.mk-link .mk-price { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; font-weight: 600; color: var(--sh-2); }
+.mk-item.mk-link .mk-price svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.mk-item.mk-link:hover .mk-price { color: var(--sh-1); }
+.mk-item.mk-link .mk-chg { font-weight: 500; color: var(--sh-3); }
