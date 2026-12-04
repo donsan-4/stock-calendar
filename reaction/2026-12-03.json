@@ -1,16 +1,16 @@
 {
  "date": "2026-12-03",
- "made": "2026-12-03T16:10",
+ "made": "2026-12-04T16:10",
  "note": "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억)",
  "count": 79,
- "withCompany": 24,
- "withReaction": 24,
+ "withCompany": 25,
+ "withReaction": 25,
  "news": [
   {
    "t": "2026-12-03T06:24",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "증시·정책",
@@ -40,7 +40,7 @@
    "t": "2026-12-03T05:38",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "바이오",
@@ -66,7 +66,7 @@
    "t": "2026-12-03T05:18",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "바이오",
@@ -92,7 +92,7 @@
    "t": "2026-12-02T17:45",
    "timing": "장후",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "2차전지·전기차",
@@ -118,7 +118,7 @@
    "t": "2026-12-02T17:31",
    "timing": "장후",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "AI·데이터센터",
@@ -132,7 +132,7 @@
    },
    "label": {
     "f": 3,
-    "c": 0,
+    "c": 1,
     "p": 0,
     "tags": [],
     "manual": false
@@ -144,7 +144,7 @@
    "t": "2026-12-02T17:38",
    "timing": "장후",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -176,7 +176,7 @@
    "t": "2026-12-02T17:38",
    "timing": "장후",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "미분류",
@@ -202,7 +202,7 @@
    "t": null,
    "timing": "시각모름",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "지역화폐",
@@ -228,7 +228,7 @@
    "t": "2026-12-02T18:50",
    "timing": "장후",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "조선·방산",
@@ -320,7 +320,7 @@
    "t": null,
    "timing": "시각모름",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "전력·에너지",
@@ -351,11 +351,17 @@
      "d0": {
       "open": 1.2,
       "high": 4.7,
-      "close": 1.7,
-      "tv": 67,
+      "close": 2,
+      "tv": 75,
       "tvEst": true
      },
-     "d1": null
+     "d1": {
+      "open": -0.7,
+      "high": 1.7,
+      "close": -9.4,
+      "tv": 82,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -432,19 +438,20 @@
    "title": "비에이치, 현대차 '모베드'용 자동충전 스테이션 공급",
    "url": "https://zdnet.co.kr/view/?no=20261202002457",
    "label0": {
-    "f": 3,
-    "c": 0,
+    "f": 2,
+    "c": 1,
     "p": 0,
     "tags": [
      "f"
     ]
    },
    "label": {
-    "f": 3,
-    "c": 0,
+    "f": 2,
+    "c": 2,
     "p": 0,
     "tags": [
-     "f"
+     "f",
+     "c"
     ],
     "manual": false
    },
@@ -463,8 +470,8 @@
      "d1": {
       "open": 1,
       "high": 5.8,
-      "close": 5.4,
-      "tv": 47,
+      "close": 4.8,
+      "tv": 50,
       "tvEst": true
      }
     }
@@ -474,7 +481,7 @@
    "t": null,
    "timing": "시각모름",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -505,11 +512,17 @@
      "d0": {
       "open": 1.6,
       "high": 6.2,
-      "close": 3.9,
-      "tv": 167,
+      "close": 3.5,
+      "tv": 178,
       "tvEst": true
      },
-     "d1": null
+     "d1": {
+      "open": 2.1,
+      "high": 9.3,
+      "close": -4.9,
+      "tv": 322,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -517,7 +530,7 @@
    "t": null,
    "timing": "시각모름",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "기판·MLCC",
@@ -535,7 +548,7 @@
    "label": {
     "f": 3,
     "c": 2,
-    "p": 0,
+    "p": 1,
     "tags": [
      "f",
      "c"
@@ -551,10 +564,15 @@
       "open": 1.8,
       "high": 13,
       "close": 11.2,
-      "tv": 1118,
-      "tvEst": true
+      "tv": 1130
      },
-     "d1": null
+     "d1": {
+      "open": 1.7,
+      "high": 3.9,
+      "close": -7.8,
+      "tv": 1226,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -604,8 +622,8 @@
      "d1": {
       "open": 3,
       "high": 9.5,
-      "close": 8.4,
-      "tv": 169,
+      "close": 7.5,
+      "tv": 183,
       "tvEst": true
      }
     }
@@ -653,8 +671,8 @@
      "d1": {
       "open": -0.2,
       "high": 1.2,
-      "close": -0.6,
-      "tv": 1,
+      "close": -0.4,
+      "tv": 2,
       "tvEst": true
      }
     }
@@ -681,9 +699,10 @@
    "label": {
     "f": 2,
     "c": 1,
-    "p": 1,
+    "p": 3,
     "tags": [
-     "f"
+     "f",
+     "p"
     ],
     "manual": false
    },
@@ -702,8 +721,8 @@
      "d1": {
       "open": 0.5,
       "high": 26.6,
-      "close": 18.5,
-      "tv": 1473,
+      "close": 17.1,
+      "tv": 1533,
       "tvEst": true
      }
     }
@@ -751,7 +770,7 @@
      "d1": {
       "open": -0.5,
       "high": 1.6,
-      "close": -1.3,
+      "close": 0.7,
       "tv": 3,
       "tvEst": true
      }
@@ -858,7 +877,7 @@
    "t": null,
    "timing": "시각모름",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "로봇",
@@ -890,10 +909,16 @@
       "open": -0.1,
       "high": 0.7,
       "close": -2.5,
-      "tv": 24,
+      "tv": 25,
       "tvEst": true
      },
-     "d1": null
+     "d1": {
+      "open": -0.1,
+      "high": 0.8,
+      "close": -4.7,
+      "tv": 22,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -901,7 +926,7 @@
    "t": null,
    "timing": "시각모름",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "전력·에너지",
@@ -1025,9 +1050,11 @@
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 2,
     "p": 0,
-    "tags": [],
+    "tags": [
+     "c"
+    ],
     "manual": false
    },
    "market": false,
@@ -1071,8 +1098,8 @@
      "d1": {
       "open": 2,
       "high": 2.9,
-      "close": 1.8,
-      "tv": 64,
+      "close": 1.3,
+      "tv": 67,
       "tvEst": true
      }
     }
@@ -1165,7 +1192,7 @@
    "label": {
     "f": 3,
     "c": 0,
-    "p": 0,
+    "p": 1,
     "tags": [
      "f"
     ],
@@ -1185,9 +1212,9 @@
      },
      "d1": {
       "open": 1.1,
-      "high": 4.1,
-      "close": 3.9,
-      "tv": 14,
+      "high": 4.5,
+      "close": 4.5,
+      "tv": 16,
       "tvEst": true
      }
     },
@@ -1204,8 +1231,7 @@
       "open": 0.9,
       "high": 14.7,
       "close": 13.2,
-      "tv": 984,
-      "tvEst": true
+      "tv": 989
      }
     }
    ]
@@ -1278,7 +1304,7 @@
      "d1": {
       "open": 0.3,
       "high": 11.9,
-      "close": 6.9,
+      "close": 5.8,
       "tv": 13,
       "tvEst": true
      }
@@ -1326,7 +1352,7 @@
    "title": "두산로보틱스, LG전자와 협동로봇 수백대 공급 논의",
    "url": "https://n.news.naver.com/mnews/article/092/0002447903?sid=105",
    "label0": {
-    "f": 3,
+    "f": 2,
     "c": 0,
     "p": 0,
     "tags": [
@@ -1334,9 +1360,9 @@
     ]
    },
    "label": {
-    "f": 3,
-    "c": 0,
-    "p": 0,
+    "f": 2,
+    "c": 1,
+    "p": 1,
     "tags": [
      "f"
     ],
@@ -1357,8 +1383,8 @@
      "d1": {
       "open": 2.3,
       "high": 8,
-      "close": 7.7,
-      "tv": 291,
+      "close": 7.3,
+      "tv": 309,
       "tvEst": true
      }
     },
@@ -1375,9 +1401,8 @@
      "d1": {
       "open": 1.5,
       "high": 12.2,
-      "close": 10,
-      "tv": 1750,
-      "tvEst": true
+      "close": 8.5,
+      "tv": 1734
      }
     }
    ]
@@ -1405,7 +1430,7 @@
    "label": {
     "f": 3,
     "c": 2,
-    "p": 2,
+    "p": 3,
     "tags": [
      "f",
      "c",
@@ -1414,32 +1439,51 @@
     "manual": false
    },
    "market": false,
-   "companies": []
+   "companies": [
+    {
+     "name": "고영",
+     "code": "098460",
+     "d0": {
+      "open": 0.6,
+      "high": 2.4,
+      "close": -2.8,
+      "tv": 269,
+      "tvEst": true
+     },
+     "d1": {
+      "open": 0.4,
+      "high": 17.4,
+      "close": 14.1,
+      "tv": 826
+     }
+    }
+   ]
   },
   {
    "t": "2026-12-03T02:22",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "자동차",
    "title": "현대차 모셔널, 미국서 완전 무인 로보택시 상용화",
    "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4447743",
    "label0": {
-    "f": 3,
-    "c": 0,
+    "f": 2,
+    "c": 1,
     "p": 0,
     "tags": [
      "f"
     ]
    },
    "label": {
-    "f": 3,
-    "c": 0,
+    "f": 2,
+    "c": 2,
     "p": 0,
     "tags": [
-     "f"
+     "f",
+     "c"
     ],
     "manual": false
    },
@@ -1450,7 +1494,7 @@
    "t": "2026-12-03T01:57",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -1476,7 +1520,7 @@
    "t": "2026-12-03T05:59",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "지정학·유가",
@@ -1502,7 +1546,7 @@
    "t": "2026-12-03T03:53",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "AI·데이터센터",
@@ -1528,7 +1572,7 @@
    "t": "2026-12-03T00:44",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "금리·환율",
@@ -1554,7 +1598,7 @@
    "t": "2026-12-03T01:02",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "금리·환율",
@@ -1580,7 +1624,7 @@
    "t": "2026-12-03T00:43",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "금리·환율",
@@ -1606,7 +1650,7 @@
    "t": "2026-12-02T17:45",
    "timing": "장후",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -1636,23 +1680,28 @@
    "t": "2026-12-02T22:27",
    "timing": "장후",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "자동차",
    "title": "기아 미국 11월 판매 역대 최다…현대차와 차별화",
    "url": "https://www.edaily.co.kr/News/Read?newsId=04690406645674584&mediaCodeNo=257",
    "label0": {
-    "f": 3,
-    "c": 0,
+    "f": 2,
+    "c": 1,
     "p": 0,
-    "tags": []
+    "tags": [
+     "f"
+    ]
    },
    "label": {
-    "f": 3,
-    "c": 0,
+    "f": 2,
+    "c": 2,
     "p": 0,
-    "tags": [],
+    "tags": [
+     "f",
+     "c"
+    ],
     "manual": false
    },
    "market": false,
@@ -1662,7 +1711,7 @@
    "t": "2026-12-03T03:20",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "manual",
    "shown": true,
    "theme": "증시·정책",
@@ -1688,23 +1737,28 @@
    "t": "2026-12-03T08:10",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "자동차",
    "title": "유진투자증권 “현대차·기아, 미국 판매 희비 교차…기아 하이브리드 ...",
    "url": "https://www.etoday.co.kr/news/view/2656127",
    "label0": {
-    "f": 3,
-    "c": 0,
+    "f": 2,
+    "c": 1,
     "p": 0,
-    "tags": []
+    "tags": [
+     "f"
+    ]
    },
    "label": {
-    "f": 3,
-    "c": 0,
+    "f": 2,
+    "c": 2,
     "p": 0,
-    "tags": [],
+    "tags": [
+     "f",
+     "c"
+    ],
     "manual": false
    },
    "market": false,
@@ -1715,11 +1769,17 @@
      "d0": {
       "open": -1.1,
       "high": -0.1,
-      "close": -1.5,
-      "tv": 458,
+      "close": -1.8,
+      "tv": 470,
       "tvEst": true
      },
-     "d1": null
+     "d1": {
+      "open": 0.1,
+      "high": 1.3,
+      "close": -2.5,
+      "tv": 319,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -1727,7 +1787,7 @@
    "t": "2026-12-03T08:14",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "미분류",
@@ -1753,7 +1813,7 @@
    "t": "2026-12-03T08:20",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "바이오",
@@ -1770,9 +1830,10 @@
    "label": {
     "f": 3,
     "c": 1,
-    "p": 1,
+    "p": 3,
     "tags": [
-     "f"
+     "f",
+     "p"
     ],
     "manual": false
    },
@@ -1785,10 +1846,15 @@
       "open": 31.1,
       "high": 31.3,
       "close": 31.3,
-      "tv": 219,
-      "tvEst": true
+      "tv": 215
      },
-     "d1": null
+     "d1": {
+      "open": -2.6,
+      "high": 0.6,
+      "close": -2.3,
+      "tv": 126,
+      "tvEst": true
+     }
     },
     {
      "name": "지투지바이오",
@@ -1796,11 +1862,17 @@
      "d0": {
       "open": 6.2,
       "high": 9.4,
-      "close": 2.2,
-      "tv": 311,
+      "close": 2.6,
+      "tv": 319,
       "tvEst": true
      },
-     "d1": null
+     "d1": {
+      "open": 1.8,
+      "high": 4.9,
+      "close": 0.4,
+      "tv": 196,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -1808,7 +1880,7 @@
    "t": "2026-12-03T08:12",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "반도체",
@@ -1840,7 +1912,7 @@
    "t": "2026-12-03T08:12",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "건설·인프라",
@@ -1867,11 +1939,17 @@
      "d0": {
       "open": 0,
       "high": 4.9,
-      "close": 3.9,
-      "tv": 96,
+      "close": 4.1,
+      "tv": 100,
       "tvEst": true
      },
-     "d1": null
+     "d1": {
+      "open": 0.9,
+      "high": 2.2,
+      "close": -3.2,
+      "tv": 88,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -1879,7 +1957,7 @@
    "t": "2026-12-03T08:14",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "미분류",
@@ -1911,7 +1989,7 @@
    "t": "2026-12-03T08:17",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "미분류",
@@ -1928,7 +2006,7 @@
    "label": {
     "f": 3,
     "c": 0,
-    "p": 0,
+    "p": 1,
     "tags": [
      "f"
     ],
@@ -1942,11 +2020,17 @@
      "d0": {
       "open": 1.6,
       "high": 11.7,
-      "close": 6.8,
-      "tv": 258,
+      "close": 7.9,
+      "tv": 294,
       "tvEst": true
      },
-     "d1": null
+     "d1": {
+      "open": 1.1,
+      "high": 5.4,
+      "close": -6.5,
+      "tv": 116,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -1954,7 +2038,7 @@
    "t": "2026-12-03T08:12",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "미분류",
@@ -1985,11 +2069,16 @@
      "d0": {
       "open": 2,
       "high": 2.5,
-      "close": -1.4,
-      "tv": 1270,
-      "tvEst": true
+      "close": -1.8,
+      "tv": 1254
      },
-     "d1": null
+     "d1": {
+      "open": -0.5,
+      "high": 0.9,
+      "close": -0.5,
+      "tv": 1341,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -1997,7 +2086,7 @@
    "t": "2026-12-03T08:19",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "미분류",
@@ -2027,7 +2116,7 @@
    "t": "2026-12-03T08:18",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "반도체",
@@ -2035,15 +2124,19 @@
    "url": "https://www.sentv.co.kr/article/view/sentv202612030009",
    "label0": {
     "f": 1,
-    "c": 1,
+    "c": 2,
     "p": 0,
-    "tags": []
+    "tags": [
+     "c"
+    ]
    },
    "label": {
     "f": 1,
-    "c": 1,
-    "p": 0,
-    "tags": [],
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "c"
+    ],
     "manual": false
    },
    "market": false,
@@ -2054,11 +2147,16 @@
      "d0": {
       "open": 1.7,
       "high": 7.4,
-      "close": 6.5,
-      "tv": 900,
-      "tvEst": true
+      "close": 6.2,
+      "tv": 898
      },
-     "d1": null
+     "d1": {
+      "open": 2.2,
+      "high": 3.6,
+      "close": -6.6,
+      "tv": 1540,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -2066,7 +2164,7 @@
    "t": "2026-12-03T08:10",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "자동차",
@@ -2096,7 +2194,7 @@
    "t": "2026-12-03T08:12",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "반도체",
@@ -2110,9 +2208,11 @@
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 2,
     "p": 0,
-    "tags": [],
+    "tags": [
+     "c"
+    ],
     "manual": false
    },
    "market": false,
@@ -2122,7 +2222,7 @@
    "t": "2026-12-03T08:12",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "반도체",
@@ -2136,9 +2236,11 @@
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 2,
     "p": 0,
-    "tags": [],
+    "tags": [
+     "c"
+    ],
     "manual": false
    },
    "market": false,
@@ -2148,23 +2250,28 @@
    "t": "2026-12-03T08:12",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "자동차",
    "title": "현대차證 \"농심, 성장 방향 유효…목표가는 48만원↓\"",
    "url": "https://www.etoday.co.kr/news/view/2656130",
    "label0": {
-    "f": 3,
-    "c": 0,
+    "f": 2,
+    "c": 1,
     "p": 0,
-    "tags": []
+    "tags": [
+     "f"
+    ]
    },
    "label": {
-    "f": 3,
-    "c": 0,
+    "f": 2,
+    "c": 2,
     "p": 0,
-    "tags": [],
+    "tags": [
+     "f",
+     "c"
+    ],
     "manual": false
    },
    "market": false,
@@ -2174,7 +2281,7 @@
    "t": "2026-12-03T08:10",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "반도체",
@@ -2205,11 +2312,16 @@
      "d0": {
       "open": 1.8,
       "high": 5.2,
-      "close": 4.4,
-      "tv": 26360,
-      "tvEst": true
+      "close": 4.2,
+      "tv": 26381
      },
-     "d1": null
+     "d1": {
+      "open": 3.8,
+      "high": 5.2,
+      "close": -4.8,
+      "tv": 49781,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -2217,7 +2329,7 @@
    "t": "2026-12-03T08:10",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "AI·데이터센터",
@@ -2247,7 +2359,7 @@
    "t": "2026-12-03T08:14",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "AI·데이터센터",
@@ -2264,9 +2376,10 @@
    "label": {
     "f": 3,
     "c": 1,
-    "p": 0,
+    "p": 2,
     "tags": [
-     "f"
+     "f",
+     "p"
     ],
     "manual": false
    },
@@ -2278,11 +2391,16 @@
      "d0": {
       "open": 2,
       "high": 27.4,
-      "close": 22.2,
-      "tv": 3021,
-      "tvEst": true
+      "close": 24.1,
+      "tv": 3034
      },
-     "d1": null
+     "d1": {
+      "open": 1.8,
+      "high": 2,
+      "close": -10.6,
+      "tv": 2423,
+      "tvEst": true
+     }
     },
     {
      "name": "LS",
@@ -2290,11 +2408,17 @@
      "d0": {
       "open": 1.4,
       "high": 11.9,
-      "close": 11,
-      "tv": 584,
+      "close": 10.7,
+      "tv": 605,
       "tvEst": true
      },
-     "d1": null
+     "d1": {
+      "open": 1.5,
+      "high": 1.7,
+      "close": -7.3,
+      "tv": 450,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -2302,7 +2426,7 @@
    "t": "2026-12-03T08:13",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "양자·보안",
@@ -2328,7 +2452,7 @@
    "t": "2026-12-03T08:20",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "AI·데이터센터",
@@ -2345,9 +2469,10 @@
    "label": {
     "f": 2,
     "c": 1,
-    "p": 1,
+    "p": 2,
     "tags": [
-     "f"
+     "f",
+     "p"
     ],
     "manual": false
    },
@@ -2359,11 +2484,35 @@
      "d0": {
       "open": 1.1,
       "high": 2.9,
-      "close": 0.1,
-      "tv": 215,
+      "close": 0.5,
+      "tv": 235,
       "tvEst": true
      },
-     "d1": null
+     "d1": {
+      "open": -0.1,
+      "high": 1.8,
+      "close": -4.9,
+      "tv": 191,
+      "tvEst": true
+     }
+    },
+    {
+     "name": "한화",
+     "code": "000880",
+     "d0": {
+      "open": 0,
+      "high": 12.1,
+      "close": 10.2,
+      "tv": 132,
+      "tvEst": true
+     },
+     "d1": {
+      "open": -0.3,
+      "high": 0.5,
+      "close": -5,
+      "tv": 122,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -2371,7 +2520,7 @@
    "t": "2026-12-03T08:08",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "화장품·소비재",
@@ -2401,7 +2550,7 @@
    "t": "2026-12-03T08:10",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "금리·환율",
@@ -2427,7 +2576,7 @@
    "t": "2026-12-03T08:13",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "가상자산",
@@ -2453,7 +2602,7 @@
    "t": "2026-12-03T08:08",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "2차전지·전기차",
@@ -2483,7 +2632,7 @@
    "t": "2026-12-03T08:15",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "AI·데이터센터",
@@ -2509,7 +2658,7 @@
    "t": "2026-12-03T08:17",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "2차전지·전기차",
@@ -2540,11 +2689,17 @@
      "d0": {
       "open": -2.2,
       "high": 0.9,
-      "close": -1.7,
-      "tv": 2,
+      "close": -0.7,
+      "tv": 3,
       "tvEst": true
      },
-     "d1": null
+     "d1": {
+      "open": -0.7,
+      "high": 1.2,
+      "close": 1.2,
+      "tv": 2,
+      "tvEst": true
+     }
     }
    ]
   },
@@ -2552,7 +2707,7 @@
    "t": "2026-12-03T08:18",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "건설·인프라",
@@ -2578,7 +2733,7 @@
    "t": "2026-12-03T08:18",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "양자·보안",
@@ -2604,7 +2759,7 @@
    "t": "2026-12-03T08:20",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "금융",
@@ -2630,7 +2785,7 @@
    "t": "2026-12-03T08:19",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "조선·방산",
@@ -2660,14 +2815,14 @@
    "t": "2026-12-03T08:20",
    "timing": "장전",
    "base": "2026-12-03",
-   "next": null,
+   "next": "2026-12-04",
    "source": "auto",
    "shown": false,
    "theme": "전력·에너지",
    "title": "삼성SDI, 美서 LFP ESS ‘SBB 2.0’ 첫 출하…북미 공략 속도",
    "url": "https://www.sentv.co.kr/article/view/sentv202612030010",
    "label0": {
-    "f": 3,
+    "f": 2,
     "c": 0,
     "p": 0,
     "tags": [
@@ -2675,8 +2830,8 @@
     ]
    },
    "label": {
-    "f": 3,
-    "c": 0,
+    "f": 2,
+    "c": 1,
     "p": 0,
     "tags": [
      "f"
@@ -2691,11 +2846,16 @@
      "d0": {
       "open": 3.2,
       "high": 5.2,
-      "close": 4.3,
-      "tv": 2287,
-      "tvEst": true
+      "close": 3.7,
+      "tv": 2266
      },
-     "d1": null
+     "d1": {
+      "open": 0.7,
+      "high": 2.5,
+      "close": -4.8,
+      "tv": 2692,
+      "tvEst": true
+     }
     }
    ]
   }
