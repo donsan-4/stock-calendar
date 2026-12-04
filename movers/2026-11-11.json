@@ -726,5 +726,9 @@
    "high_ret": 4.77,
    "amt_eok": 788.6
   }
- ]
+ ],
+ "market_amt_eok": {
+  "KOSPI": 175295,
+  "KOSDAQ": 49770
+ }
 }
