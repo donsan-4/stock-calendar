@@ -455,18 +455,45 @@ export function liveMarket(t, now = Date.now()) {
   const k = new Date(now + 9 * 3600e3), hm = k.getUTCHours() * 100 + k.getUTCMinutes();
   return (MKT_LVL.test(t) && hm >= 900 && hm <= 1530) || MKT_FX.test(t) || MKT_POLICY.test(t);
 }
-// 국내 증시 '한 사건' 묶기(2026-12-04 사용자: 오픈AI발 코스피 하락·사이드카·5% 하락 마감은 하나만 내면 됨)
-// 국내 지수·사이드카·지수를 말하는 시장 이슈는 같은 방향이면 6시간에 1건만
-export const krEpisode = (t) => {
-  if (!/코스피|코스닥|국내 ?증시|사이드카|서킷/.test(t)) return null;
-  if (/급락|하락|폭락|매도 ?사이드카|추락|후퇴|반납|휘청|와르르|붕괴|무너|내줘|뚝|하회|검은/.test(t)) return "down";
-  if (/급등|상승|폭등|매수 ?사이드카|돌파|탈환|회복|치솟/.test(t)) return "up";
-  return null;
-};
+// 같은 사건은 시간이 아니라 '새 사실'로 거름(2026-12-04 사용자: '하나만 내면 되지' + '시간으로 락을 걸면 속보가 반영이 안 되잖아')
+// 사건 = 시장(국내·미국·일본·코인·환율) + 방향. 이미 보낸 것에 없는 사실(더 큰 낙폭 구간, 새 사이드카·서킷, 새 원인, 증안펀드 등)이 있을 때만 다시 보냄
+const STEPS = [3, 5, 7, 10, 15, 20, 30];
+export function mktFacts(t) {
+  const subj = /비트코인|이더리움|가상자산|암호화폐/.test(t) ? "coin" : /환율|원·달러|원달러/.test(t) ? "fx" : /나스닥|S&P|다우|뉴욕증시|필라델피아/.test(t) ? "us" : /닛케이/.test(t) ? "jp" : /코스피|코스닥|국내 ?증시|사이드카|서킷|증안펀드|공매도/.test(t) ? "kr" : null;
+  const dir = /급락|하락|폭락|매도 ?사이드카|추락|후퇴|반납|휘청|와르르|붕괴|무너|내줘|뚝|하회|검은|약세/.test(t) ? "down" : /급등|상승|폭등|매수 ?사이드카|돌파|탈환|회복|치솟|강세/.test(t) ? "up" : "";
+  const f = new Set();
+  const pct = Math.max(0, ...[...t.matchAll(/(\d+(?:\.\d+)?)\s?%/g)].map((m) => +m[1]));
+  const step = STEPS.filter((x) => pct >= x).pop();
+  if (step) f.add("p" + step);
+  if (MKT_HALT.test(t)) {
+    const both = /양 ?시장|코스피·코스닥|코스피와 코스닥|유가증권·코스닥/.test(t);
+    if (/서킷/.test(t)) f.add("cb" + ((t.match(/(\d)단계/) || [])[1] || "1"));
+    else { if (both || /코스피|유가증권/.test(t) || !/코스닥/.test(t)) f.add("sc-ks"); if (both || /코스닥/.test(t)) f.add("sc-kq"); }
+    f.add("p5"); // 사이드카 = 이미 5% 안팎 급변 — 뒤따르는 '4%대 급락'은 새 사실 아님
+  }
+  if (/증안펀드|공매도/.test(t)) f.add("policy");
+  for (const w of wordsOf(t)) f.add("w:" + w);
+  return { key: subj ? subj + ":" + dir : null, facts: f };
+}
+// 이미 보낸 시장·이슈 알림에 비해 새 사실이 있나
+// word: 시장 이슈(🔥)의 중심 낱말 — 이미 알린 원인이면 그 이야기는 끝(시장 변화는 🚨 시장 알림이 맡음)
+export function newsWorthy(t, sentList, word) {
+  const { key, facts } = mktFacts(t);
+  const prev = sentList.filter((x) => x.lane === "시장" || x.lane === "내러티브");
+  const seenWords = new Set(prev.flatMap((x) => [...mktFacts(x.title).facts].filter((y) => y.startsWith("w:"))));
+  if (word) return !seenWords.has("w:" + word);
+  if (!key) return [...facts].some((y) => y.startsWith("w:") && !seenWords.has(y));
+  const same = prev.filter((x) => mktFacts(x.title).key === key);
+  if (!same.length) return true;
+  const had = new Set(same.flatMap((x) => [...mktFacts(x.title).facts]));
+  for (const w of seenWords) had.add(w);
+  // 낙폭 구간은 더 큰 구간일 때만 새 사실
+  const maxStep = Math.max(0, ...[...had].filter((y) => /^p\d/.test(y)).map((y) => +y.slice(1)));
+  return [...facts].some((y) => (/^p\d/.test(y) ? +y.slice(1) > maxStep : !had.has(y)));
+}
 // 시장 알림 종류(같은 종류는 몇 시간에 한 번만: 비트코인 급락이 밤새 4번 나감)
 export const mktKind = (t) => MKT_COIN.test(t) ? "coin" : MKT_HALT.test(t) ? "halt" : MKT_FX.test(t) ? "fx" : /나스닥|다우|S&P|필라델피아|닛케이/.test(t) ? "us" : /코스닥/.test(t) ? "kq" : /코스피/.test(t) ? "ks" : "etc";
-const MKT_KIND_GAP = { coin: 6, us: 6, fx: 3, halt: 0.5, kq: 2, ks: 2, etc: 3 };
-const FLOW_DAILY = 1, FLOW_GAP = 3 * 3600e3, MKT_DAILY = 4, NARR_DAILY = 4;
+const FLOW_DAILY = 1, FLOW_GAP = 3 * 3600e3, MKT_DAILY = 8, NARR_DAILY = 4;
 // 낮 속보 안전장치(2026-12-04 사용자: 직접 장 코멘트를 쓰니 기사에 묻히지 않게 — 목표 건수가 아니라 상한): 재료+흐름 하루 10건, 1시간에 2건, 직전 전송과 20분 간격(사이드카·서킷은 예외)
 const DAY_MAX = 10, HOUR_MAX = 2, MIN_GAP = 20 * 60e3;
 // ── 밤사이(평일 20~07시·주말) 속보 — 2026-12-03 사용자 '밤사이 중요한 뉴스도 가긴 가야지' ──
@@ -525,18 +552,11 @@ async function live(outFile, oldFile) {
     // 낮엔 '확 드는' 재료만(liveGood), 밤엔 기존대로 빅네임·1,000억 넘는 재료
     let lane = null, narr = null;
     // 1순위 시장(사이드카·지수 급변) → 2순위 내러티브(시장을 흔드는 빅네임·매크로 소식) → 3순위 재료 → 흐름
-    if (liveMarket(c.title, now) && (mktKind(c.title) === "halt" || todays.filter((x) => x.lane === "시장" && !x.night && mktKind(x.title) !== "halt").length < MKT_DAILY || night)) {
-      const kind = mktKind(c.title), gap = MKT_KIND_GAP[kind] * 3600e3;
-      const recent = [...todays, ...(st.prevSent || [])].some((x) => x.lane === "시장" && mktKind(x.title) === kind && now - (x.at || 0) < gap);
-      if (!recent) lane = "시장";
-    }
+    const pool = [...todays, ...(st.prevSent || [])];
+    if (liveMarket(c.title, now) && (mktKind(c.title) === "halt" || todays.filter((x) => x.lane === "시장" && !x.night && mktKind(x.title) !== "halt").length < MKT_DAILY || night) && newsWorthy(c.title, pool)) lane = "시장";
     if (!lane && (narr = narrativeOf(c.title, st.items, now))) {
-      const nr = [...todays, ...(st.prevSent || [])].filter((x) => x.lane === "내러티브");
-      if (todays.filter((x) => x.lane === "내러티브" && !x.night).length < NARR_DAILY && !nr.some((x) => x.word === narr && now - (x.at || 0) < 6 * 3600e3) && ![...todays, ...(st.prevSent || [])].some((x) => x.lane === "시장" && x.title.includes(narr) && now - (x.at || 0) < 6 * 3600e3)) lane = "내러티브";
-    }
-    if (lane === "시장" || lane === "내러티브") {
-      const ep = krEpisode(c.title);
-      if (ep && [...todays, ...(st.prevSent || [])].some((x) => (x.lane === "시장" || x.lane === "내러티브") && krEpisode(x.title) === ep && now - (x.at || 0) < 6 * 3600e3)) { lane = null; narr = null; }
+      if (todays.filter((x) => x.lane === "내러티브" && !x.night).length < NARR_DAILY && newsWorthy(c.title, pool, narr)) lane = "내러티브";
+      else narr = null;
     }
     if (!lane && (night ? liveImportant(c.title) : liveGood(c.title))) lane = "재료";
     if (night) {
@@ -557,7 +577,7 @@ async function live(outFile, oldFile) {
       const lastAt = Math.max(0, ...todays.map((x) => x.at || 0));
       const dayN = todays.filter((x) => !x.night && (x.lane === "재료" || x.lane === "흐름")).length;
       const hourN = todays.filter((x) => (x.lane === "재료" || x.lane === "흐름") && now - (x.at || 0) < 3600e3).length;
-      if (!halt && now - lastAt < MIN_GAP) continue;
+      if ((lane === "재료" || lane === "흐름") && now - lastAt < MIN_GAP) continue; // 시장·시장 이슈는 새 사실이면 바로
       if ((lane === "재료" || lane === "흐름") && (dayN >= DAY_MAX || hourN >= HOUR_MAX)) continue;
     }
     if ([...st.sent, ...(st.prevSent || [])].some((x) => x.url === c.url || sameEvent(x.title, c.title) || sameDeal(x.title, c.title) || sameTopic(x.title, c.title))) continue;
