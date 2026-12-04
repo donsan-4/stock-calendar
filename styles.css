@@ -1742,6 +1742,9 @@ a.br-stk { font-weight: 600; }
 .mc-item.down .mc-sub { color: var(--down); }
 .mc-item.deep .mc-val { color: var(--down); }
 .mc-sub b { font-weight: 700; }
+.mc-item.link .mc-val { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.mc-item.link .mc-val svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.mc-item.link:hover .mc-val { color: var(--text); }
 .mc-sub .fg-xf, .mc-sub .fg-f { color: var(--down); }
 .mc-sub .fg-xg, .mc-sub .fg-g { color: var(--up); }
 .mc-sub .fg-n { color: var(--text-2); }

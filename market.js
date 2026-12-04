@@ -71,14 +71,32 @@
       rows.push(cell("fng", "공포탐욕지수", `${f.score}점<small>/100점</small>`, `<b class="fg-${lv}">${FNG_EN[lv]}</b>${typeof f.prev === "number" ? ` · 전일 ${f.prev}` : ""}`, "", "https://edition.cnn.com/markets/fear-and-greed", "CNN 공포·탐욕 지수 (출처 CNN)"));
     }
     if (typeof f?.pc === "number") rows.push(cell("pc", "풋콜 비율", f.pc.toFixed(2), "CBOE 5일 평균 · CNN", f.pc >= 1 ? "down" : "", "https://edition.cnn.com/markets/fear-and-greed", "풋옵션 ÷ 콜옵션 거래량 (높을수록 겁먹은 장)"));
-    for (const [id, nm] of [["us10y", "미국채10년물"], ["wti", "WTI 유가"], ["gold", "금"], ["btc", "비트코인"]]) {
-      const it = by[id];
-      if (!it || it.price == null) continue;
+    const by2 = { ...by, ...Object.fromEntries((data.extra || []).map((it) => [it.id, it])) };
+    const quote = (id, nm, digits) => {
+      const it = by2[id];
+      if (!it || it.price == null) return;
       const dir = it.pct > 0 ? "up" : it.pct < 0 ? "down" : "";
       const ar = dir === "up" ? "▲" : dir === "down" ? "▼" : "";
       const sub = it.kind === "yield" ? `${ar}${chgTxt(it).replace(/^[+-]/, "")}` : it.pct != null ? `${ar}${Math.abs(it.pct).toFixed(2)}%` : "";
-      rows.push(cell(id, nm, priceTxt(it), sub, dir, `https://kr.investing.com/${it.inv}`, `${it.name} · 인베스팅닷컴에서 보기`));
-    }
+      const val = digits != null ? nf(it.price, digits) : priceTxt(it);
+      rows.push(cell(id, nm, val, sub, dir, `https://kr.investing.com/${it.inv}`, `${it.name} · 인베스팅닷컴에서 보기`));
+    };
+    // 2줄: 변동성·한국 관련 (VIX는 20 넘으면 숫자 파랑)
+    quote("vix", "VIX 변동성", 2);
+    if (rows.length && by2.vix?.price >= 20) rows[rows.length - 1] = rows[rows.length - 1].replace('class="mc-item ', 'class="mc-item deep ');
+    quote("ewy", "EWY 한국 ETF");
+    rows.push(`<a class="mc-item link" ${ext("https://esignal.co.kr/kospi200-futures-night/", "night")} title="코스피200 야간선물 추정가 (esignal, 새 창)"><span class="mc-name">코스피200 야간선물</span><span class="mc-val">바로가기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></span><span class="mc-sub">esignal 추정가 · 새 창</span></a>`);
+    quote("nqf", "나스닥선물");
+    // 3줄: 돈의 방향(달러·환율·금리)
+    quote("dxy", "달러인덱스", 2);
+    quote("usdkrw", "원/달러");
+    quote("usdjpy", "엔/달러", 2);
+    quote("us10y", "미국채10년물");
+    // 4줄: 원자재·코인·반도체
+    quote("wti", "WTI 유가");
+    quote("gold", "금");
+    quote("btc", "비트코인");
+    quote("sox", "SOX 반도체");
     if (!rows.length) { host.hidden = true; return; }
     const now = kst(data.updated);
     host.innerHTML = `<div class="mc-head"><h3>매크로 한눈에</h3><span class="mc-time">${now.md} ${now.hm} 기준</span></div><div class="mc-grid">${rows.join("")}</div>`;

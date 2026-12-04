@@ -23,6 +23,14 @@ const ITEMS = [
   { id: "twii", name: "대만가권", sym: "^TWII", inv: "indices/taiwan-weighted" },
 ];
 
+// 지표 띠에는 안 넣고 '매크로 한눈에'(당일뉴스 탭)에만 쓰는 지표
+const EXTRA = [
+  { id: "vix", name: "VIX", sym: "^VIX", inv: "indices/volatility-s-p-500" },
+  { id: "ewy", name: "EWY", sym: "EWY", inv: "etfs/ishares-msci-south-korea-index", kind: "usd" },
+  { id: "dxy", name: "달러인덱스", sym: "DX-Y.NYB", inv: "indices/usdollar" },
+  { id: "usdjpy", name: "엔/달러", sym: "JPY=X", inv: "currencies/usd-jpy" },
+];
+
 const HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const r4 = (n) => Math.round(n * 1e4) / 1e4;
@@ -82,6 +90,14 @@ for (const def of ITEMS) {
 }
 if (!ok) { console.error("모든 지표 수집 실패"); process.exit(1); }
 
+const extra = [];
+let oldExtra = {};
+if (oldPath) { try { for (const it of JSON.parse(await readFile(oldPath, "utf8")).extra || []) oldExtra[it.id] = it; } catch {} }
+for (const def of EXTRA) {
+  try { const it = toItem(def, await chart(def.sym)); delete it.spark; extra.push(it); }
+  catch (e) { console.warn(`[실패] ${def.name} (${def.sym}): ${e.message}`); if (oldExtra[def.id]) extra.push({ ...oldExtra[def.id], stale: true }); }
+}
+
 // 나스닥·S&P500 MDD: 최근 1년(52주) 일봉 종가 고점 대비 지금 몇 % 빠져 있나
 for (const id of ["ixic", "spx"]) {
   const it = items.find((x) => x.id === id && !x.stale);
@@ -120,5 +136,5 @@ try {
   try { const o = JSON.parse(await readFile(oldPath, "utf8")).fng; if (o) fng = { ...o, stale: true }; } catch {}
 }
 
-await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, ...(fng ? { fng } : {}) }, null, 1) + "\n");
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);
