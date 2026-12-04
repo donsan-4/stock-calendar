@@ -591,7 +591,7 @@
         <h4>${esc(s.name)}</h4>
         ${s.reason ? `<p>${esc(s.reason)}</p>` : ""}
         <ul>${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
-      </article>`).join("")}</div><p class="krx-note">시세는 KRX 정규장 종가 기준 · NXT 애프터마켓 미반영</p>`;
+      </article>`).join("")}</div><p class="krx-note">주도주는 등락률이 아니라 거래대금(돈) 기준 · 시세는 KRX 정규장 종가 기준 · NXT 애프터마켓 미반영</p>`;
 
     // 코멘트 안의 '---' 한 줄 = 여기까지 보이고 나머지는 '더 보기'로 접기
     if (L.comment) {
@@ -613,16 +613,22 @@
       }).join("")}</div></div>`;
     }
 
-    const table = (rows, numbered, hlAmt) => `<div class="tbl-wrap"><table><thead><tr>${numbered ? "<th></th>" : ""}<th>종목</th><th class="num">등락률</th><th class="num">거래대금</th><th>상승 재료</th></tr></thead><tbody>${rows.map((r, i) => {
+    // 같은 재료 문장이 여러 줄 반복되면 처음 한 번만 보이고 나머지는 'N번과 같은 재료' (첫 방문 점검 B, 2026-12-05)
+    //   seenElse: 다른 표(특징주)에 이미 나온 종목은 재료 대신 '특징주에 있음'
+    const table = (rows, numbered, hlAmt, seenElse) => { const firstOf = new Map(); return `<div class="tbl-wrap"><table><thead><tr>${numbered ? "<th></th>" : ""}<th>종목</th><th class="num">등락률</th><th class="num">거래대금</th><th>상승 재료</th></tr></thead><tbody>${rows.map((r, i) => {
       const ls = leadNames.get(r.name);
+      const key = (r.reason || "").trim(), first = key ? firstOf.get(key) : undefined;
+      if (key && first === undefined) firstOf.set(key, i);
+      const rs = seenElse?.has(r.name) ? `<span class="rs-same">특징주에 있음</span>`
+        : first !== undefined ? `<span class="rs-same">${numbered ? `${first + 1}번과` : "위와"} 같은 재료</span>` : esc(r.reason);
       return `<tr>${numbered ? `<td class="rk">${i + 1}</td>` : ""}<td class="nm">${stockA(r)}${ls ? `<span class="tag lead">주도${leadRank.get(r.name) ?? ""}</span>` : ""}${r.ath ? `<span class="tag" style="--c:var(--hot)">사상최고</span>` : ""}</td>
-        <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount, hlAmt && isAmtHl(r))}</td><td class="rs">${esc(r.reason)}</td></tr>`;
-    }).join("")}</tbody></table></div>`;
+        <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount, hlAmt && isAmtHl(r))}</td><td class="rs">${rs}</td></tr>`;
+    }).join("")}</tbody></table></div>`; };
 
     if (L.features?.length) html += `<div class="card"><h3>오늘의 특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true, true)}<p class="tbl-note">KRX 정규장 종가 기준(NXT 미반영). 거래대금 ${AMT_BOLD_MIN.toLocaleString()}억 이상은 굵게, ${AMT_HL_MIN.toLocaleString()}억 이상이면서 +${RATE_HL_MIN}% 이상은 <span class="amt-hl">노란 표시</span></p></div>`;
 
     html += L.highs?.length
-      ? `<div class="card"><h3>오늘의 신고가 <span class="badge">거래대금 500억 & +3% 이상</span></h3>${table(L.highs, false)}</div>`
+      ? `<div class="card"><h3>오늘의 신고가 <span class="badge">거래대금 500억 & +3% 이상</span></h3>${table(L.highs, false, false, new Set((L.features || []).map((x) => x.name)))}</div>`
       : `<div class="card"><h3>오늘의 신고가</h3><p class="muted">기록 없음</p></div>`;
     html += crossLink(ds);
     if (PREMARKET[ds]) html += newsLink(ds);
@@ -1144,7 +1150,20 @@
     return m;
   })();
   // '반도체 관련주'·'반도체'처럼 같은 테마가 둘로 갈리지 않게 '관련주'·'테마' 꼬리는 떼고 묶음
-  const flowTheme = (nm) => { const t = flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, "")); return t ? t.replace(/\s*(관련주|테마|관련)$/, "").trim() : null; };
+  // 날마다 이름이 조금씩 다른 같은 테마(양자암호/보안·양자·보안·정보 보안/양자컴 등)는 하나로 묶고, 가장 최근 장마감 기록의 이름을 씀 (첫 방문 점검 B, 2026-12-05)
+  const THEME_SAME = [/양자|보안/, /초전도/, /로봇/, /2차전지|이차전지/, /원전|원자력|SMR/i, /핵융합/];
+  const themeCanon = (() => {
+    const c = new Map();
+    for (const d of leaderDates) { const D = LEADERS[d]; for (const t of [...(D.themes || []), ...(D.sectors || [])]) { const i = THEME_SAME.findIndex((re) => re.test(t.name || "")); if (i >= 0) c.set(i, t.name.replace(/\s*(관련주|테마|관련)$/, "").trim()); } }
+    return c;
+  })();
+  const flowTheme = (nm) => {
+    let t = flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, ""));
+    if (!t) return null;
+    t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();
+    const i = THEME_SAME.findIndex((re) => re.test(t));
+    return i >= 0 && themeCanon.has(i) ? themeCanon.get(i) : t;
+  };
   function flowThemes(j) {
     const snaps = j.snaps || [], cur = snaps[snaps.length - 1];
     if (!cur) return null;
