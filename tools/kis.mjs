@@ -4,6 +4,7 @@
 //   node tools/kis.mjs probe   접속 시험: 토큰·API별 건수와 필드 이름만 출력 (키·토큰은 출력 안 함)
 //   node tools/kis.mjs snap    장중 스냅샷 → intraday/kis-latest.json (15:20 이후엔 intraday/kis-날짜.json 도)
 //   node tools/kis.mjs pre     NXT 프리마켓(08:00~08:50) 거래대금 순위 → intraday/kis-pre.json (KRX 정규장 값과 따로 보관)
+//   node tools/kis.mjs history 코스피·코스닥 전체 거래대금 일별(2021-10~) → movers/kis-market_amt.json + 60일 배수 분포 출력
 //   node tools/kis.mjs close   장마감 기록 → movers/kis-날짜.json (키움 movers/날짜.json 과 같은 형식, 빠진 날 대체용)
 //
 // 형식은 노트북 키움 donsan_intraday.py / donsan_movers.py 출력과 같게 맞춤 (사이트가 두 파일을 합쳐 씀, 키움 우선).
@@ -235,6 +236,55 @@ async function pre() {
   console.log(`${hm} NXT 프리마켓 ${s.length}종목 (1위 ${s[0][1]} ${Math.round(s[0][3]).toLocaleString()}억)`);
 }
 
+// ── 시장 전체 거래대금 일별 기록 (돈의 양 기준, 2026-12-05 사용자: 한투 거래대금 기준으로) ──
+const MKT_FILE = "movers/kis-market_amt.json";
+async function indexDaily(iscd, from, to) {
+  const j = await get("/uapi/domestic-stock/v1/quotations/inquire-daily-indexchartprice", "FHKUP03500100", {
+    FID_COND_MRKT_DIV_CODE: "U", FID_INPUT_ISCD: iscd, FID_INPUT_DATE_1: from, FID_INPUT_DATE_2: to, FID_PERIOD_DIV_CODE: "D",
+  });
+  return (j.output2 || []).filter((r) => r.stck_bsop_date).map((r) => [r.stck_bsop_date, num(r.acml_tr_pbmn)]);
+}
+const ymd8 = (d) => d.toISOString().slice(0, 10).replace(/-/g, "");
+const dash = (s8) => `${s8.slice(0, 4)}-${s8.slice(4, 6)}-${s8.slice(6)}`;
+async function history(start = "2021-10-01") {
+  const rows = {};
+  for (const [mkt, iscd] of MKTS) {
+    let end = new Date(Date.parse(kDay() + "T00:00:00Z"));
+    const stop = Date.parse(start + "T00:00:00Z");
+    for (let guard = 0; guard < 40 && end.getTime() >= stop; guard++) {
+      const from = new Date(Math.max(stop, end.getTime() - 130 * 864e5)); // 130일 ≈ 90거래일 (한 번에 100줄까지)
+      const got = await indexDaily(iscd, ymd8(from), ymd8(end));
+      for (const [d, v] of got) (rows[d] ||= {})[mkt] = v;
+      end = new Date(from.getTime() - 864e5);
+    }
+  }
+  // 단위 맞추기: 오늘(또는 마지막 거래일) 지수 현재가의 거래대금(백만원)과 비교해 억으로
+  const cur = await marketAmt(); // 억
+  const last = Object.keys(rows).sort().at(-1);
+  const rawLast = rows[last]?.KOSPI || 0;
+  const div = [1e2, 1e8, 1e5].find((k) => Math.abs(rawLast / k / cur.KOSPI - 1) < 0.05) || 1e2;
+  const days = Object.keys(rows).sort().filter((d) => rows[d].KOSPI && rows[d].KOSDAQ)
+    .map((d) => ({ d: dash(d), kospi: Math.round(rows[d].KOSPI / div), kosdaq: Math.round(rows[d].KOSDAQ / div) }));
+  const out = { made: kstNow().toISOString().slice(0, 19), unit: "억", source: "한국투자 업종 일별(FHKUP03500100) 코스피 0001·코스닥 1001 누적 거래대금", days };
+  await ghWrite(MKT_FILE, JSON.stringify(out, null, 0).replace(/\},\{/g, "},\n{"), `한투 시장 거래대금 ${days.length}거래일`);
+  console.log(`시장 거래대금 기록 ${days.length}거래일 (${days[0]?.d} ~ ${days.at(-1)?.d}), 단위 나눔 ${div}`);
+  // 60거래일 평균 대비 배수 분포 — 1.2배↑ 많음, 0.8배↓ 적음 기준이 한투 값에서도 맞는지
+  const r = [];
+  for (let i = 60; i < days.length; i++) {
+    const base = days.slice(i - 60, i), avg = base.reduce((a, x) => a + x.kospi + x.kosdaq, 0) / 60;
+    r.push((days[i].kospi + days[i].kosdaq) / avg);
+  }
+  const pct = (f) => (r.filter(f).length / r.length * 100).toFixed(1);
+  const q = (p) => [...r].sort((a, b) => a - b)[Math.floor(p * (r.length - 1))].toFixed(2);
+  console.log(`배수 분포(${r.length}일): 1.2배↑ ${pct((x) => x >= 1.2)}% · 0.8배↓ ${pct((x) => x <= 0.8)}% · 하위17% ${q(0.17)} · 상위20% ${q(0.8)}`);
+}
+async function appendMarket(day, m) {
+  const j = (await ghRead(MKT_FILE)) || { unit: "억", days: [] };
+  j.days = j.days.filter((x) => x.d !== day).concat([{ d: day, kospi: m.KOSPI, kosdaq: m.KOSDAQ }]).sort((a, b) => a.d.localeCompare(b.d));
+  j.made = kstNow().toISOString().slice(0, 19);
+  await ghWrite(MKT_FILE, JSON.stringify(j, null, 0).replace(/\},\{/g, "},\n{"), `한투 시장 거래대금 ${day}`);
+}
+
 // ── 장마감 기록 (키움 movers/날짜.json 형식) ──
 async function close() {
   const day = kDay();
@@ -250,6 +300,7 @@ async function close() {
     note: "한국투자 순위 API(시장별 30개씩) 기준 — 키움 전 종목 계산보다 범위가 좁음. 키움 파일이 있으면 사이트는 키움 우선",
   };
   await ghWrite(`movers/kis-${day}.json`, JSON.stringify(out, null, 1), `한투 장마감 ${day}`);
+  await appendMarket(day, m);
   console.log(`장마감 ${day}: 대금 상위 ${amount.length} · 등락 상위 ${rate.length} · 코스피 ${m.KOSPI.toLocaleString()}억 코스닥 ${m.KOSDAQ.toLocaleString()}억`);
 }
 
@@ -276,6 +327,7 @@ const cmd = process.argv[2] || "probe";
 try {
   if (cmd === "snap") await snap();
   else if (cmd === "pre") await pre();
+  else if (cmd === "history") await history(process.argv[3]);
   else if (cmd === "close") await close();
   else await probe();
 } catch (e) {

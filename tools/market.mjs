@@ -166,9 +166,12 @@ try {
     if (days.length) money = { days: days.slice(-21) };
   }
 } catch (e) { console.warn(`[실패] 거래대금 기록: ${e.message}`); }
-// 시장 전체(코스피·코스닥) 거래대금 최근 130거래일: 키움 수집기가 올리는 movers/market_amt.json (60거래일 평균용)
+// 시장 전체(코스피·코스닥) 거래대금 최근 130거래일 (60거래일 평균용)
+//   2026-12-05 사용자 결정: 한투 거래대금 기준(kis-market_amt.json, GitHub 서버가 매일 15:45 이후 추가). 없으면 키움 market_amt.json
 try {
-  const r = await fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/market_amt.json", { signal: AbortSignal.timeout(15000) });
+  const MK = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/";
+  let r = await fetch(MK + "kis-market_amt.json", { signal: AbortSignal.timeout(15000) });
+  if (!r.ok) r = await fetch(MK + "market_amt.json", { signal: AbortSignal.timeout(15000) });
   const j = r.ok ? await r.json() : null;
   const mk = (j?.days || []).filter((x) => x.d && x.kospi != null).slice(-130).map((x) => ({ d: x.d, kospi: x.kospi, kosdaq: x.kosdaq }));
   if (mk.length) money = { ...(money || {}), mkt: mk };
