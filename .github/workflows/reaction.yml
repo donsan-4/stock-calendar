@@ -11,7 +11,7 @@ on:
   schedule:
     - cron: "10 7 * * 1-5"   # 평일 16:10 KST (cron이 켜지면 이어달리기 복구용)
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-673sa2]
     paths: ["tools/reaction.mjs", ".github/workflows/reaction.yml"]
   workflow_dispatch:
     inputs:
