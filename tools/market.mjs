@@ -174,5 +174,48 @@ try {
   if (mk.length) money = { ...(money || {}), mkt: mk };
 } catch (e) { console.warn(`[실패] 시장 거래대금: ${e.message}`); }
 
-await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(money ? { money } : {}) }, null, 1) + "\n");
+// 연준 순유동성(WALCL − TGA − 역레포, 주간)·하이일드 스프레드(일간): FRED 공개 CSV, 키 없이.
+// 하루 몇 번만 바뀌므로 3시간에 한 번만 새로 받고, 그 사이엔 이전 값 그대로
+let fred = null;
+try { fred = JSON.parse(await readFile(oldPath, "utf8")).fred || null; } catch {}
+if (!fred || !fred.at || Date.now() - fred.at > 3 * 3600e3 || (fred.netliq && fred.netliq.value < 0)) {
+  const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+  const KEY = process.env.FRED_API_KEY;
+  const csv = async (id) => {
+    if (KEY) { // 무료 API 키가 있으면 공식 API (GitHub 서버에서 그래프 CSV 주소는 응답이 없음)
+      const r = await fetch(`https://api.stlouisfed.org/fred/series/observations?series_id=${id}&api_key=${KEY}&file_type=json&observation_start=${since}`, { signal: AbortSignal.timeout(20000) });
+      if (!r.ok) throw new Error(`${id} API HTTP ${r.status}`);
+      return ((await r.json()).observations || []).filter((o) => o.value !== "." && !isNaN(+o.value)).map((o) => [o.date, +o.value]);
+    }
+    const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${since}`, {
+      headers: { "User-Agent": UA, Accept: "text/csv,text/plain,*/*", "Accept-Language": "en-US,en;q=0.9", Referer: `https://fred.stlouisfed.org/series/${id}` },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok) throw new Error(`${id} HTTP ${res.status}`);
+    return (await res.text()).trim().split("\n").slice(1).map((l) => l.split(",")).filter(([, v]) => v && v !== "." && !isNaN(+v)).map(([d, v]) => [d, +v]);
+  };
+  const next = { at: Date.now() };
+  const errs = [];
+  try {
+    const [walcl, tga, rrp] = await Promise.all([csv("WALCL"), csv("WTREGEN"), csv("RRPONTSYD")]);
+    const onOrBefore = (arr, d) => { let v = null; for (const [x, y] of arr) { if (x <= d) v = y; else break; } return v; };
+    // WALCL·WTREGEN 백만달러, RRPONTSYD 십억달러 → 십억달러로 맞춤
+    const pts = walcl.map(([d, w]) => { const t = onOrBefore(tga, d), r = onOrBefore(rrp, d); return t != null && r != null ? [d, Math.round((w - t) / 1000 - r)] : null; }).filter(Boolean);
+    if (pts.length >= 2) { const [d, v] = pts[pts.length - 1], [, pv] = pts[pts.length - 2]; next.netliq = { date: d, value: v, chg: v - pv }; }
+    else throw new Error("데이터 부족");
+  } catch (e) { errs.push(`순유동성: ${e.message}`); console.warn(`[실패] 순유동성: ${e.message}`); if (fred?.netliq) next.netliq = { ...fred.netliq, stale: true }; }
+  try {
+    const hy = await csv("BAMLH0A0HYM2");
+    if (hy.length >= 2) { const [d, v] = hy[hy.length - 1], [, pv] = hy[hy.length - 2]; next.hy = { date: d, value: v, chg: Math.round((v - pv) * 100) }; }
+    else throw new Error("데이터 부족");
+  } catch (e) { errs.push(`하이일드: ${e.message}`); console.warn(`[실패] 하이일드 스프레드: ${e.message}`); if (fred?.hy) next.hy = { ...fred.hy, stale: true }; }
+  if (!next.netliq && !next.hy) next.at = fred?.at || 0; // 둘 다 실패면 다음 실행에 다시 시도
+  if (errs.length && !KEY) { // 키 없이 API 주소가 닿는지만 확인(400이면 키만 있으면 됨)
+    try { const r = await fetch("https://api.stlouisfed.org/fred/series?series_id=WALCL&file_type=json", { signal: AbortSignal.timeout(15000) }); errs.push(`API 키 없음(API 응답 ${r.status})`); } catch (e) { errs.push(`API도 응답 없음: ${e.message}`); }
+  }
+  if (errs.length) next.err = errs.join(" / ").slice(0, 300);
+  fred = next.netliq || next.hy ? next : { ...(fred || {}), at: next.at, err: next.err };
+}
+
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);

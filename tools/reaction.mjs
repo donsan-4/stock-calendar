@@ -101,6 +101,43 @@ function dayMove(C, days, d, exactTv) {
   return { open: r1((x.o / pc - 1) * 100), high: r1((x.h / pc - 1) * 100), close: r1((x.c / pc - 1) * 100), tv: Math.round(tv), ...(exactTv == null ? { tvEst: true } : {}) };
 }
 
+// 관성: 재료 전 가격(반응일 전날 종가) 대비 며칠 동안 힘이 이어지는지
+//   c1·c2·c3·c5 = 반응일(D0)부터 1·2·3·5거래일 뒤 종가 누적 %, max5 = D0~D5 중 가장 높았던 고가 누적 %,
+//   hold5 = D5 종가가 D0 종가보다 몇 % (첫날 뒤에도 더 갔나 / 다 반납했나), tv = D0~D5 거래대금(억), tvKeep = D1~D3 평균 거래대금 ÷ D0
+function inertia(C, days, base, tvOf) {
+  const i = days.indexOf(base);
+  if (i <= 0 || !C?.[base]) return null;
+  let pre = null;
+  for (let j = i - 1; j >= 0 && !pre; j--) pre = C[days[j]];
+  if (!pre?.c) return null;
+  const out = { tv: [] };
+  let maxH = -Infinity;
+  for (let k = 0; k <= 5; k++) {
+    const d = days[i + k], x = d && C[d];
+    if (!x) break;
+    maxH = Math.max(maxH, x.h);
+    const ex = tvOf(d);
+    out.tv.push(Math.round(ex != null ? ex : (x.v * (x.h + x.l + x.c)) / 3 / 1e8));
+    if ([1, 2, 3, 5].includes(k)) out[`c${k}`] = r1((x.c / pre.c - 1) * 100);
+    if (k === 5) { out.max5 = r1((maxH / pre.c - 1) * 100); out.hold5 = r1((x.c / C[base].c - 1) * 100); out.done = true; }
+  }
+  if (out.tv.length >= 4 && out.tv[0] > 0) out.tvKeep = Math.round(((out.tv[1] + out.tv[2] + out.tv[3]) / 3 / out.tv[0]) * 100) / 100;
+  return out;
+}
+
+// 시장 상태 (재료보다 시장이 먼저 — 하락장엔 좋은 재료도 안 통함): 코스피·코스닥 등락 %, 분위기
+//   mood: 두 지수 평균 +0.7% 이상 상승장 / -0.7% 이하 하락장 / 그 사이 보합 (임시 기준, 나중에 시장 거래대금 기준으로 바꿀 수 있음)
+function marketOf(IX, days, d, k = 0) {
+  const i = days.indexOf(d);
+  if (i <= 0) return null;
+  const pct = (C) => { const a = C?.[days[i - 1]], b = C?.[days[i + k]]; return a?.c && b?.c ? r1((b.c / a.c - 1) * 100) : null; };
+  const kospi = pct(IX.KOSPI), kosdaq = pct(IX.KOSDAQ);
+  if (kospi == null && kosdaq == null) return null;
+  if (k) return { kospi, kosdaq };
+  const avg = ((kospi ?? kosdaq) + (kosdaq ?? kospi)) / 2;
+  return { kospi, kosdaq, mood: avg >= 0.7 ? "상승장" : avg <= -0.7 ? "하락장" : "보합" };
+}
+
 // ── 그날 정확한 거래대금·등락률 (키움 상위 기록·주도주 기록) ──
 async function movers(d) {
   try { return await (await get(`https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/${d}.json`, { tries: 1 })).json(); } catch { return null; }
@@ -166,7 +203,7 @@ const csvCell = (v) => { const s = v == null ? "" : String(v); return /[",\n]/.t
 async function main() {
   const args = process.argv.slice(2);
   const logDir = args.find((a) => !a.startsWith("--")) || path.join(ROOT, ".reaction-log");
-  const nDays = +(args[args.indexOf("--days") + 1] || 0) || 10;
+  const nDays = +(args[args.indexOf("--days") + 1] || 0) || 16; // D+5 관성까지 채우려고 넉넉히
   fs.mkdirSync(path.join(logDir, "reaction"), { recursive: true });
 
   const now = Date.now(), today = kstDate(now), todayFinal = kstHM(now) >= FINAL_HM;
@@ -202,6 +239,8 @@ async function main() {
   const lastKnown = tradingDays[tradingDays.length - 1];
   console.log(`거래일 ${tradingDays[0]} ~ ${lastKnown}`);
   const nextOf = (d) => tradingDays.find((t) => t > d) || null;
+  const IX = { KOSPI: await candles("KOSPI"), KOSDAQ: await candles("KOSDAQ") };
+  if (!IX.KOSPI && !IX.KOSDAQ) console.warn("지수 일봉을 못 받음 — 시장 상태 없이 기록");
 
   const moversCache = {};
   const exactTv = async (d) => (moversCache[d] ??= exactTvOf(await movers(d)));
@@ -236,10 +275,14 @@ async function main() {
         const dd = [...new Set([...Object.keys(C || {}), ...tradingDays])].sort().filter((x) => tradingDays.includes(x));
         const m0 = base && tradingDays.includes(base) ? dayMove(C, dd, base, (await exactTv(base))[code]) : null;
         const m1 = d1 ? dayMove(C, dd, d1, (await exactTv(d1))[code]) : null;
-        companies.push({ name, code, d0: m0, d1: m1 });
+        const tvs = {};
+        for (const d of dd.slice(dd.indexOf(base), dd.indexOf(base) + 6)) tvs[d] = (await exactTv(d))[code];
+        const inr = base && tradingDays.includes(base) ? inertia(C, dd, base, (d) => tvs[d]) : null;
+        companies.push({ name, code, d0: m0, d1: m1, ...(inr ? { inertia: inr } : {}) });
       }
       rows.push({
-        t: t || null, timing, base, next: d1, source: n.source, shown: n.shown, theme: n.theme || "미분류", title: n.title, url: n.url,
+        t: t || null, timing, base, next: d1,
+        ...(base && tradingDays.includes(base) ? { mkt0: marketOf(IX, tradingDays, base), ...(tradingDays.indexOf(base) + 5 < tradingDays.length ? { mkt5: marketOf(IX, tradingDays, base, 5) } : {}) } : {}), source: n.source, shown: n.shown, theme: n.theme || "미분류", title: n.title, url: n.url,
         label0: { f: s0.f, c: s0.c, p: s0.p, tags: s0.tags }, label: { f: s.f, c: s.c, p: s.p, tags: s.tags, manual: s.manual }, market: s.market,
         ...(LABELS[n.url]?.good != null ? { human: LABELS[n.url].good ? "good" : "bad", humanNote: LABELS[n.url].note || "" } : {}),
         companies,
@@ -247,21 +290,23 @@ async function main() {
     }
     const filled = rows.filter((r) => r.companies.some((c) => c.d0)).length;
     fs.writeFileSync(path.join(logDir, "reaction", `${day}.json`), JSON.stringify({
-      date: day, made: `${today}T${kstHM(now)}`, note: "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억)",
+      date: day, made: `${today}T${kstHM(now)}`, note: "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억). inertia = 재료 전 가격 대비 D+1·2·3·5 종가 누적 %(c1~c5)·D0~D5 최고 고가(max5)·D5 종가/D0 종가(hold5)·거래대금 흐름(tv, tvKeep=D1~D3 평균÷D0). mkt0 = 반응일 코스피·코스닥 %와 상승장/보합/하락장, mkt5 = D0~D5 지수 누적 %",
       count: rows.length, withCompany: rows.filter((r) => r.companies.length).length, withReaction: filled, news: rows,
     }, null, 1));
     console.log(`${day}: 기사 ${rows.length}건 · 종목 있는 기사 ${rows.filter((r) => r.companies.length).length}건 · 반응 붙음 ${filled}건`);
   }
 
   // 전체 CSV (기사×종목 한 줄, 종목 없는 기사도 한 줄)
-  const head = ["date", "time", "timing", "source", "shown", "theme", "title", "url", "tags0", "n_tags0", "tags_now", "human", "market_news", "company", "code", "d0", "d0_open", "d0_high", "d0_close", "d0_tv", "d0_tv_est", "d1", "d1_high", "d1_close", "d1_tv"];
+  const head = ["date", "time", "timing", "source", "shown", "theme", "title", "url", "tags0", "n_tags0", "tags_now", "human", "market_news", "company", "code", "d0", "d0_open", "d0_high", "d0_close", "d0_tv", "d0_tv_est", "d1", "d1_high", "d1_close", "d1_tv", "c2", "c3", "c5", "max5", "hold5", "tv_keep", "tv_sum5", "mkt_mood", "kospi", "kosdaq", "kospi_5d", "kosdaq_5d"];
   const lines = [head.join(",")];
   for (const f of fs.readdirSync(path.join(logDir, "reaction")).filter((x) => /^\d{4}-\d{2}-\d{2}\.json$/.test(x)).sort()) {
     const J = JSON.parse(fs.readFileSync(path.join(logDir, "reaction", f), "utf8"));
     for (const r of J.news) {
       const base = [J.date, r.t ? r.t.slice(11, 16) : "", r.timing, r.source, r.shown ? 1 : 0, r.theme, r.title, r.url, tagsTxt(r.label0.tags), r.label0.tags.length, tagsTxt(r.label.tags), r.human || "", r.market ? 1 : 0];
       const cs = r.companies.length ? r.companies : [null];
-      for (const c of cs) lines.push([...base, c?.name, c?.code, r.base, c?.d0?.open, c?.d0?.high, c?.d0?.close, c?.d0?.tv, c?.d0?.tvEst ? 1 : "", r.next, c?.d1?.high, c?.d1?.close, c?.d1?.tv].map(csvCell).join(","));
+      for (const c of cs) lines.push([...base, c?.name, c?.code, r.base, c?.d0?.open, c?.d0?.high, c?.d0?.close, c?.d0?.tv, c?.d0?.tvEst ? 1 : "", r.next, c?.d1?.high, c?.d1?.close, c?.d1?.tv,
+        c?.inertia?.c2, c?.inertia?.c3, c?.inertia?.c5, c?.inertia?.max5, c?.inertia?.hold5, c?.inertia?.tvKeep, c?.inertia?.done ? c.inertia.tv.reduce((a, b) => a + b, 0) : "",
+        r.mkt0?.mood, r.mkt0?.kospi, r.mkt0?.kosdaq, r.mkt5?.kospi, r.mkt5?.kosdaq].map(csvCell).join(","));
     }
   }
   fs.writeFileSync(path.join(logDir, "reaction.csv"), "﻿" + lines.join("\n") + "\n");
