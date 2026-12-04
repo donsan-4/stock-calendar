@@ -286,22 +286,83 @@ async function appendMarket(day, m) {
 }
 
 // ── 장마감 기록 (키움 movers/날짜.json 형식) ──
-async function close() {
+// 전 종목 목록: 한투 종목 마스터(코스피·코스닥 .mst.zip, 매일 갱신) → 그룹코드 ST(주권)만, 스팩·리츠 등 이름으로 한 번 더 거름
+async function master() {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync, readFileSync } = await import("node:fs");
+  const dir = mkdtempSync("/tmp/kismst-");
+  const out = [];
+  for (const [mkt, file, tail] of [["KOSPI", "kospi_code", 227], ["KOSDAQ", "kosdaq_code", 221]]) {
+    const r = await fetch(`https://new.real.download.dws.co.kr/common/master/${file}.mst.zip`);
+    if (!r.ok) throw new Error(`종목 마스터 다운로드 실패 ${file} HTTP ${r.status}`);
+    await writeFile(`${dir}/${file}.zip`, Buffer.from(await r.arrayBuffer()));
+    execFileSync("unzip", ["-o", "-q", `${dir}/${file}.zip`, "-d", dir]);
+    // 고정 길이는 '바이트' 기준(cp949 한글 2바이트) → 줄을 바이트로 자른 뒤 이름만 디코딩
+    const buf = readFileSync(`${dir}/${file}.mst`), dec = new TextDecoder("euc-kr");
+    const g = {};
+    let p0 = 0;
+    while (p0 < buf.length) {
+      let p1 = buf.indexOf(10, p0); if (p1 < 0) p1 = buf.length;
+      let row = buf.subarray(p0, p1); p0 = p1 + 1;
+      if (row.at(-1) === 13) row = row.subarray(0, row.length - 1);
+      if (row.length < tail + 21) continue;
+      const grp = row.subarray(row.length - tail, row.length - tail + 2).toString("latin1");
+      g[grp] = (g[grp] || 0) + 1;
+      const code = row.subarray(0, 9).toString("latin1").trim(), name = dec.decode(row.subarray(21, row.length - tail)).trim();
+      if (grp !== "ST" || !/^\d{6}$/.test(code) || /스팩|리츠/.test(name)) continue;
+      out.push({ code, name, market: mkt });
+    }
+    if (process.env.KIS_DEBUG) console.log(`${file}: 그룹 ${JSON.stringify(g)}`);
+  }
+  return out;
+}
+
+// 여러 종목 시세 한 번에(30개까지) — 관심종목 멀티 시세
+async function multiPrice(list) {
+  const res = [];
+  for (let i = 0; i < list.length; i += 30) {
+    const part = list.slice(i, i + 30), q = {};
+    part.forEach((x, k) => { q[`FID_COND_MRKT_DIV_CODE_${k + 1}`] = "J"; q[`FID_INPUT_ISCD_${k + 1}`] = x.code; });
+    let j;
+    try { j = await get("/uapi/domestic-stock/v1/quotations/intstock-multprice", "FHKST11300006", q); } catch (e) { console.log(`멀티 시세 실패 ${i}: ${e.message}`); continue; }
+    const by = new Map(part.map((x) => [x.code, x]));
+    for (const r of j.output || []) {
+      const x = by.get(String(r.inter_shrn_iscd || "").trim());
+      if (!x) continue;
+      const close = num(r.inter2_prpr), high = num(r.inter2_hgpr), base = num(r.inter2_sdpr) || num(r.inter2_prdy_clpr);
+      res.push({ ...x, close, ret: r2(num(r.prdy_ctrt)), high_ret: high && base ? r2((high / base - 1) * 100) : null, amt_eok: r1(num(r.acml_tr_pbmn) / 1e8) });
+    }
+  }
+  return res;
+}
+
+// ── 장마감 기록: 전 종목(약 2,700개)을 30개씩 조회해 직접 순위 (키움 donsan_movers 와 같은 형식) ──
+//   2026-12-05 사용자: 한투 우선, 키움은 백업. 순위 API(시장별 30개 제한) 대신 전 종목 계산
+async function close(dry = false) {
   const day = kDay();
-  if (!(await tradingToday())) { console.log(`${day} 휴장일 — 기록 안 함`); return; }
-  const amount = (await amountRank()).slice(0, 40);
-  for (const x of amount) { try { x.high_ret = await highRate(x.code); } catch {} }
-  const rate = (await rateRank("0")).filter((x) => x.amt_eok >= 100).sort((a, b) => b.ret - a.ret).slice(0, 40)
-    .map(({ high, base, ...x }) => ({ ...x, high_ret: high && base ? r2((high / base - 1) * 100) : null }));
+  if (!dry && !(await tradingToday())) { console.log(`${day} 휴장일 — 기록 안 함`); return; }
+  const list = await master();
+  const all = await multiPrice(list);
+  if (all.length < list.length * 0.9) throw new Error(`시세 ${all.length}/${list.length}종목만 받음 — 기록 안 함`);
+  const MIN = 100;
+  const top_rate = all.filter((x) => x.amt_eok >= MIN).sort((a, b) => b.ret - a.ret).slice(0, 40);
+  const top_amount = [...all].sort((a, b) => b.amt_eok - a.amt_eok).slice(0, 40);
   const m = await marketAmt();
   const out = {
-    date: day, source: "kis", made: kstNow().toISOString().slice(0, 19), min_amt_eok: 100,
-    top_rate: rate, top_amount: amount, market_amt_eok: { KOSPI: m.KOSPI, KOSDAQ: m.KOSDAQ },
-    note: "한국투자 순위 API(시장별 30개씩) 기준 — 키움 전 종목 계산보다 범위가 좁음. 키움 파일이 있으면 사이트는 키움 우선",
+    date: day, source: "kis", made: kstNow().toISOString().slice(0, 19), min_amt_eok: MIN, n_stocks: all.length,
+    top_rate, top_amount, market_amt_eok: { KOSPI: m.KOSPI, KOSDAQ: m.KOSDAQ },
+    note: "한국투자 전 종목 시세(주권, ETF·ETN·스팩·리츠 제외) 기준 · KRX 정규장",
   };
-  await ghWrite(`movers/kis-${day}.json`, JSON.stringify(out, null, 1), `한투 장마감 ${day}`);
+  const text = JSON.stringify(out, null, 1);
+  if (dry) {
+    console.log(`(시험, 업로드 안 함) ${all.length}/${list.length}종목 · 대금 상위 ${top_amount.slice(0, 5).map((x) => `${x.name} ${Math.round(x.amt_eok)}억`).join(", ")}`);
+    console.log(`등락 상위(100억↑) ${top_rate.slice(0, 5).map((x) => `${x.name} ${x.ret}% 고가 ${x.high_ret}%`).join(", ")}`);
+    return;
+  }
+  await ghWrite(`movers/kis-${day}.json`, text, `한투 장마감 ${day}`);
+  await ghWrite("movers/kis-latest.json", text, `한투 장마감 ${day}`);
   await appendMarket(day, m);
-  console.log(`장마감 ${day}: 대금 상위 ${amount.length} · 등락 상위 ${rate.length} · 코스피 ${m.KOSPI.toLocaleString()}억 코스닥 ${m.KOSDAQ.toLocaleString()}억`);
+  console.log(`장마감 ${day}: ${all.length}/${list.length}종목 · 대금 1위 ${top_amount[0]?.name} ${Math.round(top_amount[0]?.amt_eok || 0).toLocaleString()}억 · 등락 1위 ${top_rate[0]?.name} ${top_rate[0]?.ret}% · 코스피 ${m.KOSPI.toLocaleString()}억 코스닥 ${m.KOSDAQ.toLocaleString()}억`);
 }
 
 // ── 접속 시험: 숫자 대신 건수·필드 이름 위주로 출력 ──
@@ -329,6 +390,7 @@ try {
   else if (cmd === "pre") await pre();
   else if (cmd === "history") await history(process.argv[3]);
   else if (cmd === "close") await close();
+  else if (cmd === "closetest") await close(true);
   else await probe();
 } catch (e) {
   console.error(`실패: ${e.message}`);
