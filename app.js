@@ -464,14 +464,22 @@
   new MutationObserver(fitJump).observe(el.detail, { childList: true });
   addEventListener("resize", fitJump);
 
+  // 재료 성격 거르기: 신선·연속·확장 칩을 누르면 그 라벨이 달린 기사만, 여러 개 누르면 모두 달린 기사만
+  const snpFilter = new Set();
   function newsDetail(ds) {
-    const groups = newsGroups(ds);
     loadMovers(ds);
     const S = snpOf(ds);
+    const on = ["f", "c", "p"].filter((k) => snpFilter.has(k));
+    const match = (n) => { const t = S.get(n)?.tags || []; return on.every((k) => t.includes(k)); };
+    const groups = newsGroups(ds).map((g) => on.length ? { ...g, items: g.items.filter(match) } : g).filter((g) => g.items.length);
     const total = groups.reduce((a, g) => a + g.items.length, 0);
+    const filterRow = S.size ? `<div class="pm-filter" role="group" aria-label="재료 성격으로 거르기"><span class="lbl">재료 성격</span>${["f", "c", "p"].map((k) => `<button type="button" class="snp-${k}" data-snpf="${k}" aria-pressed="${snpFilter.has(k)}">${SNP.NAMES[k]}</button>`).join("")}${on.length ? `<button type="button" class="clr" data-snpf="">해제</button>` : ""}</div>
+      ${on.length ? `<p class="pm-filter-on">${on.map((k) => `<b class="snp-${k}">${SNP.NAMES[k]}</b>`).join(" + ")} ${on.length > 1 ? "모두 달린" : "달린"} 기사만 보는 중</p>` : ""}` : "";
+    if (on.length && !total) return `<div class="card"><h3>테마별 뉴스</h3>${filterRow}<p class="muted pm-empty">이날은 ${on.map((k) => SNP.NAMES[k]).join("·")} ${on.length > 1 ? "라벨이 모두 달린" : "라벨이 달린"} 기사가 없어요.</p></div>`;
     return `<div class="card"><h3>테마별 뉴스 <span class="badge">${groups.filter((g) => g.name !== UNCAT).length}개 테마 · ${total}건</span></h3>
       <nav class="pm-jump" aria-label="테마 바로가기">${groups.map((g, i) => `<a href="#" data-jump="pm-g${i}" style="--c:${themeColor(g.name)}">${esc(g.name)} <b>${g.items.length}</b></a>`).join("")}</nav>
       <button class="pm-jump-more" data-jumpmore aria-expanded="false" hidden><span class="o">테마 전체 보기</span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      ${filterRow}
       <div class="pm-groups">${groups.map((g, i) => `
         <section class="pm-group" id="pm-g${i}" style="--c:${themeColor(g.name)}">
           <h4>${esc(g.name)}<span class="cnt">${g.items.length}건</span></h4>
@@ -770,6 +778,8 @@
     }
     const nm = e.target.closest("[data-nsmore]");
     if (nm) { e.preventDefault(); e.stopPropagation(); const box = nm.parentElement, open = box.classList.toggle("open"); nm.setAttribute("aria-expanded", open); return; }
+    const sf = e.target.closest("[data-snpf]");
+    if (sf) { const k = sf.dataset.snpf; if (!k) snpFilter.clear(); else if (snpFilter.has(k)) snpFilter.delete(k); else snpFilter.add(k); renderDetail(); return; }
     const jm = e.target.closest("[data-jumpmore]");
     if (jm) { const nav = jm.previousElementSibling, open = nav.classList.toggle("open"); jm.setAttribute("aria-expanded", open); fitJump(); return; }
     const jp = e.target.closest("[data-jump]");
