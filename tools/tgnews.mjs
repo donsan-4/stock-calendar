@@ -64,6 +64,10 @@ export function leadWords(date, file = path.join(path.dirname(new URL(import.met
   for (const t of L.themes || []) for (const st of t.stocks || []) if (!strong.has(st.name)) weak.add(st.name);
   return { day, strong: [...strong], weak: [...weak] };
 }
+// 같은 두 주인공(테슬라·스페이스X, CJ·중앙일보, 비트코인)이 겹치면 같은 이야기로 봄(2026-12-04 합병說 3번·CJ 인사 2번)
+const NAMES = (t) => new Set([...(t.match(BIG_G) || []), ...companiesOf(t), subjectOf(t)].filter(Boolean).map((x) => x.replace(/\s/g, "")));
+const BIG_G = new RegExp(BIG.source, "g");
+const sameTopic = (a, b) => { const A = NAMES(a), B = NAMES(b); let n = 0; for (const x of B) if (A.has(x)) n++; return n >= 2 || (A.size === 1 && B.size === 1 && [...A][0] === [...B][0] && similar(a, b) >= 0.3); };
 // 같은 금액(1조·254억 등)과 같은 핵심 낱말(LNG선·수주 등)을 함께 쓰면 같은 거래로 봄
 const amtOf = (t) => (t.match(/\d[\d,.]*\s?(조|억 ?달러|억|만 ?달러)/g) || []).map((x) => x.replace(/[\s,]/g, ""));
 const sameDeal = (a, b) => {
@@ -324,10 +328,17 @@ const IMP_SPEC = /기대감?|수혜|가능성|검토|모색|저울질|노린다|
 // 2026-12-03 오후 기록에서 샌 것: 스포츠 선수 계약(구자욱 308억), 공공기관 보증 '공급', 대학 기술이전, 신평사·분석 기사, 노총
 const IMP_SPORT = /FA|최대어|영입|선수|구단|감독|MLB|KBO|야구|축구|농구|배구|골프|SSG|랜더스|자이언츠|타이거즈|베어스|트윈스|이글스|라이온즈|다이노스|히어로즈|위즈/;
 const IMP_PUBLIC = /신용보증기금|신보|기술보증기금|기보|보증 ?공급|대학교|[가-힣]{1,4}대,|노총|나신평|한신평|한기평|신평|막전막후|뜯어보니|비결|분수령|공정위 제재/;
+// 2026-12-04 사용자 '텔방 뉴스 퀄이 떨어진다' → 그날 53건 점검에서 샌 유형
+// 칼럼·기획([기자의눈]·[엔터코노미]·[현장]·'~하는 이유'), 증권사 코멘트('…-하나'), 소문(合併說·침묵), 인사(사의·선임·임원인사),
+// 시상(어워드·수출의 탑), 스포츠(외인·재계약·연봉·벤투), 공공·지자체(혁신센터·투자공사·'울산시,'·무협), 행사(토론회), 목표·기회('흑자전환 목표', '기회 쑥쑥')
+const IMP_MORE = /\[(기자의눈|[가-힣]*코노미|현장|분석|기획|이슈[가-힣]*|視角|시각|데스크|취재수첩)\]|이유$|이유 ?\[|["”'’]?-[가-힣A-Z]{2,6}$|說|설…|설\.\.|침묵|해명|사의|선임|임원 ?인사|전면 배치|어워드|수출의 탑|시상|외인|재계약|연봉|벤투|홍준표|혁신센터|투자공사|^[가-힣]{2,4}시[,…]|무협|토론회|세미나|목표…|목표,|목표$|기회|쑥쑥|딜레마|줄도산|발판|청사진|본궤도|시동|우상향|공략|나오나|눈 ?앞|임박/;
 const IMP_SOCIAL = /대법원|대법관|법관|판사|헌재|헌법재판|탄핵|법원|국정감사|국감|의원|정당|청문회|시민단체|노조|파업|협회|학회|교육청|학교|집회|시위/;
+const smallDeal = (t) => { if (!/수주|공급|계약/.test(t) || /조|억 ?달러/.test(t)) return false; const m = t.match(/([\d,.]+)\s?억/); return !!m && +m[1].replace(/,/g, "") < 50; };
 export function liveImportant(t) {
   // 정치·사법·사회 기사는 [단독]이어도 제외. [단독]만으로는 통과 안 함 — 재료가 있을 때만(2026-12-03 '[단독] 국제법관협회 대법원장 탄핵' 기사가 나감)
-  if (IMP_EXCL.test(t) || IMP_SPEC.test(t) || JUNK.test(t) || POLITICS.test(t) || IMP_SOCIAL.test(t) || IMP_SPORT.test(t) || IMP_PUBLIC.test(t)) return null;
+  if (IMP_EXCL.test(t) || IMP_SPEC.test(t) || JUNK.test(t) || POLITICS.test(t) || IMP_SOCIAL.test(t) || IMP_SPORT.test(t) || IMP_PUBLIC.test(t) || IMP_MORE.test(t)) return null;
+  // 작은 수주(50억 미만)는 빼기(2026-12-04 10억 레이저 절단기·36억 튜브트레일러)
+  if (smallDeal(t)) return null;
   const co = companiesOf(t).length > 0 || !!subjectOf(t), big = BIG.test(t), money = MONEY.test(t);
   if (IMP_MNA.test(t) && (co || big)) return "M&A";
   if (IMP_ORDER.test(t) && (co || big) && (money || (co && big))) return "수주·계약";
@@ -346,8 +357,10 @@ const FLOW_SUBJ = /휴머노이드|로봇|우주|위성|발사체|저궤도|HBM|
 const FLOW_PROG = /등장|공개|개발|출시|발표|선정|돌파|최초|처음|만에|최대|\d+조|억 ?달러|투자|준공|착공|통과|승인|양산|가동|로드맵|착수|합의|타결|체결|확정|완공|성공|첫|투입|실증|돌입|진출/;
 const FLOW_EXCL = /전망|관측|우려|논란|의혹|목표가|투자의견|리포트|분석|진단|해설|인터뷰|[\[(](기고|칼럼|사설|시론|오피니언|기획)|특징주|급등|급락|상한가|하한가|강세|약세|주가/;
 export function liveFlow(t, leads = []) {
-  if (IMP_SPEC.test(t) || FLOW_EXCL.test(t) || JUNK.test(t) || POLITICS.test(t) || IMP_SOCIAL.test(t) || IMP_SPORT.test(t) || IMP_PUBLIC.test(t)) return false;
-  const subj = BIG.test(t) || AI_MODEL.test(t) || FLOW_SUBJ.test(t) || leads.some((w) => w.length >= 2 && t.includes(w));
+  if (IMP_SPEC.test(t) || FLOW_EXCL.test(t) || JUNK.test(t) || POLITICS.test(t) || IMP_SOCIAL.test(t) || IMP_SPORT.test(t) || IMP_PUBLIC.test(t) || IMP_MORE.test(t) || /컨설팅|지원|부울경|동남권|지자체|[가-힣]{2}시,|[가-힣]{2}도,/.test(t)) return false;
+  // 업종 낱말만으론 부족 — 빅네임·AI 모델·주도주/주도섹터가 있거나, 업종 낱말 + 최초·세계·1천억 넘는 금액일 때만(2026-12-04 '부울경 투자공사 500억'·'ICO 컨설팅 출시'가 나감)
+  const strong = BIG.test(t) || AI_MODEL.test(t) || leads.some((w) => w.length >= 2 && t.includes(w));
+  const subj = strong || (FLOW_SUBJ.test(t) && (/최초|세계|처음|만에/.test(t) || bigMoney(t)));
   return subj && FLOW_PROG.test(t);
 }
 // 시장 상황 알림: 사이드카·서킷브레이커·지수 2% 넘는 급변·환율 급변·증안펀드처럼 '지금 시장에 일어난 일'. 하루 6건
@@ -358,15 +371,20 @@ const MKT_FX = /(환율|원·달러|원달러)[^…]{0,14}?[\d,]{5}(?:\.\d+)?\s?
 // 코인 5% 넘는 급변도 시장 알림(2026-12-03 20:45 '비트코인, 빅테크 성명에 11%대 급락'이 밤에 안 나감)
 const MKT_COIN = /(비트코인|이더리움|가상자산|암호화폐)[^…]{0,20}?(\d+(?:\.\d+)?)%[^…]{0,12}?(급락|급등|폭락|폭등|하락|상승|빠져|올라)/;
 const MKT_POLICY = /증안펀드|증시안정|공매도 (전면 )?(금지|재개)|거래 ?중단|매매 ?정지/;
-export function liveMarket(t) {
-  if (JUNK.test(t) || /전망|분석|진단|\?|왜|이유|칼럼|기고|사설|인터뷰|ETF|펀드 수익|입성|상장 첫날|새내기|공모주/.test(t)) return false;
+export function liveMarket(t, now = Date.now()) {
+  if (JUNK.test(t) || IMP_SPEC.test(t) || /전망|분석|진단|\?|왜|이유|칼럼|기고|사설|인터뷰|ETF|펀드 수익|입성|상장 첫날|새내기|공모주|랠리|까지/.test(t)) return false;
   if (MKT_HALT.test(t) && /발동|해제|\[속보\]/.test(t)) return true;
   const m = t.match(MKT_IDX);
   if (m && +m[2] >= 2) return true;
   const cm = t.match(MKT_COIN);
   if (cm && +cm[2] >= 5) return true;
-  return MKT_LVL.test(t) || MKT_FX.test(t) || MKT_POLICY.test(t);
+  // 지수 '선 탈환·붕괴'는 장중(09~15:30)에만 — 장 끝난 뒤 기사는 지난 소식(2026-12-04 00:12 '코스피 5500선 탈환')
+  const k = new Date(now + 9 * 3600e3), hm = k.getUTCHours() * 100 + k.getUTCMinutes();
+  return (MKT_LVL.test(t) && hm >= 900 && hm <= 1530) || MKT_FX.test(t) || MKT_POLICY.test(t);
 }
+// 시장 알림 종류(같은 종류는 몇 시간에 한 번만: 비트코인 급락이 밤새 4번 나감)
+export const mktKind = (t) => MKT_COIN.test(t) ? "coin" : MKT_HALT.test(t) ? "halt" : MKT_FX.test(t) ? "fx" : /나스닥|다우|S&P|필라델피아|닛케이/.test(t) ? "us" : /코스닥/.test(t) ? "kq" : /코스피/.test(t) ? "ks" : "etc";
+const MKT_KIND_GAP = { coin: 6, us: 6, fx: 3, halt: 0.5, kq: 2, ks: 2, etc: 3 };
 const FLOW_DAILY = 5, FLOW_GAP = 60 * 60e3, MKT_DAILY = 6;
 // ── 밤사이(평일 20~07시·주말) 속보 — 2026-12-03 사용자 '밤사이 중요한 뉴스도 가긴 가야지' ──
 // 밤엔 정말 큰 것만: 🚨 시장(나스닥 급변·환율 등), 빅네임 재료, 1,000억 넘는 재료. 큰 흐름은 안 보냄. 날짜별 밤 최대 6건
@@ -383,7 +401,7 @@ async function live(outFile, oldFile) {
   let st = {};
   try { st = JSON.parse(fs.readFileSync(oldFile, "utf8")); } catch {}
   // 날짜가 바뀌면 어제 모은 기사는 prev 로 넘김 — 08:20 당일뉴스 자동 채우기가 '전날 낮 ~ 오늘 아침' 기사를 씀(tools/autonews.mjs)
-  if (st.date !== today) st = { date: today, sent: [], seen: [], items: [], prev: st.items || [], prevDate: st.date, turn: st.turn };
+  if (st.date !== today) st = { date: today, sent: [], seen: [], items: [], prev: st.items || [], prevDate: st.date, turn: st.turn, prevSent: (st.sent || []).filter((x) => x.at && now - x.at < 12 * 3600e3) };
   st.items = st.items || [];
   const save = () => outFile && fs.writeFileSync(outFile, JSON.stringify(st));
   if (!process.env.NAVER_CLIENT_ID || !process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT) { console.log("키 없음 — 실시간 뉴스 건너뜀"); return save(); }
@@ -420,7 +438,11 @@ async function live(outFile, oldFile) {
     // 재료(회사+사건) → 시장 상황 → 큰 흐름 순. 어느 것도 아니면 앱 당일뉴스 기록에만
     const todays = st.sent.filter((x) => !x.dry);
     let lane = liveImportant(c.title) ? "재료" : null;
-    if (!lane && liveMarket(c.title) && todays.filter((x) => x.lane === "시장").length < MKT_DAILY) lane = "시장";
+    if (!lane && liveMarket(c.title, now) && todays.filter((x) => x.lane === "시장").length < MKT_DAILY) {
+      const kind = mktKind(c.title), gap = MKT_KIND_GAP[kind] * 3600e3;
+      const recent = [...todays, ...(st.prevSent || [])].some((x) => x.lane === "시장" && mktKind(x.title) === kind && now - (x.at || 0) < gap);
+      if (!recent) lane = "시장";
+    }
     if (night) {
       // 밤엔 시장 알림, 빅네임 재료, 1,000억 넘는 재료만
       if (lane === "재료" && !(BIG.test(c.title) || bigMoney(c.title))) lane = null;
@@ -433,7 +455,7 @@ async function live(outFile, oldFile) {
       if (fl.length < FLOW_DAILY && now - lastFlow >= FLOW_GAP && !fl.some((x) => x.sector !== "기타" && x.sector === c.sector)) lane = "흐름";
     }
     if (!lane) continue;
-    if (st.sent.some((x) => x.url === c.url || sameEvent(x.title, c.title))) continue;
+    if ([...st.sent, ...(st.prevSent || [])].some((x) => x.url === c.url || sameEvent(x.title, c.title) || sameDeal(x.title, c.title) || sameTopic(x.title, c.title))) continue;
     if (sending) { try { await send(liveText(c, lane), isQuiet(now)); st.lastSend = now; } catch (e) { console.log(e.message); break; } }
     st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), at: now, lane, night: night || undefined, title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
     n++; console.log("보냄", lane, c.why, c.title);
