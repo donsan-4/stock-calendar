@@ -1725,7 +1725,7 @@ a.br-stk { font-weight: 600; }
 .fl-motto { margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
 .fl-am-row { display: flex; justify-content: flex-end; margin: 4px 0 0; font-size: 11.5px; }
 
-/* 당일뉴스 탭 맨 아래 '매크로 한눈에' (market.js renderMacro) */
+/* 당일뉴스 탭 맨 아래 '매크로 한눈에' (market.js renderMacro) — 6칸×4줄, 맨 위 지표 띠(코스피·코스닥·나스닥선물)와 안 겹침 */
 .macro { margin-top: 4px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .macro[hidden] { display: none; }
 .mc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }

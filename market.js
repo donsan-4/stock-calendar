@@ -59,18 +59,6 @@
     const ext = (href, k) => `href="${href}" target="_blank" rel="noopener" data-goatcounter-click="out-macro-${k}"`;
     const cell = (k, name, val, sub, cls, href, title) => `<a class="mc-item ${cls || ""}" ${ext(href, k)} title="${title || name}"><span class="mc-name">${name}</span><span class="mc-val">${val}</span><span class="mc-sub">${sub || ""}</span></a>`;
     const rows = [];
-    for (const [id, nm, inv] of [["ixic", "나스닥 MDD", "indices/nasdaq-composite"], ["spx", "S&P500 MDD", "indices/us-spx-500"]]) {
-      const it = by[id];
-      if (it?.mdd == null) continue;
-      const hd = it.hiTime ? kst(it.hiTime).md : "";
-      rows.push(cell(id, nm, `${it.mdd <= 0 ? "" : "+"}${it.mdd.toFixed(2)}%`, `52주 고점 ${nf(it.hi, 2)}${hd ? ` (${hd})` : ""}`, it.mdd <= -10 ? "deep" : "", `https://kr.investing.com/${inv}`, `${it.name} 52주 고점 대비 하락률 (종가 기준)`));
-    }
-    const f = data.fng;
-    if (f && typeof f.score === "number") {
-      const lv = fngLv(f.score);
-      rows.push(cell("fng", "공포탐욕지수", `${f.score}점<small>/100점</small>`, `<b class="fg-${lv}">${FNG_EN[lv]}</b>${typeof f.prev === "number" ? ` · 전일 ${f.prev}` : ""}`, "", "https://edition.cnn.com/markets/fear-and-greed", "CNN 공포·탐욕 지수 (출처 CNN)"));
-    }
-    if (typeof f?.pc === "number") rows.push(cell("pc", "풋콜 비율", f.pc.toFixed(2), "CBOE 5일 평균 · CNN", f.pc >= 1 ? "down" : "", "https://edition.cnn.com/markets/fear-and-greed", "풋옵션 ÷ 콜옵션 거래량 (높을수록 겁먹은 장)"));
     const by2 = { ...by, ...Object.fromEntries((data.extra || []).map((it) => [it.id, it])) };
     const quote = (id, nm, digits) => {
       const it = by2[id];
@@ -81,7 +69,24 @@
       const val = digits != null ? nf(it.price, digits) : priceTxt(it);
       rows.push(cell(id, nm, val, sub, dir, `https://kr.investing.com/${it.inv}`, `${it.name} · 인베스팅닷컴에서 보기`));
     };
-    // 1줄 끝: 변동성·신용 (VIX 20↑, 하이일드 5%↑이면 숫자 파랑)
+    // 1줄: 미국 지수 + 고점 대비(MDD)
+    quote("ixic", "나스닥");
+    quote("spx", "S&P500");
+    quote("dji", "다우");
+    quote("sox", "SOX 반도체");
+    for (const [id, nm, inv] of [["ixic", "나스닥 MDD", "indices/nasdaq-composite"], ["spx", "S&P500 MDD", "indices/us-spx-500"]]) {
+      const it = by[id];
+      if (it?.mdd == null) continue;
+      const hd = it.hiTime ? kst(it.hiTime).md : "";
+      rows.push(cell(id, nm, `${it.mdd <= 0 ? "" : "+"}${it.mdd.toFixed(2)}%`, `52주 고점 ${nf(it.hi, 2)}${hd ? ` (${hd})` : ""}`, it.mdd <= -10 ? "deep" : "", `https://kr.investing.com/${inv}`, `${it.name} 52주 고점 대비 하락률 (종가 기준)`));
+    }
+    // 2줄: 심리·유동성 (VIX 20↑, 하이일드 5%↑이면 숫자 파랑)
+    const f = data.fng;
+    if (f && typeof f.score === "number") {
+      const lv = fngLv(f.score);
+      rows.push(cell("fng", "공포탐욕지수", `${f.score}점<small>/100점</small>`, `<b class="fg-${lv}">${FNG_EN[lv]}</b>${typeof f.prev === "number" ? ` · 전일 ${f.prev}` : ""}`, "", "https://edition.cnn.com/markets/fear-and-greed", "CNN 공포·탐욕 지수 (출처 CNN)"));
+    }
+    if (typeof f?.pc === "number") rows.push(cell("pc", "풋콜 비율", f.pc.toFixed(2), "CBOE 5일 평균 · CNN", f.pc >= 1 ? "down" : "", "https://edition.cnn.com/markets/fear-and-greed", "풋옵션 ÷ 콜옵션 거래량 (높을수록 겁먹은 장)"));
     quote("vix", "VIX 변동성", 2);
     if (rows.length && by2.vix?.price >= 20) rows[rows.length - 1] = rows[rows.length - 1].replace('class="mc-item ', 'class="mc-item deep ');
     const fr = data.fred || {};
@@ -91,23 +96,25 @@
       const c = fr.hy.chg;
       rows.push(cell("hy", "하이일드 스프레드", `${fr.hy.value.toFixed(2)}%`, `${c > 0 ? "▲" : c < 0 ? "▼" : ""}${Math.abs(c)}bp · ${md(fr.hy.date)}`, fr.hy.value >= 5 ? "deep" : "", fredUrl("BAMLH0A0HYM2"), "미국 하이일드 회사채 − 국채 금리차 (ICE BofA, FRED). 벌어질수록 신용 불안"));
     }
-    // 2줄: 돈의 양·한국 관련
     if (fr.netliq) {
       const v = fr.netliq.value, c = fr.netliq.chg;
       rows.push(cell("netliq", "연준 순유동성", `$${(v / 1000).toFixed(2)}T`, `<span class="${c > 0 ? "up-t" : c < 0 ? "down-t" : ""}">${c > 0 ? "▲" : c < 0 ? "▼" : ""}$${Math.abs(c).toLocaleString("en-US")}B</span> 전주 대비 · ${md(fr.netliq.date)}`, "", fredUrl("WALCL"), "연준 총자산 − 재무부 계좌(TGA) − 역레포 (주간, FRED)"));
     }
     quote("ewy", "EWY 한국 ETF");
-    rows.push(`<a class="mc-item link" ${ext("https://esignal.co.kr/kospi200-futures-night/", "night")} title="코스피200 야간선물 추정가 (esignal, 새 창)"><span class="mc-name">코스피200 야간선물</span><span class="mc-val">바로가기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></span><span class="mc-sub">esignal 추정가 · 새 창</span></a>`);
-    quote("nqf", "나스닥선물");
-    quote("sox", "SOX 반도체");
+    // 3줄: 금리·달러·환율·코인 + 야간선물
     quote("us10y", "미국채10년물");
-    // 3줄: 달러·환율·원자재·코인
     quote("dxy", "달러인덱스", 2);
     quote("usdkrw", "원/달러");
     quote("usdjpy", "엔/달러", 2);
+    quote("btc", "비트코인");
+    rows.push(`<a class="mc-item link" ${ext("https://esignal.co.kr/kospi200-futures-night/", "night")} title="코스피200 야간선물 추정가 (esignal, 새 창)"><span class="mc-name">코스피200 야간선물</span><span class="mc-val">바로가기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></span><span class="mc-sub">esignal 추정가 · 새 창</span></a>`);
+    // 4줄: 아시아 증시·원자재
+    quote("n225", "닛케이225");
+    quote("hsi", "항셍");
+    quote("sse", "상해종합");
+    quote("twii", "대만가권");
     quote("wti", "WTI 유가");
     quote("gold", "금");
-    quote("btc", "비트코인");
     if (!rows.length) { host.hidden = true; return; }
     const now = kst(data.updated);
     host.innerHTML = `<div class="mc-head"><h3>매크로 한눈에</h3><span class="mc-time">${now.md} ${now.hm} 기준</span></div><div class="mc-grid">${rows.join("")}</div>`;
@@ -120,7 +127,9 @@
     window.MARKET_DATA = data; // 1분 요약(돈의 양·심리)이 같이 씀
     window.dispatchEvent(new Event("market-data"));
     renderMacro();
-    const items = (data.items || []).filter((it) => it.price != null);
+    // 맨 위 지표 띠는 코스피·코스닥·나스닥선물만. 나머지는 당일뉴스 탭 '매크로 한눈에'에서 (중복 없이)
+    const TOP = ["kospi", "kosdaq", "nqf"];
+    const items = TOP.map((id) => (data.items || []).find((it) => it.id === id)).filter((it) => it && it.price != null);
     if (!items.length) return;
     const now = kst(data.updated);
     box.innerHTML = `
