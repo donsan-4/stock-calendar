@@ -298,6 +298,7 @@ async function master() {
     await writeFile(`${dir}/${file}.zip`, Buffer.from(await r.arrayBuffer()));
     execFileSync("unzip", ["-o", "-q", `${dir}/${file}.zip`, "-d", dir]);
     const text = new TextDecoder("euc-kr").decode(readFileSync(`${dir}/${file}.mst`));
+    if (process.env.KIS_DEBUG) { const rows = text.split(/\r?\n/); const g = {}; for (const w of rows) if (w.length > tail) { const k = w.slice(w.length - tail, w.length - tail + 2); g[k] = (g[k] || 0) + 1; } console.log(`${file}: ${rows.length}줄, 길이 예 ${rows[0].length}, 그룹 ${JSON.stringify(g)}, 첫 줄 ${JSON.stringify(rows[0].slice(0, 40))}`); }
     for (const row of text.split(/\r?\n/)) {
       if (row.length < tail + 21) continue;
       const head = row.slice(0, row.length - tail), grp = row.slice(row.length - tail, row.length - tail + 2);
