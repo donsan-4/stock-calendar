@@ -309,14 +309,14 @@
   // ── 재료 점수 신선·연속·확장 (strength.js · 자동 초안, data/labels.js 로 사람이 고친 값이 우선) ──
   const SNP = window.SNP;
   const LABELS = window.NEWS_LABELS || {};
-  const MOVERS = {}; // 날짜별 키움 상위 종목 (movers-data 브랜치, 장 마감 뒤 올라옴)
+  const MOVERS = {}; // 날짜별 장마감 상위 종목 (movers-data 브랜치, 한투 우선·키움 백업, 장 마감 뒤 올라옴)
   const MOVERS_SRC = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/";
   function loadMovers(ds) {
     if (ds in MOVERS || ds > todayStr) return;
     MOVERS[ds] = null;
-    // 키움(노트북) 기록이 우선, 없으면 한투(GitHub 서버) 기록 kis-날짜.json
+    // 한투(GitHub 서버, 전 종목 계산) kis-날짜.json 이 우선, 없으면 키움(노트북) 기록 (2026-12-05 사용자: 한투 우선·키움 백업)
     const get = (f) => fetch(`${MOVERS_SRC}${f}.json?t=${Math.floor(Date.now() / 600000)}`, { cache: "no-cache" }).then((r) => r.ok ? r.json() : null).catch(() => null);
-    get(ds).then((j) => j?.date === ds ? j : get(`kis-${ds}`)).then((j) => {
+    get(`kis-${ds}`).then((j) => j?.date === ds ? j : get(ds)).then((j) => {
         if (!j || j.date !== ds) return;
         MOVERS[ds] = j; delete snpCache[ds];
         if (ds === briefDay && typeof renderBrief === "function") renderBrief();
