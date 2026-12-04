@@ -142,7 +142,13 @@ let fred = null;
 try { fred = JSON.parse(await readFile(oldPath, "utf8")).fred || null; } catch {}
 if (!fred || !fred.at || Date.now() - fred.at > 3 * 3600e3) {
   const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
+  const KEY = process.env.FRED_API_KEY;
   const csv = async (id) => {
+    if (KEY) { // 무료 API 키가 있으면 공식 API (GitHub 서버에서 그래프 CSV 주소는 응답이 없음)
+      const r = await fetch(`https://api.stlouisfed.org/fred/series/observations?series_id=${id}&api_key=${KEY}&file_type=json&observation_start=${since}`, { signal: AbortSignal.timeout(20000) });
+      if (!r.ok) throw new Error(`${id} API HTTP ${r.status}`);
+      return ((await r.json()).observations || []).filter((o) => o.value !== "." && !isNaN(+o.value)).map((o) => [o.date, +o.value]);
+    }
     const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${since}`, {
       headers: { "User-Agent": UA, Accept: "text/csv,text/plain,*/*", "Accept-Language": "en-US,en;q=0.9", Referer: `https://fred.stlouisfed.org/series/${id}` },
       signal: AbortSignal.timeout(30000),
@@ -166,6 +172,9 @@ if (!fred || !fred.at || Date.now() - fred.at > 3 * 3600e3) {
     else throw new Error("데이터 부족");
   } catch (e) { errs.push(`하이일드: ${e.message}`); console.warn(`[실패] 하이일드 스프레드: ${e.message}`); if (fred?.hy) next.hy = { ...fred.hy, stale: true }; }
   if (!next.netliq && !next.hy) next.at = fred?.at || 0; // 둘 다 실패면 다음 실행에 다시 시도
+  if (errs.length && !KEY) { // 키 없이 API 주소가 닿는지만 확인(400이면 키만 있으면 됨)
+    try { const r = await fetch("https://api.stlouisfed.org/fred/series?series_id=WALCL&file_type=json", { signal: AbortSignal.timeout(15000) }); errs.push(`API 키 없음(API 응답 ${r.status})`); } catch (e) { errs.push(`API도 응답 없음: ${e.message}`); }
+  }
   if (errs.length) next.err = errs.join(" / ").slice(0, 300);
   fred = next.netliq || next.hy ? next : { ...(fred || {}), at: next.at, err: next.err };
 }
