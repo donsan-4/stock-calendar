@@ -119,7 +119,7 @@
     quote("wti", "WTI 유가");
     if (!rows.length) { host.hidden = true; return; }
     const now = kst(data.updated);
-    host.innerHTML = `<div class="mc-head"><h3>매크로 한눈에</h3><span class="mc-time">${now.md} ${now.hm} 기준</span></div><div class="mc-grid">${rows.join("")}</div>`;
+    host.innerHTML = `<div class="mc-head"><h3>매크로 한눈에</h3><span class="mc-time">${now.md} ${now.hm} 기준</span></div><div class="mc-grid">${rows.join("")}<p class="mc-note"><span><i class="sw up"></i><i class="sw down"></i></span>하루 ±${BIG_MOVE}% 이상<br>움직인 항목은 색으로 표시</p></div>`;
     host.hidden = false;
   }
   window.renderMacro = renderMacro;

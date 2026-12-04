@@ -1838,3 +1838,8 @@ a.br-stk { font-weight: 600; }
 .mc-item.big-up:hover { border-color: color-mix(in srgb, var(--up) 50%, transparent); }
 .mc-item.big-down:hover { border-color: color-mix(in srgb, var(--down) 50%, transparent); }
 .mc-item.big-up .mc-sub, .mc-item.big-down .mc-sub { font-weight: 600; }
+.mc-note { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; gap: 5px; margin: 0; padding: 9px 11px; border-radius: 10px; border: 1px dashed var(--line); font-size: 11px; line-height: 1.45; color: var(--muted); text-align: right; word-break: keep-all; }
+.mc-note span { display: inline-flex; gap: 4px; }
+.mc-note .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+.mc-note .sw.up { background: color-mix(in srgb, var(--up) 18%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--up) 40%, transparent); }
+.mc-note .sw.down { background: color-mix(in srgb, var(--down) 18%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--down) 40%, transparent); }
