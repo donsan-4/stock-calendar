@@ -144,10 +144,13 @@ try {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/";
   const dayOf = (j) => {
     const a = (j.top_amount || []).map((r) => r.amt_eok || 0);
-    return { d: j.date, sum: Math.round(a.reduce((x, y) => x + y, 0)), n5k: a.filter((v) => v >= 5000).length, n2k: a.filter((v) => v >= 2000).length };
+    const mk = j.market_amt_eok; // 코스피·코스닥 전체 거래대금(억, 2026-12-05부터 키움 수집기가 넣음)
+    return { d: j.date, sum: Math.round(a.reduce((x, y) => x + y, 0)), n5k: a.filter((v) => v >= 5000).length, n2k: a.filter((v) => v >= 2000).length, ...(mk?.KOSPI ? { kospi: mk.KOSPI, kosdaq: mk.KOSDAQ } : {}) };
   };
   const lt = await (await fetch(RAW + "latest.json", { signal: AbortSignal.timeout(15000) })).json();
-  if (lt?.date && money?.days?.at(-1)?.d !== lt.date) {
+  // 새 날짜가 왔거나, 시장 전체 거래대금이 새로 채워졌으면(옛 기록에 없던 값) 다시 계산
+  const refill = !!lt?.market_amt_eok && money?.days?.at(-1)?.kospi == null;
+  if (lt?.date && (money?.days?.at(-1)?.d !== lt.date || refill)) {
     // 평일만 골라 최근 35일을 훑음(휴장일은 파일이 없어 건너뜀). 이미 계산한 날은 다시 받지 않음
     const dates = [];
     for (let i = 34; i >= 0; i--) {
@@ -157,7 +160,7 @@ try {
     const have = new Map((money?.days || []).map((x) => [x.d, x]));
     const days = [];
     for (const d of dates) {
-      if (have.has(d)) { days.push(have.get(d)); continue; }
+      if (have.has(d) && !refill) { days.push(have.get(d)); continue; }
       try { const r = d === lt.date ? null : await fetch(RAW + d + ".json", { signal: AbortSignal.timeout(15000) }); const j = r ? (r.ok ? await r.json() : null) : lt; if (j?.date === d && j.top_amount?.length) days.push(dayOf(j)); } catch {}
     }
     if (days.length) money = { days: days.slice(-21) };

@@ -1790,3 +1790,7 @@ a.br-stk { font-weight: 600; }
   .mx-d { display: inline; }
   .mx-v { gap: 3px 10px; }
 }
+.mx-t { white-space: nowrap; }
+.mx-t2::before { content: "·"; margin-right: 6px; color: var(--muted); }
+.mx-v .mx-t2 { margin-left: -6px; }
+@media (max-width: 720px) { .mx-t2::before { content: none; } .mx-v .mx-t2 { margin-left: 0; } }
