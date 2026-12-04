@@ -46,7 +46,67 @@
     return `<a ${attrs} data-lv="${lv}" title="CNN 공포·탐욕 지수 ${f.score} (${ko})${prev} · 출처 CNN, 새 창">공포탐욕 <b>${f.score}</b> <em>${ko}</em>${ico}</a>`;
   }
 
+  // 당일뉴스 탭 맨 아래 '매크로 한눈에': 지표 띠와 같은 market.json에서 골라 한 번에
+  const FNG_EN = { xf: "EXTREME FEAR", f: "FEAR", n: "NEUTRAL", g: "GREED", xg: "EXTREME GREED" };
+  const fngLv = (sc) => sc < 25 ? "xf" : sc < 45 ? "f" : sc <= 55 ? "n" : sc <= 75 ? "g" : "xg";
+  let lastData = null;
+  function renderMacro() {
+    const host = document.getElementById("macro");
+    if (!host) return;
+    const data = lastData;
+    if (!data) { host.hidden = true; return; }
+    const by = Object.fromEntries((data.items || []).map((it) => [it.id, it]));
+    const ext = (href, k) => `href="${href}" target="_blank" rel="noopener" data-goatcounter-click="out-macro-${k}"`;
+    const cell = (k, name, val, sub, cls, href, title) => `<a class="mc-item ${cls || ""}" ${ext(href, k)} title="${title || name}"><span class="mc-name">${name}</span><span class="mc-val">${val}</span><span class="mc-sub">${sub || ""}</span></a>`;
+    const rows = [];
+    for (const [id, nm, inv] of [["ixic", "나스닥 MDD", "indices/nasdaq-composite"], ["spx", "S&P500 MDD", "indices/us-spx-500"]]) {
+      const it = by[id];
+      if (it?.mdd == null) continue;
+      const hd = it.hiTime ? kst(it.hiTime).md : "";
+      rows.push(cell(id, nm, `${it.mdd <= 0 ? "" : "+"}${it.mdd.toFixed(2)}%`, `52주 고점 ${nf(it.hi, 2)}${hd ? ` (${hd})` : ""}`, it.mdd <= -10 ? "deep" : "", `https://kr.investing.com/${inv}`, `${it.name} 52주 고점 대비 하락률 (종가 기준)`));
+    }
+    const f = data.fng;
+    if (f && typeof f.score === "number") {
+      const lv = fngLv(f.score);
+      rows.push(cell("fng", "공포탐욕지수", `${f.score}점<small>/100점</small>`, `<b class="fg-${lv}">${FNG_EN[lv]}</b>${typeof f.prev === "number" ? ` · 전일 ${f.prev}` : ""}`, "", "https://edition.cnn.com/markets/fear-and-greed", "CNN 공포·탐욕 지수 (출처 CNN)"));
+    }
+    if (typeof f?.pc === "number") rows.push(cell("pc", "풋콜 비율", f.pc.toFixed(2), "CBOE 5일 평균 · CNN", f.pc >= 1 ? "down" : "", "https://edition.cnn.com/markets/fear-and-greed", "풋옵션 ÷ 콜옵션 거래량 (높을수록 겁먹은 장)"));
+    const by2 = { ...by, ...Object.fromEntries((data.extra || []).map((it) => [it.id, it])) };
+    const quote = (id, nm, digits) => {
+      const it = by2[id];
+      if (!it || it.price == null) return;
+      const dir = it.pct > 0 ? "up" : it.pct < 0 ? "down" : "";
+      const ar = dir === "up" ? "▲" : dir === "down" ? "▼" : "";
+      const sub = it.kind === "yield" ? `${ar}${chgTxt(it).replace(/^[+-]/, "")}` : it.pct != null ? `${ar}${Math.abs(it.pct).toFixed(2)}%` : "";
+      const val = digits != null ? nf(it.price, digits) : priceTxt(it);
+      rows.push(cell(id, nm, val, sub, dir, `https://kr.investing.com/${it.inv}`, `${it.name} · 인베스팅닷컴에서 보기`));
+    };
+    // 2줄: 변동성·한국 관련 (VIX는 20 넘으면 숫자 파랑)
+    quote("vix", "VIX 변동성", 2);
+    if (rows.length && by2.vix?.price >= 20) rows[rows.length - 1] = rows[rows.length - 1].replace('class="mc-item ', 'class="mc-item deep ');
+    quote("ewy", "EWY 한국 ETF");
+    rows.push(`<a class="mc-item link" ${ext("https://esignal.co.kr/kospi200-futures-night/", "night")} title="코스피200 야간선물 추정가 (esignal, 새 창)"><span class="mc-name">코스피200 야간선물</span><span class="mc-val">바로가기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></span><span class="mc-sub">esignal 추정가 · 새 창</span></a>`);
+    quote("nqf", "나스닥선물");
+    // 3줄: 돈의 방향(달러·환율·금리)
+    quote("dxy", "달러인덱스", 2);
+    quote("usdkrw", "원/달러");
+    quote("usdjpy", "엔/달러", 2);
+    quote("us10y", "미국채10년물");
+    // 4줄: 원자재·코인·반도체
+    quote("wti", "WTI 유가");
+    quote("gold", "금");
+    quote("btc", "비트코인");
+    quote("sox", "SOX 반도체");
+    if (!rows.length) { host.hidden = true; return; }
+    const now = kst(data.updated);
+    host.innerHTML = `<div class="mc-head"><h3>매크로 한눈에</h3><span class="mc-time">${now.md} ${now.hm} 기준</span></div><div class="mc-grid">${rows.join("")}</div>`;
+    host.hidden = false;
+  }
+  window.renderMacro = renderMacro;
+
   function render(data) {
+    lastData = data;
+    renderMacro();
     const items = (data.items || []).filter((it) => it.price != null);
     if (!items.length) return;
     const now = kst(data.updated);
