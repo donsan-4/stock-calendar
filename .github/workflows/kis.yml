@@ -41,6 +41,7 @@ jobs:
           key: kis-token-none
           restore-keys: kis-token-
       - name: 수집
+        id: run
         env:
           KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
           KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
@@ -50,7 +51,7 @@ jobs:
           MODE: ${{ inputs.mode || 'relay' }}
         run: |
           mkdir -p .kis
-          if [ -z "$KIS_APP_KEY" ]; then echo "KIS_APP_KEY 시크릿이 아직 없어 건너뜀"; exit 0; fi
+          if [ -z "$KIS_APP_KEY" ]; then echo "KIS_APP_KEY 시크릿이 아직 없어 건너뜀 (이어달리기도 멈춤)"; echo "nokey=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           case "$MODE" in probe|snap|close) node tools/kis.mjs "$MODE"; exit $? ;; esac
           hm() { TZ=Asia/Seoul date +%H%M; }
           dow=$(TZ=Asia/Seoul date +%u); now=$(hm)
@@ -79,7 +80,7 @@ jobs:
           path: .kis/token.bin
           key: kis-token-${{ hashFiles('.kis/token.bin') }}
       - name: 다음 실행 걸기 (이어달리기)
-        if: ${{ !cancelled() && (inputs.mode || 'relay') == 'relay' }}
+        if: ${{ !cancelled() && (inputs.mode || 'relay') == 'relay' && steps.run.outputs.nokey != '1' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/kis.yml/dispatches" -f ref=main && echo "다음 실행 예약됨"
