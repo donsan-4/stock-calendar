@@ -514,7 +514,7 @@ async function live(outFile, oldFile) {
   let st = {};
   try { st = JSON.parse(fs.readFileSync(oldFile, "utf8")); } catch {}
   // 날짜가 바뀌면 어제 모은 기사는 prev 로 넘김 — 08:20 당일뉴스 자동 채우기가 '전날 낮 ~ 오늘 아침' 기사를 씀(tools/autonews.mjs)
-  if (st.date !== today) st = { date: today, sent: [], seen: [], items: [], prev: st.items || [], prevDate: st.date, turn: st.turn, prevSent: (st.sent || []).filter((x) => x.at && now - x.at < 12 * 3600e3), listed: st.listed, listedAt: st.listedAt, listedFail: st.listedFail };
+  if (st.date !== today) st = { date: today, sent: [], seen: [], items: [], prev: st.items || [], prevDate: st.date, turn: st.turn, prevSent: (st.sent || []).filter((x) => x.at && now - x.at < 12 * 3600e3), listed: st.listed, listedAt: st.listedAt, listedFail: st.listedFail, moods: st.moods };
   st.items = st.items || [];
   const save = () => outFile && fs.writeFileSync(outFile, JSON.stringify(st));
   if (!process.env.NAVER_CLIENT_ID || !process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT) { console.log("키 없음 — 실시간 뉴스 건너뜀"); return save(); }
@@ -586,6 +586,12 @@ async function live(outFile, oldFile) {
     if ([...st.sent, ...(st.prevSent || [])].some((x) => x.url === c.url || sameEvent(x.title, c.title) || sameDeal(x.title, c.title) || sameTopic(x.title, c.title))) continue;
     if (sending) { try { await send(liveText(c, lane), isQuiet(now)); st.lastSend = now; } catch (e) { console.log(e.message); break; } }
     st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), at: now, lane, word: narr || undefined, night: night || undefined, title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
+    // 1분 요약 '돈의 심리' 자동 초안용: 날짜별로 보낸 시장·시장 이슈 기사 제목을 최근 10일치 남김(사람이 쓴 mood 가 있으면 화면은 그걸 씀)
+    if (sending && (lane === "시장" || lane === "내러티브")) {
+      const m = (st.moods ||= {});
+      (m[today] ||= []).push({ t: st.sent.at(-1).t, lane, title: c.title, url: c.url });
+      for (const d of Object.keys(m).sort().slice(0, -10)) delete m[d];
+    }
     n++; console.log("보냄", lane, c.why, c.title);
   }
   if (st.seen.length > 3000) st.seen = st.seen.slice(-3000);

@@ -954,6 +954,50 @@
   const briefDay = latestNews;
   let briefMode = null; // null = 시간 기준 자동, "before" | "after" = 버튼으로 고른 쪽
   let briefOpen = false; // 처음엔 접힌 한 줄, 누르면 바로 펼쳐짐
+  // ── 1분 요약 맨 위: 시황 = 돈의 양 · 돈의 방향 · 돈의 심리 (2026-12-05 사용자와 정한 정의) ──
+  //  양: 코스피+코스닥 전체 거래대금(키움 수집기 market_amt.json)을 최근 60거래일 평균과 비교 → 많음·보통·적음, 5000억↑ 종목 수 (없으면 상위 40종목 합)
+  //  방향: 그날 장 마감 기록에서 돈(테마 종목 거래대금 합)이 몰린 테마 1·2위와 대장주(주도1·2 지정 우선)
+  //  심리: 사람이 쓴 한 줄(leaders.js 장후 / premarket.js 장전 의 mood)이 우선, 없으면 텔레 채널에 나간 시장·시장 이슈 기사 제목(자동) + CNN 공포탐욕
+  const MONEY_RICH = 1.2, MONEY_DRY = 0.85; // 평소 대비 배수 기준 (많음 ≥1.2배, 적음 ≤0.85배)
+  const MONEY_BASE_DAYS = 60; // 평소 = 최근 60거래일 평균 (2026-12-05 사용자와 정함. 120일은 5~6월 과열장이 기준을 끌어올려 거의 매일 '적음')
+  const TG_SRC = "https://raw.githubusercontent.com/donsan-4/stock-calendar/disclosure-data/tgnews.json";
+  let TG = null;
+  fetch(`${TG_SRC}?t=${Math.floor(Date.now() / 300000)}`, { cache: "no-cache" }).then((r) => r.ok ? r.json() : null)
+    .then((j) => { if (j) { TG = j; renderBrief(); } }).catch(() => {});
+  window.addEventListener("market-data", () => renderBrief());
+  function moneyOf(d) {
+    const M = window.MARKET_DATA?.money || {};
+    const days = M.days || [], mkt = M.mkt || [];
+    const top = days.find((x) => x.d === d);
+    const a = (MOVERS[d]?.top_amount || []).map((r) => r.amt_eok || 0);
+    const n5k = top ? top.n5k : a.length ? a.filter((v) => v >= 5000).length : null;
+    // 1순위: 시장 전체(코스피+코스닥) 거래대금 vs 최근 60거래일 평균
+    const k = mkt.findIndex((x) => x.d === d);
+    const mkx = k >= 0 ? mkt[k] : MOVERS[d]?.market_amt_eok?.KOSPI ? { d, kospi: MOVERS[d].market_amt_eok.KOSPI, kosdaq: MOVERS[d].market_amt_eok.KOSDAQ } : null;
+    let ratio = null, sum, kospi = null, kosdaq = null;
+    if (mkx) {
+      kospi = mkx.kospi; kosdaq = mkx.kosdaq; sum = kospi + (kosdaq || 0);
+      const base = (k >= 0 ? mkt.slice(Math.max(0, k - MONEY_BASE_DAYS), k) : mkt.filter((x) => x.d < d).slice(-MONEY_BASE_DAYS)).map((x) => x.kospi + (x.kosdaq || 0));
+      if (base.length >= 20) ratio = sum / (base.reduce((x, y) => x + y, 0) / base.length);
+    } else if (top || a.length) { // 시장 전체 값이 없으면 상위 40종목 합으로 (가진 날까지만 평균)
+      sum = top ? top.sum : a.reduce((x, y) => x + y, 0);
+      const i = days.findIndex((x) => x.d === d);
+      const base = (i >= 0 ? days.slice(Math.max(0, i - MONEY_BASE_DAYS), i) : []).map((x) => x.sum);
+      if (base.length >= 5) ratio = sum / (base.reduce((x, y) => x + y, 0) / base.length);
+    } else return null;
+    const lv = ratio == null ? "" : ratio >= MONEY_RICH ? "rich" : ratio <= MONEY_DRY ? "dry" : "mid";
+    return { d, sum, kospi, kosdaq, n5k, ratio, lv };
+  }
+  function autoMood(d, until = "24:00") { // until: 장전이면 "09:00" 전에 나간 소식만
+    if (!TG) return null;
+    const pool = [...(TG.moods?.[d] || []), ...(TG.date === d ? TG.sent || [] : []), ...(TG.prevDate === d ? TG.prevSent || [] : [])]
+      .filter((x) => !x.dry && (x.lane === "시장" || x.lane === "내러티브") && x.title && String(x.t) < until);
+    if (!pool.length) return null;
+    // 시장 이슈(내러티브) 중 가장 최근 것 → 없으면 시장 알림 중 가장 최근 것
+    const pickL = (ln) => pool.filter((x) => x.lane === ln).sort((a, b) => String(b.t).localeCompare(String(a.t)))[0];
+    const x = pickL("내러티브") || pickL("시장");
+    return { text: x.title.replace(/^\[[^\]]{1,12}\]\s*/, ""), url: x.url, auto: true };
+  }
   function renderBrief() {
     const box = $("brief");
     const ds = briefDay;
@@ -1021,8 +1065,32 @@
     // 장전: 오늘의 재료 | 다가오는 일정   ·   장후: 시장이 반응한 재료·주도섹터/주도주·코멘트 먼저, 재료·일정은 뒤로
     const cols = after ? [["react", "lead", "cm"], ["news", "ev"]] : [["news"], ["prev", "ev"]];
     if (after && !parts.react && !parts.lead && !parts.cm) parts.react = sec("react", "장 마감 정리", `<p class="br-empty">장 마감 기록이 올라오면 시장이 반응한 재료·주도섹터·주도주가 여기에 채워져요.</p>`);
-    let h = `<div class="br-head"><button class="br-toggle" data-btoggle aria-expanded="${briefOpen}" aria-controls="briefBody"><svg class="br-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><h2>${after ? "장후" : "장전"} 1분 요약</h2><span class="br-date">${x.getMonth() + 1}.${pad(x.getDate())} (${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span><span class="br-chev"><span class="br-hint">${briefOpen ? "접기" : "펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
-      <span class="br-seg" role="group" aria-label="장전·장후 보기"><button data-bmode="before" aria-pressed="${!after}">장전</button><button data-bmode="after" aria-pressed="${after}">장후</button></span></div><div class="br-body" id="briefBody"><div class="br-grid${after ? " after" : ""}">`;
+    // 돈의 양·방향·심리 (장전은 전일 장 기준 양·방향, 심리는 오늘 아침)
+    const mDay = after ? ds : prevDay;
+    const MD = after ? L : PL;
+    if (mDay) loadMovers(mDay);
+    const mo = mDay ? moneyOf(mDay) : null;
+    const dir = MD ? themeReacts(MD, []).filter((r) => r.theme) : [];
+    const hm = (after ? L?.mood : P?.mood);
+    const mood = hm ? { text: hm } : autoMood(ds, after ? "24:00" : "09:00");
+    const fng = window.MARKET_DATA?.fng;
+    const LV = { rich: "많음", mid: "보통", dry: "적음" };
+    let money = "";
+    if (mo || dir.length || mood || fng) {
+      const tag = !after && mDay ? `<small class="mx-d">${fmtD(mDay)}</small>` : "";
+      const row = (k, name, body) => `<div class="mx-row mx-${k}"><span class="mx-k">${name}</span><span class="mx-v">${body}</span></div>`;
+      const qty = mo ? `${mo.lv ? `<b class="mx-lv ${mo.lv}">${LV[mo.lv]}</b>` : ""}<span class="mx-t" title="${mo.kospi != null ? "코스피·코스닥 전 종목 거래대금 (ETF·ETN·스팩 제외, KRX 정규장)" : "거래대금 상위 40종목 합"} · 평소 = 최근 60거래일 평균">${mo.kospi != null ? `코스피 ${fmtMoney(mo.kospi)} · 코스닥 ${fmtMoney(mo.kosdaq)}` : `상위 40종목 ${fmtMoney(mo.sum)}`}</span><span class="mx-t mx-t2">${mo.ratio ? `평소의 ${mo.ratio.toFixed(1)}배` : ""}${mo.ratio && mo.n5k != null ? " · " : ""}${mo.n5k != null ? `5000억↑ ${mo.n5k}개` : ""}</span>`
+        : `<span class="mx-e">${after ? "장 마감 뒤(16:30쯤) 채워져요" : "기록 없음"}</span>`;
+      const way = dir.length ? dir.map((r) => `<span class="mx-th"><span class="br-tm" style="--c:${sectorColor(r.theme)}"><i></i>${esc(r.theme)}</span>${r.rep ? `<span class="mx-ar">→</span>${stockA({ name: r.rep.name }, "br-stk")}` : ""}</span>`).join("")
+        : `<span class="mx-e">${after ? "장 마감 기록이 올라오면 채워져요" : "기록 없음"}</span>`;
+      const fLv = fng && typeof fng.score === "number" ? (fng.score < 25 ? "xf" : fng.score < 45 ? "f" : fng.score <= 55 ? "n" : fng.score <= 75 ? "g" : "xg") : null;
+      const fTxt = fLv ? `<a class="mx-fng" data-lv="${fLv}" href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener" title="CNN 공포·탐욕 지수 (미국 증시 심리, 새 창)">공포탐욕 <b>${fng.score}</b> ${{ xf: "극단적 공포", f: "공포", n: "중립", g: "탐욕", xg: "극단적 탐욕" }[fLv]}</a>` : "";
+      const krF = `<a class="mx-fng" href="https://feargreed.co.kr/" target="_blank" rel="noopener" data-goatcounter-click="out-kr-fng" title="한국 공포·탐욕 지수 (feargreed.co.kr, 새 창)">한국 공포탐욕 ↗</a>`;
+      const feel = (mood ? `<span class="mx-nr${mood.auto ? " auto" : ""}">${mood.url ? `<a href="${safeUrl(mood.url)}" target="_blank" rel="noopener noreferrer">${esc(mood.text)}</a>` : esc(mood.text)}${mood.auto ? `<small class="mx-au" title="텔레 채널에 나간 시장 소식 제목으로 자동으로 채운 초안이에요">자동</small>` : ""}</span>` : "") + (fTxt ? fTxt.replace("공포탐욕 <b>", "미국 공포탐욕 <b>") : "") + krF;
+      money = `<div class="mx" aria-label="돈의 양·방향·심리">${row("q", `돈의 양${tag}`, qty)}${row("w", `돈의 방향${tag}`, way)}${feel ? row("f", "돈의 심리", feel) : ""}</div>`;
+    }
+    let h = `<div class="br-head"><button class="br-toggle" data-btoggle aria-expanded="${briefOpen}" aria-controls="briefBody"><svg class="br-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><h2>${after ? "장후" : "장전"} 1분 요약</h2><span class="br-date">${x.getMonth() + 1}.${pad(x.getDate())} (${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span>${mo?.lv ? `<span class="br-mq ${mo.lv}" title="${after ? "오늘" : "전일"} 돈의 양">${after ? "" : "전일 "}돈 ${LV[mo.lv]}</span>` : ""}<span class="br-chev"><span class="br-hint">${briefOpen ? "접기" : "펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+      <span class="br-seg" role="group" aria-label="장전·장후 보기"><button data-bmode="before" aria-pressed="${!after}">장전</button><button data-bmode="after" aria-pressed="${after}">장후</button></span></div><div class="br-body" id="briefBody">${money}<div class="br-grid${after ? " after" : ""}">`;
     h += cols.map((c) => `<div class="br-col">${c.map((k) => parts[k]).join("")}</div>`).join("");
     h += `</div><p class="br-note">라벨은 제목·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 투자 권유가 아닙니다.</p></div>`;
     box.innerHTML = h;

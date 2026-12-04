@@ -43,7 +43,7 @@
     const lv = f.score < 25 ? "xf" : f.score < 45 ? "f" : f.score <= 55 ? "n" : f.score <= 75 ? "g" : "xg";
     const ko = FNG_KO[key] || { xf: "극단적 공포", f: "공포", n: "중립", g: "탐욕", xg: "극단적 탐욕" }[lv];
     const prev = typeof f.prev === "number" ? ` · 전일 ${f.prev}` : "";
-    return `<a ${attrs} data-lv="${lv}" title="CNN 공포·탐욕 지수 ${f.score} (${ko})${prev} · 출처 CNN, 새 창">공포탐욕 <b>${f.score}</b> <em>${ko}</em>${ico}</a>`;
+    return `<a ${attrs} data-lv="${lv}" title="CNN 공포·탐욕 지수 ${f.score} (${ko})${prev} · 출처 CNN, 새 창">미국<span class="mk-lg"> 공포탐욕</span> <b>${f.score}</b> <em>${ko}</em>${ico}</a>`;
   }
 
   // 당일뉴스 탭 맨 아래 '매크로 한눈에': 지표 띠와 같은 market.json에서 골라 한 번에
@@ -117,12 +117,14 @@
 
   function render(data) {
     lastData = data;
+    window.MARKET_DATA = data; // 1분 요약(돈의 양·심리)이 같이 씀
+    window.dispatchEvent(new Event("market-data"));
     renderMacro();
     const items = (data.items || []).filter((it) => it.price != null);
     if (!items.length) return;
     const now = kst(data.updated);
     box.innerHTML = `
-      <div class="mk-head"><span class="mk-l"><span class="eyebrow">시장 지표</span><a class="mk-map" href="https://finviz.com/map" target="_blank" rel="noopener" data-goatcounter-click="out-finviz-map" title="미국 S&amp;P500 종목 지도 (finviz, 새 창)">미장 지도<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></a>${fngChip(data.fng)}</span><span class="mk-time">${now.md} ${now.hm} 기준<span class="mk-delay"> · 지연 시세</span></span></div>
+      <div class="mk-head"><span class="mk-l"><span class="eyebrow">시장 지표</span><a class="mk-map" href="https://finviz.com/map" target="_blank" rel="noopener" data-goatcounter-click="out-finviz-map" title="미국 S&amp;P500 종목 지도 (finviz, 새 창)">미장 지도<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></a>${fngChip(data.fng)}<a class="mk-map" href="https://feargreed.co.kr/" target="_blank" rel="noopener" data-goatcounter-click="out-kr-fng" title="한국 공포·탐욕 지수 (feargreed.co.kr, 새 창)">한국 <span class="mk-lg">공포탐욕</span><span class="mk-sm">공탐</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></a></span><span class="mk-time">${now.md} ${now.hm} 기준<span class="mk-delay"> · 지연 시세</span></span></div>
       <div class="mk-row">${items.map((it) => {
         const dir = it.pct > 0 ? "up" : it.pct < 0 ? "down" : "flat";
         const closed = it.stale || !it.time || data.updated - it.time > 40 * 60 * 1000;
