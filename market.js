@@ -149,7 +149,7 @@
       }).join("")}<a class="mk-item mk-link" href="https://esignal.co.kr/kospi200-futures-night/" target="_blank" rel="noopener" data-goatcounter-click="out-night-futures" title="코스피200 야간선물 추정가 · esignal (새 창)">
           <span class="mk-name">야간선물</span>
           <span class="mk-price">바로가기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></span>
-          <span class="mk-chg">코스피200 · esignal</span>
+          <span class="mk-chg">코스피200 추정</span>
         </a></div>`;
     box.hidden = false;
   }
