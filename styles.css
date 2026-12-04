@@ -1868,3 +1868,30 @@ a.br-stk { font-weight: 600; }
   .mx-l2 > .mx-dot:first-child { display: none; }
   .mx-l2 .mx-dot { margin: 0 6px; }
 }
+
+/* ============================================================
+ * 첫 방문 점검 (2026-12-05)
+ * ============================================================ */
+/* 1초 종목압축: 하락률은 다른 곳처럼 파란색 */
+.fl-r.neg { color: var(--down); }
+/* 데이터 끊김 표시: 장중인데 15분 넘게 새 자료가 없으면 '멈춤', 오늘 자료가 아직 없으면 '지연' */
+.fl-stale { flex: none; font-size: 10.5px; font-weight: 600; line-height: 1; padding: 3px 6px; border-radius: 6px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); }
+.fl-warn { margin: 0 0 8px; padding: 7px 10px; border-radius: 8px; font-size: 12px; line-height: 1.45; color: var(--muted); background: var(--surface-2); word-break: keep-all; }
+.mk-time.stale { color: #f0a03c; }
+/* 첫 방문 안내 한 줄 (1분 요약 위, 펼치거나 닫으면 다시 안 보임) */
+.br-guide { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; padding: 8px 8px 8px 14px; border-radius: 12px; border: 1px dashed var(--line-strong); font-size: 12px; line-height: 1.4; color: var(--muted); }
+.br-guide .bg-t { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; word-break: keep-all; }
+.br-guide b { font-weight: 600; color: var(--text); }
+.br-guide .bg-flow span { white-space: nowrap; }
+.br-guide .bg-open { flex: none; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--text); background: var(--surface); border: 1px solid var(--line); }
+.br-guide .bg-x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--muted); background: none; border: 0; }
+.br-guide .bg-x svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* 작은 폰(아이폰 SE·갤럭시 360px): 지표 숫자가 잘리지 않게, '장마감 반영' 글자가 버튼과 겹치지 않게 */
+@media (max-width: 389px) {
+  .mast-tools .updated .u-long { display: none; }
+  .mk-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.06fr) minmax(0, .94fr); gap: 4px; }
+  .mk-item { padding: 7px 5px 6px; }
+  .mk-name i { padding: 0 2px; }
+  .mk-price { font-size: 13px; letter-spacing: -0.04em; }
+  .mk-item.mk-link .mk-price { font-size: 12px; }
+}

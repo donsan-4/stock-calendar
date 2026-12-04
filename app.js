@@ -1099,7 +1099,11 @@
       const feel = (mood ? `<span class="mx-nr${mood.auto ? " auto" : ""}">${mood.url ? `<a href="${safeUrl(mood.url)}" target="_blank" rel="noopener noreferrer">${esc(mood.text)}</a>` : esc(mood.text)}${mood.auto ? `<small class="mx-au" title="텔레 채널에 나간 시장 소식 제목으로 자동으로 채운 초안이에요">자동</small>` : ""}</span>` : "") + (fTxt ? fTxt.replace("공포탐욕 <b>", "미국 공포탐욕 <b>") : "") + krF;
       money = `<div class="mx">${sec("mxs", "시황 요약", `<div class="mx-rows" aria-label="돈의 양·방향·심리">${row("q", `돈의 양${tag}`, qty)}${row("w", `돈의 방향${tag}`, way)}${feel ? row("f", "돈의 심리", feel) : ""}</div>`)}</div>`;
     }
-    let h = `<div class="br-head"><button class="br-toggle" data-btoggle aria-expanded="${briefOpen}" aria-controls="briefBody"><svg class="br-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><h2>${after ? "장후" : "장전"} 1분 요약</h2><span class="br-date">${x.getMonth() + 1}.${pad(x.getDate())} (${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span>${mo?.lv ? `<span class="br-mq ${mo.lv}" title="${after ? "오늘" : "전일"} 돈의 양">${after ? "" : "전일 "}돈 ${LV[mo.lv]}</span>` : ""}<span class="br-chev"><span class="br-hint">${briefOpen ? "접기" : "펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+    // 첫 방문 안내 한 줄 (2026-12-05): 1분 요약을 한 번 펼치거나 ✕ 누르면 다시 안 보임
+    const guide = !briefOpen && !store.get("guided", false)
+      ? `<div class="br-guide"><span class="bg-t"><b>처음이면 여기부터</b><span class="bg-flow"><span>돈의 양·방향·심리 →</span> <span>시장이 반응한 재료 →</span> <span>오늘의 재료</span></span></span><button class="bg-open" data-btoggle>펼치기</button><button class="bg-x" data-gx aria-label="안내 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
+      : "";
+    let h = guide + `<div class="br-head"><button class="br-toggle" data-btoggle aria-expanded="${briefOpen}" aria-controls="briefBody"><svg class="br-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><h2>${after ? "장후" : "장전"} 1분 요약</h2><span class="br-date">${x.getMonth() + 1}.${pad(x.getDate())} (${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span>${mo?.lv ? `<span class="br-mq ${mo.lv}" title="${after ? "오늘" : "전일"} 돈의 양">${after ? "" : "전일 "}돈 ${LV[mo.lv]}</span>` : ""}<span class="br-chev"><span class="br-hint">${briefOpen ? "접기" : "펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
       <span class="br-seg" role="group" aria-label="장전·장후 보기"><button data-bmode="before" aria-pressed="${!after}">장전</button><button data-bmode="after" aria-pressed="${after}">장후</button></span></div><div class="br-body" id="briefBody">${money}<div class="br-grid${after ? " after" : ""}">`;
     h += cols.map((c) => `<div class="br-col">${c.map((k) => parts[k]).join("")}</div>`).join("");
     h += `</div><p class="br-note">라벨은 제목·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 투자 권유가 아닙니다.</p></div>`;
@@ -1108,7 +1112,8 @@
     box.hidden = false;
   }
   $("brief").addEventListener("click", (e) => {
-    if (e.target.closest("[data-btoggle]")) { briefOpen = !briefOpen; renderBrief(); return; }
+    if (e.target.closest("[data-gx]")) { store.set("guided", true); renderBrief(); return; }
+    if (e.target.closest("[data-btoggle]")) { briefOpen = !briefOpen; if (briefOpen) store.set("guided", true); renderBrief(); return; }
     const m = e.target.closest("[data-bmode]");
     if (m) { briefMode = m.dataset.bmode; renderBrief(); return; }
     const b = e.target.closest("[data-brief]");
@@ -1199,17 +1204,23 @@
     const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
     const rt = (r) => `<span class="fl-r${r < 0 ? " neg" : ""}">${r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</span>`;
     const closed = prev || +F.t.replace(":", "") >= 1530;
+    // 데이터 끊김 표시 (첫 방문 점검 2026-12-05): 장중인데 15분 넘게 새 자료가 없으면 '멈춤', 평일 9:20 이후에도 오늘 자료가 없으면 '지연'
+    const nowM = kst.getUTCHours() * 60 + kst.getUTCMinutes(), lastM = +F.t.slice(0, 2) * 60 + +F.t.slice(3, 5);
+    const stale = !closed && Math.min(nowM, 930) - lastM >= 15;
+    const late = prev && kst.getUTCDay() % 6 !== 0 && nowM >= 560;
+    const staleNote = stale ? `${F.t} 이후 새 자료가 안 들어오고 있어요. 지금 시세와 다를 수 있어요.` : late ? "오늘 장중 자료가 아직 안 들어왔어요. 휴장일이면 정상이에요." : "";
     const rows = groups.map((g) => `<li><span class="fl-tm${g.etc ? " etc" : ""}">${esc(g.name)}</span><span class="fl-ss">${g.stocks.map((x) => `<span class="fl-s${amSet?.has(x.code) ? " am" : ""}">${stockA(x, "fl-stk")}${rt(x.rate)}<span class="fl-h">${x.high != null && x.high - x.rate >= 1 ? `고가 ${x.high >= 29.5 ? "상한가" : `+${x.high.toFixed(1)}%`}` : ""}</span><span class="fl-a">${money(x.amt)}</span></span>`).join("")}</span></li>`).join("");
     const amN = amSet ? groups.reduce((t, g) => t + g.stocks.filter((x) => amSet.has(x.code)).length, 0) : 0;
     const nt = groups.filter((g) => !g.etc).length;
     const peek = n ? `${n}종목${nt ? ` ${nt}테마` : ""}` : "아직 없음";
     box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${flowOpen}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
-      + `<h2>${prev ? "전일 장마감" : closed ? "장마감" : "장중"} 1초 종목압축</h2>${closed ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${prev ? `${+FLOW.date.slice(5, 7)}.${FLOW.date.slice(8)} ` : ""}${F.t}</span>`
+      + `<h2>${prev ? "전일 장마감" : closed ? "장마감" : "장중"} 1초 종목압축</h2>${closed || stale ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${prev ? `${+FLOW.date.slice(5, 7)}.${FLOW.date.slice(8)} ` : ""}${F.t}</span>${stale || late ? `<span class="fl-stale" title="${staleNote}">${stale ? "멈춤" : "지연"}</span>` : ""}`
       + `<span class="fl-peek">${peek}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span></p>`
+      + (staleNote ? `<p class="fl-warn">${staleNote}</p>` : "")
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
-      + `<p class="fl-note"><span>${prev ? "9시 장 시작 후 오늘 종목으로 바뀝니다 · " : ""}5분마다 갱신 · KRX 정규장 기준(NXT 미반영) · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p>${amN ? `<p class="fl-am-row"><span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span></p>` : ""}</div>`;
+      + `<p class="fl-note"><span>${prev && !late ? "9시 장 시작 후 오늘 종목으로 바뀝니다 · " : ""}5분마다 갱신 · KRX 정규장 기준(NXT 미반영) · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p>${amN ? `<p class="fl-am-row"><span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span></p>` : ""}</div>`;
     box.classList.toggle("open", flowOpen);
     box.hidden = false;
   }
@@ -1264,7 +1275,7 @@
   loadFlow();
   // 장중(평일 08:55~15:45, 한국 시각)에만 2분마다 다시 읽음
   const flowLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && m >= 475 && m <= 945; };
-  setInterval(() => document.visibilityState === "visible" && flowLive() && loadFlow(), 2 * 60 * 1000);
+  setInterval(() => { if (document.visibilityState === "visible" && flowLive()) { loadFlow(); if (FLOW) renderFlow(); } }, 2 * 60 * 1000); // 자료가 안 와도 '멈춤' 표시는 갱신
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && flowLive() && loadFlow());
 
   // ── 토스트 ──
