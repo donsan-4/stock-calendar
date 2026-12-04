@@ -1796,3 +1796,4 @@ a.br-stk { font-weight: 600; }
 @media (max-width: 720px) { .mx-t2::before { content: none; } .mx-v .mx-t2 { margin-left: 0; } }
 @media (max-width: 720px) { .mk-lg { display: none; } }
 @media (max-width: 560px) { .mk-head { flex-wrap: wrap; row-gap: 4px; } .mk-l { flex-wrap: nowrap; white-space: nowrap; } .mk-time { margin-left: auto; } }
+.mk-sm { display: none; } @media (max-width: 720px) { .mk-sm { display: inline; } }
