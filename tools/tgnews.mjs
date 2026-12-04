@@ -447,13 +447,22 @@ export function liveMarket(t, now = Date.now()) {
   if (MKT_HALT.test(t) && /발동|해제|\[속보\]|매도 ?사이드카|매수 ?사이드카|서킷 ?브레이커/.test(t)) return true;
   if (IMP_SPEC.test(t) || /전망|분석|진단|왜|이유|랠리|까지|에도|미지수|분수령|신중론|함구령|약정|모은|시도|\[[^\]]*\]/.test(t)) return false;
   const m = t.match(MKT_IDX);
-  if (m && +m[2] >= 2) return true;
+  // 국내 지수는 3% 넘을 때만(2%대는 흔함), 해외 지수는 2%
+  if (m && +m[2] >= (/코스피|코스닥/.test(m[1]) ? 3 : 2)) return true;
   const cm = t.match(MKT_COIN);
   if (cm && +cm[2] >= 5) return true;
   // 지수 '선 탈환·붕괴'는 장중(09~15:30)에만 — 장 끝난 뒤 기사는 지난 소식(2026-12-04 00:12 '코스피 5500선 탈환')
   const k = new Date(now + 9 * 3600e3), hm = k.getUTCHours() * 100 + k.getUTCMinutes();
   return (MKT_LVL.test(t) && hm >= 900 && hm <= 1530) || MKT_FX.test(t) || MKT_POLICY.test(t);
 }
+// 국내 증시 '한 사건' 묶기(2026-12-04 사용자: 오픈AI발 코스피 하락·사이드카·5% 하락 마감은 하나만 내면 됨)
+// 국내 지수·사이드카·지수를 말하는 시장 이슈는 같은 방향이면 6시간에 1건만
+export const krEpisode = (t) => {
+  if (!/코스피|코스닥|국내 ?증시|사이드카|서킷/.test(t)) return null;
+  if (/급락|하락|폭락|매도 ?사이드카|추락|후퇴|반납|휘청|와르르|붕괴|무너|내줘|뚝|하회|검은/.test(t)) return "down";
+  if (/급등|상승|폭등|매수 ?사이드카|돌파|탈환|회복|치솟/.test(t)) return "up";
+  return null;
+};
 // 시장 알림 종류(같은 종류는 몇 시간에 한 번만: 비트코인 급락이 밤새 4번 나감)
 export const mktKind = (t) => MKT_COIN.test(t) ? "coin" : MKT_HALT.test(t) ? "halt" : MKT_FX.test(t) ? "fx" : /나스닥|다우|S&P|필라델피아|닛케이/.test(t) ? "us" : /코스닥/.test(t) ? "kq" : /코스피/.test(t) ? "ks" : "etc";
 const MKT_KIND_GAP = { coin: 6, us: 6, fx: 3, halt: 0.5, kq: 2, ks: 2, etc: 3 };
@@ -523,7 +532,11 @@ async function live(outFile, oldFile) {
     }
     if (!lane && (narr = narrativeOf(c.title, st.items, now))) {
       const nr = [...todays, ...(st.prevSent || [])].filter((x) => x.lane === "내러티브");
-      if (todays.filter((x) => x.lane === "내러티브" && !x.night).length < NARR_DAILY && !nr.some((x) => x.word === narr && now - (x.at || 0) < 6 * 3600e3)) lane = "내러티브";
+      if (todays.filter((x) => x.lane === "내러티브" && !x.night).length < NARR_DAILY && !nr.some((x) => x.word === narr && now - (x.at || 0) < 6 * 3600e3) && ![...todays, ...(st.prevSent || [])].some((x) => x.lane === "시장" && x.title.includes(narr) && now - (x.at || 0) < 6 * 3600e3)) lane = "내러티브";
+    }
+    if (lane === "시장" || lane === "내러티브") {
+      const ep = krEpisode(c.title);
+      if (ep && [...todays, ...(st.prevSent || [])].some((x) => (x.lane === "시장" || x.lane === "내러티브") && krEpisode(x.title) === ep && now - (x.at || 0) < 6 * 3600e3)) { lane = null; narr = null; }
     }
     if (!lane && (night ? liveImportant(c.title) : liveGood(c.title))) lane = "재료";
     if (night) {
