@@ -968,7 +968,7 @@
   let briefMode = null; // null = 시간 기준 자동, "before" | "after" = 버튼으로 고른 쪽
   let briefOpen = false; // 처음엔 접힌 한 줄, 누르면 바로 펼쳐짐
   // ── 1분 요약 맨 위: 시황 = 돈의 양 · 돈의 방향 · 돈의 심리 (2026-12-05 사용자와 정한 정의) ──
-  //  양: 코스피·코스닥 당일 전체 거래대금(키움 수집기 market_amt.json)을 각각 최근 60거래일 평균과 비교 → 합계 기준 많음·보통·적음, 5000억↑ 종목 수
+  //  양: 코스피·코스닥 당일 전체 거래대금(한투 kis-market_amt.json, 없으면 키움 market_amt.json)을 각각 최근 60거래일 평균과 비교 → 합계 기준 많음·보통·적음, 5000억↑ 종목 수
   //  방향: 그날 장 마감 기록에서 돈(테마 종목 거래대금 합)이 몰린 테마 1·2위와 대장주(주도1·2 지정 우선)
   //  심리: 사람이 쓴 한 줄(leaders.js 장후 / premarket.js 장전 의 mood)이 우선, 없으면 텔레 채널에 나간 시장·시장 이슈 기사 제목(자동) + CNN 공포탐욕
   const MONEY_RICH = 1.2, MONEY_DRY = 0.8; // 평소 대비 배수 기준 (많음 ≥1.2배, 적음 ≤0.8배). 2021.10~2026.12 5년치로 보면 위 20%·아래 17%
@@ -1213,8 +1213,7 @@
     box.classList.toggle("open", flowOpen);
     box.hidden = false;
   }
-  // 키움(노트북) latest.json + 한투(GitHub 서버) kis-latest.json 을 합침: 같은 날이면 시각별로 섞되 키움 수집 4분 안쪽의 한투 것은 뺌(키움 우선)
-  //  → 노트북이 꺼진 시간대만 한투 스냅샷이 메워 줌. 날짜가 다르면 최근 날 것만
+  // 두 수집 파일 합치기: 같은 날이면 시각별로 섞되 a(우선) 수집 4분 안쪽의 b 것은 뺌. 날짜가 다르면 최근 날 것만
   function mergeFlow(a, b) {
     if (!a?.date) return b?.date ? b : null;
     if (!b?.date || b.date < a.date) return a;
@@ -1253,7 +1252,7 @@
   }
   function loadFlow() {
     Promise.all([flowGet(FLOW_API, FLOW_RAW), flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"))])
-      .then(([k, h]) => { const j = mergeFlow(k, h); if (j) { FLOW = j; renderFlow(); } });
+      .then(([k, h]) => { const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
     // 장 시작 전(08:00~09:10)엔 NXT 프리마켓 파일도 읽음
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
     if (m >= 475 && m <= 550) flowGet(FLOW_API.replace("latest.json", "kis-pre.json"), FLOW_RAW.replace("latest.json", "kis-pre.json"))
