@@ -370,13 +370,15 @@ export function unzipFirst(buf) {
 async function loadListed(st, now) {
   if (st.listed?.length > 1000 && now - (st.listedAt || 0) < 7 * 86400e3) return;
   if (!process.env.DART_API_KEY) return;
+  // 실패하면 3시간 뒤에 다시(매 루프마다 기다리면 속보가 늦어짐). 2026-12-04 Actions에서 30초 안에 못 받아 계속 실패 → 3분까지 기다림
+  if (now - (st.listedFail || 0) < 3 * 3600e3) return;
   try {
-    const r = await fetch(`https://opendart.fss.or.kr/api/corpCode.xml?crtfc_key=${process.env.DART_API_KEY}`, { signal: AbortSignal.timeout(30000) });
+    const r = await fetch(`https://opendart.fss.or.kr/api/corpCode.xml?crtfc_key=${process.env.DART_API_KEY}`, { signal: AbortSignal.timeout(180000) });
     const xml = unzipFirst(Buffer.from(await r.arrayBuffer())).toString("utf8");
     const names = [...xml.matchAll(/<corp_name>([^<]+)<\/corp_name>(?:(?!<\/list>)[\s\S])*?<stock_code>\s*(\d{6})\s*<\/stock_code>/g)].map((m) => m[1].trim());
-    if (names.length > 1000) { st.listed = [...new Set(names)]; st.listedAt = now; LISTED = null; }
+    if (names.length > 1000) { st.listed = [...new Set(names)]; st.listedAt = now; LISTED = null; } else st.listedFail = now;
     console.log("상장사 목록", names.length);
-  } catch (e) { console.log("상장사 목록 실패", e.message); }
+  } catch (e) { st.listedFail = now; console.log("상장사 목록 실패", e.message); }
 }
 export function listed(extra) {
   if (LISTED && !extra) return LISTED;
@@ -387,7 +389,8 @@ export function listed(extra) {
   } catch {}
   return LISTED;
 }
-export const krListed = (t) => { const L = listed(); const names = [subjectOf(t), ...companiesOf(t)].filter(Boolean); return names.some((n) => L.has(n) || L.has(n.replace(/[,'"“”‘’]/g, ""))) || [...L].some((n) => n.length >= 3 && t.includes(n)); };
+// 목록을 아직 못 받았으면(1,000개 미만) 국내 회사 이름꼴(…전자·…바이오·…시스템 등)로 대신 판정
+export const krListed = (t) => { const L = listed(); if (L.size < 1000) { const sub = subjectOf(t); if (sub && CORP.test(sub) && !GENERIC.test(sub) && /[가-힣]/.test(sub)) return true; } const names = [subjectOf(t), ...companiesOf(t)].filter(Boolean); return names.some((n) => L.has(n) || L.has(n.replace(/[,'"“”‘’]/g, ""))) || [...L].some((n) => n.length >= 3 && t.includes(n)); };
 const amtEok = (t) => { let v = 0; for (const m of t.matchAll(/([\d,.]+)\s?조/g)) v = Math.max(v, +m[1].replace(/,/g, "") * 1e4); for (const m of t.matchAll(/([\d,.]+)\s?억\s?달러/g)) v = Math.max(v, +m[1].replace(/,/g, "") * 1400); for (const m of t.matchAll(/([\d,.]+)\s?억(?!\s?달러)/g)) v = Math.max(v, +m[1].replace(/,/g, "")); return v; };
 export function liveGood(t) {
   // 2026-12-04 사용자 '하루 10건이라기보다 진짜 중요한거만' — 건수는 안전장치, 문턱을 올림(0~3건인 날도 괜찮음)
@@ -511,7 +514,7 @@ async function live(outFile, oldFile) {
   let st = {};
   try { st = JSON.parse(fs.readFileSync(oldFile, "utf8")); } catch {}
   // 날짜가 바뀌면 어제 모은 기사는 prev 로 넘김 — 08:20 당일뉴스 자동 채우기가 '전날 낮 ~ 오늘 아침' 기사를 씀(tools/autonews.mjs)
-  if (st.date !== today) st = { date: today, sent: [], seen: [], items: [], prev: st.items || [], prevDate: st.date, turn: st.turn, prevSent: (st.sent || []).filter((x) => x.at && now - x.at < 12 * 3600e3), listed: st.listed, listedAt: st.listedAt };
+  if (st.date !== today) st = { date: today, sent: [], seen: [], items: [], prev: st.items || [], prevDate: st.date, turn: st.turn, prevSent: (st.sent || []).filter((x) => x.at && now - x.at < 12 * 3600e3), listed: st.listed, listedAt: st.listedAt, listedFail: st.listedFail };
   st.items = st.items || [];
   const save = () => outFile && fs.writeFileSync(outFile, JSON.stringify(st));
   if (!process.env.NAVER_CLIENT_ID || !process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT) { console.log("키 없음 — 실시간 뉴스 건너뜀"); return save(); }
