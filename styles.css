@@ -1817,3 +1817,7 @@ a.br-stk { font-weight: 600; }
 .mx > .br-sec { border-top: 0; padding-bottom: 14px; }
 .mx-rows { display: flex; flex-direction: column; gap: 7px; }
 @media (max-width: 720px) { .mx { padding: 0 15px; } .mx-rows { gap: 8px; } }
+/* 시황 요약 위계: 라벨(돈의 양·방향·심리) 조금 더 진하게, 테마명은 아래 재료처럼 회색, 모바일은 내용 들여쓰기 */
+.mx-k { color: var(--text); font-weight: 700; }
+.mx-th .br-tm { color: var(--text-2); font-weight: 600; }
+@media (max-width: 720px) { .mx-row .mx-v { padding-left: 12px; } }
