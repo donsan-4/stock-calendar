@@ -63,7 +63,7 @@
       const it = by[id];
       if (it?.mdd == null) continue;
       const hd = it.hiTime ? kst(it.hiTime).md : "";
-      rows.push(cell(id, nm, `${it.mdd <= 0 ? "" : "+"}${it.mdd.toFixed(2)}%`, `52주 고점 ${nf(it.hi, 2)}${hd ? ` (${hd})` : ""}`, it.mdd <= -10 ? "down strong" : it.mdd < 0 ? "down" : "", `https://kr.investing.com/${inv}`, `${it.name} 52주 고점 대비 하락률 (종가 기준)`));
+      rows.push(cell(id, nm, `${it.mdd <= 0 ? "" : "+"}${it.mdd.toFixed(2)}%`, `52주 고점 ${nf(it.hi, 2)}${hd ? ` (${hd})` : ""}`, it.mdd <= -10 ? "deep" : "", `https://kr.investing.com/${inv}`, `${it.name} 52주 고점 대비 하락률 (종가 기준)`));
     }
     const f = data.fng;
     if (f && typeof f.score === "number") {

@@ -1740,7 +1740,7 @@ a.br-stk { font-weight: 600; }
 .mc-sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mc-item.up .mc-sub { color: var(--up); }
 .mc-item.down .mc-sub { color: var(--down); }
-.mc-item.down.strong .mc-val { color: var(--down); }
+.mc-item.deep .mc-val { color: var(--down); }
 .mc-sub b { font-weight: 700; }
 .mc-sub .fg-xf, .mc-sub .fg-f { color: var(--down); }
 .mc-sub .fg-xg, .mc-sub .fg-g { color: var(--up); }
