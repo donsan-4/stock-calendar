@@ -1,0 +1,241 @@
+// 한국투자증권 KIS Open API(REST, 시세 조회 전용 · 주문 기능 없음)로 장중 거래대금 상위·시장 전체 거래대금을 받아
+// movers-data 브랜치에 올립니다. 노트북 키움 수집기가 꺼져 있어도 GitHub 서버에서 돌게 하려는 백업 수집기.
+//
+//   node tools/kis.mjs probe   접속 시험: 토큰·API별 건수와 필드 이름만 출력 (키·토큰은 출력 안 함)
+//   node tools/kis.mjs snap    장중 스냅샷 → intraday/kis-latest.json (15:20 이후엔 intraday/kis-날짜.json 도)
+//   node tools/kis.mjs close   장마감 기록 → movers/kis-날짜.json (키움 movers/날짜.json 과 같은 형식, 빠진 날 대체용)
+//
+// 형식은 노트북 키움 donsan_intraday.py / donsan_movers.py 출력과 같게 맞춤 (사이트가 두 파일을 합쳐 씀, 키움 우선).
+// 환경 변수: KIS_APP_KEY, KIS_APP_SECRET (GitHub Secrets), GH_TOKEN, REPO, KIS_TOKEN_FILE(토큰 캐시, 암호화 저장)
+import { readFile, writeFile } from "node:fs/promises";
+import { createHash, createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+
+const HOST = "https://openapi.koreainvestment.com:9443";
+const KEY = process.env.KIS_APP_KEY, SECRET = process.env.KIS_APP_SECRET;
+const GH = process.env.GH_TOKEN, REPO = process.env.REPO || "donsan-4/stock-calendar";
+const BRANCH = "movers-data";
+const TOKEN_FILE = process.env.KIS_TOKEN_FILE || "/tmp/kis-token.bin";
+const TOP_N = 60, HIGH_MIN_AMT = 900; // 키움 수집기와 같은 값
+const MKTS = [["KOSPI", "0001"], ["KOSDAQ", "1001"]];
+// 대상 제외(10자리): 투자위험/경고/주의, 관리, 정리매매, 불성실공시, 우선주, 거래정지, ETF, ETN, 신용주문불가, SPAC
+const EXCL = "0000001101";
+// 키움 쪽 BAD 와 같은 취지: 이름으로 한 번 더 거름 (ETF·ETN·스팩·리츠 등)
+const BAD = /(KODEX|TIGER|KBSTAR|RISE|ACE|SOL|HANARO|KOSEF|ARIRANG|PLUS|TIMEFOLIO|KIWOOM|1Q|ETN|스팩|리츠|인버스|레버리지|선물)/;
+
+if (!KEY || !SECRET) { console.error("KIS_APP_KEY / KIS_APP_SECRET 시크릿이 없습니다."); process.exit(1); }
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const kstNow = () => new Date(Date.now() + 9 * 3600e3);
+const kDay = () => kstNow().toISOString().slice(0, 10);
+const kHM = () => kstNow().toISOString().slice(11, 16);
+const num = (v) => { const n = parseFloat(String(v ?? "").replace(/,/g, "")); return Number.isFinite(n) ? n : 0; };
+const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
+
+// ── 토큰: 하루 1번 발급(유효 24시간, 재발급은 1분에 1번 제한) → 앱 시크릿으로 암호화해 Actions 캐시에 보관 ──
+const ck = createHash("sha256").update("kis-token:" + SECRET).digest();
+async function cachedToken() {
+  try {
+    const b = await readFile(TOKEN_FILE);
+    const d = createDecipheriv("aes-256-gcm", ck, b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28));
+    const j = JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString());
+    if (j.exp > Date.now() + 3600e3) return j.token;
+  } catch {}
+  return null;
+}
+async function saveToken(token, exp) {
+  const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", ck, iv);
+  const enc = Buffer.concat([c.update(JSON.stringify({ token, exp })), c.final()]);
+  await writeFile(TOKEN_FILE, Buffer.concat([iv, c.getAuthTag(), enc]));
+}
+let TOKEN = null;
+async function token() {
+  if (TOKEN) return TOKEN;
+  TOKEN = await cachedToken();
+  if (TOKEN) { console.log("토큰: 캐시 사용"); return TOKEN; }
+  const r = await fetch(`${HOST}/oauth2/tokenP`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ grant_type: "client_credentials", appkey: KEY, appsecret: SECRET }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token) throw new Error(`토큰 발급 실패 (HTTP ${r.status}) ${j.error_code || ""} ${j.error_description || j.msg1 || ""}`.trim());
+  const exp = j.access_token_token_expired ? Date.parse(j.access_token_token_expired.replace(" ", "T") + "+09:00") : Date.now() + 23 * 3600e3;
+  TOKEN = j.access_token;
+  await saveToken(TOKEN, exp);
+  console.log("토큰: 새로 발급");
+  return TOKEN;
+}
+
+// ── 조회 (초당 20건 제한 → 호출 사이 0.1초) ──
+async function get(path, trId, params) {
+  for (let i = 0; i < 3; i++) {
+    await sleep(110);
+    const r = await fetch(`${HOST}${path}?${new URLSearchParams(params)}`, {
+      headers: { "content-type": "application/json; charset=utf-8", authorization: `Bearer ${await token()}`, appkey: KEY, appsecret: SECRET, tr_id: trId, custtype: "P" },
+    });
+    const j = await r.json().catch(() => ({}));
+    if (j.rt_cd === "0") return j;
+    const msg = `${trId} 실패 (HTTP ${r.status}) ${j.msg_cd || ""} ${j.msg1 || ""}`.trim();
+    if (/EGW00201|초당/.test(msg)) { await sleep(1000); continue; } // 초당 건수 초과 → 잠깐 쉬고 다시
+    throw new Error(msg);
+  }
+  throw new Error(`${trId} 재시도 초과`);
+}
+
+// 거래대금 순위(거래금액순) — 한 번에 30개까지라 코스피·코스닥 따로 받아 합침
+async function amountRank() {
+  const out = [];
+  for (const [mkt, iscd] of MKTS) {
+    const j = await get("/uapi/domestic-stock/v1/quotations/volume-rank", "FHPST01710000", {
+      FID_COND_MRKT_DIV_CODE: "J", FID_COND_SCR_DIV_CODE: "20171", FID_INPUT_ISCD: iscd, FID_DIV_CLS_CODE: "0",
+      FID_BLNG_CLS_CODE: "3", FID_TRGT_CLS_CODE: "111111111", FID_TRGT_EXLS_CLS_CODE: EXCL,
+      FID_INPUT_PRICE_1: "", FID_INPUT_PRICE_2: "", FID_VOL_CNT: "", FID_INPUT_DATE_1: "",
+    });
+    for (const r of j.output || []) {
+      const code = String(r.mksc_shrn_iscd || "").trim(), name = String(r.hts_kor_isnm || "").trim();
+      if (!code || !name || BAD.test(name)) continue;
+      out.push({ code, name, market: mkt, close: num(r.stck_prpr), ret: r2(num(r.prdy_ctrt)), amt_eok: r1(num(r.acml_tr_pbmn) / 1e8) });
+    }
+  }
+  return out.sort((a, b) => b.amt_eok - a.amt_eok);
+}
+
+// 등락률 순위 — sort "0000" 상승률순, "0001" 하락률순 (시장별 30개)
+async function rateRank(sort) {
+  const out = [];
+  for (const [mkt, iscd] of MKTS) {
+    const j = await get("/uapi/domestic-stock/v1/ranking/fluctuation", "FHPST01700000", {
+      fid_cond_mrkt_div_code: "J", fid_cond_scr_div_code: "20170", fid_input_iscd: iscd, fid_rank_sort_cls_code: sort,
+      fid_input_cnt_1: "0", fid_prc_cls_code: "0", fid_input_price_1: "", fid_input_price_2: "", fid_vol_cnt: "",
+      fid_trgt_cls_code: "0", fid_trgt_exls_cls_code: "0", fid_div_cls_code: "0", fid_rsfl_rate1: "", fid_rsfl_rate2: "",
+    });
+    for (const r of j.output || []) {
+      const code = String(r.stck_shrn_iscd || r.mksc_shrn_iscd || "").trim(), name = String(r.hts_kor_isnm || "").trim();
+      if (!code || !name || BAD.test(name)) continue;
+      const price = num(r.stck_prpr), amt = r.acml_tr_pbmn != null ? num(r.acml_tr_pbmn) / 1e8 : (price * num(r.acml_vol)) / 1e8;
+      out.push({ code, name, market: mkt, close: price, ret: r2(num(r.prdy_ctrt)), amt_eok: r1(amt), high: num(r.stck_hgpr), base: num(r.stck_sdpr) });
+    }
+  }
+  return out;
+}
+
+// 종목 현재가 → 고가 등락률 (기준가 대비)
+async function highRate(code) {
+  const j = await get("/uapi/domestic-stock/v1/quotations/inquire-price", "FHKST01010100", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code });
+  const o = j.output || {}, high = num(o.stck_hgpr), base = num(o.stck_sdpr);
+  return high && base ? r2((high / base - 1) * 100) : null;
+}
+
+// 시장 전체 누적 거래대금(억) — 업종 지수 현재가의 acml_tr_pbmn (단위 백만원)
+async function marketAmt() {
+  const res = {};
+  for (const [mkt, iscd] of MKTS) {
+    const j = await get("/uapi/domestic-stock/v1/quotations/inquire-index-price", "FHPUP02100000", { FID_COND_MRKT_DIV_CODE: "U", FID_INPUT_ISCD: iscd });
+    res[mkt] = Math.round(num(j.output?.acml_tr_pbmn) / 100);
+  }
+  return res;
+}
+
+// ── GitHub movers-data 브랜치 읽기·쓰기 (노트북 키움도 같은 브랜치에 올리므로 contents API로 파일 단위만) ──
+const ghH = () => ({ authorization: `Bearer ${GH}`, "x-github-api-version": "2022-11-28", "user-agent": "donsan-kis" });
+async function ghRead(path) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${BRANCH}`, { headers: { ...ghH(), accept: "application/vnd.github.raw" } });
+  if (!r.ok) return null;
+  try { return JSON.parse(await r.text()); } catch { return null; }
+}
+async function ghWrite(path, text, message) {
+  if (!GH) { console.log(`(GH_TOKEN 없음 — ${path} 업로드 생략)`); return; }
+  for (let i = 0; i < 4; i++) {
+    const g = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${BRANCH}`, { headers: ghH() });
+    const sha = g.ok ? (await g.json()).sha : undefined;
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
+      method: "PUT", headers: { ...ghH(), "content-type": "application/json" },
+      body: JSON.stringify({ message, branch: BRANCH, content: Buffer.from(text).toString("base64"), ...(sha ? { sha } : {}) }),
+    });
+    if (r.ok) return;
+    if (r.status !== 409 && r.status !== 422) throw new Error(`업로드 실패 ${path} HTTP ${r.status}`);
+    await sleep(1500 * (i + 1)); // 키움 업로드와 겹치면 잠깐 쉬고 다시
+  }
+  throw new Error(`업로드 충돌 반복 ${path}`);
+}
+
+// 오늘이 거래일인지: 삼성전자 일별 시세 첫 줄 날짜가 오늘이면 장이 열린 날 (휴장일에 어제 순위를 오늘로 적지 않게)
+async function tradingToday() {
+  const j = await get("/uapi/domestic-stock/v1/quotations/inquire-daily-price", "FHKST01010400", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930", FID_PERIOD_DIV_CODE: "D", FID_ORG_ADJ_PRC: "0" });
+  return String(j.output?.[0]?.stck_bsop_date || "") === kDay().replace(/-/g, "");
+}
+
+// ── 장중 스냅샷 ──
+async function snap() {
+  const day = kDay(), hm = kHM();
+  if (!(await tradingToday())) { console.log(`${day} 휴장일 — 수집 안 함`); return; }
+  const rank = (await amountRank()).slice(0, TOP_N);
+  if (!rank.length) throw new Error("거래대금 순위가 비어 있음");
+  const s = [];
+  for (const x of rank) {
+    const row = [x.code, x.name, x.ret, x.amt_eok];
+    if (x.amt_eok >= HIGH_MIN_AMT) { try { const h = await highRate(x.code); if (h != null) row.push(h); } catch (e) { console.log(`고가 실패 ${x.name}: ${e.message}`); } }
+    s.push(row);
+  }
+  const mk = (x) => [x.code, x.name, x.ret, x.amt_eok];
+  let up = [], dn = [];
+  try { up = (await rateRank("0000")).filter((x) => x.ret > 0 && x.amt_eok >= 30).sort((a, b) => b.ret - a.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 상위 실패: ${e.message}`); }
+  try { dn = (await rateRank("0001")).filter((x) => x.ret < 0 && x.amt_eok >= 30).sort((a, b) => a.ret - b.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 하위 실패: ${e.message}`); }
+  let mkt = null;
+  try { mkt = await marketAmt(); } catch (e) { console.log(`시장 거래대금 실패: ${e.message}`); }
+
+  const prev = await ghRead("intraday/kis-latest.json");
+  const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate"], snaps: [] };
+  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view: [], ...(mkt ? { mkt } : {}) }]);
+  data.made = kstNow().toISOString().slice(0, 19);
+  const text = JSON.stringify(data);
+  await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);
+  if (hm >= "15:20") await ghWrite(`intraday/kis-${day}.json`, text, `한투 장중 ${day}`);
+  console.log(`${hm} 상위 ${s.length}종목 (1위 ${s[0][1]} ${Math.round(s[0][3]).toLocaleString()}억) · 등락 상위 ${up.length} · 하위 ${dn.length}${mkt ? ` · 코스피 ${mkt.KOSPI.toLocaleString()}억 코스닥 ${mkt.KOSDAQ.toLocaleString()}억` : ""}`);
+}
+
+// ── 장마감 기록 (키움 movers/날짜.json 형식) ──
+async function close() {
+  const day = kDay();
+  if (!(await tradingToday())) { console.log(`${day} 휴장일 — 기록 안 함`); return; }
+  const amount = (await amountRank()).slice(0, 40);
+  for (const x of amount) { try { x.high_ret = await highRate(x.code); } catch {} }
+  const rate = (await rateRank("0000")).filter((x) => x.amt_eok >= 100).sort((a, b) => b.ret - a.ret).slice(0, 40)
+    .map(({ high, base, ...x }) => ({ ...x, high_ret: high && base ? r2((high / base - 1) * 100) : null }));
+  const m = await marketAmt();
+  const out = {
+    date: day, source: "kis", made: kstNow().toISOString().slice(0, 19), min_amt_eok: 100,
+    top_rate: rate, top_amount: amount, market_amt_eok: { KOSPI: m.KOSPI, KOSDAQ: m.KOSDAQ },
+    note: "한국투자 순위 API(시장별 30개씩) 기준 — 키움 전 종목 계산보다 범위가 좁음. 키움 파일이 있으면 사이트는 키움 우선",
+  };
+  await ghWrite(`movers/kis-${day}.json`, JSON.stringify(out, null, 1), `한투 장마감 ${day}`);
+  console.log(`장마감 ${day}: 대금 상위 ${amount.length} · 등락 상위 ${rate.length} · 코스피 ${m.KOSPI.toLocaleString()}억 코스닥 ${m.KOSDAQ.toLocaleString()}억`);
+}
+
+// ── 접속 시험: 숫자 대신 건수·필드 이름 위주로 출력 ──
+async function probe() {
+  await token();
+  console.log(`오늘(${kDay()}) 장 열림: ${await tradingToday()}`);
+  const a = await amountRank();
+  console.log(`거래대금 순위: ${a.length}종목 · 1~3위 ${a.slice(0, 3).map((x) => `${x.name} ${Math.round(x.amt_eok)}억`).join(", ")}`);
+  const u = await rateRank("0000");
+  console.log(`등락률 상위: ${u.length}종목 · 1위 ${u[0]?.name} ${u[0]?.ret}% · 대금 ${u[0]?.amt_eok}억`);
+  const d = await rateRank("0001");
+  console.log(`등락률 하위: ${d.length}종목 · 1위 ${d[0]?.name} ${d[0]?.ret}%`);
+  if (a[0]) console.log(`고가 등락률(${a[0].name}): ${await highRate(a[0].code)}%`);
+  const m = await marketAmt();
+  console.log(`시장 거래대금: 코스피 ${m.KOSPI.toLocaleString()}억 · 코스닥 ${m.KOSDAQ.toLocaleString()}억 (키움 market_amt.json 과 비교용)`);
+  const km = await ghRead("movers/market_amt.json");
+  const last = km?.days?.at(-1);
+  if (last) console.log(`키움 마지막 기록 ${last.d}: 코스피 ${last.kospi.toLocaleString()}억 · 코스닥 ${last.kosdaq.toLocaleString()}억`);
+}
+
+const cmd = process.argv[2] || "probe";
+try {
+  if (cmd === "snap") await snap();
+  else if (cmd === "close") await close();
+  else await probe();
+} catch (e) {
+  console.error(`실패: ${e.message}`);
+  process.exit(1);
+}

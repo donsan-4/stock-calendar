@@ -1,0 +1,86 @@
+# 한국투자증권 Open API로 장중 거래대금 상위·시장 거래대금을 받아 movers-data 브랜치에 올립니다 (tools/kis.mjs).
+# 노트북 키움 수집기가 꺼져 있어도 사이트의 '1초 종목압축'·'돈의 양'이 멈추지 않게 하는 GitHub 서버 수집기.
+# 사이트는 키움 파일과 이 파일(kis-*)을 합쳐 쓰고, 같은 시각대엔 키움을 우선합니다.
+#
+# 이어달리기(market.yml과 같은 방식, GitHub cron이 안 켜지는 일이 있어서):
+# · 평일 08:55~15:50 KST: 5분마다 스냅샷 6번(약 30분) → 다음 실행 걸기. 15:45 이후 첫 실행에 장마감 기록
+# · 그 밖의 시간: 다음 08:55까지(최대 5시간) 기다렸다가 다음 실행 걸기
+# 끊기면 Actions 탭 → "한투 장중 수집" → Run workflow 로 다시 잇습니다.
+# 시크릿: KIS_APP_KEY, KIS_APP_SECRET (Settings → Secrets and variables → Actions)
+name: 한투 장중 수집
+on:
+  schedule:
+    - cron: "*/30 23,0-7 * * 0-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / close(장마감 기록만)"
+        default: relay
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: kis-collect
+  cancel-in-progress: false
+jobs:
+  kis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # 토큰은 하루 1번만 발급(한투 권장) → 앱 시크릿으로 암호화한 파일을 Actions 캐시에 보관
+      - name: 토큰 캐시 불러오기
+        uses: actions/cache/restore@v4
+        with:
+          path: .kis/token.bin
+          key: kis-token-none
+          restore-keys: kis-token-
+      - name: 수집
+        id: run
+        env:
+          KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
+          KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
+          KIS_TOKEN_FILE: .kis/token.bin
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MODE: ${{ inputs.mode || 'relay' }}
+        run: |
+          mkdir -p .kis
+          if [ -z "$KIS_APP_KEY" ]; then echo "KIS_APP_KEY 시크릿이 아직 없어 건너뜀 (이어달리기도 멈춤)"; echo "nokey=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          case "$MODE" in probe|snap|close) node tools/kis.mjs "$MODE"; exit $? ;; esac
+          hm() { TZ=Asia/Seoul date +%H%M; }
+          dow=$(TZ=Asia/Seoul date +%u); now=$(hm)
+          if [ "$dow" -le 5 ] && [ "$now" -ge 0855 ] && [ "$now" -lt 1550 ]; then
+            for i in 1 2 3 4 5 6; do
+              node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"
+              if [ "$(hm)" -ge 1545 ] && [ ! -f .kis/closed ]; then node tools/kis.mjs close && touch .kis/closed; fi
+              [ "$(hm)" -ge 1550 ] && break
+              [ "$i" -lt 6 ] && sleep $(( 300 - $(date +%s) % 300 + 20 ))   # 5분 경계 + 20초에 맞춤
+            done
+          else
+            # 장 밖: 다음 평일 08:55까지 기다림 (최대 5시간씩 끊어서)
+            secs=$(TZ=Asia/Seoul python3 -c '
+          import datetime as d
+          n=d.datetime.now(); t=n.replace(hour=8,minute=55,second=0,microsecond=0)
+          if n>=t: t+=d.timedelta(days=1)
+          while t.weekday()>=5: t+=d.timedelta(days=1)
+          print(int((t-n).total_seconds()))')
+            [ "$secs" -gt 18000 ] && secs=18000
+            echo "장 밖 — ${secs}초 기다린 뒤 다음 실행"; sleep "$secs"
+          fi
+      - name: 토큰 캐시 저장
+        if: ${{ always() && hashFiles('.kis/token.bin') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: .kis/token.bin
+          key: kis-token-${{ hashFiles('.kis/token.bin') }}
+      - name: 다음 실행 걸기 (이어달리기)
+        if: ${{ !cancelled() && (inputs.mode || 'relay') == 'relay' && steps.run.outputs.nokey != '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/kis.yml/dispatches" -f ref=main && echo "다음 실행 예약됨"
