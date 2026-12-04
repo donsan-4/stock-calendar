@@ -71,7 +71,7 @@ const BIG_G = new RegExp(BIG.source, "g");
 const sameTopic = (a, b) => { const A = NAMES(a), B = NAMES(b); let n = 0; for (const x of B) if (A.has(x)) n++; return n >= 2 || (A.size === 1 && B.size === 1 && [...A][0] === [...B][0] && similar(a, b) >= 0.3); };
 // 같은 금액(1조·254억 등)과 같은 핵심 낱말(LNG선·수주 등)을 함께 쓰면 같은 거래로 봄
 const amtOf = (t) => (t.match(/\d[\d,.]*\s?(조|억 ?달러|억|만 ?달러)/g) || []).map((x) => x.replace(/[\s,]/g, ""));
-const sameDeal = (a, b) => {
+export const sameDeal = (a, b) => {
   const A = amtOf(a), B = amtOf(b);
   if (!A.some((x) => B.includes(x))) return false;
   const w = (t) => new Set(t.match(/[가-힣A-Z]{2,}/g) || []);
@@ -276,6 +276,8 @@ export function liveFill(state, now = Date.now(), { total = 30, perSector = 5 } 
 const EMOJI = { "증시·정책": "📈", 반도체: "💾", "기판·MLCC": "🔌", "AI·데이터센터": "🤖", "전력·에너지": "⚡", "2차전지·전기차": "🔋", 로봇: "🦾", 바이오: "💊", "조선·방산": "🚢", 우주항공: "🚀", "양자·보안": "🔐", "지정학·유가": "🛢️", "금리·환율": "💱", "관세·통상": "🌐", 가상자산: "🪙", "여행·레저": "✈️", 자동차: "🚗", "건설·인프라": "🏗️", "화장품·소비재": "💄", "게임·엔터": "🎮", 금융: "🏦", "통신·플랫폼": "📡", "철강·화학": "🏭" };
 const liveText = (c, lane) => lane === "시장"
   ? `🚨 <b>[시장]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`
+  : lane === "내러티브"
+  ? `🔥 <b>[시장 이슈]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`
   : c.sector === "기타"
   ? `🗞 <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`
   : `${EMOJI[c.sector] || "🗞"} <b>[${h(c.sector)}]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`;
@@ -413,17 +415,37 @@ export function liveFlow(t, leads = []) {
   const subj = strong || (FLOW_SUBJ.test(t) && (/최초|세계|처음|만에/.test(t) || bigMoney(t)));
   return subj && FLOW_PROG.test(t);
 }
+// ── 2026-12-04 사용자 1순위: '증시의 흐름, 돈의 흐름, 시장의 내러티브, 센티에 영향을 주는 기사' ──
+// 오늘 '오픈AI 매출 목표 20% 미달 → 코스피 5% 급락·사이드카'를 통째로 놓침(회사 재료 위주 필터라서).
+// 내러티브 = 빅네임·AI 모델·매크로 낱말이 최근 90분 안에 언론사 3곳 이상에서 '시장 영향'과 함께 쏟아지는 것. 낱말마다 6시간에 1번
+const MACRO = /파월|연준|FOMC|금리 ?(인하|인상|동결)|관세|국채 ?금리|엔 ?캐리|유가|CPI|PCE|고용 ?지표|셧다운|환율|위안화|엔화|트럼프/;
+const IMPACT = /코스피|코스닥|증시|나스닥|S&P|반도체주|주가|시총|급락|급등|폭락|폭등|쇼크|악재|호재|충격|휘청|와르르|하락 ?전환|상승 ?전환|발 |발\)|발…|빨간불|비상|미달|하회|상회|서프라이즈|둔화|부진/;
+const NARR_EXCL = /\[[^\]]*(기고|칼럼|사설|시론|오피니언|기획|인터뷰|인물|食전食후|증시|시황|브리핑|MUST|모닝|굿모닝|이모저모|마감)[^\]]*\]|\?|무슨|목표가|목표주가|리포트|證|투자의견|ETF|펀드|여행|관광|들썩|특징주/;
+const MKTWORD = /코스피|코스닥|증시|나스닥|S&P|반도체주|亞 증시|시총/;
+const wordsOf = (t) => [...new Set([BIG, AI_MODEL, MACRO].flatMap((re) => t.match(new RegExp(re.source, "g")) || []))];
+export function narrativeOf(t, items, now) {
+  // 보낼 기사 자체도 '시장이 움직였다' 또는 '실적·매출 충격'을 말해야 함(같은 회사 다른 소식 말고)
+  if (JUNK.test(t) || POLITICS.test(t) || IMP_SOCIAL.test(t) || NARR_EXCL.test(t) || !(MKTWORD.test(t) || /매출|실적|가이던스|미달|하회|상회|서프라이즈|쇼크|악재/.test(t))) return null;
+  for (const w of wordsOf(t)) {
+    const hit = items.filter((x) => { const at = Date.parse(x.t + ":00+09:00"); return now - at < 90 * 60e3 && at <= now + 60e3 && x.title.includes(w) && IMPACT.test(x.title) && !NARR_EXCL.test(x.title); });
+    // 시장을 실제로 움직였다는 기사(지수·증시 + 그 낱말)가 2건 이상일 때만 — 단순히 많이 나온 소식은 아님
+    if (hit.length >= 4 && new Set(hit.map((x) => x.src)).size >= 3 && hit.filter((x) => MKTWORD.test(x.title)).length >= 2) return w;
+  }
+  return null;
+}
 // 시장 상황 알림: 사이드카·서킷브레이커·지수 2% 넘는 급변·환율 급변·증안펀드처럼 '지금 시장에 일어난 일'. 하루 6건
 const MKT_HALT = /(사이드카|서킷 ?브레이커)/;
 const MKT_IDX = /(코스피|코스닥|나스닥|닛케이|필라델피아 반도체)[^…]{0,20}?(\d+(?:\.\d+)?)%[^…]{0,12}?(급락|급등|폭락|폭등|하락|상승|빠져|올라|밀려|뛰어)/;
-const MKT_LVL = /(코스피|코스닥)[^…]{0,12}?[\d,]{3,6}\s?선[^…]{0,8}?(돌파|붕괴|탈환|회복|무너|내줘|반납)/;
+const MKT_LVL = /(코스피|코스닥)[^…]{0,12}?[\d,]{3,6}\s?선?[^…]{0,8}?(돌파|붕괴|탈환|회복|무너|내줘|반납|추락|후퇴)/;
 const MKT_FX = /(환율|원·달러|원달러)[^…]{0,14}?[\d,]{5}(?:\.\d+)?\s?원[^…]{0,10}?(돌파|넘|급등|급락|폭등|최고|최저)/;
 // 코인 5% 넘는 급변도 시장 알림(2026-12-03 20:45 '비트코인, 빅테크 성명에 11%대 급락'이 밤에 안 나감)
 const MKT_COIN = /(비트코인|이더리움|가상자산|암호화폐)[^…]{0,20}?(\d+(?:\.\d+)?)%[^…]{0,12}?(급락|급등|폭락|폭등|하락|상승|빠져|올라)/;
-const MKT_POLICY = /증안펀드|증시안정|공매도 (전면 )?(금지|재개)|거래 ?중단|매매 ?정지/;
+const MKT_POLICY = /(증안펀드|증시안정).{0,12}(투입|가동|집행|출동)|공매도 (전면 )?(금지|재개)|거래 ?중단|매매 ?정지/;
 export function liveMarket(t, now = Date.now()) {
-  if (JUNK.test(t) || IMP_SPEC.test(t) || /전망|분석|진단|\?|왜|이유|칼럼|기고|사설|인터뷰|ETF|펀드 수익|입성|상장 첫날|새내기|공모주|랠리|까지/.test(t)) return false;
-  if (MKT_HALT.test(t) && /발동|해제|\[속보\]/.test(t)) return true;
+  if (JUNK.test(t) || /\?|칼럼|기고|사설|인터뷰|ETF|펀드 수익|입성|상장 첫날|새내기|공모주|\[마감시황\]|\[[^\]]*식후\]/.test(t)) return false;
+  // 사이드카·서킷은 '발동' 낱말이 없어도('코스피·코스닥 시장 매도 사이드카…') 잡음 — 2026-12-04 15:02 놓침
+  if (MKT_HALT.test(t) && /발동|해제|\[속보\]|매도 ?사이드카|매수 ?사이드카|서킷 ?브레이커/.test(t)) return true;
+  if (IMP_SPEC.test(t) || /전망|분석|진단|왜|이유|랠리|까지|에도|미지수|분수령|신중론|함구령|약정|모은|시도|\[[^\]]*\]/.test(t)) return false;
   const m = t.match(MKT_IDX);
   if (m && +m[2] >= 2) return true;
   const cm = t.match(MKT_COIN);
@@ -435,7 +457,7 @@ export function liveMarket(t, now = Date.now()) {
 // 시장 알림 종류(같은 종류는 몇 시간에 한 번만: 비트코인 급락이 밤새 4번 나감)
 export const mktKind = (t) => MKT_COIN.test(t) ? "coin" : MKT_HALT.test(t) ? "halt" : MKT_FX.test(t) ? "fx" : /나스닥|다우|S&P|필라델피아|닛케이/.test(t) ? "us" : /코스닥/.test(t) ? "kq" : /코스피/.test(t) ? "ks" : "etc";
 const MKT_KIND_GAP = { coin: 6, us: 6, fx: 3, halt: 0.5, kq: 2, ks: 2, etc: 3 };
-const FLOW_DAILY = 1, FLOW_GAP = 3 * 3600e3, MKT_DAILY = 4;
+const FLOW_DAILY = 1, FLOW_GAP = 3 * 3600e3, MKT_DAILY = 4, NARR_DAILY = 4;
 // 낮 속보 안전장치(2026-12-04 사용자: 직접 장 코멘트를 쓰니 기사에 묻히지 않게 — 목표 건수가 아니라 상한): 재료+흐름 하루 10건, 1시간에 2건, 직전 전송과 20분 간격(사이드카·서킷은 예외)
 const DAY_MAX = 10, HOUR_MAX = 2, MIN_GAP = 20 * 60e3;
 // ── 밤사이(평일 20~07시·주말) 속보 — 2026-12-03 사용자 '밤사이 중요한 뉴스도 가긴 가야지' ──
@@ -492,15 +514,22 @@ async function live(outFile, oldFile) {
     // 재료(회사+사건) → 시장 상황 → 큰 흐름 순. 어느 것도 아니면 앱 당일뉴스 기록에만
     const todays = st.sent.filter((x) => !x.dry);
     // 낮엔 '확 드는' 재료만(liveGood), 밤엔 기존대로 빅네임·1,000억 넘는 재료
-    let lane = (night ? liveImportant(c.title) : liveGood(c.title)) ? "재료" : null;
-    if (!lane && liveMarket(c.title, now) && todays.filter((x) => x.lane === "시장").length < MKT_DAILY) {
+    let lane = null, narr = null;
+    // 1순위 시장(사이드카·지수 급변) → 2순위 내러티브(시장을 흔드는 빅네임·매크로 소식) → 3순위 재료 → 흐름
+    if (liveMarket(c.title, now) && (mktKind(c.title) === "halt" || todays.filter((x) => x.lane === "시장" && !x.night && mktKind(x.title) !== "halt").length < MKT_DAILY || night)) {
       const kind = mktKind(c.title), gap = MKT_KIND_GAP[kind] * 3600e3;
       const recent = [...todays, ...(st.prevSent || [])].some((x) => x.lane === "시장" && mktKind(x.title) === kind && now - (x.at || 0) < gap);
       if (!recent) lane = "시장";
     }
+    if (!lane && (narr = narrativeOf(c.title, st.items, now))) {
+      const nr = [...todays, ...(st.prevSent || [])].filter((x) => x.lane === "내러티브");
+      if (todays.filter((x) => x.lane === "내러티브" && !x.night).length < NARR_DAILY && !nr.some((x) => x.word === narr && now - (x.at || 0) < 6 * 3600e3)) lane = "내러티브";
+    }
+    if (!lane && (night ? liveImportant(c.title) : liveGood(c.title))) lane = "재료";
     if (night) {
       // 밤엔 시장 알림, 빅네임 재료, 1,000억 넘는 재료만
       if (lane === "재료" && !(BIG.test(c.title) || bigMoney(c.title))) lane = null;
+      if (lane === "흐름") lane = null;
       if (lane && todays.filter((x) => x.night).length >= NIGHT_MAX) lane = null;
       if (!lane) continue;
     }
@@ -513,14 +542,14 @@ async function live(outFile, oldFile) {
     if (!night) {
       const halt = lane === "시장" && mktKind(c.title) === "halt";
       const lastAt = Math.max(0, ...todays.map((x) => x.at || 0));
-      const dayN = todays.filter((x) => !x.night && x.lane !== "시장").length;
-      const hourN = todays.filter((x) => x.lane !== "시장" && now - (x.at || 0) < 3600e3).length;
+      const dayN = todays.filter((x) => !x.night && (x.lane === "재료" || x.lane === "흐름")).length;
+      const hourN = todays.filter((x) => (x.lane === "재료" || x.lane === "흐름") && now - (x.at || 0) < 3600e3).length;
       if (!halt && now - lastAt < MIN_GAP) continue;
-      if (lane !== "시장" && (dayN >= DAY_MAX || hourN >= HOUR_MAX)) continue;
+      if ((lane === "재료" || lane === "흐름") && (dayN >= DAY_MAX || hourN >= HOUR_MAX)) continue;
     }
     if ([...st.sent, ...(st.prevSent || [])].some((x) => x.url === c.url || sameEvent(x.title, c.title) || sameDeal(x.title, c.title) || sameTopic(x.title, c.title))) continue;
     if (sending) { try { await send(liveText(c, lane), isQuiet(now)); st.lastSend = now; } catch (e) { console.log(e.message); break; } }
-    st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), at: now, lane, night: night || undefined, title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
+    st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), at: now, lane, word: narr || undefined, night: night || undefined, title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
     n++; console.log("보냄", lane, c.why, c.title);
   }
   if (st.seen.length > 3000) st.seen = st.seen.slice(-3000);
