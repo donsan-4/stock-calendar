@@ -93,6 +93,43 @@
     return `<svg class="tr-spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${line}"/><circle cx="${x(idx(last)).toFixed(1)}" cy="${y(last.n).toFixed(1)}" r="2.6"/></svg>`;
   }
 
+  // 관련 종목: 대표 종목(data/trend-stocks.js) + 내가 고른 최근 30일 주도주(data/leaders.js 섹터 중 키워드와 맞는 것, 거래대금 순)
+  const CODES = window.STOCK_CODES || {};
+  const isMobile = () => matchMedia("(max-width: 900px), (pointer: coarse)").matches;
+  const stockUrl = (name) => {
+    const code = CODES[name];
+    if (code) return isMobile() ? `https://m.stock.naver.com/domestic/stock/${code}/total` : `https://finance.naver.com/item/main.naver?code=${code}`;
+    return `https://search.naver.com/search.naver?query=${encodeURIComponent(name + " 주가")}`;
+  };
+  const stockA = (name, extra = "") => `<a class="tr-stk" href="${esc(stockUrl(name))}" target="_blank" rel="noopener" title="${esc(name)} 차트 보기 (네이버증권)">${esc(name)}${extra}</a>`;
+  function recentLeaders(k, now) {
+    const L = window.LEADERS || {}, words = [...(k.q || []), ...String(k.name).split("·")].map((w) => w.replace(/\s+/g, "").toLowerCase()).filter((w) => w.length >= 2);
+    const since = kstDate(now - 30 * DAY), best = new Map();
+    for (const [d, day] of Object.entries(L)) {
+      if (d < since) continue;
+      for (const sec of day.sectors || []) {
+        const nm = String(sec.name).replace(/\s+/g, "").toLowerCase();
+        if (!words.some((w) => nm.includes(w) || w.includes(nm))) continue;
+        for (const st of sec.stocks || []) {
+          const cur = best.get(st.name);
+          if (!cur || (st.amount || 0) > cur.amount) best.set(st.name, { name: st.name, amount: st.amount || 0, d });
+        }
+      }
+    }
+    return [...best.values()].sort((a, b) => b.amount - a.amount).slice(0, 3);
+  }
+  function relatedStocks(k, now) {
+    const picks = (window.TREND_STOCKS || {})[k.id] || [];
+    const leads = recentLeaders(k, now);
+    if (!picks.length && !leads.length) return "";
+    const leadHtml = leads.map((x) => stockA(x.name, `<small>${md(x.d)}${x.amount ? ` · ${nf(x.amount)}억` : ""}</small>`)).join("");
+    const pickHtml = picks.filter((n) => !leads.some((x) => x.name === n)).map((n) => stockA(n)).join("");
+    return `<div class="tr-stocks">
+      ${leads.length ? `<div class="tr-stk-row"><span class="tr-stk-lbl">최근 주도주</span>${leadHtml}</div>` : ""}
+      ${pickHtml ? `<div class="tr-stk-row"><span class="tr-stk-lbl">대표 종목</span>${pickHtml}</div>` : ""}
+    </div>`;
+  }
+
   // 펼쳤을 때: 30일 막대 + 최신 기사
   function detail(s, now) {
     const ser = s.series, max = Math.max(...ser.map((p) => p.n || 0), 1);
@@ -113,6 +150,7 @@
       <div class="tr-axis" aria-hidden="true">${lbl}</div>
       <p class="tr-q">찾는 낱말: ${q.map((w) => `<a href="https://search.naver.com/search.naver?where=news&sort=1&query=${encodeURIComponent(w)}" target="_blank" rel="noopener">${esc(w)}</a>`).join(" · ")}</p>
       ${news ? `<ul class="tr-news">${news}</ul>` : ""}
+      ${relatedStocks(s.k, now)}
     </div>`;
   }
 
