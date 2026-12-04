@@ -81,5 +81,23 @@ for (const def of ITEMS) {
   }
 }
 if (!ok) { console.error("모든 지표 수집 실패"); process.exit(1); }
-await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items }, null, 1) + "\n");
+
+// CNN 공포·탐욕 지수(숫자·단계만). CNN 페이지가 쓰는 공개 JSON. 막히거나 실패하면 이전 값 유지, 그것도 없으면 생략
+let fng = null;
+try {
+  const res = await fetch("https://production.dataviz.cnn.io/index/fearandgreed/graphdata", {
+    headers: { "User-Agent": UA, Accept: "application/json", Referer: "https://edition.cnn.com/", Origin: "https://edition.cnn.com" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const f = (await res.json())?.fear_and_greed;
+  if (typeof f?.score !== "number") throw new Error("빈 응답");
+  const t = Date.parse(f.timestamp);
+  fng = { score: Math.round(f.score), rating: String(f.rating || ""), prev: typeof f.previous_close === "number" ? Math.round(f.previous_close) : null, time: Number.isFinite(t) ? t : null };
+} catch (e) {
+  console.warn(`[실패] CNN 공포탐욕지수: ${e.message}`);
+  try { const o = JSON.parse(await readFile(oldPath, "utf8")).fng; if (o) fng = { ...o, stale: true }; } catch {}
+}
+
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, ...(fng ? { fng } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);

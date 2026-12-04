@@ -33,12 +33,25 @@
     return `<svg class="mk-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${base}<polyline points="${pts}"/></svg>`;
   };
 
+  // CNN 공포·탐욕 지수: 숫자+단계만 작게, 누르면 CNN 페이지(새 창)
+  const FNG_KO = { "extreme fear": "극단적 공포", fear: "공포", neutral: "중립", greed: "탐욕", "extreme greed": "극단적 탐욕" };
+  function fngChip(f) {
+    const ico = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg>`;
+    const attrs = `class="mk-map mk-fng" href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener" data-goatcounter-click="out-cnn-fng"`;
+    if (!f || typeof f.score !== "number") return `<a ${attrs} title="CNN 공포·탐욕 지수 (새 창)">공포탐욕${ico}</a>`;
+    const key = String(f.rating || "").toLowerCase();
+    const lv = f.score < 25 ? "xf" : f.score < 45 ? "f" : f.score <= 55 ? "n" : f.score <= 75 ? "g" : "xg";
+    const ko = FNG_KO[key] || { xf: "극단적 공포", f: "공포", n: "중립", g: "탐욕", xg: "극단적 탐욕" }[lv];
+    const prev = typeof f.prev === "number" ? ` · 전일 ${f.prev}` : "";
+    return `<a ${attrs} data-lv="${lv}" title="CNN 공포·탐욕 지수 ${f.score} (${ko})${prev} · 출처 CNN, 새 창">공포탐욕 <b>${f.score}</b> <em>${ko}</em>${ico}</a>`;
+  }
+
   function render(data) {
     const items = (data.items || []).filter((it) => it.price != null);
     if (!items.length) return;
     const now = kst(data.updated);
     box.innerHTML = `
-      <div class="mk-head"><span class="eyebrow">시장 지표</span><span class="mk-time">${now.md} ${now.hm} 기준 · 지연 시세</span></div>
+      <div class="mk-head"><span class="mk-l"><span class="eyebrow">시장 지표</span><a class="mk-map" href="https://finviz.com/map" target="_blank" rel="noopener" data-goatcounter-click="out-finviz-map" title="미국 S&amp;P500 종목 지도 (finviz, 새 창)">미장 지도<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></a>${fngChip(data.fng)}</span><span class="mk-time">${now.md} ${now.hm} 기준<span class="mk-delay"> · 지연 시세</span></span></div>
       <div class="mk-row">${items.map((it) => {
         const dir = it.pct > 0 ? "up" : it.pct < 0 ? "down" : "flat";
         const closed = it.stale || !it.time || data.updated - it.time > 40 * 60 * 1000;
