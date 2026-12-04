@@ -1,7 +1,7 @@
 {
  "date": "2026-12-02",
- "made": "2026-12-04T16:10",
- "note": "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억)",
+ "made": "2026-12-05T02:32",
+ "note": "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억). inertia = 재료 전 가격 대비 D+1·2·3·5 종가 누적 %(c1~c5)·D0~D5 최고 고가(max5)·D5 종가/D0 종가(hold5)·거래대금 흐름(tv, tvKeep=D1~D3 평균÷D0). mkt0 = 반응일 코스피·코스닥 %와 상승장/보합/하락장, mkt5 = D0~D5 지수 누적 %",
  "count": 100,
  "withCompany": 29,
  "withReaction": 29,
@@ -11,6 +11,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "증시·정책",
@@ -37,6 +42,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "증시·정책",
@@ -69,6 +79,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -95,6 +110,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "전력·에너지",
@@ -127,6 +147,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "지정학·유가",
@@ -153,6 +178,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "금리·환율",
@@ -179,6 +209,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -205,6 +240,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -231,6 +271,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "관세·통상",
@@ -257,6 +302,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "미분류",
@@ -283,6 +333,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "지정학·유가",
@@ -309,6 +364,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -343,6 +403,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "증시·정책",
@@ -369,6 +434,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -408,6 +478,15 @@
       "high": 7.8,
       "close": 5.3,
       "tv": 42746
+     },
+     "inertia": {
+      "tv": [
+       47027,
+       42746,
+       74073
+      ],
+      "c1": 3.6,
+      "c2": -1.4
      }
     }
    ]
@@ -417,6 +496,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -455,6 +539,15 @@
       "high": 7.8,
       "close": 5.3,
       "tv": 42746
+     },
+     "inertia": {
+      "tv": [
+       47027,
+       42746,
+       74073
+      ],
+      "c1": 3.6,
+      "c2": -1.4
      }
     }
    ]
@@ -464,6 +557,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -490,6 +588,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "지정학·유가",
@@ -516,6 +619,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "미분류",
@@ -542,6 +650,11 @@
    "timing": "시각모름",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "미분류",
@@ -568,6 +681,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "증시·정책",
@@ -594,6 +712,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -620,6 +743,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -646,6 +774,11 @@
    "timing": "시각모름",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -672,6 +805,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "지정학·유가",
@@ -698,6 +836,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "지정학·유가",
@@ -724,6 +867,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "증시·정책",
@@ -756,6 +904,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "증시·정책",
@@ -786,6 +939,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "가상자산",
@@ -816,6 +974,11 @@
    "timing": "장전",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -854,6 +1017,18 @@
       "high": 4,
       "close": -1.4,
       "tv": 31000
+     },
+     "inertia": {
+      "tv": [
+       34802,
+       31000,
+       26381,
+       50238
+      ],
+      "c1": 0.5,
+      "c2": 4.7,
+      "c3": -0.1,
+      "tvKeep": 1.03
      }
     }
    ]
@@ -863,6 +1038,11 @@
    "timing": "시각모름",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "기판·MLCC",
@@ -902,6 +1082,15 @@
       "high": 13.1,
       "close": 10.3,
       "tv": 11192
+     },
+     "inertia": {
+      "tv": [
+       9724,
+       11192,
+       15381
+      ],
+      "c1": 11.6,
+      "c2": 2.4
      }
     }
    ]
@@ -911,6 +1100,11 @@
    "timing": "장전",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "기판·MLCC",
@@ -953,6 +1147,18 @@
       "high": 8.1,
       "close": 1.1,
       "tv": 9724
+     },
+     "inertia": {
+      "tv": [
+       10250,
+       9724,
+       11192,
+       15381
+      ],
+      "c1": 6,
+      "c2": 17,
+      "c3": 7.3,
+      "tvKeep": 1.18
      }
     }
    ]
@@ -962,6 +1168,11 @@
    "timing": "시각모름",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "기판·MLCC",
@@ -992,6 +1203,11 @@
    "timing": "장중",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "로봇",
@@ -1032,6 +1248,18 @@
       "close": -7.2,
       "tv": 45,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       111,
+       45,
+       24,
+       16
+      ],
+      "c1": -7.5,
+      "c2": -2.9,
+      "c3": -7.7,
+      "tvKeep": 0.26
      }
     }
    ]
@@ -1041,6 +1269,11 @@
    "timing": "시각모름",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "로봇",
@@ -1067,6 +1300,11 @@
    "timing": "장전",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "로봇",
@@ -1093,6 +1331,11 @@
    "timing": "장전",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "로봇",
@@ -1119,6 +1362,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "로봇",
@@ -1159,6 +1407,15 @@
       "close": 8.2,
       "tv": 63,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       61,
+       63,
+       81
+      ],
+      "c1": 1.8,
+      "c2": -9.8
      }
     },
     {
@@ -1177,6 +1434,15 @@
       "close": 3.6,
       "tv": 369,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       378,
+       369,
+       418
+      ],
+      "c1": 1.8,
+      "c2": -0.9
      }
     }
    ]
@@ -1186,6 +1452,11 @@
    "timing": "장중",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "로봇",
@@ -1227,6 +1498,18 @@
       "close": -8.6,
       "tv": 467,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       2088,
+       467,
+       907,
+       1201
+      ],
+      "c1": 6,
+      "c2": 39.1,
+      "c3": 26.2,
+      "tvKeep": 0.41
      }
     }
    ]
@@ -1236,6 +1519,11 @@
    "timing": "장전",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "양자·보안",
@@ -1262,6 +1550,11 @@
    "timing": "장전",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "양자·보안",
@@ -1288,6 +1581,11 @@
    "timing": "장중",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "양자·보안",
@@ -1314,6 +1612,11 @@
    "timing": "장중",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "양자·보안",
@@ -1352,6 +1655,18 @@
       "high": 4.3,
       "close": 1.8,
       "tv": 993
+     },
+     "inertia": {
+      "tv": [
+       2722,
+       993,
+       3317,
+       5634
+      ],
+      "c1": 7.8,
+      "c2": 39.4,
+      "c3": 70.6,
+      "tvKeep": 1.22
      }
     }
    ]
@@ -1361,6 +1676,11 @@
    "timing": "시각모름",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "AI·데이터센터",
@@ -1401,6 +1721,15 @@
       "close": 10.6,
       "tv": 654,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       322,
+       654,
+       668
+      ],
+      "c1": 8.7,
+      "c2": 7.2
      }
     }
    ]
@@ -1410,6 +1739,11 @@
    "timing": "장중",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "AI·데이터센터",
@@ -1451,6 +1785,18 @@
       "high": 30,
       "close": 12.8,
       "tv": 125
+     },
+     "inertia": {
+      "tv": [
+       4,
+       125,
+       38,
+       141
+      ],
+      "c1": 46.3,
+      "c2": 39.8,
+      "c3": 40.9,
+      "tvKeep": 25.33
      }
     }
    ]
@@ -1460,6 +1806,11 @@
    "timing": "장중",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "AI·데이터센터",
@@ -1499,6 +1850,18 @@
       "close": -7.8,
       "tv": 122,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       415,
+       122,
+       176,
+       198
+      ],
+      "c1": 13,
+      "c2": 28.6,
+      "c3": 24.2,
+      "tvKeep": 0.4
      }
     }
    ]
@@ -1508,6 +1871,11 @@
    "timing": "장전",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "전력·에너지",
@@ -1542,6 +1910,11 @@
    "timing": "장전",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "전력·에너지",
@@ -1568,6 +1941,11 @@
    "timing": "장전",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "전력·에너지",
@@ -1610,6 +1988,18 @@
       "high": 13.1,
       "close": 5,
       "tv": 1011
+     },
+     "inertia": {
+      "tv": [
+       403,
+       1011,
+       614,
+       489
+      ],
+      "c1": 9.3,
+      "c2": 15.3,
+      "c3": 6.8,
+      "tvKeep": 1.75
      }
     }
    ]
@@ -1619,6 +2009,11 @@
    "timing": "장중",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "전력·에너지",
@@ -1645,6 +2040,11 @@
    "timing": "시각모름",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "전력·에너지",
@@ -1685,6 +2085,15 @@
       "close": 5.4,
       "tv": 47,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       82,
+       46,
+       23
+      ],
+      "c1": -5.3,
+      "c2": -15.3
      }
     }
    ]
@@ -1694,6 +2103,11 @@
    "timing": "장전",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "2차전지·전기차",
@@ -1733,6 +2147,18 @@
       "high": 1.6,
       "close": -4.2,
       "tv": 2111
+     },
+     "inertia": {
+      "tv": [
+       2619,
+       2111,
+       2266,
+       2710
+      ],
+      "c1": -2.4,
+      "c2": 1.2,
+      "c3": -3.5,
+      "tvKeep": 0.9
      }
     }
    ]
@@ -1742,6 +2168,11 @@
    "timing": "장전",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "우주항공",
@@ -1776,6 +2207,11 @@
    "timing": "장중",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "우주항공",
@@ -1820,6 +2256,18 @@
       "close": -7.6,
       "tv": 433,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       584,
+       433,
+       723,
+       503
+      ],
+      "c1": -3.6,
+      "c2": 3.2,
+      "c3": -14.9,
+      "tvKeep": 0.95
      }
     }
    ]
@@ -1829,6 +2277,11 @@
    "timing": "시각모름",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "우주항공",
@@ -1873,6 +2326,15 @@
       "close": 17.1,
       "tv": 1533,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       1039,
+       1533,
+       2385
+      ],
+      "c1": 11.5,
+      "c2": 19.7
      }
     }
    ]
@@ -1882,6 +2344,11 @@
    "timing": "장전",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "조선",
@@ -1908,6 +2375,11 @@
    "timing": "장중",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "화장품",
@@ -1943,6 +2415,18 @@
       "close": 2.4,
       "tv": 227,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       378,
+       227,
+       225,
+       195
+      ],
+      "c1": 9.4,
+      "c2": 8.6,
+      "c3": 4.5,
+      "tvKeep": 0.57
      }
     }
    ]
@@ -1952,6 +2436,11 @@
    "timing": "장중",
    "base": "2026-12-01",
    "next": "2026-12-02",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": -0.7,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "카지노",
@@ -1978,6 +2467,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "manual",
    "shown": true,
    "theme": "원자재",
@@ -2004,6 +2498,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "증시·정책",
@@ -2034,6 +2533,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "증시·정책",
@@ -2060,6 +2564,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "증시·정책",
@@ -2092,6 +2601,11 @@
    "timing": "장중",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "반도체",
@@ -2132,6 +2646,15 @@
       "high": 7.4,
       "close": 6.2,
       "tv": 898
+     },
+     "inertia": {
+      "tv": [
+       1041,
+       898,
+       1556
+      ],
+      "c1": 3.8,
+      "c2": -3.2
      }
     }
    ]
@@ -2141,6 +2664,11 @@
    "timing": "장중",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "반도체",
@@ -2185,6 +2713,15 @@
       "close": 3.8,
       "tv": 61,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       140,
+       61,
+       40
+      ],
+      "c1": 3.2,
+      "c2": -0.6
      }
     }
    ]
@@ -2194,6 +2731,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "반도체",
@@ -2228,6 +2770,11 @@
    "timing": "장후",
    "base": "2026-12-03",
    "next": "2026-12-04",
+   "mkt0": {
+    "kospi": 3.2,
+    "kosdaq": 3.3,
+    "mood": "상승장"
+   },
    "source": "auto",
    "shown": false,
    "theme": "기판·MLCC",
@@ -2265,9 +2812,16 @@
      "d1": {
       "open": 0.8,
       "high": 5.3,
-      "close": -6.4,
+      "close": -6.5,
       "tv": 5,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       13,
+       5
+      ],
+      "c1": -1.1
      }
     }
    ]
@@ -2277,6 +2831,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "AI·데이터센터",
@@ -2318,6 +2877,15 @@
       "close": 7.5,
       "tv": 183,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       347,
+       183,
+       112
+      ],
+      "c1": 6.7,
+      "c2": -2.2
      }
     }
    ]
@@ -2327,6 +2895,11 @@
    "timing": "장중",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "AI·데이터센터",
@@ -2359,6 +2932,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "AI·데이터센터",
@@ -2391,6 +2969,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "전력·에너지",
@@ -2417,6 +3000,11 @@
    "timing": "장후",
    "base": "2026-12-03",
    "next": "2026-12-04",
+   "mkt0": {
+    "kospi": 3.2,
+    "kosdaq": 3.3,
+    "mood": "상승장"
+   },
    "source": "auto",
    "shown": false,
    "theme": "전력·에너지",
@@ -2443,6 +3031,11 @@
    "timing": "장중",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "전력·에너지",
@@ -2473,6 +3066,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "2차전지·전기차",
@@ -2503,6 +3101,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "2차전지·전기차",
@@ -2529,6 +3132,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "로봇",
@@ -2568,6 +3176,15 @@
       "high": 12.2,
       "close": 8.5,
       "tv": 1734
+     },
+     "inertia": {
+      "tv": [
+       880,
+       1734,
+       1438
+      ],
+      "c1": 5.1,
+      "c2": -0.5
      }
     }
    ]
@@ -2577,6 +3194,11 @@
    "timing": "장중",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "로봇",
@@ -2607,6 +3229,11 @@
    "timing": "장중",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "로봇",
@@ -2649,6 +3276,15 @@
       "close": -2.5,
       "tv": 25,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       33,
+       25,
+       22
+      ],
+      "c1": -3,
+      "c2": -7.6
      }
     }
    ]
@@ -2658,6 +3294,11 @@
    "timing": "장중",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "바이오",
@@ -2698,6 +3339,15 @@
       "close": 1.3,
       "tv": 67,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       72,
+       67,
+       111
+      ],
+      "c1": -2.1,
+      "c2": -7.9
      }
     }
    ]
@@ -2707,6 +3357,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "바이오",
@@ -2737,6 +3392,11 @@
    "timing": "장중",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "바이오",
@@ -2769,6 +3429,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "조선·방산",
@@ -2799,6 +3464,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "조선·방산",
@@ -2829,6 +3499,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "조선·방산",
@@ -2855,6 +3530,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "우주항공",
@@ -2881,6 +3561,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "우주항공",
@@ -2907,6 +3592,11 @@
    "timing": "장중",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "우주항공",
@@ -2933,6 +3623,11 @@
    "timing": "장중",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "양자·보안",
@@ -2963,6 +3658,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "양자·보안",
@@ -3004,6 +3704,15 @@
       "close": 2.6,
       "tv": 87,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       83,
+       86,
+       81
+      ],
+      "c1": 2.6,
+      "c2": -0.4
      }
     }
    ]
@@ -3013,6 +3722,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "양자·보안",
@@ -3053,6 +3767,15 @@
       "close": 2.2,
       "tv": 107,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       156,
+       107,
+       138
+      ],
+      "c1": -1.4,
+      "c2": -4.3
      }
     }
    ]
@@ -3062,6 +3785,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "지정학·유가",
@@ -3092,6 +3820,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "지정학·유가",
@@ -3122,6 +3855,11 @@
    "timing": "장중",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "지정학·유가",
@@ -3152,6 +3890,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "금리·환율",
@@ -3178,6 +3921,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "금리·환율",
@@ -3204,6 +3952,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "금리·환율",
@@ -3230,6 +3983,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "관세·통상",
@@ -3260,6 +4018,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "관세·통상",
@@ -3286,6 +4049,11 @@
    "timing": "장중",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "관세·통상",
@@ -3316,6 +4084,11 @@
    "timing": "장후",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "가상자산",
@@ -3356,6 +4129,15 @@
       "close": 1.4,
       "tv": 376,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       390,
+       376,
+       423
+      ],
+      "c1": 2.3,
+      "c2": -1
      }
     },
     {
@@ -3374,6 +4156,15 @@
       "close": 1.1,
       "tv": 33,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       48,
+       32,
+       40
+      ],
+      "c1": 1.9,
+      "c2": -0.3
      }
     }
    ]
@@ -3383,6 +4174,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "가상자산",
@@ -3423,6 +4219,15 @@
       "close": 3.5,
       "tv": 18,
       "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       14,
+       18,
+       17
+      ],
+      "c1": 1.8,
+      "c2": 0
      }
     }
    ]
@@ -3432,6 +4237,11 @@
    "timing": "장전",
    "base": "2026-12-02",
    "next": "2026-12-03",
+   "mkt0": {
+    "kospi": 1.2,
+    "kosdaq": 0.1,
+    "mood": "보합"
+   },
    "source": "auto",
    "shown": false,
    "theme": "가상자산",
