@@ -1843,3 +1843,17 @@ a.br-stk { font-weight: 600; }
 .mc-note .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
 .mc-note .sw.up { background: color-mix(in srgb, var(--up) 18%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--up) 40%, transparent); }
 .mc-note .sw.down { background: color-mix(in srgb, var(--down) 18%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--down) 40%, transparent); }
+
+/* 모바일 맨 위 지표 띠: 4칸(코스피·코스닥·나스닥선물·야간선물)을 옆으로 밀지 않고 한 줄에 */
+@media (max-width: 720px) {
+  .mk-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; margin: 0; padding: 0; }
+  .mk-item { padding: 7px 7px 6px; border-radius: 9px; min-width: 0; }
+  .mk-name { font-size: 10.5px; gap: 3px; padding-right: 0 !important; }
+  .mk-name i { font-size: 8.5px; padding: 0 3px; }
+  .mk-price { font-size: 13.5px; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mk-chg { font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
+  .mk-chg small, .mk-spark { display: none; }
+  .mk-item.mk-link .mk-price { font-size: 12.5px; }
+  .mk-item.mk-link .mk-price svg { width: 10px; height: 10px; }
+  .mk-item.mk-link .mk-chg { font-size: 10px; white-space: nowrap; }
+}
