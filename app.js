@@ -553,7 +553,9 @@
         : `<div class="empty"><strong>이날 당일뉴스가 없어요</strong>${newsDates.length ? `가장 최근 당일뉴스는 ${fmtLong(latestNews)}입니다. <button class="pill-btn" data-latest>최근 당일뉴스 보기</button>` : ""}</div>`;
       html += crossLink(ds);
       if (L) html += leadersLink(L);
+      html += `<section class="macro" id="macro" aria-label="매크로 한눈에" hidden></section>`;
       el.detail.innerHTML = html;
+      window.renderMacro?.();
       return;
     }
 
