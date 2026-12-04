@@ -140,7 +140,7 @@ try {
 // 하루 몇 번만 바뀌므로 3시간에 한 번만 새로 받고, 그 사이엔 이전 값 그대로
 let fred = null;
 try { fred = JSON.parse(await readFile(oldPath, "utf8")).fred || null; } catch {}
-if (!fred || !fred.at || Date.now() - fred.at > 3 * 3600e3) {
+if (!fred || !fred.at || Date.now() - fred.at > 3 * 3600e3 || (fred.netliq && fred.netliq.value < 0)) {
   const since = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);
   const KEY = process.env.FRED_API_KEY;
   const csv = async (id) => {
@@ -161,8 +161,8 @@ if (!fred || !fred.at || Date.now() - fred.at > 3 * 3600e3) {
   try {
     const [walcl, tga, rrp] = await Promise.all([csv("WALCL"), csv("WTREGEN"), csv("RRPONTSYD")]);
     const onOrBefore = (arr, d) => { let v = null; for (const [x, y] of arr) { if (x <= d) v = y; else break; } return v; };
-    // WALCL 백만달러, WTREGEN·RRPONTSYD 십억달러 → 십억달러로 맞춤
-    const pts = walcl.map(([d, w]) => { const t = onOrBefore(tga, d), r = onOrBefore(rrp, d); return t != null && r != null ? [d, Math.round(w / 1000 - t - r)] : null; }).filter(Boolean);
+    // WALCL·WTREGEN 백만달러, RRPONTSYD 십억달러 → 십억달러로 맞춤
+    const pts = walcl.map(([d, w]) => { const t = onOrBefore(tga, d), r = onOrBefore(rrp, d); return t != null && r != null ? [d, Math.round((w - t) / 1000 - r)] : null; }).filter(Boolean);
     if (pts.length >= 2) { const [d, v] = pts[pts.length - 1], [, pv] = pts[pts.length - 2]; next.netliq = { date: d, value: v, chg: v - pv }; }
     else throw new Error("데이터 부족");
   } catch (e) { errs.push(`순유동성: ${e.message}`); console.warn(`[실패] 순유동성: ${e.message}`); if (fred?.netliq) next.netliq = { ...fred.netliq, stale: true }; }
