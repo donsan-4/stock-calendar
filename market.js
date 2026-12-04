@@ -101,20 +101,19 @@
       rows.push(cell("netliq", "연준 순유동성", `$${(v / 1000).toFixed(2)}T`, `<span class="${c > 0 ? "up-t" : c < 0 ? "down-t" : ""}">${c > 0 ? "▲" : c < 0 ? "▼" : ""}$${Math.abs(c).toLocaleString("en-US")}B</span> 전주 대비 · ${md(fr.netliq.date)}`, "", fredUrl("WALCL"), "연준 총자산 − 재무부 계좌(TGA) − 역레포 (주간, FRED)"));
     }
     quote("ewy", "EWY 한국 ETF");
-    // 3줄: 금리·달러·환율·코인 + 야간선물
+    // 3줄: 금리·달러·환율·코인·금 (야간선물은 맨 위 지표 띠로)
     quote("us10y", "미국채10년물");
     quote("dxy", "달러인덱스", 2);
     quote("usdkrw", "원/달러");
     quote("usdjpy", "엔/달러", 2);
     quote("btc", "비트코인");
-    rows.push(`<a class="mc-item link" ${ext("https://esignal.co.kr/kospi200-futures-night/", "night")} title="코스피200 야간선물 추정가 (esignal, 새 창)"><span class="mc-name">코스피200 야간선물</span><span class="mc-val">바로가기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></span><span class="mc-sub">esignal 추정가 · 새 창</span></a>`);
-    // 4줄: 아시아 증시·원자재
+    quote("gold", "금");
+    // 4줄: 아시아 증시·유가
     quote("n225", "닛케이225");
     quote("hsi", "항셍");
     quote("sse", "상해종합");
     quote("twii", "대만가권");
     quote("wti", "WTI 유가");
-    quote("gold", "금");
     if (!rows.length) { host.hidden = true; return; }
     const now = kst(data.updated);
     host.innerHTML = `<div class="mc-head"><h3>매크로 한눈에</h3><span class="mc-time">${now.md} ${now.hm} 기준</span></div><div class="mc-grid">${rows.join("")}</div>`;
@@ -144,7 +143,11 @@
           <span class="mk-chg">${it.kind === "yield" ? `${arrow}${chgTxt(it).replace(/^[+-]/, "")}` : `${it.pct != null ? `${arrow}${Math.abs(it.pct).toFixed(2)}%` : ""} <small>${chgTxt(it)}</small>`}</span>
           ${spark(it)}
         </a>`;
-      }).join("")}</div>`;
+      }).join("")}<a class="mk-item mk-link" href="https://esignal.co.kr/kospi200-futures-night/" target="_blank" rel="noopener" data-goatcounter-click="out-night-futures" title="코스피200 야간선물 추정가 · esignal (새 창)">
+          <span class="mk-name">야간선물</span>
+          <span class="mk-price">바로가기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></span>
+          <span class="mk-chg">코스피200 · esignal</span>
+        </a></div>`;
     box.hidden = false;
   }
 
