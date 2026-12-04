@@ -21,7 +21,7 @@ permissions:
   contents: write
   actions: write
 concurrency:
-  group: kis-collect
+  group: kis-${{ inputs.mode || 'relay' }}  # 시험(probe 등)은 쉬고 있는 이어달리기를 기다리지 않게
   cancel-in-progress: false
 jobs:
   kis:
