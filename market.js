@@ -50,6 +50,7 @@
   const FNG_EN = { xf: "EXTREME FEAR", f: "FEAR", n: "NEUTRAL", g: "GREED", xg: "EXTREME GREED" };
   const fngLv = (sc) => sc < 25 ? "xf" : sc < 45 ? "f" : sc <= 55 ? "n" : sc <= 75 ? "g" : "xg";
   let lastData = null;
+  const BIG_MOVE = 3; // 매크로 한눈에: 이 % 이상 오르내리면 카드 색으로 표시
   function renderMacro() {
     const host = document.getElementById("macro");
     if (!host) return;
@@ -67,7 +68,9 @@
       const ar = dir === "up" ? "▲" : dir === "down" ? "▼" : "";
       const sub = it.kind === "yield" ? `${ar}${chgTxt(it).replace(/^[+-]/, "")}` : it.pct != null ? `${ar}${Math.abs(it.pct).toFixed(2)}%` : "";
       const val = digits != null ? nf(it.price, digits) : priceTxt(it);
-      rows.push(cell(id, nm, val, sub, dir, `https://kr.investing.com/${it.inv}`, `${it.name} · 인베스팅닷컴에서 보기`));
+      // ±3% 넘게 움직인 칸은 카드 바탕을 옅게 칠함(상승 빨강·하락 파랑). 금리(bp)·VIX(평소에도 크게 움직임)는 제외
+      const big = it.kind !== "yield" && id !== "vix" && it.pct != null && Math.abs(it.pct) >= BIG_MOVE ? (it.pct > 0 ? " big-up" : " big-down") : "";
+      rows.push(cell(id, nm, val, sub, dir + big, `https://kr.investing.com/${it.inv}`, `${it.name} · 인베스팅닷컴에서 보기${big ? ` · ${it.pct > 0 ? "+" : ""}${it.pct.toFixed(2)}% 큰 움직임` : ""}`));
     };
     // 1줄: 미국 지수 + 고점 대비(MDD)
     quote("ixic", "나스닥");

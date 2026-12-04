@@ -1831,3 +1831,10 @@ a.br-stk { font-weight: 600; }
 .mx-k { color: var(--text); font-weight: 700; }
 .mx-th .br-tm { color: var(--text-2); font-weight: 600; }
 @media (max-width: 720px) { .mx-row .mx-v { padding-left: 12px; } }
+
+/* 매크로 한눈에: ±3% 이상 움직인 칸 (옅은 바탕 + 얇은 테두리) */
+.mc-item.big-up { background: color-mix(in srgb, var(--up) 9%, var(--surface-2)); border-color: color-mix(in srgb, var(--up) 28%, transparent); }
+.mc-item.big-down { background: color-mix(in srgb, var(--down) 9%, var(--surface-2)); border-color: color-mix(in srgb, var(--down) 28%, transparent); }
+.mc-item.big-up:hover { border-color: color-mix(in srgb, var(--up) 50%, transparent); }
+.mc-item.big-down:hover { border-color: color-mix(in srgb, var(--down) 50%, transparent); }
+.mc-item.big-up .mc-sub, .mc-item.big-down .mc-sub { font-weight: 600; }
