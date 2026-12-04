@@ -297,15 +297,22 @@ async function master() {
     if (!r.ok) throw new Error(`종목 마스터 다운로드 실패 ${file} HTTP ${r.status}`);
     await writeFile(`${dir}/${file}.zip`, Buffer.from(await r.arrayBuffer()));
     execFileSync("unzip", ["-o", "-q", `${dir}/${file}.zip`, "-d", dir]);
-    const text = new TextDecoder("euc-kr").decode(readFileSync(`${dir}/${file}.mst`));
-    if (process.env.KIS_DEBUG) { const rows = text.split(/\r?\n/); const g = {}; for (const w of rows) if (w.length > tail) { const k = w.slice(w.length - tail, w.length - tail + 2); g[k] = (g[k] || 0) + 1; } console.log(`${file}: ${rows.length}줄, 길이 예 ${rows[0].length}, 그룹 ${JSON.stringify(g)}, 첫 줄 ${JSON.stringify(rows[0].slice(0, 40))}`); }
-    for (const row of text.split(/\r?\n/)) {
+    // 고정 길이는 '바이트' 기준(cp949 한글 2바이트) → 줄을 바이트로 자른 뒤 이름만 디코딩
+    const buf = readFileSync(`${dir}/${file}.mst`), dec = new TextDecoder("euc-kr");
+    const g = {};
+    let p0 = 0;
+    while (p0 < buf.length) {
+      let p1 = buf.indexOf(10, p0); if (p1 < 0) p1 = buf.length;
+      let row = buf.subarray(p0, p1); p0 = p1 + 1;
+      if (row.at(-1) === 13) row = row.subarray(0, row.length - 1);
       if (row.length < tail + 21) continue;
-      const head = row.slice(0, row.length - tail), grp = row.slice(row.length - tail, row.length - tail + 2);
-      const code = head.slice(0, 9).trim(), name = head.slice(21).trim();
+      const grp = row.subarray(row.length - tail, row.length - tail + 2).toString("latin1");
+      g[grp] = (g[grp] || 0) + 1;
+      const code = row.subarray(0, 9).toString("latin1").trim(), name = dec.decode(row.subarray(21, row.length - tail)).trim();
       if (grp !== "ST" || !/^\d{6}$/.test(code) || /스팩|리츠/.test(name)) continue;
       out.push({ code, name, market: mkt });
     }
+    if (process.env.KIS_DEBUG) console.log(`${file}: 그룹 ${JSON.stringify(g)}`);
   }
   return out;
 }
