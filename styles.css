@@ -1857,3 +1857,14 @@ a.br-stk { font-weight: 600; }
   .mk-item.mk-link .mk-price svg { width: 10px; height: 10px; }
   .mk-item.mk-link .mk-chg { font-size: 10px; white-space: nowrap; }
 }
+/* 돈의 양: 코스피·코스닥을 묶음(.mx-mk)으로 — PC는 한 줄, 모바일은 두 줄로 같은 열에 맞춤 */
+.mx-mk { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 3px 0; min-width: 0; }
+.mx-l2 { display: inline-flex; align-items: baseline; white-space: nowrap; }
+.mx-dot { font-style: normal; color: var(--muted); margin: 0 8px; }
+@media (max-width: 720px) {
+  .mx-q .mx-v { flex-wrap: nowrap; align-items: flex-start; }
+  .mx-q .mx-lv { flex: none; margin-top: 1px; }
+  .mx-mk { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+  .mx-l2 > .mx-dot:first-child { display: none; }
+  .mx-l2 .mx-dot { margin: 0 6px; }
+}
