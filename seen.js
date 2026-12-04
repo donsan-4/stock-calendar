@@ -1,0 +1,78 @@
+/* 칸별 노출 측정: 각 칸이 화면에 처음 보이면(0.6초 이상 머묾) GoatCounter 이벤트를 한 번만 보낸다.
+   화면은 바꾸지 않고, 개인정보는 더 모으지 않는다(이벤트 이름·제목만 보냄).
+   결과: donsan.goatcounter.com → 경로 목록에서 'seen-' 으로 시작하는 항목. 방문자 수 ÷ 홈('/') 방문자 수 = 그 칸까지 본 비율.
+   referrer 는 비워 보낸다: 이벤트가 '출처(Referrers)' 채널 통계(?ref=)를 부풀리지 않게. */
+(function () {
+  if (!("IntersectionObserver" in window)) return;
+
+  var TAB = { leaders: "주도테마", news: "당일뉴스", events: "일정이슈" };
+  var CARD = [ // 상세 칸 제목 → 이름
+    ["오늘의 한마디", "comment", "오늘의 한마디"],
+    ["오늘의 핫한 특징테마", "themes", "특징테마"],
+    ["오늘의 특징주", "features", "특징주"],
+    ["오늘의 신고가", "highs", "신고가"],
+    ["테마별 뉴스", "news", "테마별 뉴스"],
+    ["주요일정", "schedule", "주요일정"]
+  ];
+  var sent = {}, queue = [], obs = new Map(), timers = new Map();
+
+  function tab() { var t = document.querySelector(".tabs"); return (t && t.dataset.active) || "leaders"; }
+
+  function flush() {
+    var gc = window.goatcounter;
+    if (!gc || typeof gc.count !== "function") return;
+    while (queue.length) { var q = queue.shift(); try { gc.count({ path: q[0], title: q[1], event: true, referrer: "" }); } catch (e) {} }
+  }
+  var tries = 0, wait = setInterval(function () { flush(); if ((window.goatcounter && window.goatcounter.count) || ++tries > 30) clearInterval(wait); }, 1000);
+
+  function send(key, title) {
+    if (sent[key]) return;
+    sent[key] = 1;
+    queue.push(["seen-" + key, "칸 노출 · " + title]);
+    flush();
+  }
+
+  var io = new IntersectionObserver(function (ents) {
+    ents.forEach(function (en) {
+      var el = en.target, k = obs.get(el);
+      if (!k) return;
+      if (en.isIntersecting && en.boundingClientRect.height > 0) {
+        if (!timers.has(el)) timers.set(el, setTimeout(function () { timers.delete(el); if (obs.get(el) === k) { send(k.key, k.title); io.unobserve(el); obs.delete(el); } }, 600));
+      } else if (timers.has(el)) { clearTimeout(timers.get(el)); timers.delete(el); }
+    });
+  }, { rootMargin: "0px 0px -20% 0px" }); // 화면 아래 20%는 '아직 안 본 것'으로
+
+  function watch(el, key, title) {
+    if (!el || sent[key]) return;
+    var k = obs.get(el);
+    if (k && k.key === key) return;
+    if (k) { io.unobserve(el); if (timers.has(el)) { clearTimeout(timers.get(el)); timers.delete(el); } }
+    obs.set(el, { key: key, title: title });
+    io.observe(el);
+  }
+
+  function scan() {
+    var t = tab(), tn = TAB[t] || t, $ = function (s) { return document.querySelector(s); };
+    watch($("#market"), "market", "지표 띠");
+    watch($("#doors"), "doors", "요약 카드");
+    watch($("#brief"), "brief", "1분 요약");
+    watch($("#flow"), "flow", "1초 종목압축");
+    watch($("#calendar"), t + "-calendar", tn + " · 달력");
+    watch($("#detail .leads"), t + "-leads", tn + " · 주도섹터 카드");
+    document.querySelectorAll("#detail .card > h3").forEach(function (h) {
+      var txt = (h.firstChild && h.firstChild.textContent || "").trim();
+      for (var i = 0; i < CARD.length; i++) if (txt.indexOf(CARD[i][0]) > -1) { watch(h.parentNode, t + "-" + CARD[i][1], tn + " · " + CARD[i][2]); break; }
+    });
+    watch($("#detail .pm-note"), t + "-news-end", tn + " · 테마별 뉴스 끝");
+    watch($("#macro"), t + "-macro", tn + " · 매크로 한눈에");
+    watch($(".foot"), "footer", "맨 아래");
+  }
+
+  var st = 0;
+  function later() { clearTimeout(st); st = setTimeout(scan, 300); }
+  function start() {
+    scan();
+    new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-active", "hidden"] });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
