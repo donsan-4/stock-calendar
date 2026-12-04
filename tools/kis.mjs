@@ -251,8 +251,8 @@ async function history(start = "2021-10-01") {
   for (const [mkt, iscd] of MKTS) {
     let end = new Date(Date.parse(kDay() + "T00:00:00Z"));
     const stop = Date.parse(start + "T00:00:00Z");
-    for (let guard = 0; guard < 40 && end.getTime() >= stop; guard++) {
-      const from = new Date(Math.max(stop, end.getTime() - 130 * 864e5)); // 130일 ≈ 90거래일 (한 번에 100줄까지)
+    for (let guard = 0; guard < 60 && end.getTime() >= stop; guard++) {
+      const from = new Date(Math.max(stop, end.getTime() - 65 * 864e5)); // 65일 ≈ 45거래일 (한 번에 50줄까지)
       const got = await indexDaily(iscd, ymd8(from), ymd8(end));
       for (const [d, v] of got) (rows[d] ||= {})[mkt] = v;
       end = new Date(from.getTime() - 864e5);
