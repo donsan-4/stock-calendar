@@ -292,7 +292,7 @@ async function master() {
   const { mkdtempSync, readFileSync } = await import("node:fs");
   const dir = mkdtempSync("/tmp/kismst-");
   const out = [];
-  for (const [mkt, file, tail] of [["KOSPI", "kospi_code", 228], ["KOSDAQ", "kosdaq_code", 222]]) {
+  for (const [mkt, file, tail] of [["KOSPI", "kospi_code", 227], ["KOSDAQ", "kosdaq_code", 221]]) {
     const r = await fetch(`https://new.real.download.dws.co.kr/common/master/${file}.mst.zip`);
     if (!r.ok) throw new Error(`종목 마스터 다운로드 실패 ${file} HTTP ${r.status}`);
     await writeFile(`${dir}/${file}.zip`, Buffer.from(await r.arrayBuffer()));
