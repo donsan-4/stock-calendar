@@ -38,7 +38,7 @@
     if (!items.length) return;
     const now = kst(data.updated);
     box.innerHTML = `
-      <div class="mk-head"><span class="eyebrow">시장 지표</span><span class="mk-time">${now.md} ${now.hm} 기준 · 지연 시세</span></div>
+      <div class="mk-head"><span class="mk-l"><span class="eyebrow">시장 지표</span><a class="mk-map" href="https://finviz.com/map" target="_blank" rel="noopener" data-goatcounter-click="out-finviz-map" title="미국 S&amp;P500 종목 지도 (finviz, 새 창)">미장 지도<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></a></span><span class="mk-time">${now.md} ${now.hm} 기준 · 지연 시세</span></div>
       <div class="mk-row">${items.map((it) => {
         const dir = it.pct > 0 ? "up" : it.pct < 0 ? "down" : "flat";
         const closed = it.stale || !it.time || data.updated - it.time > 40 * 60 * 1000;

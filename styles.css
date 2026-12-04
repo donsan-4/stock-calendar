@@ -1172,6 +1172,11 @@ button.sec-link:hover { color: rgba(255,255,255,.8); }
 .market { --mk-up: var(--sh-up); --mk-down: var(--sh-down); }
 .mk-head .eyebrow { color: var(--sh-2); }
 .mk-time { color: var(--sh-3); }
+.mk-head { align-items: center; }
+.mk-l { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.mk-map { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 500; line-height: 1.5; white-space: nowrap; text-decoration: none; color: var(--sh-2); background: var(--sh-chip); border: 1px solid var(--sh-line); transition: color .15s, border-color .15s; }
+.mk-map:hover { color: var(--sh-1); border-color: var(--sh-line-h); }
+.mk-map svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
 .mk-item { color: var(--sh-1); background: var(--sh-card); border-color: var(--sh-line); box-shadow: var(--sh-shadow); }
 .mk-item:hover { background: var(--sh-card-h); border-color: var(--sh-line-h); }
 .mk-name { color: var(--sh-2); }
