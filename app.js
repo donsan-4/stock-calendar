@@ -955,32 +955,38 @@
   let briefMode = null; // null = 시간 기준 자동, "before" | "after" = 버튼으로 고른 쪽
   let briefOpen = false; // 처음엔 접힌 한 줄, 누르면 바로 펼쳐짐
   // ── 1분 요약 맨 위: 시황 = 돈의 양 · 돈의 방향 · 돈의 심리 (2026-12-05 사용자와 정한 정의) ──
-  //  양: 키움 15:50 거래대금 상위 40종목 합을 최근 20거래일 평균과 비교(market.json money) → 넉넉·보통·마름, 5000억↑ 종목 수
+  //  양: 코스피+코스닥 전체 거래대금(키움 수집기 market_amt.json)을 최근 60거래일 평균과 비교 → 많음·보통·적음, 5000억↑ 종목 수 (없으면 상위 40종목 합)
   //  방향: 그날 장 마감 기록에서 돈(테마 종목 거래대금 합)이 몰린 테마 1·2위와 대장주(주도1·2 지정 우선)
   //  심리: 사람이 쓴 한 줄(leaders.js 장후 / premarket.js 장전 의 mood)이 우선, 없으면 텔레 채널에 나간 시장·시장 이슈 기사 제목(자동) + CNN 공포탐욕
-  const MONEY_RICH = 1.2, MONEY_DRY = 0.85; // 평소(20거래일 평균) 대비 배수 기준
+  const MONEY_RICH = 1.2, MONEY_DRY = 0.85; // 평소 대비 배수 기준 (많음 ≥1.2배, 적음 ≤0.85배)
+  const MONEY_BASE_DAYS = 60; // 평소 = 최근 60거래일 평균 (2026-12-05 사용자와 정함. 120일은 5~6월 과열장이 기준을 끌어올려 거의 매일 '적음')
   const TG_SRC = "https://raw.githubusercontent.com/donsan-4/stock-calendar/disclosure-data/tgnews.json";
   let TG = null;
   fetch(`${TG_SRC}?t=${Math.floor(Date.now() / 300000)}`, { cache: "no-cache" }).then((r) => r.ok ? r.json() : null)
     .then((j) => { if (j) { TG = j; renderBrief(); } }).catch(() => {});
   window.addEventListener("market-data", () => renderBrief());
   function moneyOf(d) {
-    const days = window.MARKET_DATA?.money?.days || [];
-    const i = days.findIndex((x) => x.d === d);
-    let cur = i >= 0 ? days[i] : null;
-    if (!cur) { // market.json 에 아직 없으면 그날 키움 기록으로 (평소 대비는 못 냄)
-      const a = (MOVERS[d]?.top_amount || []).map((r) => r.amt_eok || 0);
-      if (!a.length) return null;
-      const mk = MOVERS[d]?.market_amt_eok;
-      cur = { d, sum: a.reduce((x, y) => x + y, 0), n5k: a.filter((v) => v >= 5000).length, ...(mk?.KOSPI ? { kospi: mk.KOSPI, kosdaq: mk.KOSDAQ } : {}) };
-    }
-    // 시장 전체(코스피+코스닥) 거래대금이 있으면 그걸로, 없으면 상위 40종목 합으로 평소와 비교
-    const tot = (x) => x.kospi != null ? x.kospi + (x.kosdaq || 0) : null;
-    const whole = tot(cur) != null;
-    const base = (i >= 0 ? days.slice(Math.max(0, i - 20), i) : []).map((x) => whole ? tot(x) : x.sum).filter((v) => v != null);
-    const ratio = base.length >= 5 ? (whole ? tot(cur) : cur.sum) / (base.reduce((x, y) => x + y, 0) / base.length) : null;
+    const M = window.MARKET_DATA?.money || {};
+    const days = M.days || [], mkt = M.mkt || [];
+    const top = days.find((x) => x.d === d);
+    const a = (MOVERS[d]?.top_amount || []).map((r) => r.amt_eok || 0);
+    const n5k = top ? top.n5k : a.length ? a.filter((v) => v >= 5000).length : null;
+    // 1순위: 시장 전체(코스피+코스닥) 거래대금 vs 최근 60거래일 평균
+    const k = mkt.findIndex((x) => x.d === d);
+    const mkx = k >= 0 ? mkt[k] : MOVERS[d]?.market_amt_eok?.KOSPI ? { d, kospi: MOVERS[d].market_amt_eok.KOSPI, kosdaq: MOVERS[d].market_amt_eok.KOSDAQ } : null;
+    let ratio = null, sum, kospi = null, kosdaq = null;
+    if (mkx) {
+      kospi = mkx.kospi; kosdaq = mkx.kosdaq; sum = kospi + (kosdaq || 0);
+      const base = (k >= 0 ? mkt.slice(Math.max(0, k - MONEY_BASE_DAYS), k) : mkt.filter((x) => x.d < d).slice(-MONEY_BASE_DAYS)).map((x) => x.kospi + (x.kosdaq || 0));
+      if (base.length >= 20) ratio = sum / (base.reduce((x, y) => x + y, 0) / base.length);
+    } else if (top || a.length) { // 시장 전체 값이 없으면 상위 40종목 합으로 (가진 날까지만 평균)
+      sum = top ? top.sum : a.reduce((x, y) => x + y, 0);
+      const i = days.findIndex((x) => x.d === d);
+      const base = (i >= 0 ? days.slice(Math.max(0, i - MONEY_BASE_DAYS), i) : []).map((x) => x.sum);
+      if (base.length >= 5) ratio = sum / (base.reduce((x, y) => x + y, 0) / base.length);
+    } else return null;
     const lv = ratio == null ? "" : ratio >= MONEY_RICH ? "rich" : ratio <= MONEY_DRY ? "dry" : "mid";
-    return { ...cur, ratio, lv };
+    return { d, sum, kospi, kosdaq, n5k, ratio, lv };
   }
   function autoMood(d, until = "24:00") { // until: 장전이면 "09:00" 전에 나간 소식만
     if (!TG) return null;
@@ -1068,12 +1074,12 @@
     const hm = (after ? L?.mood : P?.mood);
     const mood = hm ? { text: hm } : autoMood(ds, after ? "24:00" : "09:00");
     const fng = window.MARKET_DATA?.fng;
-    const LV = { rich: "넉넉", mid: "보통", dry: "마름" };
+    const LV = { rich: "많음", mid: "보통", dry: "적음" };
     let money = "";
     if (mo || dir.length || mood || fng) {
       const tag = !after && mDay ? `<small class="mx-d">${fmtD(mDay)}</small>` : "";
       const row = (k, name, body) => `<div class="mx-row mx-${k}"><span class="mx-k">${name}</span><span class="mx-v">${body}</span></div>`;
-      const qty = mo ? `${mo.lv ? `<b class="mx-lv ${mo.lv}">${LV[mo.lv]}</b>` : ""}<span class="mx-t" title="${mo.kospi != null ? "코스피·코스닥 전 종목 거래대금 (ETF·ETN·스팩 제외, KRX 정규장)" : "거래대금 상위 40종목 합"} · 평소 = 최근 20거래일 평균">${mo.kospi != null ? `코스피 ${fmtMoney(mo.kospi)} · 코스닥 ${fmtMoney(mo.kosdaq)}` : `상위 40종목 ${fmtMoney(mo.sum)}`}</span><span class="mx-t mx-t2">${mo.ratio ? `평소의 ${mo.ratio.toFixed(1)}배 · ` : ""}5000억↑ ${mo.n5k}개</span>`
+      const qty = mo ? `${mo.lv ? `<b class="mx-lv ${mo.lv}">${LV[mo.lv]}</b>` : ""}<span class="mx-t" title="${mo.kospi != null ? "코스피·코스닥 전 종목 거래대금 (ETF·ETN·스팩 제외, KRX 정규장)" : "거래대금 상위 40종목 합"} · 평소 = 최근 60거래일 평균">${mo.kospi != null ? `코스피 ${fmtMoney(mo.kospi)} · 코스닥 ${fmtMoney(mo.kosdaq)}` : `상위 40종목 ${fmtMoney(mo.sum)}`}</span><span class="mx-t mx-t2">${mo.ratio ? `평소의 ${mo.ratio.toFixed(1)}배` : ""}${mo.ratio && mo.n5k != null ? " · " : ""}${mo.n5k != null ? `5000억↑ ${mo.n5k}개` : ""}</span>`
         : `<span class="mx-e">${after ? "장 마감 뒤(16:30쯤) 채워져요" : "기록 없음"}</span>`;
       const way = dir.length ? dir.map((r) => `<span class="mx-th"><span class="br-tm" style="--c:${sectorColor(r.theme)}"><i></i>${esc(r.theme)}</span>${r.rep ? `<span class="mx-ar">→</span>${stockA({ name: r.rep.name }, "br-stk")}` : ""}</span>`).join("")
         : `<span class="mx-e">${after ? "장 마감 기록이 올라오면 채워져요" : "기록 없음"}</span>`;
