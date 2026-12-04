@@ -314,8 +314,9 @@
   function loadMovers(ds) {
     if (ds in MOVERS || ds > todayStr) return;
     MOVERS[ds] = null;
-    fetch(`${MOVERS_SRC}${ds}.json?t=${Math.floor(Date.now() / 600000)}`, { cache: "no-cache" })
-      .then((r) => r.ok ? r.json() : null).then((j) => {
+    // 키움(노트북) 기록이 우선, 없으면 한투(GitHub 서버) 기록 kis-날짜.json
+    const get = (f) => fetch(`${MOVERS_SRC}${f}.json?t=${Math.floor(Date.now() / 600000)}`, { cache: "no-cache" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+    get(ds).then((j) => j?.date === ds ? j : get(`kis-${ds}`)).then((j) => {
         if (!j || j.date !== ds) return;
         MOVERS[ds] = j; delete snpCache[ds];
         if (ds === briefDay && typeof renderBrief === "function") renderBrief();
@@ -1198,11 +1199,24 @@
     box.classList.toggle("open", flowOpen);
     box.hidden = false;
   }
+  // 키움(노트북) latest.json + 한투(GitHub 서버) kis-latest.json 을 합침: 같은 날이면 시각별로 섞되 키움 수집 4분 안쪽의 한투 것은 뺌(키움 우선)
+  //  → 노트북이 꺼진 시간대만 한투 스냅샷이 메워 줌. 날짜가 다르면 최근 날 것만
+  function mergeFlow(a, b) {
+    if (!a?.date) return b?.date ? b : null;
+    if (!b?.date || b.date < a.date) return a;
+    if (b.date > a.date) return b;
+    const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+    const km = (a.snaps || []).map((x) => toMin(x.t));
+    const extra = (b.snaps || []).filter((x) => !km.some((m) => Math.abs(m - toMin(x.t)) < 4));
+    return { ...a, snaps: [...(a.snaps || []), ...extra].sort((x, y) => x.t.localeCompare(y.t)) };
+  }
+  const flowGet = (api, raw) => fetch(api, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .catch(() => fetch(`${raw}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))))
+    .catch(() => null);
   function loadFlow() {
-    fetch(FLOW_API, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .catch(() => fetch(`${FLOW_RAW}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))))
-      .then((j) => { FLOW = j; renderFlow(); }).catch(() => {});
+    Promise.all([flowGet(FLOW_API, FLOW_RAW), flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"))])
+      .then(([k, h]) => { const j = mergeFlow(k, h); if (j) { FLOW = j; renderFlow(); } });
   }
   $("flow").addEventListener("click", (e) => {
     if (e.target.closest("[data-ftoggle]")) { flowOpen = !flowOpen; renderFlow(); }
