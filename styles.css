@@ -1752,3 +1752,41 @@ a.br-stk { font-weight: 600; }
   .macro { padding: 12px 12px 13px; }
   .mc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 }
+/* 1분 요약 맨 위: 돈의 양 · 방향 · 심리 (작고 차분하게, 숫자는 최소) */
+.mx { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 10px 18px 12px; background: var(--surface); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+.mx + .br-grid { border-top: 1px solid var(--line); }
+.mx-row { display: flex; align-items: baseline; gap: 12px; min-width: 0; font-size: 13.5px; line-height: 1.45; }
+.mx-k { flex: 0 0 74px; font-size: 12.5px; font-weight: 700; color: var(--text-2); white-space: nowrap; }
+.mx-d { display: block; font-size: 10.5px; font-weight: 500; color: var(--muted); }
+.mx-v { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.mx-lv { font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); }
+.mx-lv.rich { color: var(--up); background: color-mix(in srgb, var(--up) 12%, transparent); }
+.mx-lv.dry { color: var(--down); background: color-mix(in srgb, var(--down) 12%, transparent); }
+.mx-t { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.mx-e { color: var(--muted); font-size: 12.5px; }
+.mx-th { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.mx-th .br-tm + .mx-ar { margin-left: 1px; }
+.mx-ar { color: var(--muted); font-size: 12px; }
+.mx-th a.br-stk { font-weight: 600; color: var(--text-2); }
+.mx-nr { min-width: 0; color: var(--text); font-weight: 600; letter-spacing: -0.01em; }
+.mx-nr a { color: inherit; text-decoration: none; }
+.mx-nr a:hover { color: var(--accent); }
+.mx-nr.auto { font-weight: 500; color: var(--text-2); }
+.mx-au { margin-left: 6px; font-size: 10.5px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; vertical-align: 1px; }
+.mx-fng { flex: none; font-size: 12.5px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.mx-fng b { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.mx-fng[data-lv="xf"], .mx-fng[data-lv="f"] { color: var(--down); }
+.mx-fng[data-lv="xg"], .mx-fng[data-lv="g"] { color: var(--up); }
+.mx-fng:hover { text-decoration: underline; }
+/* 접힌 한 줄에도 '돈 넉넉/보통/마름'만 작게 */
+.br-mq { flex: none; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); white-space: nowrap; }
+.br-mq.rich { color: var(--up); background: color-mix(in srgb, var(--up) 11%, transparent); }
+.br-mq.dry { color: var(--down); background: color-mix(in srgb, var(--down) 11%, transparent); }
+.brief.open .br-mq { display: none; }
+@media (max-width: 720px) {
+  .mx { padding: 9px 15px 11px; gap: 8px; }
+  .mx-row { flex-direction: column; gap: 3px; }
+  .mx-k { flex: none; display: flex; align-items: baseline; gap: 6px; }
+  .mx-d { display: inline; }
+  .mx-v { gap: 3px 10px; }
+}

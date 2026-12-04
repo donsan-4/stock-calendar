@@ -106,6 +106,8 @@
 
   function render(data) {
     lastData = data;
+    window.MARKET_DATA = data; // 1분 요약(돈의 양·심리)이 같이 씀
+    window.dispatchEvent(new Event("market-data"));
     renderMacro();
     const items = (data.items || []).filter((it) => it.price != null);
     if (!items.length) return;

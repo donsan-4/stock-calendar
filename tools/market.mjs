@@ -136,5 +136,33 @@ try {
   try { const o = JSON.parse(await readFile(oldPath, "utf8")).fng; if (o) fng = { ...o, stale: true }; } catch {}
 }
 
-await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}) }, null, 1) + "\n");
+// 돈의 양(1분 요약): 키움 15:50 상위 종목 기록(movers-data)에서 날짜별 거래대금 상위 40종목 합·5000억↑·2000억↑ 종목 수.
+// 최근 21거래일만 두고, 새 날짜가 올라왔을 때만 다시 계산(평소엔 latest.json 한 번만 확인)
+let money = null;
+try { money = JSON.parse(await readFile(oldPath, "utf8")).money || null; } catch {}
+try {
+  const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/";
+  const dayOf = (j) => {
+    const a = (j.top_amount || []).map((r) => r.amt_eok || 0);
+    return { d: j.date, sum: Math.round(a.reduce((x, y) => x + y, 0)), n5k: a.filter((v) => v >= 5000).length, n2k: a.filter((v) => v >= 2000).length };
+  };
+  const lt = await (await fetch(RAW + "latest.json", { signal: AbortSignal.timeout(15000) })).json();
+  if (lt?.date && money?.days?.at(-1)?.d !== lt.date) {
+    // 평일만 골라 최근 35일을 훑음(휴장일은 파일이 없어 건너뜀). 이미 계산한 날은 다시 받지 않음
+    const dates = [];
+    for (let i = 34; i >= 0; i--) {
+      const t = new Date(Date.parse(lt.date + "T00:00:00Z") - i * 864e5);
+      if (t.getUTCDay() % 6) dates.push(t.toISOString().slice(0, 10));
+    }
+    const have = new Map((money?.days || []).map((x) => [x.d, x]));
+    const days = [];
+    for (const d of dates) {
+      if (have.has(d)) { days.push(have.get(d)); continue; }
+      try { const r = d === lt.date ? null : await fetch(RAW + d + ".json", { signal: AbortSignal.timeout(15000) }); const j = r ? (r.ok ? await r.json() : null) : lt; if (j?.date === d && j.top_amount?.length) days.push(dayOf(j)); } catch {}
+    }
+    if (days.length) money = { days: days.slice(-21) };
+  }
+} catch (e) { console.warn(`[실패] 거래대금 기록: ${e.message}`); }
+
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(money ? { money } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);

@@ -8,6 +8,7 @@
  *      { name: "로봇", reason: "상승 이유",
  *        stocks: [ { name: "삼현", rate: 13.72, amount: 4253 } ] }
  *    ],
+ *    mood: "AI 성장 둔화 → 반도체 차익실현",  ← 1분 요약 '돈의 심리' 한 줄 (쓰면 자동 초안 대신 이 문장)
  *    comment: "스레드에 쓴 코멘트",   ← 중간에 "---" 한 줄을 넣으면 그 아래는 '더 보기'로 접힘
  *    themes:   [ { name, reason, stocks: [ { name, rate } ] } ],  ← 오늘의 핫한 특징테마
  *    features: [ { name, rate, amount, reason } ],               ← 오늘의 특징주
