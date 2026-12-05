@@ -2533,3 +2533,6 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 .ld2-st .rate, .ld2-st .rate.limit { font-size: 14px; font-weight: 600; color: var(--up); background: none; padding: 0; border-radius: 0; }
 .ld2-st .rate.neg { color: var(--down); }
 .ld2-r { font-size: 14.5px; line-height: 1.6; color: var(--text-2); font-weight: 400; }
+/* 주도테마 탭 긴 목록 접기: 특징테마 2개 · 특징주/신고가 4개만, 나머지는 '+N개 더보기' */
+.fold:not(.open) .fx { display: none; }
+.fx-more { margin-top: 6px; }
