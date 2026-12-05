@@ -115,6 +115,7 @@
     quote("usdjpy", "엔/달러", 2);
     quote("btc", "비트코인");
     quote("gold", "금");
+    quote("copper", "구리");
     // 4줄: 아시아 증시·유가
     quote("n225", "닛케이225");
     quote("hsi", "항셍");
@@ -131,7 +132,7 @@
       ["환율", ["usdkrw", "dxy"], ["usdjpy"]],
       ["국채", ["us10y"], []],
       ["유동성", ["netliq"], []],
-      ["원자재·코인", [], ["gold", "wti", "btc"]],
+      ["원자재·코인", [], ["gold", "copper", "wti", "btc"]],
     ];
     let hiddenN = 0;
     const grps = GROUPS.map(([label, main, more]) => {
