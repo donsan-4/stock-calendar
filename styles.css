@@ -2790,3 +2790,7 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
   :root:not([data-theme="light"]) #detail .pm-filter { background: #c8102e; border-color: #c8102e; }
   :root:not([data-theme="light"]) #detail .pm-filter button:not(.clr):not([aria-pressed="true"]) { background: var(--surface); border-color: var(--surface); }
 }
+
+/* 1분 영상 전체 화면에선 잘리지 않게 영상 전체를 보여줌 (12-06 사용자 제보: 우하단 전체 화면 누르면 좌우 잘림) */
+.ls-video video:fullscreen { object-fit: contain !important; background: #000; width: 100%; height: 100%; }
+.ls-video video:-webkit-full-screen { object-fit: contain !important; background: #000; width: 100%; height: 100%; }
