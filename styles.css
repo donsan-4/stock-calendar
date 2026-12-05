@@ -2836,7 +2836,9 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
 /* 2. 쉬는 날엔 날짜 앞에 '지난 거래일' */
 .d-head h2 .d-past { display: inline-block; margin-right: 6px; font-size: 0.62em; font-weight: 600; color: var(--muted); vertical-align: 0.18em; letter-spacing: -0.02em; }
 /* 3. 재료 성격 ⓘ 풀이 · 종목압축 기준 한 줄 */
-#detail .pm-filter .lbl .snp-inf { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 5px; border-radius: 50%; border: 1.3px solid rgba(255,255,255,.75); color: #fff; font: italic 700 10px/1 Georgia, serif; cursor: pointer; }
+/* ⓘ 동그라미: 칸 폭이 좁아 타원으로 눌리던 것 고침 (2026-12-06 사용자) — 줄어들지 않게, 라벨 칸은 내용만큼 넓어지게 */
+#detail .pm-filter .lbl:has(.snp-inf) { width: auto; min-width: var(--qr-label); white-space: nowrap; }
+#detail .pm-filter .lbl .snp-inf { flex: none; box-sizing: border-box; display: inline-grid; place-items: center; width: 16px; height: 16px; aspect-ratio: 1; margin-left: 5px; border-radius: 50%; border: 1.3px solid rgba(255,255,255,.75); color: #fff; font: 700 10px/1 inherit; font-family: inherit; cursor: pointer; }
 #detail .pm-filter .lbl .snp-inf[aria-expanded="true"] { background: #fff; color: var(--brand); border-color: #fff; }
 #detail .pm-help { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; line-height: 1.4; color: var(--text-2); }
 #detail .pm-help b { margin-right: 4px; font-weight: 700; color: var(--c); }
