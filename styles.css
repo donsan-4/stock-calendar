@@ -2413,3 +2413,7 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 .macro.mc-open .mc-morebtn { order: 99; }
 .macro.mc-open .mc-morebtn svg { transform: rotate(180deg); }
 .macro.mc-open .mc-note { order: 98; }
+/* 1초 종목압축 펼쳤을 때 위·아래 칸이 한 장처럼 이어지게 (펼친 칸 위 모서리가 둥글게 깎여 보이던 것 고침) */
+.flow > .fl-head { border-radius: 16px; }
+.flow.open > .fl-head { border-radius: 16px 16px 0 0; }
+.flow > .fl-body { border-radius: 0 0 16px 16px; border-top: 0; }
