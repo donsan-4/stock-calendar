@@ -9,7 +9,7 @@
   const kst = (t) => {
     const p = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(t));
     const g = (k) => p.find((x) => x.type === k)?.value;
-    return { md: `${g("month")}/${g("day")}`, hm: `${g("hour")}:${g("minute")}` };
+    return { md: `${+g("month")}.${+g("day")}`, hm: `${g("hour")}:${g("minute")}` };
   };
   const priceTxt = (it) => {
     if (it.kind === "yield") return nf(it.price, 3) + "%";
@@ -82,7 +82,7 @@
       const it = by[id];
       if (it?.mdd == null) continue;
       const hd = it.hiTime ? kst(it.hiTime).md : "";
-      rows.push(cell(id, nm, `${it.mdd <= 0 ? "" : "+"}${it.mdd.toFixed(2)}%`, `52주 고점 ${nf(it.hi, 2)}${hd ? ` (${hd})` : ""}`, it.mdd <= -10 ? "deep" : "", `https://kr.investing.com/${inv}`, `${it.name} 52주 고점 대비 하락률 (종가 기준)`));
+      rows.push(cell(id + "mdd", nm, `${it.mdd <= 0 ? "" : "+"}${it.mdd.toFixed(2)}%`, `52주 고점 ${nf(it.hi, 2)}${hd ? ` (${hd})` : ""}`, it.mdd <= -10 ? "deep" : "", `https://kr.investing.com/${inv}`, `${it.name} 52주 고점 대비 하락률 (종가 기준)`));
     }
     // 2줄: 심리·유동성 (VIX 20↑, 하이일드 5%↑이면 숫자 파랑)
     const f = data.fng;
@@ -90,12 +90,15 @@
       const lv = fngLv(f.score);
       rows.push(cell("fng", "공포탐욕지수", `${f.score}점<small>/100점</small>`, `<b class="fg-${lv}">${FNG_EN[lv]}</b>${typeof f.prev === "number" ? ` · 전일 ${f.prev}` : ""}`, "", "https://edition.cnn.com/markets/fear-and-greed", "CNN 공포·탐욕 지수 (출처 CNN)"));
     }
+    // 미장 지도·한국 공탐은 시장 지표 제목 옆 칩에서 옮겨옴(12-06 사용자 "깔끔하게"). 링크만, 퍼오기 X
+    rows.push(cell("finviz", "미장 지도", "S&amp;P500 지도", "finviz ↗", "", "https://finviz.com/map", "미국 S&amp;P500 종목 지도 (finviz, 새 창)"));
+    rows.push(cell("krfng", "한국 공포탐욕", "보러 가기", "feargreed.co.kr ↗", "", "https://feargreed.co.kr/", "한국 공포·탐욕 지수 (feargreed.co.kr, 새 창)"));
     if (typeof f?.pc === "number") rows.push(cell("pc", "풋콜 비율", f.pc.toFixed(2), "CBOE 5일 평균 · CNN", f.pc >= 1 ? "down" : "", "https://edition.cnn.com/markets/fear-and-greed", "풋옵션 ÷ 콜옵션 거래량 (높을수록 겁먹은 장)"));
     quote("vix", "VIX 변동성", 2);
     if (rows.length && by2.vix?.price >= 20) rows[rows.length - 1] = rows[rows.length - 1].replace('class="mc-item ', 'class="mc-item deep ');
     const fr = data.fred || {};
     const fredUrl = (id) => `https://fred.stlouisfed.org/series/${id}`;
-    const md = (d) => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
+    const md = (d) => d ? `${+d.slice(5, 7)}.${+d.slice(8, 10)}` : "";
     if (fr.hy) {
       const c = fr.hy.chg;
       rows.push(cell("hy", "하이일드 스프레드", `${fr.hy.value.toFixed(2)}%`, `${c > 0 ? "▲" : c < 0 ? "▼" : ""}${Math.abs(c)}bp · ${md(fr.hy.date)}`, fr.hy.value >= 5 ? "deep" : "", fredUrl("BAMLH0A0HYM2"), "미국 하이일드 회사채 − 국채 금리차 (ICE BofA, FRED). 벌어질수록 신용 불안"));
@@ -112,6 +115,7 @@
     quote("usdjpy", "엔/달러", 2);
     quote("btc", "비트코인");
     quote("gold", "금");
+    quote("copper", "구리");
     // 4줄: 아시아 증시·유가
     quote("n225", "닛케이225");
     quote("hsi", "항셍");
@@ -119,13 +123,30 @@
     quote("twii", "대만가권");
     quote("wti", "WTI 유가");
     if (!rows.length) { host.hidden = true; return; }
-    // 처음엔 6칸만 보이고 나머지는 '더보기'로 접음 (2026-12-06 사용자). 보이는 6칸 = 국장에 바로 닿는 것 먼저
-    const TOP = ["ixic", "spx", "sox", "ewy", "usdkrw", "fng"];
+    // 분류별 묶음 (12-06 사용자: 위험 지표·지수·환율·국채·유동성 …). 접힌 상태엔 묶음마다 핵심만, 나머지는 '더보기'
     const keyOf = (h) => (h.match(/out-macro-([\w]+)/) || [])[1];
-    const top = TOP.map((k) => rows.find((h) => keyOf(h) === k)).filter(Boolean);
-    const rest = rows.filter((h) => !top.includes(h)).map((h) => h.replace('class="mc-item ', 'class="mc-item mc-x '));
+    const byKey = Object.fromEntries(rows.map((h) => [keyOf(h), h]));
+    const GROUPS = [
+      ["위험 지표", ["fng", "vix", "krfng", "hy"], ["pc"]],
+      ["지수", ["ixic", "spx", "sox", "ewy"], ["dji", "ixicmdd", "spxmdd", "n225", "hsi", "sse", "twii", "finviz"]],
+      ["환율", ["usdkrw", "dxy"], ["usdjpy"]],
+      ["국채", ["us10y"], []],
+      ["유동성", ["netliq"], []],
+      ["원자재·코인", [], ["gold", "copper", "wti", "btc"]],
+    ];
+    // 접힌 상태엔 위험 지표 4개만(12-06 사용자 "4개만 보이게 접자", 지수는 맨 위 지표 띠와 겹쳐 위험 지표 우선), 펼치면 분류별 묶음 전체
+    const FOLD_KEYS = ["fng", "vix", "krfng", "hy"];
+    const allN = GROUPS.reduce((a, [, m, x]) => a + m.concat(x).filter((k) => byKey[k]).length, 0);
+    const fold = FOLD_KEYS.map((k) => byKey[k]).filter(Boolean);
+    const hiddenN = allN - fold.length;
+    const grps = !macroOpen ? `<section class="mc-grp mc-fold"><h4 class="mc-gh">위험 지표</h4><div class="mc-g">${fold.join("")}</div></section>` : GROUPS.map(([label, main, more]) => {
+      const items = main.concat(more).map((k) => byKey[k]).filter(Boolean);
+      const n = items.length;
+      if (!n) return "";
+      return `<section class="mc-grp" style="--s:${Math.min(n, 6)};--t:${Math.min(n, 3)};--m:${Math.min(n, 2)}"><h4 class="mc-gh">${label}</h4><div class="mc-g">${items.join("")}</div></section>`;
+    }).join("");
     const now = kst(data.updated);
-    host.innerHTML = `<div class="mc-head"><h3>매크로 한눈에</h3><span class="mc-time">${now.md} ${now.hm} 기준</span></div><div class="mc-grid">${top.join("")}${rest.join("")}${rest.length ? `<button class="mc-morebtn" data-mcmore aria-expanded="${macroOpen}">${macroOpen ? "접기" : `${rest.length}개 더보기`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : ""}<p class="mc-note"><span><i class="sw up"></i><i class="sw down"></i></span>하루 ±${BIG_MOVE}% 이상<br>움직인 항목은 색으로 표시</p></div>`;
+    host.innerHTML = `<div class="mc-head"><h3>매크로 한눈에</h3><span class="mc-time">${now.md} ${now.hm} 기준</span></div><div class="mc-body">${grps}${macroOpen ? `<p class="mc-legend"><i class="sw up"></i><i class="sw down"></i>하루 ±${BIG_MOVE}% 이상 움직인 항목은 색으로 표시</p>` : ""}${hiddenN ? `<button class="mc-morebtn" data-mcmore aria-expanded="${macroOpen}">${macroOpen ? "접기" : `${hiddenN}개 더보기`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : ""}</div>`;
     host.classList.toggle("mc-open", macroOpen);
     host.hidden = false;
   }
@@ -146,7 +167,7 @@
         </a>`;
     const dir = N.pct > 0 ? "up" : N.pct < 0 ? "down" : "flat";
     const arrow = dir === "up" ? "▲" : dir === "down" ? "▼" : "";
-    const t = N.at.slice(11, 16), md = `${+N.at.slice(5, 7)}/${+N.at.slice(8, 10)}`;
+    const t = N.at.slice(11, 16), md = `${+N.at.slice(5, 7)}.${+N.at.slice(8, 10)}`;
     const sg = (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}`;
     return `<a class="mk-item mk-night ${dir}" href="${url}" target="_blank" rel="noopener" data-goatcounter-click="out-night-futures" title="코스피200 야간선물 추정가 ${md} ${t} 기준 · 시가 ${N.open ?? "-"} 고가 ${N.high ?? "-"} 저가 ${N.low ?? "-"} · esignal (새 창)">
           <span class="mk-name">야간선물<i class="mk-lg">${md} ${t}</i></span>
@@ -171,7 +192,7 @@
     const off = kd === 0 || (kd === 6 && km >= 420) || (kd === 1 && km < 420); // 미국·한국 둘 다 쉬는 주말엔 표시 안 함
     const staleH = Math.floor((Date.now() - data.updated) / 3600e3), stale = !off && staleH >= 3;
     box.innerHTML = `
-      <div class="mk-head"><span class="mk-l"><span class="eyebrow">시장 지표</span><a class="mk-map" href="https://finviz.com/map" target="_blank" rel="noopener" data-goatcounter-click="out-finviz-map" title="미국 S&amp;P500 종목 지도 (finviz, 새 창)">미장 지도<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></a>${fngChip(data.fng)}<a class="mk-map" href="https://feargreed.co.kr/" target="_blank" rel="noopener" data-goatcounter-click="out-kr-fng" title="한국 공포·탐욕 지수 (feargreed.co.kr, 새 창)">한국 <span class="mk-lg">공포탐욕</span><span class="mk-sm">공탐</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></a></span><span class="mk-time${stale ? " stale" : ""}"${stale ? ` title="자료가 ${staleH}시간째 갱신되지 않았어요"` : ""}>${now.md} ${now.hm} 기준${stale ? ` · ${staleH}시간 전` : `<span class="mk-delay"> · 지연 시세</span>`}</span></div>
+      <div class="mk-head"><span class="mk-l"><span class="eyebrow">시장 지표</span></span><span class="mk-time${stale ? " stale" : ""}"${stale ? ` title="자료가 ${staleH}시간째 갱신되지 않았어요"` : ""}>${now.md} ${now.hm} 기준${stale ? ` · ${staleH}시간 전` : `<span class="mk-delay"> · 지연 시세</span>`}</span></div>
       <div class="mk-row">${items.map((it) => {
         const dir = it.pct > 0 ? "up" : it.pct < 0 ? "down" : "flat";
         const closed = it.stale || !it.time || data.updated - it.time > 40 * 60 * 1000;

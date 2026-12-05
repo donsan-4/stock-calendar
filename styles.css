@@ -2715,3 +2715,119 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
 .foot-brand .bt-main { font-weight: 800; }
 .foot-brand .bt-sep { margin: 0 4px; font-weight: 500; color: var(--muted); position: relative; top: -1px; }
 .foot-brand .bt-sub { font-weight: 700; color: var(--text-2); }
+
+/* 첫 화면 정리(12-06): 장 상태 줄·지표 칩 뺌 → '기준' 시각은 시장 지표 제목 줄 오른쪽에 작게 */
+.mk-head { flex-wrap: nowrap !important; align-items: baseline !important; }
+.mk-head .mk-time { margin-left: auto; font-size: 11px; }
+
+/* 매크로 한눈에: 분류별 묶음 (12-06 사용자) — 카드 하나 안에 '위험 지표·지수·환율·국채·유동성·원자재' */
+.macro .mc-body { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 16px 8px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.macro .mc-grp { grid-column: span var(--s); min-width: 0; }
+.macro .mc-gh { margin: 0 0 7px; font-size: 13.5px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+.macro .mc-g { display: grid; grid-template-columns: repeat(var(--s), minmax(0, 1fr)); gap: 8px; }
+.macro .mc-legend { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 12px; color: var(--muted); }
+.macro .mc-legend .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+.macro .mc-legend .sw.up { background: color-mix(in srgb, var(--up) 18%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--up) 40%, transparent); }
+.macro .mc-legend .sw.down { background: color-mix(in srgb, var(--down) 18%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--down) 40%, transparent); margin-right: 3px; }
+.macro .mc-morebtn { grid-column: 1 / -1; order: 0 !important; }
+@media (max-width: 1100px) {
+  .macro .mc-body { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .macro .mc-grp { grid-column: span var(--t); }
+  .macro .mc-g { grid-template-columns: repeat(var(--t), minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .macro .mc-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 6px; padding: 15px; border-radius: 14px; }
+  .macro .mc-grp { grid-column: span var(--m); }
+  .macro .mc-g { grid-template-columns: repeat(var(--m), minmax(0, 1fr)); gap: 6px; }
+}
+/* 접힘: 핵심 4개만 한 묶음(제목 없음) — PC·태블릿 4칸 한 줄, 폰 2×2 */
+.macro .mc-grp.mc-fold { grid-column: 1 / -1; }
+.macro .mc-fold .mc-g { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 720px) { .macro .mc-fold .mc-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 돈의 양: 줄마다 오른쪽 끝에 많음/보통/적음, 글씨는 돈의 방향 내용과 같은 열에서 시작 (12-06) */
+.mx-mk2 { display: flex; flex-direction: column; gap: 5px; width: 100%; max-width: 440px; }
+.mx-ln { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.mx-ln .mx-t { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mx-ln .mx-lv { flex: none; font-size: 11.5px; padding: 1px 7px; }
+.mx-lv.mid { color: var(--text-2); background: var(--surface-3); }
+.brief .mx-q .mx-v { display: block; }
+.mx-mk2 { display: grid; grid-template-columns: max-content auto; justify-content: start; column-gap: 14px; row-gap: 5px; max-width: none; }
+.mx-ln { display: contents; }
+.mx-ln .mx-lv { justify-self: start; align-self: center; }
+@media (max-width: 720px) {
+  .brief .mx-q .mx-v { align-self: stretch; width: auto; }
+  .mx-mk2 { grid-template-columns: minmax(0, 1fr) auto; justify-content: stretch; }
+  .mx-ln .mx-lv { justify-self: end; }
+}
+
+/* 재료 성격 '해제' → 같은 줄 맨 오른쪽 작은 ✕ (12-06 사용자) */
+#detail .pm-filter { flex-wrap: nowrap; }
+#detail .pm-filter .clr { flex: none; margin-left: auto; width: 29px; height: 29px; padding: 0; justify-content: center; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--muted); }
+#detail .pm-filter .clr svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+#detail .pm-filter .clr:hover { color: var(--text); }
+@media (max-width: 380px) {
+  #detail .pm-filter { --qr-label: 62px; gap: 5px; padding-right: 8px; }
+  #detail .pm-filter button { padding: 0 9px; }
+  #detail .pm-filter button small { margin-left: 3px; }
+}
+#detail .pm-filter > * { flex-shrink: 0; white-space: nowrap; }
+
+/* 메인 컬러 포인트 (12-06 사용자: SAVE처럼 적재적소에 --brand) — 고른 전환 버튼·맨 위 알약에만 */
+.ls-seg button[aria-pressed="true"], .br-seg button[aria-pressed="true"] { background: var(--surface); color: var(--brand); font-weight: 800; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px color-mix(in srgb, var(--brand) 35%, transparent); }
+.ls-seg button[aria-pressed="true"] em { color: var(--brand); opacity: .7; }
+/* 재료 성격: 아무것도 안 골랐을 땐 칩이 줄을 꽉 채워 오른쪽이 비지 않게, 고르면 오른쪽 끝에 ✕ */
+#detail .pm-filter:not(:has(.clr)) button { flex: 1 1 0; justify-content: center; }
+/* 고른 쪽은 브랜드 빨강으로 꽉 채움 (12-06 사용자: 글씨·테두리만으론 느낌 안 삶) */
+.ls-seg button[aria-pressed="true"], .br-seg button[aria-pressed="true"] { background: var(--brand); color: #fff; box-shadow: 0 2px 6px color-mix(in srgb, var(--brand) 35%, transparent); }
+.ls-seg button[aria-pressed="true"] em { color: #fff; opacity: .8; }
+/* 재료 성격 줄: 빨강 카드 + 흰 칩(글씨는 각 색), 고른 칩은 각 색으로 채움 (12-06 사용자) */
+#detail .pm-filter { background: var(--brand); border-color: var(--brand); }
+#detail .pm-filter .lbl { color: #fff; border-right-color: rgba(255,255,255,.35); }
+#detail .pm-filter button:not(.clr) { background: #fff; border-color: #fff; color: var(--c); }
+#detail .pm-filter button:not(.clr)[aria-pressed="true"] { background: var(--c); border-color: #fff; color: #fff; box-shadow: 0 0 0 1px #fff; }
+#detail .pm-filter .clr { background: rgba(255,255,255,.22); color: #fff; }
+#detail .pm-filter .clr:hover { background: rgba(255,255,255,.35); color: #fff; }
+:root[data-theme="dark"] #detail .pm-filter { background: #c8102e; border-color: #c8102e; }
+:root[data-theme="dark"] #detail .pm-filter button:not(.clr):not([aria-pressed="true"]) { background: var(--surface); border-color: var(--surface); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #detail .pm-filter { background: #c8102e; border-color: #c8102e; }
+  :root:not([data-theme="light"]) #detail .pm-filter button:not(.clr):not([aria-pressed="true"]) { background: var(--surface); border-color: var(--surface); }
+}
+
+/* 1분 영상 전체 화면에선 잘리지 않게 영상 전체를 보여줌 (12-06 사용자 제보: 우하단 전체 화면 누르면 좌우 잘림) */
+.ls-video video:fullscreen { object-fit: contain !important; background: #000; width: 100%; height: 100%; }
+.ls-video video:-webkit-full-screen { object-fit: contain !important; background: #000; width: 100%; height: 100%; }
+
+/* ── 첫 방문 점검 2 (2026-12-06) ───────────────────────────── */
+/* 1. 처음 온 사람에게 앱 소개 한 줄 (1분 시황 제목 아래, ✕로 닫으면 끝) */
+.ls-intro { display: flex; align-items: center; gap: 8px; margin: -2px 0 12px; padding: 10px 8px 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; color: var(--text-2); letter-spacing: -0.02em; }
+.ls-intro span { flex: 1; min-width: 0; }
+.ls-intro button { flex: none; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.ls-intro button:hover { background: var(--surface-2); color: var(--text); }
+.ls-intro svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+/* 2. 쉬는 날엔 날짜 앞에 '지난 거래일' */
+.d-head h2 .d-past { display: inline-block; margin-right: 6px; font-size: 0.62em; font-weight: 600; color: var(--muted); vertical-align: 0.18em; letter-spacing: -0.02em; }
+/* 3. 재료 성격 ⓘ 풀이 · 종목압축 기준 한 줄 */
+#detail .pm-filter .lbl .snp-inf { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 5px; border-radius: 50%; border: 1.3px solid rgba(255,255,255,.75); color: #fff; font: italic 700 10px/1 Georgia, serif; cursor: pointer; }
+#detail .pm-filter .lbl .snp-inf[aria-expanded="true"] { background: #fff; color: var(--brand); border-color: #fff; }
+#detail .pm-help { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; line-height: 1.4; color: var(--text-2); }
+#detail .pm-help b { margin-right: 4px; font-weight: 700; color: var(--c); }
+.fl-fold-p { display: flex; flex-direction: column; gap: 2px; }
+.fl-fold-c { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 5. PC도 달력은 접어 두고, 날짜 줄 달력 버튼으로 펼치기 (모바일과 같은 상태 sc:calOpen) */
+@media (min-width: 721px) {
+  .d-tools .cal-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; }
+  .d-tools .cal-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .d-tools .cal-btn[aria-pressed="true"] { border-color: var(--text-2); }
+  body:not(.cal-open) .cal-nav,
+  body:not(.cal-open) .filters,
+  body:not(.cal-open) .sector-summary,
+  body:not(.cal-open) #calendar { display: none !important; }
+}
+/* 7. 텔레그램 버튼: 브랜드 빨강. 꽉 채움은 "엄청 튄다" → 한 단계 낮춰 흰 바탕+빨간 테두리·글씨 (12-06 사용자), 문구는 '속보 받기' */
+.trend-link.tg { color: var(--brand); background: var(--surface); border: 1.5px solid var(--brand); box-shadow: none; }
+.trend-link.tg:hover { color: var(--brand); background: var(--surface); box-shadow: 0 4px 12px -6px rgba(200,16,46,.45); }
+.tg-dot { background: var(--surface) !important; border: 1.5px solid var(--brand) !important; box-shadow: none !important; color: var(--brand) !important; }
+.tg-lbl, :root[data-theme="dark"] .tg-lbl { color: var(--brand); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tg-lbl { color: var(--brand); } }
