@@ -2603,3 +2603,73 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 @media (max-width: 720px) { #detail .pm-filter { top: 0; box-shadow: none; } }
 /* 위에 붙었을 때 둥근 모서리 사이로 뒤 카드가 비치지 않게 바탕색 띠 */
 #detail .pm-filter { box-shadow: 0 0 0 7px var(--bg) !important; }
+/* 맨 위를 세이브 앱처럼 가볍게 (2026-12-06 사용자 "바가 3개라 답답"): 모바일에선 테두리 카드 대신
+   [● 거래대금] 1 종목 … / [● 뉴스 급증] ▲키워드 … 두 줄(알약 라벨 + 내용), 달력은 날짜 줄 아이콘으로 */
+.d-tools .cal-btn { display: none; }
+@media (max-width: 720px) {
+  .controls { display: none !important; }
+  .d-tools .cal-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; }
+  .d-tools .cal-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .d-tools .cal-btn[aria-pressed="true"] { border-color: var(--text-2); }
+
+  #ticker.ticker, #newsHot .nh { height: 40px; padding: 0 0 0 2px; background: none; border: 0; border-radius: 0; box-shadow: none; }
+  #ticker .tk-fix, #newsHot .nh-t { width: auto; min-width: 78px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--surface-3, var(--surface-2)); font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+  #ticker .tk-fix::before, #newsHot .nh-t::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+  #ticker .tk-win, #newsHot .nh-kws { margin-left: 12px; }
+  #ticker .tk-t { font-size: 15px; font-weight: 600; color: var(--text-2); }
+  #newsHot .qk-kw { font-size: 15px; font-weight: 600; }
+  #newsHot.news-hot { margin-top: 2px; }
+  #ticker.ticker { margin-top: 12px; }
+}
+/* 종목명이 안 잘리게: 모바일 롤링 줄은 순위·종목·거래대금만(등락률은 펼친 목록에), 알약 점 빼고 좁게 */
+@media (max-width: 720px) {
+  #ticker .tk-win .tk-r { display: none; }
+  #ticker .tk-fix, #newsHot .nh-t { min-width: 72px; padding: 0 11px; }
+  #ticker .tk-fix::before, #newsHot .nh-t::before { display: none; }
+  #ticker .tk-t { font-size: 14.5px; }
+  #newsHot .qk-kw { font-size: 14.5px; }
+}
+/* 세이브처럼 (2026-12-06 2차): 회색 알약 → 브랜드색 옅은 알약 + 점, 순위 숫자 브랜드색, 종목명은 진하고 크게(줄의 주인공), 거래대금은 옅게 */
+@media (max-width: 720px) {
+  #ticker .tk-fix, #newsHot .nh-t { background: color-mix(in srgb, var(--brand) 8%, var(--surface)); color: var(--brand); font-weight: 600; min-width: 0; padding: 0 12px 0 10px; }
+  #ticker .tk-fix::before, #newsHot .nh-t::before { display: block; content: ""; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--brand) 55%, transparent); }
+  #ticker .tk-win .tk-k, #ticker .tk-win .tk-k.tk-no1 { color: var(--brand); font-size: 15px; font-weight: 700; min-width: 16px; }
+  #ticker .tk-win .tk-k { margin-right: 4px; }
+  #ticker .tk-t, #newsHot .qk-kw { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+  #ticker .tk-a { font-size: 13px; font-weight: 500; color: var(--muted); }
+  #ticker .tk-more, #newsHot .nh-more { color: var(--muted); }
+}
+/* 빨강이 상승색과 겹쳐 많아 보여서: 알약은 중립 옅은 바탕 + 브랜드색 점만, 순위 숫자만 브랜드색 */
+@media (max-width: 720px) {
+  #ticker .tk-fix, #newsHot .nh-t { background: color-mix(in srgb, var(--text) 6%, var(--surface)); color: var(--text-2); }
+  #ticker .tk-fix::before, #newsHot .nh-t::before { background: var(--brand); }
+  #ticker .tk-t, #newsHot .qk-kw { font-size: 15.5px; }
+  #ticker .tk-a { font-size: 12.5px; }
+  #ticker.ticker, #newsHot .nh { height: 38px; }
+}
+@media (max-width: 720px) {
+  #ticker .tk-fix, #newsHot .nh-t { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+}
+@media (max-width: 370px) { #ticker .tk-t, #newsHot .qk-kw { font-size: 14.5px; } }
+/* 두 줄 글씨 열 맞춤 + 종목명 안 잘리게 (2026-12-06): 알약 폭 같게(86px), 순위 숫자와 ▲가 같은 16px 칸, 그 뒤 8px에서 이름 시작 */
+@media (max-width: 720px) {
+  #ticker .tk-fix, #newsHot .nh-t { width: 86px; min-width: 86px; padding: 0; justify-content: center; }
+  #ticker .tk-win, #newsHot .nh-kws { margin-left: 12px; }
+  #ticker .tk-win .tk-it { padding-left: 0; padding-right: 0; gap: 8px; }
+  #ticker .tk-win .tk-k, #ticker .tk-win .tk-k.tk-no1 { width: 16px; min-width: 16px; margin: 0; text-align: center; }
+  #newsHot .qk-kn { display: inline-flex; align-items: center; gap: 8px; }
+  #newsHot .qk-tri { width: 16px; margin: 0; display: inline-flex; justify-content: center; font-size: 10px; }
+  #ticker .tk-t, #newsHot .qk-kw { font-size: 15.5px; }
+  #ticker .tk-more, #newsHot .nh-more { width: 26px; }
+}
+/* 로고와 '돈산 국장노트' 사이가 떨어져 보여서 붙임 (2026-12-06 사용자) */
+@media (max-width: 720px) { .brand .brand-mark { margin-right: -1px; } }
+/* 좁은 폰(≤370px)에서 재료 성격 칩이 두 줄로 넘어가지 않게 */
+@media (max-width: 370px) {
+  #detail .pm-filter { --qr-label: 66px; padding-left: 12px; }
+  #detail .pm-filter button { padding: 0 10px; }
+}
+/* 헤더 이름 '돈산 : 국장노트' (2026-12-06 사용자): 대표 브랜드 '돈산'을 앞에 굵게, 콜론은 옅게, 국장노트는 한 단계 가볍게 */
+.brand h1 .bt-main { font-weight: 800; }
+.brand h1 .bt-sep { margin: 0 6px; font-weight: 500; color: var(--muted); position: relative; top: -1px; }
+.brand h1 .bt-sub { font-weight: 700; color: var(--text-2); }
