@@ -134,11 +134,13 @@
       ["유동성", ["netliq"], []],
       ["원자재·코인", [], ["gold", "copper", "wti", "btc"]],
     ];
-    let hiddenN = 0;
-    const grps = GROUPS.map(([label, main, more]) => {
-      const m = main.map((k) => byKey[k]).filter(Boolean), x = more.map((k) => byKey[k]).filter(Boolean);
-      hiddenN += x.length;
-      const items = macroOpen ? m.concat(x) : m;
+    // 접힌 상태엔 위험 지표 4개만(12-06 사용자 "4개만 보이게 접자", 지수는 맨 위 지표 띠와 겹쳐 위험 지표 우선), 펼치면 분류별 묶음 전체
+    const FOLD_KEYS = ["fng", "vix", "krfng", "hy"];
+    const allN = GROUPS.reduce((a, [, m, x]) => a + m.concat(x).filter((k) => byKey[k]).length, 0);
+    const fold = FOLD_KEYS.map((k) => byKey[k]).filter(Boolean);
+    const hiddenN = allN - fold.length;
+    const grps = !macroOpen ? `<section class="mc-grp mc-fold"><h4 class="mc-gh">위험 지표</h4><div class="mc-g">${fold.join("")}</div></section>` : GROUPS.map(([label, main, more]) => {
+      const items = main.concat(more).map((k) => byKey[k]).filter(Boolean);
       const n = items.length;
       if (!n) return "";
       return `<section class="mc-grp" style="--s:${Math.min(n, 6)};--t:${Math.min(n, 3)};--m:${Math.min(n, 2)}"><h4 class="mc-gh">${label}</h4><div class="mc-g">${items.join("")}</div></section>`;
