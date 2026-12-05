@@ -2293,3 +2293,109 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
   .qk-kw b { font-weight: 700; }
 }
 @media (max-width: 720px) { .qk .qk-tri { display: none; } }
+
+/* 2026-12-05 1분시황 가독성: 섹션 제목은 카드 밖 바탕 위로(크게), 카드 안 소제목은 작은 회색 라벨, 핵심 값은 굵고 크게 */
+.brief .br-sec, .brief .mx > .br-sec { padding: 0; background: none; border: 0 !important; border-radius: 0; }
+.brief .mx > .br-sec { margin-bottom: 0; padding-bottom: 0; }
+.brief .br-grid, .brief .br-col { gap: 22px 16px; }
+.brief .mx { margin-bottom: 22px; }
+.brief .br-sec h3 { margin: 0 0 9px; padding: 0 4px; font-size: 18px; font-weight: 800; letter-spacing: -0.035em; color: var(--text); }
+.brief .br-sec h3 .br-more { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.brief .br-sec > .br-card { padding: 16px 16px 15px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+@media (max-width: 720px) {
+  .brief .br-sec h3 { font-size: 17.5px; padding: 0 2px; }
+  .brief .br-sec > .br-card { padding: 15px 15px 14px; border-radius: 14px; }
+}
+/* 시황 요약: 돈의 양·방향·심리 = 라벨(작게·연하게), 값(크게·굵게) */
+.brief .mx-rows { gap: 14px; }
+.brief .mx-row { gap: 5px; }
+.brief .mx-k { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.brief .mx-row .mx-v { padding-left: 0; }
+.brief .mx-t { font-size: 14px; color: var(--text-2); }
+.brief .mx-n { font-size: 16.5px; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+.brief .mx-r { font-size: 12.5px; font-weight: 600; }
+.brief .mx-th .br-tm, .brief .mx-th a.br-stk { font-size: 16px; font-weight: 800; color: var(--text); letter-spacing: -0.03em; }
+.brief .mx-th a.br-stk { font-weight: 700; }
+.brief .mx-nr { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.5; }
+.brief .mx-nr.auto { font-weight: 600; color: var(--text); }
+/* 시장이 반응한 재료: 테마 이름·대금은 진하게, 이유 문장은 한 단계 연하게 */
+.brief .br-rx2 .br-tm { font-size: 15.5px; font-weight: 800; color: var(--text); letter-spacing: -0.03em; }
+.brief .br-rx2 .br-money { font-size: 14px; font-weight: 700; color: var(--text-2); }
+.brief .br-rx2 span.br-rt { font-size: 13.5px; color: var(--text-2); line-height: 1.55; margin-top: 3px; }
+.brief .br-rx2 + .br-rx2 { padding-top: 12px; border-top: 1px solid var(--line); }
+@media (max-width: 720px) { .brief .mx-row { flex-direction: column; } }
+
+/* 1분시황 글씨 4단계로 통일 (2026-12-05)
+   ① 섹션 제목(카드 밖) 18px 굵게 검정  ② 라벨(돈의 양·방향·심리) 12px 회색
+   ③ 이름·숫자(테마·종목·대금) 15px 굵게 검정  ④ 문장(이유·심리·뉴스·코멘트) 14px 보통 진회색
+   + 곁가지(평소 N배·출처·+기사·공탐) 12.5px 연회색 */
+.brief .mx-n, .brief .mx-th .br-tm, .brief .mx-th a.br-stk, .brief .br-rx2 .br-tm, .brief .br-rx2 .br-money,
+.brief .br-sname, .brief .br-leads a.br-stk, .brief .br-leads .br-amt, .brief .br-rx2 a.br-stk {
+  font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: -0.025em;
+}
+.brief .br-leads .br-rate { font-size: 14px; }
+.brief .br-leads .br-rate.limit { font-size: 12px; }
+.brief .mx-th .br-tm i, .brief .br-rx2 .br-tm i, .brief .br-sname i { width: 7px; height: 7px; }
+.brief .mx-nr, .brief .mx-nr.auto, .brief .mx-t, .brief .br-rx2 span.br-rt, .brief .br-cm, .brief .br-t, .brief .br-et {
+  font-size: 14px; font-weight: 400; color: var(--text-2); line-height: 1.55;
+}
+.brief .mx-t { line-height: 1.45; }
+.brief .mx-n5, .brief .br-ra, .brief .mx-fng, .brief .br-src, .brief .mx-r { font-size: 12.5px; }
+.brief .mx-n5, .brief .br-ra, .brief .br-src { color: var(--muted); }
+.brief .mx-ar { color: var(--muted); font-size: 13px; }
+.brief .br-leads li { gap: 9px; }
+
+/* 위계 다듬기 2: 카드 안 글씨 색은 하나(검정)로, 이름과 문장은 굵기만 한 단계 차이 — 검정·회색이 번갈아 튀지 않게
+   회색은 라벨(돈의 양 등)과 곁가지(평소 N배·출처·공탐)에만 */
+.brief .mx-n, .brief .mx-th .br-tm, .brief .mx-th a.br-stk, .brief .br-rx2 .br-tm, .brief .br-rx2 .br-money,
+.brief .br-sname, .brief .br-leads a.br-stk, .brief .br-leads .br-amt, .brief .br-rx2 a.br-stk {
+  font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -0.02em;
+}
+.brief .mx-nr, .brief .mx-nr.auto, .brief .mx-t, .brief .br-rx2 span.br-rt, .brief .br-cm, .brief .br-t, .brief .br-et {
+  font-size: 14.5px; font-weight: 400; color: var(--text);
+}
+.brief .br-ra { color: var(--muted); }
+/* 글씨 크기도 하나로: 카드 안 내용은 모두 14.5px (이름 600 / 문장 400) */
+.brief .mx-n, .brief .mx-th .br-tm, .brief .mx-th a.br-stk, .brief .br-rx2 .br-tm, .brief .br-rx2 .br-money,
+.brief .br-sname, .brief .br-leads a.br-stk, .brief .br-leads .br-amt, .brief .br-rx2 a.br-stk, .brief .br-leads .br-rate:not(.limit) { font-size: 14.5px; }
+.brief .mx-ar { font-size: 13px; }
+/* 라벨(돈의 양·방향·심리)은 내용보다 한 단계만 작게: 13.5px 굵게 진회색 */
+.brief .mx-k { font-size: 13.5px; font-weight: 600; color: var(--text-2); }
+.brief .mx-rows { gap: 16px; }
+.brief .mx-row { gap: 6px; }
+/* 검정은 제목·라벨에만. 카드 안 내용(이름·숫자·문장)은 모두 진회색 한 색 — 검정 굵은 글씨가 튀지 않게 */
+.brief .mx-k { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.brief .mx-n, .brief .mx-th .br-tm, .brief .mx-th a.br-stk, .brief .br-rx2 .br-tm, .brief .br-rx2 .br-money,
+.brief .br-sname, .brief .br-leads a.br-stk, .brief .br-leads .br-amt, .brief .br-rx2 a.br-stk,
+.brief .mx-nr, .brief .mx-nr.auto, .brief .mx-t, .brief .br-rx2 span.br-rt, .brief .br-cm, .brief .br-t, .brief .br-et { color: var(--text-2); }
+.brief .mx-n, .brief .mx-th .br-tm, .brief .mx-th a.br-stk, .brief .br-rx2 .br-tm, .brief .br-rx2 .br-money,
+.brief .br-sname, .brief .br-leads a.br-stk, .brief .br-leads .br-amt, .brief .br-rx2 a.br-stk { font-weight: 500; }
+/* 돈의 양·방향·심리 아래 내용은 들여쓰기 */
+.brief .mx-row .mx-v { padding-left: 12px; }
+/* 주도테마·주도주: '테마 | 주도N | 종목 | 등락·대금' 칸 맞춤 (모바일은 등락·대금을 종목 아래 줄로) */
+.brief .br-leads2 { display: grid; grid-template-columns: max-content max-content max-content 1fr; column-gap: 10px; row-gap: 11px; align-items: center; }
+.brief .br-leads2 li { display: contents; }
+.brief .br-leads2 .br-sname { white-space: nowrap; margin-right: 4px; }
+.brief .br-leads2 a.br-stk { white-space: nowrap; }
+.brief .br-lm { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+@media (max-width: 720px) {
+  .brief .br-leads2 { grid-template-columns: max-content max-content 1fr; column-gap: 8px; row-gap: 0; }
+  .brief .br-leads2 .br-sname { margin-right: 2px; }
+  .brief .br-leads2 > li > * { margin-top: 10px; }
+  .brief .br-leads2 > li:first-child > * { margin-top: 0; }
+  .brief .br-lm { grid-column: 3; margin-top: 3px !important; gap: 7px; }
+  .brief .br-lm .br-rate:not(.limit), .brief .br-lm .br-amt { font-size: 13px; }
+  .brief .br-lm .br-rate.limit { font-size: 11px; padding: 1px 5px; }
+}
+/* 주도2 줄 높이 어긋남 고침 + 한국어 단어 중간에서 줄 안 끊기게 */
+.brief .br-leads2 { align-items: center; }
+.brief .br-leads2 > li > * { align-self: center; }
+@media (max-width: 720px) { .brief .br-leads2 .br-sname, .brief .br-leads2 .tag.lead, .brief .br-leads2 a.br-stk { align-self: center; } }
+.brief .br-card { word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .brief .br-leads2 { row-gap: 10px; }
+  .brief .br-leads2 > li > * { margin-top: 0 !important; }
+  .brief .br-leads2 .br-lm { margin-top: -7px !important; }
+}
+/* 빨강 줄이기: '평소 N배'는 회색 (많음 배지·등락률만 빨강) */
+.brief .mx-r, .brief .mx-r.rich, .brief .mx-r.dry { color: var(--muted); font-weight: 500; }
