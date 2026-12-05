@@ -2370,3 +2370,20 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 .brief .mx-nr, .brief .mx-nr.auto, .brief .mx-t, .brief .br-rx2 span.br-rt, .brief .br-cm, .brief .br-t, .brief .br-et { color: var(--text-2); }
 .brief .mx-n, .brief .mx-th .br-tm, .brief .mx-th a.br-stk, .brief .br-rx2 .br-tm, .brief .br-rx2 .br-money,
 .brief .br-sname, .brief .br-leads a.br-stk, .brief .br-leads .br-amt, .brief .br-rx2 a.br-stk { font-weight: 500; }
+/* 돈의 양·방향·심리 아래 내용은 들여쓰기 */
+.brief .mx-row .mx-v { padding-left: 12px; }
+/* 주도테마·주도주: '테마 | 주도N | 종목 | 등락·대금' 칸 맞춤 (모바일은 등락·대금을 종목 아래 줄로) */
+.brief .br-leads2 { display: grid; grid-template-columns: max-content max-content max-content 1fr; column-gap: 10px; row-gap: 11px; align-items: center; }
+.brief .br-leads2 li { display: contents; }
+.brief .br-leads2 .br-sname { white-space: nowrap; margin-right: 4px; }
+.brief .br-leads2 a.br-stk { white-space: nowrap; }
+.brief .br-lm { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+@media (max-width: 720px) {
+  .brief .br-leads2 { grid-template-columns: max-content max-content 1fr; column-gap: 8px; row-gap: 0; }
+  .brief .br-leads2 .br-sname { margin-right: 2px; }
+  .brief .br-leads2 > li > * { margin-top: 10px; }
+  .brief .br-leads2 > li:first-child > * { margin-top: 0; }
+  .brief .br-lm { grid-column: 3; margin-top: 3px !important; gap: 7px; }
+  .brief .br-lm .br-rate:not(.limit), .brief .br-lm .br-amt { font-size: 13px; }
+  .brief .br-lm .br-rate.limit { font-size: 11px; padding: 1px 5px; }
+}
