@@ -802,10 +802,10 @@ function liftTitles(root) {
     $("calToggle").setAttribute("aria-expanded", String(open));
     $("calToggle").querySelector(".ct-label").textContent = open ? "달력 접기" : "날짜 고르기";
   };
-  document.body.classList.toggle("cal-open", store.get("calOpen", false));
+  // 달력은 늘 접힌 채로 시작 (2026-12-06 사용자 "당일뉴스·주도테마 달력이 왜 펼쳐져 있어?": 예전엔 한 번 연 상태를 기억해 모든 탭에 이어졌음)
+  document.body.classList.remove("cal-open");
   $("calToggle").addEventListener("click", () => {
-    const open = document.body.classList.toggle("cal-open");
-    store.set("calOpen", open); syncCal();
+    document.body.classList.toggle("cal-open"); syncCal();
   });
   syncCal();
 
@@ -1418,6 +1418,7 @@ function liftTitles(root) {
     const prev = document.body.dataset.tab;
     if (prev) tabScroll[prev] = window.scrollY;
     const same = prev === t;
+    if (!same && document.body.classList.contains("cal-open")) $("calToggle").click(); // 탭을 바꾸면 달력은 다시 접기
     document.body.dataset.tab = t;
     store.set("tab", t);
     document.querySelectorAll("#tabbar [data-tab]").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
