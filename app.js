@@ -1288,7 +1288,7 @@
   }
   function loadFlow() {
     Promise.all([flowGet(FLOW_API, FLOW_RAW), flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"))])
-      .then(([k, h]) => { const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
+      .then(([k, h]) => { const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
     // 장 시작 전(08:00~09:10)엔 NXT 프리마켓 파일도 읽음
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
     if (m >= 475 && m <= 550) flowGet(FLOW_API.replace("latest.json", "kis-pre.json"), FLOW_RAW.replace("latest.json", "kis-pre.json"))
@@ -1355,7 +1355,21 @@
   marketStatus();
   setInterval(marketStatus, 60 * 1000);
 
-  // 한 줄 롤링(SAVE '오늘의 트렌드' 자리): 최근 주도1·2 → 당일뉴스 많은 테마 → 다가오는 핵심 일정. ▾ 누르면 전체 목록
+  // 한 줄 롤링(SAVE '인기 TOP' 자리): 국장 거래대금 TOP10 (개별 종목만, ETF·ETN·스팩·리츠 제외, 2026-12-05 사용자 요청)
+  //   장중 = 1초 종목압축과 같은 수집(한투 우선·키움 백업) 최신값, 장 끝나면 종가, 장 전·주말엔 직전 거래일 마감값
+  //   ▾ 누르면 TOP10 전체 + 아래에 최근 주도1·2 · 당일뉴스 많은 테마 · 다가오는 핵심 일정
+  const TK_BAD = /(KODEX|TIGER|KBSTAR|RISE|ACE|SOL|HANARO|KOSEF|ARIRANG|PLUS|TIMEFOLIO|KIWOOM|1Q|ETN|스팩|리츠|인버스|레버리지|선물)/;
+  function tickerTop() {
+    const cur = FLOW?.snaps?.[FLOW.snaps.length - 1];
+    if (!cur) return null;
+    const rows = (cur.s || []).filter((r) => r[1] && !TK_BAD.test(r[1])).sort((x, y) => y[3] - x[3]).slice(0, 10)
+      .map(([code, name, rate, amt]) => ({ code, name, rate, amt }));
+    if (!rows.length) return null;
+    const kDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    const close = FLOW.date !== kDay || +cur.t.replace(":", "") >= 1530;
+    const d = `${+FLOW.date.slice(5, 7)}/${+FLOW.date.slice(8)}`;
+    return { rows, when: close ? `${d} 종가 기준` : `${cur.t} 장중 기준` };
+  }
   function renderTicker() {
     const items = [];
     const L = LEADERS[latestLeader];
@@ -1366,25 +1380,34 @@
       const d = ymd(t);
       (byDate[d] || []).filter((e) => (e.hot || e.mark) && (e.date === d || i === 0)).forEach((e) => { if (n++ < 2) items.push({ k: md(d), t: e.title, tab: "events", day: d, ev: true }); });
     }
+    const top = tickerTop();
     const box = $("ticker");
-    if (!items.length) { box.hidden = true; return; }
+    if (!items.length && !top) { box.hidden = true; return; }
+    const wasOpen = box.classList.contains("open");
     const rate = (r) => r == null ? "" : `<b class="tk-r${r < 0 ? " neg" : ""}">${r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</b>`;
+    const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
     const row = (x, i) => `<button type="button" class="tk-it" data-tki="${i}"><span class="tk-k">${esc(x.k)}</span><span class="tk-t">${esc(x.t)}</span>${rate(x.r)}</button>`;
-    box.innerHTML = `<div class="tk-win" aria-live="off">${items.map((x, i) => row(x, i).replace('class="tk-it"', `class="tk-it${i ? "" : " on"}"`)).join("")}</div>
+    // 롤링 한 줄: TOP10이 있으면 '대금 1 SK하이닉스 7.6조 -6.3%', 없으면(자료 못 받음) 예전처럼 주도·뉴스·일정
+    const roll = top
+      ? top.rows.map((x, i) => `<button type="button" class="tk-it" data-tkmore><span class="tk-k">대금 ${i + 1}</span><span class="tk-t">${esc(x.name)}</span><span class="tk-a">${money(x.amt)}</span>${rate(x.rate)}</button>`)
+      : items.map(row);
+    const topList = top ? `<div class="tk-top"><p class="tk-hd"><b>거래대금 TOP10</b><span>코스피+코스닥 · 종목만 · ${top.when}</span></p><ol>${top.rows.map((x, i) => `<li><span class="tk-no">${i + 1}</span>${stockA(x, "tk-nm")}<span class="tk-a">${money(x.amt)}</span>${rate(x.rate)}</li>`).join("")}</ol></div>` : "";
+    const rest = top && items.length ? `<p class="tk-hd tk-hd2"><b>주도·뉴스·일정</b></p>${items.map(row).join("")}` : top ? "" : items.map(row).join("");
+    box.innerHTML = `<div class="tk-win" aria-live="off">${roll.map((h, i) => h.replace('class="tk-it"', `class="tk-it${i ? "" : " on"}"`)).join("")}</div>
       <a class="tk-ic" href="disclosure.html" aria-label="주요 공시" title="주요 공시"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/></svg></a>
       <a class="tk-ic" href="trend.html" aria-label="테마 뉴스 관심도" title="테마 뉴스 관심도"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V11M9.5 19V6M15 19v-9M20.5 19V4"/></svg></a>
-      <button type="button" class="tk-more" data-tkmore aria-expanded="false" aria-label="전체 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="tk-all" hidden>${items.map(row).join("")}<a class="tk-trend" href="trend.html">테마 뉴스 관심도 전체 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>`;
+      <button type="button" class="tk-more" data-tkmore aria-expanded="${wasOpen}" aria-label="전체 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="tk-all"${wasOpen ? "" : " hidden"}>${topList}${rest}<a class="tk-trend" href="trend.html">테마 뉴스 관심도 전체 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>`;
     box.hidden = false;
     let cur = 0;
     clearInterval(renderTicker.t);
-    if (items.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) renderTicker.t = setInterval(() => {
+    if (roll.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) renderTicker.t = setInterval(() => {
       if (box.classList.contains("open") || document.visibilityState !== "visible") return;
       const its = box.querySelectorAll(".tk-win .tk-it");
       its[cur].classList.remove("on"); cur = (cur + 1) % its.length; its[cur].classList.add("on");
     }, 3500);
     box.onclick = (e) => {
-      if (e.target.closest("[data-tkmore]")) { const open = box.classList.toggle("open"); box.querySelector(".tk-all").hidden = !open; box.querySelector("[data-tkmore]").setAttribute("aria-expanded", open); return; }
+      if (e.target.closest("[data-tkmore]")) { const open = box.classList.toggle("open"); box.querySelector(".tk-all").hidden = !open; box.querySelector(".tk-more").setAttribute("aria-expanded", open); return; }
       const it = e.target.closest("[data-tki]");
       if (!it) return;
       const x = items[+it.dataset.tki];

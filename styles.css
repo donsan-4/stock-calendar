@@ -2223,3 +2223,23 @@ html.ls-lock, html.ls-lock body { overflow: hidden; }
 .lb-prev { left: 20px; } .lb-next { right: 20px; }
 .lb-prev:disabled, .lb-next:disabled { opacity: .25; cursor: default; }
 @media (max-width: 720px) { .lb-prev, .lb-next { display: none; } }
+
+/* 2026-12-05 롤링 줄 = 국장 거래대금 TOP10 (종목만, ETF·ETN 제외). ▾ 펼치면 TOP10 전체 + 주도·뉴스·일정 */
+.tk-a { flex: none; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tk-win .tk-k { min-width: 38px; }
+.tk-all { max-height: min(70vh, 560px); overflow-y: auto; }
+.tk-hd { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 8px 8px 6px; font-size: 13px; }
+.tk-hd b { font-weight: 700; color: var(--text); }
+.tk-hd span { font-size: 11.5px; color: var(--muted); }
+.tk-hd2 { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.tk-top ol { list-style: none; margin: 0; padding: 0; }
+.tk-top li { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; }
+.tk-top li:hover { background: var(--surface-2); }
+.tk-no { flex: none; width: 18px; font-size: 12.5px; font-weight: 700; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+.tk-top li:nth-child(-n+3) .tk-no { color: var(--brand); }
+.tk-nm { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; color: var(--text); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-top .tk-a { min-width: 52px; text-align: right; }
+.tk-top .tk-r { min-width: 54px; text-align: right; }
+/* 펼친 목록이 헤더 밖으로 나와도 잘리지 않게 (헤더 overflow:hidden 때문에 아래가 잘리던 문제) */
+.masthead:has(.ticker.open) { overflow: visible; z-index: 75; }
+@media (min-width: 721px) { .tk-all { right: auto; width: 440px; } }
