@@ -107,7 +107,8 @@
     selected: latestLeader,
     anchor: null, // 보고 있는 달(1일) 또는 주(월요일)
     off: new Set(store.get("off", [])),
-    hotOnly: store.get("hotOnly", false),
+    hotOnly: false, // '핵심 일정만' 스위치는 일정이슈 목록의 ★★★ 칩으로 옮김 (2026-12-05)
+    star: store.get("star", 1), // 일정이슈 목록 중요도 거르기: 1 전체 · 2 ★★ 이상 · 3 ★★★ 핵심만
   };
 
   // URL 해시로 특정 날짜 공유: #2026-11-30 (주도테마) · #events/2026-12-09 (일정·이슈) · #news/2026-12-01 (장전뉴스)
@@ -465,7 +466,7 @@
   new MutationObserver(fitJump).observe(el.detail, { childList: true });
   addEventListener("resize", fitJump);
 
-  // 재료 성격 거르기: 신선·연속·확장 칩을 누르면 그 라벨이 달린 기사만, 여러 개 누르면 모두 달린 기사만
+  // 재료 성격 탭(2026-12-05 앱 구조): 전체 · 신선 · 연속 · 확장 — 하나만 고름 (SAVE 앱 뉴스 탭의 '전체·속보·PICK' 자리)
   const snpFilter = new Set();
   // 테마마다 위 2개만 보이고 나머지는 '+N개 더보기'로 접어 둠 (펼친 테마는 날짜|테마 이름으로 기억 → 필터를 바꿔도 유지)
   const NEWS_FOLD = 2;
@@ -477,13 +478,13 @@
     const match = (n) => { const t = S.get(n)?.tags || []; return on.every((k) => t.includes(k)); };
     const groups = newsGroups(ds).map((g) => on.length ? { ...g, items: g.items.filter(match) } : g).filter((g) => g.items.length);
     const total = groups.reduce((a, g) => a + g.items.length, 0);
-    const filterRow = S.size ? `<div class="pm-filter" role="group" aria-label="재료 성격으로 거르기"><span class="lbl">재료 성격</span>${["f", "c", "p"].map((k) => `<button type="button" class="snp-${k}" data-snpf="${k}" aria-pressed="${snpFilter.has(k)}">${SNP.NAMES[k]}</button>`).join("")}${on.length ? `<button type="button" class="clr" data-snpf="">해제</button>` : ""}</div>
-      ${on.length ? `<p class="pm-filter-on">${on.map((k) => `<b class="snp-${k}">${SNP.NAMES[k]}</b>`).join(" + ")} ${on.length > 1 ? "모두 달린" : "달린"} 기사만 보는 중</p>` : ""}` : "";
-    if (on.length && !total) return `<div class="card"><h3>테마별 뉴스</h3>${filterRow}<p class="muted pm-empty">이날은 ${on.map((k) => SNP.NAMES[k]).join("·")} ${on.length > 1 ? "라벨이 모두 달린" : "라벨이 달린"} 기사가 없어요.</p></div>`;
-    return `<div class="card"><h3>테마별 뉴스 <span class="badge">${groups.filter((g) => g.name !== UNCAT).length}개 테마 · ${total}건</span></h3>
+    const cntOf = (k) => newsGroups(ds).reduce((a, g) => a + g.items.filter((n) => (S.get(n)?.tags || []).includes(k)).length, 0);
+    const allN = newsGroups(ds).reduce((a, g) => a + g.items.length, 0);
+    const filterRow = S.size ? `<div class="pm-tabs" role="tablist" aria-label="재료 성격으로 거르기"><button type="button" role="tab" data-snpf="" aria-selected="${!on.length}">전체<small>${allN}</small></button>${["f", "c", "p"].map((k) => `<button type="button" role="tab" class="snp-${k}" data-snpf="${k}" aria-selected="${snpFilter.has(k)}">${SNP.NAMES[k]}<small>${cntOf(k)}</small></button>`).join("")}</div>` : "";
+    if (on.length && !total) return `${filterRow}<div class="card"><h3>테마별 뉴스</h3><p class="muted pm-empty">이날은 ${on.map((k) => SNP.NAMES[k]).join("·")} 라벨이 달린 기사가 없어요.</p></div>`;
+    return `${filterRow}<div class="card"><h3>테마별 뉴스 <span class="badge">${groups.filter((g) => g.name !== UNCAT).length}개 테마 · ${total}건</span></h3>
       <nav class="pm-jump" aria-label="테마 바로가기">${groups.map((g, i) => `<a href="#" data-jump="pm-g${i}" style="--c:${themeColor(g.name)}">${esc(g.name)} <b>${g.items.length}</b></a>`).join("")}</nav>
       <button class="pm-jump-more" data-jumpmore aria-expanded="false" hidden><span class="o">테마 전체 보기</span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-      ${filterRow}
       <div class="pm-groups">${groups.map((g, i) => `
         <section class="pm-group${g.items.length > NEWS_FOLD && !pmOpen.has(ds + "|" + g.name) ? " folded" : ""}" id="pm-g${i}" style="--c:${themeColor(g.name)}">
           <h4>${esc(g.name)}<span class="cnt">${g.items.length}건</span></h4>
@@ -500,6 +501,28 @@
       const c = catOf(e.cat);
       return `<li class="${e.hot ? "hot" : ""}" style="--c:${e.hot ? "var(--hot)" : c.color}"><span class="dot"></span><span><span class="t">${tt(e)}</span><span class="c" style="--c:${c.color}">${esc(c.label)}</span></span></li>`;
     }).join("")}</ul></div>`;
+  }
+
+  // 일정이슈 탭: 달력 칸 대신 날짜별 목록 (SAVE 앱 캘린더처럼). 고른 날부터 2주, 별 = 중요도(★★★ 핵심 hot · ★★ 월간 주요 mark · ★ 나머지)
+  const AGENDA_DAYS = 14;
+  const starOf = (e) => e.hot ? 3 : e.mark ? 2 : 1;
+  const starHtml = (n) => `<span class="ag-st" aria-label="중요도 ${n}">${"★".repeat(n)}<i>${"★".repeat(3 - n)}</i></span>`;
+  function agendaCard(ds) {
+    const days = [];
+    let n = 0;
+    for (let i = 0, t = parse(ds); i < AGENDA_DAYS; i++, t = addDays(t, 1)) {
+      const d = ymd(t);
+      const evs = filtered(d).filter((e) => starOf(e) >= state.star && (e.date === d || i === 0));
+      if (evs.length) { days.push([d, evs]); n += evs.length; }
+    }
+    const chip = (v, txt) => `<button type="button" data-star="${v}" aria-pressed="${state.star === v}">${txt}</button>`;
+    const head = `<div class="ag-bar"><div class="ag-stars" role="group" aria-label="중요도로 거르기">${chip(1, "전체")}${chip(3, "★★★ 핵심")}${chip(2, "★★ 이상")}</div>${ds !== todayStr ? `<button type="button" class="pill-btn ag-today" data-agtoday>오늘</button>` : ""}</div>`;
+    if (!days.length) return `${head}<div class="card"><p class="muted">앞으로 ${AGENDA_DAYS}일 동안 이 조건의 일정이 없어요.</p></div>`;
+    const dl = (d) => { const x = parse(d); return `${x.getMonth() + 1}월 ${x.getDate()}일 ${DOW[x.getDay()]}요일${d === todayStr ? ` <em>오늘</em>` : ""}`; };
+    return head + `<div class="agenda">${days.map(([d, evs]) => `<section class="ag-day${d === todayStr ? " today" : ""}"><h4>${dl(d)}</h4><ul>${evs.map((e) => {
+      const c = catOf(e.cat), st = starOf(e);
+      return `<li class="ag-it${e.hot ? " hot" : ""}">${e.time ? `<span class="ag-tm">${esc(e.time)}</span>` : ""}<span class="ag-b">${starHtml(st)}<span class="ag-t">${tt(e)}</span><span class="ag-c" style="--c:${c.color}">${esc(c.label)}</span></span></li>`;
+    }).join("")}</ul></section>`).join("")}</div><p class="ag-note">${fmtLong(ds)}부터 ${AGENDA_DAYS}일 · 별은 중요도(★★★ 핵심 일정 · ★★ 월간 주요일정)</p>`;
   }
 
   function crossLink(ds) {
@@ -558,14 +581,12 @@
         : `<div class="empty"><strong>이날 당일뉴스가 없어요</strong>${newsDates.length ? `가장 최근 당일뉴스는 ${fmtLong(latestNews)}입니다. <button class="pill-btn" data-latest>최근 당일뉴스 보기</button>` : ""}</div>`;
       html += crossLink(ds);
       if (L) html += leadersLink(L);
-      html += `<section class="macro" id="macro" aria-label="매크로 한눈에" hidden></section>`;
       el.detail.innerHTML = html;
-      window.renderMacro?.();
       return;
     }
 
     if (state.section !== "leaders") {
-      html += eventsCard(ds, "주요일정");
+      html += agendaCard(ds);
       if (L) html += leadersLink(L);
       if (PREMARKET[ds]) html += newsLink(ds);
       el.detail.innerHTML = html;
@@ -656,23 +677,10 @@
     state.section = sec; store.set("section", state.section);
     if (state.section === "news" && !PREMARKET[state.selected]) state.selected = latestNews;
     resetAnchor(); render();
-    // 모바일: 탭(요약 카드·고정 탭)을 누르면 그날 날짜 제목(예: 12월 3일(목))이 고정 탭 바로 아래 오도록 내려감
-    if (matchMedia("(max-width: 720px)").matches) {
-      const nav = document.querySelector(".topnav");
-      const navH = nav.firstElementChild.offsetHeight || 56;
-      const navTop = document.querySelector(".doors-band").getBoundingClientRect().bottom + window.scrollY;   // 고정 탭이 붙기 시작하는 지점
-      const y = el.detail.getBoundingClientRect().top + window.scrollY - navH - 8;
-      window.scrollTo({ top: Math.max(y, navTop + 1), behavior: "smooth" });   // 고정 탭이 꼭 보이도록
-      return;
-    }
-    // PC 고정 탭에서 바꿨을 때: 바뀐 캘린더가 바로 보이도록 본문 머리로
-    const ctl = document.querySelector(".controls");
-    const c = ctl.offsetParent ? ctl : document.querySelector("main.wrap");
-    if (window.scrollY > c.offsetTop) c.scrollIntoView({ behavior: "smooth", block: "start" });
   };
   document.querySelector(".tabs").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-section]");
-    if (b) goSection(b.dataset.section);
+    if (b) setTab(b.dataset.section);
   });
 
   // 탭이 맨 위에 붙으면 .stuck (배경 블러·그림자), 탭 높이를 --nav-h로
@@ -794,14 +802,17 @@
       return;
     }
     const sf = e.target.closest("[data-snpf]");
-    if (sf) { const k = sf.dataset.snpf; if (!k) snpFilter.clear(); else if (snpFilter.has(k)) snpFilter.delete(k); else snpFilter.add(k); renderDetail(); return; }
+    if (sf) { const k = sf.dataset.snpf; snpFilter.clear(); if (k) snpFilter.add(k); renderDetail(); return; }
     const jm = e.target.closest("[data-jumpmore]");
     if (jm) { const nav = jm.previousElementSibling, open = nav.classList.toggle("open"); jm.setAttribute("aria-expanded", open); fitJump(); return; }
     const jp = e.target.closest("[data-jump]");
     if (jp) { e.preventDefault(); document.getElementById(jp.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (e.target.closest("[data-latest]")) { hashOn = true; selectDate(latestNews); return; }
+    const sr = e.target.closest("[data-star]");
+    if (sr) { state.star = +sr.dataset.star; store.set("star", state.star); renderDetail(); return; }
+    if (e.target.closest("[data-agtoday]")) { selectDate(todayStr); return; }
     const g = e.target.closest("[data-goto]");
-    if (g) { state.section = g.dataset.goto; store.set("section", state.section); resetAnchor(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    if (g) setTab(g.dataset.goto, { day: state.selected, top: true });
   });
 
   el.pop.addEventListener("click", (e) => { if (e.target === el.pop || e.target.closest("#popClose")) closePopover(); });
@@ -811,7 +822,7 @@
     if (e.key === "ArrowLeft" && e.altKey) shift(-1);
     if (e.key === "ArrowRight" && e.altKey) shift(1);
   });
-  window.addEventListener("hashchange", () => { readHash(); resetAnchor(); render(); });
+  window.addEventListener("hashchange", () => { readHash(); resetAnchor(); render(); setTab(state.section, { top: true }); });
 
   // ── 테마 (라이트/다크) ──
   const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -966,7 +977,7 @@
   const BRIEF_EVENT_DAYS = 3; // 다가오는 일정: 오늘부터 며칠 뒤까지
   const briefDay = latestNews;
   let briefMode = null; // null = 시간 기준 자동, "before" | "after" = 버튼으로 고른 쪽
-  let briefOpen = false; // 처음엔 접힌 한 줄, 누르면 바로 펼쳐짐
+  let briefOpen = true; // 1분요약 탭(2026-12-05 앱 구조)에서는 늘 펼친 채로
   // ── 1분 요약 맨 위: 시황 = 돈의 양 · 돈의 방향 · 돈의 심리 (2026-12-05 사용자와 정한 정의) ──
   //  양: 코스피·코스닥 당일 전체 거래대금(한투 kis-market_amt.json, 없으면 키움 market_amt.json)을 각각 최근 60거래일 평균과 비교 → 합계 기준 많음·보통·적음, 5000억↑ 종목 수
   //  방향: 그날 장 마감 기록에서 돈(테마 종목 거래대금 합)이 몰린 테마 1·2위와 대장주(주도1·2 지정 우선)
@@ -1052,7 +1063,7 @@
 
     if (!picks.length && !reacts.length && !leads.length && !prevLeads.length && !evPick.length) { box.hidden = true; return; }
     const x = parse(ds);
-    const more = (sec, d, label = "더보기") => `<button class="br-more" data-brief="${sec}" data-day="${d}">${label}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+    const more = (sec, d, label = "전체 보기") => `<button class="br-more" data-brief="${sec}" data-day="${d}">${label}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
     const sec = (k, title, body, link = "") => `<section class="br-sec br-${k}"><h3><span>${title}</span>${link}</h3>${body}</section>`;
     const label = (s) => `<span class="snp" title="${esc(snpTitle(s))}">${s.tags.map((k) => `<em class="snp-${k}">${SNP.NAMES[k]}</em>`).join("")}</span>`;
     const leadBody = (D, top) => `<div class="br-secs">${D.sectors.map((s) => `<span class="br-sname" style="--c:${sectorColor(s.name)}"><i></i>${esc(s.name)}</span>`).join("")}</div><ul class="br-leads">${top.map((st, i) => `<li><span class="tag lead">주도${i + 1}</span>${stockA(st, "br-stk")}${st.rate != null ? `<span class="br-rate${st.rate >= 29.5 ? " limit" : ""}">${rateTxt(st.rate)}</span>` : ""}${st.amount != null ? `<span class="br-amt">${st.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>`;
@@ -1064,7 +1075,7 @@
     const autoAfter = !!L || ds < kDay || (ds === kDay && kMin >= 15 * 60 + 30);
     const after = briefMode ? briefMode === "after" : autoAfter;
     const parts = {
-      news: picks.length ? sec("news", "오늘의 재료", `<ul class="br-list">${picks.map(({ n, s }) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"><span class="br-t">${esc(n.title)}</span><span class="br-m">${label(s)}<span class="br-src">${esc(newsSrc(n))}</span></span></a></li>`).join("")}</ul>`, more("news", ds, "당일뉴스")) : "",
+      news: picks.length ? sec("news", "오늘의 재료", `<ul class="br-list">${picks.map(({ n, s }) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"><span class="br-t">${esc(n.title)}</span><span class="br-m">${label(s)}<span class="br-src">${esc(newsSrc(n))}</span></span></a></li>`).join("")}</ul>`, more("news", ds)) : "",
       react: reacts.length ? sec("react", "시장이 반응한 재료", `<ul class="br-list br-rxs">${reacts.map(({ n, also, why, theme, rep, lead, amt, cnt }) => `<li class="br-rx2"><span class="br-rh">${theme ? `<span class="br-tm" style="--c:${sectorColor(theme)}"><i></i>${esc(theme)}</span>${amt ? `<span class="br-money" title="테마 종목 거래대금 합 (${cnt}종목)">${fmtMoney(amt)}</span>` : ""}` : `${stockA({ name: rep.name }, "br-stk")}${rep.amount != null ? `<span class="br-money">${fmtMoney(rep.amount)}</span>` : ""}`}</span>${why ? `<span class="br-rt">${esc(why)}${n ? ` <a class="br-rl" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer" title="${esc(n.title)}">↗</a>` : ""}</span>${also ? `<a class="br-ra" href="${safeUrl(also.url)}" target="_blank" rel="noopener noreferrer"><b>+</b>${esc(also.title)}</a>` : ""}` : `<a class="br-rt" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`}</li>`).join("")}</ul>`) : "",
       lead: leads.length ? sec("lead", "주도섹터·주도주", leadBody(L, leads), more("leaders", ds)) : "",
       prev: prevLeads.length ? sec("lead", `전일 주도섹터·주도주 <small class="br-sub">${fmtD(prevDay)}</small>`, leadBody(PL, prevLeads), more("leaders", prevDay)) : "",
@@ -1104,7 +1115,7 @@
       ? `<div class="br-guide"><span class="bg-t"><b>처음이면 여기부터</b><span class="bg-flow"><span>돈의 양·방향·심리 →</span> <span>시장이 반응한 재료 →</span> <span>오늘의 재료</span></span></span><button class="bg-open" data-btoggle>펼치기</button><button class="bg-x" data-gx aria-label="안내 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
       : "";
     let h = guide + `<div class="br-head"><button class="br-toggle" data-btoggle aria-expanded="${briefOpen}" aria-controls="briefBody"><svg class="br-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><h2>${after ? "장후" : "장전"} 1분 요약</h2><span class="br-date">${x.getMonth() + 1}.${pad(x.getDate())} (${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span>${mo?.lv ? `<span class="br-mq ${mo.lv}" title="${after ? "오늘" : "전일"} 돈의 양">${after ? "" : "전일 "}돈 ${LV[mo.lv]}</span>` : ""}<span class="br-chev"><span class="br-hint">${briefOpen ? "접기" : "펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
-      <span class="br-seg" role="group" aria-label="장전·장후 보기"><button data-bmode="before" aria-pressed="${!after}">장전</button><button data-bmode="after" aria-pressed="${after}">장후</button></span></div><div class="br-body" id="briefBody">${money}<div class="br-grid${after ? " after" : ""}">`;
+      <span class="br-seg" role="group" aria-label="개장전·개장후 보기"><button data-bmode="before" aria-pressed="${!after}">개장전 요약</button><button data-bmode="after" aria-pressed="${after}">개장후 요약</button></span></div><div class="br-body" id="briefBody">${money}<div class="br-grid${after ? " after" : ""}">`;
     h += cols.map((c) => `<div class="br-col">${c.map((k) => parts[k]).join("")}</div>`).join("");
     h += `</div><p class="br-note">라벨은 제목·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 투자 권유가 아닙니다.</p></div>`;
     box.innerHTML = h;
@@ -1113,15 +1124,13 @@
   }
   $("brief").addEventListener("click", (e) => {
     if (e.target.closest("[data-gx]")) { store.set("guided", true); renderBrief(); return; }
-    if (e.target.closest("[data-btoggle]")) { briefOpen = !briefOpen; if (briefOpen) store.set("guided", true); renderBrief(); return; }
+    if (e.target.closest("[data-btoggle]")) return; // 1분요약 탭에선 접지 않음
     const m = e.target.closest("[data-bmode]");
     if (m) { briefMode = m.dataset.bmode; renderBrief(); return; }
     const b = e.target.closest("[data-brief]");
     if (!b) return;
-    state.section = b.dataset.brief; store.set("section", state.section);
-    state.selected = b.dataset.day; hashOn = true;
-    resetAnchor(); render();
-    el.detail.scrollIntoView({ behavior: "smooth", block: "start" });
+    hashOn = true;
+    setTab(b.dataset.brief, { day: b.dataset.day, top: true });
   });
   renderBrief();
 
@@ -1182,7 +1191,7 @@
     const mk = (r) => ({ code: r[0], name: r[1], rate: r[2], amt: r[3] });
     return { t: cur.t, past: past?.t || null, groups: [...groups.values()], other, up: (cur.up || []).map(mk), dn: (cur.dn || []).map(mk), view: (cur.view || []).map(mk) };
   }
-  let flowOpen = false; // 1분 요약처럼 접힌 한 줄 → 누르면 펼침
+  let flowOpen = null; // null = 자동: 장중·프리마켓엔 펼치고, 장 마감 뒤엔 접힌 한 줄 (누르면 바뀜)
   // 조건식(사용자 기준 2026-12-03 고정): 고가 등락률 +15%↑ & 거래대금 1,500억↑ (장중), 15:20부터는 종가 기준 2,000억↑
   //   기준은 시각 따라 안 바뀜 → 매일 같은 잣대로 '강한 종목'을 봄. 종목만 5분마다 갱신
   const FLOW_RATE = 15;
@@ -1226,7 +1235,9 @@
     const amN = amSet ? groups.reduce((t, g) => t + g.stocks.filter((x) => amSet.has(x.code)).length, 0) : 0;
     const nt = groups.filter((g) => !g.etc).length;
     const peek = n ? `${n}종목${nt ? ` ${nt}테마` : ""}` : "아직 없음";
-    box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${flowOpen}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
+    const fo = flowOpen ?? !closed;
+    box.classList.toggle("live", !closed); // 장중엔 1분요약 탭 맨 위로
+    box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${fo}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
       + `<h2>${prev ? "전일 장마감" : closed ? "장마감" : "장중"} 1초 종목압축</h2>${closed || stale ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${prev ? `${+FLOW.date.slice(5, 7)}.${FLOW.date.slice(8)} ` : ""}${F.t}</span>${stale || late ? `<span class="fl-stale" title="${staleNote}">${stale ? "멈춤" : "지연"}</span>` : ""}`
       + `<span class="fl-peek">${peek}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
@@ -1234,7 +1245,7 @@
       + (staleNote ? `<p class="fl-warn">${staleNote}</p>` : "")
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
       + `<p class="fl-note"><span>${prev && !late ? "9시 장 시작 후 오늘 종목으로 바뀝니다 · " : ""}5분마다 갱신 · KRX 정규장 기준(NXT 미반영) · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p>${amN ? `<p class="fl-am-row"><span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span></p>` : ""}</div>`;
-    box.classList.toggle("open", flowOpen);
+    box.classList.toggle("open", fo);
     box.hidden = false;
   }
   // 두 수집 파일 합치기: 같은 날이면 시각별로 섞되 a(우선) 수집 4분 안쪽의 b 것은 뺌. 날짜가 다르면 최근 날 것만
@@ -1264,14 +1275,16 @@
     const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
     const rt = (r) => `<span class="fl-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${r.toFixed(1)}%</span>`;
     const top = rows[0];
-    box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${flowOpen}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
+    const fo = flowOpen ?? true;
+    box.classList.add("live");
+    box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${fo}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
       + `<h2>NXT 프리마켓 1초 종목압축</h2><span class="fl-live" title="프리마켓 갱신 중"><i></i></span><span class="fl-time">${cur.t}</span>`
       + `<span class="fl-peek">${top ? `대금 1위 ${esc(top.name)}` : "아직 없음"}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">넥스트레이드 08:00~ 거래대금 상위 ${PRE_TOP}</span></p>`
       + `<ol class="fl-list">${list.map((g) => `<li><span class="fl-tm${g.etc ? " etc" : ""}">${esc(g.name)}</span><span class="fl-ss">${g.stocks.map((x) => `<span class="fl-s">${stockA(x, "fl-stk")}${rt(x.rate)}<span class="fl-h"></span><span class="fl-a">${money(x.amt)}</span></span>`).join("")}</span></li>`).join("")}</ol>`
       + `<p class="fl-note"><span>NXT 프리마켓 값이라 KRX 정규장 기준과 따로 봅니다 · 9시 장 시작 후 KRX 기준으로 바뀝니다 · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p></div>`;
-    box.classList.toggle("open", flowOpen);
+    box.classList.toggle("open", fo);
     box.hidden = false;
   }
   function loadFlow() {
@@ -1283,13 +1296,103 @@
       .then((j) => { if (j?.snaps?.length) { PRE = j; if (FLOW) renderFlow(); } });
   }
   $("flow").addEventListener("click", (e) => {
-    if (e.target.closest("[data-ftoggle]")) { flowOpen = !flowOpen; renderFlow(); }
+    if (e.target.closest("[data-ftoggle]")) { flowOpen = !$("flow").classList.contains("open"); renderFlow(); }
   });
   loadFlow();
   // 장중(평일 08:55~15:45, 한국 시각)에만 2분마다 다시 읽음
   const flowLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && m >= 475 && m <= 945; };
   setInterval(() => { if (document.visibilityState === "visible" && flowLive()) { loadFlow(); if (FLOW) renderFlow(); } }, 2 * 60 * 1000); // 자료가 안 와도 '멈춤' 표시는 갱신
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && flowLive() && loadFlow());
+
+
+  // ── 앱 구조 (2026-12-05, SAVE 앱 벤치마킹): 아래 탭 4개로 화면 나누기 ──
+  //   1분요약(지표·장 상태·장중 종목압축·시황 요약·매크로) · 당일뉴스 · 주도테마 · 일정이슈
+  //   탭마다 보던 위치를 기억하고, 같은 탭을 다시 누르면 맨 위로. 주소 #news/날짜 같은 공유 링크는 그 탭으로 열림
+  const TABS = ["brief", "news", "leaders", "events"];
+  const tabScroll = {};
+  function setTab(t, o = {}) {
+    if (!TABS.includes(t)) t = "brief";
+    const prev = document.body.dataset.tab;
+    if (prev) tabScroll[prev] = window.scrollY;
+    const same = prev === t;
+    document.body.dataset.tab = t;
+    store.set("tab", t);
+    document.querySelectorAll("#tabbar [data-tab]").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
+    if (t === "brief" && location.hash) { hashOn = false; history.replaceState(null, "", location.pathname + location.search); }
+    if (t !== "brief") {
+      if (o.day) state.selected = o.day;
+      if (state.section !== t || o.day) goSection(t);
+    }
+    window.dispatchEvent(new CustomEvent("tab-change", { detail: t }));
+    window.scrollTo({ top: o.top || same ? 0 : (tabScroll[t] || 0), behavior: same ? "smooth" : "instant" });
+    syncTop();
+  }
+  $("tabbar").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tab]");
+    if (b) setTab(b.dataset.tab);
+  });
+
+  // 맨 위로 버튼: 한 화면 넘게 내려가면 나타남
+  const totop = $("totop");
+  function syncTop() { totop.hidden = window.scrollY < window.innerHeight * 1.1; }
+  window.addEventListener("scroll", () => requestAnimationFrame(syncTop), { passive: true });
+  totop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+  // 장 상태 한 줄: 한국(KRX·NXT) · 미국 지금 어느 장인지 (휴일은 따로 안 봄 → 평일 기준)
+  function marketStatus() {
+    const now = new Date();
+    const part = (tz) => {
+      const f = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now);
+      const g = (k) => f.find((x) => x.type === k)?.value || "0";
+      return { off: g("weekday") === "Sat" || g("weekday") === "Sun", m: (+g("hour") % 24) * 60 + +g("minute") };
+    };
+    const k = part("Asia/Seoul"), u = part("America/New_York");
+    const kr = k.off ? ["휴장", "off"] : k.m < 480 ? ["개장 전", "off"] : k.m < 530 ? ["NXT 프리마켓", "pre"] : k.m < 540 ? ["개장 직전", "pre"] : k.m < 930 ? ["장중", "live"] : k.m < 940 ? ["장마감", "off"] : k.m < 1200 ? ["NXT 애프터마켓", "pre"] : ["장마감", "off"];
+    const us = u.off ? ["휴장", "off"] : u.m < 240 ? ["마감", "off"] : u.m < 570 ? ["프리마켓", "pre"] : u.m < 960 ? ["장중", "live"] : u.m < 1200 ? ["애프터마켓", "pre"] : ["마감", "off"];
+    const box = $("mktStatus");
+    box.innerHTML = `<span class="ms ${kr[1]}"><i></i>한국 ${kr[0]}</span><span class="ms ${us[1]}"><i></i>미국 ${us[0]}</span>`;
+    box.hidden = false;
+  }
+  marketStatus();
+  setInterval(marketStatus, 60 * 1000);
+
+  // 한 줄 롤링(SAVE '오늘의 트렌드' 자리): 최근 주도1·2 → 당일뉴스 많은 테마 → 다가오는 핵심 일정. ▾ 누르면 전체 목록
+  function renderTicker() {
+    const items = [];
+    const L = LEADERS[latestLeader];
+    const md = (d) => { const x = parse(d); return `${x.getMonth() + 1}/${x.getDate()}`; };
+    if (L) leadOrder(L).slice(0, 2).forEach((x, i) => items.push({ k: `${md(latestLeader)} 주도${i + 1}`, t: `${x.sector} · ${x.name}`, r: x.rate, tab: "leaders", day: latestLeader }));
+    if (PREMARKET[latestNews]) newsGroups(latestNews).filter((g) => g.name !== UNCAT).slice(0, 2).forEach((g, i) => items.push({ k: `${md(latestNews)} 뉴스${i + 1}`, t: `${g.name} ${g.items.length}건`, tab: "news", day: latestNews }));
+    for (let i = 0, t = parse(todayStr), n = 0; i < 10 && n < 2; i++, t = addDays(t, 1)) {
+      const d = ymd(t);
+      (byDate[d] || []).filter((e) => (e.hot || e.mark) && (e.date === d || i === 0)).forEach((e) => { if (n++ < 2) items.push({ k: md(d), t: e.title, tab: "events", day: d, ev: true }); });
+    }
+    const box = $("ticker");
+    if (!items.length) { box.hidden = true; return; }
+    const rate = (r) => r == null ? "" : `<b class="tk-r${r < 0 ? " neg" : ""}">${r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</b>`;
+    const row = (x, i) => `<button type="button" class="tk-it" data-tki="${i}"><span class="tk-k">${esc(x.k)}</span><span class="tk-t">${esc(x.t)}</span>${rate(x.r)}</button>`;
+    box.innerHTML = `<div class="tk-win" aria-live="off">${items.map((x, i) => row(x, i).replace('class="tk-it"', `class="tk-it${i ? "" : " on"}"`)).join("")}</div>
+      <button type="button" class="tk-more" data-tkmore aria-expanded="false" aria-label="전체 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="tk-all" hidden>${items.map(row).join("")}<a class="tk-trend" href="trend.html">테마 뉴스 관심도 전체 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>`;
+    box.hidden = false;
+    let cur = 0;
+    clearInterval(renderTicker.t);
+    if (items.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) renderTicker.t = setInterval(() => {
+      if (box.classList.contains("open") || document.visibilityState !== "visible") return;
+      const its = box.querySelectorAll(".tk-win .tk-it");
+      its[cur].classList.remove("on"); cur = (cur + 1) % its.length; its[cur].classList.add("on");
+    }, 3500);
+    box.onclick = (e) => {
+      if (e.target.closest("[data-tkmore]")) { const open = box.classList.toggle("open"); box.querySelector(".tk-all").hidden = !open; box.querySelector("[data-tkmore]").setAttribute("aria-expanded", open); return; }
+      const it = e.target.closest("[data-tki]");
+      if (!it) return;
+      const x = items[+it.dataset.tki];
+      box.classList.remove("open"); box.querySelector(".tk-all").hidden = true;
+      hashOn = true;
+      setTab(x.tab, { day: x.day, top: true });
+    };
+  }
+  renderTicker();
 
   // ── 토스트 ──
   let toastT;
@@ -1348,6 +1451,6 @@
   }
 
   render();
-  // 공유 링크로 들어오면 해당 날짜 상세로 바로 이동
-  if (openedWithDate) requestAnimationFrame(() => el.detail.scrollIntoView({ block: "start" }));
+  // 첫 화면: 공유 링크(#news/날짜 등)로 들어오면 그 탭, 아니면 마지막에 본 탭(처음이면 1분요약)
+  setTab(hashOn ? state.section : store.get("tab", "brief"), { top: true });
 })();

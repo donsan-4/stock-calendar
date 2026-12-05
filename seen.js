@@ -5,7 +5,7 @@
 (function () {
   if (!("IntersectionObserver" in window)) return;
 
-  var TAB = { leaders: "주도테마", news: "당일뉴스", events: "일정이슈" };
+  var TAB = { brief: "1분요약", leaders: "주도테마", news: "당일뉴스", events: "일정이슈" };
   var CARD = [ // 상세 칸 제목 → 이름
     ["오늘의 한마디", "comment", "오늘의 한마디"],
     ["오늘의 핫한 특징테마", "themes", "특징테마"],
@@ -16,7 +16,8 @@
   ];
   var sent = {}, queue = [], obs = new Map(), timers = new Map();
 
-  function tab() { var t = document.querySelector(".tabs"); return (t && t.dataset.active) || "leaders"; }
+  // 아래 탭(2026-12-05 앱 구조): 1분요약 탭이면 brief, 아니면 지금 보는 캘린더(당일뉴스·주도테마·일정이슈)
+  function tab() { if (document.body.dataset.tab === "brief") return "brief"; var t = document.querySelector(".tabs"); return (t && t.dataset.active) || "leaders"; }
 
   function flush() {
     var gc = window.goatcounter;
@@ -54,10 +55,11 @@
   function scan() {
     var t = tab(), tn = TAB[t] || t, $ = function (s) { return document.querySelector(s); };
     watch($("#market"), "market", "지표 띠");
-    watch($("#doors"), "doors", "요약 카드");
+    watch($("#ticker"), "ticker", "한 줄 롤링");
     watch($("#brief"), "brief", "1분 요약");
     watch($("#flow"), "flow", "1초 종목압축");
-    watch($("#calendar"), t + "-calendar", tn + " · 달력");
+    if (t !== "brief") watch($("#calendar"), t + "-calendar", tn + " · 달력");
+    watch($("#detail .agenda"), "events-agenda", "일정이슈 · 날짜별 목록");
     watch($("#detail .leads"), t + "-leads", tn + " · 주도섹터 카드");
     document.querySelectorAll("#detail .card > h3").forEach(function (h) {
       var txt = (h.firstChild && h.firstChild.textContent || "").trim();
@@ -68,11 +70,15 @@
     watch($(".foot"), "footer", "맨 아래");
   }
 
+  // 탭을 열면 한 번: seen-tab-news 처럼 (탭별로 몇 명이 들어가 봤는지)
+  window.addEventListener("tab-change", function (e) { send("tab-" + e.detail, "탭 열기 · " + (TAB[e.detail] || e.detail)); });
+
   var st = 0;
   function later() { clearTimeout(st); st = setTimeout(scan, 300); }
   function start() {
     scan();
-    new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-active", "hidden"] });
+    if (document.body.dataset.tab) send("tab-" + document.body.dataset.tab, "탭 열기 · " + (TAB[document.body.dataset.tab] || document.body.dataset.tab));
+    new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-active", "data-tab", "hidden"] });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
