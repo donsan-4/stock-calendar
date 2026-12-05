@@ -1063,7 +1063,7 @@
     if (!picks.length && !reacts.length && !leads.length && !prevLeads.length && !evPick.length) { box.hidden = true; return; }
     const x = parse(ds);
     const more = (sec, d, label = "전체 보기") => `<button class="br-more" data-brief="${sec}" data-day="${d}">${label}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
-    const sec = (k, title, body, link = "") => `<section class="br-sec br-${k}"><h3><span>${title}</span>${link}</h3>${body}</section>`;
+    const sec = (k, title, body, link = "") => `<section class="br-sec br-${k}"><h3><span>${title}</span>${link}</h3><div class="br-card">${body}</div></section>`;
     const label = (s) => `<span class="snp" title="${esc(snpTitle(s))}">${s.tags.map((k) => `<em class="snp-${k}">${SNP.NAMES[k]}</em>`).join("")}</span>`;
     const leadBody = (D, top) => `<div class="br-secs">${D.sectors.map((s) => `<span class="br-sname" style="--c:${sectorColor(s.name)}"><i></i>${esc(s.name)}</span>`).join("")}</div><ul class="br-leads">${top.map((st, i) => `<li><span class="tag lead">주도${i + 1}</span>${stockA(st, "br-stk")}${st.rate != null ? `<span class="br-rate${st.rate >= 29.5 ? " limit" : ""}">${rateTxt(st.rate)}</span>` : ""}${st.amount != null ? `<span class="br-amt">${st.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>`;
     const fmtMoney = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
@@ -1099,7 +1099,7 @@
       const tag = !after && mDay ? `<small class="mx-d">${fmtD(mDay)}</small>` : "";
       const row = (k, name, body) => `<div class="mx-row mx-${k}"><span class="mx-k">${name}</span><span class="mx-v">${body}</span></div>`;
       const rx = (v) => v ? `<small class="mx-r${v >= MONEY_RICH ? " rich" : v <= MONEY_DRY ? " dry" : ""}">평소 ${v.toFixed(1)}배</small>` : "";
-      const qty = mo ? `${mo.lv ? `<b class="mx-lv ${mo.lv}" title="코스피+코스닥 거래대금이 최근 60거래일 평균의 ${mo.ratio.toFixed(2)}배 (1.2배↑ 많음, 0.8배↓ 적음)">${LV[mo.lv]}</b>` : ""}<span class="mx-mk" title="전 종목 거래대금 (ETF·ETN·스팩 제외, KRX 정규장) · 평소 = 최근 60거래일 평균"><span class="mx-t">코스피 ${fmtMoney(mo.kospi)} ${rx(mo.rKospi)}</span><span class="mx-l2"><i class="mx-dot">·</i><span class="mx-t">코스닥 ${fmtMoney(mo.kosdaq)} ${rx(mo.rKosdaq)}</span>${mo.n5k != null ? `<i class="mx-dot">·</i><span class="mx-t mx-n5">5000억↑ ${mo.n5k}개</span>` : ""}</span></span>`
+      const qty = mo ? `${mo.lv ? `<b class="mx-lv ${mo.lv}" title="코스피+코스닥 거래대금이 최근 60거래일 평균의 ${mo.ratio.toFixed(2)}배 (1.2배↑ 많음, 0.8배↓ 적음)">${LV[mo.lv]}</b>` : ""}<span class="mx-mk" title="전 종목 거래대금 (ETF·ETN·스팩 제외, KRX 정규장) · 평소 = 최근 60거래일 평균"><span class="mx-t">코스피 <b class="mx-n">${fmtMoney(mo.kospi)}</b> ${rx(mo.rKospi)}</span><span class="mx-l2"><i class="mx-dot">·</i><span class="mx-t">코스닥 <b class="mx-n">${fmtMoney(mo.kosdaq)}</b> ${rx(mo.rKosdaq)}</span>${mo.n5k != null ? `<i class="mx-dot">·</i><span class="mx-t mx-n5">5000억↑ ${mo.n5k}개</span>` : ""}</span></span>`
         : `<span class="mx-e">${after && mDay === kDay && kMin < 16 * 60 + 30 ? "장 마감 뒤(16:30쯤) 채워져요" : "거래대금 기록 준비 중"}</span>`;
       const way = dir.length ? dir.map((r) => `<span class="mx-th"><span class="br-tm" style="--c:${sectorColor(r.theme)}"><i></i>${esc(r.theme)}</span>${r.rep ? `<span class="mx-ar">→</span>${stockA({ name: r.rep.name }, "br-stk")}` : ""}</span>`).join("")
         : `<span class="mx-e">${after ? "장 마감 기록이 올라오면 채워져요" : "기록 없음"}</span>`;

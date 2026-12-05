@@ -2293,3 +2293,34 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
   .qk-kw b { font-weight: 700; }
 }
 @media (max-width: 720px) { .qk .qk-tri { display: none; } }
+
+/* 2026-12-05 1분시황 가독성: 섹션 제목은 카드 밖 바탕 위로(크게), 카드 안 소제목은 작은 회색 라벨, 핵심 값은 굵고 크게 */
+.brief .br-sec, .brief .mx > .br-sec { padding: 0; background: none; border: 0 !important; border-radius: 0; }
+.brief .mx > .br-sec { margin-bottom: 0; padding-bottom: 0; }
+.brief .br-grid, .brief .br-col { gap: 22px 16px; }
+.brief .mx { margin-bottom: 22px; }
+.brief .br-sec h3 { margin: 0 0 9px; padding: 0 4px; font-size: 18px; font-weight: 800; letter-spacing: -0.035em; color: var(--text); }
+.brief .br-sec h3 .br-more { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.brief .br-sec > .br-card { padding: 16px 16px 15px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+@media (max-width: 720px) {
+  .brief .br-sec h3 { font-size: 17.5px; padding: 0 2px; }
+  .brief .br-sec > .br-card { padding: 15px 15px 14px; border-radius: 14px; }
+}
+/* 시황 요약: 돈의 양·방향·심리 = 라벨(작게·연하게), 값(크게·굵게) */
+.brief .mx-rows { gap: 14px; }
+.brief .mx-row { gap: 5px; }
+.brief .mx-k { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.brief .mx-row .mx-v { padding-left: 0; }
+.brief .mx-t { font-size: 14px; color: var(--text-2); }
+.brief .mx-n { font-size: 16.5px; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+.brief .mx-r { font-size: 12.5px; font-weight: 600; }
+.brief .mx-th .br-tm, .brief .mx-th a.br-stk { font-size: 16px; font-weight: 800; color: var(--text); letter-spacing: -0.03em; }
+.brief .mx-th a.br-stk { font-weight: 700; }
+.brief .mx-nr { font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.5; }
+.brief .mx-nr.auto { font-weight: 600; color: var(--text); }
+/* 시장이 반응한 재료: 테마 이름·대금은 진하게, 이유 문장은 한 단계 연하게 */
+.brief .br-rx2 .br-tm { font-size: 15.5px; font-weight: 800; color: var(--text); letter-spacing: -0.03em; }
+.brief .br-rx2 .br-money { font-size: 14px; font-weight: 700; color: var(--text-2); }
+.brief .br-rx2 span.br-rt { font-size: 13.5px; color: var(--text-2); line-height: 1.55; margin-top: 3px; }
+.brief .br-rx2 + .br-rx2 { padding-top: 12px; border-top: 1px solid var(--line); }
+@media (max-width: 720px) { .brief .mx-row { flex-direction: column; } }
