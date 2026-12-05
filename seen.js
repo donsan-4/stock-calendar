@@ -6,11 +6,12 @@
   if (!("IntersectionObserver" in window)) return;
 
   var TAB = { brief: "1분요약", leaders: "주도테마", news: "당일뉴스", events: "일정이슈" };
-  var CARD = [ // 상세 칸 제목 → 이름
-    ["오늘의 한마디", "comment", "오늘의 한마디"],
-    ["오늘의 핫한 특징테마", "themes", "특징테마"],
-    ["오늘의 특징주", "features", "특징주"],
-    ["오늘의 신고가", "highs", "신고가"],
+  var CARD = [ // 상세 칸 제목에 든 낱말 → 이름 (제목이 바뀌어도 잡히게 짧게) (제목이 카드 밖 h3.sx-h 로 나온 새 구성도 같은 이름)
+    ["주도테마·주도주", "leads", "주도섹터 카드"],
+    ["한마디", "comment", "오늘의 한마디"],
+    ["특징테마", "themes", "특징테마"],
+    ["특징주", "features", "특징주"],
+    ["신고가", "highs", "신고가"],
     ["테마별 뉴스", "news", "테마별 뉴스"],
     ["주요일정", "schedule", "주요일정"]
   ];
@@ -56,14 +57,23 @@
     var t = tab(), tn = TAB[t] || t, $ = function (s) { return document.querySelector(s); };
     watch($("#market"), "market", "지표 띠");
     watch($("#ticker"), "ticker", "한 줄 롤링");
+    watch($("#quick"), "quick", "공시·뉴스 급증 바로가기");
+    watch($("#lesson"), "lesson", "오늘의 1분 시황(카드뉴스·영상)");
+    watch($("#lesson .ls-track > li:last-child"), "lesson-cards-end", "카드뉴스 마지막 장");
     watch($("#brief"), "brief", "1분 요약");
+    document.querySelectorAll("#brief .br-sec").forEach(function (sec) { // 시황 디테일 안 칸들: 돈의 흐름·시장이 반응한 재료·주도테마…
+      var k = (sec.className.match(/\bbr-(?!sec\b)([\w-]+)/) || [])[1], h = sec.querySelector("h3 > span");
+      if (k) watch(sec, "brief-" + k, "시황 디테일 · " + (h ? h.textContent.trim() : k));
+    });
     watch($("#flow"), "flow", "1초 종목압축");
+    watch($("#newsHot"), "news-hot", "당일뉴스 · 뉴스 급증 띠");
     if (t !== "brief") watch($("#calendar"), t + "-calendar", tn + " · 달력");
     watch($("#detail .agenda"), "events-agenda", "일정이슈 · 날짜별 목록");
-    watch($("#detail .leads"), t + "-leads", tn + " · 주도섹터 카드");
-    document.querySelectorAll("#detail .card > h3").forEach(function (h) {
+    document.querySelectorAll("#detail h3.sx-h, #detail .card > h3").forEach(function (h) {
+      var box = h.classList.contains("sx-h") ? h.nextElementSibling : h.parentNode;
       var txt = (h.firstChild && h.firstChild.textContent || "").trim();
-      for (var i = 0; i < CARD.length; i++) if (txt.indexOf(CARD[i][0]) > -1) { watch(h.parentNode, t + "-" + CARD[i][1], tn + " · " + CARD[i][2]); break; }
+      if (!box) return;
+      for (var i = 0; i < CARD.length; i++) if (txt.indexOf(CARD[i][0]) > -1) { watch(box, t + "-" + CARD[i][1], tn + " · " + CARD[i][2]); break; }
     });
     watch($("#detail .pm-note"), t + "-news-end", tn + " · 테마별 뉴스 끝");
     watch($("#macro"), t + "-macro", tn + " · 매크로 한눈에");
@@ -72,6 +82,14 @@
 
   // 탭을 열면 한 번: seen-tab-news 처럼 (탭별로 몇 명이 들어가 봤는지)
   window.addEventListener("tab-change", function (e) { send("tab-" + e.detail, "탭 열기 · " + (TAB[e.detail] || e.detail)); });
+
+  // 1분 시황 영상 보기·카드 크게 보기, 매크로 더보기를 누른 사람 (방문당 한 번)
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target : e.target.parentNode;
+    if (t.closest('#lesson [data-lsv="video"]')) send("lesson-video", "1분 영상 누름");
+    else if (t.closest("#lesson .ls-card")) send("lesson-zoom", "카드뉴스 크게 보기");
+    else if (t.closest("#macro [data-mcmore]")) send("macro-more", "매크로 한눈에 더보기 누름");
+  }, true);
 
   var st = 0;
   function later() { clearTimeout(st); st = setTimeout(scan, 300); }
