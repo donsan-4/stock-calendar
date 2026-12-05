@@ -1141,7 +1141,10 @@ function liftTitles(root) {
       const hdDay = mDay || ds;
       const row = (k, name, body) => `<div class="mx-row mx-${k}"><span class="mx-k">${name}</span><span class="mx-v">${body}</span></div>`;
       const rx = (v) => v ? `<small class="mx-r${v >= MONEY_RICH ? " rich" : v <= MONEY_DRY ? " dry" : ""}">평소 ${v.toFixed(1)}배</small>` : "";
-      const qty = mo ? `${mo.lv ? `<b class="mx-lv ${mo.lv}" title="코스피+코스닥 거래대금이 최근 60거래일 평균의 ${mo.ratio.toFixed(2)}배 (1.2배↑ 많음, 0.8배↓ 적음)">${LV[mo.lv]}</b>` : ""}<span class="mx-mk" title="전 종목 거래대금 (ETF·ETN·스팩 제외, KRX 정규장) · 평소 = 최근 60거래일 평균"><span class="mx-t">코스피 <b class="mx-n">${fmtMoney(mo.kospi)}</b> ${rx(mo.rKospi)}</span><span class="mx-l2"><i class="mx-dot">·</i><span class="mx-t">코스닥 <b class="mx-n">${fmtMoney(mo.kosdaq)}</b> ${rx(mo.rKosdaq)}</span>${mo.n5k != null ? `<i class="mx-dot">·</i><span class="mx-t mx-n5">5000억↑ ${mo.n5k}개</span>` : ""}</span></span>`
+      // 돈의 양: 코스피·코스닥 줄마다 오른쪽 끝에 각자 많음/보통/적음 (12-06 사용자: 하나만 왼쪽에 있으니 어느 쪽 건지 헷갈림)
+      const lvOf = (v) => v ? (v >= MONEY_RICH ? "rich" : v <= MONEY_DRY ? "dry" : "mid") : null;
+      const mkLn = (nm, amt, r) => { const lv = lvOf(r); return `<span class="mx-ln"><span class="mx-t">${nm} <b class="mx-n">${fmtMoney(amt)}</b> ${rx(r)}</span>${lv ? `<b class="mx-lv ${lv}" title="${nm} 거래대금이 최근 60거래일 평균의 ${r.toFixed(2)}배 (1.2배↑ 많음, 0.8배↓ 적음)">${LV[lv]}</b>` : ""}</span>`; };
+      const qty = mo ? `<span class="mx-mk2" title="전 종목 거래대금 (ETF·ETN·스팩 제외, KRX 정규장) · 평소 = 최근 60거래일 평균">${mkLn("코스피", mo.kospi, mo.rKospi)}${mkLn("코스닥", mo.kosdaq, mo.rKosdaq)}${mo.n5k != null ? `<span class="mx-ln"><span class="mx-t mx-n5">5000억↑ ${mo.n5k}개</span></span>` : ""}</span>`
         : `<span class="mx-e">${after && mDay === kDay && kMin < 16 * 60 + 30 ? "장 마감 뒤(16:30쯤) 채워져요" : "거래대금 기록 준비 중"}</span>`;
       const way = dir.length ? dir.map((r) => `<span class="mx-th"><span class="br-tm" style="--c:${sectorColor(r.theme)}"><i></i>${esc(r.theme)}</span>${r.rep ? `<span class="mx-ar">→</span>${stockA({ name: r.rep.name }, "br-stk")}` : ""}</span>`).join("")
         : `<span class="mx-e">${after ? "장 마감 기록이 올라오면 채워져요" : "기록 없음"}</span>`;
