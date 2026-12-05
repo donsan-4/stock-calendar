@@ -50,6 +50,7 @@
   const FNG_EN = { xf: "EXTREME FEAR", f: "FEAR", n: "NEUTRAL", g: "GREED", xg: "EXTREME GREED" };
   const fngLv = (sc) => sc < 25 ? "xf" : sc < 45 ? "f" : sc <= 55 ? "n" : sc <= 75 ? "g" : "xg";
   let lastData = null;
+  let macroOpen = false;
   const BIG_MOVE = 3; // 매크로 한눈에: 이 % 이상 오르내리면 카드 색으로 표시
   function renderMacro() {
     const host = document.getElementById("macro");
@@ -118,10 +119,18 @@
     quote("twii", "대만가권");
     quote("wti", "WTI 유가");
     if (!rows.length) { host.hidden = true; return; }
+    // 처음엔 6칸만 보이고 나머지는 '더보기'로 접음 (2026-12-06 사용자). 보이는 6칸 = 국장에 바로 닿는 것 먼저
+    const TOP = ["ixic", "spx", "sox", "ewy", "usdkrw", "fng"];
+    const keyOf = (h) => (h.match(/out-macro-([\w]+)/) || [])[1];
+    const top = TOP.map((k) => rows.find((h) => keyOf(h) === k)).filter(Boolean);
+    const rest = rows.filter((h) => !top.includes(h)).map((h) => h.replace('class="mc-item ', 'class="mc-item mc-x '));
     const now = kst(data.updated);
-    host.innerHTML = `<div class="mc-head"><h3>매크로 한눈에</h3><span class="mc-time">${now.md} ${now.hm} 기준</span></div><div class="mc-grid">${rows.join("")}<p class="mc-note"><span><i class="sw up"></i><i class="sw down"></i></span>하루 ±${BIG_MOVE}% 이상<br>움직인 항목은 색으로 표시</p></div>`;
+    host.innerHTML = `<div class="mc-head"><h3>매크로 한눈에</h3><span class="mc-time">${now.md} ${now.hm} 기준</span></div><div class="mc-grid">${top.join("")}${rest.join("")}${rest.length ? `<button class="mc-morebtn" data-mcmore aria-expanded="${macroOpen}">${macroOpen ? "접기" : `${rest.length}개 더보기`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : ""}<p class="mc-note"><span><i class="sw up"></i><i class="sw down"></i></span>하루 ±${BIG_MOVE}% 이상<br>움직인 항목은 색으로 표시</p></div>`;
+    host.classList.toggle("mc-open", macroOpen);
     host.hidden = false;
   }
+
+  document.getElementById("macro")?.addEventListener("click", (e) => { if (e.target.closest("[data-mcmore]")) { macroOpen = !macroOpen; renderMacro(); } });
   window.renderMacro = renderMacro;
 
   // 야간선물: esignal 은 퍼오기 금지 → 사용자가 캡처로 준 값(data/nightfut.js)을 기준 시각과 함께 보여 주고, 칸을 누르면 esignal 로 (2026-12-05 사용자 요청)
