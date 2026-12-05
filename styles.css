@@ -2120,3 +2120,30 @@ body[data-tab="brief"] main.wrap { display: none !important; }
 .pm-filter button { display: inline-flex; align-items: baseline; gap: 4px; }
 .pm-filter button small { font-size: 11px; font-weight: 600; opacity: .75; font-variant-numeric: tabular-nums; }
 .pm-filter-on { margin: -6px 2px 10px; }
+
+/* 아래 탭 크게 (세이브처럼): 높이·아이콘·글씨 키우고 위 모서리 둥글게 */
+@media (max-width: 720px) {
+  .tabbar {
+    height: calc(70px + env(safe-area-inset-bottom));
+    padding: 6px 6px env(safe-area-inset-bottom);
+    background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none;
+    border-top: 0; border-radius: 20px 20px 0 0;
+    box-shadow: 0 -1px 0 var(--line), 0 -6px 20px rgba(0, 0, 0, .06);
+  }
+  .tabbar button { gap: 4px; }
+  .tabbar svg { width: 27px; height: 27px; }
+  .tabbar span { font-size: 12.5px; }
+  body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+  .totop { bottom: calc(82px + env(safe-area-inset-bottom)); }
+}
+
+/* 아래 탭 아이콘: 세이브처럼 채움형 둥근 아이콘 (안 고른 탭 연회색, 고른 탭 브랜드 빨강) */
+.tabbar { --tb-bg: var(--surface); --tb-off: color-mix(in srgb, var(--muted) 55%, var(--tb-bg)); }
+.tabbar svg, .tabbar [aria-current="page"] svg { fill: none; stroke: none; }
+.tabbar svg .f { fill: var(--tb-off); }
+.tabbar svg .f2 { fill: color-mix(in srgb, var(--tb-off) 60%, var(--tb-bg)); }
+.tabbar svg .w { fill: none; stroke: var(--tb-bg); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar [aria-current="page"] svg .f { fill: var(--brand); }
+.tabbar [aria-current="page"] svg .f2 { fill: color-mix(in srgb, var(--brand) 55%, var(--tb-bg)); }
+.tabbar svg * { transition: fill .15s; }
+@media (min-width: 721px) { .tabbar { --tb-bg: var(--sh-bg, var(--bg)); } }
