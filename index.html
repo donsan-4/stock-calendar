@@ -28,7 +28,7 @@
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261206-13" />
+  <link rel="stylesheet" href="styles.css?v=20261206-16" />
   <script>try{var sd=new Date(Date.now()+324e5).toISOString().slice(0,10);if(!/[?&]splash=1/.test(location.search)&&localStorage.getItem("sc:splash")===sd)document.documentElement.classList.add("no-splash");else localStorage.setItem("sc:splash",sd);}catch(e){document.documentElement.classList.add("no-splash");}</script>
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>
@@ -174,6 +174,8 @@
     </div>
   </nav>
 
+  <!-- 당일뉴스 탭 맨 위: 뉴스 관심도 급증 키워드 띠 (trend.html 로). 달력 고르기는 날짜 제목 바로 위에 붙게 이 띠를 그 위로 (2026-12-06 사용자) -->
+  <div class="news-hot" id="newsHot" hidden></div>
   <div class="controls">
     <div class="controls-inner">
       <button class="pill-btn cal-toggle" id="calToggle" aria-controls="calendar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="ct-label">달력에서 날짜 고르기</span><span class="ct-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></button>
@@ -181,8 +183,6 @@
   </div>
 
   <main class="wrap">
-    <!-- 당일뉴스 탭 맨 위: 뉴스 관심도 급증 키워드 띠 (trend.html 로) -->
-    <div class="news-hot" id="newsHot" hidden></div>
     <section class="toolbar">
       <p class="section-desc" id="sectionDesc"></p>
     </section>
@@ -250,7 +250,7 @@
   <script src="data/content.js?v=20261205-3"></script>
   <script src="strength.js?v=20261202-64"></script>
   <script src="trendstats.js?v=20261205-1"></script>
-  <script src="app.js?v=20261206-13"></script>
+  <script src="app.js?v=20261206-16"></script>
   <script src="data/nightfut.js?v=20261205-1"></script>
   <script src="market.js?v=20261206-1"></script>
   <script src="seen.js?v=20261205-181"></script>
