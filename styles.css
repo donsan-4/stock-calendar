@@ -2585,3 +2585,5 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
   .nh-long { display: none; } .nh-short { display: inline; }
 }
 #ticker .tk-win .tk-k, #ticker .tk-win .tk-k.tk-no1 { min-width: 18px; }
+/* ▲와 키워드 사이 숨 쉴 틈 (2026-12-06 사용자 "너무 붙어 답답") */
+#newsHot .qk-tri { margin-right: 5px; }
