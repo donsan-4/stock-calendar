@@ -2629,3 +2629,25 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
   #ticker .tk-t { font-size: 14.5px; }
   #newsHot .qk-kw { font-size: 14.5px; }
 }
+/* 세이브처럼 (2026-12-06 2차): 회색 알약 → 브랜드색 옅은 알약 + 점, 순위 숫자 브랜드색, 종목명은 진하고 크게(줄의 주인공), 거래대금은 옅게 */
+@media (max-width: 720px) {
+  #ticker .tk-fix, #newsHot .nh-t { background: color-mix(in srgb, var(--brand) 8%, var(--surface)); color: var(--brand); font-weight: 600; min-width: 0; padding: 0 12px 0 10px; }
+  #ticker .tk-fix::before, #newsHot .nh-t::before { display: block; content: ""; width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--brand) 55%, transparent); }
+  #ticker .tk-win .tk-k, #ticker .tk-win .tk-k.tk-no1 { color: var(--brand); font-size: 15px; font-weight: 700; min-width: 16px; }
+  #ticker .tk-win .tk-k { margin-right: 4px; }
+  #ticker .tk-t, #newsHot .qk-kw { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+  #ticker .tk-a { font-size: 13px; font-weight: 500; color: var(--muted); }
+  #ticker .tk-more, #newsHot .nh-more { color: var(--muted); }
+}
+/* 빨강이 상승색과 겹쳐 많아 보여서: 알약은 중립 옅은 바탕 + 브랜드색 점만, 순위 숫자만 브랜드색 */
+@media (max-width: 720px) {
+  #ticker .tk-fix, #newsHot .nh-t { background: color-mix(in srgb, var(--text) 6%, var(--surface)); color: var(--text-2); }
+  #ticker .tk-fix::before, #newsHot .nh-t::before { background: var(--brand); }
+  #ticker .tk-t, #newsHot .qk-kw { font-size: 15.5px; }
+  #ticker .tk-a { font-size: 12.5px; }
+  #ticker.ticker, #newsHot .nh { height: 38px; }
+}
+@media (max-width: 720px) {
+  #ticker .tk-fix, #newsHot .nh-t { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+}
+@media (max-width: 370px) { #ticker .tk-t, #newsHot .qk-kw { font-size: 14.5px; } }
