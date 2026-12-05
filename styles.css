@@ -2113,3 +2113,10 @@ body[data-tab="brief"] main.wrap { display: none !important; }
 .tabbar [aria-current="page"] svg { fill: color-mix(in srgb, var(--brand) 16%, transparent); }
 @media (max-width: 720px) { .tabbar svg { width: 23px; height: 23px; } .tabbar span { font-size: 11px; } }
 .doors-band > .flow, .doors-band > .brief { width: 100%; }
+
+/* 2026-12-05 3차: 모바일 '속보 받기' 글씨가 롤링 줄에 가리지 않게 / 재료 성격 필터 칩(원래 라벨 색, 여러 개 켜고 끄기) */
+@media (max-width: 720px) { .ticker { margin-top: 20px; } }
+.pm-filter { position: sticky; top: var(--tab-h); z-index: 20; margin: 4px 0 12px; padding: 8px 2px; border-top: 0; background: var(--bg); }
+.pm-filter button { display: inline-flex; align-items: baseline; gap: 4px; }
+.pm-filter button small { font-size: 11px; font-weight: 600; opacity: .75; font-variant-numeric: tabular-nums; }
+.pm-filter-on { margin: -6px 2px 10px; }

@@ -466,7 +466,7 @@
   new MutationObserver(fitJump).observe(el.detail, { childList: true });
   addEventListener("resize", fitJump);
 
-  // 재료 성격 탭(2026-12-05 앱 구조): 전체 · 신선 · 연속 · 확장 — 하나만 고름 (SAVE 앱 뉴스 탭의 '전체·속보·PICK' 자리)
+  // 재료 성격 필터(2026-12-05 사용자): 신선·연속·확장 칩을 켜고 끔. 여러 개 켜면 모두 달린 기사만, 다시 누르면 꺼짐. 색은 라벨과 같은 색
   const snpFilter = new Set();
   // 테마마다 위 2개만 보이고 나머지는 '+N개 더보기'로 접어 둠 (펼친 테마는 날짜|테마 이름으로 기억 → 필터를 바꿔도 유지)
   const NEWS_FOLD = 2;
@@ -479,8 +479,7 @@
     const groups = newsGroups(ds).map((g) => on.length ? { ...g, items: g.items.filter(match) } : g).filter((g) => g.items.length);
     const total = groups.reduce((a, g) => a + g.items.length, 0);
     const cntOf = (k) => newsGroups(ds).reduce((a, g) => a + g.items.filter((n) => (S.get(n)?.tags || []).includes(k)).length, 0);
-    const allN = newsGroups(ds).reduce((a, g) => a + g.items.length, 0);
-    const filterRow = S.size ? `<div class="pm-tabs" role="tablist" aria-label="재료 성격으로 거르기"><button type="button" role="tab" data-snpf="" aria-selected="${!on.length}">전체<small>${allN}</small></button>${["f", "c", "p"].map((k) => `<button type="button" role="tab" class="snp-${k}" data-snpf="${k}" aria-selected="${snpFilter.has(k)}">${SNP.NAMES[k]}<small>${cntOf(k)}</small></button>`).join("")}</div>` : "";
+    const filterRow = S.size ? `<div class="pm-filter" role="group" aria-label="재료 성격으로 거르기 (여러 개 고르면 모두 달린 기사만)"><span class="lbl">재료 성격</span>${["f", "c", "p"].map((k) => `<button type="button" class="snp-${k}" data-snpf="${k}" aria-pressed="${snpFilter.has(k)}">${SNP.NAMES[k]}<small>${cntOf(k)}</small></button>`).join("")}${on.length ? `<button type="button" class="clr" data-snpf="">해제</button>` : ""}</div>${on.length ? `<p class="pm-filter-on">${on.map((k) => `<b class="snp-${k}">${SNP.NAMES[k]}</b>`).join(" + ")} ${on.length > 1 ? "모두 달린" : "달린"} 기사 ${total}건</p>` : ""}` : "";
     if (on.length && !total) return `${filterRow}<div class="card"><h3>테마별 뉴스</h3><p class="muted pm-empty">이날은 ${on.map((k) => SNP.NAMES[k]).join("·")} 라벨이 달린 기사가 없어요.</p></div>`;
     return `${filterRow}<div class="card"><h3>테마별 뉴스 <span class="badge">${groups.filter((g) => g.name !== UNCAT).length}개 테마 · ${total}건</span></h3>
       <nav class="pm-jump" aria-label="테마 바로가기">${groups.map((g, i) => `<a href="#" data-jump="pm-g${i}" style="--c:${themeColor(g.name)}">${esc(g.name)} <b>${g.items.length}</b></a>`).join("")}</nav>
@@ -802,7 +801,7 @@
       return;
     }
     const sf = e.target.closest("[data-snpf]");
-    if (sf) { const k = sf.dataset.snpf; snpFilter.clear(); if (k) snpFilter.add(k); renderDetail(); return; }
+    if (sf) { const k = sf.dataset.snpf; if (!k) snpFilter.clear(); else if (snpFilter.has(k)) snpFilter.delete(k); else snpFilter.add(k); renderDetail(); return; }
     const jm = e.target.closest("[data-jumpmore]");
     if (jm) { const nav = jm.previousElementSibling, open = nav.classList.toggle("open"); jm.setAttribute("aria-expanded", open); fitJump(); return; }
     const jp = e.target.closest("[data-jump]");
