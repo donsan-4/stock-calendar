@@ -2011,7 +2011,6 @@ body[data-tab="brief"] main.wrap { display: none !important; }
 .as-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--c); }
 .as-d:hover:not(.on) b { background: var(--surface-2, rgba(0,0,0,.04)); }
 /* 일정이슈는 이 달력 하나만: 위쪽 한 달 달력·날짜 줄 달력 아이콘 숨김 */
-body[data-section="events"] .cal-btn,
 body[data-section="events"] .cal-nav,
 body[data-section="events"] .filters,
 body[data-section="events"] #calendar { display: none !important; }
@@ -2834,7 +2833,7 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
 .ls-intro button:hover { background: var(--surface-2); color: var(--text); }
 .ls-intro svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 /* 2. 쉬는 날엔 날짜 앞에 '지난 거래일' */
-.d-head h2 .d-past { display: inline-block; margin-right: 6px; font-size: 0.62em; font-weight: 600; color: var(--muted); vertical-align: 0.18em; letter-spacing: -0.02em; }
+.d-head h2 .d-past { display: inline-block; margin-left: 7px; font-size: 0.62em; font-weight: 600; color: var(--muted); vertical-align: 0.18em; letter-spacing: -0.02em; }
 /* 3. 재료 성격 ⓘ 풀이 · 종목압축 기준 한 줄 */
 /* ⓘ 동그라미: 칸 폭이 좁아 타원으로 눌리던 것 고침 (2026-12-06 사용자) — 줄어들지 않게, 라벨 칸은 내용만큼 넓어지게 */
 #detail .pm-filter .lbl:has(.snp-inf) { width: auto; min-width: var(--qr-label); white-space: nowrap; }
@@ -2864,3 +2863,6 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
 /* 주도테마·당일뉴스 달력 2주 접기 버튼 (일정이슈 .as-fold 와 같은 모양) */
 #calendar .cal-fold { margin-top: 0; padding: 10px 0 8px; border-top: 1px solid var(--line); background: var(--surface); border-radius: 0 0 16px 16px; }
 #calendar .cal-fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+/* 당일뉴스 '뉴스 급증' 띠: 날짜 줄 아래(#detail 안)로 옮김 — 상세 칸 간격에 맞춤 */
+#detail > #newsHot.news-hot { margin: 0; padding: 0; max-width: none; }

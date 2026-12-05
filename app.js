@@ -634,10 +634,18 @@ function liftTitles(root) {
     // '이날 일정·이슈 / 당일뉴스 / 주도테마' 연결 칸도 이름을 카드 밖 제목으로 (카드 안 이름은 숨김)
     root.querySelectorAll(".xlink > .xl-k:not([hidden])").forEach((k) => { const h = document.createElement("h3"); h.className = "sx-h"; h.textContent = k.textContent; k.parentElement.before(h); k.hidden = true; });
   }
+  // 날짜 줄은 세 탭 모두 같은 자리(헤더 바로 아래) (2026-12-06 사용자 "12.4(금)이 여기저기 위치가 달라 통일감이 없어")
+  // → 당일뉴스 '뉴스 급증' 띠는 날짜 줄 아래로 옮김 (상세를 다시 그릴 때마다 잠깐 밖에 빼 뒀다 다시 넣음)
   function renderDetail() {
+    const nh = document.getElementById("newsHot");
+    if (nh && el.detail.contains(nh)) el.detail.before(nh);
+    renderDetailBody();
+    if (nh && state.section === "news") el.detail.querySelector(".d-head")?.after(nh);
+  }
+  function renderDetailBody() {
     const ds = state.selected;
     const L = LEADERS[ds];
-    let html = `<div class="d-head"><div><span class="eyebrow">${{ leaders: "Daily Leaders", events: "Schedule", news: "Pre-market News" }[state.section]}</span><h2>${state.section !== "events" && ds < todayStr && ds === (datesOf(state.section) || []).filter((d) => d <= todayStr).pop() ? `<span class="d-past">지난 거래일</span>` : ""}${fmtLong(ds)} <span class="sub">${{ leaders: "주도섹터 · 주도주", events: "주요일정", news: "당일뉴스" }[state.section]}</span></h2></div><div class="d-tools"><button class="pill-btn cal-btn" data-calbtn aria-label="달력에서 날짜 고르기" aria-pressed="${document.body.classList.contains("cal-open")}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
+    let html = `<div class="d-head"><div><span class="eyebrow">${{ leaders: "Daily Leaders", events: "Schedule", news: "Pre-market News" }[state.section]}</span><h2>${fmtLong(ds)}${state.section !== "events" && ds < todayStr && ds === (datesOf(state.section) || []).filter((d) => d <= todayStr).pop() ? `<span class="d-past">지난 거래일</span>` : ""} <span class="sub">${{ leaders: "주도섹터 · 주도주", events: "주요일정", news: "당일뉴스" }[state.section]}</span></h2></div><div class="d-tools"><button class="pill-btn cal-btn" data-calbtn aria-label="달력에서 날짜 고르기" aria-pressed="${state.section === "events" ? agFull : document.body.classList.contains("cal-open")}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
 
     if (state.section === "news") {
       html += PREMARKET[ds] ? newsDetail(ds)
@@ -862,6 +870,8 @@ function liftTitles(root) {
     // 날짜 줄 달력 아이콘(모바일, 2026-12-06 사용자 "바가 3개라 답답, 세이브처럼"): 맨 위 '달력' 줄 대신
     const cb = e.target.closest("[data-calbtn]");
     if (cb) {
+      // 일정이슈: 날짜 줄 달력 아이콘 = 2주 ↔ 한 달 (버튼 수를 다른 탭과 같게)
+      if (state.section === "events") { agFull = !agFull; store.set("agFull", agFull); renderDetail(); return; }
       $("calToggle").click();
       const open = document.body.classList.contains("cal-open");
       cb.setAttribute("aria-pressed", open);
