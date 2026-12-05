@@ -1126,10 +1126,14 @@
   }
   // 1초 종목압축 자리 (2026-12-05 사용자): 장중·프리마켓엔 1분시황 탭 맨 위, 장 마감 뒤엔 1분 요약 안 '다가오는 일정' 바로 위
   function placeFlow() {
-    const f = $("flow"), b = $("brief"), ev = b && b.querySelector(".br-ev");
+    // 개장후: '주도테마·주도주' 바로 아래 / 개장전: '다가오는 일정' 바로 위 (2026-12-06 사용자)
+    const f = $("flow"), b = $("brief");
     if (!f || !b) return;
-    if (f.classList.contains("live") || !ev) { if (f.parentElement !== b.parentElement) b.after(f); f.classList.remove("in-brief"); }
-    else if (f.nextElementSibling !== ev) { ev.before(f); f.classList.add("in-brief"); }
+    const lead = b.querySelector(".br-grid.after .br-lead"), ev = b.querySelector(".br-ev");
+    if (f.classList.contains("live") || (!lead && !ev)) { if (f.parentElement !== b.parentElement) b.after(f); f.classList.remove("in-brief"); return; }
+    if (lead) { if (lead.nextElementSibling !== f) lead.after(f); }
+    else if (f.nextElementSibling !== ev) ev.before(f);
+    f.classList.add("in-brief");
   }
   $("brief").addEventListener("click", (e) => {
     if (e.target.closest("[data-gx]")) { store.set("guided", true); renderBrief(); return; }
