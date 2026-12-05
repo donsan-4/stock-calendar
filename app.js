@@ -238,6 +238,7 @@
         `<span class="st"><span class="sn">${esc(x.name)}</span>${x.rate != null ? `<span class="sr">${x.rate >= 29.5 ? "상한가" : "+" + x.rate.toFixed(1) + "%"}</span>` : ""}</span>`).join("")}</div>`).join("");
   }
 
+  let calFull = false;
   function renderMonth() {
     const first = state.anchor;
     const L5 = state.section !== "events"; // 주도테마·장전뉴스는 평일(월~금)만
@@ -247,9 +248,19 @@
     const end = addDays(mondayOf(last), 6);
     const MAX = 4;
     const days = L5 ? ["월", "화", "수", "목", "금"] : ["월", "화", "수", "목", "금", "토", "일"];
+    // 2주만 보이고 나머지는 접기 (2026-12-06 사용자): 고른 날이 있는 주 + 그 앞 주(첫 주면 다음 주). '한 달 펼치기'로 전체
+    // 기준 = 이번 주(오늘). 고른 날이 지난주~이번 주 밖이면 고른 날의 주. 2주 안에서 날짜를 눌러도 칸이 안 움직이게
+    const tw = mondayOf(parse(todayStr));
+    const inWin = state.selected >= ymd(addDays(tw, -7)) && state.selected <= ymd(addDays(tw, 6));
+    const baseW = ymd(inWin ? tw : mondayOf(parse(state.selected)));
+    const fold = !calFull && state.selected >= ymd(start) && state.selected <= ymd(end);
+    let w0 = ymd(addDays(parse(baseW), -7));
+    if (w0 < ymd(mondayOf(start))) w0 = baseW;
+    const w1 = ymd(addDays(parse(w0), 7));
     let html = `<div class="dow ${L5 ? "five" : ""}">${days.map((x) => `<div>${x}</div>`).join("")}</div><div class="grid ${L5 ? "five" : ""}">`;
     for (let d = new Date(start); d <= end; d = addDays(d, 1)) {
       if (L5 && (d.getDay() === 0 || d.getDay() === 6)) continue;
+      if (fold) { const mw = ymd(mondayOf(d)); if (mw !== w0 && mw !== w1) continue; }
       const ds = ymd(d);
       const inMonth = d.getMonth() === first.getMonth();
       let body = "";
@@ -266,7 +277,8 @@
       html += `<div class="${cellClasses(d, inMonth)}" data-date="${ds}" role="button" tabindex="0" aria-label="${fmtLong(ds)}">
         <span class="dnum">${d.getDate()}</span>${body}</div>`;
     }
-    el.cal.innerHTML = html + "</div>";
+    const canFold = state.selected >= ymd(start) && state.selected <= ymd(end);
+    el.cal.innerHTML = html + "</div>" + (canFold ? `<button type="button" class="as-fold cal-fold" data-calfull aria-expanded="${calFull}"><span>${calFull ? "2주만 보기" : "한 달 펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : "");
   }
 
   // 모바일 달력 칸: 글자 대신 색 점만 (누르면 아래에 상세)
@@ -487,7 +499,7 @@
     const groups = newsGroups(ds).map((g) => on.length ? { ...g, items: g.items.filter(match) } : g).filter((g) => g.items.length);
     const total = groups.reduce((a, g) => a + g.items.length, 0);
     const cntOf = (k) => newsGroups(ds).reduce((a, g) => a + g.items.filter((n) => (S.get(n)?.tags || []).includes(k)).length, 0);
-    const filterRow = S.size ? `<div class="pm-filter" role="group" aria-label="재료 성격으로 거르기 (여러 개 고르면 모두 달린 기사만)"><span class="lbl">재료 성격<span class="snp-inf" role="button" tabindex="0" data-snphelp aria-expanded="${snpHelp}" aria-label="재료 성격 뜻 보기">i</span></span>${["f", "c", "p"].map((k) => `<button type="button" class="snp-${k}" data-snpf="${k}" aria-pressed="${snpFilter.has(k)}">${SNP.NAMES[k]}<small>${cntOf(k)}</small></button>`).join("")}${on.length ? `<button type="button" class="clr" data-snpf="" aria-label="재료 성격 거르기 해제" title="해제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ""}</div>${snpHelp ? `<p class="pm-help"><span><b class="snp-f">신선</b> 갑자기 나온 재료</span><span><b class="snp-c">연속</b> 계속 회자될 재료</span><span><b class="snp-p">확장</b> 추가 뉴스로 이어질 재료</span></p>` : ""}${on.length ? `<p class="pm-filter-on">${on.map((k) => `<b class="snp-${k}">${SNP.NAMES[k]}</b>`).join(" + ")} ${on.length > 1 ? "모두 달린" : "달린"} 기사 ${total}건</p>` : ""}` : "";
+    const filterRow = S.size ? `<div class="pm-filter" role="group" aria-label="재료 성격으로 거르기 (여러 개 고르면 모두 달린 기사만)"><span class="lbl">재료 성격<span class="snp-inf" role="button" tabindex="0" data-snphelp aria-expanded="${snpHelp}" aria-label="재료 성격 뜻 보기">i</span></span>${["f", "c", "p"].map((k) => `<button type="button" class="snp-${k}" data-snpf="${k}" aria-pressed="${snpFilter.has(k)}">${SNP.NAMES[k]}<small>${cntOf(k)}</small></button>`).join("")}${on.length ? `<button type="button" class="clr" data-snpf="" aria-label="재료 성격 거르기 해제" title="해제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ""}</div>${snpHelp ? `<p class="pm-help"><span><b class="snp-f">신선</b> 기존에 없던 신선한 재료</span><span><b class="snp-c">연속</b> 계속 회자될 재료</span><span><b class="snp-p">확장</b> 추가 뉴스로 이어질 재료</span></p>` : ""}${on.length ? `<p class="pm-filter-on">${on.map((k) => `<b class="snp-${k}">${SNP.NAMES[k]}</b>`).join(" + ")} ${on.length > 1 ? "모두 달린" : "달린"} 기사 ${total}건</p>` : ""}` : "";
     if (on.length && !total) return `${filterRow}<div class="card"><h3>테마별 뉴스</h3><p class="muted pm-empty">이날은 ${on.map((k) => SNP.NAMES[k]).join("·")} 라벨이 달린 기사가 없어요.</p></div>`;
     return `${filterRow}<div class="card pm-card"><h3>테마별 뉴스 <span class="badge">${groups.filter((g) => g.name !== UNCAT).length}개 테마 · ${total}건</span></h3>
       <div class="pm-jumpbox"><nav class="pm-jump" aria-label="테마 바로가기">${groups.map((g, i) => `<a href="#" data-jump="pm-g${i}" style="--c:${themeColor(g.name)}">${esc(g.name)} <b>${g.items.length}</b></a>`).join("")}</nav>
@@ -637,9 +649,7 @@ function liftTitles(root) {
     }
 
     if (state.section !== "leaders") {
-      html += agendaCard(ds);
-      if (L) html += leadersLink(L);
-      if (PREMARKET[ds]) html += newsLink(ds);
+      html += agendaCard(ds); // 아래 '이날 주도테마·당일뉴스' 칸은 뺌 (2026-12-06 사용자 "꼭 있어야 하나?": 목록이 2주라 '이날'이 안 맞고 스크롤만 늘어남)
       el.detail.innerHTML = html; liftTitles(el.detail);
       return;
     }
@@ -822,6 +832,7 @@ function liftTitles(root) {
   el.cal.addEventListener("click", (e) => {
     if (e.target.closest("a")) return;
     hashOn = true;
+    if (e.target.closest("[data-calfull]")) { e.stopPropagation(); calFull = !calFull; render(); return; }
     const more = e.target.closest("[data-more]");
     if (more) { e.stopPropagation(); openPopover(more.dataset.more, more); return; }
     const c = e.target.closest("[data-date]");

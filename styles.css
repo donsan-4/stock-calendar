@@ -2860,3 +2860,7 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
 .tg-dot { background: var(--surface) !important; border: 1.5px solid var(--brand) !important; box-shadow: none !important; color: var(--brand) !important; }
 .tg-lbl, :root[data-theme="dark"] .tg-lbl { color: var(--brand); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tg-lbl { color: var(--brand); } }
+
+/* 주도테마·당일뉴스 달력 2주 접기 버튼 (일정이슈 .as-fold 와 같은 모양) */
+#calendar .cal-fold { margin-top: 0; padding: 10px 0 8px; border-top: 1px solid var(--line); background: var(--surface); border-radius: 0 0 16px 16px; }
+#calendar .cal-fold[aria-expanded="true"] svg { transform: rotate(180deg); }
