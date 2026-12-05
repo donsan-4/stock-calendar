@@ -2417,3 +2417,7 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 .flow > .fl-head { border-radius: 16px; }
 .flow.open > .fl-head { border-radius: 16px 16px 0 0; }
 .flow > .fl-body { border-radius: 0 0 16px 16px; border-top: 0; }
+/* 주도테마 탭 '오늘의 한마디' 아래 1초 종목압축 (늘 펼침) */
+.fl-copy { max-width: none; margin: 0 0 16px; padding: 0; }
+.fl-copy .fl-head { cursor: default; }
+.fl-copy .fl-head:hover { border-color: var(--line); }
