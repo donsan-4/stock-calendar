@@ -1422,8 +1422,7 @@ function liftTitles(root) {
     box.innerHTML = `<span class="ms ${kr[1]}"><i></i>한국 ${kr[0]}</span><span class="ms ${us[1]}"><i></i>미국 ${us[0]}</span>`;
     box.hidden = false;
   }
-  marketStatus();
-  setInterval(marketStatus, 60 * 1000);
+  // 장 상태 줄은 첫 화면 정리로 숨김(12-06 사용자 "다 깔끔하게"). 지표 카드의 '마감' 표시로 대신
 
   // 한 줄 롤링(SAVE '인기 TOP' 자리): 국장 거래대금 TOP10 (개별 종목만, ETF·ETN·스팩·리츠 제외, 2026-12-05 사용자 요청)
   //   장중 = 1초 종목압축과 같은 수집(한투 우선·키움 백업) 최신값, 장 끝나면 종가, 장 전·주말엔 직전 거래일 마감값

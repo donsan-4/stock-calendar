@@ -2715,3 +2715,7 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
 .foot-brand .bt-main { font-weight: 800; }
 .foot-brand .bt-sep { margin: 0 4px; font-weight: 500; color: var(--muted); position: relative; top: -1px; }
 .foot-brand .bt-sub { font-weight: 700; color: var(--text-2); }
+
+/* 첫 화면 정리(12-06): 장 상태 줄·지표 칩 뺌 → '기준' 시각은 시장 지표 제목 줄 오른쪽에 작게 */
+.mk-head { flex-wrap: nowrap !important; align-items: baseline !important; }
+.mk-head .mk-time { margin-left: auto; font-size: 11px; }

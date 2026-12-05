@@ -90,6 +90,9 @@
       const lv = fngLv(f.score);
       rows.push(cell("fng", "공포탐욕지수", `${f.score}점<small>/100점</small>`, `<b class="fg-${lv}">${FNG_EN[lv]}</b>${typeof f.prev === "number" ? ` · 전일 ${f.prev}` : ""}`, "", "https://edition.cnn.com/markets/fear-and-greed", "CNN 공포·탐욕 지수 (출처 CNN)"));
     }
+    // 미장 지도·한국 공탐은 시장 지표 제목 옆 칩에서 옮겨옴(12-06 사용자 "깔끔하게"). 링크만, 퍼오기 X
+    rows.push(cell("finviz", "미장 지도", "S&amp;P500 지도", "finviz ↗", "", "https://finviz.com/map", "미국 S&amp;P500 종목 지도 (finviz, 새 창)"));
+    rows.push(cell("krfng", "한국 공포탐욕", "보러 가기", "feargreed.co.kr ↗", "", "https://feargreed.co.kr/", "한국 공포·탐욕 지수 (feargreed.co.kr, 새 창)"));
     if (typeof f?.pc === "number") rows.push(cell("pc", "풋콜 비율", f.pc.toFixed(2), "CBOE 5일 평균 · CNN", f.pc >= 1 ? "down" : "", "https://edition.cnn.com/markets/fear-and-greed", "풋옵션 ÷ 콜옵션 거래량 (높을수록 겁먹은 장)"));
     quote("vix", "VIX 변동성", 2);
     if (rows.length && by2.vix?.price >= 20) rows[rows.length - 1] = rows[rows.length - 1].replace('class="mc-item ', 'class="mc-item deep ');
@@ -171,7 +174,7 @@
     const off = kd === 0 || (kd === 6 && km >= 420) || (kd === 1 && km < 420); // 미국·한국 둘 다 쉬는 주말엔 표시 안 함
     const staleH = Math.floor((Date.now() - data.updated) / 3600e3), stale = !off && staleH >= 3;
     box.innerHTML = `
-      <div class="mk-head"><span class="mk-l"><span class="eyebrow">시장 지표</span><a class="mk-map" href="https://finviz.com/map" target="_blank" rel="noopener" data-goatcounter-click="out-finviz-map" title="미국 S&amp;P500 종목 지도 (finviz, 새 창)">미장 지도<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></a>${fngChip(data.fng)}<a class="mk-map" href="https://feargreed.co.kr/" target="_blank" rel="noopener" data-goatcounter-click="out-kr-fng" title="한국 공포·탐욕 지수 (feargreed.co.kr, 새 창)">한국 <span class="mk-lg">공포탐욕</span><span class="mk-sm">공탐</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></a></span><span class="mk-time${stale ? " stale" : ""}"${stale ? ` title="자료가 ${staleH}시간째 갱신되지 않았어요"` : ""}>${now.md} ${now.hm} 기준${stale ? ` · ${staleH}시간 전` : `<span class="mk-delay"> · 지연 시세</span>`}</span></div>
+      <div class="mk-head"><span class="mk-l"><span class="eyebrow">시장 지표</span></span><span class="mk-time${stale ? " stale" : ""}"${stale ? ` title="자료가 ${staleH}시간째 갱신되지 않았어요"` : ""}>${now.md} ${now.hm} 기준${stale ? ` · ${staleH}시간 전` : `<span class="mk-delay"> · 지연 시세</span>`}</span></div>
       <div class="mk-row">${items.map((it) => {
         const dir = it.pct > 0 ? "up" : it.pct < 0 ? "down" : "flat";
         const closed = it.stale || !it.time || data.updated - it.time > 40 * 60 * 1000;
