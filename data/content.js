@@ -10,7 +10,7 @@ window.CONTENT = [
     cards: 10,
     video: "video-2.mp4",
     poster: "poster-2.webp",
-    videoLen: "1:01",
+    videoLen: "1:20",
     alts: [
       "금요일 미국장도 결국 AI에서 터졌습니다. 나스닥 -2.4%, 반도체지수 -6.4%",
       "악재 1. 오픈AI 매출이 생각보다 안 나온다는 보도",
