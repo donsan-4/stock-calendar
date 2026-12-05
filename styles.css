@@ -2695,3 +2695,6 @@ body[data-tab="news"] .masthead { padding-bottom: 6px; }
 /* 주도테마 탭도 거래대금 TOP10 줄 숨김 (2026-12-06 사용자) — 거래대금 줄은 1분시황·일정이슈에만 */
 body[data-tab="leaders"] #ticker { display: none !important; }
 body[data-tab="leaders"] .masthead { padding-bottom: 6px; }
+/* 일정이슈 탭도 숨김 → 거래대금 TOP10 줄은 1분시황 탭에만 (2026-12-06 사용자) */
+body[data-tab="events"] #ticker { display: none !important; }
+body[data-tab="events"] .masthead { padding-bottom: 6px; }
