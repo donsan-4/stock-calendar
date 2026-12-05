@@ -2673,3 +2673,9 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 .brand h1 .bt-main { font-weight: 800; }
 .brand h1 .bt-sep { margin: 0 6px; font-weight: 500; color: var(--muted); position: relative; top: -1px; }
 .brand h1 .bt-sub { font-weight: 700; color: var(--text-2); }
+/* '3.0배'를 위 줄 거래대금(10.8조)과 같은 오른쪽 열에 (2026-12-06 사용자) */
+@media (max-width: 720px) {
+  #newsHot .nh-kws { flex: 1; min-width: 0; }
+  #newsHot .qk-kw { flex: 1; min-width: 0; justify-content: space-between; align-items: center; }
+  #newsHot .qk-kw b { margin-left: auto; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+}
