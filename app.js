@@ -481,7 +481,7 @@
     const cntOf = (k) => newsGroups(ds).reduce((a, g) => a + g.items.filter((n) => (S.get(n)?.tags || []).includes(k)).length, 0);
     const filterRow = S.size ? `<div class="pm-filter" role="group" aria-label="재료 성격으로 거르기 (여러 개 고르면 모두 달린 기사만)"><span class="lbl">재료 성격</span>${["f", "c", "p"].map((k) => `<button type="button" class="snp-${k}" data-snpf="${k}" aria-pressed="${snpFilter.has(k)}">${SNP.NAMES[k]}<small>${cntOf(k)}</small></button>`).join("")}${on.length ? `<button type="button" class="clr" data-snpf="">해제</button>` : ""}</div>${on.length ? `<p class="pm-filter-on">${on.map((k) => `<b class="snp-${k}">${SNP.NAMES[k]}</b>`).join(" + ")} ${on.length > 1 ? "모두 달린" : "달린"} 기사 ${total}건</p>` : ""}` : "";
     if (on.length && !total) return `${filterRow}<div class="card"><h3>테마별 뉴스</h3><p class="muted pm-empty">이날은 ${on.map((k) => SNP.NAMES[k]).join("·")} 라벨이 달린 기사가 없어요.</p></div>`;
-    return `${filterRow}<div class="card"><h3>테마별 뉴스 <span class="badge">${groups.filter((g) => g.name !== UNCAT).length}개 테마 · ${total}건</span></h3>
+    return `${filterRow}<div class="card pm-card"><h3>테마별 뉴스 <span class="badge">${groups.filter((g) => g.name !== UNCAT).length}개 테마 · ${total}건</span></h3>
       <nav class="pm-jump" aria-label="테마 바로가기">${groups.map((g, i) => `<a href="#" data-jump="pm-g${i}" style="--c:${themeColor(g.name)}">${esc(g.name)} <b>${g.items.length}</b></a>`).join("")}</nav>
       <button class="pm-jump-more" data-jumpmore aria-expanded="false" hidden><span class="o">테마 전체 보기</span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="pm-groups">${groups.map((g, i) => `
@@ -570,6 +570,10 @@
       .sort((a, b) => ((a.rank ?? 99) - (b.rank ?? 99)) || (isAmtHl(b) - isAmtHl(a)) || ((b.amount ?? -1) - (a.amount ?? -1)));
   }
 
+  // 섹션 제목은 카드 밖 바탕 위로 (1분시황과 같은 규칙, 2026-12-06 사용자): 카드 첫 h3를 카드 앞으로 옮김
+  function liftTitles(root) {
+    root.querySelectorAll(".card > h3:first-child").forEach((h) => { h.classList.add("sx-h"); h.parentElement.before(h); });
+  }
   function renderDetail() {
     const ds = state.selected;
     const L = LEADERS[ds];
@@ -580,7 +584,7 @@
         : `<div class="empty"><strong>이날 당일뉴스가 없어요</strong>${newsDates.length ? `가장 최근 당일뉴스는 ${fmtLong(latestNews)}입니다. <button class="pill-btn" data-latest>최근 당일뉴스 보기</button>` : ""}</div>`;
       html += crossLink(ds);
       if (L) html += leadersLink(L);
-      el.detail.innerHTML = html;
+      el.detail.innerHTML = html; liftTitles(el.detail);
       return;
     }
 
@@ -588,7 +592,7 @@
       html += agendaCard(ds);
       if (L) html += leadersLink(L);
       if (PREMARKET[ds]) html += newsLink(ds);
-      el.detail.innerHTML = html;
+      el.detail.innerHTML = html; liftTitles(el.detail);
       return;
     }
 
@@ -596,7 +600,7 @@
       html += `<div class="empty"><strong>아직 기록이 없는 날이에요</strong>data/leaders.js 에 이 날짜(${ds})를 추가하면 여기에 표시됩니다.</div>`;
       html += crossLink(ds);
       if (PREMARKET[ds]) html += newsLink(ds);
-      el.detail.innerHTML = html;
+      el.detail.innerHTML = html; liftTitles(el.detail);
       return;
     }
 
@@ -605,9 +609,9 @@
     const leadRank = new Map(leadOrder(L).map((x, i) => [x.name, i + 1]));
 
     // 주도섹터 카드
-    html += `<div class="leads">${L.sectors.map((s, i) => `
+    html += `<h3 class="sx-h">주도테마·주도주</h3><div class="leads">${L.sectors.map((s, i) => `
       <article class="lead" style="--c:${sectorColor(s.name)}">
-        <span class="rank"><b>${pad(i + 1)}</b>주도섹터</span>
+        <span class="rank"><b>${pad(i + 1)}</b>주도테마</span>
         <h4>${esc(s.name)}</h4>
         ${s.reason ? `<p>${esc(s.reason)}</p>` : ""}
         <ul>${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
@@ -650,7 +654,7 @@
     html += crossLink(ds);
     if (PREMARKET[ds]) html += newsLink(ds);
 
-    el.detail.innerHTML = html;
+    el.detail.innerHTML = html; liftTitles(el.detail);
     window.syncFlowCopy?.();
   }
 
