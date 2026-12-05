@@ -1117,9 +1117,18 @@
       <span class="br-seg" role="group" aria-label="개장전·개장후 보기"><button data-bmode="before" aria-pressed="${!after}">개장전 요약</button><button data-bmode="after" aria-pressed="${after}">개장후 요약</button></span></div><div class="br-body" id="briefBody">${money}<div class="br-grid${after ? " after" : ""}">`;
     h += cols.map((c) => `<div class="br-col">${c.map((k) => parts[k]).join("")}</div>`).join("");
     h += `</div><p class="br-note">라벨은 제목·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 투자 권유가 아닙니다.</p></div>`;
+    { const fl = $("flow"); if (fl && box.contains(fl)) box.after(fl); } // 다시 그리기 전에 종목압축 칸을 밖으로 빼 둠 (안 그러면 같이 지워짐)
     box.innerHTML = h;
     box.classList.toggle("open", briefOpen);
     box.hidden = false;
+    placeFlow();
+  }
+  // 1초 종목압축 자리 (2026-12-05 사용자): 장중·프리마켓엔 1분시황 탭 맨 위, 장 마감 뒤엔 1분 요약 안 '다가오는 일정' 바로 위
+  function placeFlow() {
+    const f = $("flow"), b = $("brief"), ev = b && b.querySelector(".br-ev");
+    if (!f || !b) return;
+    if (f.classList.contains("live") || !ev) { if (f.parentElement !== b.parentElement) b.after(f); f.classList.remove("in-brief"); }
+    else if (f.nextElementSibling !== ev) { ev.before(f); f.classList.add("in-brief"); }
   }
   $("brief").addEventListener("click", (e) => {
     if (e.target.closest("[data-gx]")) { store.set("guided", true); renderBrief(); return; }
@@ -1246,6 +1255,7 @@
       + `<p class="fl-note"><span>${prev && !late ? "9시 장 시작 후 오늘 종목으로 바뀝니다 · " : ""}5분마다 갱신 · KRX 정규장 기준(NXT 미반영) · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p>${amN ? `<p class="fl-am-row"><span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span></p>` : ""}</div>`;
     box.classList.toggle("open", fo);
     box.hidden = false;
+    placeFlow();
   }
   // 두 수집 파일 합치기: 같은 날이면 시각별로 섞되 a(우선) 수집 4분 안쪽의 b 것은 뺌. 날짜가 다르면 최근 날 것만
   function mergeFlow(a, b) {
@@ -1285,6 +1295,7 @@
       + `<p class="fl-note"><span>NXT 프리마켓 값이라 KRX 정규장 기준과 따로 봅니다 · 9시 장 시작 후 KRX 기준으로 바뀝니다 · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p></div>`;
     box.classList.toggle("open", fo);
     box.hidden = false;
+    placeFlow();
   }
   function loadFlow() {
     Promise.all([flowGet(FLOW_API, FLOW_RAW), flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"))])
