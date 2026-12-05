@@ -2698,3 +2698,13 @@ body[data-tab="leaders"] .masthead { padding-bottom: 6px; }
 /* 일정이슈 탭도 숨김 → 거래대금 TOP10 줄은 1분시황 탭에만 (2026-12-06 사용자) */
 body[data-tab="events"] #ticker { display: none !important; }
 body[data-tab="events"] .masthead { padding-bottom: 6px; }
+
+/* 1분시황 공시·뉴스 급증 칩: 값이 지표 카드보다 튀지 않게 (12-06) */
+#quick .qk-n, #quick .qk-dc b, #quick .qk-kw, #quick .qk-kw b { font-size: 13px; letter-spacing: -0.01em; }
+#quick .qk-n { color: var(--text-2); font-weight: 500; }
+#quick .qk-dc b, #quick .qk-kw { font-weight: 600; color: var(--text-2); }
+#quick .qk-kw b { font-weight: 600; }
+@media (max-width: 720px) {
+  #quick .qk { padding-top: 7px; padding-bottom: 7px; }
+  #quick .qk-t { font-size: 11px; }
+}
