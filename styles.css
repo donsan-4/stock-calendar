@@ -2387,3 +2387,13 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
   .brief .br-lm .br-rate:not(.limit), .brief .br-lm .br-amt { font-size: 13px; }
   .brief .br-lm .br-rate.limit { font-size: 11px; padding: 1px 5px; }
 }
+/* 주도2 줄 높이 어긋남 고침 + 한국어 단어 중간에서 줄 안 끊기게 */
+.brief .br-leads2 { align-items: center; }
+.brief .br-leads2 > li > * { align-self: center; }
+@media (max-width: 720px) { .brief .br-leads2 .br-sname, .brief .br-leads2 .tag.lead, .brief .br-leads2 a.br-stk { align-self: center; } }
+.brief .br-card { word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .brief .br-leads2 { row-gap: 10px; }
+  .brief .br-leads2 > li > * { margin-top: 0 !important; }
+  .brief .br-leads2 .br-lm { margin-top: -7px !important; }
+}
