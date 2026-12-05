@@ -1442,7 +1442,7 @@
       .filter((x) => x.ratio != null && x.ratio >= TS.HOT_RATIO && x.last24 >= TS.HOT_MIN)
       .sort((a, b) => b.ratio - a.ratio).slice(0, 3);
   }
-  const hotTxt = (x) => `<span class="qk-kw"><span class="qk-kn">▲${esc(x.k.name)}</span><b>${x.ratio.toFixed(1)}배</b></span>`;
+  const hotTxt = (x) => `<span class="qk-kw"><span class="qk-kn"><span class="qk-tri">▲</span>${esc(x.k.name)}</span><b>${x.ratio.toFixed(1)}배</b></span>`;
   const qkArrow = `<svg class="qk-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
   function renderQuick() {
     const dc = quickDc(), hot = quickHot();
