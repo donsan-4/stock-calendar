@@ -2272,3 +2272,6 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 /* 같은 바로가기 두 번 금지: PC는 헤더에 '주요 공시'·'뉴스 관심도' 버튼이 있으니 칩 줄 숨김, 모바일은 칩 줄이 생겼으니 롤링 줄 오른쪽 작은 아이콘 뺌 */
 @media (min-width: 721px) { #quick { display: none !important; } }
 @media (max-width: 720px) { .ticker .tk-ic { display: none; } }
+/* 롤링 줄 표기(12-05 사용자): 왼쪽 '거래대금' 고정 + 숫자·종목만 넘어감 */
+.tk-fix { flex: none; padding-right: 9px; margin-right: 3px; border-right: 1px solid var(--line); font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.tk-win .tk-k.tk-no1 { min-width: 14px; }
