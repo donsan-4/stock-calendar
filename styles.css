@@ -2651,3 +2651,25 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
   #ticker .tk-fix, #newsHot .nh-t { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 }
 @media (max-width: 370px) { #ticker .tk-t, #newsHot .qk-kw { font-size: 14.5px; } }
+/* 두 줄 글씨 열 맞춤 + 종목명 안 잘리게 (2026-12-06): 알약 폭 같게(86px), 순위 숫자와 ▲가 같은 16px 칸, 그 뒤 8px에서 이름 시작 */
+@media (max-width: 720px) {
+  #ticker .tk-fix, #newsHot .nh-t { width: 86px; min-width: 86px; padding: 0; justify-content: center; }
+  #ticker .tk-win, #newsHot .nh-kws { margin-left: 12px; }
+  #ticker .tk-win .tk-it { padding-left: 0; padding-right: 0; gap: 8px; }
+  #ticker .tk-win .tk-k, #ticker .tk-win .tk-k.tk-no1 { width: 16px; min-width: 16px; margin: 0; text-align: center; }
+  #newsHot .qk-kn { display: inline-flex; align-items: center; gap: 8px; }
+  #newsHot .qk-tri { width: 16px; margin: 0; display: inline-flex; justify-content: center; font-size: 10px; }
+  #ticker .tk-t, #newsHot .qk-kw { font-size: 15.5px; }
+  #ticker .tk-more, #newsHot .nh-more { width: 26px; }
+}
+/* 로고와 '돈산 국장노트' 사이가 떨어져 보여서 붙임 (2026-12-06 사용자) */
+@media (max-width: 720px) { .brand .brand-mark { margin-right: -1px; } }
+/* 좁은 폰(≤370px)에서 재료 성격 칩이 두 줄로 넘어가지 않게 */
+@media (max-width: 370px) {
+  #detail .pm-filter { --qr-label: 66px; padding-left: 12px; }
+  #detail .pm-filter button { padding: 0 10px; }
+}
+/* 헤더 이름 '돈산 : 국장노트' (2026-12-06 사용자): 대표 브랜드 '돈산'을 앞에 굵게, 콜론은 옅게, 국장노트는 한 단계 가볍게 */
+.brand h1 .bt-main { font-weight: 800; }
+.brand h1 .bt-sep { margin: 0 6px; font-weight: 500; color: var(--muted); position: relative; top: -1px; }
+.brand h1 .bt-sub { font-weight: 700; color: var(--text-2); }
