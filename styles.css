@@ -2359,3 +2359,7 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 .brief .mx-n, .brief .mx-th .br-tm, .brief .mx-th a.br-stk, .brief .br-rx2 .br-tm, .brief .br-rx2 .br-money,
 .brief .br-sname, .brief .br-leads a.br-stk, .brief .br-leads .br-amt, .brief .br-rx2 a.br-stk, .brief .br-leads .br-rate:not(.limit) { font-size: 14.5px; }
 .brief .mx-ar { font-size: 13px; }
+/* 라벨(돈의 양·방향·심리)은 내용보다 한 단계만 작게: 13.5px 굵게 진회색 */
+.brief .mx-k { font-size: 13.5px; font-weight: 600; color: var(--text-2); }
+.brief .mx-rows { gap: 16px; }
+.brief .mx-row { gap: 6px; }
