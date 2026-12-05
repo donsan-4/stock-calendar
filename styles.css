@@ -2798,3 +2798,36 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
 /* 1분 영상 전체 화면에선 잘리지 않게 영상 전체를 보여줌 (12-06 사용자 제보: 우하단 전체 화면 누르면 좌우 잘림) */
 .ls-video video:fullscreen { object-fit: contain !important; background: #000; width: 100%; height: 100%; }
 .ls-video video:-webkit-full-screen { object-fit: contain !important; background: #000; width: 100%; height: 100%; }
+
+/* ── 첫 방문 점검 2 (2026-12-06) ───────────────────────────── */
+/* 1. 처음 온 사람에게 앱 소개 한 줄 (1분 시황 제목 아래, ✕로 닫으면 끝) */
+.ls-intro { display: flex; align-items: center; gap: 8px; margin: -2px 0 12px; padding: 10px 8px 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; color: var(--text-2); letter-spacing: -0.02em; }
+.ls-intro span { flex: 1; min-width: 0; }
+.ls-intro button { flex: none; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.ls-intro button:hover { background: var(--surface-2); color: var(--text); }
+.ls-intro svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+/* 2. 쉬는 날엔 날짜 앞에 '지난 거래일' */
+.d-head h2 .d-past { display: inline-block; margin-right: 6px; font-size: 0.62em; font-weight: 600; color: var(--muted); vertical-align: 0.18em; letter-spacing: -0.02em; }
+/* 3. 재료 성격 ⓘ 풀이 · 종목압축 기준 한 줄 */
+#detail .pm-filter .lbl .snp-inf { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-left: 5px; border-radius: 50%; border: 1.3px solid rgba(255,255,255,.75); color: #fff; font: italic 700 10px/1 Georgia, serif; cursor: pointer; }
+#detail .pm-filter .lbl .snp-inf[aria-expanded="true"] { background: #fff; color: var(--brand); border-color: #fff; }
+#detail .pm-help { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; line-height: 1.4; color: var(--text-2); }
+#detail .pm-help b { margin-right: 4px; font-weight: 700; color: var(--c); }
+.fl-fold-p { display: flex; flex-direction: column; gap: 2px; }
+.fl-fold-c { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 5. PC도 달력은 접어 두고, 날짜 줄 달력 버튼으로 펼치기 (모바일과 같은 상태 sc:calOpen) */
+@media (min-width: 721px) {
+  .d-tools .cal-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; }
+  .d-tools .cal-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .d-tools .cal-btn[aria-pressed="true"] { border-color: var(--text-2); }
+  body:not(.cal-open) .cal-nav,
+  body:not(.cal-open) .filters,
+  body:not(.cal-open) .sector-summary,
+  body:not(.cal-open) #calendar { display: none !important; }
+}
+/* 7. 텔레그램 버튼: 파란색 대신 옆 아이콘들과 같은 차분한 색, 문구는 '속보 받기'로 통일 */
+.trend-link.tg { color: var(--text-2); background: var(--surface); border-color: var(--line-strong); box-shadow: none; }
+.trend-link.tg:hover { color: var(--text); border-color: var(--text-2); box-shadow: none; }
+.tg-dot { background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: var(--text) !important; }
+.tg-lbl, :root[data-theme="dark"] .tg-lbl { color: var(--muted); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tg-lbl { color: var(--muted); } }
