@@ -581,6 +581,10 @@ function jumpTo(t) {
   });
   scrollTo({ top: t.getBoundingClientRect().top + scrollY - cover - 10, behavior: "smooth" });
 }
+// 주도테마 탭 긴 목록 접기 (2026-12-06 사용자): 특징테마 2개, 특징주·신고가 4개만 보이고 '+N개 더보기'
+const FOLD_THEMES = 2, FOLD_ROWS = 4;
+const foldOpen = new Set();
+const foldBtn = (key, n) => n > 0 ? `<button type="button" class="pm-more fx-more" data-foldmore="${key}" aria-expanded="${foldOpen.has(key)}"><span class="o">+${n}개 더보기</span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : "";
 function liftTitles(root) {
     root.querySelectorAll(".card > h3:first-child").forEach((h) => { h.classList.add("sx-h"); h.parentElement.before(h); });
     // '이날 일정·이슈 / 당일뉴스 / 주도테마' 연결 칸도 이름을 카드 밖 제목으로 (카드 안 이름은 숨김)
@@ -642,26 +646,26 @@ function liftTitles(root) {
     // 특징테마
     if (L.themes?.length) {
       const leadSectorOfTheme = (t) => t.stocks.map((x) => leadNames.get(x.name)).find(Boolean);
-      html += `<div class="card"><h3>오늘의 핫한 특징테마 <span class="badge">KRX 장마감 · NXT 미반영</span></h3><div class="themes">${L.themes.map((t) => {
+      html += `<div class="card fold${foldOpen.has(ds + "|th") ? " open" : ""}" data-fold="${ds}|th"><h3>오늘의 핫한 특징테마 <span class="badge">KRX 장마감 · NXT 미반영</span></h3><div class="themes">${L.themes.map((t, ti) => {
         const ls = leadSectorOfTheme(t);
         const c = ls ? sectorColor(ls) : "var(--accent)";
-        return `<div class="theme ${ls ? "is-lead" : ""}" style="--c:${c}">
+        return `<div class="theme ${ls ? "is-lead" : ""}${ti >= FOLD_THEMES ? " fx" : ""}" style="--c:${c}">
           <div class="theme-h"><strong>${esc(t.name)}${ls ? `<span class="lead-flag">주도</span>` : ""}</strong>${t.reason ? `<p>${esc(t.reason)}</p>` : ""}</div>
           <ul>${t.stocks.map((x) => `<li class="${leadNames.has(x.name) ? "lead-stock" : ""}">${stockA(x, "nm")}${rateHtml(x.rate)}</li>`).join("")}</ul>
         </div>`;
-      }).join("")}</div></div>`;
+      }).join("")}</div>${foldBtn(ds + "|th", L.themes.length - FOLD_THEMES)}</div>`;
     }
 
     const table = (rows, numbered, hlAmt) => `<div class="tbl-wrap"><table><thead><tr>${numbered ? "<th></th>" : ""}<th>종목</th><th class="num">등락률</th><th class="num">거래대금</th><th>상승 재료</th></tr></thead><tbody>${rows.map((r, i) => {
       const ls = leadNames.get(r.name);
-      return `<tr>${numbered ? `<td class="rk">${i + 1}</td>` : ""}<td class="nm">${stockA(r)}${ls ? `<span class="tag lead">주도${leadRank.get(r.name) ?? ""}</span>` : ""}${r.ath ? `<span class="tag" style="--c:var(--hot)">사상최고</span>` : ""}</td>
+      return `<tr${i >= FOLD_ROWS ? ' class="fx"' : ""}>${numbered ? `<td class="rk">${i + 1}</td>` : ""}<td class="nm">${stockA(r)}${ls ? `<span class="tag lead">주도${leadRank.get(r.name) ?? ""}</span>` : ""}${r.ath ? `<span class="tag" style="--c:var(--hot)">사상최고</span>` : ""}</td>
         <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount, hlAmt && isAmtHl(r))}</td><td class="rs">${esc(r.reason)}</td></tr>`;
     }).join("")}</tbody></table></div>`;
 
-    if (L.features?.length) html += `<div class="card"><h3>오늘의 특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true, true)}<p class="tbl-note">KRX 정규장 종가 기준(NXT 미반영). 거래대금 ${AMT_BOLD_MIN.toLocaleString()}억 이상은 굵게, ${AMT_HL_MIN.toLocaleString()}억 이상이면서 +${RATE_HL_MIN}% 이상은 <span class="amt-hl">노란 표시</span></p></div>`;
+    if (L.features?.length) html += `<div class="card fold${foldOpen.has(ds + "|ft") ? " open" : ""}"><h3>오늘의 특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true, true)}${foldBtn(ds + "|ft", L.features.length - FOLD_ROWS)}<p class="tbl-note">KRX 정규장 종가 기준(NXT 미반영). 거래대금 ${AMT_BOLD_MIN.toLocaleString()}억 이상은 굵게, ${AMT_HL_MIN.toLocaleString()}억 이상이면서 +${RATE_HL_MIN}% 이상은 <span class="amt-hl">노란 표시</span></p></div>`;
 
     html += L.highs?.length
-      ? `<div class="card"><h3>오늘의 신고가 <span class="badge">거래대금 500억 & +3% 이상</span></h3>${table(L.highs, false)}</div>`
+      ? `<div class="card fold${foldOpen.has(ds + "|hi") ? " open" : ""}"><h3>오늘의 신고가 <span class="badge">거래대금 500억 & +3% 이상</span></h3>${table(L.highs, false)}${foldBtn(ds + "|hi", L.highs.length - FOLD_ROWS)}</div>`
       : `<div class="card"><h3>오늘의 신고가</h3><p class="muted">기록 없음</p></div>`;
     html += crossLink(ds);
     if (PREMARKET[ds]) html += newsLink(ds);
@@ -812,6 +816,14 @@ function liftTitles(root) {
     }
     const nm = e.target.closest("[data-nsmore]");
     if (nm) { e.preventDefault(); e.stopPropagation(); const box = nm.parentElement, open = box.classList.toggle("open"); nm.setAttribute("aria-expanded", open); return; }
+    const fm = e.target.closest("[data-foldmore]");
+    if (fm) {
+      const key = fm.dataset.foldmore, box = fm.closest(".fold"), open = !foldOpen.has(key);
+      if (open) foldOpen.add(key); else foldOpen.delete(key);
+      box.classList.toggle("open", open); fm.setAttribute("aria-expanded", open);
+      if (!open && box.getBoundingClientRect().top < 60) jumpTo(box);
+      return;
+    }
     const pm = e.target.closest("[data-pmmore]");
     if (pm) {
       const key = pm.dataset.pmmore, sec = pm.closest(".pm-group"), open = !pmOpen.has(key);
