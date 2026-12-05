@@ -768,7 +768,7 @@ function liftTitles(root) {
   const syncCal = () => {
     const open = document.body.classList.contains("cal-open");
     $("calToggle").setAttribute("aria-expanded", String(open));
-    $("calToggle").querySelector(".ct-label").textContent = open ? "달력 접기" : "달력에서 날짜 고르기";
+    $("calToggle").querySelector(".ct-label").textContent = open ? "달력 접기" : "날짜 고르기";
   };
   document.body.classList.toggle("cal-open", store.get("calOpen", false));
   $("calToggle").addEventListener("click", () => {
@@ -1515,7 +1515,7 @@ function liftTitles(root) {
     }
     const band = $("newsHot");
     if (band && hot) {
-      band.innerHTML = `<a class="nh" href="trend.html" data-goatcounter-click="news-hot"><span class="nh-t">뉴스 관심도 급증</span><span class="nh-kws">${hot.length ? hot.map(hotTxt).join("") : `<span class="qk-kw">평소의 1.5배 넘는 키워드 없음</span>`}</span><span class="nh-more">전체 ${qkArrow}</span></a>`;
+      band.innerHTML = `<a class="nh" href="trend.html" data-goatcounter-click="news-hot"><span class="nh-t"><span class="nh-long">뉴스 관심도 급증</span><span class="nh-short">뉴스 급증</span></span><span class="nh-kws">${hot.length ? hot.map(hotTxt).join("") : `<span class="qk-kw">평소의 1.5배 넘는 키워드 없음</span>`}</span><span class="nh-more" aria-label="전체 보기">${qkArrow}</span></a>`;
       band.hidden = false;
     }
   }

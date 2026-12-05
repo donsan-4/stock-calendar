@@ -2552,3 +2552,36 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 @media (min-width: 721px) { .doors-band > .macro { margin-top: calc(var(--sec-gap) - 22px); } }
 /* 날짜 제목 → 첫 섹션도 탭마다 같게(20px) */
 #detail .d-head + h3.sx-h { margin-top: 4px; }
+/* 맨 위 세 줄 한 묶음 (2026-12-06 사용자 "간격도 일정하지 않고 중구난방"):
+   줄 사이 8px 같게 · 왼쪽 라벨 칸 폭 고정(구분선 세로로 한 줄) · 오른쪽 화살표 같은 크기·같은 자리 */
+:root { --qr-label: 112px; }
+#newsHot.news-hot { margin-top: 8px; }
+.news-hot:not([hidden]) + .controls { margin-top: 8px !important; }
+#ticker .tk-fix, #newsHot .nh-t, .controls #calToggle .ct-fix { flex: none; box-sizing: border-box; width: var(--qr-label); margin-right: 0; padding-right: 10px; border-right: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; letter-spacing: -0.02em; }
+#ticker .tk-win { margin-left: 12px; }
+#newsHot .nh { gap: 0; padding-right: 8px; }
+#newsHot .nh-kws { margin-left: 12px; }
+.controls #calToggle { gap: 0; padding-right: 8px; }
+.controls #calToggle > svg:first-child { display: none; }
+.controls #calToggle .ct-label { margin-left: 12px; }
+/* 오른쪽: 셋 다 30px 칸 가운데 16px 화살표 */
+#ticker .tk-more, #newsHot .nh-more, .controls #calToggle .ct-chev { flex: none; width: 30px; height: 30px; display: grid; place-items: center; margin-left: auto; color: var(--muted); }
+#ticker .tk-more svg, #newsHot .nh-more svg, .controls #calToggle .ct-chev svg { width: 16px; height: 16px; stroke-width: 2.2; }
+#ticker.ticker { padding-right: 8px; }
+#ticker.ticker { gap: 0; }
+#newsHot .nh-more svg { margin: 0; }
+@media (max-width: 720px) {
+  #newsHot.news-hot { margin-top: 4px; }
+  .controls { margin-top: 4px !important; }
+  .news-hot:not([hidden]) + .controls { margin-top: 8px !important; }
+}
+@media (max-width: 720px) {
+  body:not([data-tab="news"]) .news-hot:not([hidden]) + .controls { margin-top: 4px !important; }
+}
+/* 라벨 칸을 좁혀 종목명이 안 잘리게: 모바일에선 '뉴스 급증'(PC는 그대로 '뉴스 관심도 급증') */
+.nh-short { display: none; }
+@media (max-width: 720px) {
+  :root { --qr-label: 72px; }
+  .nh-long { display: none; } .nh-short { display: inline; }
+}
+#ticker .tk-win .tk-k, #ticker .tk-win .tk-k.tk-no1 { min-width: 18px; }
