@@ -1082,7 +1082,7 @@
       cm: cLines.length ? sec("cm", "장 마감 코멘트", `<p class="br-cm">${cLines.slice(0, 2).map(esc).join("<br>")}${cLines.length > 2 ? "…" : ""}</p>`, more("leaders", ds, "전체 보기")) : "",
     };
     // 장전: 오늘의 재료 | 다가오는 일정   ·   장후: 시장이 반응한 재료·주도섹터/주도주·코멘트 먼저, 재료·일정은 뒤로
-    const cols = after ? [["react", "lead", "cm"], ["news", "ev"]] : [["news"], ["prev", "ev"]];
+    const cols = after ? [["react", "lead", "cm"], ["ev"]] : [["news"], ["prev", "ev"]]; // 개장후엔 '오늘의 재료'(장전 후보) 빼고 '시장이 반응한 재료'(결과)만 (2026-12-06 사용자)
     if (after && !parts.react && !parts.lead && !parts.cm) parts.react = sec("react", "장 마감 정리", `<p class="br-empty">장 마감 기록이 올라오면 시장이 반응한 재료·주도섹터·주도주가 여기에 채워져요.</p>`);
     // 돈의 양·방향·심리 (장전은 전일 장 기준 양·방향, 심리는 오늘 아침)
     const mDay = after ? ds : prevDay;
