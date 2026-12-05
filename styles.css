@@ -2536,3 +2536,19 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 /* 주도테마 탭 긴 목록 접기: 특징테마 2개 · 특징주/신고가 4개만, 나머지는 '+N개 더보기' */
 .fold:not(.open) .fx { display: none; }
 .fx-more { margin-top: 6px; }
+/* 간격 통일 (2026-12-06 사용자 "같은 위계끼리 간격 다 일정하게, 모든 탭"):
+   --sec-gap = 카드 끝 → 다음 섹션 제목, --title-gap = 섹션 제목 → 카드. 1분시황·당일뉴스·주도테마·일정이슈 모두 이 두 값만 씀 */
+:root { --sec-gap: 24px; --title-gap: 10px; }
+.brief .br-grid, .brief .br-col { gap: var(--sec-gap) 16px; }
+.brief .br-sec h3, .macro .mc-head { margin-bottom: var(--title-gap); }
+.flow > .fl-head, .flow:not(.open) > .fl-head { margin-bottom: var(--title-gap); }
+/* #detail은 칸 사이 16px(flex gap)이 기본이라 그만큼 빼서 맞춤 */
+#detail h3.sx-h { margin-top: calc(var(--sec-gap) - 16px); margin-bottom: calc(var(--title-gap) - 16px); }
+#detail h3.sx-h:first-child, #detail .d-head + h3.sx-h, #detail .pm-filter + h3.sx-h { margin-top: 0; }
+#detail .fl-copy { margin: calc(var(--sec-gap) - 16px) 0 0; }
+.brief .mx { margin-bottom: var(--sec-gap); }
+@media (max-width: 720px) { .doors-band > .macro { margin-top: calc(var(--sec-gap) - 16px); } }
+#detail .pm-filter + h3.sx-h { margin-top: calc(var(--sec-gap) - 28px); }
+@media (min-width: 721px) { .doors-band > .macro { margin-top: calc(var(--sec-gap) - 22px); } }
+/* 날짜 제목 → 첫 섹션도 탭마다 같게(20px) */
+#detail .d-head + h3.sx-h { margin-top: 4px; }
