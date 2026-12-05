@@ -1418,6 +1418,55 @@
   }
   renderTicker();
 
+  // ── 주요 공시·뉴스 관심도 다시 보이게 (2026-12-05 사용자: 앱 개편 뒤 아이콘만 남아 사실상 숨겨짐) ──
+  //   ① 1분시황 탭 지표 아래 칩 한 줄: '주요 공시 N건' · '뉴스 급증 ▲키워드 배수' (누르면 각 페이지)
+  //   ② 당일뉴스 탭 맨 위 띠: 관심도 급증 키워드(평소의 1.5배↑·24시간 10건↑, trend.html 과 같은 기준)
+  const QK = { dc: null, tr: null };
+  const DC_API = "https://api.github.com/repos/donsan-4/stock-calendar/contents/disclosure.json?ref=disclosure-data";
+  const DC_RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/disclosure-data/disclosure.json";
+  const TR_RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/trend-data/trend.json";
+  function quickDc() {
+    const items = QK.dc?.items || [];
+    const day = items.reduce((m, x) => (x.d > m ? x.d : m), "");
+    if (!day) return null;
+    // disclosure.html 기본 화면과 같은 수: 매출 대비 10% 미만 수주는 뺌
+    const n = items.filter((x) => x.d === day && (x.cat !== "수주" || x.ratio == null || x.ratio >= 10)).length;
+    const kDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "");
+    return { n, when: day === kDay ? "오늘" : `${+day.slice(4, 6)}/${+day.slice(6)}` };
+  }
+  function quickHot() {
+    const TS = window.TrendStats;
+    if (!QK.tr || !TS) return null;
+    const now = Date.now();
+    return (QK.tr.keywords || []).map((k) => TS.stats(k, now))
+      .filter((x) => x.ratio != null && x.ratio >= TS.HOT_RATIO && x.last24 >= TS.HOT_MIN)
+      .sort((a, b) => b.ratio - a.ratio).slice(0, 3);
+  }
+  const hotTxt = (x) => `<span class="qk-kw"><span class="qk-kn">▲${esc(x.k.name)}</span><b>${x.ratio.toFixed(1)}배</b></span>`;
+  const qkArrow = `<svg class="qk-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+  function renderQuick() {
+    const dc = quickDc(), hot = quickHot();
+    const box = $("quick");
+    if (box && (dc || hot)) {
+      box.innerHTML = `<a class="qk" href="disclosure.html" data-goatcounter-click="quick-disclosure"><svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4M10 12h5M10 15.5h5"/></svg><span class="qk-t">주요 공시</span>${dc ? `<span class="qk-n qk-dc"><span class="qk-when">${dc.when}</span><span><b>${dc.n}</b>건</span></span>` : ""}${qkArrow}</a>`
+        + `<a class="qk" href="trend.html" data-goatcounter-click="quick-trend"><svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V11M9.5 19V6M15 19v-9M20.5 19V4"/></svg><span class="qk-t">뉴스 급증</span><span class="qk-n">${hot?.length ? hot.slice(0, 2).map(hotTxt).join("") : hot ? "평소 수준" : ""}</span>${qkArrow}</a>`;
+      box.hidden = false;
+    }
+    const band = $("newsHot");
+    if (band && hot) {
+      band.innerHTML = `<a class="nh" href="trend.html" data-goatcounter-click="news-hot"><span class="nh-t">뉴스 관심도 급증</span><span class="nh-kws">${hot.length ? hot.map(hotTxt).join("") : `<span class="qk-kw">평소의 1.5배 넘는 키워드 없음</span>`}</span><span class="nh-more">전체 ${qkArrow}</span></a>`;
+      band.hidden = false;
+    }
+  }
+  function loadQuick() {
+    const raw = (u, m) => fetch(`${u}?t=${Math.floor(Date.now() / m)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null));
+    fetch(DC_API, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .catch(() => raw(DC_RAW, 60000)).then((j) => { if (j?.items) { QK.dc = j; renderQuick(); } }).catch(() => {});
+    raw(TR_RAW, 300000).then((j) => { if (j?.keywords) { QK.tr = j; renderQuick(); } }).catch(() => {});
+  }
+  loadQuick();
+  setInterval(() => document.visibilityState === "visible" && loadQuick(), 10 * 60 * 1000);
+
   // ── 토스트 ──
   let toastT;
   const toast = (msg) => {

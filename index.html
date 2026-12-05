@@ -28,7 +28,7 @@
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261205-178" />
+  <link rel="stylesheet" href="styles.css?v=20261205-179" />
   <script>try{var sd=new Date(Date.now()+324e5).toISOString().slice(0,10);if(!/[?&]splash=1/.test(location.search)&&localStorage.getItem("sc:splash")===sd)document.documentElement.classList.add("no-splash");else localStorage.setItem("sc:splash",sd);}catch(e){document.documentElement.classList.add("no-splash");}</script>
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>
@@ -128,6 +128,8 @@
       <div class="ticker" id="ticker" hidden></div>
       <p class="mkt-status" id="mktStatus" hidden></p>
       <section class="market" id="market" aria-label="시장 지표" hidden></section>
+      <!-- 주요 공시 · 뉴스 급증 바로가기 (1분시황 탭, 2026-12-05) -->
+      <nav class="quick" id="quick" aria-label="주요 공시 · 뉴스 관심도" hidden></nav>
     </div>
   </header>
   <!-- 앱처럼: 아래 탭 4개 (PC는 헤더 아래 가로 탭). 1분시황 · 당일뉴스 · 주도테마 · 일정이슈 -->
@@ -179,6 +181,8 @@
   </div>
 
   <main class="wrap">
+    <!-- 당일뉴스 탭 맨 위: 뉴스 관심도 급증 키워드 띠 (trend.html 로) -->
+    <div class="news-hot" id="newsHot" hidden></div>
     <section class="toolbar">
       <p class="section-desc" id="sectionDesc"></p>
     </section>
@@ -245,9 +249,10 @@
   <script src="data/labels.js"></script>
   <script src="data/content.js?v=20261205-1"></script>
   <script src="strength.js?v=20261202-64"></script>
-  <script src="app.js?v=20261205-178"></script>
-  <script src="market.js?v=20261205-178"></script>
-  <script src="seen.js?v=20261205-178"></script>
+  <script src="trendstats.js?v=20261205-1"></script>
+  <script src="app.js?v=20261205-179"></script>
+  <script src="market.js?v=20261205-179"></script>
+  <script src="seen.js?v=20261205-179"></script>
   <script src="lesson.js?v=20261205-2"></script>
 </body>
 </html>

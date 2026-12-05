@@ -2243,3 +2243,32 @@ html.ls-lock, html.ls-lock body { overflow: hidden; }
 /* 펼친 목록이 헤더 밖으로 나와도 잘리지 않게 (헤더 overflow:hidden 때문에 아래가 잘리던 문제) */
 .masthead:has(.ticker.open) { overflow: visible; z-index: 75; }
 @media (min-width: 721px) { .tk-all { right: auto; width: 440px; } }
+
+/* 주요 공시 · 뉴스 급증 바로가기 (1분시황 탭 지표 아래 칩 한 줄) + 당일뉴스 탭 맨 위 관심도 급증 띠 (2026-12-05) */
+body:not([data-tab="brief"]) #quick,
+body:not([data-tab="news"]) #newsHot { display: none !important; }
+.quick { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 10px; }
+.quick[hidden], .news-hot[hidden] { display: none; }
+.qk { display: flex; align-items: center; gap: 6px; min-width: 0; height: 38px; padding: 0 10px 0 11px; border-radius: 11px; background: var(--surface); border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 13px; white-space: nowrap; }
+.qk:hover { border-color: var(--line-strong); }
+.qk-ic { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--brand); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.qk-t { flex: none; font-weight: 700; }
+.qk-n { display: flex; gap: 8px; flex: 1; min-width: 0; overflow: hidden; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.qk-dc { gap: 5px; }
+.qk-dc b { color: var(--text); font-weight: 700; }
+.qk-kw { display: flex; gap: 4px; flex: 0 1 auto; min-width: 0; color: var(--text-2, var(--text)); font-weight: 600; }
+.qk-kw + .qk-kw { flex-shrink: 100; }
+.qk-kn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qk-kw b { flex: none; }
+.qk-kw b { color: var(--up); font-weight: 700; }
+.qk-go { flex: none; width: 13px; height: 13px; margin-left: auto; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.news-hot { margin: 4px 0 12px; }
+.nh { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 11px; background: var(--surface); border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 13px; }
+.nh-t { flex: none; font-weight: 700; color: var(--brand); }
+.nh-kws { display: flex; gap: 10px; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 12.5px; }
+.nh-more { flex: none; display: flex; align-items: center; gap: 1px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.nh-more .qk-go { margin-left: 0; }
+@media (max-width: 720px) { .quick { grid-template-columns: auto minmax(0, 1fr); gap: 6px; } .qk { padding: 0 8px 0 10px; gap: 5px; } .qk-when { display: none; } }
+/* 같은 바로가기 두 번 금지: PC는 헤더에 '주요 공시'·'뉴스 관심도' 버튼이 있으니 칩 줄 숨김, 모바일은 칩 줄이 생겼으니 롤링 줄 오른쪽 작은 아이콘 뺌 */
+@media (min-width: 721px) { #quick { display: none !important; } }
+@media (max-width: 720px) { .ticker .tk-ic { display: none; } }
