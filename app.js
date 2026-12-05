@@ -1372,6 +1372,8 @@
     const rate = (r) => r == null ? "" : `<b class="tk-r${r < 0 ? " neg" : ""}">${r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</b>`;
     const row = (x, i) => `<button type="button" class="tk-it" data-tki="${i}"><span class="tk-k">${esc(x.k)}</span><span class="tk-t">${esc(x.t)}</span>${rate(x.r)}</button>`;
     box.innerHTML = `<div class="tk-win" aria-live="off">${items.map((x, i) => row(x, i).replace('class="tk-it"', `class="tk-it${i ? "" : " on"}"`)).join("")}</div>
+      <a class="tk-ic" href="disclosure.html" aria-label="주요 공시" title="주요 공시"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/></svg></a>
+      <a class="tk-ic" href="trend.html" aria-label="테마 뉴스 관심도" title="테마 뉴스 관심도"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V11M9.5 19V6M15 19v-9M20.5 19V4"/></svg></a>
       <button type="button" class="tk-more" data-tkmore aria-expanded="false" aria-label="전체 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="tk-all" hidden>${items.map(row).join("")}<a class="tk-trend" href="trend.html">테마 뉴스 관심도 전체 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>`;
     box.hidden = false;

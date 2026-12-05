@@ -2035,3 +2035,81 @@ body[data-tab="brief"] main.wrap { display: none !important; }
   .d-tools .share-btn { margin-right: 0; width: 34px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
 }
 @media (max-width: 720px) { .controls { margin-top: 12px; } }
+
+/* ============================================================
+ * 앱처럼 다듬기 (2026-12-05 2차): "SAVE에 비해 비루해 보인다" → 웹페이지·노트 문법 걷어내기
+ *   ① 헤더 한 줄(모바일) ② 바탕 단색(초록 그라데이션·격자 제거) ③ 1분 요약 칸을 각각 떨어진 흰 카드로
+ *   ④ 카드 제목 크게·안내 문구 줄이기 ⑤ 지수 칸 작은 그래프 ⑥ 고른 탭 아이콘 채우기 ⑦ 형광펜 대신 굵게
+ * ============================================================ */
+:root, :root[data-theme="dark"] { --sh-mast: var(--bg); --sh-bg: var(--bg); --sh-grid: 0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sh-mast: var(--bg); --sh-bg: var(--bg); --sh-grid: 0; } }
+.masthead { border-bottom: 0; }
+.masthead::before, .masthead::after { display: none; }
+
+/* ① 헤더: 모바일은 로고 + 아이콘만 한 줄, 날짜·공시·관심도 알약은 숨김(날짜는 롤링 줄, 공시·관심도는 롤링 줄 오른쪽 아이콘) */
+.tk-ic { display: none; }
+@media (max-width: 720px) {
+  .mast-inner { padding: calc(8px + env(safe-area-inset-top)) 16px 4px; }
+  .masthead { padding-top: 0; }
+  .mast-top { gap: 10px; }
+  .brand { gap: 9px; }
+  .brand-mark { width: 32px; height: 32px; border-radius: 9px; }
+  .brand-mark svg { width: 24px; height: 24px; }
+  .brand h1 { font-size: 18px; }
+  .mast-tools .updated, .mast-tools .mast-links { display: none !important; }
+  .mast-top, .mast-tools { display: flex !important; grid-template-columns: none !important; }
+  .mast-tools { margin-left: auto; gap: 4px; }
+  .theme-btn { width: 36px; height: 36px; border: 0 !important; background: none !important; box-shadow: none !important; }
+  .theme-btn svg { width: 20px; height: 20px; }
+  .ticker { margin-top: 8px; }
+  .tk-ic { display: grid; place-items: center; flex: none; width: 32px; height: 32px; color: var(--text-2); border-radius: 8px; }
+  .tk-ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tk-more { width: 30px; }
+}
+
+/* 롤링 줄·지수 칸도 흰 카드로 (바탕과 같은 문법) */
+.ticker { background: var(--surface); border-color: var(--line); }
+.mk-item { background: var(--surface) !important; border: 1px solid var(--line) !important; border-radius: 12px !important; }
+.mk-item:hover { border-color: var(--line-strong) !important; }
+
+/* ⑤ 지수 칸 작은 그래프: 오른쪽 위 점 → 칸 아래 가로 그래프 (마감이어도 보임) */
+.mk-item .mk-spark { position: static; display: block !important; width: 100%; height: 18px; margin-top: 5px; }
+.mk-item:has(.mk-spark) .mk-name { padding-right: 0; }
+.mk-spark .mk-base { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+.mk-item.up .mk-spark polyline { stroke: var(--up); }
+.mk-item.down .mk-spark polyline { stroke: var(--down); }
+
+/* ③④ 1분 요약: 큰 카드 하나 → 칸마다 떨어진 흰 카드, 제목은 크게 */
+.brief .br-head { background: none; border: 0; padding: 0 2px 12px; border-radius: 0; flex-wrap: wrap; row-gap: 10px; }
+.brief .br-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.035em; }
+.brief .br-ic { display: none; }
+.brief .mx, .brief .br-grid { background: none; border: 0; padding: 0; }
+.brief .mx + .br-grid { border-top: 0; }
+.brief .br-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px 16px; align-items: start; }
+.brief .br-col { display: flex; flex-direction: column; gap: 12px; }
+.brief .br-sec, .brief .mx > .br-sec {
+  padding: 16px 16px 15px; background: var(--surface); border: 1px solid var(--line) !important; border-radius: 16px;
+}
+.brief .mx > .br-sec { margin-bottom: 12px; padding-bottom: 15px; }
+.brief .br-sec h3 { margin-bottom: 12px; font-size: 16.5px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+.brief .br-sec h3::before { display: none; }
+.brief .br-sec > :not(h3) { padding-left: 0; }
+.brief .br-note { display: none; }
+.brief.open .br-head { padding-bottom: 12px; }
+@media (max-width: 900px) { .brief .br-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .brief .br-head h2 { font-size: 19px; }
+  .brief .br-sec, .brief .mx > .br-sec { padding: 15px 15px 14px; border-radius: 14px; }
+}
+/* 장중 압축·매크로도 같은 카드 모양 */
+.flow > * { border-radius: 16px; }
+.macro { border-radius: 16px; }
+.mc-head h3 { font-size: 16.5px; font-weight: 800; letter-spacing: -0.03em; }
+
+/* ⑦ 1분 요약 일정: 노란 형광펜 대신 굵게 (노트 느낌 걷어내기) */
+.brief mark.hl { background: none; color: inherit; padding: 0; font-weight: 700; box-shadow: none; }
+
+/* ⑥ 아래 탭: 고른 탭은 아이콘 안을 옅게 채움 */
+.tabbar [aria-current="page"] svg { fill: color-mix(in srgb, var(--brand) 16%, transparent); }
+@media (max-width: 720px) { .tabbar svg { width: 23px; height: 23px; } .tabbar span { font-size: 11px; } }
+.doors-band > .flow, .doors-band > .brief { width: 100%; }
