@@ -42,6 +42,63 @@
     box.querySelector(".ls-prev").addEventListener("click", () => go(-1));
     box.querySelector(".ls-next").addEventListener("click", () => go(1));
     track.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { e.preventDefault(); go(1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); } });
+    // 카드 누르면 전체 화면으로 크게 보기 (한 장씩 넘기기, 누르면 2배 확대, ×·뒤로가기·Esc로 닫기)
+    const lb = document.createElement("div");
+    lb.className = "ls-lb"; lb.hidden = true;
+    lb.setAttribute("role", "dialog"); lb.setAttribute("aria-modal", "true"); lb.setAttribute("aria-label", "카드뉴스 크게 보기");
+    lb.innerHTML = `<div class="lb-top"><span class="lb-cnt"><b>1</b> / ${n}</span><button class="lb-x" aria-label="닫기">${ic("M6 6l12 12M18 6L6 18")}</button></div>
+      <ol class="lb-track">${items.map((li) => `<li><img src="${li.querySelector("img").src}" alt="${esc(li.querySelector("img").alt)}" draggable="false"></li>`).join("")}</ol>
+      <button class="lb-prev" aria-label="이전 카드">${ic("M15 5l-7 7 7 7")}</button><button class="lb-next" aria-label="다음 카드">${ic("M9 5l7 7-7 7")}</button>`;
+    document.body.appendChild(lb);
+    const lt = lb.querySelector(".lb-track"), lcnt = lb.querySelector(".lb-cnt b");
+    let lcur = 0, opened = false;
+    const lmark = () => {
+      lcur = Math.max(0, Math.min(n - 1, Math.round(lt.scrollLeft / lt.clientWidth)));
+      lcnt.textContent = lcur + 1;
+      lb.querySelector(".lb-prev").disabled = lcur === 0;
+      lb.querySelector(".lb-next").disabled = lcur === n - 1;
+    };
+    const unzoom = () => { lb.classList.remove("zoomed"); lt.querySelectorAll("img").forEach((im) => { im.style.transform = ""; }); };
+    lt.addEventListener("scroll", () => requestAnimationFrame(lmark), { passive: true });
+    const lgo = (d) => { unzoom(); lt.scrollTo({ left: (lcur + d) * lt.clientWidth, behavior: "smooth" }); };
+    const open = (i) => {
+      lb.hidden = false; opened = true; document.documentElement.classList.add("ls-lock");
+      lt.scrollLeft = i * lt.clientWidth; lmark();
+      history.pushState({ lsLb: 1 }, "");
+      lb.querySelector(".lb-x").focus({ preventScroll: true });
+    };
+    const close = (fromPop) => {
+      if (!opened) return;
+      opened = false; unzoom(); lb.hidden = true; document.documentElement.classList.remove("ls-lock");
+      track.scrollTo({ left: lcur * (items[0].offsetWidth + parseFloat(getComputedStyle(track).columnGap || 0)), behavior: "instant" });
+      if (!fromPop && history.state && history.state.lsLb) history.back();
+    };
+    window.addEventListener("popstate", () => close(true));
+    lb.querySelector(".lb-x").addEventListener("click", () => close());
+    lb.querySelector(".lb-prev").addEventListener("click", () => lgo(-1));
+    lb.querySelector(".lb-next").addEventListener("click", () => lgo(1));
+    lb.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") close();
+      if (e.key === "ArrowRight") { e.preventDefault(); lgo(1); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); lgo(-1); }
+    });
+    // 사진 바깥(검은 곳)을 누르면 닫기, 사진을 누르면 누른 자리 기준 2배 확대 ↔ 원래대로
+    lt.addEventListener("click", (e) => {
+      const im = e.target.closest("img");
+      if (!im) { close(); return; }
+      if (lb.classList.toggle("zoomed")) {
+        const r = im.getBoundingClientRect();
+        im.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
+        im.style.transform = "scale(2.2)";
+      } else unzoom();
+    });
+    // 확대 중엔 손가락·마우스를 움직이는 쪽을 보여줌
+    lt.addEventListener("pointermove", (e) => {
+      if (!lb.classList.contains("zoomed")) return;
+      const im = lt.children[lcur].querySelector("img"), li = lt.children[lcur].getBoundingClientRect();
+      im.style.transformOrigin = `${Math.max(0, Math.min(100, ((e.clientX - li.left) / li.width) * 100))}% ${Math.max(0, Math.min(100, ((e.clientY - li.top) / li.height) * 100))}%`;
+    });
+    track.addEventListener("click", (e) => { const li = e.target.closest(".ls-card"); if (li) open(items.indexOf(li)); });
     mark();
   }
   // 영상: 화면에 보일 때만 소리 없이 재생, 안 보이면 멈춤

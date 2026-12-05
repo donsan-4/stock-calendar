@@ -2197,3 +2197,29 @@ body[data-tab="brief"] main.wrap { display: none !important; }
   .ls-card { width: calc(100vw - 92px); max-width: 380px; }
   .ls-cards { border-radius: 14px; padding-top: 12px; }
 }
+
+/* 카드뉴스: 인스타처럼 한 번 밀면 한 장씩 (2026-12-05) */
+.ls-card { scroll-snap-stop: always; cursor: zoom-in; }
+@media (max-width: 720px) {
+  .ls-track { padding: 0 12px; gap: 12px; scroll-padding: 0 12px; }
+  .ls-card { width: 100%; max-width: none; scroll-snap-align: center; }
+}
+/* 카드 크게 보기 (전체 화면) */
+html.ls-lock, html.ls-lock body { overflow: hidden; }
+.ls-lb { position: fixed; inset: 0; z-index: 300; background: #0b0d0c; display: flex; flex-direction: column; }
+.ls-lb[hidden] { display: none; }
+.lb-top { display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top)) 14px 10px 18px; color: #fff; }
+.lb-cnt { font-size: 14px; color: rgba(255,255,255,.7); font-variant-numeric: tabular-nums; }
+.lb-cnt b { color: #fff; }
+.lb-x { width: 40px; height: 40px; border: 0; border-radius: 12px; background: rgba(255,255,255,.1); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.lb-x svg, .lb-prev svg, .lb-next svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.lb-track { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+.lb-track::-webkit-scrollbar { display: none; }
+.lb-track li { flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; padding: 0 10px calc(16px + env(safe-area-inset-bottom)); overflow: hidden; }
+.lb-track img { max-width: 100%; max-height: 100%; width: auto; height: auto; border-radius: 10px; cursor: zoom-in; transition: transform .2s ease; user-select: none; -webkit-user-select: none; }
+.ls-lb.zoomed .lb-track { overflow: hidden; }
+.ls-lb.zoomed .lb-track img { cursor: zoom-out; transition: none; }
+.lb-prev, .lb-next { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.lb-prev { left: 20px; } .lb-next { right: 20px; }
+.lb-prev:disabled, .lb-next:disabled { opacity: .25; cursor: default; }
+@media (max-width: 720px) { .lb-prev, .lb-next { display: none; } }
