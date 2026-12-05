@@ -2740,3 +2740,19 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
   .macro .mc-grp { grid-column: span var(--m); }
   .macro .mc-g { grid-template-columns: repeat(var(--m), minmax(0, 1fr)); gap: 6px; }
 }
+
+/* 돈의 양: 줄마다 오른쪽 끝에 많음/보통/적음, 글씨는 돈의 방향 내용과 같은 열에서 시작 (12-06) */
+.mx-mk2 { display: flex; flex-direction: column; gap: 5px; width: 100%; max-width: 440px; }
+.mx-ln { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.mx-ln .mx-t { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mx-ln .mx-lv { flex: none; font-size: 11.5px; padding: 1px 7px; }
+.mx-lv.mid { color: var(--text-2); background: var(--surface-3); }
+.brief .mx-q .mx-v { display: block; }
+.mx-mk2 { display: grid; grid-template-columns: max-content auto; justify-content: start; column-gap: 14px; row-gap: 5px; max-width: none; }
+.mx-ln { display: contents; }
+.mx-ln .mx-lv { justify-self: start; align-self: center; }
+@media (max-width: 720px) {
+  .brief .mx-q .mx-v { align-self: stretch; width: auto; }
+  .mx-mk2 { grid-template-columns: minmax(0, 1fr) auto; justify-content: stretch; }
+  .mx-ln .mx-lv { justify-self: end; }
+}
