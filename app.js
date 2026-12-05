@@ -620,6 +620,9 @@
       html += `<div class="card"><h3>오늘의 한마디</h3><div class="comment">${esc(head.trim())}${tail ? `<details class="comment-more"><summary></summary><div>${esc(tail.trim())}</div></details>` : ""}</div></div>`;
     }
 
+    // 1초 종목압축 (2026-12-06 사용자): 오늘의 한마디 아래, 종목압축 자료가 있는 날짜일 때만 (syncFlowCopy가 채움)
+    html += `<section class="flow fl-copy open" id="flowCopy" data-day="${ds}" hidden></section>`;
+
     // 특징테마
     if (L.themes?.length) {
       const leadSectorOfTheme = (t) => t.stocks.map((x) => leadNames.get(x.name)).find(Boolean);
@@ -648,6 +651,7 @@
     if (PREMARKET[ds]) html += newsLink(ds);
 
     el.detail.innerHTML = html;
+    window.syncFlowCopy?.();
   }
 
   // ── 팝오버 ──
@@ -1125,7 +1129,16 @@
     placeFlow();
   }
   // 1초 종목압축 자리 (2026-12-05 사용자): 장중·프리마켓엔 1분시황 탭 맨 위, 장 마감 뒤엔 1분 요약 안 '다가오는 일정' 바로 위
+  // 주도테마 탭 '오늘의 한마디' 아래 사본: 같은 날짜일 때만, 늘 펼친 채로 (접기 버튼 없음)
+  window.syncFlowCopy = () => {
+    const c = document.getElementById("flowCopy"), f = $("flow");
+    if (!c) return;
+    if (!f || f.hidden || !f.dataset.date || f.dataset.date !== c.dataset.day) { c.hidden = true; c.innerHTML = ""; return; }
+    c.innerHTML = f.innerHTML.replace(/<button class="fl-head" data-ftoggle[^>]*>/, '<div class="fl-head">').replace(/<svg class="fl-chev"[^]*?<\/svg><\/button>/, "</div>");
+    c.hidden = false;
+  };
   function placeFlow() {
+    window.syncFlowCopy();
     // 개장후: '주도테마·주도주' 바로 아래 / 개장전: '다가오는 일정' 바로 위 (2026-12-06 사용자)
     const f = $("flow"), b = $("brief");
     if (!f || !b) return;
@@ -1212,7 +1225,8 @@
   function renderFlow() {
     const box = $("flow");
     const kst = new Date(Date.now() + 9 * 3600e3), kDay = kst.toISOString().slice(0, 10);
-    if (!FLOW || !FLOW.date) { box.hidden = true; return; }
+    if (!FLOW || !FLOW.date) { box.hidden = true; box.dataset.date = ""; window.syncFlowCopy?.(); return; }
+    box.dataset.date = FLOW.date;
     // 오늘 데이터가 아직 없으면(장 시작 전·주말) 칸은 두고 직전 거래일 장마감분을 보여 줌 (사용자 요청 2026-12-04)
     const prev = FLOW.date !== kDay;
     // 단, 오늘 08:00~08:55 NXT 프리마켓 순위가 있으면 그걸 먼저 (KRX 정규장 값과 섞지 않고 따로 표시, 2026-12-05 사용자 요청)
@@ -1291,6 +1305,7 @@
     const top = rows[0];
     const fo = flowOpen ?? true;
     box.classList.add("live");
+    box.dataset.date = "";
     box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${fo}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
       + `<h2>1초 종목압축</h2><span class="fl-st on">NXT 프리마켓</span><span class="fl-live" title="프리마켓 갱신 중"><i></i></span><span class="fl-time">${cur.t}</span>`
       + `<span class="fl-peek">${top ? `대금 1위 ${esc(top.name)}` : "아직 없음"}</span>`
