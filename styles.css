@@ -2010,7 +2010,18 @@ body[data-tab="brief"] main.wrap { display: none !important; }
 .as-dots { display: flex; gap: 3px; height: 5px; }
 .as-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--c); }
 .as-d:hover:not(.on) b { background: var(--surface-2, rgba(0,0,0,.04)); }
-body.cal-open .ag-strip { display: none; }
+/* 일정이슈는 이 달력 하나만: 위쪽 한 달 달력·날짜 줄 달력 아이콘 숨김 */
+body[data-section="events"] .cal-btn,
+body[data-section="events"] .cal-nav,
+body[data-section="events"] .filters,
+body[data-section="events"] #calendar { display: none !important; }
+.as-mon { display: flex; align-items: center; justify-content: center; gap: 14px; margin: -2px 0 8px; }
+.as-mon b { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.as-mv { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; }
+.as-mv svg, .as-fold svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.as-d.out b { opacity: .35; }
+.as-fold { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin-top: 4px; padding: 6px 0 2px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.ag-strip.full .as-fold svg { transform: rotate(180deg); }
 @media (min-width: 901px) { .ag-strip { max-width: 520px; } }
 .ag-bar { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
 .ag-stars { display: flex; gap: 6px; flex-wrap: wrap; }

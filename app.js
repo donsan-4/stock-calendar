@@ -515,22 +515,31 @@
   const starHtml = (n) => `<span class="ag-st" aria-label="중요도 ${n}">${"★".repeat(n)}<i>${"★".repeat(3 - n)}</i></span>`;
   // 2주 달력(2026-12-06 사용자 "2주치만 달력 열어두는 게"): 고른 날이 있는 주 + 다음 주, 칸엔 날짜 + 색 점만. 아래 목록은 고른 날부터 이 2주 끝까지
   // 2주 시작 = 이번 주 월요일 (고른 날이 이 2주 밖이면 그 주 월요일). 2주 안에서 날짜를 눌러도 달력은 그대로
-  const stripStart = (ds) => { const t = mondayOf(parse(todayStr)), e = ymd(addDays(t, 13)); return ds >= ymd(t) && ds <= e ? t : mondayOf(parse(ds)); };
+  // 펼치기(2026-12-06 사용자 "펼치기 버튼은?"): 2주 달력 아래 버튼 → 그 자리에서 고른 날의 한 달로 펼침 (‹ › 로 달 이동)
+  let agFull = store.get("agFull", false);
+  const stripRange = (ds) => {
+    if (agFull) { const d = parse(ds), f = new Date(d.getFullYear(), d.getMonth(), 1), l = new Date(d.getFullYear(), d.getMonth() + 1, 0); return [mondayOf(f), addDays(mondayOf(l), 6)]; }
+    const t = mondayOf(parse(todayStr)), e = ymd(addDays(t, 13)), s0 = ds >= ymd(t) && ds <= e ? t : mondayOf(parse(ds));
+    return [s0, addDays(s0, 13)];
+  };
   function agendaStrip(ds) {
-    const start = stripStart(ds);
-    let h = `<div class="ag-strip" role="group" aria-label="2주 달력"><div class="as-dow">${["월", "화", "수", "목", "금", "토", "일"].map((x, i) => `<span${i > 4 ? ` class="we"` : ""}>${x}</span>`).join("")}</div><div class="as-grid">`;
-    for (let i = 0; i < 14; i++) {
-      const t = addDays(start, i), d = ymd(t);
+    const [start, end] = stripRange(ds), cur = parse(ds);
+    const mon = (k) => { const x = new Date(cur.getFullYear(), cur.getMonth() + k, 1); return ymd(x); };
+    const head = agFull ? `<div class="as-mon"><button type="button" class="as-mv" data-agday="${mon(-1)}" aria-label="이전 달"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b>${cur.getFullYear()}.${cur.getMonth() + 1}</b><button type="button" class="as-mv" data-agday="${mon(1)}" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>` : "";
+    let h = `<div class="ag-strip${agFull ? " full" : ""}" role="group" aria-label="${agFull ? "한 달" : "2주"} 달력">${head}<div class="as-dow">${["월", "화", "수", "목", "금", "토", "일"].map((x, i) => `<span${i > 4 ? ` class="we"` : ""}>${x}</span>`).join("")}</div><div class="as-grid">`;
+    for (let i = 0, t = new Date(start); t <= end; i++, t = addDays(t, 1)) {
+      const d = ymd(t);
       const evs = filtered(d).filter((e) => starOf(e) >= state.star);
-      const cls = ["as-d", d === ds ? "on" : "", d === todayStr ? "today" : "", d < todayStr ? "past" : "", i % 7 > 4 ? "we" : ""].filter(Boolean).join(" ");
-      h += `<button type="button" class="${cls}" data-agday="${d}" aria-pressed="${d === ds}" aria-label="${fmtLong(d)}${evs.length ? ` 일정 ${evs.length}건` : ""}"><b>${t.getDate() === 1 || i === 0 ? `${t.getMonth() + 1}.` : ""}${t.getDate()}</b><span class="as-dots">${evs.slice(0, 3).map((e) => `<i style="--c:${e.hot ? "var(--hot)" : catOf(e.cat).color}"></i>`).join("")}</span></button>`;
+      const out = agFull && t.getMonth() !== cur.getMonth();
+      const cls = ["as-d", d === ds ? "on" : "", d === todayStr ? "today" : "", d < todayStr ? "past" : "", i % 7 > 4 ? "we" : "", out ? "out" : ""].filter(Boolean).join(" ");
+      h += `<button type="button" class="${cls}" data-agday="${d}" aria-pressed="${d === ds}" aria-label="${fmtLong(d)}${evs.length ? ` 일정 ${evs.length}건` : ""}"><b>${!agFull && (t.getDate() === 1 || i === 0) ? `${t.getMonth() + 1}.` : ""}${t.getDate()}</b><span class="as-dots">${out ? "" : evs.slice(0, 3).map((e) => `<i style="--c:${e.hot ? "var(--hot)" : catOf(e.cat).color}"></i>`).join("")}</span></button>`;
     }
-    return h + "</div></div>";
+    return h + `</div><button type="button" class="as-fold" data-agfull aria-expanded="${agFull}"><span>${agFull ? "2주만 보기" : "한 달 펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>`;
   }
   function agendaCard(ds) {
     const days = [];
     let n = 0;
-    const span = Math.round((addDays(stripStart(ds), 14) - parse(ds)) / 864e5);
+    const endD = stripRange(ds)[1], span = Math.round((addDays(endD, 1) - parse(ds)) / 864e5);
     for (let i = 0, t = parse(ds); i < span; i++, t = addDays(t, 1)) {
       const d = ymd(t);
       const evs = filtered(d).filter((e) => starOf(e) >= state.star && (e.date === d || i === 0));
@@ -539,8 +548,7 @@
     const chip = (v, txt) => `<button type="button" data-star="${v}" aria-pressed="${state.star === v}">${txt}</button>`;
     const strip = agendaStrip(ds);
     const head = `<div class="ag-bar"><div class="ag-stars" role="group" aria-label="중요도로 거르기">${chip(1, "전체")}${chip(3, "★★★ 핵심")}${chip(2, "★★ 이상")}</div>${ds !== todayStr ? `<button type="button" class="pill-btn ag-today" data-agtoday>오늘</button>` : ""}</div>`;
-    const endD = addDays(stripStart(ds), 13);
-    if (!days.length) return `${strip}${head}<div class="card"><p class="muted">이 2주 동안 이 조건의 일정이 없어요.</p></div>`;
+    if (!days.length) return `${strip}${head}<div class="card"><p class="muted">${agFull ? "이 달에" : "이 2주 동안"} 이 조건의 일정이 없어요.</p></div>`;
     const dl = (d) => { const x = parse(d); return `${x.getMonth() + 1}.${x.getDate()}(${DOW[x.getDay()]})${d === todayStr ? ` <em>오늘</em>` : ""}`; };
     return strip + head + `<div class="agenda">${days.map(([d, evs]) => `<section class="ag-day${d === todayStr ? " today" : ""}"><h4>${dl(d)}</h4><ul>${evs.map((e) => {
       const c = catOf(e.cat), st = starOf(e);
@@ -876,6 +884,7 @@ function liftTitles(root) {
     const sr = e.target.closest("[data-star]");
     if (sr) { state.star = +sr.dataset.star; store.set("star", state.star); renderDetail(); return; }
     if (e.target.closest("[data-agtoday]")) { selectDate(todayStr); return; }
+    if (e.target.closest("[data-agfull]")) { agFull = !agFull; store.set("agFull", agFull); renderDetail(); return; }
     const ag = e.target.closest("[data-agday]");
     if (ag) { hashOn = true; selectDate(ag.dataset.agday); return; }
     const g = e.target.closest("[data-goto]");
