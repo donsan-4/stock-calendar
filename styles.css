@@ -2772,10 +2772,6 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
 /* 메인 컬러 포인트 (12-06 사용자: SAVE처럼 적재적소에 --brand) — 고른 전환 버튼·맨 위 알약에만 */
 .ls-seg button[aria-pressed="true"], .br-seg button[aria-pressed="true"] { background: var(--surface); color: var(--brand); font-weight: 800; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px color-mix(in srgb, var(--brand) 35%, transparent); }
 .ls-seg button[aria-pressed="true"] em { color: var(--brand); opacity: .7; }
-@media (max-width: 720px) {
-  #ticker .tk-fix, #newsHot .nh-t { background: color-mix(in srgb, var(--brand) 9%, var(--surface)); color: var(--brand); font-weight: 700; box-shadow: none; }
-  #ticker .tk-fix::before, #newsHot .nh-t::before { background: var(--brand); }
-}
 /* 재료 성격: 아무것도 안 골랐을 땐 칩이 줄을 꽉 채워 오른쪽이 비지 않게, 고르면 오른쪽 끝에 ✕ */
 #detail .pm-filter:not(:has(.clr)) button { flex: 1 1 0; justify-content: center; }
 /* 고른 쪽은 브랜드 빨강으로 꽉 채움 (12-06 사용자: 글씨·테두리만으론 느낌 안 삶) */
