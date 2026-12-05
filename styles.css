@@ -2719,3 +2719,24 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
 /* 첫 화면 정리(12-06): 장 상태 줄·지표 칩 뺌 → '기준' 시각은 시장 지표 제목 줄 오른쪽에 작게 */
 .mk-head { flex-wrap: nowrap !important; align-items: baseline !important; }
 .mk-head .mk-time { margin-left: auto; font-size: 11px; }
+
+/* 매크로 한눈에: 분류별 묶음 (12-06 사용자) — 카드 하나 안에 '위험 지표·지수·환율·국채·유동성·원자재' */
+.macro .mc-body { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 16px 8px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.macro .mc-grp { grid-column: span var(--s); min-width: 0; }
+.macro .mc-gh { margin: 0 0 7px; font-size: 13.5px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+.macro .mc-g { display: grid; grid-template-columns: repeat(var(--s), minmax(0, 1fr)); gap: 8px; }
+.macro .mc-legend { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 12px; color: var(--muted); }
+.macro .mc-legend .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+.macro .mc-legend .sw.up { background: color-mix(in srgb, var(--up) 18%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--up) 40%, transparent); }
+.macro .mc-legend .sw.down { background: color-mix(in srgb, var(--down) 18%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--down) 40%, transparent); margin-right: 3px; }
+.macro .mc-morebtn { grid-column: 1 / -1; order: 0 !important; }
+@media (max-width: 1100px) {
+  .macro .mc-body { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .macro .mc-grp { grid-column: span var(--t); }
+  .macro .mc-g { grid-template-columns: repeat(var(--t), minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .macro .mc-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 6px; padding: 15px; border-radius: 14px; }
+  .macro .mc-grp { grid-column: span var(--m); }
+  .macro .mc-g { grid-template-columns: repeat(var(--m), minmax(0, 1fr)); gap: 6px; }
+}
