@@ -2344,3 +2344,18 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 .brief .mx-n5, .brief .br-ra, .brief .br-src { color: var(--muted); }
 .brief .mx-ar { color: var(--muted); font-size: 13px; }
 .brief .br-leads li { gap: 9px; }
+
+/* 위계 다듬기 2: 카드 안 글씨 색은 하나(검정)로, 이름과 문장은 굵기만 한 단계 차이 — 검정·회색이 번갈아 튀지 않게
+   회색은 라벨(돈의 양 등)과 곁가지(평소 N배·출처·공탐)에만 */
+.brief .mx-n, .brief .mx-th .br-tm, .brief .mx-th a.br-stk, .brief .br-rx2 .br-tm, .brief .br-rx2 .br-money,
+.brief .br-sname, .brief .br-leads a.br-stk, .brief .br-leads .br-amt, .brief .br-rx2 a.br-stk {
+  font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -0.02em;
+}
+.brief .mx-nr, .brief .mx-nr.auto, .brief .mx-t, .brief .br-rx2 span.br-rt, .brief .br-cm, .brief .br-t, .brief .br-et {
+  font-size: 14.5px; font-weight: 400; color: var(--text);
+}
+.brief .br-ra { color: var(--muted); }
+/* 글씨 크기도 하나로: 카드 안 내용은 모두 14.5px (이름 600 / 문장 400) */
+.brief .mx-n, .brief .mx-th .br-tm, .brief .mx-th a.br-stk, .brief .br-rx2 .br-tm, .brief .br-rx2 .br-money,
+.brief .br-sname, .brief .br-leads a.br-stk, .brief .br-leads .br-amt, .brief .br-rx2 a.br-stk, .brief .br-leads .br-rate:not(.limit) { font-size: 14.5px; }
+.brief .mx-ar { font-size: 13px; }
