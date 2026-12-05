@@ -2740,6 +2740,10 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
   .macro .mc-grp { grid-column: span var(--m); }
   .macro .mc-g { grid-template-columns: repeat(var(--m), minmax(0, 1fr)); gap: 6px; }
 }
+/* 접힘: 핵심 4개만 한 묶음(제목 없음) — PC·태블릿 4칸 한 줄, 폰 2×2 */
+.macro .mc-grp.mc-fold { grid-column: 1 / -1; }
+.macro .mc-fold .mc-g { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 720px) { .macro .mc-fold .mc-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* 돈의 양: 줄마다 오른쪽 끝에 많음/보통/적음, 글씨는 돈의 방향 내용과 같은 열에서 시작 (12-06) */
 .mx-mk2 { display: flex; flex-direction: column; gap: 5px; width: 100%; max-width: 440px; }
