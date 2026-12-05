@@ -82,7 +82,7 @@
       const it = by[id];
       if (it?.mdd == null) continue;
       const hd = it.hiTime ? kst(it.hiTime).md : "";
-      rows.push(cell(id, nm, `${it.mdd <= 0 ? "" : "+"}${it.mdd.toFixed(2)}%`, `52주 고점 ${nf(it.hi, 2)}${hd ? ` (${hd})` : ""}`, it.mdd <= -10 ? "deep" : "", `https://kr.investing.com/${inv}`, `${it.name} 52주 고점 대비 하락률 (종가 기준)`));
+      rows.push(cell(id + "mdd", nm, `${it.mdd <= 0 ? "" : "+"}${it.mdd.toFixed(2)}%`, `52주 고점 ${nf(it.hi, 2)}${hd ? ` (${hd})` : ""}`, it.mdd <= -10 ? "deep" : "", `https://kr.investing.com/${inv}`, `${it.name} 52주 고점 대비 하락률 (종가 기준)`));
     }
     // 2줄: 심리·유동성 (VIX 20↑, 하이일드 5%↑이면 숫자 파랑)
     const f = data.fng;
@@ -115,6 +115,7 @@
     quote("usdjpy", "엔/달러", 2);
     quote("btc", "비트코인");
     quote("gold", "금");
+    quote("copper", "구리");
     // 4줄: 아시아 증시·유가
     quote("n225", "닛케이225");
     quote("hsi", "항셍");
@@ -122,13 +123,28 @@
     quote("twii", "대만가권");
     quote("wti", "WTI 유가");
     if (!rows.length) { host.hidden = true; return; }
-    // 처음엔 6칸만 보이고 나머지는 '더보기'로 접음 (2026-12-06 사용자). 보이는 6칸 = 국장에 바로 닿는 것 먼저
-    const TOP = ["ixic", "spx", "sox", "ewy", "usdkrw", "fng"];
+    // 분류별 묶음 (12-06 사용자: 위험 지표·지수·환율·국채·유동성 …). 접힌 상태엔 묶음마다 핵심만, 나머지는 '더보기'
     const keyOf = (h) => (h.match(/out-macro-([\w]+)/) || [])[1];
-    const top = TOP.map((k) => rows.find((h) => keyOf(h) === k)).filter(Boolean);
-    const rest = rows.filter((h) => !top.includes(h)).map((h) => h.replace('class="mc-item ', 'class="mc-item mc-x '));
+    const byKey = Object.fromEntries(rows.map((h) => [keyOf(h), h]));
+    const GROUPS = [
+      ["위험 지표", ["fng", "vix", "krfng", "hy"], ["pc"]],
+      ["지수", ["ixic", "spx", "sox", "ewy"], ["dji", "ixicmdd", "spxmdd", "n225", "hsi", "sse", "twii", "finviz"]],
+      ["환율", ["usdkrw", "dxy"], ["usdjpy"]],
+      ["국채", ["us10y"], []],
+      ["유동성", ["netliq"], []],
+      ["원자재·코인", [], ["gold", "copper", "wti", "btc"]],
+    ];
+    let hiddenN = 0;
+    const grps = GROUPS.map(([label, main, more]) => {
+      const m = main.map((k) => byKey[k]).filter(Boolean), x = more.map((k) => byKey[k]).filter(Boolean);
+      hiddenN += x.length;
+      const items = macroOpen ? m.concat(x) : m;
+      const n = items.length;
+      if (!n) return "";
+      return `<section class="mc-grp" style="--s:${Math.min(n, 6)};--t:${Math.min(n, 3)};--m:${Math.min(n, 2)}"><h4 class="mc-gh">${label}</h4><div class="mc-g">${items.join("")}</div></section>`;
+    }).join("");
     const now = kst(data.updated);
-    host.innerHTML = `<div class="mc-head"><h3>매크로 한눈에</h3><span class="mc-time">${now.md} ${now.hm} 기준</span></div><div class="mc-grid">${top.join("")}${rest.join("")}${rest.length ? `<button class="mc-morebtn" data-mcmore aria-expanded="${macroOpen}">${macroOpen ? "접기" : `${rest.length}개 더보기`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : ""}<p class="mc-note"><span><i class="sw up"></i><i class="sw down"></i></span>하루 ±${BIG_MOVE}% 이상<br>움직인 항목은 색으로 표시</p></div>`;
+    host.innerHTML = `<div class="mc-head"><h3>매크로 한눈에</h3><span class="mc-time">${now.md} ${now.hm} 기준</span></div><div class="mc-body">${grps}${macroOpen ? `<p class="mc-legend"><i class="sw up"></i><i class="sw down"></i>하루 ±${BIG_MOVE}% 이상 움직인 항목은 색으로 표시</p>` : ""}${hiddenN ? `<button class="mc-morebtn" data-mcmore aria-expanded="${macroOpen}">${macroOpen ? "접기" : `${hiddenN}개 더보기`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : ""}</div>`;
     host.classList.toggle("mc-open", macroOpen);
     host.hidden = false;
   }

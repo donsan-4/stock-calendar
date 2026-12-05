@@ -27,6 +27,7 @@ const ITEMS = [
 const EXTRA = [
   { id: "vix", name: "VIX", sym: "^VIX", inv: "indices/volatility-s-p-500" },
   { id: "ewy", name: "EWY", sym: "EWY", inv: "etfs/ishares-msci-south-korea-index", kind: "usd" },
+  { id: "copper", name: "구리", sym: "HG=F", inv: "commodities/copper", kind: "usd" },
   { id: "dxy", name: "달러인덱스", sym: "DX-Y.NYB", inv: "indices/usdollar" },
   { id: "usdjpy", name: "엔/달러", sym: "JPY=X", inv: "currencies/usd-jpy" },
 ];
