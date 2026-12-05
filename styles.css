@@ -2206,7 +2206,7 @@ body[data-tab="brief"] main.wrap { display: none !important; }
 }
 /* 카드 크게 보기 (전체 화면) */
 html.ls-lock, html.ls-lock body { overflow: hidden; }
-.ls-lb { position: fixed; inset: 0; z-index: 300; background: rgba(8, 10, 9, .94); display: flex; flex-direction: column; }
+.ls-lb { position: fixed; inset: 0; z-index: 300; background: #0b0d0c; display: flex; flex-direction: column; }
 .ls-lb[hidden] { display: none; }
 .lb-top { display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top)) 14px 10px 18px; color: #fff; }
 .lb-cnt { font-size: 14px; color: rgba(255,255,255,.7); font-variant-numeric: tabular-nums; }
