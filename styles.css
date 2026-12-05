@@ -2397,3 +2397,5 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
   .brief .br-leads2 > li > * { margin-top: 0 !important; }
   .brief .br-leads2 .br-lm { margin-top: -7px !important; }
 }
+/* 빨강 줄이기: '평소 N배'는 회색 (많음 배지·등락률만 빨강) */
+.brief .mx-r, .brief .mx-r.rich, .brief .mx-r.dry { color: var(--muted); font-weight: 500; }
