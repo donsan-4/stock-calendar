@@ -2176,13 +2176,13 @@ body[data-tab="brief"] main.wrap { display: none !important; }
 .ls-prev { order: -1; }
 .ls-prev:disabled, .ls-next:disabled { opacity: .35; cursor: default; }
 .ls-prev svg, .ls-next svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ls-video { position: relative; height: 528px; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; background: #2a3a33; border: 1px solid var(--line); }
+.ls-video { position: relative; height: 528px; aspect-ratio: 4 / 5; border-radius: 16px; overflow: hidden; background: #2a3a33; border: 1px solid var(--line); }
 .ls-video video { display: block; width: 100%; height: 100%; object-fit: cover; }
 @media (min-width: 901px) { .ls-seg { display: none; } }
 @media (max-width: 900px) {
   .ls-body { grid-template-columns: minmax(0, 1fr); }
   .ls-body[data-view="cards"] .ls-video, .ls-body[data-view="video"] .ls-cards { display: none; }
-  .ls-video { height: auto; width: 100%; max-width: 420px; margin: 0 auto; }
+  .ls-video { height: auto; width: 100%; max-width: none; }
   .ls-nav .ls-prev, .ls-nav .ls-next { display: none; }
   .ls-nav { padding-top: 8px; }
 }
