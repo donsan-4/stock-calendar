@@ -2324,3 +2324,23 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 .brief .br-rx2 span.br-rt { font-size: 13.5px; color: var(--text-2); line-height: 1.55; margin-top: 3px; }
 .brief .br-rx2 + .br-rx2 { padding-top: 12px; border-top: 1px solid var(--line); }
 @media (max-width: 720px) { .brief .mx-row { flex-direction: column; } }
+
+/* 1분시황 글씨 4단계로 통일 (2026-12-05)
+   ① 섹션 제목(카드 밖) 18px 굵게 검정  ② 라벨(돈의 양·방향·심리) 12px 회색
+   ③ 이름·숫자(테마·종목·대금) 15px 굵게 검정  ④ 문장(이유·심리·뉴스·코멘트) 14px 보통 진회색
+   + 곁가지(평소 N배·출처·+기사·공탐) 12.5px 연회색 */
+.brief .mx-n, .brief .mx-th .br-tm, .brief .mx-th a.br-stk, .brief .br-rx2 .br-tm, .brief .br-rx2 .br-money,
+.brief .br-sname, .brief .br-leads a.br-stk, .brief .br-leads .br-amt, .brief .br-rx2 a.br-stk {
+  font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: -0.025em;
+}
+.brief .br-leads .br-rate { font-size: 14px; }
+.brief .br-leads .br-rate.limit { font-size: 12px; }
+.brief .mx-th .br-tm i, .brief .br-rx2 .br-tm i, .brief .br-sname i { width: 7px; height: 7px; }
+.brief .mx-nr, .brief .mx-nr.auto, .brief .mx-t, .brief .br-rx2 span.br-rt, .brief .br-cm, .brief .br-t, .brief .br-et {
+  font-size: 14px; font-weight: 400; color: var(--text-2); line-height: 1.55;
+}
+.brief .mx-t { line-height: 1.45; }
+.brief .mx-n5, .brief .br-ra, .brief .mx-fng, .brief .br-src, .brief .mx-r { font-size: 12.5px; }
+.brief .mx-n5, .brief .br-ra, .brief .br-src { color: var(--muted); }
+.brief .mx-ar { color: var(--muted); font-size: 13px; }
+.brief .br-leads li { gap: 9px; }
