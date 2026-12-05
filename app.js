@@ -621,13 +621,13 @@ function liftTitles(root) {
     const leadRank = new Map(leadOrder(L).map((x, i) => [x.name, i + 1]));
 
     // 주도섹터 카드
-    html += `<h3 class="sx-h">주도테마·주도주</h3><div class="leads">${L.sectors.map((s, i) => `
-      <article class="lead" style="--c:${sectorColor(s.name)}">
-        <span class="rank"><b>${pad(i + 1)}</b>주도테마</span>
-        <h4>${esc(s.name)}</h4>
-        ${s.reason ? `<p>${esc(s.reason)}</p>` : ""}
-        <ul>${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
-      </article>`).join("")}</div><p class="krx-note">주도주는 등락률이 아니라 거래대금(돈) 기준 · 시세는 KRX 정규장 종가 기준 · NXT 애프터마켓 미반영</p>`;
+    // 2026-12-06 사용자 "1·2가 화면을 다 잡아먹는다" → 큰 번호·큰 이름·종목 박스 대신 한 카드 안에 테마마다 짧게 (1분시황 주도테마와 같은 문법)
+    html += `<h3 class="sx-h">주도테마·주도주</h3><div class="card leads2">${L.sectors.map((s, i) => `
+      <section class="ld2" style="--c:${sectorColor(s.name)}">
+        <div class="ld2-h"><span class="ld2-th"><i></i>${esc(s.name)}</span><span class="ld2-tag">주도${i + 1}</span></div>
+        <ul class="ld2-st">${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
+        ${s.reason ? `<p class="ld2-r">${esc(s.reason)}</p>` : ""}
+      </section>`).join("")}</div><p class="krx-note">주도주는 등락률이 아니라 거래대금(돈) 기준 · 시세는 KRX 정규장 종가 기준 · NXT 애프터마켓 미반영</p>`;
 
     // 코멘트 안의 '---' 한 줄 = 여기까지 보이고 나머지는 '더 보기'로 접기
     if (L.comment) {
