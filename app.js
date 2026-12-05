@@ -571,8 +571,20 @@
   }
 
   // 섹션 제목은 카드 밖 바탕 위로 (1분시황과 같은 규칙, 2026-12-06 사용자): 카드 첫 h3를 카드 앞으로 옮김
-  function liftTitles(root) {
+  // 테마 칩 눌러 이동할 때: 위에 붙어 있는 탭·필터 칩 줄 아래로 제목이 보이게 (2026-12-06 사용자 "로봇 제목이 가려짐")
+function jumpTo(t) {
+  if (!t) return;
+  // 위에 붙는 것: PC 가로 탭(--tab-h) + 당일뉴스 필터·탭 줄. 붙었을 때 기준(top + 높이)으로 계산
+  let cover = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tab-h")) || 0;
+  document.querySelectorAll("#detail .pm-filter, #detail .pm-tabs").forEach((f) => {
+    const s = getComputedStyle(f); if (s.position === "sticky" && f.offsetHeight) cover = Math.max(cover, (parseFloat(s.top) || 0) + f.offsetHeight);
+  });
+  scrollTo({ top: t.getBoundingClientRect().top + scrollY - cover - 10, behavior: "smooth" });
+}
+function liftTitles(root) {
     root.querySelectorAll(".card > h3:first-child").forEach((h) => { h.classList.add("sx-h"); h.parentElement.before(h); });
+    // '이날 일정·이슈 / 당일뉴스 / 주도테마' 연결 칸도 이름을 카드 밖 제목으로 (카드 안 이름은 숨김)
+    root.querySelectorAll(".xlink > .xl-k:not([hidden])").forEach((k) => { const h = document.createElement("h3"); h.className = "sx-h"; h.textContent = k.textContent; k.parentElement.before(h); k.hidden = true; });
   }
   function renderDetail() {
     const ds = state.selected;
@@ -805,7 +817,7 @@
       const key = pm.dataset.pmmore, sec = pm.closest(".pm-group"), open = !pmOpen.has(key);
       if (open) pmOpen.add(key); else pmOpen.delete(key);
       sec.classList.toggle("folded", !open); pm.setAttribute("aria-expanded", open);
-      if (!open && sec.getBoundingClientRect().top < 0) sec.scrollIntoView({ block: "start" });
+      if (!open && sec.getBoundingClientRect().top < 60) jumpTo(sec);
       return;
     }
     const sf = e.target.closest("[data-snpf]");
@@ -813,7 +825,7 @@
     const jm = e.target.closest("[data-jumpmore]");
     if (jm) { const nav = jm.previousElementSibling, open = nav.classList.toggle("open"); jm.setAttribute("aria-expanded", open); fitJump(); return; }
     const jp = e.target.closest("[data-jump]");
-    if (jp) { e.preventDefault(); document.getElementById(jp.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (jp) { e.preventDefault(); jumpTo(document.getElementById(jp.dataset.jump)); return; }
     if (e.target.closest("[data-latest]")) { hashOn = true; selectDate(latestNews); return; }
     const sr = e.target.closest("[data-star]");
     if (sr) { state.star = +sr.dataset.star; store.set("star", state.star); renderDetail(); return; }
