@@ -124,6 +124,29 @@
   }
   window.renderMacro = renderMacro;
 
+  // 야간선물: esignal 은 퍼오기 금지 → 사용자가 캡처로 준 값(data/nightfut.js)을 기준 시각과 함께 보여 주고, 칸을 누르면 esignal 로 (2026-12-05 사용자 요청)
+  //   값이 없거나 4일 넘게 지났으면 예전처럼 '바로가기'만
+  function nightCard() {
+    const N = window.NIGHT_FUT, url = "https://esignal.co.kr/kospi200-futures-night/";
+    const at = N?.at ? Date.parse(N.at + ":00+09:00") : NaN;
+    const go = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg>';
+    if (!N || N.price == null || !(Date.now() - at < 4 * 864e5)) return `<a class="mk-item mk-link" href="${url}" target="_blank" rel="noopener" data-goatcounter-click="out-night-futures" title="코스피200 야간선물 추정가 · esignal (새 창)">
+          <span class="mk-name">야간선물</span>
+          <span class="mk-price">바로가기${go}</span>
+          <span class="mk-chg">코스피200 추정</span>
+        </a>`;
+    const dir = N.pct > 0 ? "up" : N.pct < 0 ? "down" : "flat";
+    const arrow = dir === "up" ? "▲" : dir === "down" ? "▼" : "";
+    const t = N.at.slice(11, 16), md = `${+N.at.slice(5, 7)}/${+N.at.slice(8, 10)}`;
+    const sg = (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}`;
+    return `<a class="mk-item mk-night ${dir}" href="${url}" target="_blank" rel="noopener" data-goatcounter-click="out-night-futures" title="코스피200 야간선물 추정가 ${md} ${t} 기준 · 시가 ${N.open ?? "-"} 고가 ${N.high ?? "-"} 저가 ${N.low ?? "-"} · esignal (새 창)">
+          <span class="mk-name">야간선물<i class="mk-lg">${md} ${t}</i></span>
+          <span class="mk-price">${N.price.toFixed(2)}</span>
+          <span class="mk-chg">${N.pct != null ? `${arrow}${Math.abs(N.pct).toFixed(2)}%` : ""} <small>${N.chg != null ? sg(N.chg) : ""}</small></span>
+          <span class="mk-src"><span class="mk-sm">${md} ${t}</span><span class="mk-lg">esignal 추정</span> ${go}</span>
+        </a>`;
+  }
+
   function render(data) {
     lastData = data;
     window.MARKET_DATA = data; // 1분 요약(돈의 양·심리)이 같이 씀
@@ -150,11 +173,7 @@
           <span class="mk-chg">${it.kind === "yield" ? `${arrow}${chgTxt(it).replace(/^[+-]/, "")}` : `${it.pct != null ? `${arrow}${Math.abs(it.pct).toFixed(2)}%` : ""} <small>${chgTxt(it)}</small>`}</span>
           ${spark(it)}
         </a>`;
-      }).join("")}<a class="mk-item mk-link" href="https://esignal.co.kr/kospi200-futures-night/" target="_blank" rel="noopener" data-goatcounter-click="out-night-futures" title="코스피200 야간선물 추정가 · esignal (새 창)">
-          <span class="mk-name">야간선물</span>
-          <span class="mk-price">바로가기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg></span>
-          <span class="mk-chg">코스피200 추정</span>
-        </a></div>`;
+      }).join("")}${nightCard()}</div>`;
     box.hidden = false;
   }
 
