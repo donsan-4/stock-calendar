@@ -2147,3 +2147,53 @@ body[data-tab="brief"] main.wrap { display: none !important; }
 .tabbar [aria-current="page"] svg .f2 { fill: color-mix(in srgb, var(--brand) 55%, var(--tb-bg)); }
 .tabbar svg * { transition: fill .15s; }
 @media (min-width: 721px) { .tabbar { --tb-bg: var(--sh-bg, var(--bg)); } }
+
+/* ============================================================
+ * 오늘의 1분 시황 (2026-12-05): 1분요약 탭 맨 위, 카드뉴스 넘기기 + 무음 판서 영상
+ *   모바일: [카드뉴스 | 판서 영상] 전환 / PC: 카드 넘기기 옆에 영상 나란히 (전환 버튼 없음)
+ * ============================================================ */
+.lesson { width: 100%; max-width: 1280px; margin: 4px auto 0; padding: 0 24px 22px; }
+.ls-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; padding: 0 2px 12px; }
+.ls-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.035em; }
+.ls-date { font-size: 13px; color: var(--muted); font-weight: 600; }
+.ls-seg { margin-left: auto; display: inline-flex; padding: 3px; gap: 2px; background: var(--surface-3); border: 1px solid var(--line); border-radius: 11px; }
+.ls-seg button { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); padding: 6px 12px; border-radius: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ls-seg button em { font-style: normal; font-weight: 500; font-size: 11.5px; opacity: .8; margin-left: 2px; }
+.ls-seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 800; box-shadow: 0 1px 2px rgba(0,0,0,.1), 0 0 0 1px var(--line); }
+.ls-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+.ls-cards { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 0 10px; }
+.ls-track { list-style: none; margin: 0; padding: 0 14px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 14px; scrollbar-width: none; overscroll-behavior-x: contain; outline: none; }
+.ls-track::-webkit-scrollbar { display: none; }
+.ls-card { flex: 0 0 auto; width: 368px; scroll-snap-align: start; }
+.ls-card img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 12px; border: 1px solid var(--line); background: #f6f5f2; }
+.ls-nav { display: flex; align-items: center; gap: 10px; padding: 10px 14px 0; }
+.ls-dots { display: flex; gap: 5px; flex: 1; justify-content: center; }
+.ls-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--line-strong, #cfd3ce); transition: width .2s, background .2s; }
+.ls-dots i.on { width: 16px; background: var(--brand); }
+.ls-cnt { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 42px; text-align: right; }
+.ls-cnt b { color: var(--text); font-weight: 700; }
+.ls-prev, .ls-next { width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+.ls-prev { order: -1; }
+.ls-prev:disabled, .ls-next:disabled { opacity: .35; cursor: default; }
+.ls-prev svg, .ls-next svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ls-video { position: relative; height: 528px; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; background: #2a3a33; border: 1px solid var(--line); }
+.ls-video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 901px) { .ls-seg { display: none; } }
+@media (max-width: 900px) {
+  .ls-body { grid-template-columns: minmax(0, 1fr); }
+  .ls-body[data-view="cards"] .ls-video, .ls-body[data-view="video"] .ls-cards { display: none; }
+  .ls-video { height: auto; width: 100%; max-width: 420px; margin: 0 auto; }
+  .ls-nav .ls-prev, .ls-nav .ls-next { display: none; }
+  .ls-nav { padding-top: 8px; }
+}
+@media (max-width: 720px) {
+  .lesson { padding: 0 14px 18px; }
+  .ls-head h2 { font-size: 19px; }
+  .ls-head { align-items: center; row-gap: 2px; }
+  .ls-head h2, .ls-seg button { white-space: nowrap; }
+  .ls-date { order: 3; flex-basis: 100%; font-size: 12.5px; }
+  .ls-seg button { padding: 6px 10px; }
+  .ls-seg button em { display: none; }
+  .ls-card { width: calc(100vw - 92px); max-width: 380px; }
+  .ls-cards { border-radius: 14px; padding-top: 12px; }
+}
