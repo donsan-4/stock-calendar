@@ -6,12 +6,12 @@
   if (!("IntersectionObserver" in window)) return;
 
   var TAB = { brief: "1분요약", leaders: "주도테마", news: "당일뉴스", events: "일정이슈" };
-  var CARD = [ // 상세 칸 제목 → 이름 (제목이 카드 밖 h3.sx-h 로 나온 새 구성도 같은 이름)
+  var CARD = [ // 상세 칸 제목에 든 낱말 → 이름 (제목이 바뀌어도 잡히게 짧게) (제목이 카드 밖 h3.sx-h 로 나온 새 구성도 같은 이름)
     ["주도테마·주도주", "leads", "주도섹터 카드"],
-    ["오늘의 한마디", "comment", "오늘의 한마디"],
-    ["오늘의 핫한 특징테마", "themes", "특징테마"],
-    ["오늘의 특징주", "features", "특징주"],
-    ["오늘의 신고가", "highs", "신고가"],
+    ["한마디", "comment", "오늘의 한마디"],
+    ["특징테마", "themes", "특징테마"],
+    ["특징주", "features", "특징주"],
+    ["신고가", "highs", "신고가"],
     ["테마별 뉴스", "news", "테마별 뉴스"],
     ["주요일정", "schedule", "주요일정"]
   ];
@@ -73,7 +73,7 @@
       var box = h.classList.contains("sx-h") ? h.nextElementSibling : h.parentNode;
       var txt = (h.firstChild && h.firstChild.textContent || "").trim();
       if (!box) return;
-      for (var i = 0; i < CARD.length; i++) if (txt.indexOf(CARD[i][0]) === 0) { watch(box, t + "-" + CARD[i][1], tn + " · " + CARD[i][2]); break; }
+      for (var i = 0; i < CARD.length; i++) if (txt.indexOf(CARD[i][0]) > -1) { watch(box, t + "-" + CARD[i][1], tn + " · " + CARD[i][2]); break; }
     });
     watch($("#detail .pm-note"), t + "-news-end", tn + " · 테마별 뉴스 끝");
     watch($("#macro"), t + "-macro", tn + " · 매크로 한눈에");
@@ -83,11 +83,12 @@
   // 탭을 열면 한 번: seen-tab-news 처럼 (탭별로 몇 명이 들어가 봤는지)
   window.addEventListener("tab-change", function (e) { send("tab-" + e.detail, "탭 열기 · " + (TAB[e.detail] || e.detail)); });
 
-  // 1분 시황: 영상 보기·카드 크게 보기를 누른 사람 (방문당 한 번)
+  // 1분 시황 영상 보기·카드 크게 보기, 매크로 더보기를 누른 사람 (방문당 한 번)
   document.addEventListener("click", function (e) {
     var t = e.target.closest ? e.target : e.target.parentNode;
     if (t.closest('#lesson [data-lsv="video"]')) send("lesson-video", "1분 영상 누름");
     else if (t.closest("#lesson .ls-card")) send("lesson-zoom", "카드뉴스 크게 보기");
+    else if (t.closest("#macro [data-mcmore]")) send("macro-more", "매크로 한눈에 더보기 누름");
   }, true);
 
   var st = 0;
