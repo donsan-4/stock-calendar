@@ -2438,3 +2438,7 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 #detail .pm-card .pm-news .t { font-size: 14.5px; font-weight: 400; color: var(--text-2); }
 #detail .pm-card .pm-note { margin: 14px 4px 0; }
 @media (max-width: 720px) { #detail .pm-card .pm-group { padding: 13px 15px 6px; border-radius: 14px; } }
+.xlink > .xl-k[hidden] { display: none; }
+/* #detail은 칸 사이 16px 간격(flex gap)이 있어서, 제목↔카드는 붙이고 섹션 사이는 넉넉하게 */
+#detail h3.sx-h { margin-top: 10px; margin-bottom: -6px; }
+#detail h3.sx-h:first-child, #detail .d-head + h3.sx-h, #detail .pm-filter + h3.sx-h { margin-top: 0; }
