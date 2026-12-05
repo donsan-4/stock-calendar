@@ -482,8 +482,8 @@
     const filterRow = S.size ? `<div class="pm-filter" role="group" aria-label="재료 성격으로 거르기 (여러 개 고르면 모두 달린 기사만)"><span class="lbl">재료 성격</span>${["f", "c", "p"].map((k) => `<button type="button" class="snp-${k}" data-snpf="${k}" aria-pressed="${snpFilter.has(k)}">${SNP.NAMES[k]}<small>${cntOf(k)}</small></button>`).join("")}${on.length ? `<button type="button" class="clr" data-snpf="">해제</button>` : ""}</div>${on.length ? `<p class="pm-filter-on">${on.map((k) => `<b class="snp-${k}">${SNP.NAMES[k]}</b>`).join(" + ")} ${on.length > 1 ? "모두 달린" : "달린"} 기사 ${total}건</p>` : ""}` : "";
     if (on.length && !total) return `${filterRow}<div class="card"><h3>테마별 뉴스</h3><p class="muted pm-empty">이날은 ${on.map((k) => SNP.NAMES[k]).join("·")} 라벨이 달린 기사가 없어요.</p></div>`;
     return `${filterRow}<div class="card pm-card"><h3>테마별 뉴스 <span class="badge">${groups.filter((g) => g.name !== UNCAT).length}개 테마 · ${total}건</span></h3>
-      <nav class="pm-jump" aria-label="테마 바로가기">${groups.map((g, i) => `<a href="#" data-jump="pm-g${i}" style="--c:${themeColor(g.name)}">${esc(g.name)} <b>${g.items.length}</b></a>`).join("")}</nav>
-      <button class="pm-jump-more" data-jumpmore aria-expanded="false" hidden><span class="o">테마 전체 보기</span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="pm-jumpbox"><nav class="pm-jump" aria-label="테마 바로가기">${groups.map((g, i) => `<a href="#" data-jump="pm-g${i}" style="--c:${themeColor(g.name)}">${esc(g.name)} <b>${g.items.length}</b></a>`).join("")}</nav>
+      <button class="pm-jump-more" data-jumpmore aria-expanded="false" hidden><span class="o">테마 전체 보기</span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
       <div class="pm-groups">${groups.map((g, i) => `
         <section class="pm-group${g.items.length > NEWS_FOLD && !pmOpen.has(ds + "|" + g.name) ? " folded" : ""}" id="pm-g${i}" style="--c:${themeColor(g.name)}">
           <h4>${esc(g.name)}<span class="cnt">${g.items.length}건</span></h4>
