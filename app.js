@@ -1284,6 +1284,7 @@ function liftTitles(root) {
       + `<h2>1초 종목압축</h2><span class="fl-st${closed ? "" : " on"}">${closed ? "마감" : "장중"}</span>${closed || stale ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${prev ? `${+FLOW.date.slice(5, 7)}/${+FLOW.date.slice(8)}(${DOW[new Date(FLOW.date + "T00:00:00").getDay()]}) ` : ""}${F.t}</span>${stale || late ? `<span class="fl-stale" title="${staleNote}">${stale ? "멈춤" : "지연"}</span>` : ""}`
       + `<span class="fl-peek">${peek}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
+      + `<button class="fl-fold" data-ftoggle aria-expanded="${fo}"><span class="fl-fold-p">${peek}</span><span class="fl-fold-k">펼쳐 보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span></p>`
       + (staleNote ? `<p class="fl-warn">${staleNote}</p>` : "")
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
@@ -1326,6 +1327,7 @@ function liftTitles(root) {
       + `<h2>1초 종목압축</h2><span class="fl-st on">NXT 프리마켓</span><span class="fl-live" title="프리마켓 갱신 중"><i></i></span><span class="fl-time">${cur.t}</span>`
       + `<span class="fl-peek">${top ? `대금 1위 ${esc(top.name)}` : "아직 없음"}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
+      + `<button class="fl-fold" data-ftoggle aria-expanded="${fo}"><span class="fl-fold-p">${top ? `대금 1위 ${esc(top.name)}` : "아직 없음"}</span><span class="fl-fold-k">펼쳐 보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">넥스트레이드 08:00~ 거래대금 상위 ${PRE_TOP}</span></p>`
       + `<ol class="fl-list">${list.map((g) => `<li><span class="fl-tm${g.etc ? " etc" : ""}">${esc(g.name)}</span><span class="fl-ss">${g.stocks.map((x) => `<span class="fl-s">${stockA(x, "fl-stk")}${rt(x.rate)}<span class="fl-h"></span><span class="fl-a">${money(x.amt)}</span></span>`).join("")}</span></li>`).join("")}</ol>`
       + `<p class="fl-note"><span>NXT 프리마켓 값이라 KRX 정규장 기준과 따로 봅니다 · 9시 장 시작 후 KRX 기준으로 바뀝니다 · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p></div>`;

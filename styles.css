@@ -2447,3 +2447,43 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 #detail .pm-jumpbox .pm-jump { margin: 0; }
 #detail .pm-jumpbox .pm-jump-more { margin: 8px 2px 0 auto; }
 @media (max-width: 720px) { #detail .pm-jumpbox { padding: 13px 13px 9px; border-radius: 14px; } }
+/* '매크로 한눈에'도 1분시황 다른 섹션처럼: 제목·기준 시각은 카드 밖 바탕 위, 카드엔 지표만 (2026-12-06 사용자) */
+.doors-band > .macro { background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+.macro .mc-head { align-items: center; margin: 0 0 9px; }
+.macro .mc-head h3 { font-size: 18px; font-weight: 800; letter-spacing: -0.035em; color: var(--text); }
+.macro .mc-time { font-size: 12.5px; }
+.macro .mc-grid { padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+@media (max-width: 720px) {
+  .doors-band > .macro { width: calc(100% - 32px); margin-top: 6px; }
+  .macro .mc-head h3 { font-size: 17.5px; }
+  .macro .mc-grid { padding: 15px; border-radius: 14px; }
+}
+/* 1초 종목압축도 다른 섹션처럼: 제목은 카드 밖 큰 글씨, 상태·시각은 제목 옆 작게, 펼친 목록만 흰 카드 (2026-12-06 사용자 "쭈그러진 느낌") */
+.flow > .fl-head { background: none; border: 0; border-radius: 0; padding: 0 2px; margin-bottom: 9px; gap: 8px; cursor: pointer; }
+.flow > .fl-head:hover { border: 0; }
+.flow.open > .fl-head { border-radius: 0; }
+.flow:not(.open) > .fl-head { margin-bottom: 0; }
+.flow > .fl-head .fl-ic { display: none; }
+.flow > .fl-head h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.035em; color: var(--text); }
+.flow > .fl-head .fl-time { font-size: 12.5px; }
+.flow > .fl-head .fl-peek { font-size: 12.5px; color: var(--muted); }
+.flow > .fl-body { border: 1px solid var(--line); border-radius: 16px; padding-top: 12px; }
+.fl-copy > .fl-head { cursor: default; }
+@media (max-width: 720px) {
+  .flow > .fl-head { padding: 0; }
+  .flow > .fl-head h2 { font-size: 17.5px; }
+  .flow > .fl-body { border-radius: 14px; }
+}
+/* 접혔을 땐 제목 아래 얇은 카드 한 줄(몇 종목·몇 테마 + 펼쳐 보기), 제목 줄엔 펼쳤을 때만 접기 화살표 */
+.flow > .fl-head .fl-peek { display: none; }
+.flow:not(.open) > .fl-head .fl-chev { display: none; }
+.flow > .fl-head .fl-chev { margin-left: auto; }
+.flow > .fl-head .fl-time { margin-right: auto; }
+.fl-fold { display: flex; width: 100%; align-items: center; gap: 8px; margin-top: 0; padding: 13px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fl-fold:hover { border-color: var(--line-strong); }
+.fl-fold-p { flex: 1; min-width: 0; font-size: 14.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-fold-k { flex: none; font-size: 12.5px; color: var(--muted); }
+.fl-fold svg { flex: none; width: 15px; height: 15px; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.flow.open > .fl-fold, .fl-copy > .fl-fold { display: none; }
+.flow:not(.open) > .fl-head { margin-bottom: 9px; }
+@media (max-width: 720px) { .fl-fold { padding: 12px 15px; border-radius: 14px; } }
