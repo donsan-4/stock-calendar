@@ -2587,3 +2587,19 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 #ticker .tk-win .tk-k, #ticker .tk-win .tk-k.tk-no1 { min-width: 18px; }
 /* ▲와 키워드 사이 숨 쉴 틈 (2026-12-06 사용자 "너무 붙어 답답") */
 #newsHot .qk-tri { margin-right: 5px; }
+/* '재료 성격' 줄도 바탕 위에 떠 있지 않게 흰 카드 줄로 (2026-12-06 사용자 "너무 작아 보임"):
+   맨 위 세 줄과 같은 틀(높이 44·라벨 | 내용), 칩은 테마 칩과 같은 크기·바탕 */
+#detail .pm-filter { box-sizing: border-box; min-height: 44px; margin: 0; padding: 7px 10px 7px 14px; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+#detail .pm-filter .lbl { flex: none; box-sizing: border-box; width: var(--qr-label); margin-right: 6px; padding-right: 10px; border-right: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--muted); }
+#detail .pm-filter button { height: 29px; padding: 0 12px; font-size: 13px; font-weight: 600; background: var(--surface-2); border-color: var(--line); }
+#detail .pm-filter button small { font-size: 12px; font-weight: 600; margin-left: 4px; opacity: .8; }
+#detail .pm-filter button[aria-pressed="true"] { background: var(--c); border-color: var(--c); }
+@media (max-width: 720px) { #detail .pm-filter { top: 6px; } }
+#detail .pm-filter button { display: inline-flex; align-items: center; line-height: 1; }
+#detail .pm-filter + h3.sx-h { margin-top: calc(var(--sec-gap) - 16px); }
+#detail .d-head + .pm-filter { margin-top: 4px; }
+#detail .pm-filter { align-items: center; } #detail .pm-filter .lbl { display: inline-flex; align-items: center; height: 20px; line-height: 1; }
+@media (max-width: 720px) { #detail .pm-filter { box-shadow: 0 -7px 0 var(--bg); } }
+@media (max-width: 720px) { #detail .pm-filter { top: 0; box-shadow: none; } }
+/* 위에 붙었을 때 둥근 모서리 사이로 뒤 카드가 비치지 않게 바탕색 띠 */
+#detail .pm-filter { box-shadow: 0 0 0 7px var(--bg) !important; }
