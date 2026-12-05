@@ -2363,3 +2363,10 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 .brief .mx-k { font-size: 13.5px; font-weight: 600; color: var(--text-2); }
 .brief .mx-rows { gap: 16px; }
 .brief .mx-row { gap: 6px; }
+/* 검정은 제목·라벨에만. 카드 안 내용(이름·숫자·문장)은 모두 진회색 한 색 — 검정 굵은 글씨가 튀지 않게 */
+.brief .mx-k { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.brief .mx-n, .brief .mx-th .br-tm, .brief .mx-th a.br-stk, .brief .br-rx2 .br-tm, .brief .br-rx2 .br-money,
+.brief .br-sname, .brief .br-leads a.br-stk, .brief .br-leads .br-amt, .brief .br-rx2 a.br-stk,
+.brief .mx-nr, .brief .mx-nr.auto, .brief .mx-t, .brief .br-rx2 span.br-rt, .brief .br-cm, .brief .br-t, .brief .br-et { color: var(--text-2); }
+.brief .mx-n, .brief .mx-th .br-tm, .brief .mx-th a.br-stk, .brief .br-rx2 .br-tm, .brief .br-rx2 .br-money,
+.brief .br-sname, .brief .br-leads a.br-stk, .brief .br-leads .br-amt, .brief .br-rx2 a.br-stk { font-weight: 500; }
