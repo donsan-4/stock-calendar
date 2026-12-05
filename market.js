@@ -46,7 +46,7 @@
     return `<a ${attrs} data-lv="${lv}" title="CNN 공포·탐욕 지수 ${f.score} (${ko})${prev} · 출처 CNN, 새 창">미국<span class="mk-lg"> 공포탐욕</span> <b>${f.score}</b> <em>${ko}</em>${ico}</a>`;
   }
 
-  // 당일뉴스 탭 맨 아래 '매크로 한눈에': 지표 띠와 같은 market.json에서 골라 한 번에
+  // 1분요약 탭 맨 아래 '매크로 한눈에': 지표 띠와 같은 market.json에서 골라 한 번에
   const FNG_EN = { xf: "EXTREME FEAR", f: "FEAR", n: "NEUTRAL", g: "GREED", xg: "EXTREME GREED" };
   const fngLv = (sc) => sc < 25 ? "xf" : sc < 45 ? "f" : sc <= 55 ? "n" : sc <= 75 ? "g" : "xg";
   let lastData = null;
@@ -129,7 +129,7 @@
     window.MARKET_DATA = data; // 1분 요약(돈의 양·심리)이 같이 씀
     window.dispatchEvent(new Event("market-data"));
     renderMacro();
-    // 맨 위 지표 띠는 코스피·코스닥·나스닥선물만. 나머지는 당일뉴스 탭 '매크로 한눈에'에서 (중복 없이)
+    // 맨 위 지표 띠는 코스피·코스닥·나스닥선물만. 나머지는 1분요약 탭 '매크로 한눈에'에서 (중복 없이)
     const TOP = ["kospi", "kosdaq", "nqf"];
     const items = TOP.map((id) => (data.items || []).find((it) => it.id === id)).filter((it) => it && it.price != null);
     if (!items.length) return;

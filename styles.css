@@ -1895,3 +1895,143 @@ a.br-stk { font-weight: 600; }
   .mk-price { font-size: 13px; letter-spacing: -0.04em; }
   .mk-item.mk-link .mk-price { font-size: 12px; }
 }
+
+/* ============================================================
+ * 앱 구조 (2026-12-05, SAVE 앱 벤치마킹): 아래 탭 4개로 화면 나누기
+ *   1분요약 · 당일뉴스 · 주도테마 · 일정이슈. 모바일은 화면 아래 고정, PC는 헤더 아래 가로 탭(위에 붙음)
+ *   메인 컬러 = 로고 산 빨강(--brand). 상승 빨강(--up)과 톤을 달리하고, '지금 여기' 표시(고른 탭·칩·밑줄)에만 씀
+ * ============================================================ */
+:root { --brand: #c8102e; --tab-h: 0px; }
+:root[data-theme="dark"] { --brand: #ff4f64; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --brand: #ff4f64; } }
+
+/* 화면 나누기: 1분요약 탭 = 지표·장 상태·1분 요약·장중 압축·매크로 / 나머지 탭 = 캘린더(당일뉴스·주도테마·일정이슈) */
+.doors, .topnav, .br-chev, .br-guide { display: none !important; }
+body:not([data-tab="brief"]) .doors-band,
+body:not([data-tab="brief"]) #market,
+body:not([data-tab="brief"]) #mktStatus { display: none !important; }
+body[data-tab="brief"] .controls,
+body[data-tab="brief"] main.wrap { display: none !important; }
+.doors-band { display: flex; flex-direction: column; padding-top: 14px; }
+.doors-band > .flow { margin-top: 0; }
+.doors-band > .flow.live { order: -1; }
+.doors-band > .macro { order: 2; align-self: center; width: calc(100% - 48px); max-width: 1232px; margin: 0 auto 24px; }
+.br-head { cursor: default; }
+.filters .switch { display: none; }
+
+/* 아래 탭 */
+.tabbar { display: flex; z-index: 70; }
+.tabbar button {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border: 0; background: none; font: inherit; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.tabbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar span { font-size: 11px; font-weight: 600; letter-spacing: -0.02em; }
+.tabbar [aria-current="page"] { color: var(--text); }
+.tabbar [aria-current="page"] svg { stroke: var(--brand); stroke-width: 2.1; }
+.tabbar [aria-current="page"] span { font-weight: 800; }
+@media (max-width: 720px) {
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; height: calc(58px + env(safe-area-inset-bottom));
+    padding: 4px 4px env(safe-area-inset-bottom);
+    background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    border-top: 1px solid var(--line);
+  }
+  body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+  .foot { padding-bottom: 28px; }
+}
+@media (min-width: 721px) {
+  :root { --tab-h: 54px; }
+  .tabbar {
+    position: sticky; top: 0; height: var(--tab-h); justify-content: center; gap: 4px; padding: 0 24px;
+    background: color-mix(in srgb, var(--sh-bg) 90%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .tabbar button { flex: 0 0 auto; flex-direction: row; gap: 7px; padding: 0 18px; height: 100%; color: var(--sh-2, var(--muted)); }
+  .tabbar svg { width: 18px; height: 18px; }
+  .tabbar span { font-size: 14.5px; }
+  .tabbar [aria-current="page"] { color: var(--sh-1, var(--text)); box-shadow: inset 0 -2px 0 var(--brand); }
+  .controls { top: var(--tab-h) !important; }
+}
+
+/* 한 줄 롤링 (최근 주도1·2 → 당일뉴스 많은 테마 → 다가오는 핵심 일정) */
+.ticker { position: relative; display: flex; align-items: center; gap: 4px; height: 38px; margin-top: 14px; padding: 0 2px 0 12px; border-radius: 11px; background: var(--sh-card, var(--surface)); border: 1px solid var(--sh-line, var(--line)); }
+.ticker[hidden] { display: none; }
+.tk-win { position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden; }
+.tk-it { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; border: 0; background: none; font: inherit; color: var(--sh-1, var(--text)); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tk-win .tk-it { position: absolute; inset: 0; opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; pointer-events: none; }
+.tk-win .tk-it.on { opacity: 1; transform: none; pointer-events: auto; }
+.tk-k { flex: none; font-size: 11.5px; font-weight: 700; color: var(--brand); font-variant-numeric: tabular-nums; }
+.tk-t { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-r { flex: none; font-size: 12.5px; font-weight: 700; color: var(--up); font-variant-numeric: tabular-nums; }
+.tk-r.neg { color: var(--down); }
+.tk-more { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 0; background: none; color: var(--sh-2, var(--muted)); cursor: pointer; }
+.tk-more svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.ticker.open .tk-more svg { transform: rotate(180deg); }
+.tk-all { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 80; padding: 6px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.tk-all .tk-it { padding: 10px 8px; border-radius: 8px; color: var(--text); }
+.tk-all .tk-it:hover { background: var(--surface-2); }
+.tk-trend { display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 4px; padding: 10px 8px 6px; border-top: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.tk-trend svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 장 상태 한 줄 */
+.mkt-status { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 12px 0 0; font-size: 12px; font-weight: 600; color: var(--sh-2, var(--muted)); }
+.mkt-status[hidden] { display: none; }
+.ms { display: inline-flex; align-items: center; gap: 6px; }
+.ms i { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
+.ms.live i { background: var(--up); box-shadow: 0 0 0 3px color-mix(in srgb, var(--up) 22%, transparent); }
+.ms.pre i { background: #f59e0b; }
+.mkt-status + .market { margin-top: 10px; }
+
+/* 1분요약: 개장전/개장후 토글 */
+.br-seg button[aria-pressed="true"] { color: var(--text); font-weight: 700; }
+
+/* 당일뉴스: 위 탭 = 전체·신선·연속·확장 (SAVE '전체·속보·PICK' 자리), 아래 칩 = 섹터 */
+.pm-tabs {
+  position: sticky; top: var(--tab-h); z-index: 20; display: flex; gap: 22px; margin: 4px 0 12px; padding: 6px 2px 0;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.pm-tabs button { position: relative; display: inline-flex; align-items: baseline; gap: 4px; padding: 6px 0 10px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.pm-tabs small { font-size: 11.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pm-tabs [aria-selected="true"] { color: var(--text); font-weight: 800; box-shadow: inset 0 -2px 0 var(--brand); }
+
+/* 일정이슈: 날짜별 목록 */
+.ag-bar { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.ag-stars { display: flex; gap: 6px; flex-wrap: wrap; }
+.ag-stars button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.ag-stars button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.ag-today { margin-left: auto; height: 32px; }
+.agenda { display: flex; flex-direction: column; gap: 16px; }
+.ag-day h4 { margin: 0 2px 7px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.ag-day h4 em { margin-left: 4px; font-style: normal; font-weight: 700; color: var(--brand); }
+.ag-day ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ag-it { display: flex; gap: 12px; padding: 11px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.ag-it.hot { box-shadow: inset 3px 0 0 var(--hot); }
+.ag-tm { flex: none; padding-top: 15px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ag-b { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ag-st { font-size: 10.5px; letter-spacing: -1px; color: #f5a524; }
+.ag-st i { font-style: normal; color: var(--line-strong); }
+.ag-t { font-size: 14px; line-height: 1.45; color: var(--text); }
+.ag-t mark.hl { background: none; color: inherit; padding: 0; }
+.ag-c { font-size: 11.5px; font-weight: 600; color: var(--c); }
+.ag-note { margin: 12px 2px 0; font-size: 11.5px; color: var(--muted); }
+@media (min-width: 901px) { .agenda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; align-items: start; } }
+
+/* 맨 위로 */
+.totop { position: fixed; right: 16px; bottom: 24px; z-index: 65; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); box-shadow: var(--shadow-sm); cursor: pointer; }
+.totop[hidden] { display: none; }
+.totop svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 720px) { .totop { bottom: calc(70px + env(safe-area-inset-bottom)); } }
+@media (max-width: 720px) {
+  .brief.open .br-seg { order: 3; flex: 1 1 100%; margin-left: 0; display: flex; }
+  .brief.open .br-seg button { flex: 1; padding: 7px 0; font-size: 13px; }
+}
+/* 날짜 머리: 모바일은 한 줄 '12월 4일 (금)  [링크] [<] [>]' 로 (SAVE 캘린더의 날짜 넘기기처럼) */
+@media (max-width: 720px) {
+  .d-head { flex-wrap: nowrap; align-items: center; padding-bottom: 2px; }
+  .d-head .eyebrow, .d-head .sub { display: none; }
+  .d-head h2 { font-size: 19px; white-space: nowrap; }
+  .d-head .d-tools { width: auto; margin-left: auto; gap: 6px; }
+  .d-tools .share-btn { margin-right: 0; width: 34px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+}
+@media (max-width: 720px) { .controls { margin-top: 12px; } }
