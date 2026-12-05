@@ -2403,3 +2403,6 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 .brief .flow.in-brief { max-width: none; margin: 0; padding: 0; width: 100%; }
 /* 돈의 흐름 날짜: 제목 오른쪽 한 곳에만 */
 .brief .br-sec h3 .mx-hd { margin-left: auto; font-size: 12.5px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+/* 1초 종목압축: 이름은 하나로 고정, 상태(장중·마감·NXT 프리마켓)는 작은 표시로 */
+.fl-st { flex: none; font-size: 11.5px; font-weight: 600; line-height: 1; padding: 3px 7px; border-radius: 999px; color: var(--muted); background: var(--surface-3); }
+.fl-st.on { color: var(--up); background: color-mix(in srgb, var(--up) 10%, transparent); }

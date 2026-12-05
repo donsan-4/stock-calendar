@@ -1251,7 +1251,7 @@
     const fo = flowOpen ?? !closed;
     box.classList.toggle("live", !closed); // 장중엔 1분요약 탭 맨 위로
     box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${fo}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
-      + `<h2>${closed ? "장마감" : "장중"} 1초 종목압축</h2>${closed || stale ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${prev ? `${+FLOW.date.slice(5, 7)}/${+FLOW.date.slice(8)}(${DOW[new Date(FLOW.date + "T00:00:00").getDay()]}) ` : ""}${F.t}</span>${stale || late ? `<span class="fl-stale" title="${staleNote}">${stale ? "멈춤" : "지연"}</span>` : ""}`
+      + `<h2>1초 종목압축</h2><span class="fl-st${closed ? "" : " on"}">${closed ? "마감" : "장중"}</span>${closed || stale ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${prev ? `${+FLOW.date.slice(5, 7)}/${+FLOW.date.slice(8)}(${DOW[new Date(FLOW.date + "T00:00:00").getDay()]}) ` : ""}${F.t}</span>${stale || late ? `<span class="fl-stale" title="${staleNote}">${stale ? "멈춤" : "지연"}</span>` : ""}`
       + `<span class="fl-peek">${peek}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span></p>`
@@ -1292,7 +1292,7 @@
     const fo = flowOpen ?? true;
     box.classList.add("live");
     box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${fo}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
-      + `<h2>NXT 프리마켓 1초 종목압축</h2><span class="fl-live" title="프리마켓 갱신 중"><i></i></span><span class="fl-time">${cur.t}</span>`
+      + `<h2>1초 종목압축</h2><span class="fl-st on">NXT 프리마켓</span><span class="fl-live" title="프리마켓 갱신 중"><i></i></span><span class="fl-time">${cur.t}</span>`
       + `<span class="fl-peek">${top ? `대금 1위 ${esc(top.name)}` : "아직 없음"}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">넥스트레이드 08:00~ 거래대금 상위 ${PRE_TOP}</span></p>`
