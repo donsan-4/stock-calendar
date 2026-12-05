@@ -1996,6 +1996,22 @@ body[data-tab="brief"] main.wrap { display: none !important; }
 .pm-tabs [aria-selected="true"] { color: var(--text); font-weight: 800; box-shadow: inset 0 -2px 0 var(--brand); }
 
 /* 일정이슈: 날짜별 목록 */
+/* 일정이슈 2주 달력 (이번 주 + 다음 주, 칸엔 날짜 + 점만. 고른 날만 브랜드 빨강) */
+.ag-strip { margin: 0 0 -6px; padding: 10px 8px 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.as-dow, .as-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+.as-dow span { font-size: 11px; font-weight: 600; color: var(--muted); padding-bottom: 4px; }
+.as-grid { row-gap: 2px; }
+.as-d { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 0 4px; border: 0; background: none; font: inherit; color: var(--text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.as-d b { display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.as-d.we b, .as-dow .we { color: var(--muted); }
+.as-d.past b { color: var(--muted); font-weight: 500; opacity: .7; }
+.as-d.today b { box-shadow: inset 0 0 0 1.5px var(--line-2, var(--muted)); }
+.as-d.on b { background: var(--brand); color: #fff; opacity: 1; box-shadow: none; }
+.as-dots { display: flex; gap: 3px; height: 5px; }
+.as-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--c); }
+.as-d:hover:not(.on) b { background: var(--surface-2, rgba(0,0,0,.04)); }
+body.cal-open .ag-strip { display: none; }
+@media (min-width: 901px) { .ag-strip { max-width: 520px; } }
 .ag-bar { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
 .ag-stars { display: flex; gap: 6px; flex-wrap: wrap; }
 .ag-stars button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text-2); cursor: pointer; }
