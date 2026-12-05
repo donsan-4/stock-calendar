@@ -2421,3 +2421,20 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
 .fl-copy { max-width: none; margin: 0 0 16px; padding: 0; }
 .fl-copy .fl-head { cursor: default; }
 .fl-copy .fl-head:hover { border-color: var(--line); }
+
+/* 당일뉴스·주도테마·일정 탭도 1분시황처럼: 섹션 제목은 카드 밖 바탕 위(18px 검정), 카드 안엔 내용만 (2026-12-06) */
+#detail h3.sx-h { display: flex; align-items: center; gap: 8px; margin: 26px 4px 9px; font-size: 18px; font-weight: 800; letter-spacing: -0.035em; color: var(--text); }
+#detail h3.sx-h::before { display: none; }
+#detail h3.sx-h:first-child, #detail .d-head + h3.sx-h, #detail .pm-filter + h3.sx-h { margin-top: 6px; }
+#detail h3.sx-h .badge { font-size: 12px; font-weight: 500; color: var(--muted); background: none; border: 0; padding: 0; letter-spacing: 0; }
+#detail h3.sx-h + .card, #detail h3.sx-h + .leads { margin-top: 0; }
+@media (max-width: 720px) { #detail h3.sx-h { font-size: 17.5px; margin-left: 2px; margin-right: 2px; } }
+/* 당일뉴스: '테마별 뉴스' 큰 카드 하나 → 바탕 위 칩 + 테마마다 떨어진 흰 카드 (1분시황과 같은 문법) */
+#detail .pm-card { background: none; border: 0; box-shadow: none; padding: 0; }
+#detail .pm-card .pm-groups { margin-top: 4px; padding-top: 0; border-top: 0; }
+#detail .pm-card .pm-group { margin-top: 12px; padding: 14px 16px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+#detail .pm-card .pm-group h4 { font-size: 15px; font-weight: 700; color: var(--text); border-bottom: 0; padding-bottom: 4px; letter-spacing: -0.02em; }
+#detail .pm-card .pm-group h4::before { width: 7px; height: 7px; border-radius: 50%; }
+#detail .pm-card .pm-news .t { font-size: 14.5px; font-weight: 400; color: var(--text-2); }
+#detail .pm-card .pm-note { margin: 14px 4px 0; }
+@media (max-width: 720px) { #detail .pm-card .pm-group { padding: 13px 15px 6px; border-radius: 14px; } }
