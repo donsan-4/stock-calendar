@@ -11,13 +11,18 @@
   const n = C.cards || 0, pad = (i) => String(i).padStart(2, "0");
   const cards = Array.from({ length: n }, (_, i) => `<li class="ls-card"><img src="${C.dir}${pad(i + 1)}.webp" width="1080" height="1350" alt="${esc((C.alts || [])[i] || `${C.label} ${i + 1}번째 카드`)}" ${i > 1 ? 'loading="lazy"' : ""} decoding="async"></li>`).join("");
   const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  box.innerHTML = `<div class="ls-head"><h2>오늘의 1분 시황</h2><span class="ls-date">${esc(C.label)}</span>
+  // 처음 온 사람에게 이 앱이 뭔지 한 줄 (첫 방문 점검 2, 2026-12-06 사용자 확정 문구). ✕ 누르면 다시 안 보임
+  let introOff = true; try { introOff = localStorage.getItem("sc:introOff") === "1"; } catch (e) {}
+  const intro = introOff ? "" : `<p class="ls-intro"><span>매일 장 전·후 1분 시황, 돈 몰린 테마와 재료를 정리합니다</span><button type="button" data-introx aria-label="안내 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></p>`;
+  box.innerHTML = `<div class="ls-head"><h2>${C.date === k ? "오늘의 1분 시황" : "최근 1분 시황"}</h2><span class="ls-date">${esc(C.label)}</span>
     ${n && C.video ? `<span class="ls-seg" role="group" aria-label="보기 선택"><button data-lsv="cards" aria-pressed="true">카드뉴스 <em>${n}장</em></button><button data-lsv="video" aria-pressed="false">1분 영상 <em>${esc(C.videoLen || "")}</em></button></span>` : ""}</div>
   <div class="ls-body" data-view="cards">
     ${n ? `<div class="ls-cards"><ol class="ls-track" tabindex="0" aria-label="카드뉴스 ${n}장, 옆으로 넘기기">${cards}</ol>
       <div class="ls-nav"><button class="ls-prev" aria-label="이전 카드">${ic("M15 5l-7 7 7 7")}</button><span class="ls-dots">${Array.from({ length: n }, (_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</span><span class="ls-cnt"><b>1</b> / ${n}</span><button class="ls-next" aria-label="다음 카드">${ic("M9 5l7 7-7 7")}</button></div></div>` : ""}
     ${C.video ? `<div class="ls-video"><video src="${C.dir}${C.video}" poster="${C.dir}${C.poster || ""}" muted loop playsinline preload="none" controls aria-label="${esc(C.label)} 1분 영상 (소리 없음)"></video></div>` : ""}
   </div>`;
+  box.querySelector(".ls-head").insertAdjacentHTML("afterend", intro);
+  box.querySelector("[data-introx]")?.addEventListener("click", (e) => { try { localStorage.setItem("sc:introOff", "1"); } catch (_) {} e.currentTarget.closest(".ls-intro").remove(); });
   box.hidden = false;
 
   const body = box.querySelector(".ls-body"), track = box.querySelector(".ls-track"), video = box.querySelector("video");

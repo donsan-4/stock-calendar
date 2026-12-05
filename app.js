@@ -65,8 +65,8 @@
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   const mondayOf = (d) => { const x = new Date(d); const w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return x; };
   const todayStr = ymd(new Date());
-  const fmtLong = (s) => { const d = parse(s); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`; };
-  const md = (s) => { const d = parse(s); return `${d.getMonth() + 1}월 ${d.getDate()}일(${DOW[d.getDay()]})`; };
+  const fmtLong = (s) => { const d = parse(s); return `${d.getMonth() + 1}.${d.getDate()}(${DOW[d.getDay()]})`; }; // 날짜 표기는 앱 전체 '12.4(금)' 하나로 (첫 방문 점검 2, 2026-12-06)
+  const md = fmtLong;
   // ── 종목 → 네이버증권 (코드 없으면 네이버 검색) ──
   const isMobile = () => window.matchMedia("(max-width: 900px), (pointer: coarse)").matches;
   const stockUrl = (x) => {
@@ -189,7 +189,7 @@
       const e = addDays(a, 6);
       el.label.textContent = a.getMonth() === e.getMonth()
         ? `${a.getMonth() + 1}월 ${a.getDate()}–${e.getDate()}일`
-        : `${a.getMonth() + 1}/${a.getDate()} – ${e.getMonth() + 1}/${e.getDate()}`;
+        : `${a.getMonth() + 1}.${a.getDate()} – ${e.getMonth() + 1}.${e.getDate()}`;
     } else {
       el.label.textContent = `${a.getFullYear()}년 ${a.getMonth() + 1}월`;
     }
@@ -346,7 +346,13 @@
     for (const d of newsDates) if (d > ds && d <= to) for (const n of PREMARKET[d].news || []) later.push({ day: d, title: n.title || "", url: n.url });
     const ctx = { later, day: ds, history, names: [...names].sort((a, b) => b.length - a.length), moves, interest: window.AUTONEWS?.[ds]?.interest || {}, labels: LABELS };
     const out = new Map();
-    for (const n of PREMARKET[ds].news || []) out.set(n, SNP.score(n, ctx));
+    // 사흘 넘게 지난 기사(원문 발행일 기준)는 '신선' 라벨을 떼고 날짜에 연도까지 표시 (첫 방문 점검 2, 2026-12-06: 2022년 기사가 신선으로 붙어 있었음). 사람이 labels.js에 f를 적었으면 그 값 우선
+    const oldBefore = ymd(addDays(parse(ds), -3));
+    for (const n of PREMARKET[ds].news || []) {
+      const sc = SNP.score(n, ctx), nd = newsDate(n).slice(0, 10);
+      if (nd && nd < oldBefore && LABELS[n.url]?.f == null && sc.tags) { sc.tags = sc.tags.filter((k) => k !== "f"); sc.old = true; if (sc.why?.f) sc.why.f = ["사흘 넘게 지난 기사"]; }
+      out.set(n, sc);
+    }
     return (snpCache[ds] = out);
   }
   // 칩: 신3·연1·확2 (마우스를 올리면 이유)
@@ -438,8 +444,8 @@
   const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? esc(u) : "#";
 
   const fmtNewsDate = (d) => {
-    const m = String(d).match(/^\d{4}-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/);
-    return m ? { day: `${m[1]}.${m[2]}`, time: m[3] || "" } : null;
+    const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/);
+    return m ? { day: `${m[1] !== todayStr.slice(0, 4) ? m[1].slice(2) + "." : ""}${m[2]}.${m[3]}`, time: m[4] || "" } : null; // 올해가 아니면 연도도 (22.04.07)
   };
   const newsItem = (n, S) => {
     const d = fmtNewsDate(newsDate(n));
@@ -468,6 +474,8 @@
 
   // 재료 성격 필터(2026-12-05 사용자): 신선·연속·확장 칩을 켜고 끔. 여러 개 켜면 모두 달린 기사만, 다시 누르면 꺼짐. 색은 라벨과 같은 색
   const snpFilter = new Set();
+  document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.closest?.("[data-snphelp]")) { e.preventDefault(); e.target.click(); } });
+  let snpHelp = false; // 재료 성격 ⓘ 풀이 펼침 (첫 방문 점검 2, 2026-12-06)
   // 테마마다 위 2개만 보이고 나머지는 '+N개 더보기'로 접어 둠 (펼친 테마는 날짜|테마 이름으로 기억 → 필터를 바꿔도 유지)
   const NEWS_FOLD = 2;
   const pmOpen = new Set();
@@ -479,7 +487,7 @@
     const groups = newsGroups(ds).map((g) => on.length ? { ...g, items: g.items.filter(match) } : g).filter((g) => g.items.length);
     const total = groups.reduce((a, g) => a + g.items.length, 0);
     const cntOf = (k) => newsGroups(ds).reduce((a, g) => a + g.items.filter((n) => (S.get(n)?.tags || []).includes(k)).length, 0);
-    const filterRow = S.size ? `<div class="pm-filter" role="group" aria-label="재료 성격으로 거르기 (여러 개 고르면 모두 달린 기사만)"><span class="lbl">재료 성격</span>${["f", "c", "p"].map((k) => `<button type="button" class="snp-${k}" data-snpf="${k}" aria-pressed="${snpFilter.has(k)}">${SNP.NAMES[k]}<small>${cntOf(k)}</small></button>`).join("")}${on.length ? `<button type="button" class="clr" data-snpf="" aria-label="재료 성격 거르기 해제" title="해제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ""}</div>${on.length ? `<p class="pm-filter-on">${on.map((k) => `<b class="snp-${k}">${SNP.NAMES[k]}</b>`).join(" + ")} ${on.length > 1 ? "모두 달린" : "달린"} 기사 ${total}건</p>` : ""}` : "";
+    const filterRow = S.size ? `<div class="pm-filter" role="group" aria-label="재료 성격으로 거르기 (여러 개 고르면 모두 달린 기사만)"><span class="lbl">재료 성격<span class="snp-inf" role="button" tabindex="0" data-snphelp aria-expanded="${snpHelp}" aria-label="재료 성격 뜻 보기">i</span></span>${["f", "c", "p"].map((k) => `<button type="button" class="snp-${k}" data-snpf="${k}" aria-pressed="${snpFilter.has(k)}">${SNP.NAMES[k]}<small>${cntOf(k)}</small></button>`).join("")}${on.length ? `<button type="button" class="clr" data-snpf="" aria-label="재료 성격 거르기 해제" title="해제"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ""}</div>${snpHelp ? `<p class="pm-help"><span><b class="snp-f">신선</b> 갑자기 나온 재료</span><span><b class="snp-c">연속</b> 계속 회자될 재료</span><span><b class="snp-p">확장</b> 추가 뉴스로 이어질 재료</span></p>` : ""}${on.length ? `<p class="pm-filter-on">${on.map((k) => `<b class="snp-${k}">${SNP.NAMES[k]}</b>`).join(" + ")} ${on.length > 1 ? "모두 달린" : "달린"} 기사 ${total}건</p>` : ""}` : "";
     if (on.length && !total) return `${filterRow}<div class="card"><h3>테마별 뉴스</h3><p class="muted pm-empty">이날은 ${on.map((k) => SNP.NAMES[k]).join("·")} 라벨이 달린 기사가 없어요.</p></div>`;
     return `${filterRow}<div class="card pm-card"><h3>테마별 뉴스 <span class="badge">${groups.filter((g) => g.name !== UNCAT).length}개 테마 · ${total}건</span></h3>
       <div class="pm-jumpbox"><nav class="pm-jump" aria-label="테마 바로가기">${groups.map((g, i) => `<a href="#" data-jump="pm-g${i}" style="--c:${themeColor(g.name)}">${esc(g.name)} <b>${g.items.length}</b></a>`).join("")}</nav>
@@ -517,7 +525,7 @@
     const chip = (v, txt) => `<button type="button" data-star="${v}" aria-pressed="${state.star === v}">${txt}</button>`;
     const head = `<div class="ag-bar"><div class="ag-stars" role="group" aria-label="중요도로 거르기">${chip(1, "전체")}${chip(3, "★★★ 핵심")}${chip(2, "★★ 이상")}</div>${ds !== todayStr ? `<button type="button" class="pill-btn ag-today" data-agtoday>오늘</button>` : ""}</div>`;
     if (!days.length) return `${head}<div class="card"><p class="muted">앞으로 ${AGENDA_DAYS}일 동안 이 조건의 일정이 없어요.</p></div>`;
-    const dl = (d) => { const x = parse(d); return `${x.getMonth() + 1}월 ${x.getDate()}일 ${DOW[x.getDay()]}요일${d === todayStr ? ` <em>오늘</em>` : ""}`; };
+    const dl = (d) => { const x = parse(d); return `${x.getMonth() + 1}.${x.getDate()}(${DOW[x.getDay()]})${d === todayStr ? ` <em>오늘</em>` : ""}`; };
     return head + `<div class="agenda">${days.map(([d, evs]) => `<section class="ag-day${d === todayStr ? " today" : ""}"><h4>${dl(d)}</h4><ul>${evs.map((e) => {
       const c = catOf(e.cat), st = starOf(e);
       return `<li class="ag-it${e.hot ? " hot" : ""}">${e.time ? `<span class="ag-tm">${esc(e.time)}</span>` : ""}<span class="ag-b">${starHtml(st)}<span class="ag-t">${tt(e)}</span><span class="ag-c" style="--c:${c.color}">${esc(c.label)}</span></span></li>`;
@@ -593,7 +601,7 @@ function liftTitles(root) {
   function renderDetail() {
     const ds = state.selected;
     const L = LEADERS[ds];
-    let html = `<div class="d-head"><div><span class="eyebrow">${{ leaders: "Daily Leaders", events: "Schedule", news: "Pre-market News" }[state.section]}</span><h2>${fmtLong(ds)} <span class="sub">${{ leaders: "주도섹터 · 주도주", events: "주요일정", news: "당일뉴스" }[state.section]}</span></h2></div><div class="d-tools"><button class="pill-btn cal-btn" data-calbtn aria-label="달력에서 날짜 고르기" aria-pressed="${document.body.classList.contains("cal-open")}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
+    let html = `<div class="d-head"><div><span class="eyebrow">${{ leaders: "Daily Leaders", events: "Schedule", news: "Pre-market News" }[state.section]}</span><h2>${state.section !== "events" && ds < todayStr && ds === (datesOf(state.section) || []).filter((d) => d <= todayStr).pop() ? `<span class="d-past">지난 거래일</span>` : ""}${fmtLong(ds)} <span class="sub">${{ leaders: "주도섹터 · 주도주", events: "주요일정", news: "당일뉴스" }[state.section]}</span></h2></div><div class="d-tools"><button class="pill-btn cal-btn" data-calbtn aria-label="달력에서 날짜 고르기" aria-pressed="${document.body.classList.contains("cal-open")}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
 
     if (state.section === "news") {
       html += PREMARKET[ds] ? newsDetail(ds)
@@ -637,7 +645,7 @@ function liftTitles(root) {
     if (L.comment) {
       const [head, ...rest] = L.comment.split(/\n-{3,}\n/);
       const tail = rest.join("\n\n");
-      html += `<div class="card"><h3>오늘의 한마디</h3><div class="comment">${esc(head.trim())}${tail ? `<details class="comment-more"><summary></summary><div>${esc(tail.trim())}</div></details>` : ""}</div></div>`;
+      html += `<div class="card"><h3>${ds === todayStr ? "오늘의 한마디" : "장 마감 한마디"}</h3><div class="comment">${esc(head.trim())}${tail ? `<details class="comment-more"><summary></summary><div>${esc(tail.trim())}</div></details>` : ""}</div></div>`;
     }
 
     // 1초 종목압축 (2026-12-06 사용자): 오늘의 한마디 아래, 종목압축 자료가 있는 날짜일 때만 (syncFlowCopy가 채움)
@@ -646,7 +654,7 @@ function liftTitles(root) {
     // 특징테마
     if (L.themes?.length) {
       const leadSectorOfTheme = (t) => t.stocks.map((x) => leadNames.get(x.name)).find(Boolean);
-      html += `<div class="card fold${foldOpen.has(ds + "|th") ? " open" : ""}" data-fold="${ds}|th"><h3>오늘의 핫한 특징테마 <span class="badge">KRX 장마감 · NXT 미반영</span></h3><div class="themes">${L.themes.map((t, ti) => {
+      html += `<div class="card fold${foldOpen.has(ds + "|th") ? " open" : ""}" data-fold="${ds}|th"><h3>${ds === todayStr ? "오늘의 " : ""}핫한 특징테마 <span class="badge">KRX 장마감 · NXT 미반영</span></h3><div class="themes">${L.themes.map((t, ti) => {
         const ls = leadSectorOfTheme(t);
         const c = ls ? sectorColor(ls) : "var(--accent)";
         return `<div class="theme ${ls ? "is-lead" : ""}${ti >= FOLD_THEMES ? " fx" : ""}" style="--c:${c}">
@@ -662,11 +670,11 @@ function liftTitles(root) {
         <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount, hlAmt && isAmtHl(r))}</td><td class="rs">${esc(r.reason)}</td></tr>`;
     }).join("")}</tbody></table></div>`;
 
-    if (L.features?.length) html += `<div class="card fold${foldOpen.has(ds + "|ft") ? " open" : ""}"><h3>오늘의 특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true, true)}${foldBtn(ds + "|ft", L.features.length - FOLD_ROWS)}<p class="tbl-note">KRX 정규장 종가 기준(NXT 미반영). 거래대금 ${AMT_BOLD_MIN.toLocaleString()}억 이상은 굵게, ${AMT_HL_MIN.toLocaleString()}억 이상이면서 +${RATE_HL_MIN}% 이상은 <span class="amt-hl">노란 표시</span></p></div>`;
+    if (L.features?.length) html += `<div class="card fold${foldOpen.has(ds + "|ft") ? " open" : ""}"><h3>${ds === todayStr ? "오늘의 " : ""}특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true, true)}${foldBtn(ds + "|ft", L.features.length - FOLD_ROWS)}<p class="tbl-note">KRX 정규장 종가 기준(NXT 미반영). 거래대금 ${AMT_BOLD_MIN.toLocaleString()}억 이상은 굵게, ${AMT_HL_MIN.toLocaleString()}억 이상이면서 +${RATE_HL_MIN}% 이상은 <span class="amt-hl">노란 표시</span></p></div>`;
 
     html += L.highs?.length
-      ? `<div class="card fold${foldOpen.has(ds + "|hi") ? " open" : ""}"><h3>오늘의 신고가 <span class="badge">거래대금 500억 & +3% 이상</span></h3>${table(L.highs, false)}${foldBtn(ds + "|hi", L.highs.length - FOLD_ROWS)}</div>`
-      : `<div class="card"><h3>오늘의 신고가</h3><p class="muted">기록 없음</p></div>`;
+      ? `<div class="card fold${foldOpen.has(ds + "|hi") ? " open" : ""}"><h3>${ds === todayStr ? "오늘의 " : ""}신고가 <span class="badge">거래대금 500억 & +3% 이상</span></h3>${table(L.highs, false)}${foldBtn(ds + "|hi", L.highs.length - FOLD_ROWS)}</div>`
+      : `<div class="card"><h3>${ds === todayStr ? "오늘의 " : ""}신고가</h3><p class="muted">기록 없음</p></div>`;
     html += crossLink(ds);
     if (PREMARKET[ds]) html += newsLink(ds);
 
@@ -841,6 +849,7 @@ function liftTitles(root) {
       if (!open && sec.getBoundingClientRect().top < 60) jumpTo(sec);
       return;
     }
+    if (e.target.closest("[data-snphelp]")) { snpHelp = !snpHelp; renderDetail(); return; }
     const sf = e.target.closest("[data-snpf]");
     if (sf) { const k = sf.dataset.snpf; if (!k) snpFilter.clear(); else if (snpFilter.has(k)) snpFilter.delete(k); else snpFilter.add(k); renderDetail(); return; }
     const jm = e.target.closest("[data-jumpmore]");
@@ -891,7 +900,7 @@ function liftTitles(root) {
   function renderHero() {
     const L = LEADERS[latestLeader];
     const d = parse(latestLeader);
-    $("updated").innerHTML = L ? `<i></i>${d.getMonth() + 1}.${pad(d.getDate())} (${DOW[d.getDay()]})<span class="u-long"> 장마감 반영</span>` : "";
+    $("updated").innerHTML = L ? `<i></i>${d.getMonth() + 1}.${d.getDate()}(${DOW[d.getDay()]})<span class="u-long"> 장마감 반영</span>` : "";
     const door = (k, title, short, kick, meta, body, big, small) => `<div class="door" role="tab" tabindex="-1" data-section="${k}" aria-selected="false">
         <span class="door-k">${kick}</span>
         <span class="door-h"><span class="door-i">${ICO[k]}</span><b class="door-t"><span class="t-long">${title}</span><span class="t-short">${short}</span></b><em class="door-m">${meta}</em></span>
@@ -919,10 +928,10 @@ function liftTitles(root) {
     }
     const todayHot = upcoming.filter((e) => e._d === todayStr).length;
     const evBody = upcoming.length
-      ? upcoming.slice(0, 3).map((e) => { const x = parse(e._d); return `<span class="dl"><span class="dl-d">${x.getMonth() + 1}/${x.getDate()}</span><span class="dl-x">${tt(e)}</span></span>`; }).join("")
+      ? upcoming.slice(0, 3).map((e) => { const x = parse(e._d); return `<span class="dl"><span class="dl-d">${x.getMonth() + 1}.${x.getDate()}</span><span class="dl-x">${tt(e)}</span></span>`; }).join("")
       : `<span class="dl-empty">열흘 안에 핵심 일정이 없어요</span>`;
     const evBig = todayHot ? `오늘 핵심 ${todayHot}건` : upcoming.length ? `핵심 ${upcoming.length}건` : "일정 보기";
-    const evSmall = upcoming.length ? (() => { const x = parse(upcoming[0]._d); return `${x.getMonth() + 1}/${x.getDate()} ${upcoming[0].title}`; })() : "";
+    const evSmall = upcoming.length ? (() => { const x = parse(upcoming[0]._d); return `${x.getMonth() + 1}.${x.getDate()} ${upcoming[0].title}`; })() : "";
     $("doors").innerHTML =
       door("news", "개장 전 당일뉴스", "당일뉴스", "개장 전", P ? `${mdd(latestNews)} · ${nCnt}건` : "", newsBody, P ? `${nCnt}건` : "-", groups.length ? `${groups[0].name}${groups.length > 1 ? ` 외 ${groups.length - 1}` : ""}` : "")
       + door("leaders", "장마감 주도테마·주도주", "주도테마", "장마감", L ? mdd(latestLeader) : "", leadBody, secs.length ? `${secs.length}개 테마` : "-", secs.length ? secs[0].name : "")
@@ -1109,13 +1118,13 @@ function liftTitles(root) {
     const leadBody = (D, top) => `<ul class="br-leads br-leads2">${top.map((st, i) => `<li>${st.sector ? `<span class="br-sname" style="--c:${sectorColor(st.sector)}"><i></i>${esc(st.sector)}</span>` : "<span></span>"}<span class="tag lead">주도${i + 1}</span>${stockA(st, "br-stk")}<span class="br-lm">${st.rate != null ? `<span class="br-rate${st.rate >= 29.5 ? " limit" : ""}">${rateTxt(st.rate)}</span>` : ""}${st.amount != null ? `<span class="br-amt">${st.amount.toLocaleString()}억</span>` : ""}</span></li>`).join("")}</ul>`;
     const fmtMoney = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
     const rateTxt = (r) => r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${(+r).toFixed(1)}%`;
-    const fmtD = (d) => { const t = parse(d); return d === todayStr ? "오늘" : `${t.getMonth() + 1}/${t.getDate()}(${DOW[t.getDay()]})`; };
+    const fmtD = (d) => { const t = parse(d); return d === todayStr ? "오늘" : `${t.getMonth() + 1}.${t.getDate()}(${DOW[t.getDay()]})`; };
     // 기본: 장 마감(15:30, 한국 시각) 뒤이거나 그날 장 마감 기록이 있으면 '장후', 아니면 '장전'. 카드 안 버튼으로 바꿔 볼 수 있음
     const kst = new Date(Date.now() + 9 * 3600e3), kDay = kst.toISOString().slice(0, 10), kMin = kst.getUTCHours() * 60 + kst.getUTCMinutes();
     const autoAfter = !!L || ds < kDay || (ds === kDay && kMin >= 15 * 60 + 30);
     const after = briefMode ? briefMode === "after" : autoAfter;
     const parts = {
-      news: picks.length ? sec("news", "오늘의 재료", `<ul class="br-list">${picks.map(({ n, s }) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"><span class="br-t">${esc(n.title)}</span><span class="br-m">${label(s)}<span class="br-src">${esc(newsSrc(n))}</span></span></a></li>`).join("")}</ul>`, more("news", ds)) : "",
+      news: picks.length ? sec("news", ds < todayStr ? "장전 재료" : "오늘의 재료", `<ul class="br-list">${picks.map(({ n, s }) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"><span class="br-t">${esc(n.title)}</span><span class="br-m">${label(s)}<span class="br-src">${esc(newsSrc(n))}</span></span></a></li>`).join("")}</ul>`, more("news", ds)) : "",
       react: reacts.length ? sec("react", "시장이 반응한 재료", `<ul class="br-list br-rxs">${reacts.map(({ n, also, why, theme, rep, lead, amt, cnt }) => `<li class="br-rx2"><span class="br-rh">${theme ? `<span class="br-tm" style="--c:${sectorColor(theme)}"><i></i>${esc(theme)}</span>${amt ? `<span class="br-money" title="테마 종목 거래대금 합 (${cnt}종목)">${fmtMoney(amt)}</span>` : ""}` : `${stockA({ name: rep.name }, "br-stk")}${rep.amount != null ? `<span class="br-money">${fmtMoney(rep.amount)}</span>` : ""}`}</span>${why ? `<span class="br-rt">${esc(why)} ${n ? `<a class="br-rl" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer" title="${esc(n.title)}">↗</a>` : `<a class="br-rl" href="https://search.naver.com/search.naver?where=news&query=${encodeURIComponent(why.replace(/\s*(소식에|소식|에)?\s*(상한가|강세|급등|상승)[^]*$/, "").replace(/\([^)]*\)/g, "").trim().slice(0, 40))}" target="_blank" rel="noopener noreferrer" title="관련 기사 찾기 (네이버 뉴스, 새 창)">↗</a>`}</span>${also ? `<a class="br-ra" href="${safeUrl(also.url)}" target="_blank" rel="noopener noreferrer"><b>+</b>${esc(also.title)}</a>` : ""}` : `<a class="br-rt" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`}</li>`).join("")}</ul>`) : "",
       lead: leads.length ? sec("lead", "주도테마·주도주", leadBody(L, leads), more("leaders", ds)) : "",
       prev: prevLeads.length ? sec("lead", `전일 주도테마·주도주 <small class="br-sub">${fmtD(prevDay)}</small>`, leadBody(PL, prevLeads), more("leaders", prevDay)) : "",
@@ -1144,7 +1153,7 @@ function liftTitles(root) {
       // 돈의 양: 코스피·코스닥 줄마다 오른쪽 끝에 각자 많음/보통/적음 (12-06 사용자: 하나만 왼쪽에 있으니 어느 쪽 건지 헷갈림)
       const lvOf = (v) => v ? (v >= MONEY_RICH ? "rich" : v <= MONEY_DRY ? "dry" : "mid") : null;
       const mkLn = (nm, amt, r) => { const lv = lvOf(r); return `<span class="mx-ln"><span class="mx-t">${nm} <b class="mx-n">${fmtMoney(amt)}</b> ${rx(r)}</span>${lv ? `<b class="mx-lv ${lv}" title="${nm} 거래대금이 최근 60거래일 평균의 ${r.toFixed(2)}배 (1.2배↑ 많음, 0.8배↓ 적음)">${LV[lv]}</b>` : ""}</span>`; };
-      const qty = mo ? `<span class="mx-mk2" title="전 종목 거래대금 (ETF·ETN·스팩 제외, KRX 정규장) · 평소 = 최근 60거래일 평균">${mkLn("코스피", mo.kospi, mo.rKospi)}${mkLn("코스닥", mo.kosdaq, mo.rKosdaq)}${mo.n5k != null ? `<span class="mx-ln"><span class="mx-t mx-n5">5000억↑ ${mo.n5k}개</span></span>` : ""}</span>`
+      const qty = mo ? `<span class="mx-mk2" title="전 종목 거래대금 (ETF·ETN·스팩 제외, KRX 정규장) · 평소 = 최근 60거래일 평균">${mkLn("코스피", mo.kospi, mo.rKospi)}${mkLn("코스닥", mo.kosdaq, mo.rKosdaq)}${mo.n5k != null ? `<span class="mx-ln"><span class="mx-t mx-n5">5000억↑ 종목 ${mo.n5k}개</span></span>` : ""}</span>`
         : `<span class="mx-e">${after && mDay === kDay && kMin < 16 * 60 + 30 ? "장 마감 뒤(16:30쯤) 채워져요" : "거래대금 기록 준비 중"}</span>`;
       const way = dir.length ? dir.map((r) => `<span class="mx-th"><span class="br-tm" style="--c:${sectorColor(r.theme)}"><i></i>${esc(r.theme)}</span>${r.rep ? `<span class="mx-ar">→</span>${stockA({ name: r.rep.name }, "br-stk")}` : ""}</span>`).join("")
         : `<span class="mx-e">${after ? "장 마감 기록이 올라오면 채워져요" : "기록 없음"}</span>`;
@@ -1154,11 +1163,7 @@ function liftTitles(root) {
       const feel = (mood ? `<span class="mx-nr${mood.auto ? " auto" : ""}">${mood.url ? `<a href="${safeUrl(mood.url)}" target="_blank" rel="noopener noreferrer">${esc(mood.text)}</a>` : esc(mood.text)}${mood.auto ? `<small class="mx-au" title="텔레 채널에 나간 시장 소식 제목으로 자동으로 채운 초안이에요">자동</small>` : ""}</span>` : "") + (fTxt ? fTxt.replace("공포탐욕 <b>", "미국 공포탐욕 <b>") : "") + krF;
       money = `<div class="mx">${sec("mxs", "돈의 흐름", `<div class="mx-rows" aria-label="돈의 양·방향·심리">${row("q", `돈의 양${tag}`, qty)}${row("w", `돈의 방향${tag}`, way)}${feel ? row("f", "돈의 심리", feel) : ""}</div>`, `<span class="mx-hd">${fmtD(hdDay)}</span>`)}</div>`;
     }
-    // 첫 방문 안내 한 줄 (2026-12-05): 1분 요약을 한 번 펼치거나 ✕ 누르면 다시 안 보임
-    const guide = !briefOpen && !store.get("guided", false)
-      ? `<div class="br-guide"><span class="bg-t"><b>처음이면 여기부터</b><span class="bg-flow"><span>돈의 양·방향·심리 →</span> <span>시장이 반응한 재료 →</span> <span>오늘의 재료</span></span></span><button class="bg-open" data-btoggle>펼치기</button><button class="bg-x" data-gx aria-label="안내 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
-      : "";
-    let h = guide + `<div class="br-head"><button class="br-toggle" data-btoggle aria-expanded="${briefOpen}" aria-controls="briefBody"><svg class="br-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><h2>시황 디테일</h2><span class="br-date">${x.getMonth() + 1}.${pad(x.getDate())} (${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span>${mo?.lv ? `<span class="br-mq ${mo.lv}" title="${after ? "오늘" : "전일"} 돈의 양">${after ? "" : "전일 "}돈 ${LV[mo.lv]}</span>` : ""}<span class="br-chev"><span class="br-hint">${briefOpen ? "접기" : "펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+    let h = `<div class="br-head"><button class="br-toggle" data-btoggle aria-expanded="${briefOpen}" aria-controls="briefBody"><svg class="br-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><h2>시황 디테일</h2><span class="br-date">${ds < todayStr ? "지난 거래일 " : ""}${x.getMonth() + 1}.${x.getDate()}(${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span>${mo?.lv ? `<span class="br-mq ${mo.lv}" title="${after ? "오늘" : "전일"} 돈의 양">${after ? "" : "전일 "}돈 ${LV[mo.lv]}</span>` : ""}<span class="br-chev"><span class="br-hint">${briefOpen ? "접기" : "펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
       <span class="br-seg" role="group" aria-label="개장전·개장후 보기"><button data-bmode="before" aria-pressed="${!after}">개장전</button><button data-bmode="after" aria-pressed="${after}">개장후</button></span></div><div class="br-body" id="briefBody">${money}<div class="br-grid${after ? " after" : ""}">`;
     h += cols.map((c) => `<div class="br-col">${c.map((k) => parts[k]).join("")}</div>`).join("");
     h += `</div><p class="br-note">라벨은 제목·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 투자 권유가 아닙니다.</p></div>`;
@@ -1189,7 +1194,6 @@ function liftTitles(root) {
     f.classList.add("in-brief");
   }
   $("brief").addEventListener("click", (e) => {
-    if (e.target.closest("[data-gx]")) { store.set("guided", true); renderBrief(); return; }
     if (e.target.closest("[data-btoggle]")) return; // 1분요약 탭에선 접지 않음
     const m = e.target.closest("[data-bmode]");
     if (m) { briefMode = m.dataset.bmode; renderBrief(); return; }
@@ -1305,10 +1309,10 @@ function liftTitles(root) {
     const fo = flowOpen ?? !closed;
     box.classList.toggle("live", !closed); // 장중엔 1분요약 탭 맨 위로
     box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${fo}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
-      + `<h2>1초 종목압축</h2><span class="fl-st${closed ? "" : " on"}">${closed ? "마감" : "장중"}</span>${closed || stale ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${prev ? `${+FLOW.date.slice(5, 7)}/${+FLOW.date.slice(8)}(${DOW[new Date(FLOW.date + "T00:00:00").getDay()]}) ` : ""}${F.t}</span>${stale || late ? `<span class="fl-stale" title="${staleNote}">${stale ? "멈춤" : "지연"}</span>` : ""}`
+      + `<h2>1초 종목압축</h2><span class="fl-st${closed ? "" : " on"}">${closed ? "마감" : "장중"}</span>${closed || stale ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${prev ? `${+FLOW.date.slice(5, 7)}.${+FLOW.date.slice(8)}(${DOW[new Date(FLOW.date + "T00:00:00").getDay()]}) ` : ""}${F.t}</span>${stale || late ? `<span class="fl-stale" title="${staleNote}">${stale ? "멈춤" : "지연"}</span>` : ""}`
       + `<span class="fl-peek">${peek}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
-      + `<button class="fl-fold" data-ftoggle aria-expanded="${fo}"><span class="fl-fold-p">${peek}</span><span class="fl-fold-k">펼쳐 보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
+      + `<button class="fl-fold" data-ftoggle aria-expanded="${fo}"><span class="fl-fold-p">${peek}<small class="fl-fold-c">${FLOW_AMT >= 2000 ? "종가" : "12시 전"} ${FLOW_AMT.toLocaleString()}억↑ + 고가 ${FLOW_RATE}%↑ 종목</small></span><span class="fl-fold-k">펼쳐 보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span></p>`
       + (staleNote ? `<p class="fl-warn">${staleNote}</p>` : "")
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
@@ -1439,13 +1443,13 @@ function liftTitles(root) {
     if (!rows.length) return null;
     const kDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
     const close = FLOW.date !== kDay || +cur.t.replace(":", "") >= 1530;
-    const d = `${+FLOW.date.slice(5, 7)}/${+FLOW.date.slice(8)}`;
+    const d = `${+FLOW.date.slice(5, 7)}.${+FLOW.date.slice(8)}`;
     return { rows, when: close ? `${d} 종가 기준` : `${cur.t} 장중 기준` };
   }
   function renderTicker() {
     const items = [];
     const L = LEADERS[latestLeader];
-    const md = (d) => { const x = parse(d); return `${x.getMonth() + 1}/${x.getDate()}`; };
+    const md = (d) => { const x = parse(d); return `${x.getMonth() + 1}.${x.getDate()}`; };
     if (L) leadOrder(L).slice(0, 2).forEach((x, i) => items.push({ k: `${md(latestLeader)} 주도${i + 1}`, t: `${x.sector} · ${x.name}`, r: x.rate, tab: "leaders", day: latestLeader }));
     if (PREMARKET[latestNews]) newsGroups(latestNews).filter((g) => g.name !== UNCAT).slice(0, 2).forEach((g, i) => items.push({ k: `${md(latestNews)} 뉴스${i + 1}`, t: `${g.name} ${g.items.length}건`, tab: "news", day: latestNews }));
     for (let i = 0, t = parse(todayStr), n = 0; i < 10 && n < 2; i++, t = addDays(t, 1)) {
@@ -1504,7 +1508,7 @@ function liftTitles(root) {
     // disclosure.html 기본 화면과 같은 수: 매출 대비 10% 미만 수주는 뺌
     const n = items.filter((x) => x.d === day && (x.cat !== "수주" || x.ratio == null || x.ratio >= 10)).length;
     const kDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "");
-    return { n, when: day === kDay ? "오늘" : `${+day.slice(4, 6)}/${+day.slice(6)}` };
+    return { n, when: day === kDay ? "오늘" : `${+day.slice(4, 6)}.${+day.slice(6)}` };
   }
   function quickHot() {
     const TS = window.TrendStats;

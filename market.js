@@ -9,7 +9,7 @@
   const kst = (t) => {
     const p = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(t));
     const g = (k) => p.find((x) => x.type === k)?.value;
-    return { md: `${g("month")}/${g("day")}`, hm: `${g("hour")}:${g("minute")}` };
+    return { md: `${+g("month")}.${+g("day")}`, hm: `${g("hour")}:${g("minute")}` };
   };
   const priceTxt = (it) => {
     if (it.kind === "yield") return nf(it.price, 3) + "%";
@@ -98,7 +98,7 @@
     if (rows.length && by2.vix?.price >= 20) rows[rows.length - 1] = rows[rows.length - 1].replace('class="mc-item ', 'class="mc-item deep ');
     const fr = data.fred || {};
     const fredUrl = (id) => `https://fred.stlouisfed.org/series/${id}`;
-    const md = (d) => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
+    const md = (d) => d ? `${+d.slice(5, 7)}.${+d.slice(8, 10)}` : "";
     if (fr.hy) {
       const c = fr.hy.chg;
       rows.push(cell("hy", "하이일드 스프레드", `${fr.hy.value.toFixed(2)}%`, `${c > 0 ? "▲" : c < 0 ? "▼" : ""}${Math.abs(c)}bp · ${md(fr.hy.date)}`, fr.hy.value >= 5 ? "deep" : "", fredUrl("BAMLH0A0HYM2"), "미국 하이일드 회사채 − 국채 금리차 (ICE BofA, FRED). 벌어질수록 신용 불안"));
@@ -167,7 +167,7 @@
         </a>`;
     const dir = N.pct > 0 ? "up" : N.pct < 0 ? "down" : "flat";
     const arrow = dir === "up" ? "▲" : dir === "down" ? "▼" : "";
-    const t = N.at.slice(11, 16), md = `${+N.at.slice(5, 7)}/${+N.at.slice(8, 10)}`;
+    const t = N.at.slice(11, 16), md = `${+N.at.slice(5, 7)}.${+N.at.slice(8, 10)}`;
     const sg = (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}`;
     return `<a class="mk-item mk-night ${dir}" href="${url}" target="_blank" rel="noopener" data-goatcounter-click="out-night-futures" title="코스피200 야간선물 추정가 ${md} ${t} 기준 · 시가 ${N.open ?? "-"} 고가 ${N.high ?? "-"} 저가 ${N.low ?? "-"} · esignal (새 창)">
           <span class="mk-name">야간선물<i class="mk-lg">${md} ${t}</i></span>
