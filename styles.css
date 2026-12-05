@@ -2825,9 +2825,9 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
   body:not(.cal-open) .sector-summary,
   body:not(.cal-open) #calendar { display: none !important; }
 }
-/* 7. 텔레그램 버튼: 파란색 대신 옆 아이콘들과 같은 차분한 색, 문구는 '속보 받기'로 통일 */
-.trend-link.tg { color: var(--text-2); background: var(--surface); border-color: var(--line-strong); box-shadow: none; }
-.trend-link.tg:hover { color: var(--text); border-color: var(--text-2); box-shadow: none; }
-.tg-dot { background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: var(--text) !important; }
-.tg-lbl, :root[data-theme="dark"] .tg-lbl { color: var(--muted); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tg-lbl { color: var(--muted); } }
+/* 7. 텔레그램 버튼: 텔레 파랑 대신 브랜드 빨강으로 꽉 채움 (12-06 사용자 "회색이면 텔레방에 안 들어올 듯"), 문구는 '속보 받기' */
+.trend-link.tg, :root[data-theme="dark"] .trend-link.tg { color: #fff; background: var(--brand); border-color: var(--brand); box-shadow: 0 4px 12px -5px rgba(200,16,46,.55); }
+.trend-link.tg:hover { color: #fff; filter: brightness(1.06); box-shadow: 0 6px 14px -5px rgba(200,16,46,.6); }
+.tg-dot { background: var(--brand) !important; border-color: var(--brand) !important; box-shadow: 0 3px 9px -4px rgba(200,16,46,.6) !important; color: #fff !important; }
+.tg-lbl, :root[data-theme="dark"] .tg-lbl { color: var(--brand); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tg-lbl { color: var(--brand); } :root:not([data-theme="light"]) .trend-link.tg { color: #fff; background: var(--brand); border-color: var(--brand); } }
