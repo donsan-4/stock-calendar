@@ -2679,3 +2679,22 @@ body:not([data-tab="news"]) #newsHot { display: none !important; }
   #newsHot .qk-kw { flex: 1; min-width: 0; justify-content: space-between; align-items: center; }
   #newsHot .qk-kw b { margin-left: auto; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 }
+/* 당일뉴스 탭에선 거래대금 TOP10 줄 숨김 — 장전 뉴스 보는 탭이라 '뉴스 급증' 한 줄만 (2026-12-06 사용자) */
+body[data-tab="news"] #ticker { display: none !important; }
+body[data-tab="news"] #newsHot.news-hot { margin-top: 12px; position: relative; z-index: 0; }
+/* 뉴스 급증 롤링: 거래대금 줄과 같은 움직임 */
+#newsHot .nh { height: 40px; }
+#newsHot .nh-kws { position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden; display: block; }
+#newsHot .nh-it { position: absolute; inset: 0; display: flex; align-items: center; opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; pointer-events: none; }
+#newsHot .nh-it.on { opacity: 1; transform: none; pointer-events: auto; }
+#newsHot .nh-it .qk-kw { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; }
+#newsHot .nh-it .qk-kw b { margin-left: auto; padding-left: 10px; }
+#newsHot .qk-kn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 헤더가 '속보 받기' 글씨를 자르지 않게 (당일뉴스 탭은 거래대금 줄이 없어 헤더가 낮아짐) */
+body[data-tab="news"] .masthead { padding-bottom: 6px; }
+/* 주도테마 탭도 거래대금 TOP10 줄 숨김 (2026-12-06 사용자) — 거래대금 줄은 1분시황·일정이슈에만 */
+body[data-tab="leaders"] #ticker { display: none !important; }
+body[data-tab="leaders"] .masthead { padding-bottom: 6px; }
+/* 일정이슈 탭도 숨김 → 거래대금 TOP10 줄은 1분시황 탭에만 (2026-12-06 사용자) */
+body[data-tab="events"] #ticker { display: none !important; }
+body[data-tab="events"] .masthead { padding-bottom: 6px; }

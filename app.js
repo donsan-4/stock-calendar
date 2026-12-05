@@ -1510,7 +1510,7 @@ function liftTitles(root) {
     const now = Date.now();
     return (QK.tr.keywords || []).map((k) => TS.stats(k, now))
       .filter((x) => x.ratio != null && x.ratio >= TS.HOT_RATIO && x.last24 >= TS.HOT_MIN)
-      .sort((a, b) => b.ratio - a.ratio).slice(0, 3);
+      .sort((a, b) => b.ratio - a.ratio).slice(0, 10);
   }
   const hotTxt = (x) => `<span class="qk-kw"><span class="qk-kn"><span class="qk-tri">▲</span>${esc(x.k.name)}</span><b>${x.ratio.toFixed(1)}배</b></span>`;
   const qkArrow = `<svg class="qk-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
@@ -1524,8 +1524,17 @@ function liftTitles(root) {
     }
     const band = $("newsHot");
     if (band && hot) {
-      band.innerHTML = `<a class="nh" href="trend.html" data-goatcounter-click="news-hot"><span class="nh-t"><span class="nh-long">뉴스 관심도 급증</span><span class="nh-short">뉴스 급증</span></span><span class="nh-kws">${hot.length ? hot.map(hotTxt).join("") : `<span class="qk-kw">평소의 1.5배 넘는 키워드 없음</span>`}</span><span class="nh-more" aria-label="전체 보기">${qkArrow}</span></a>`;
+      band.innerHTML = `<a class="nh" href="trend.html" data-goatcounter-click="news-hot"><span class="nh-t"><span class="nh-long">뉴스 관심도 급증</span><span class="nh-short">뉴스 급증</span></span><span class="nh-kws">${hot.length ? hot.map((x, i) => `<span class="nh-it${i ? "" : " on"}">${hotTxt(x)}</span>`).join("") : `<span class="nh-it on"><span class="qk-kw">평소의 1.5배 넘는 키워드 없음</span></span>`}</span><span class="nh-more" aria-label="전체 보기">${qkArrow}</span></a>`;
       band.hidden = false;
+      // 뉴스 급증 키워드도 거래대금 줄처럼 하나씩 돌아가며 (2026-12-06 사용자)
+      let cur = 0;
+      clearInterval(renderQuick.t);
+      if (hot.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) renderQuick.t = setInterval(() => {
+        if (document.visibilityState !== "visible") return;
+        const its = band.querySelectorAll(".nh-it");
+        if (!its.length) return;
+        its[cur % its.length].classList.remove("on"); cur = (cur + 1) % its.length; its[cur].classList.add("on");
+      }, 3500);
     }
   }
   function loadQuick() {
