@@ -2708,3 +2708,10 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
   #quick .qk { padding-top: 7px; padding-bottom: 7px; }
   #quick .qk-t { font-size: 11px; }
 }
+
+/* 푸터 로고·이름 간격 좁히고 헤더처럼 '돈산 : 국장노트' (12-06) */
+.foot-brand { gap: 0; }
+.foot-brand .brand-mark { margin: 0 7px 0 0 !important; }
+.foot-brand .bt-main { font-weight: 800; }
+.foot-brand .bt-sep { margin: 0 4px; font-weight: 500; color: var(--muted); position: relative; top: -1px; }
+.foot-brand .bt-sub { font-weight: 700; color: var(--text-2); }
