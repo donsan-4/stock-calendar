@@ -2768,3 +2768,25 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
   #detail .pm-filter button small { margin-left: 3px; }
 }
 #detail .pm-filter > * { flex-shrink: 0; white-space: nowrap; }
+
+/* 메인 컬러 포인트 (12-06 사용자: SAVE처럼 적재적소에 --brand) — 고른 전환 버튼·맨 위 알약에만 */
+.ls-seg button[aria-pressed="true"], .br-seg button[aria-pressed="true"] { background: var(--surface); color: var(--brand); font-weight: 800; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px color-mix(in srgb, var(--brand) 35%, transparent); }
+.ls-seg button[aria-pressed="true"] em { color: var(--brand); opacity: .7; }
+/* 재료 성격: 아무것도 안 골랐을 땐 칩이 줄을 꽉 채워 오른쪽이 비지 않게, 고르면 오른쪽 끝에 ✕ */
+#detail .pm-filter:not(:has(.clr)) button { flex: 1 1 0; justify-content: center; }
+/* 고른 쪽은 브랜드 빨강으로 꽉 채움 (12-06 사용자: 글씨·테두리만으론 느낌 안 삶) */
+.ls-seg button[aria-pressed="true"], .br-seg button[aria-pressed="true"] { background: var(--brand); color: #fff; box-shadow: 0 2px 6px color-mix(in srgb, var(--brand) 35%, transparent); }
+.ls-seg button[aria-pressed="true"] em { color: #fff; opacity: .8; }
+/* 재료 성격 줄: 빨강 카드 + 흰 칩(글씨는 각 색), 고른 칩은 각 색으로 채움 (12-06 사용자) */
+#detail .pm-filter { background: var(--brand); border-color: var(--brand); }
+#detail .pm-filter .lbl { color: #fff; border-right-color: rgba(255,255,255,.35); }
+#detail .pm-filter button:not(.clr) { background: #fff; border-color: #fff; color: var(--c); }
+#detail .pm-filter button:not(.clr)[aria-pressed="true"] { background: var(--c); border-color: #fff; color: #fff; box-shadow: 0 0 0 1px #fff; }
+#detail .pm-filter .clr { background: rgba(255,255,255,.22); color: #fff; }
+#detail .pm-filter .clr:hover { background: rgba(255,255,255,.35); color: #fff; }
+:root[data-theme="dark"] #detail .pm-filter { background: #c8102e; border-color: #c8102e; }
+:root[data-theme="dark"] #detail .pm-filter button:not(.clr):not([aria-pressed="true"]) { background: var(--surface); border-color: var(--surface); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #detail .pm-filter { background: #c8102e; border-color: #c8102e; }
+  :root:not([data-theme="light"]) #detail .pm-filter button:not(.clr):not([aria-pressed="true"]) { background: var(--surface); border-color: var(--surface); }
+}
