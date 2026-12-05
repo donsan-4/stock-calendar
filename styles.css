@@ -2136,3 +2136,14 @@ body[data-tab="brief"] main.wrap { display: none !important; }
   body { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
   .totop { bottom: calc(82px + env(safe-area-inset-bottom)); }
 }
+
+/* 아래 탭 아이콘: 세이브처럼 채움형 둥근 아이콘 (안 고른 탭 연회색, 고른 탭 브랜드 빨강) */
+.tabbar { --tb-bg: var(--surface); --tb-off: color-mix(in srgb, var(--muted) 55%, var(--tb-bg)); }
+.tabbar svg, .tabbar [aria-current="page"] svg { fill: none; stroke: none; }
+.tabbar svg .f { fill: var(--tb-off); }
+.tabbar svg .f2 { fill: color-mix(in srgb, var(--tb-off) 60%, var(--tb-bg)); }
+.tabbar svg .w { fill: none; stroke: var(--tb-bg); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar [aria-current="page"] svg .f { fill: var(--brand); }
+.tabbar [aria-current="page"] svg .f2 { fill: color-mix(in srgb, var(--brand) 55%, var(--tb-bg)); }
+.tabbar svg * { transition: fill .15s; }
+@media (min-width: 721px) { .tabbar { --tb-bg: var(--sh-bg, var(--bg)); } }
