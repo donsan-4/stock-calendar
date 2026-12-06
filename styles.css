@@ -2936,7 +2936,9 @@ body:not(.cal-open) .toolbar { display: none !important; }
 .ls-wk li { align-items: center; }
 .ls-wk-m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .ls-wk-t { min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ls-wk-s { font-size: 12.5px; line-height: 1.4; color: var(--muted); word-break: keep-all; font-variant-numeric: tabular-nums; }
+.ls-wk-s { font-size: 12.5px; line-height: 1.4; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.ls-wk-t + .ls-wk-s { margin-top: 1px; }
+.ls-wk-s + .ls-wk-s { margin-top: -3px; }
 .ls-wk-t em { font-style: normal; font-weight: 400; }
 .ls-wk-t em::before { content: "·"; margin: 0 7px; color: var(--muted); }
 .ls-wk-d { flex: none; display: flex; gap: 3px; }
