@@ -17,6 +17,7 @@ const KEY = process.env.KIS_APP_KEY, SECRET = process.env.KIS_APP_SECRET;
 const GH = process.env.GH_TOKEN, REPO = process.env.REPO || "donsan-4/stock-calendar";
 const BRANCH = "movers-data";
 const TOKEN_FILE = process.env.KIS_TOKEN_FILE || "/tmp/kis-token.bin";
+const INV_DIV = 100; // 투자자 매매 대금 단위 백만원 → 억
 const TOP_N = 60, HIGH_MIN_AMT = 900; // 키움 수집기와 같은 값
 const MKTS = [["KOSPI", "0001"], ["KOSDAQ", "1001"]];
 // 대상 제외(10자리): 투자위험/경고/주의, 관리, 정리매매, 불성실공시, 우선주, 거래정지, ETF, ETN, 신용주문불가, SPAC
@@ -148,11 +149,29 @@ async function highRate(code) {
 }
 
 // 시장 전체 누적 거래대금(억) — 업종 지수 현재가의 acml_tr_pbmn (단위 백만원)
+// 같은 응답의 지수 값도 IDX 에 남겨 '지수·수급' 탭 그래프에 씀 ([지수, 등락률, 전일대비])
+const IDX = {};
 async function marketAmt() {
   const res = {};
   for (const [mkt, iscd] of MKTS) {
     const j = await get("/uapi/domestic-stock/v1/quotations/inquire-index-price", "FHPUP02100000", { FID_COND_MRKT_DIV_CODE: "U", FID_INPUT_ISCD: iscd });
     res[mkt] = Math.round(num(j.output?.acml_tr_pbmn) / 100);
+    const o = j.output || {};
+    if (num(o.bstp_nmix_prpr)) IDX[mkt] = [r2(num(o.bstp_nmix_prpr)), r2(num(o.bstp_nmix_prdy_ctrt)), r2(num(o.bstp_nmix_prdy_vrss))];
+  }
+  return res;
+}
+
+// 시장별 투자자 매매동향(HTS 0403 시장별 시간동향 윗표) — 오늘 누적 개인·외국인·기관계 [매도, 매수, 순매수] (억)
+// 시장 코드는 12-07 장중 시험으로 확인: 코스피 (999, S001) · 코스닥 (999, S101) — KSP/KSQ 조합은 0만 옴
+const INV_CODE = { KOSPI: "S001", KOSDAQ: "S101" };
+async function investors() {
+  const res = {};
+  for (const [mkt, sec] of Object.entries(INV_CODE)) {
+    const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market", "FHPTJ04030000", { FID_INPUT_ISCD: "999", FID_INPUT_ISCD_2: sec });
+    const o = (Array.isArray(j.output) ? j.output[0] : j.output) || {};
+    const g = (k) => [k + "_seln_tr_pbmn", k + "_shnu_tr_pbmn", k + "_ntby_tr_pbmn"].map((f) => Math.round(num(o[f]) / INV_DIV));
+    res[mkt] = { p: g("prsn"), f: g("frgn"), o: g("orgn") };
   }
   return res;
 }
@@ -202,17 +221,19 @@ async function snap() {
   let up = [], dn = [];
   try { up = (await rateRank("0")).filter((x) => x.ret > 0 && x.amt_eok >= 30).sort((a, b) => b.ret - a.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 상위 실패: ${e.message}`); }
   try { dn = (await rateRank("1")).filter((x) => x.ret < 0 && x.amt_eok >= 30).sort((a, b) => a.ret - b.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 하위 실패: ${e.message}`); }
-  let mkt = null;
+  let mkt = null, inv = null;
   try { mkt = await marketAmt(); } catch (e) { console.log(`시장 거래대금 실패: ${e.message}`); }
+  try { inv = await investors(); } catch (e) { console.log(`투자자 수급 실패: ${e.message}`); }
+  const idx = Object.keys(IDX).length ? { ...IDX } : null;
 
   const prev = await ghRead("intraday/kis-latest.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate"], snaps: [] };
-  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view: [], ...(mkt ? { mkt } : {}) }]), hm);
+  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view: [], ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
   await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);
   if (hm >= "15:20") await ghWrite(`intraday/kis-${day}.json`, text, `한투 장중 ${day}`);
-  console.log(`${hm} 상위 ${s.length}종목 (1위 ${s[0][1]} ${Math.round(s[0][3]).toLocaleString()}억) · 등락 상위 ${up.length} · 하위 ${dn.length}${mkt ? ` · 코스피 ${mkt.KOSPI.toLocaleString()}억 코스닥 ${mkt.KOSDAQ.toLocaleString()}억` : ""}`);
+  console.log(`${hm} 상위 ${s.length}종목 (1위 ${s[0][1]} ${Math.round(s[0][3]).toLocaleString()}억) · 등락 상위 ${up.length} · 하위 ${dn.length}${mkt ? ` · 코스피 ${mkt.KOSPI.toLocaleString()}억 코스닥 ${mkt.KOSDAQ.toLocaleString()}억` : ""}${inv ? ` · 코스피 개인 ${inv.KOSPI.p[2]} 외인 ${inv.KOSPI.f[2]} 기관 ${inv.KOSPI.o[2]}억` : ""}`);
 }
 
 // ── NXT 프리마켓 스냅샷 (KRX 정규장 파일과 섞지 않음) ──

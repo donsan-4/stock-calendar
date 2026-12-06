@@ -1,0 +1,123 @@
+// 지수·수급 탭 (2026-12-07 사용자 제안): 코스피·코스닥 지수 추이 + 개인·외국인·기관 순매수 추이
+//   숫자만이 아니라 '장중에 어떻게 흘러왔는지'가 핵심(사용자) → 지수 그래프와 수급 그래프를 같은 시간축으로 위아래에 두고,
+//   손가락/마우스를 대면 두 그래프에 같은 시각 세로선 + 그 시각 값이 함께 뜸
+//   자료: 한투 수집기(tools/kis.mjs snap)가 1분마다 movers-data/intraday/kis-latest.json 의 각 스냅샷에 idx·inv 를 넣음
+//   (app.js 가 그 파일을 읽을 때 'kis-data' 이벤트로 넘겨줌 → 이 파일은 따로 받지 않음)
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const box = $("ix");
+  if (!box) return;
+  const MK = { KOSPI: "코스피", KOSDAQ: "코스닥" };
+  const WHO = [["p", "개인"], ["f", "외국인"], ["o", "기관"]];
+  let data = null, mkt = (() => { try { return localStorage.getItem("sc:ixMkt") || "KOSPI"; } catch { return "KOSPI"; } })();
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const fmt = (v) => Math.round(v).toLocaleString("ko-KR");
+  const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v));
+  const cls = (v) => (v > 0 ? "up" : v < 0 ? "dn" : "");
+  const toM = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  const T0 = 9 * 60, T1 = 15 * 60 + 30; // 정규장 09:00~15:30 고정 축 (장중엔 오른쪽이 비어 '어디쯤인지'가 보임)
+
+  function rows(m) {
+    if (!data?.snaps) return [];
+    return data.snaps.filter((s) => s.idx?.[m] && s.inv?.[m] && toM(s.t) >= T0 && toM(s.t) <= T1 + 5).map((s) => ({ t: s.t, m: Math.min(toM(s.t), T1), idx: s.idx[m], inv: s.inv[m] }));
+  }
+
+  // 시간축 그래프 한 개: series = [{key, label, vals:[...], color}], base = 0선 또는 전일 종가
+  const W = 340, PL = 6, PR = 50;
+  function chart(rs, series, { h, base, baseLabel, fmtV }) {
+    const xs = (m) => PL + ((m - T0) / (T1 - T0)) * (W - PL - PR);
+    const all = series.flatMap((s) => s.vals).concat(base != null ? [base] : []);
+    let lo = Math.min(...all), hi = Math.max(...all);
+    if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+    const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
+    const ys = (v) => 8 + (1 - (v - lo) / (hi - lo)) * (h - 26);
+    const grid = [[9, "09"], [10.5, ""], [12, "12"], [13.5, ""], [15.5, "15:30"]].map(([hh, l]) => {
+      const x = xs(hh * 60);
+      return `<line class="ix-g" x1="${x}" x2="${x}" y1="6" y2="${h - 18}"/>${l ? `<text class="ix-ax" x="${x}" y="${h - 4}" text-anchor="${hh === 9 ? "start" : hh > 15 ? "end" : "middle"}">${l}</text>` : ""}`;
+    }).join("");
+    const bl = base != null ? `<line class="ix-base" x1="${PL}" x2="${W - PR}" y1="${ys(base)}" y2="${ys(base)}"/><text class="ix-ax" x="${W - PR + 4}" y="${ys(base) + 3.5}">${baseLabel}</text>` : "";
+    // 오른쪽 끝 값 라벨: 겹치지 않게 위에서부터 최소 13px 간격
+    const ends = series.map((s) => ({ s, y: ys(s.vals[s.vals.length - 1]) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+    const lines = series.map((s) => {
+      const d = s.vals.map((v, i) => `${i ? "L" : "M"}${xs(rs[i].m).toFixed(1)},${ys(v).toFixed(1)}`).join("");
+      const lx = xs(rs[rs.length - 1].m), ly = ys(s.vals[s.vals.length - 1]);
+      return `<path class="ix-ln" d="${d}" style="stroke:${s.color}"/><circle class="ix-dot" cx="${lx}" cy="${ly}" r="3.2" style="fill:${s.color}"/>`;
+    }).join("");
+    const labs = ends.map(({ s, y }) => `<text class="ix-end" x="${W - PR + 4}" y="${y + 4}">${fmtV(s.vals[s.vals.length - 1])}</text>`).join("");
+    return `<svg class="ix-svg" viewBox="0 0 ${W} ${h}" data-h="${h}">${grid}${bl}${lines}${labs}<line class="ix-cross" x1="0" x2="0" y1="6" y2="${h - 18}" hidden/></svg>`;
+  }
+
+  function render() {
+    const rs = rows(mkt);
+    const seg = `<div class="ix-seg" role="group" aria-label="시장 선택">${Object.entries(MK).map(([k, v]) => `<button data-ixm="${k}" aria-pressed="${k === mkt}">${v}</button>`).join("")}</div>`;
+    if (!rs.length) {
+      box.innerHTML = `<div class="ix-top">${seg}</div><div class="ix-card ix-empty"><p>장이 열리면(09:00) 1분마다 지수와 개인·외국인·기관 순매수 흐름이 그려집니다.</p></div>`;
+      box.hidden = false;
+      return;
+    }
+    const last = rs[rs.length - 1];
+    const [v, chg, diff] = last.idx, prev = v - diff;
+    const day = data.date ? `${+data.date.slice(5, 7)}.${+data.date.slice(8, 10)}` : "";
+    const COL = { p: "var(--ix-p)", f: "var(--ix-f)", o: "var(--ix-o)" };
+    // 최근 30분 변화: 지금 누가 사고 누가 파는지(추이의 방향)
+    const back = rs.filter((r) => r.m <= last.m - 30).pop() || rs[0];
+    const d30 = (k) => last.inv[k][2] - back.inv[k][2];
+    const mins = last.m - back.m;
+    box.innerHTML = `<div class="ix-top">${seg}<span class="ix-time">${day} ${esc(last.t)} 기준</span></div>`
+      + `<div class="ix-card"><div class="ix-h"><h3>${MK[mkt]} 지수</h3><span class="ix-v">${v.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><span class="ix-c ${cls(diff)}">${diff > 0 ? "▲" : diff < 0 ? "▼" : ""}${Math.abs(diff).toFixed(2)} (${chg > 0 ? "+" : ""}${chg.toFixed(2)}%)</span></div>`
+      + `<div class="ix-plot" data-k="idx">${chart(rs, [{ vals: rs.map((r) => r.idx[0]), color: diff >= 0 ? "var(--up)" : "var(--down)" }], { h: 150, base: prev, baseLabel: "전일", fmtV: (x) => x.toFixed(0) })}<div class="ix-tip" hidden></div></div></div>`
+      + `<div class="ix-card"><div class="ix-h"><h3>투자자별 순매수 흐름</h3><span class="ix-u">누적 · 억원</span></div>`
+      + `<div class="ix-leg">${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`
+      + `<div class="ix-plot" data-k="inv">${chart(rs, WHO.map(([k]) => ({ vals: rs.map((r) => r.inv[k][2]), color: COL[k] })), { h: 190, base: 0, baseLabel: "0", fmtV: sgn })}<div class="ix-tip" hidden></div></div>`
+      + `<table class="ix-tb"><thead><tr><th></th>${WHO.map(([k, n]) => `<th><i style="background:${COL[k]}"></i>${n}</th>`).join("")}</tr></thead><tbody>`
+      + `<tr class="net"><th>순매수</th>${WHO.map(([k]) => `<td class="${cls(last.inv[k][2])}">${sgn(last.inv[k][2])}</td>`).join("")}</tr>`
+      + (mins >= 10 ? `<tr class="d30"><th>최근 ${mins}분</th>${WHO.map(([k]) => `<td class="${cls(d30(k))}">${sgn(d30(k))}</td>`).join("")}</tr>` : "")
+      + `<tr><th>매수</th>${WHO.map(([k]) => `<td>${fmt(last.inv[k][1])}</td>`).join("")}</tr>`
+      + `<tr><th>매도</th>${WHO.map(([k]) => `<td>${fmt(last.inv[k][0])}</td>`).join("")}</tr></tbody></table></div>`
+      + `<p class="ix-note">한국투자증권 Open API 장중 잠정치(1분마다) · 장 마감 뒤 확정치와 조금 다를 수 있음 · 참고용이며 투자 권유가 아닙니다</p>`;
+    box.hidden = false;
+  }
+
+  // 두 그래프 같은 시각 세로선 + 값 말풍선 (손가락을 대고 끌거나 마우스를 올리면)
+  function hover(e) {
+    const p = e.target.closest?.(".ix-plot");
+    if (!p) return;
+    const rs = rows(mkt);
+    if (!rs.length) return;
+    const r = p.querySelector("svg").getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * W;
+    const m = T0 + ((x - PL) / (W - PL - PR)) * (T1 - T0);
+    let best = rs[0];
+    for (const q of rs) if (Math.abs(q.m - m) < Math.abs(best.m - m)) best = q;
+    const bx = PL + ((best.m - T0) / (T1 - T0)) * (W - PL - PR);
+    box.querySelectorAll(".ix-plot").forEach((pl) => {
+      const c = pl.querySelector(".ix-cross"); c.setAttribute("x1", bx); c.setAttribute("x2", bx); c.hidden = false; c.removeAttribute("hidden");
+      const tip = pl.querySelector(".ix-tip");
+      tip.innerHTML = pl.dataset.k === "idx"
+        ? `<b>${best.t}</b> ${best.idx[0].toFixed(2)} <span class="${cls(best.idx[2])}">${best.idx[1] > 0 ? "+" : ""}${best.idx[1].toFixed(2)}%</span>`
+        : `<b>${best.t}</b> ${WHO.map(([k, n]) => `${n} <span class="${cls(best.inv[k][2])}">${sgn(best.inv[k][2])}</span>`).join(" · ")}`;
+      tip.hidden = false;
+      const left = (bx / W) * 100;
+      tip.style.left = `${Math.min(Math.max(left, 2), 98)}%`;
+      tip.style.transform = `translateX(${left > 60 ? "-100%" : left > 35 ? "-50%" : "0"})`;
+    });
+  }
+  function unhover() {
+    box.querySelectorAll(".ix-cross").forEach((c) => c.setAttribute("hidden", ""));
+    box.querySelectorAll(".ix-tip").forEach((t) => (t.hidden = true));
+  }
+  box.addEventListener("pointermove", hover);
+  box.addEventListener("pointerdown", hover);
+  box.addEventListener("pointerleave", unhover);
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ixm]");
+    if (!b) return;
+    mkt = b.dataset.ixm;
+    try { localStorage.setItem("sc:ixMkt", mkt); } catch {}
+    render();
+  });
+  window.addEventListener("kis-data", (e) => { data = e.detail; if (document.body.dataset.tab === "index" || box.hidden) render(); });
+  window.addEventListener("tab-change", (e) => { if (e.detail === "index") render(); });
+  render();
+})();
