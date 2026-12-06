@@ -1399,9 +1399,9 @@ function liftTitles(root) {
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .catch(() => fetch(`${raw}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))))
     .catch(() => null);
-  // NXT 프리마켓(08:00~08:50): 넥스트레이드 거래대금 상위 15 — 테마로 묶어 보여 주기만, 조건식(1,500억+15%)은 안 씀
+  // NXT 프리마켓(08:00~08:50): 넥스트레이드 거래대금 상위 10(12-07 사용자) — 테마로 묶어 보여 주기만, 조건식(1,500억+15%)은 안 씀
   let PRE = null;
-  const PRE_TOP = 15;
+  const PRE_TOP = 10;
   function renderPre(box) {
     const cur = PRE.snaps[PRE.snaps.length - 1];
     const rows = (cur.s || []).slice(0, PRE_TOP).map(([code, name, rate, amt]) => ({ code, name, rate, amt }));
