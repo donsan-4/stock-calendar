@@ -4247,7 +4247,9 @@
   "count": 49,
   "matchedCandidates": 2,
   "candidates": 97,
-  "checkedAt": "2026-12-03T23:36:26.057Z"
+  "inLive": null,
+  "inShown": null,
+  "checkedAt": "2026-12-06T13:07:40.021Z"
  },
  "tgSent": "2026-12-03T08:23",
  "tgPicked": [
