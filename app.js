@@ -1338,7 +1338,7 @@ function liftTitles(root) {
     // 오늘 데이터가 아직 없으면(장 시작 전·주말) 칸은 두고 직전 거래일 장마감분을 보여 줌 (사용자 요청 2026-12-04)
     const prev = FLOW.date !== kDay;
     // 단, 오늘 08:00~08:55 NXT 프리마켓 순위가 있으면 그걸 먼저 (KRX 정규장 값과 섞지 않고 따로 표시, 2026-12-05 사용자 요청)
-    if (prev && PRE?.date === kDay && PRE.snaps?.length) return renderPre(box);
+    // 12-07 사용자: 프리마켓 순위는 맨 위 거래대금 TOP10 줄과 겹침 → 순위는 TOP10 줄로 보내고, 여기선 직전 거래일 조건식 종목만 (renderPre 안 씀)
     const F = flowThemes(FLOW);
     if (!F) { box.hidden = true; return; }
     const FLOW_AMT = flowAmtMin(F.t);
@@ -1433,7 +1433,7 @@ function liftTitles(root) {
     // 장 시작 전(08:00~09:10)엔 NXT 프리마켓 파일도 읽음
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
     if (m >= 475 && m <= 550) flowGet(FLOW_API.replace("latest.json", "kis-pre.json"), FLOW_RAW.replace("latest.json", "kis-pre.json"))
-      .then((j) => { if (j?.snaps?.length) { PRE = j; if (FLOW) renderFlow(); } });
+      .then((j) => { if (j?.snaps?.length) { PRE = j; if (typeof renderTicker === "function") renderTicker(); } });
   }
   $("flow").addEventListener("click", (e) => {
     if (e.target.closest("[data-ftoggle]")) { flowOpen = !$("flow").classList.contains("open"); renderFlow(); }
@@ -1518,12 +1518,18 @@ function liftTitles(root) {
   //   ▾ 누르면 TOP10 전체 + 아래에 최근 주도1·2 · 당일뉴스 많은 테마 · 다가오는 핵심 일정
   const TK_BAD = /(KODEX|TIGER|KBSTAR|RISE|ACE|SOL|HANARO|KOSEF|ARIRANG|PLUS|TIMEFOLIO|KIWOOM|1Q|ETN|스팩|리츠|인버스|레버리지|선물)/;
   function tickerTop() {
+    const kDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    // 장 전(08:00~09:00) 오늘 NXT 프리마켓 순위가 있으면 그걸로 (12-07 사용자: 종목압축 프리마켓 칸과 합침)
+    const pc = FLOW?.date !== kDay && PRE?.date === kDay ? PRE.snaps?.[PRE.snaps.length - 1] : null;
+    if (pc?.s?.length) {
+      const rows = pc.s.filter((r) => r[1] && !TK_BAD.test(r[1])).sort((x, y) => y[3] - x[3]).slice(0, 10).map(([code, name, rate, amt]) => ({ code, name, rate, amt }));
+      if (rows.length) return { rows, when: `${pc.t} NXT 프리마켓 기준` };
+    }
     const cur = FLOW?.snaps?.[FLOW.snaps.length - 1];
     if (!cur) return null;
     const rows = (cur.s || []).filter((r) => r[1] && !TK_BAD.test(r[1])).sort((x, y) => y[3] - x[3]).slice(0, 10)
       .map(([code, name, rate, amt]) => ({ code, name, rate, amt }));
     if (!rows.length) return null;
-    const kDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
     const close = FLOW.date !== kDay || +cur.t.replace(":", "") >= 1530;
     const d = `${+FLOW.date.slice(5, 7)}.${+FLOW.date.slice(8)}`;
     return { rows, when: close ? `${d} 종가 기준` : `${cur.t} 장중 기준` };
