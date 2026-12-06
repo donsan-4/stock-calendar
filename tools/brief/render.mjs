@@ -35,7 +35,7 @@ const B = {
   cap: (t) => { const f = nextT(); return `<p class="cap" data-b="focus" data-t="${f}">${md(t)}</p>`; },
   more: (t) => `<p class="more">${md(t)}</p>`, // 카드에만 보이는 설명 한 줄(영상에선 숨김)
   quote: (t) => { const f = nextT(); return `<div class="quote" data-b="focus" data-t="${f}">${md(t)}</div>`; },
-  ask: (t) => { const f = nextT(); return `<div class="ask" data-b="shake" data-t="${f}">${md(t)}</div>`; },
+  ask: (t) => { const f = nextT(); return `<div class="ask" data-b="focus" data-t="${f}">${md(t)}</div>`; },
   note: (t) => { const f = nextT(); return `<div class="note" data-b="glow" data-t="${f}">${md(t)}</div>`; },
   label: (t) => `<div class="k2">${esc(t)}</div>`,
   chips: (a) => `<div class="chips">${a.map((n) => `<span class="chip" data-b="pop" data-t="${nextT()}">${md(n)}</span>`).join("")}</div>`,
@@ -107,46 +107,35 @@ h1{font:800 86px/1.18 P;letter-spacing:-.04em}.h1s{font-size:68px;margin-bottom:
 .note{margin-top:50px;background:#fff;border-radius:24px;padding:30px 36px;font:500 40px/1.45 P;color:#3a3f47;box-shadow:0 1px 0 #e9e9e4,0 18px 40px rgba(17,20,24,.06)}.note b{font-weight:800;color:#c8102e}
 .endw{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%;gap:40px}.lg2 img{width:170px;height:170px;border-radius:36px;box-shadow:0 18px 40px rgba(17,20,24,.1)}.h1e{font-size:80px}.brand{font:700 36px P;color:#c8102e}
 .list .row .val:not(.ev){margin-left:auto}
-/* 영상 효과(12-07): 위→아래 브리핑 포인터(빨강 막대)가 읽는 순서대로 짚고, 짚은 곳만 한 번 팡·반짝. 반복 없음. 카드(정지)에선 숨김 */
-.pill,.chip,.day{background-image:linear-gradient(105deg,transparent calc(var(--sh,-1)*170% - 70%),rgba(255,255,255,.85) calc(var(--sh,-1)*170% - 50%),transparent calc(var(--sh,-1)*170% - 30%))!important}
+/* 영상 효과(12-07): 위→아래 읽는 순서대로 줄마다 노란빛이 한 번 스치고, 그 줄의 숫자·칩만 한 번 팡·반짝. 반복 없음. 카드(정지)에선 숨김 */
+.pill,.chip,.day{background-image:linear-gradient(105deg,transparent calc(var(--sh,-1)*170% - 70%),rgba(255,255,255,.6) calc(var(--sh,-1)*170% - 50%),transparent calc(var(--sh,-1)*170% - 30%))!important}
 .hl{display:inline-block}.st{position:relative}
-.st:before,.st:after{content:"✦";position:absolute;color:#ffc400;font:800 54px P;opacity:var(--sp,0);transform:scale(var(--sp,0)) rotate(calc(var(--sp,0)*120deg));pointer-events:none}
-.st:before{top:-22px;right:26px}.st:after{bottom:6px;left:-14px;font-size:36px;transform:scale(var(--sp,0)) rotate(calc(var(--sp,0)*-140deg))}
-.ptr{position:absolute;left:-40px;width:8px;border-radius:4px;background:#c8102e;opacity:0;pointer-events:none}
-body.card .ptr{display:none}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
-body.card .flash,body.card .st:before,body.card .st:after{display:none}body.card .pill,body.card .chip,body.card .day{background-image:none!important}`;
+body.card .flashbody.card .pill,body.card .chip,body.card .day{background-image:none!important}`;
 const page = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>
 <div class="top"><img src="${LOGO}"><span>돈산 국장노트</span><span class="r">${esc(SC.label || "1분 시황")}</span></div><div class="bar"><i></i></div><div class="flash"></div>
-${S.map((s, i) => `<div class="sc" id="s${i}">${s.h}<i class="ptr"></i></div>`).join("")}
+${S.map((s, i) => `<div class="sc" id="s${i}">${s.h}</div>`).join("")}
 <script>const S=${JSON.stringify(S.map(({ start, len }) => ({ start, len })))},TOTAL=${TOTAL};
 const cl=x=>Math.max(0,Math.min(1,x)),eo=p=>1-Math.pow(1-p,3),bn=x=>{const n=7.5625,d=2.75;if(x<1/d)return n*x*x;if(x<2/d)return n*(x-=1.5/d)*x+.75;if(x<2.5/d)return n*(x-=2.25/d)*x+.9375;return n*(x-=2.625/d)*x+.984375};
-const sn=x=>Math.sin(Math.PI*cl(x)),ring=(e,k,c)=>{if(k>0&&k<.6){const q=k/.6;e.style.boxShadow='0 0 0 '+(30*eo(q))+'px rgba('+c+','+(.42*(1-q))+')'}else e.style.boxShadow=''};
+const sn=x=>Math.sin(Math.PI*cl(x)),ring=(e,k,c)=>{if(k>0&&k<.6){const q=k/.6;e.style.boxShadow='0 0 0 '+(16*eo(q))+'px rgba('+c+','+(.22*(1-q))+')'}else e.style.boxShadow=''};
 window.render=t=>{document.querySelector('.bar i').style.width=100*cl(t/TOTAL)+'%';let fl=0;
  S.forEach((s,i)=>{const el=document.getElementById('s'+i),L=t-s.start;if(L<0||L>=s.len){el.style.display='none';return}el.style.display='flex';
   // 휙: 장면이 오른쪽에서 휙 들어오고 왼쪽으로 휙 나감 + 넘어갈 때 하얀 번쩍
-  const a=cl(L/.32),o=cl((s.len-L)/.32);el.style.opacity=Math.min(a,o);el.style.transform='translateX('+((1-eo(a))*90-(1-eo(o))*90)+'px)';
-  if(i&&L<.18)fl=Math.max(fl,.35*(1-L/.18));
-  const h=el.querySelector('h1');if(h){const q=cl((L-.08)/.5);h.style.transform='scale('+(1+.06*Math.sin(Math.PI*q)*(1-q)*2)+')';h.style.transformOrigin='left center'}
+  const a=cl(L/.32),o=cl((s.len-L)/.32);el.style.opacity=Math.min(a,o);el.style.transform='translateX('+((1-eo(a))*50-(1-eo(o))*50)+'px)';
+    const h=el.querySelector('h1');if(h){const q=cl((L-.08)/.5);h.style.transform='scale('+(1+.025*Math.sin(Math.PI*q))+')';h.style.transformOrigin='left center'}
   const live=L<s.len-.6; // 끝나기 직전엔 다 멈춤(카드 = 정지 화면)
   el.querySelectorAll('[data-b]').forEach(e=>{const k=L-(+e.dataset.t),b=e.dataset.b;
    if(b==='drop'){const q=cl(k/.7),up=e.dataset.dir==='up';e.style.opacity=k<0?0:1;let y=up?34*(1-eo(q)):-34*(1-bn(q));e.style.transform='translateY('+y+'px)'}
    else if(b==='slide'){const q=cl(k/.4);e.style.opacity=q;e.style.transform='translateX('+(-30*(1-eo(q)))+'px)'}
-   else if(b==='pop'){let z=k>0&&k<.45?Math.sin(Math.PI*k/.45)*.24:0;e.style.transform='scale('+(1+z)+')';
+   else if(b==='pop'){let z=k>0&&k<.45?Math.sin(Math.PI*k/.45)*.14:0;e.style.transform='scale('+(1+z)+')';
      ring(e,k,e.classList.contains('dn')?'27,100,218':'200,16,46');e.style.setProperty('--sh',k>.25&&k<.95?(k-.25)/.7:-1)}
-   else if(b==='pulse'){let z=k>0&&k<.5?Math.sin(Math.PI*k/.5)*.16:0;e.style.transform='scale('+(1+z)+')';
-     const c=e.classList.contains('dn-t')?'27,100,218':'224,36,59',g=k>0&&k<1.1?sn(k/1.1):0;e.style.textShadow=g?'0 0 '+(30*g)+'px rgba('+c+','+(.55*g)+')':'';
-     e.parentElement.style.setProperty('--sp',k>.1&&k<1.2?sn((k-.1)/1.1):0)}
+   else if(b==='pulse'){let z=k>0&&k<.5?Math.sin(Math.PI*k/.5)*.1:0;e.style.transform='scale('+(1+z)+')';
+     const c=e.classList.contains('dn-t')?'27,100,218':'224,36,59',g=k>0&&k<1.1?sn(k/1.1):0;e.style.textShadow=g?'0 0 '+(18*g)+'px rgba('+c+','+(.3*g)+')':'';}
    else if(b==='mark'){e.style.setProperty('--m',eo(cl(k/.5)));const z=k>.45&&k<.85?sn((k-.45)/.4)*.08:0;e.style.transform='scale('+(1+z)+')'}
    else if(b==='shake'){const q=cl(k/.7);e.style.transform='translateX('+(k>0&&k<.7?Math.sin(k*42)*12*(1-q):0)+'px)'}
-   else if(b==='focus'){const z=k>0&&k<.6?sn(k/.6):0;e.style.background=z?'rgba(255,228,92,'+(.35*z)+')':'';e.style.borderRadius='10px'}
+   else if(b==='focus'){const z=k>0&&k<.6?sn(k/.6):0;e.style.background=z?'rgba(255,228,92,'+(.22*z)+')':'';e.style.borderRadius='10px'}
    else if(b==='glow'){ring(e,k,'200,16,46');const z=k>0&&k<.45?Math.sin(Math.PI*k/.45)*.04:0;e.style.transform='scale('+(1+z)+')'}
   });
-  // 브리핑 포인터: 읽는 순서(data-t)대로 블록 옆을 위→아래로 짚어 내려감
-  if(!el._ev){const sc=el,top=x=>{let y=0;for(;x&&x!==sc;x=x.offsetParent)y+=x.offsetTop;return y},blk=x=>{let b=x.closest('.row,.st,h1');if(!b){b=x;while(b.parentElement&&b.parentElement!==sc)b=b.parentElement}if(b.classList.contains('st'))b=b.parentElement;return b};
-   el._ev=[...el.querySelectorAll('[data-b]')].map(x=>{const b=blk(x);return{t:+x.dataset.t,y:top(b),h:b.offsetHeight}}).sort((a,b)=>a.t-b.t)}
-  const ev=el._ev,p=el.querySelector('.ptr');let j=-1;ev.forEach((v,n)=>{if(v.t<=L)j=n});
-  if(j<0||!live){p.style.opacity=0}else{const c=ev[j],pv=ev[j-1]||c,q=eo(cl((L-c.t)/.3));p.style.opacity=1;p.style.top=(pv.y+(c.y-pv.y)*q)+'px';p.style.height=(pv.h+(c.h-pv.h)*q)+'px'}
  });document.querySelector('.flash').style.opacity=fl};
 // 카드(정지 화면): i번째 장면을 다 그려진 상태로, 진행 막대는 몇 번째 장인지
 window.card=i=>{document.body.classList.add('card');const s=S[i];render(s.start+s.len-.36);document.getElementById('s'+i).style.opacity=1;document.getElementById('s'+i).style.transform='none';document.querySelector('.bar i').style.width=100*(i+1)/S.length+'%'};</script></body></html>`;
