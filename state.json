@@ -1,11 +1,11 @@
 {
- "offset": 116995175,
+ "offset": 116995176,
  "slots": {
   "2026-12-06-test": {
    "date": "2026-12-06",
    "mode": "test",
    "rev": 1,
-   "status": "draft",
+   "status": "skipped",
    "made": "2026-12-06T12:22:23.424Z"
   }
  },
