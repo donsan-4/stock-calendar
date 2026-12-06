@@ -1,6 +1,7 @@
 // 1분 시황 자동 운영 — brief.yml 이 1분마다 부름. 한 번 부를 때 할 일만 하고 끝.
-//  ① 사장님 텔레그램 답장 확인: "ㅇㅋ" = 공개, "빼" = 오늘은 안 올림, 그 밖의 글 = 고칠 점으로 보고 다시 써서 보냄
-//  ② 시간 되면 초안 만들기: 장전 07:05(월~토, 토요일은 주말 시황), 장후 15:55(월~금, 그날 장 마감 자료가 있을 때)
+//  ① 사장님 텔레그램 답장 확인: "ㅇㅋ" = 공개, "빼" = 오늘은 안 올림, 그 밖의 글 = 고칠 점(state 에 적어 두면 예약 작업 Claude가 고쳐 씀)
+//  ② 새 대본 그리기: 예약 작업 Claude(장전 06:52 월~토, 장후 15:55 월~금)가 brief-data/incoming/<날짜>-pre|post.json 에 대본을 올리면
+//     카드·영상으로 그려 사장님께 보냄. 고친 대본은 같은 파일에 rev 를 올려 다시 올림. (12-06 사용자: API 비용 안 쓰기)
 //  ③ 답이 없으면 공개 안 함: 장전 09:00, 장후 21:00 지나면 그 회차는 넘김
 // 상태·초안·공개본은 brief-data 브랜치(작업 폴더 BD)에 둠. 사이트는 brief-data/content.json 을 읽고,
 // 이미지·영상은 jsDelivr(커밋 고정 주소)로 받음 — main PR 없이 매일 올라가게.
@@ -61,21 +62,18 @@ async function sendDraft(slot) {
     `👉 <b>ㅇㅋ</b> = 바로 공개\n👉 고칠 점을 그대로 답장 = 고쳐서 다시 보냄 (예: "야간선물 +0.8%", "3번 장면 빼줘")\n👉 <b>빼</b> = 이번엔 안 올림\n${until}까지 답이 없으면 올리지 않아요.`;
   await tg("sendMessage", { chat_id: OWNER, text: txt, parse_mode: "HTML", disable_web_page_preview: true });
 }
-const tellOwner = (text) => OWNER ? tg("sendMessage", { chat_id: OWNER, text, parse_mode: "HTML", disable_web_page_preview: true }) : null;
+const tellOwner = async (text) => OWNER ? tg("sendMessage", { chat_id: OWNER, text, parse_mode: "HTML", disable_web_page_preview: true }) : null;
 
-// ── 초안 만들기·고치기
-async function makeDraft(slot, mode, feedback) {
+// ── 대본(incoming) → 초안 그리기
+async function makeDraft(slot, sc) {
   const dir = path.join(BD, "drafts", slot), sp = path.join(dir, "script.json"); fs.mkdirSync(dir, { recursive: true });
-  const args = [mode, sp + ".new", "--date", today];
-  if (feedback) args.push("--revise", sp, "--feedback", feedback);
-  if (process.env.BRIEF_FAKE) fs.copyFileSync(process.env.BRIEF_FAKE, sp + ".new"); else node("write.mjs", args); // BRIEF_FAKE = 시험용 대본
-  fs.renameSync(sp + ".new", sp);
+  for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f));
+  fs.writeFileSync(sp, JSON.stringify(sc, null, 1));
   const mk = path.join("/tmp", "brief-market.json");
   fs.writeFileSync(mk, await (await fetch(`https://raw.githubusercontent.com/${REPO}/market-data/market.json`, { cache: "no-store" })).text());
-  for (const f of fs.readdirSync(dir)) if (f !== "script.json") fs.rmSync(path.join(dir, f));
   node("render.mjs", [sp, mk, dir]);
-  const s = state.slots[slot] || (state.slots[slot] = { date: today, mode, rev: 0 });
-  s.status = "draft"; s.rev++; s.made = new Date().toISOString(); if (feedback) (s.feedback ||= []).push(feedback);
+  const s = state.slots[slot] || (state.slots[slot] = { date: slot.slice(0, 10), mode: slot.endsWith("pre") ? "pre" : "post", rev: 0 });
+  s.status = "draft"; s.rev = sc.rev || 1; s.made = new Date().toISOString();
   push(`1분 시황 초안 ${slot} (${s.rev})`);
   await sendDraft(slot);
 }
@@ -105,7 +103,7 @@ const pi = process.argv.indexOf("--publish");
 if (pi > 0) { await publish(process.argv[pi + 1]); process.exit(0); }
 
 // ── ① 답장 확인
-const ACTIVE = () => Object.entries(state.slots).filter(([, s]) => s.status === "draft").sort((a, b) => b[1].made.localeCompare(a[1].made))[0]?.[0];
+const ACTIVE = () => Object.entries(state.slots).filter(([, s]) => ["draft", "fixing"].includes(s.status)).sort((a, b) => b[1].made.localeCompare(a[1].made))[0]?.[0];
 if (TOKEN) {
   const ups = await tg("getUpdates", { offset: state.offset, timeout: 0, allowed_updates: ["message"] }) || [];
   for (const u of ups) {
@@ -120,25 +118,26 @@ if (TOKEN) {
     if (!slot) { await tellOwner("지금 확인할 초안이 없어요. 다음 초안은 장전 07:05, 장후 15:55쯤 보내드려요."); continue; }
     if (/^(ㅇㅋ|ok|오케이|okay|공개|올려|좋아|ㄱㄱ|굿|👍)/i.test(t)) await publish(slot);
     else if (/^(빼|스킵|skip|취소|안 ?올려)/i.test(t)) { state.slots[slot].status = "skipped"; await tellOwner("알겠어요. 이번 회차는 올리지 않아요."); }
-    else { await tellOwner("고쳐서 다시 보낼게요. 2~3분 걸려요."); await makeDraft(slot, state.slots[slot].mode, t); }
+    else { const s = state.slots[slot]; s.status = "fixing"; (s.feedback ||= []).push({ rev: s.rev, text: t, at: new Date().toISOString() }); save(); await tellOwner("받았어요. 15분 안에 고쳐서 다시 보낼게요. (그 사이 'ㅇㅋ' 하면 지금 초안으로 올려요)"); }
   }
   save();
 }
 
 // ── ③ 기한 지난 초안은 넘김
 for (const [slot, s] of Object.entries(state.slots)) {
-  if (s.status !== "draft") continue;
+  if (!["draft", "fixing"].includes(s.status)) continue;
   const late = s.date < today || (s.mode === "pre" ? hm >= 900 : hm >= 2100);
   if (late) { s.status = "expired"; log("기한 지나 넘김", slot); await tellOwner(`⏰ ${dl(s.date)} ${s.mode === "pre" ? "장전" : "장후"} 초안은 답이 없어 올리지 않았어요.`).catch(() => {}); }
 }
 
-// ── ② 시간 되면 초안
-const preSlot = `${today}-pre`, postSlot = `${today}-post`;
-if (dow >= 1 && dow <= 6 && hm >= 705 && hm < 840 && !state.slots[preSlot]) await makeDraft(preSlot, "pre");
-else if (dow >= 1 && dow <= 5 && hm >= 1555 && hm < 1900 && !state.slots[postSlot]) {
-  // 장 열린 날만: 오늘 장마감 거래대금 자료가 올라왔는지로 판단 (휴장일이면 없음)
-  const get = (f) => fetch(`https://raw.githubusercontent.com/${REPO}/movers-data/movers/${f}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null);
-  const dates = (await Promise.all([get("kis-latest.json"), get("latest.json")])).map((m) => m?.date);
-  if (dates.includes(today)) await makeDraft(postSlot, "post"); else log("오늘 장마감 자료 아직 없음", dates.join(","));
+// ── ② 새 대본·고친 대본 그리기 (오늘 것만)
+const IN = path.join(BD, "incoming");
+for (const f of fs.existsSync(IN) ? fs.readdirSync(IN).sort() : []) {
+  const slot = f.replace(/\.json$/, ""); if (!/^\d{4}-\d\d-\d\d-(pre|post)$/.test(slot) || slot.slice(0, 10) !== today) continue;
+  let sc; try { sc = JSON.parse(fs.readFileSync(path.join(IN, f), "utf8")); } catch (e) { log("대본 읽기 실패", f, e.message); continue; }
+  const s = state.slots[slot], rev = sc.rev || 1;
+  if (!s || (["draft", "fixing"].includes(s.status) && rev > s.rev)) {
+    try { await makeDraft(slot, sc); } catch (e) { log("초안 그리기 실패", slot, e.message); }
+  }
 }
 push(`1분 시황 상태 ${today} ${hm}`);

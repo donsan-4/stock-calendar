@@ -1,4 +1,6 @@
 // 1분 시황 대본 자동 작성 (Claude API)
+// 지금 운영(12-06 사용자 "돈 안 쓰고 싶다"): API 대신 예약 작업 Claude가 --dry 로 자료·지시문을 받아 직접 대본을 쓰고 --check 로 검사.
+//   API 키(ANTHROPIC_API_KEY)가 생기면 아래 Claude 호출 부분을 그대로 쓸 수 있음.
 // 사용: node tools/brief/write.mjs <pre|post> <출력 대본.json> [--date YYYY-MM-DD] [--dry] [--revise 이전대본.json --feedback "고칠 점"]
 //   pre  = 장전(밤사이 미국장 → 오늘 국장에서 돈이 볼 곳), post = 장후(오늘 국장 돈의 양·방향·심리 → 내일 볼 곳)
 //   --dry = Claude에 보낼 자료·지시문만 찍고 끝 (API 키 없이 점검용)
@@ -6,11 +8,10 @@
 //       data/leaders.js · premarket.js · events.js (저장소), 사장님 문체 샘플 tools/brief/samples/*.md
 // 나온 대본은 render.mjs 가 카드뉴스·영상으로 그림. 사람 확인 전엔 공개하지 않음(publish 단계에서).
 import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
-import Anthropic from "@anthropic-ai/sdk";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, "../..");
 const args = process.argv.slice(2), DRY = args.includes("--dry");
-const [mode, outPath] = args.filter((a, i) => !a.startsWith("--") && !["--date", "--revise", "--feedback"].includes(args[i - 1]));
+const [mode, outPath] = args.filter((a, i) => !a.startsWith("--") && !["--date", "--revise", "--feedback", "--check"].includes(args[i - 1]));
 const di = args.indexOf("--date"), ri = args.indexOf("--revise"), fi = args.indexOf("--feedback");
 const REV = ri >= 0 ? fs.readFileSync(args[ri + 1], "utf8") : null, FEEDBACK = fi >= 0 ? args[fi + 1] : "";
 const today = di >= 0 ? args[di + 1] : new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -102,10 +103,6 @@ const system = `${style}\n\n## 사장님 글 샘플(말투만 참고, 내용 재
 let user = `${FLOW}\n\n# 오늘 자료\n${ctx.join("\n")}\n\n${SPEC}`;
 if (REV) user += `\n\n# 이전 대본(사장님이 확인함)\n${REV}\n\n# 사장님 고칠 점\n${FEEDBACK}\n\n이전 대본을 바탕으로 고칠 점만 반영해 전체 JSON을 다시 써라. 고칠 점에 없는 부분은 그대로 둔다. 사장님이 준 숫자·사실은 그대로 믿고 쓴다.`;
 
-if (DRY) { console.log("=== SYSTEM ===\n" + system + "\n\n=== USER ===\n" + user); process.exit(0); }
-
-// ── Claude 호출 (웹 검색 포함, 검색이 길어져 pause_turn 오면 이어서)
-const client = new Anthropic();
 const BLOCKS = ["tag", "sub", "cap", "more", "quote", "ask", "note", "label", "chips", "flow", "stats", "vs", "rows", "schedule"];
 function check(sc) {
   const err = [];
@@ -118,6 +115,13 @@ function check(sc) {
   if (/매수하세요|사세요|팔으세요|매도하세요|추천 ?종목/.test(JSON.stringify(sc))) err.push("매매 권유 표현");
   return err;
 }
+// --check 대본.json : 형식 검사만 (예약 작업 Claude가 쓴 대본을 올리기 전에)
+const ci = args.indexOf("--check");
+if (ci >= 0) { const e = check(JSON.parse(fs.readFileSync(args[ci + 1], "utf8"))); console.log(e.length ? "문제: " + e.join(" / ") : "형식 OK"); process.exit(e.length ? 1 : 0); }
+if (DRY) { console.log("=== SYSTEM ===\n" + system + "\n\n=== USER ===\n" + user); process.exit(0); }
+
+// ── Claude 호출 (웹 검색 포함, 검색이 길어져 pause_turn 오면 이어서)
+const { default: Anthropic } = await import("@anthropic-ai/sdk"); const client = new Anthropic();
 const messages = [{ role: "user", content: user }];
 let sc = null, usage = [];
 for (let round = 0; round < 6 && !sc; round++) {

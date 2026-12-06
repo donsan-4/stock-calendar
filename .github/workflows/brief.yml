@@ -1,5 +1,5 @@
-# 1분 시황 매일 자동 (2026-12-06 사용자 결정: 문장은 Claude API, 사람은 텔레그램으로 확인만)
-#  · 장전 07:05(월~토, 토요일은 주말 시황) · 장후 15:55(월~금, 장 열린 날) 초안 → 사장님 텔레그램 개인 메시지로 카드·영상·글
+# 1분 시황 매일 자동 (2026-12-06 사용자 결정: 대본은 예약 작업 Claude가 직접 씀(API 비용 없음), 사람은 텔레그램으로 확인만)
+#  · 예약 작업이 장전 06:52(월~토)·장후 15:55(월~금) 대본을 brief-data/incoming 에 올리면 → 그려서 사장님 텔레그램 개인 메시지로 카드·영상·글
 #  · 사장님 답장 "ㅇㅋ" = 바로 사이트·텔방 공개, 고칠 점 답장 = 고쳐서 다시 보냄, "빼" = 안 올림. 장전 09:00·장후 21:00까지 답 없으면 안 올림
 #  · 초안·공개본·상태는 brief-data 브랜치. 사이트(lesson.js)는 brief-data/content.json 을 읽고 이미지·영상은 jsDelivr(커밋 고정)로 받음
 # 이 저장소는 예약 실행(cron)이 잘 안 켜져서 "이어달리기": 한 번에 약 50분 동안 1분마다 tools/brief/run.mjs, 끝나면 다음 실행을 검.
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 준비 (Claude SDK·Playwright·한글 글꼴)
+      - name: 준비 (Playwright·글꼴)
         working-directory: tools/brief
         run: |
           npm install --no-audit --no-fund
@@ -49,7 +49,6 @@ jobs:
           BD: bd
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT: "@donsan4"
           # 사장님 텔레그램 chat id (봇에 개인 메시지 보낸 뒤 brief-data/state.json candidates 에서 확인해 넣음)
