@@ -1557,12 +1557,13 @@ function liftTitles(root) {
       ? top.rows.map((x, i) => `<button type="button" class="tk-it" data-tkmore><span class="tk-k tk-no1">${i + 1}</span><span class="tk-t">${esc(x.name)}</span><span class="tk-a">${money(x.amt)}</span>${rate(x.rate)}</button>`)
       : items.map(row);
     const topList = top ? `<div class="tk-top"><p class="tk-hd"><b>거래대금 TOP10</b><span>코스피+코스닥 · 종목만 · ${top.when}</span></p><ol>${top.rows.map((x, i) => `<li><span class="tk-no">${i + 1}</span>${stockA(x, "tk-nm")}<span class="tk-a">${money(x.amt)}</span>${rate(x.rate)}</li>`).join("")}</ol></div>` : "";
-    const rest = top && items.length ? `<p class="tk-hd tk-hd2"><b>주도·뉴스·일정</b></p>${items.map(row).join("")}` : top ? "" : items.map(row).join("");
+    // 12-07 사용자: 펼친 목록 아래 '주도·뉴스·일정'은 뺌(TOP10만). 자료 못 받은 날만 예전처럼 주도·뉴스·일정
+    const rest = top ? "" : items.map(row).join("");
     box.innerHTML = `${top ? `<span class="tk-fix">거래대금</span>` : ""}<div class="tk-win" aria-live="off">${roll.map((h, i) => h.replace('class="tk-it"', `class="tk-it${i ? "" : " on"}"`)).join("")}</div>
       <a class="tk-ic" href="disclosure.html" aria-label="주요 공시" title="주요 공시"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4M9.5 12h6M9.5 15.5h6"/></svg></a>
       <a class="tk-ic" href="trend.html" aria-label="테마 뉴스 관심도" title="테마 뉴스 관심도"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V11M9.5 19V6M15 19v-9M20.5 19V4"/></svg></a>
       <button type="button" class="tk-more" data-tkmore aria-expanded="${wasOpen}" aria-label="전체 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="tk-all"${wasOpen ? "" : " hidden"}>${topList}${rest}<a class="tk-trend" href="trend.html">테마 뉴스 관심도 전체 보기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>`;
+      <div class="tk-all"${wasOpen ? "" : " hidden"}>${topList}${rest}</div>`; // '테마 뉴스 관심도 전체 보기' 링크도 뺌: 같은 줄 오른쪽 관심도 아이콘과 겹침
     box.hidden = false;
     let cur = 0;
     clearInterval(renderTicker.t);
