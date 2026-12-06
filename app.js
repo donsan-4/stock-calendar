@@ -9,7 +9,8 @@
   // 2026-12-03 사용자 결정으로 다시 붙임 — 이제 자동 기사는 텔레그램 채널 분석 로직으로 거른 15건만(tools/autonews.mjs).
   // 사람이 고른 기사(premarket.js)가 늘 테마 맨 위, 같은 소식의 자동 기사는 숨김.
   const SHOW_AUTONEWS = true;
-  const NEWS_MAX = 40;
+  // 2026-12-07: 사람이 고른 기사가 28건인 날 자동 기사가 12건만 붙어 '삼성전자 냉각업체 인수'(자동 31번째)가 빠짐 → 사람 기사 + 자동 최대 50건(테마마다 2건만 보이고 나머지는 접힘)
+  const NEWS_MAX = 80;
   const PREMARKET = SHOW_AUTONEWS ? mergeAutoNews(window.PREMARKET || {}, window.AUTONEWS || {}) : (window.PREMARKET || {});
   const NEWS_DATES = window.NEWS_DATES || {};
   // 당일뉴스 = 사람이 고른 기사(data/premarket.js) + 아침 자동 수집 기사(data/autonews.js, auto: true).
