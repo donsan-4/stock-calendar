@@ -18,6 +18,38 @@
  * ============================================================ */
 
 window.PREMARKET = {
+  "2026-12-07": {
+    news: [
+      { theme: "증시·정책", title: "뉴욕증시 기술주 조정 속 빅테크 차별화…엔비디아·MS 밀리고 앤트로픽·릴리 강세[ 미증시 특징주]", url: "https://n.news.naver.com/mnews/article/215/0001275198?rc=N&ntype=RANKING&sid=001" },
+      { theme: "반도체", title: "美 법무, 젠슨 황 거듭 옹호…\"범죄 저질렀다는 증거 없다\"", url: "https://n.news.naver.com/article/015/0005362579" },
+      { theme: "양자·보안", title: "[美증시 특징주] 사이버보안 센티넬원 '어닝서프' 20% 폭등…수주잔고 폭발적 증가", url: "https://www.mediapen.com/news/view/1142607" },
+      { theme: "우주항공", title: "3조4000억달러 스페이스X-테슬라 합병…머스크의 진짜 속내는?", url: "https://www.mt.co.kr/world/2026/12/06/2026120210203250738" },
+      { theme: "증시·정책", title: "[단독] 5대 금융그룹 \"증안펀드 증권사 부담 확대하라\"...증권사 \"건전성 지표 봐야\"", url: "https://www.fnnews.com/news/202612061624558262" },
+      { theme: "전력·에너지", title: "‘中 변압기·차단기 퇴출’ 속도 내는 美… K-전력기기 새로운 기회 열린다", url: "https://n.news.naver.com/mnews/article/005/0001889516?sid=101" },
+      { theme: "미분류", title: "\"서울랜드 적자여도 괜찮아\"…40년 키운 한일시멘트, 운영권 재확보 나서", url: "https://www.mt.co.kr/living/2026/12/06/2026120409432762265" },
+      { theme: "우주항공", title: "스피어, 한국무엽협회 주관 ‘5000만불 수출의 탑’ 수상", url: "https://www.sedaily.com/article/20122814" },
+      { theme: "바이오", title: "올릭스 비만약 경쟁사, ALK7 병용 임상서 내장지방 32% 감소", url: "https://www.medicopharma.co.kr/news/articleView.html?idxno=70796" },
+      { theme: "AI·데이터센터", title: "딥시크, 이젠 최첨단 AI '오픈소스' 공개 안 한다", url: "https://www.edaily.co.kr/News/Read?newsId=01977846645675240&mediaCodeNo=257" },
+      { theme: "미분류", title: "디티에스, 카타르·미국 프로젝트 잇단 수주", url: "https://n.news.naver.com/mnews/article/003/0014363098" },
+      { theme: "기판·MLCC", title: "메모리 이어 MLCC도 빨아들이는 AI… 엔비디아 루빈, 블랙웰보다 최대 36% 더 쓴다", url: "https://n.news.naver.com/article/366/0001209288" },
+      { theme: "반도체", title: "삼성전자, 4나노 회로 얹은 광엔진으로 224Gbps 전송 성공…TSMC와 '빛 연결' 경쟁 본격화", url: "https://www.market-ink.co.kr/news/articleView.html?idxno=16399" },
+      { theme: "로봇", title: "에스피지, 美 빅테크 3사에 휴머노이드 액추에이터 샘플 공급", url: "https://zdnet.co.kr/view/?no=20261204160349" },
+      { theme: "우주항공", title: "머스크 잡아보자…아마존, 블루오리진 '뉴글렌' 120회 발사 계약", url: "https://biz.sbs.co.kr/article/20000350744?division=NAVER" },
+      { theme: "AI·데이터센터", title: "트럼프, 에너지·인프라 인허가 법안 서명…데이터센터 건설 속도", url: "https://www.reuters.com/legal/litigation/trump-signs-energy-infrastructure-permitting-bill-into-law-2026-12-03/" },
+      { theme: "건설·인프라", title: "철도망 신규사업 103.6조 ‘역대 최대’…GTX-D·E·F·5극3특 담았다", url: "https://biz.heraldcorp.com/article/10958390?ref=naver" },
+      { theme: "로봇", title: "[GAM]테슬라가 앞당긴 '휴머노이드 로봇 전쟁'① 中 완성차 업체 본격 참전", url: "https://www.newspim.com/news/view/20261203001174" },
+      { theme: "AI·데이터센터", title: "머큐리, 문경에 차세대 광케이블 생산기지 구축 추진…AI 데이터센터 수요 대응", url: "https://www.etoday.co.kr/news/view/2656890?trc=ir_news" },
+      { theme: "로봇", title: "현대차 美 딜러십에 뜬 로봇개 '스팟'…자동차 판매망 타고 '로봇 유통' 신호탄?", url: "https://www.theguru.co.kr/news/article.html?no=110616" },
+      { theme: "화장품", title: "“K뷰티 호황에 주문량 감당 어려운 수준” ODM 업계 증설 속도전", url: "https://health.chosun.com/site/data/html_dir/2026/12/03/2026120303299.html" },
+      { theme: "AI·데이터센터", title: "아마존 초거대 AI ‘에르고’ 구동 GPU 절반으로, 노타 자체 최적화 결과 공개", url: "https://platum.kr/archives/300261" },
+      { theme: "반도체", title: "AI가 바꾼 낸드 시장…SK하이닉스, 최소 50% 장기 공급계약 확보", url: "https://www.etoday.co.kr/news/view/2656920?trc=main_list_news" },
+      { theme: "가상자산", title: "AI발 암호체계 위협에 가상화폐주 급락…비트코인 2년여만에 최저치", url: "https://www.dt.co.kr/article/12098876" },
+      { theme: "반도체", title: "트럼프 “젠슨 황 거취 생각 바뀔 수도”...청문회 후 기류 변화", url: "https://seoul.co.kr/news/international/2026/12/04/20261204500097?wlog_tag3=naver" },
+      { theme: "양자·보안", title: "한국정보인증, 공동인증서용 ‘양자내성암호’ 솔루션 상용화", url: "https://www.donga.com/news/Economy/article/all/20261204/135143851/1" },
+      { theme: "화장품", title: "K뷰티, 美 블랙프라이데이서 존재감 확대…아마존 뷰티 톱100 중 33개", url: "http://www.queen.co.kr/news/articleView.html?idxno=467391" },
+      { theme: "2차전지·전기차", title: "[단독] SK온, 中 베이징차와 13년 합작 청산…지분 전량 매각", url: "https://n.news.naver.com/mnews/article/293/0000094288?sid=101" },
+    ],
+  },
   "2026-12-04": {
     news: [
       { theme: "양자·보안", title: "오픈AI·구글·앤트로픽 등 빅테크 8개사 공동 성명…\"양자내성암호 전환 서둘러야\"", url: "https://www.slist.kr/news/articleView.html?idxno=786879" },
