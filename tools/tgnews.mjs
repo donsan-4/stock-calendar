@@ -33,7 +33,7 @@ const DEAL = /공급|수주|계약|납품|협업|협력|파트너|투자 유치|
 const MONEY = /\d[\d,.]*\s?(억|조|만 ?달러|억 ?달러|달러)/;
 const NOISE = /해킹|유출|구속|적발|압수수색|기소|검찰|소송|사기|횡령|시세조종|사고|화재|사망/;
 const REACTION = /특징주|급등|급락|상한가|하한가|강세|약세|들썩|훨훨|폭등|폭락|신고가|장중|마감|장종료|장 ?초반|주가 \d+(\.\d+)?%|\d+(\.\d+)?%\s?(상승|하락|올라|내려)|오른 \d|내린 \d|\(\d보\)/;
-const OVERSEAS = /뉴욕증시|美증시|美 증시|미 증시|미국 특징주|美 특징주|월가|애크먼|나스닥|다우|S&P|서학개미|\(외신\)/;
+const OVERSEAS = /뉴욕증시|美증시|美 증시|미 증시|미국 증시|미국 특징주|美 특징주|월가|애크먼|나스닥|다우|S&P|서학개미|\(외신\)|필라델피아|반도체지수|美 ?AI주|퀀티넘|아이온큐|리게티/;
 
 export function score(c) {
   let s = Math.log2(1 + (c.outlets || 1));
@@ -135,7 +135,7 @@ export function message(log, items) {
 const liveQ = () => [...new Set([
   ...THEMES.flatMap((t) => t.q),
   "단독", "속보", "공급", "수주", "계약", "납품", "협력", "투자", "인수", "합병", "지분", "증설", "양산", "허가", "특허", "목표가", "자사주", "실적",
-  "사이드카", "서킷브레이커", "코스피", "코스닥", "환율", "휴머노이드", "우주항공", "젠슨 황", "해킹", "엔비디아", "스페이스X", "테슬라", "애플", "앤트로픽", "구글", "메타", "머스크", "빅테크", "증안펀드", "뉴욕증시",
+  "사이드카", "서킷브레이커", "코스피", "코스닥", "환율", "샘플", "개발 완료", "공동개발", "미국 특징주", "美증시 특징주", "양자내성암호", "유리기판", "지역화폐", "세액공제", "예산안", "휴머노이드", "우주항공", "젠슨 황", "해킹", "엔비디아", "스페이스X", "테슬라", "애플", "앤트로픽", "구글", "메타", "머스크", "빅테크", "증안펀드", "뉴욕증시",
 ])];
 // 2026-12-03 사용자: 중요한 기사는 잡히는 즉시 바로 보내고 하루 총량만 정함(시간당·간격 제한 없음). LIVE_PER_RUN 은 텔레그램 전송 한도(채널 분당 약 20건) 보호용
 const LIVE_GROUPS = 6, LIVE_DAILY = 100, LIVE_PER_RUN = 10, SAME = 0.55;
@@ -166,11 +166,19 @@ function subjectOf(title) {
   if (first[1] && ((CORP.test(first[1]) && first[1].replace(CORP, "").length >= 1 && !GENERIC.test(first[1])) || /[A-Z]{2,}/.test(first[1]) || /[”"“'‘]/.test(first[2] || "")) && !PEOPLE.test(first[1])) return first[1];
   return companiesOf(title)[0] || null;
 }
+const MONEY_POLICY = /증안펀드|증시안정|자본시장|밸류업|지역화폐|국민성장펀드|세액공제|예산안|내년 예산|우주청 예산|원안위 예산/;
+const COMMODITY = /(금값|구리값|구릿값|은값|리튬 ?값|리튬 ?가격|코발트|니켈|우라늄|희토류).{0,20}(반등|급등|급락|폭등|폭락|최고|최저|\d+(\.\d+)?%)/;
+const COIN_SWING = /(비트코인|이더리움|가상자산).{0,25}(폭락|폭등|급락|급등|패닉)/;
 export function liveWorthy(title) {
   if (JUNK.test(title) || POLITICS.test(title) || FLUFF.test(title)) return null;
   const overseas = OVERSEAS.test(title), big = BIG.test(title);
   if (/특징주|상한가|하한가/.test(title) && !overseas) return null;
   if (POLICY.test(title)) return "정책";
+  // 2026-12-06 매니저 장전 목록 157건 점검: 증안펀드·지역화폐·자본시장 개혁·예산처럼 돈이 풀리는 정책, 금·구리값, 코인 급변이 빠졌음
+  if (MONEY_POLICY.test(title) && (MONEY.test(title) || /출범|확대|통과|편성|전권|개혁|납입|조기/.test(title))) return "정책";
+  if (COMMODITY.test(title) || COIN_SWING.test(title)) return "시장";
+  // 소문·보도를 회사가 부인한 기사('美 공장 착공 사실 아냐')도 그날 주가에 바로 영향 → 수집(혼마님 목록에 자주 나옴)
+  if (/사실 ?아냐|사실무근|사실이 아니|부인했|공식 부인|확정된 바 없|결정된 바 없/.test(title) && (subjectOf(title) || companiesOf(title).length || BIG.test(title))) return "반박";
   if (REACTION.test(title) && !overseas && !big) return null;
   const sector = sectorOf(title), brk = BREAK.test(title), ev = EVENT.test(title), money = MONEY.test(title);
   if (big) return "빅네임";
@@ -182,8 +190,8 @@ export function liveWorthy(title) {
   return null;
 }
 
-export async function naverLatest(query) {
-  const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(query)}&display=100&start=1&sort=date&format=json`;
+export async function naverLatest(query, start = 1) {
+  const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(query)}&display=100&start=${start}&sort=date&format=json`;
   const res = await fetch(url, {
     headers: { "X-NCP-APIGW-API-KEY-ID": process.env.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": process.env.NAVER_CLIENT_SECRET },
     signal: AbortSignal.timeout(15000),
@@ -192,17 +200,28 @@ export async function naverLatest(query) {
   return ((await res.json()).items || []).map((it) => ({ t: Date.parse(it.pubDate), title: strip(it.title), url: it.originallink || it.link }));
 }
 
+// 관련주 모음·블로그·카페 같은 곳은 모으지 않음
+const BLOCK_HOST = /yeouidonews|blog|cafe|tistory|brunch|post\.naver|youtube/i;
 export async function liveCandidates(since, queries = liveQ()) {
   const out = [];
   for (const q of queries) {
     let items = [];
-    try { items = await naverLatest(q); } catch (e) { console.log(q, e.message); }
+    // 2026-12-06 수집 점검: '투자'·'공급' 같은 흔한 검색어는 6분 사이 기사가 100건을 넘어 최신 100건만 보면 중간 기사가 빠짐
+    //  → 100건이 꽉 찼는데 가장 오래된 기사도 아직 확인 구간 안이면 다음 100건을 더 받음(최대 300건)
+    for (let start = 1; start <= 201; start += 100) {
+      let page = [];
+      try { page = await naverLatest(q, start); } catch (e) { console.log(q, e.message); break; }
+      items.push(...page);
+      if (page.length < 100 || Math.min(...page.map((x) => x.t).filter(Number.isFinite)) < since) break;
+      await new Promise((ok) => setTimeout(ok, 120));
+    }
     for (const it of items) {
       if (!(it.t >= since) || out.some((o) => o.url === it.url)) continue;
-      const src = outletOf(it.url).name;
-      if (!src) continue;                 // 이름 있는 언론사만
+      // 이름 있는 언론사는 텔방까지, 목록에 없는 언론사도 당일뉴스 후보로는 모음(minor) — 작은 회사 공급·개발 소식을 먼저 쓰는 곳이 많아서(2026-12-06)
+      const o = outletOf(it.url), src = o.name || o.host, minor = !o.name;
+      if (!src || BLOCK_HOST.test(o.host)) continue;
       const why = liveWorthy(it.title) || (liveMarket(it.title) ? "시장" : liveFlow(it.title) ? "흐름" : null);
-      if (why) out.push({ ...it, src, why, sector: sectorOf(it.title) });
+      if (why) out.push({ ...it, src, why, sector: sectorOf(it.title), ...(minor ? { minor: true } : {}) });
     }
     await new Promise((ok) => setTimeout(ok, 150));
   }
@@ -252,24 +271,56 @@ export const sectorOf = (title) => {
 const WHY_BONUS = { "거래": 3, "빅네임": 2, "단독·속보": 2, "기업": 1.5, "정책": 1.5, "해외": 1, "테마": 0 };
 export const liveScore = (c) => score({ title: c.title, outlets: 1, exclusive: /단독/.test(c.title), breaking: /속보/.test(c.title), companies: [] }) + (WHY_BONUS[c.why] || 0);
 
-// 당일뉴스 자동 채우기: 실시간 기록(tgnews.json)에서 전날 낮 12시 ~ 지금 기사를 점수순으로 최대 total 건, 테마(섹터)당 최대 perSector 건
+// 당일뉴스 자동 채우기: 실시간 기록(tgnews.json)에서 직전 평일 06시 ~ 지금 기사를 골라 최대 total 건, 테마(섹터)당 최대 perSector 건
 // (2026-12-03 매니저 목록 39건 비교: 07시 테마 묶음 수집은 3건, 실시간 기준은 38건을 잡음 → 이쪽을 씀)
-export function liveFill(state, now = Date.now(), { total = 30, perSector = 5 } = {}) {
+// 2026-12-06 매니저 장전 목록(11/30~12/4, 157건)과 비교: 화면 30건과 겹친 건 1%. 고친 것
+//  · 기간: 전날 12시 → 직전 평일 06시부터(매니저 목록의 절반 가까이가 전날 오전·낮 기사). 월요일은 금요일 06시부터(hist 로 금·토 기사 보존)
+//  · 순서: 규칙 점수(s)만 → 사람이 고른 기사로 배운 점수(rank, tools/curator.mjs) + 규칙 점수. '투자 비법'·'지자체 협력 제안'이 위로 오던 문제
+//  · 자리: 뉴욕증시·美 특징주 최대 4건, 증안펀드·예산 같은 돈 정책 최대 3건은 먼저 넣음(매니저 목록은 늘 이걸로 시작)
+//  · 같은 소식: 제목이 비슷한 것만 → 같은 사건·같은 거래도 하나만(울산시 협력 제안 3건이 다 올라가던 문제)
+export const FILL_SLOTS = [
+  ["해외 증시", /뉴욕증시|美증시|美 증시|미국 증시|미국 ?특징주|美 ?특징주|나스닥|필라델피아|월가/, 4],
+  ["돈 정책", /증안펀드|증시안정|자본시장|밸류업|상법|공매도|지역화폐|국민성장펀드|세액공제|예산/, 3],
+  // 혼마님 목록(11/30~12/2)은 국제유가·美 국채금리·백악관/트럼프 발언 같은 매크로가 늘 몇 건 들어감
+  ["매크로", /국제유가|유가 \d|국채 ?\d+년물|국채 금리|국채금리|연준|FOMC|파월|백악관|트럼프 ["“']/, 3],
+];
+// 2026-12-06 사용자: '이런 뉴스가 많다 = 시장 참여자들이 이렇게 생각하겠구나 → 이 테마가 강세일 수 있겠다'
+// → 평소보다 기사가 몰린 테마(뉴스 관심도 배수, trend.json)의 기사를 가산: 2배면 +1, 4배 이상 +2
+const heatBonus = (sector, interest) => { const r = interest?.[sector]; return r > 1 ? Math.min(2, Math.log2(r)) : 0; };
+const leadBonus = (t, lead) => !lead ? 0 : lead.strong.some((w) => w.length >= 2 && t.includes(w)) ? 2 : lead.weak.some((w) => w.length >= 2 && t.includes(w)) ? 0.7 : 0;
+export function fillFrom(now = Date.now()) {
   const KST = 9 * 3600e3;
-  let d = Date.parse(new Date(now + KST).toISOString().slice(0, 10) + "T12:00:00+09:00") - 864e5;
-  while ([0, 6].includes(new Date(d + KST).getUTCDay())) d -= 864e5;   // 직전 평일 12시
-  const from = new Date(d + KST).toISOString().slice(0, 16);
-  const pool = [...(state?.prev || []), ...(state?.items || [])].filter((x) => x.t >= from).sort((a, b) => b.s - a.s);
+  let d = Date.parse(new Date(now + KST).toISOString().slice(0, 10) + "T06:00:00+09:00") - 864e5;
+  while ([0, 6].includes(new Date(d + KST).getUTCDay())) d -= 864e5;   // 직전 평일 06시
+  return new Date(d + KST).toISOString().slice(0, 16);
+}
+export function liveFill(state, now = Date.now(), { total = 50, perSector = 7, rank = null, ruleWeight = 0.5, lead = null, interest = null } = {}) {
+  const from = fillFrom(now), to = new Date(now + 9 * 3600e3).toISOString().slice(0, 16);
+  const seen = new Set();
+  const pool = [...(state?.hist || []), ...(state?.prev || []), ...(state?.items || [])]
+    .filter((x) => x.t >= from && x.t <= to && !seen.has(x.url) && seen.add(x.url))
+    .filter((x) => !/관련주/.test(x.title))   // 관련주 묶음 기사는 안 씀(사용자 원칙)
+    // 2026-12-06 사용자: '남의 목록을 따라가기보다 지금 시장에서 중요한·트렌드에 맞는 뉴스면 된다' → 최근 돈 몰린 주도섹터·주도주 낱말이 나오면 가산
+    .map((x) => ({ ...x, r: +((rank ? rank(x.title, x.url) : 0) + ruleWeight * (x.s || 0) + leadBonus(x.title, lead) + heatBonus(x.sector, interest)).toFixed(2) }))
+    .sort((a, b) => b.r - a.r);
   const out = [], per = {};
+  const dup = (x) => out.some((o) => o.url === x.url || similar(o.title, x.title) >= SAME || sameEvent(o.title, x.title) || sameDeal(o.title, x.title));
+  const add = (x) => {
+    const th = x.sector === "기타" ? "미분류" : x.sector;
+    out.push({ theme: th, title: x.title, url: x.url, ...(x.src ? { src: x.src } : {}), date: x.t });
+    per[th] = (per[th] || 0) + 1;
+  };
+  for (const [, re, n] of FILL_SLOTS) {
+    let k = 0;
+    for (const x of pool) { if (k >= n) break; if (re.test(x.title) && !dup(x)) { add(x); k++; } }
+  }
   for (const x of pool) {
     if (out.length >= total) break;
-    if (out.some((o) => o.url === x.url || similar(o.title, x.title) >= SAME)) continue;
     const th = x.sector === "기타" ? "미분류" : x.sector;
-    if ((per[th] || 0) >= perSector) continue;
-    per[th] = (per[th] || 0) + 1;
-    out.push({ theme: th, title: x.title, url: x.url, ...(x.src ? { src: x.src } : {}), date: x.t });
+    if ((per[th] || 0) >= perSector || dup(x)) continue;
+    add(x);
   }
-  return { from, pool: pool.length, news: out };
+  return { from, pool: pool.length, news: out, ranked: pool };
 }
 
 // 테마별 이모지(2026-12-03 사용자: 반도체면 칩, 자동차면 차). 못 정한 기사는 [기타] 없이 🗞 만
@@ -430,7 +481,7 @@ export function narrativeOf(t, items, now) {
   // 보낼 기사 자체도 '시장이 움직였다' 또는 '실적·매출 충격'을 말해야 함(같은 회사 다른 소식 말고)
   if (JUNK.test(t) || POLITICS.test(t) || IMP_SOCIAL.test(t) || NARR_EXCL.test(t) || !(MKTWORD.test(t) || /매출|실적|가이던스|미달|하회|상회|서프라이즈|쇼크|악재/.test(t))) return null;
   for (const w of wordsOf(t)) {
-    const hit = items.filter((x) => { const at = Date.parse(x.t + ":00+09:00"); return now - at < 90 * 60e3 && at <= now + 60e3 && x.title.includes(w) && IMPACT.test(x.title) && !NARR_EXCL.test(x.title); });
+    const hit = items.filter((x) => { if (x.minor) return false; const at = Date.parse(x.t + ":00+09:00"); return now - at < 90 * 60e3 && at <= now + 60e3 && x.title.includes(w) && IMPACT.test(x.title) && !NARR_EXCL.test(x.title); });
     // 시장을 실제로 움직였다는 기사(지수·증시 + 그 낱말)가 2건 이상일 때만 — 단순히 많이 나온 소식은 아님
     if (hit.length >= 4 && new Set(hit.map((x) => x.src)).size >= 3 && hit.filter((x) => MKTWORD.test(x.title)).length >= 2) return w;
   }
@@ -509,12 +560,15 @@ export const isQuiet = (now = Date.now()) => { const h = new Date(now + 9 * 3600
 // 텔레방으로 보낼 만한가: '강한 것' 또는 점수 5점 이상(2026-12-03 사용자 승인: 통과 기준 한 단계 올림)
 const LIVE_MIN_SCORE = 5, LIVE_MAX_AGE = 10 * 60e3;
 
+// 당일뉴스 자동 채우기용으로 지난 기사를 며칠 남김(2026-12-06: 월요일 아침엔 일요일 기사만 남아 금·토 기사가 빠지던 문제)
+const HIST_DAYS = 4;
+const kstMin = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 16);
 async function live(outFile, oldFile) {
   const now = Date.now(), today = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
   let st = {};
   try { st = JSON.parse(fs.readFileSync(oldFile, "utf8")); } catch {}
   // 날짜가 바뀌면 어제 모은 기사는 prev 로 넘김 — 08:20 당일뉴스 자동 채우기가 '전날 낮 ~ 오늘 아침' 기사를 씀(tools/autonews.mjs)
-  if (st.date !== today) st = { date: today, sent: [], seen: [], items: [], prev: st.items || [], prevDate: st.date, turn: st.turn, prevSent: (st.sent || []).filter((x) => x.at && now - x.at < 12 * 3600e3), listed: st.listed, listedAt: st.listedAt, listedFail: st.listedFail, moods: st.moods };
+  if (st.date !== today) st = { date: today, sent: [], seen: [], items: [], prev: st.items || [], prevDate: st.date, hist: [...(st.hist || []), ...(st.items || [])].filter((x) => x.t >= kstMin(now - HIST_DAYS * 864e5)), turn: st.turn, prevSent: (st.sent || []).filter((x) => x.at && now - x.at < 12 * 3600e3), listed: st.listed, listedAt: st.listedAt, listedFail: st.listedFail, moods: st.moods };
   st.items = st.items || [];
   const save = () => outFile && fs.writeFileSync(outFile, JSON.stringify(st));
   if (!process.env.NAVER_CLIENT_ID || !process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT) { console.log("키 없음 — 실시간 뉴스 건너뜀"); return save(); }
@@ -537,7 +591,7 @@ async function live(outFile, oldFile) {
   for (const c of cands) {
     // 기준을 넘은 기사는 보내든 말든 모두 items 에 기록(같은 소식은 하나만)
     if (!st.items.some((x) => x.url === c.url || similar(x.title, c.title) >= SAME))
-      st.items.push({ t: kst(c.t), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, s: +liveScore(c).toFixed(1) });
+      st.items.push({ t: kst(c.t), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, s: +liveScore(c).toFixed(1), ...(c.minor ? { minor: true } : {}) });
   }
   // 점수 높은 기사부터 보냄(3분에 1건이라 밀리면 약한 기사가 빠짐)
   for (const c of [...cands].sort((a, b) => liveScore(b) - liveScore(a))) {
@@ -546,6 +600,7 @@ async function live(outFile, oldFile) {
     const real = st.sent.filter((x) => !x.dry && !(st.date === "2026-12-03" && x.t < "09:05"));
     if (sending && (real.length >= LIVE_DAILY || n >= LIVE_PER_RUN)) break;
     st.seen.push(c.url);
+    if (c.minor) continue;   // 목록에 없는 언론사 기사는 당일뉴스 후보로만(텔방엔 안 보냄)
     // 2026-12-03 사용자 '바로보내 그냥': 기준 통과 기사는 모두 보냄. TG_STRONG_ONLY=1 이면 강한 것만
     if (process.env.TG_STRONG_ONLY === "1" && !liveStrong(c)) continue;
     // 2026-12-03 사용자 승인: 나온 지 10분 넘은 기사는 안 보냄(밀린 기사 몰아 보내기 방지), 통과 기준 상향, 같은 사건은 첫 기사 1건만

@@ -27,7 +27,8 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
-import { pick as pickTop, liveFill } from "./tgnews.mjs";
+import { pick as pickTop, liveFill, fillFrom, leadWords } from "./tgnews.mjs";
+import { trainCurator } from "./curator.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
@@ -78,6 +79,15 @@ export const OUTLETS = {
   "g-enews.com": "글로벌이코노믹", "thepharmanews.net": "더파마뉴스", "hitnews.co.kr": "히트뉴스", "biospectator.com": "바이오스펙테이터",
   "pharmnews.com": "팜뉴스", "dailypharm.com": "데일리팜", "irobotnews.com": "로봇신문", "energy-news.co.kr": "에너지신문",
   "electimes.com": "전기신문", "kukinews.com": "쿠키뉴스", "nspna.com": "NSP통신", "pinpointnews.co.kr": "핀포인트뉴스",
+  // 2026-12-06 매니저 장전 목록(11/30~12/4)에 자주 나온 언론사 — 작은 회사 공급·개발 소식을 먼저 쓰는 곳이 많음
+  "datatooza.com": "데이터투자", "financialpost.co.kr": "파이낸셜포스트", "kipost.net": "KIPOST", "aitimes.com": "AI타임스",
+  "dailysecu.com": "데일리시큐", "thefairnews.co.kr": "더페어", "paxetv.com": "팍스경제TV", "mstoday.co.kr": "MS투데이",
+  "mdtoday.co.kr": "메디컬투데이", "tvchosun.com": "TV조선", "choicenews.co.kr": "초이스경제", "enetnews.co.kr": "이넷뉴스",
+  "seoulfn.com": "서울파이낸스", "slist.kr": "스페셜경제", "alphabiz.co.kr": "알파경제", "newstomato.com": "뉴스토마토",
+  "econovill.com": "이코노믹리뷰", "sisajournal-e.com": "시사저널e", "dealsite.co.kr": "딜사이트", "investchosun.com": "인베스트조선",
+  "theguru.co.kr": "더구루", "e2news.com": "이투뉴스", "ekn.kr": "에너지경제", "industrynews.co.kr": "인더스트리뉴스",
+  "kmedinfo.co.kr": "한국의약통신", "yakup.com": "약업신문", "medipana.com": "메디파나뉴스", "boannews.com": "보안뉴스",
+  "it.chosun.com": "IT조선", "techm.kr": "테크M", "gamefocus.co.kr": "게임포커스", "kharn.kr": "한국원자력신문",
 };
 export function outletOf(url) {
   try {
@@ -273,7 +283,12 @@ function markManual(logDir) {
     const file = path.join(dir, f), log = JSON.parse(fs.readFileSync(file, "utf8"));
     let hit = 0, total = 0;
     for (const t of log.themes) for (const c of t.candidates) { c.manual = isManual(c, manual); total++; if (c.manual) hit++; }
-    log.manual = { count: manual.length, matchedCandidates: hit, candidates: total, checkedAt: new Date().toISOString() };
+    // 수집률: 사람이 고른 기사 중 그날 실시간 후보(live)에 들어 있던 비율 — 자체 수집으로 독립할 수 있는지 보는 숫자(2026-12-06)
+    const live = log.live || [], shown = log.shown || [];
+    const inLive = live.length ? manual.filter((m) => live.some((x) => x.url === m.url || similar(m.title || "", x.title) >= 0.5)).length : null;
+    const inShown = shown.length ? manual.filter((m) => shown.some((x) => x.url === m.url || similar(m.title || "", x.title) >= 0.5)).length : null;
+    log.manual = { count: manual.length, matchedCandidates: hit, candidates: total, inLive, inShown, checkedAt: new Date().toISOString() };
+    if (inLive != null) console.log(`${d} 사람이 고른 기사 ${manual.length}건 → 수집 ${inLive} · 화면 ${inShown}`);
     fs.writeFileSync(file, JSON.stringify(log, null, 1));
   }
 }
@@ -323,11 +338,17 @@ async function main() {
   const top = pickTop({ themes: logThemes }, { total: AUTO_TOTAL, perTheme: 3, marketMax: 3 });
   const topUrls = new Set(top.map((c) => c.url));
   for (const t of logThemes) for (const c of t.candidates) c.picked = topUrls.has(c.url);
+  let livePool = null;
   let shown = top.map((c) => ({ theme: c.theme, title: c.title.replace(/^(단독|속보)\]/, "[$1]"), url: c.url, ...(OUTLETS[outletOf(c.url).host] ? { src: OUTLETS[outletOf(c.url).host] } : {}), date: c.t, outlets: c.outlets, ...(c.exclusive ? { exclusive: true } : {}) }));
   // 실시간 속보 기록(disclosure-data 브랜치 tgnews.json)이 충분하면 그걸로 채움 — 전날 낮 기사·언론사 한 곳만 쓴 회사 소식까지 잡힘
   try {
     const st = await (await fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/disclosure-data/tgnews.json", { signal: AbortSignal.timeout(15000) })).json();
-    const f = liveFill(st, now);
+    // 사람이 고른 기사(premarket.js)로 배운 점수로 순서를 정함(tools/curator.mjs). 배울 자료가 모자라면 규칙 점수만
+    const rank = curatorFor(logDir, date, st);
+    const f = liveFill(st, now, { total: 50, perSector: 7, rank, lead: leadWords(date), interest });
+    if (rank) console.log(`사람 눈 점수: 고른 기사 ${rank.size.pos}건 · 안 고른 기사 ${rank.size.neg}건으로 배움`);
+    // 나중에 '매니저 목록 vs 자동' 겹침을 다시 잴 수 있게 그날 후보 전체(제목·주소·점수만)를 기록에 남김 — tools/newsrecall.mjs
+    livePool = f.ranked.map((x) => ({ t: x.t, title: x.title, url: x.url, src: x.src, why: x.why, sector: x.sector, s: x.s, r: x.r }));
     console.log(`실시간 기록: ${f.from} 이후 ${f.pool}건 → ${f.news.length}건`);
     if (f.news.length >= 10) shown = f.news;
   } catch (e) { console.log("실시간 기록 못 읽음 — 테마 묶음 수집분으로 채움", e.message); }
@@ -340,12 +361,28 @@ async function main() {
   const runs = prevLog.runs || [];
   fs.writeFileSync(path.join(logDir, "log", `${date}.json`), JSON.stringify({
     date, runAt: kstIso(now), window: { from: kstIso(since), to: kstIso(now) }, pickPerTheme: PICK,
-    runs: [...runs, kstIso(now)], themes: logThemes,
+    runs: [...runs, kstIso(now)], themes: logThemes, shown, ...(livePool ? { live: livePool } : {}),
     // 텔레그램 장전 묶음을 이미 보냈으면 그 표시를 지켜서 다시 수집해도 두 번 안 보내게
     ...(prevLog.tgSent ? { tgSent: prevLog.tgSent, tgPicked: prevLog.tgPicked } : {}),
   }, null, 1));
   markManual(logDir);
   console.log(`✓ ${date} 자동 기사 ${shown.length}건 (후보 ${picked.length}건 중)`);
+}
+
+// 사람 눈 점수 학습: 양성 = premarket.js 에 사람이 넣은 기사(최근 60일), 음성 = news-log 의 지난 후보·실시간 후보 + 지금 실시간 기록
+function curatorFor(logDir, date, st) {
+  const P = loadWin(path.join(ROOT, "data/premarket.js")).PREMARKET || {};
+  const from = kstDate(Date.parse(date + "T00:00:00+09:00") - 60 * DAY);
+  const picks = Object.entries(P).filter(([d]) => d >= from).flatMap(([, v]) => v.news || []);
+  const others = [];
+  const dir = path.join(logDir, "log");
+  if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f) && f.slice(0, 10) < date).sort().slice(-20)) {
+    try { const L = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); for (const t of L.themes || []) others.push(...t.candidates); others.push(...(L.live || []), ...(L.shown || [])); } catch {}
+  }
+  others.push(...(st?.hist || []), ...(st?.prev || []), ...(st?.items || []));
+  // 오늘 고를 기사들은 음성에서 뺌(아직 사람이 안 봤을 뿐이라)
+  const cut = fillFrom(Date.now());
+  return trainCurator(picks, others.filter((x) => String(x.t || x.date || "") < cut));
 }
 
 // API 없이 규칙 점검
