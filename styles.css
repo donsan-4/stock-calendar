@@ -2988,3 +2988,20 @@ body:not(.cal-open) .toolbar { display: none !important; }
 #detail .ld-red-h .sb { font-size: 12px; }
 #detail .ag-bar .ag-stars button, #detail .ag-bar .ag-today, #detail .pm-filter button { height: 28px; }
 #detail .pm-filter .clr { width: 28px; }
+/* 줄 간격 한 단계 넓게 (2026-12-06 사용자 "줄간격 고급스럽게 넓혀줘") — 글씨 크기·색은 그대로, 줄 높이와 행 사이 여백만 */
+.pm-news .t, #detail .pm-card .pm-news .t { line-height: 1.6; }
+.pm-news a { gap: 7px; padding: 14px 4px; }
+.pm-news .nrx { padding-bottom: 14px; }
+.ld2 { padding: 15px 0; }
+.ld2-r { line-height: 1.7; margin-top: 8px; }
+#detail .comment { line-height: 1.8; }
+.ag-it { padding-top: 13px; padding-bottom: 13px; }
+.ag-it .ag-t { line-height: 1.55; }
+.brief .mx-nr, .brief .mx-nr.auto, .brief .mx-t, .brief .br-rx2 span.br-rt, .brief .br-cm, .brief .br-t, .brief .br-et { line-height: 1.7; }
+.brief .br-rx2 { gap: 5px; }
+.brief .br-rx2 + .br-rx2 { padding-top: 15px; margin-top: 3px; }
+.brief .mx-rows { gap: 20px; }
+.ls-wk li { padding-top: 13px; padding-bottom: 13px; }
+@media (max-width: 720px) { #detail tr { padding: 13px 0; row-gap: 4px; } #detail td.rs { line-height: 1.6; } }
+.fl-ss { gap: 7px; }
+.ls-wk-s { line-height: 1.6; }
