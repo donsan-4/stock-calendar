@@ -79,6 +79,9 @@
 
   // ── 일정 인덱스 (여러 날 일정 펼치기) ──
   const byDate = {};
+  // 늘 ★★★ 핵심인 일정 (2026-12-06 사용자): FOMC·TSMC(실적·월매출)·미국 CPI는 events.js에 hot을 안 적어도 자동으로 핵심. 빼려면 hot: false
+  const CORE_RE = /FOMC|TSMC|CPI/i;
+  EVENTS.forEach((e) => { if (e.hot !== false && CORE_RE.test(e.title || "")) e.hot = true; });
   EVENTS.forEach((e, i) => {
     const start = parse(e.date);
     const end = e.until ? parse(e.until) : start;
