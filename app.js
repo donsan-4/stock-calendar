@@ -1325,7 +1325,7 @@ function liftTitles(root) {
     const mk = (r) => ({ code: r[0], name: r[1], rate: r[2], amt: r[3] });
     return { t: cur.t, past: past?.t || null, groups: [...groups.values()], other, up: (cur.up || []).map(mk), dn: (cur.dn || []).map(mk), view: (cur.view || []).map(mk) };
   }
-  let flowOpen = null; // null = 자동: 장중엔 펼치고, 프리마켓은 접고, 장 마감 뒤엔 접힌 한 줄 (누르면 바뀜)
+  let flowOpen = null; // null = 늘 접힌 한 줄로 시작(12-07 사용자: 프리마켓·장중·장후 모두), 누르면 펼침
   // 조건식(사용자 기준 2026-12-03 고정): 고가 등락률 +15%↑ & 거래대금 1,500억↑ (장중), 15:20부터는 종가 기준 2,000억↑
   //   기준은 시각 따라 안 바뀜 → 매일 같은 잣대로 '강한 종목'을 봄. 종목만 5분마다 갱신
   const FLOW_RATE = 15;
@@ -1370,7 +1370,7 @@ function liftTitles(root) {
     const amN = amSet ? groups.reduce((t, g) => t + g.stocks.filter((x) => amSet.has(x.code)).length, 0) : 0;
     const nt = groups.filter((g) => !g.etc).length;
     const peek = n ? `${n}종목${nt ? ` ${nt}테마` : ""}` : "아직 없음";
-    const fo = flowOpen ?? !closed;
+    const fo = flowOpen ?? false; // 장중도 접힌 채 시작(12-07 사용자)
     box.classList.toggle("live", !closed); // 장중엔 1분요약 탭 맨 위로
     box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${fo}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
       + `<h2>1초 종목압축</h2><span class="fl-st${closed ? "" : " on"}">${closed ? "마감" : "장중"}</span>${closed || stale ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${prev ? `${+FLOW.date.slice(5, 7)}.${+FLOW.date.slice(8)}(${DOW[new Date(FLOW.date + "T00:00:00").getDay()]}) ` : ""}${F.t}</span>${stale || late ? `<span class="fl-stale" title="${staleNote}">${stale ? "멈춤" : "지연"}</span>` : ""}`
