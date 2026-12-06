@@ -2030,7 +2030,7 @@ body[data-section="events"] #calendar { display: none !important; }
 .ag-stars button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
 .ag-today { margin-left: auto; height: 32px; }
 .agenda { display: flex; flex-direction: column; gap: 16px; }
-.ag-day h4 { margin: 0 2px 7px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.ag-day h4 { margin: 0 2px 8px; font-size: 14px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; } /* 날짜 머리는 검정으로 눈에 띄게 (2026-12-06 사용자) */
 .ag-day h4 em { margin-left: 4px; font-style: normal; font-weight: 700; color: var(--brand); }
 .ag-day ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ag-it { display: flex; gap: 12px; padding: 11px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
