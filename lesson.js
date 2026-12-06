@@ -14,7 +14,17 @@
   // 처음 온 사람에게 이 앱이 뭔지 한 줄 (첫 방문 점검 2, 2026-12-06 사용자 확정 문구). ✕ 누르면 다시 안 보임
   let introOff = true; try { introOff = localStorage.getItem("sc:introOff") === "1"; } catch (e) {}
   const intro = introOff ? "" : `<p class="ls-intro"><span>매일 장 전·후 1분 시황, 돈 몰린 테마와 재료를 정리합니다</span><button type="button" data-introx aria-label="안내 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></p>`;
-  box.innerHTML = `<div class="ls-head"><h2>${C.date === k ? "오늘의 1분 시황" : "최근 1분 시황"}</h2><span class="ls-date">${esc(C.label)}</span>
+  // 다시 올 이유: 다음 1분 시황이 언제 올라오는지 한 줄 (content.js 에 next: "12.8(월) 08:30" 처럼 적으면 그 문구 우선)
+  // 기본 = 다음 평일 장 전 (평일 9시 전이고 오늘 시황이 아직 없으면 '오늘 장 전')
+  const nextTxt = (() => {
+    if (C.next) return C.next;
+    const now = new Date(Date.now() + 9 * 3600e3), WD = "일월화수목금토";
+    const wk = (d) => d.getUTCDay() % 6 !== 0;
+    if (wk(now) && now.getUTCHours() < 9 && C.date < k) return "오늘 장 전";
+    const d = new Date(now); do d.setUTCDate(d.getUTCDate() + 1); while (!wk(d));
+    return `${d.getUTCMonth() + 1}.${d.getUTCDate()}(${WD[d.getUTCDay()]}) 장 전`;
+  })();
+  box.innerHTML = `<div class="ls-head"><h2>${C.date === k ? "오늘의 1분 시황" : "최근 1분 시황"}</h2><span class="ls-date">${esc(C.label)}<span class="ls-upnext"> · 다음 시황 <b>${esc(nextTxt)}</b></span></span>
     ${n && C.video ? `<span class="ls-seg" role="group" aria-label="보기 선택"><button data-lsv="cards" aria-pressed="true">카드뉴스 <em>${n}장</em></button><button data-lsv="video" aria-pressed="false">1분 영상 <em>${esc(C.videoLen || "")}</em></button></span>` : ""}</div>
   <div class="ls-body" data-view="cards">
     ${n ? `<div class="ls-cards"><ol class="ls-track" tabindex="0" aria-label="카드뉴스 ${n}장, 옆으로 넘기기">${cards}</ol>

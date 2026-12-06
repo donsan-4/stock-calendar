@@ -20,8 +20,8 @@
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261206-49" />
-  <link rel="stylesheet" href="trend.css?v=20261206-1" />
+  <link rel="stylesheet" href="styles.css?v=20261206-50" />
+  <link rel="stylesheet" href="trend.css?v=20261206-2" />
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script data-goatcounter="https://donsan.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -29,17 +29,17 @@
   <header class="masthead">
     <div class="mast-inner">
       <div class="mast-top">
-        <a class="brand" href="./" title="캘린더로 돌아가기">
+        <a class="sub-back" href="./" aria-label="돈산 국장노트로 돌아가기" title="돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+        <a class="brand" href="./" title="돌아가기">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /><path class="won" d="M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8" /><path class="won" d="M40.8 43.4H50.8" /></svg>
           </span>
           <div class="brand-text">
             <span class="eyebrow">Donsan · K-Market Note</span>
-            <h1>돈산 국장노트</h1>
+            <h1><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><span class="bt-sub">국장노트</span></h1>
           </div>
         </a>
         <div class="mast-tools">
-          <a class="updated tr-back" href="./">← 캘린더</a>
           <button class="theme-btn" id="themeBtn" aria-label="다크 모드 전환" title="라이트/다크 전환">
             <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
             <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
@@ -91,8 +91,8 @@
       </div>
     </section>
 
-    <section class="tr-sec">
-      <h3 class="tr-h">이 통계는 이렇게 만들어요</h3>
+    <details class="tr-sec tr-how">
+      <summary class="tr-h">이 통계는 이렇게 만들어요<svg class="how-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="card tr-about">
       <ul>
         <li><b>최근 24시간</b>: 지금부터 거슬러 24시간 동안 네이버 뉴스 중 <b>제목이나 기사 서두(첫 한두 문장)</b>에 해당 키워드가 들어간 기사 수예요(본문 뒤쪽에 지나가듯 나온 기사는 세지 않아요). 키워드에 검색어가 여러 개면 같은 기사는 한 번만 셉니다.</li>
@@ -105,11 +105,11 @@
       </ul>
       <p class="tr-warn">기사 수는 시장의 관심이 어디에 몰리는지 보는 참고 지표일 뿐, 주가 방향이나 매수·매도 시점을 뜻하지 않습니다. 투자 판단과 책임은 본인에게 있습니다.</p>
       </div>
-    </section>
+    </details>
   </main>
 
   <footer class="foot">
-    <div class="foot-brand"><span class="brand-mark sm" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /></svg></span>돈산 국장노트</div>
+    <div class="foot-brand"><span class="brand-mark sm" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /></svg></span><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><span class="bt-sub">국장노트</span></div>
     <p>개인 공부용 기록이며 투자 권유가 아닙니다.</p>
     <p class="muted">뉴스 관심도: 네이버 검색 API(뉴스, NAVER API HUB)로 집계 · 기사 제목과 원문 링크만 싣고, 저작권은 각 언론사에 있습니다</p>
   </footer>
@@ -119,6 +119,6 @@
   <script src="data/leaders.js"></script>
   <script src="data/codes.js"></script>
   <script src="trendstats.js?v=20261205-1"></script>
-  <script src="trend.js?v=20261206-1"></script>
+  <script src="trend.js?v=20261206-2"></script>
 </body>
 </html>

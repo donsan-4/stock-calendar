@@ -153,3 +153,15 @@
 .tr-more .c, .tr-more[aria-expanded="true"] .o { display: none; }
 .tr-more[aria-expanded="true"] .c { display: inline; }
 .tr-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+/* 2026-12-06 UI/UX 점검 7: 본 앱과 같은 헤더(돈산 : 국장노트) + 왼쪽 ‹ 돌아가기 + 고른 것만 브랜드 빨강 + 긴 설명은 접기 */
+.trend-page .mast-top { justify-content: flex-start; }
+.trend-page .mast-tools { margin-left: auto; }
+.sub-back { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 40px; margin: 0 2px 0 -8px; color: var(--text); flex: 0 0 auto; -webkit-tap-highlight-color: transparent; }
+.sub-back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tr-list .seg button[aria-pressed="true"] { background: var(--brand); color: #fff; box-shadow: none; }
+details.tr-how > summary { list-style: none; cursor: pointer; align-items: center; -webkit-tap-highlight-color: transparent; }
+details.tr-how > summary::-webkit-details-marker { display: none; }
+details.tr-how .how-chev { width: 18px; height: 18px; margin-left: 2px; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+details.tr-how[open] .how-chev { transform: rotate(180deg); }
+details.tr-how:not([open]) > summary { margin-bottom: 0; }

@@ -19,7 +19,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const kst = (t) => new Date(Date.parse(t) + KST).toISOString();
   const WD = "일월화수목금토";
-  const dayLabel = (d) => `${+d.slice(4, 6)}/${+d.slice(6, 8)}(${WD[new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T00:00:00Z`).getUTCDay()]})`;
+  const dayLabel = (d) => `${+d.slice(4, 6)}.${+d.slice(6, 8)}(${WD[new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T00:00:00Z`).getUTCDay()]})`;
   const eok = (n) => {
     if (n == null) return null;
     const e = n / 1e8;
@@ -114,7 +114,7 @@
       DATA = j;
       $("dcDemo").hidden = !j.demo;
       const u = kst(j.updated);
-      $("dcTime").textContent = `${+u.slice(5, 7)}/${+u.slice(8, 10)} ${u.slice(11, 16)} 확인 · 출처 DART`;
+      $("dcTime").textContent = `${+u.slice(5, 7)}.${+u.slice(8, 10)} ${u.slice(11, 16)} 확인 · 출처 DART`;
       setup();
     })
     .catch(() => { $("dcEmpty").hidden = false; });
