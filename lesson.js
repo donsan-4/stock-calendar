@@ -2,18 +2,27 @@
  * 모바일: [카드뉴스 | 1분 영상] 전환, PC: 카드 넘기기 옆에 영상 나란히 */
 (function () {
   const box = document.getElementById("lesson");
-  const list = window.CONTENT || [];
-  if (!box || !list.length) return;
+  if (!box) return;
   const k = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-  // 지난 1분 시황 다시 보기(2차 아이디어 3, 2026-12-06): 오늘까지 올라온 회차 전부, 최신 먼저
-  const past = list.filter((c) => c.date <= k).sort((a, b) => b.date.localeCompare(a.date));
-  if (!past.length) return;
+  // 지난 1분 시황 다시 보기(2차 아이디어 3, 2026-12-06): 오늘까지 올라온 회차 전부, 최신 먼저 (같은 날은 장후 → 장전)
+  // 회차 = 손으로 넣은 data/content.js + 자동 1분 시황(brief-data/content.json, 사장님 확인 후 올라간 것). 같은 날·같은 장전/장후면 손으로 넣은 것 우선
+  const ord = (c) => c.ord || 1;
+  const merge = (auto) => [...(window.CONTENT || []), ...auto.filter((a) => !(window.CONTENT || []).some((c) => c.date === a.date && ord(c) === ord(a)))]
+    .filter((c) => c.date <= k).sort((a, b) => b.date.localeCompare(a.date) || ord(b) - ord(a));
+  let past = merge([]);
+  fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/brief-data/content.json", { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : [])).then((auto) => {
+      if (!Array.isArray(auto) || !auto.length) return;
+      const next = merge(auto);
+      if (next.length === past.length) return;
+      past = next; render(past[0]);
+    }).catch(() => {});
   const isPc = () => matchMedia("(min-width: 901px)").matches;
   // 방문한 날 세기 (홈 화면 추가 안내는 세 번째 방문한 날부터, 2차 아이디어 8)
   let visitDays = [];
   try { visitDays = JSON.parse(localStorage.getItem("sc:visitDays") || "[]"); if (!visitDays.includes(k)) { visitDays = [...visitDays, k].slice(-10); localStorage.setItem("sc:visitDays", JSON.stringify(visitDays)); } } catch (e) {}
   let ctrl = null, io = null, archOpen = false;
-  render(past[0]);
+  if (past.length) render(past[0]);
   function render(C) {
   if (ctrl) ctrl.abort();
   ctrl = new AbortController();
@@ -35,6 +44,7 @@
     const now = new Date(Date.now() + 9 * 3600e3), WD = "일월화수목금토";
     const wk = (d) => d.getUTCDay() % 6 !== 0;
     if (wk(now) && now.getUTCHours() < 9 && C.date < k) return "오늘 장 전";
+    if (wk(now) && now.getUTCHours() < 17 && C.date === k && ord(C) === 1) return "오늘 장 후";
     const d = new Date(now); do d.setUTCDate(d.getUTCDate() + 1); while (!wk(d));
     return `${d.getUTCMonth() + 1}.${d.getUTCDate()}(${WD[d.getUTCDay()]}) 장 전`;
   })();

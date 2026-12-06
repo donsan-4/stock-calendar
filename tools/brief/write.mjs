@@ -1,0 +1,147 @@
+// 1분 시황 대본 자동 작성 (Claude API)
+// 사용: node tools/brief/write.mjs <pre|post> <출력 대본.json> [--date YYYY-MM-DD] [--dry] [--revise 이전대본.json --feedback "고칠 점"]
+//   pre  = 장전(밤사이 미국장 → 오늘 국장에서 돈이 볼 곳), post = 장후(오늘 국장 돈의 양·방향·심리 → 내일 볼 곳)
+//   --dry = Claude에 보낼 자료·지시문만 찍고 끝 (API 키 없이 점검용)
+// 자료: market-data/market.json, movers-data/movers/latest.json, disclosure-data/tgnews.json (raw),
+//       data/leaders.js · premarket.js · events.js (저장소), 사장님 문체 샘플 tools/brief/samples/*.md
+// 나온 대본은 render.mjs 가 카드뉴스·영상으로 그림. 사람 확인 전엔 공개하지 않음(publish 단계에서).
+import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
+import Anthropic from "@anthropic-ai/sdk";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, "../..");
+const args = process.argv.slice(2), DRY = args.includes("--dry");
+const [mode, outPath] = args.filter((a, i) => !a.startsWith("--") && !["--date", "--revise", "--feedback"].includes(args[i - 1]));
+const di = args.indexOf("--date"), ri = args.indexOf("--revise"), fi = args.indexOf("--feedback");
+const REV = ri >= 0 ? fs.readFileSync(args[ri + 1], "utf8") : null, FEEDBACK = fi >= 0 ? args[fi + 1] : "";
+const today = di >= 0 ? args[di + 1] : new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+if (!["pre", "post"].includes(mode) || !outPath) { console.error("사용: write.mjs <pre|post> <출력.json> [--date YYYY-MM-DD] [--dry]"); process.exit(1); }
+
+const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar";
+const getJson = async (u) => { try { const r = await fetch(u, { cache: "no-store" }); return r.ok ? await r.json() : null; } catch { return null; } };
+const loadWin = (f, key) => { try { const w = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, "data", f), "utf8"), { window: w }); return w[key]; } catch { return null; } };
+const WD = "일월화수목금토";
+const dlabel = (d) => { const x = new Date(d + "T00:00:00Z"); return `${x.getUTCMonth() + 1}.${x.getUTCDate()}(${WD[x.getUTCDay()]})`; };
+const addDays = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+
+// ── 자료 모으기
+const [market, mvKiwoom, mvKis, tg] = await Promise.all([
+  getJson(`${RAW}/market-data/market.json`), getJson(`${RAW}/movers-data/movers/latest.json`), getJson(`${RAW}/movers-data/movers/kis-latest.json`), getJson(`${RAW}/disclosure-data/tgnews.json`),
+]);
+// 장마감 거래대금: 한투(15:45쯤)·키움(16:30쯤) 중 날짜가 최신인 것, 같으면 키움
+const movers = [mvKiwoom, mvKis].filter((m) => m?.date).sort((a, b) => b.date.localeCompare(a.date) || (a.source === "kis") - (b.source === "kis"))[0];
+const LEADERS = loadWin("leaders.js", "LEADERS") || {}, PRE = loadWin("premarket.js", "PREMARKET") || {}, EVENTS = loadWin("events.js", "EVENTS") || [];
+const lastLeaderDay = Object.keys(LEADERS).filter((d) => (mode === "post" ? d <= today : d < today)).sort().pop();
+const L = lastLeaderDay ? LEADERS[lastLeaderDay] : null;
+
+const ctx = [];
+if (market) {
+  const pct = (it) => (it.chg / (it.price - it.chg)) * 100;
+  ctx.push(`## 시장 지표 (market.json, 갱신 ${new Date(market.updated + 9 * 3600e3).toISOString().slice(0, 16).replace("T", " ")} KST)`);
+  for (const it of [...(market.items || []), ...(market.extra || [])])
+    ctx.push(`- ${it.id}${it.name ? " " + it.name : ""}: ${it.price}${it.kind === "yield" ? "%" : ""} (${it.kind === "yield" ? `${(it.chg * 100).toFixed(0)}bp` : `${pct(it) >= 0 ? "+" : ""}${pct(it).toFixed(2)}%`})`);
+  if (market.fng) ctx.push(`- CNN 공포탐욕: ${JSON.stringify(market.fng)}`);
+  const days = market.money?.days || [];
+  if (days.length) { const last = days.slice(-60), avg = (k) => last.reduce((s, d) => s + (d[k] || 0), 0) / last.length;
+    ctx.push(`- 국장 거래대금(억) 최근 5일: ${days.slice(-5).map((d) => `${d.d} 코스피 ${d.kospi} 코스닥 ${d.kosdaq} (5천억↑ ${d.n5k}종목)`).join(" / ")}`);
+    ctx.push(`- 60거래일 평균: 코스피 ${avg("kospi").toFixed(0)}억, 코스닥 ${avg("kosdaq").toFixed(0)}억 (1.2배↑ 많음, 0.8배↓ 적음)`); }
+  ctx.push("- 야간선물: 자동 자료 없음(숫자 지어내지 말 것)");
+}
+if (movers) {
+  const top = (movers.top_amount || movers.top_rate || []).slice().sort((a, b) => b.amt_eok - a.amt_eok).slice(0, 20);
+  ctx.push(`\n## 국장 거래대금 상위 (${movers.date}, 억·등락률)`);
+  if (movers.market_amt_eok) ctx.push(`- 그날 시장 거래대금: 코스피 ${movers.market_amt_eok.KOSPI}억, 코스닥 ${movers.market_amt_eok.KOSDAQ}억`);
+  ctx.push(top.map((x) => `${x.name} ${x.amt_eok}억 ${x.ret >= 0 ? "+" : ""}${x.ret}%`).join(", "));
+}
+if (L) {
+  ctx.push(`\n## 사장님이 고른 주도테마·주도주 (${lastLeaderDay})`);
+  for (const s of L.sectors || []) ctx.push(`- ${s.name}: ${s.reason || ""} / ${(s.stocks || []).map((x) => `${x.name}${x.amount ? " " + x.amount + "억" : ""}${x.rate != null ? " " + x.rate + "%" : ""}`).join(", ")}`);
+  for (const t of (L.themes || []).slice(0, 8)) ctx.push(`- 특징테마 ${t.name}: ${t.reason || ""}`);
+  if (L.mood) ctx.push(`- 사장님 한 줄(돈의 심리): ${L.mood}`);
+  if (L.comment) ctx.push(`- 사장님 장마감 코멘트:\n${L.comment.replace(/^---$/m, "")}`);
+}
+const P = PRE[today];
+if (P) {
+  ctx.push(`\n## 오늘 당일뉴스 (사장님이 고른 기사 제목)`);
+  if (P.mood) ctx.push(`- 사장님 한 줄: ${P.mood}`);
+  for (const n of (P.news || []).slice(0, 30)) ctx.push(`- [${n.theme || "미분류"}] ${n.title}`);
+}
+// 텔방에 실제로 보낸 것(시장 이슈·재료)만: 오늘·어제 보낸 목록 + 시장 이슈(moods)
+const tgItems = [...Object.values(tg?.moods || {}).flat(), ...(tg?.prevSent || []), ...(tg?.sent || [])].filter((x) => x?.title).slice(-30);
+if (tgItems.length) { ctx.push(`\n## 돈산 텔방에 보낸 뉴스 (최근, 시각 KST)`); for (const x of tgItems) ctx.push(`- ${x.t || ""} [${x.lane || ""}] ${x.title}`); }
+const evs = EVENTS.filter((e) => e.date >= today && e.date <= addDays(today, 8)).slice(0, 15);
+if (evs.length) { ctx.push(`\n## 다가오는 일정`); for (const e of evs) ctx.push(`- ${dlabel(e.date)}${e.time ? " " + e.time : ""} ${e.title}${e.hot || /FOMC|CPI|TSMC/.test(e.title) ? " ★" : ""}`); }
+
+// ── 지시문
+const style = fs.readFileSync(path.join(HERE, "style.md"), "utf8");
+const samples = fs.readdirSync(path.join(HERE, "samples")).filter((f) => f.endsWith(".md")).sort().slice(-3)
+  .map((f) => `### ${f}\n${fs.readFileSync(path.join(HERE, "samples", f), "utf8")}`).join("\n\n");
+const SPEC = `## 출력 형식 (JSON 하나만, 앞뒤 설명 없이)
+{"label": "1분 시황 · ${dlabel(today).replace(/\(.\)/, "")}", "title": "표지 제목 한 줄(사이트 목록용)", "text": "텔레그램용 줄글 시황(샘플 말투, 짧은 문단, 15~30줄)",
+ "sources": ["참고한 기사 URL", ...],
+ "scenes": [ 장면, ... ]}
+장면 종류:
+- {"kind":"numbers","eyebrow":"밤사이 숫자 · 12.4 미국장 마감"}  ← 숫자는 프로그램이 market.json으로 채움. 장전에만 맨 앞에.
+- {"eyebrow":"작은 머리말","title":"큰 제목(\\n로 2줄)","small":false,"alt":"이 장면 요약 한 문장","blocks":[블록,...]}
+- {"kind":"end","title":"마무리 인사(\\n 가능)","alt":"돈산 국장노트 donsan.kr"}
+블록(한 장면에 2~4개, 위에서 아래 순서):
+ {"stats":[{"k":"나스닥","v":"-2.4%"}]} 큰 숫자 1~2칸 | {"vs":[{"k":"EWY 한국 ETF","v":"-4.6%"},{"k":"야간선물","v":"+1.6%"}]} 두 숫자 맞대기
+ {"rows":[["이름","+20%"],["이유","짧은 글"]]} 표 줄 | {"chips":["MS","아마존"]} + 앞에 {"label":"엮여 있는 회사들"}
+ {"flow":["~~기술주~~","방어주"]} 돈 이동 | {"schedule":[["화·수","FOMC"]]} 일정 | {"tag":"보도"}
+ {"sub":"작은 설명"} {"cap":"설명 2~3줄, **핵심은 굵게**"} {"quote":"“따옴표 한 줄”"} {"ask":"질문형 마무리"} {"note":"**제 기준**, ..."} {"more":"카드에만 보이는 보충 한 줄"}
+글자 수: 장면당 화면 글자 60자 이내. 장면은 numbers·end 포함 9~11개.`;
+const dow = new Date(today + "T00:00:00Z").getUTCDay();
+const FLOW = mode === "pre" && dow === 6
+  ? `오늘은 ${dlabel(today)} 주말 시황이다(국장 휴장). 구성: numbers → 표지(금요일 밤 미국장 한 줄 결론+큰 숫자 2개) → 밤사이 핵심 재료 1~2장 → 돈은 어디로 → 국장 관련 꼭 볼 뉴스 → EWY vs 야간선물 → 월요일 볼 것 → 다음 주 일정 → 정리(제 기준) → end("주말 푹 쉬시고\\n[[월요일에 뵙겠습니다]]").
+웹 검색으로 금요일 미국 증시 마감 이유와 한국 관련 뉴스를 확인하라. 숫자는 market.json 값을 우선한다.`
+  : mode === "pre"
+  ? `오늘은 ${dlabel(today)} 장전 시황이다. 구성: numbers → 표지(밤사이 한 줄 결론+큰 숫자 2개) → 밤사이 핵심 재료 1~2장(왜 움직였나) → 돈은 어디로(미국 돈 이동) → 국장 관련 꼭 볼 뉴스 → EWY vs 야간선물 → 오늘 국장에서 볼 것(돈이 붙을 테마·확인할 것) → 이번 주 일정 → 정리(제 기준) → end("오늘도 [[돈 붙는 곳만]]" 같은 인사).
+웹 검색으로 밤사이(한국시간 어제 22:30~오늘 06:00) 미국 증시 마감 이유와 한국 관련 뉴스를 확인하라. 숫자는 market.json 값을 우선한다.`
+  : `오늘은 ${dlabel(today)} 장후(마감) 시황이다. 구성: 표지(오늘 장 한 줄 결론+코스피·코스닥 등락) → 돈의 양(거래대금이 평균 대비 많았나 적었나, 5천억↑ 종목 수) → 돈의 방향 1~2장(돈 몰린 테마와 대장주, 거래대금 숫자로) → 왜(재료) → 장 성격(돈의 심리) → 내일 볼 것 → 다가오는 일정 → 정리(제 기준) → end("내일 아침에 [[다시 뵙겠습니다]]").
+사장님이 고른 주도테마·코멘트가 있으면 그것을 1순위로 따른다. 웹 검색은 오늘 국장 마감 이유 확인에만 쓴다.`;
+const system = `${style}\n\n## 사장님 글 샘플(말투만 참고, 내용 재사용 금지)\n${samples}`;
+let user = `${FLOW}\n\n# 오늘 자료\n${ctx.join("\n")}\n\n${SPEC}`;
+if (REV) user += `\n\n# 이전 대본(사장님이 확인함)\n${REV}\n\n# 사장님 고칠 점\n${FEEDBACK}\n\n이전 대본을 바탕으로 고칠 점만 반영해 전체 JSON을 다시 써라. 고칠 점에 없는 부분은 그대로 둔다. 사장님이 준 숫자·사실은 그대로 믿고 쓴다.`;
+
+if (DRY) { console.log("=== SYSTEM ===\n" + system + "\n\n=== USER ===\n" + user); process.exit(0); }
+
+// ── Claude 호출 (웹 검색 포함, 검색이 길어져 pause_turn 오면 이어서)
+const client = new Anthropic();
+const BLOCKS = ["tag", "sub", "cap", "more", "quote", "ask", "note", "label", "chips", "flow", "stats", "vs", "rows", "schedule"];
+function check(sc) {
+  const err = [];
+  if (!Array.isArray(sc.scenes) || sc.scenes.length < 6) err.push("scenes 가 6개 미만");
+  for (const [i, s] of (sc.scenes || []).entries()) {
+    if (s.kind && !["numbers", "page", "end"].includes(s.kind)) err.push(`장면 ${i + 1}: 모르는 kind ${s.kind}`);
+    for (const b of s.blocks || []) { const k = Object.keys(b); if (k.length !== 1 || !BLOCKS.includes(k[0])) err.push(`장면 ${i + 1}: 잘못된 블록 ${JSON.stringify(b).slice(0, 60)}`); }
+  }
+  if (mode === "pre" && !JSON.stringify(sc).includes("EWY")) err.push("장전인데 EWY 장면이 없음");
+  if (/매수하세요|사세요|팔으세요|매도하세요|추천 ?종목/.test(JSON.stringify(sc))) err.push("매매 권유 표현");
+  return err;
+}
+const messages = [{ role: "user", content: user }];
+let sc = null, usage = [];
+for (let round = 0; round < 6 && !sc; round++) {
+  const res = await client.beta.messages.create({
+    model: "claude-opus-5-5", max_tokens: 16000, system,
+    output_config: { effort: "high" },
+    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+    tools: REV ? undefined : [{ type: "web_search_20260318", name: "web_search", max_uses: 6, user_location: { type: "approximate", country: "KR", timezone: "Asia/Seoul" } }],
+    messages,
+  });
+  usage.push(res.usage);
+  if (res.stop_reason === "refusal") throw new Error("Claude가 작성을 거절: " + JSON.stringify(res.stop_details));
+  messages.push({ role: "assistant", content: res.content });
+  if (res.stop_reason === "pause_turn") continue;
+  const txt = res.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  const j = txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1);
+  let cand = null, err = [];
+  try { cand = JSON.parse(j); err = check(cand); } catch (e) { err = ["JSON을 읽을 수 없음: " + e.message]; }
+  if (!err.length) { sc = cand; break; }
+  console.error("대본 다시 요청:", err.join(" / "));
+  messages.push({ role: "user", content: `대본에 문제가 있어 다시 써 달라: ${err.join(" / ")}. 같은 형식의 JSON 하나만.` });
+}
+if (!sc) throw new Error("대본을 만들지 못함");
+sc.date = today; sc.mode = mode; sc.made = new Date().toISOString();
+fs.writeFileSync(outPath, JSON.stringify(sc, null, 1));
+const tin = usage.reduce((s, u) => s + (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0), 0), tout = usage.reduce((s, u) => s + (u.output_tokens || 0), 0);
+console.log(`대본 완성: 장면 ${sc.scenes.length}개 → ${outPath} (입력 ${tin} / 출력 ${tout} 토큰, 약 $${((tin * 4 + tout * 20) / 1e6).toFixed(2)})`);

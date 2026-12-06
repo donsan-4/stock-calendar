@@ -41,6 +41,7 @@ const B = {
   chips: (a) => `<div class="chips">${a.map((n) => `<span class="chip" data-b="pop" data-t="${nextT()}">${md(n)}</span>`).join("")}</div>`,
   flow: ([a, b]) => { const t1 = nextT(), t2 = nextT(), t3 = nextT(); return `<div class="flow"><span class="chip lg" data-b="pop" data-t="${t1}">${md(a)}</span><span class="fa" data-b="slide" data-t="${t2}">→</span><span class="chip lg dark" data-b="pop" data-t="${t3}">${md(b)}</span></div>`; },
   stats: (a, vs) => `<div class="stats${vs ? " vs" : ""}${a.length === 1 ? " one" : ""}">${a.map(({ k, v }, i) => { const t = nextT(), dn = isDn(v);
+      if (!/\d/.test(String(v))) return `${vs && i ? `<div class="vsx">VS</div>` : ""}<div class="st"><div class="k">${esc(k)}</div><div class="big na">${esc(v)}</div></div>`; // 숫자 없음(확인 중 등)
       return `${vs && i ? `<div class="vsx" data-b="pop" data-t="${t - .3}">VS</div>` : ""}<div class="st"><div class="k">${esc(k)}</div><div class="big ${dn ? "dn-t" : "up-t"}" data-b="pulse" data-t="${t}"><i data-b="drop" data-dir="${dn ? "dn" : "up"}" data-t="${t}">${arrow(dn)}</i>${esc(abs(v))}</div></div>`; }).join("")}</div>`,
   vs: (a) => B.stats(a, true),
   rows: (a) => `<div class="list r2">${a.map(([k, v]) => { if (/^[+-]?\d/.test(String(v)) && /%$/.test(String(v))) { const t = nextT(), dn = isDn(v); return `<div class="row"><div class="nm">${esc(k)}</div><div class="pill ${dn ? "dn" : "up"}" data-b="pop" data-t="${t}"><i data-b="drop" data-dir="${dn ? "dn" : "up"}" data-t="${t}">${arrow(dn)}</i>${esc(abs(v))}</div></div>`; }
@@ -95,7 +96,7 @@ h1{font:800 86px/1.18 P;letter-spacing:-.04em}.h1s{font-size:68px;margin-bottom:
 .cap{font:500 48px/1.45 P;color:#5b616b;margin-top:30px}.cap b{color:#111418;font-weight:800}
 .more{font:500 38px/1.5 P;color:#7b818a;margin-top:30px;display:none}body.card .more{display:block}
 .sk{position:relative;color:#9aa0a8}.sk:after{content:"";position:absolute;left:-4px;right:-4px;top:52%;height:5px;background:#e0243b;transform-origin:left;transform:scaleX(var(--m,0))}
-.up-t{color:#e0243b}.dn-t{color:#1b64da}.sub{font:600 40px/1.45 P;color:#5b616b;margin-top:26px}.k2{font:600 30px P;color:#8a9099;margin:54px 0 18px}
+.up-t{color:#e0243b}.big.na{font-size:56px;color:#9aa0a8}.dn-t{color:#1b64da}.sub{font:600 40px/1.45 P;color:#5b616b;margin-top:26px}.k2{font:600 30px P;color:#8a9099;margin:54px 0 18px}
 .chips{display:flex;flex-wrap:wrap;gap:14px}.chip{display:inline-flex;align-items:center;font:700 40px P;background:#fff;border-radius:999px;padding:14px 30px;box-shadow:0 1px 0 #e9e9e4,0 10px 24px rgba(17,20,24,.06)}
 .chip.lg{font-size:46px;padding:22px 36px}.chip.dark{background:#111418;color:#fff}.chip.tag{font-size:30px;background:#c8102e;color:#fff;padding:8px 22px;box-shadow:none}.tagrow{margin-bottom:18px}
 .quote{margin-top:60px;font:800 60px/1.3 P;color:#111418;border-left:8px solid #111418;padding-left:30px}
@@ -124,7 +125,7 @@ window.render=t=>{document.querySelector('.bar i').style.width=100*cl(t/TOTAL)+'
 // 카드(정지 화면): i번째 장면을 다 그려진 상태로, 진행 막대는 몇 번째 장인지
 window.card=i=>{document.body.classList.add('card');const s=S[i];render(s.start+s.len-.36);document.getElementById('s'+i).style.opacity=1;document.getElementById('s'+i).style.transform='none';document.querySelector('.bar i').style.width=100*(i+1)/S.length+'%'};</script></body></html>`;
 const html = path.join(outDir, "_page.html"); fs.writeFileSync(html, page);
-const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1080, height: 1350 } });
+const b = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}); /* 로컬에서 브라우저 따로 있으면 CHROME_PATH */ const pg = await b.newPage({ viewport: { width: 1080, height: 1350 } });
 await pg.goto("file://" + html); await pg.evaluate(() => document.fonts.ready);
 // 카드: 장면마다 다 그려진 정지 화면 → webp
 const pad = (i) => String(i).padStart(2, "0");
