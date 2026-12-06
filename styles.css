@@ -3005,3 +3005,15 @@ body:not(.cal-open) .toolbar { display: none !important; }
 @media (max-width: 720px) { #detail tr { padding: 13px 0; row-gap: 4px; } #detail td.rs { line-height: 1.6; } }
 .fl-ss { gap: 7px; }
 .ls-wk-s { line-height: 1.6; }
+/* 시장 지표 위계 맞추기 (2026-12-06 사용자 "시장지표만 혼자 글씨 작고 위계 안 맞음") — 제목은 다른 섹션처럼 카드 밖 18px 검정, 칸 안은 한 단계씩 키움 */
+#market .mk-head { align-items: baseline; margin-bottom: 10px; }
+#market .mk-head .eyebrow { font-size: 18px; font-weight: 800; color: var(--text); letter-spacing: -0.03em; text-transform: none; }
+#market .mk-time { font-size: 12.5px; }
+#market .mk-name { font-size: 12.5px; }
+#market .mk-name i { font-size: 10px; }
+#market .mk-price { font-size: 15.5px; letter-spacing: -0.02em; }
+#market .mk-chg, #market .mk-sm { font-size: 12px; }
+#market .mk-chg small { font-size: 11px; }
+@media (max-width: 480px) { #market .mk-row { gap: 6px; } #market .mk-item { padding-left: 8px; padding-right: 6px; } #market .mk-price { font-size: 15px; letter-spacing: -0.035em; } #market .mk-name { letter-spacing: -0.03em; } #market .mk-name i { margin-left: 3px; } }
+@media (max-width: 480px) { #market .mk-name { font-size: 12px; white-space: nowrap; } #market .mk-name i { font-size: 9.5px; padding: 0 3px; margin-left: 2px; } }
+@media (max-width: 480px) { #market .mk-row { grid-template-columns: minmax(0, .96fr) minmax(0, .9fr) minmax(0, 1.24fr) minmax(0, .9fr); gap: 5px; } }
