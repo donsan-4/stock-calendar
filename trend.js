@@ -120,7 +120,9 @@
     </div>`;
   }
 
-  let DATA = null, sortBy = "ratio", open = new Set();
+  // 키워드별 기사 수: 위 5개만 보이고 나머지는 '+N개 더보기'로 접어 둠 (당일뉴스 NEWS_FOLD 와 같은 방식)
+  const LIST_FOLD = 5;
+  let DATA = null, sortBy = "ratio", open = new Set(), listOpen = false;
   try { sortBy = JSON.parse(localStorage.getItem("sc:trendSort")) || "ratio"; } catch {}
 
   function render() {
@@ -157,7 +159,9 @@
     document.querySelectorAll("#trSort button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sort === sortBy)));
 
     let html = "", g = null;
-    for (const s of sorted) {
+    const fold = !listOpen && sorted.length > LIST_FOLD;
+    const shown = sorted.filter((s, i) => !fold || i < LIST_FOLD || open.has(s.k.id));
+    for (const s of shown) {
       if (sortBy === "group" && s.k.group !== g) { g = s.k.group; html += `<div class="tr-group">${esc(g)}</div>`; }
       const on = open.has(s.k.id);
       html += `<div class="tr-row${on ? " open" : ""}" id="kw-${s.k.id}">
@@ -172,6 +176,10 @@
       </div>`;
     }
     $("trRows").innerHTML = html;
+    const more = $("trMore");
+    more.hidden = sorted.length <= LIST_FOLD;
+    more.setAttribute("aria-expanded", String(listOpen));
+    more.querySelector(".o").textContent = `+${sorted.length - shown.length}개 더보기`;
     $("trList").hidden = false;
   }
 
@@ -180,6 +188,10 @@
     sortBy = b.dataset.sort;
     try { localStorage.setItem("sc:trendSort", JSON.stringify(sortBy)); } catch {}
     render();
+  });
+  $("trMore").addEventListener("click", () => {
+    listOpen = !listOpen; render();
+    if (!listOpen) $("trList").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   $("trRows").addEventListener("click", (e) => {
     const b = e.target.closest(".tr-line"); if (!b) return;

@@ -20,8 +20,8 @@
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261202-2" />
-  <link rel="stylesheet" href="trend.css?v=20261205-1" />
+  <link rel="stylesheet" href="styles.css?v=20261206-49" />
+  <link rel="stylesheet" href="trend.css?v=20261206-1" />
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script data-goatcounter="https://donsan.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -59,32 +59,41 @@
     <div class="tr-demo" id="trDemo" hidden>지금 보이는 숫자는 화면 확인용 <b>예시 데이터</b>예요. 실제 수집이 시작되면 자동으로 바뀝니다.</div>
     <div class="tr-empty card" id="trEmpty" hidden>뉴스 관심도 수집을 준비하고 있어요. 곧 키워드별 기사 수가 여기에 표시됩니다.</div>
 
-    <section class="card tr-hot" id="trPre" hidden>
-      <h3>장 시작 전 기사가 몰린 키워드 <span class="badge" id="trPreWhen"></span></h3>
-      <p class="tr-sub">장 전날 16시~당일 9시에 나온 기사 수를 최근 7거래일 같은 시간대와 비교했어요.</p>
-      <div class="tr-hot-row" id="trPreRow"></div>
-    </section>
-
-    <section class="card tr-hot" id="trHot" hidden>
-      <h3>평소보다 기사가 많은 키워드 <span class="badge">최근 24시간</span></h3>
-      <div class="tr-hot-row" id="trHotRow"></div>
-    </section>
-
-    <section class="card tr-list" id="trList" hidden>
-      <div class="tr-list-head">
-        <h3>키워드별 기사 수</h3>
-        <div class="seg" id="trSort" role="group" aria-label="정렬">
-          <button data-sort="ratio" aria-pressed="true">평소 대비</button>
-          <button data-sort="count" aria-pressed="false">기사 수</button>
-          <button data-sort="group" aria-pressed="false">묶음별</button>
-        </div>
+    <!-- 섹션 제목은 카드 밖(메인 앱 h3.sx-h 와 같은 규칙), 카드엔 내용만 -->
+    <section class="tr-sec" id="trPre" hidden>
+      <h3 class="tr-h">장 시작 전 기사가 몰린 키워드 <span class="badge" id="trPreWhen"></span></h3>
+      <div class="card tr-hot">
+        <p class="tr-sub">장 전날 16시~당일 9시에 나온 기사 수를 최근 7거래일 같은 시간대와 비교했어요.</p>
+        <div class="tr-hot-row" id="trPreRow"></div>
       </div>
-      <div class="tr-cols" aria-hidden="true"><span>키워드</span><span class="num">최근 24시간</span><span class="num">전날 대비</span><span class="num">평소 대비</span><span class="tr-col-spark">최근 30일</span></div>
-      <div id="trRows"></div>
     </section>
 
-    <section class="card tr-about">
-      <h3>이 통계는 이렇게 만들어요</h3>
+    <section class="tr-sec" id="trHot" hidden>
+      <h3 class="tr-h">평소보다 기사가 많은 키워드 <span class="badge">최근 24시간</span></h3>
+      <div class="card tr-hot">
+        <div class="tr-hot-row" id="trHotRow"></div>
+      </div>
+    </section>
+
+    <section class="tr-sec" id="trList" hidden>
+      <h3 class="tr-h">키워드별 기사 수</h3>
+      <div class="card tr-list">
+        <div class="tr-list-head">
+          <div class="seg" id="trSort" role="group" aria-label="정렬">
+            <button data-sort="ratio" aria-pressed="true">평소 대비</button>
+            <button data-sort="count" aria-pressed="false">기사 수</button>
+            <button data-sort="group" aria-pressed="false">묶음별</button>
+          </div>
+        </div>
+        <div class="tr-cols" aria-hidden="true"><span>키워드</span><span class="num">최근 24시간</span><span class="num">전날 대비</span><span class="num">평소 대비</span><span class="tr-col-spark">최근 30일</span></div>
+        <div id="trRows"></div>
+        <button type="button" class="tr-more" id="trMore" aria-expanded="false" hidden><span class="o"></span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      </div>
+    </section>
+
+    <section class="tr-sec">
+      <h3 class="tr-h">이 통계는 이렇게 만들어요</h3>
+      <div class="card tr-about">
       <ul>
         <li><b>최근 24시간</b>: 지금부터 거슬러 24시간 동안 네이버 뉴스 중 <b>제목이나 기사 서두(첫 한두 문장)</b>에 해당 키워드가 들어간 기사 수예요(본문 뒤쪽에 지나가듯 나온 기사는 세지 않아요). 키워드에 검색어가 여러 개면 같은 기사는 한 번만 셉니다.</li>
         <li><b>전날 대비</b>: 바로 앞 24시간(24~48시간 전)과 비교한 증감률이에요. 앞 24시간 기사가 5건 미만이면 %가 부풀려지므로 건수 차이(예: +20건)로 보여줘요.</li>
@@ -95,6 +104,7 @@
         <li>기사 본문은 모으지 않고, 최신 기사 제목과 원문 링크만 보여줍니다.</li>
       </ul>
       <p class="tr-warn">기사 수는 시장의 관심이 어디에 몰리는지 보는 참고 지표일 뿐, 주가 방향이나 매수·매도 시점을 뜻하지 않습니다. 투자 판단과 책임은 본인에게 있습니다.</p>
+      </div>
     </section>
   </main>
 
@@ -109,6 +119,6 @@
   <script src="data/leaders.js"></script>
   <script src="data/codes.js"></script>
   <script src="trendstats.js?v=20261205-1"></script>
-  <script src="trend.js?v=20261205-3"></script>
+  <script src="trend.js?v=20261206-1"></script>
 </body>
 </html>
