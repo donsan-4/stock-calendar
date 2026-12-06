@@ -627,7 +627,7 @@ function liftTitles(root) {
         const box = document.createElement("section"); box.className = "ld-red"; box.setAttribute("aria-label", "주도테마·주도주");
         // 윗줄만 빨강 (2026-12-06 사용자 "너무 과해, 윗라인만 레드로"): 빨강 띠 = 제목만, 아래 카드는 원래 흰 카드
         const t = document.createElement("div"); t.className = "ld-red-h";
-        t.innerHTML = `<span class="lbl">${esc(h.textContent)}</span>`; // 1·2 테마 칩은 아래 카드와 겹쳐 뺌 (사용자 "아래 뻔히 있는데")
+        t.innerHTML = `<span class="lbl">${esc(h.textContent)}</span><span class="sb">거래대금(돈) 기준</span>`; // 1·2 테마 칩은 아래 카드와 겹쳐 뺌 (사용자 "아래 뻔히 있는데")
         const note = card.nextElementSibling?.matches(".krx-note") ? card.nextElementSibling : null;
         box.append(t, card); if (note) box.append(note);
         h.remove(); dh.after(box);
