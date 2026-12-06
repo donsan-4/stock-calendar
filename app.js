@@ -33,7 +33,6 @@
   // 오늘의 특징주: 거래대금 형광펜 기준 (둘 다 넘어야 노란 하이라이트)
   const AMT_HL_MIN = 2000;  // 거래대금 (억) 이상
   const RATE_HL_MIN = 15;   // 등락률 (%) 이상
-  const AMT_BOLD_MIN = 1000; // 거래대금 굵게 표시 (억) 이상
   const isAmtHl = (r) => r.amount != null && r.rate != null && r.amount >= AMT_HL_MIN && r.rate >= RATE_HL_MIN;
 
   // 섹터 색상: 자주 쓰는 섹터는 고정, 나머지는 이름으로 자동 배정
@@ -155,7 +154,8 @@
     const cls = r >= 29.5 ? "rate limit" : r < 0 ? "rate neg" : "rate";
     return `<span class="${cls}">${r > 0 ? "+" : ""}${r.toFixed(2)}%</span>`;
   };
-  const amtHtml = (a, hl) => a == null ? "" : `<span class="${a >= AMT_BOLD_MIN ? "amt-big" : "amt-small"}${hl ? " amt-hl" : ""}">${a.toLocaleString()}억</span>`;
+  // 거래대금은 한 색(UI/UX 점검 9, 2026-12-06: 회색·굵은 검정·노란 세 가지 → 노란 표시만 남김)
+  const amtHtml = (a, hl) => a == null ? "" : `<span class="amt-v${hl ? " amt-hl" : ""}">${a.toLocaleString()}억</span>`;
   const tt = (e) => e.mark ? `<mark class="hl">${esc(e.title)}</mark>` : esc(e.title);
   const catOf = (c) => CATS[c] || { label: c, color: "#94a3b8" };
 
@@ -379,11 +379,6 @@
     return hi.length ? `<span class="snp${s.manual ? " fixed" : ""}" title="${esc(snpTitle(s))}">${hi.map((k) => `<em class="snp-${k}">${SNP.NAMES[k]}</em>`).join("")}</span>` : "";
   };
 
-  // 정수 % (반올림). 같은 건수는 언제나 같은 %로 보이게 — 합계는 99~101%가 될 수 있음
-  function newsShares(groups) {
-    const total = groups.reduce((a, g) => a + g.items.length, 0) || 1;
-    return groups.map((g) => Math.round(g.items.length * 100 / total));
-  }
   // 달력 칸에는 테마 이름 + 기사 수
   function newsBlocks(ds, max = 4) {
     const g = newsGroups(ds).filter((x) => x.name !== UNCAT);
@@ -460,7 +455,7 @@
 
   const fmtNewsDate = (d) => {
     const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/);
-    return m ? { day: `${m[1] !== todayStr.slice(0, 4) ? m[1].slice(2) + "." : ""}${m[2]}.${m[3]}`, time: m[4] || "" } : null; // 올해가 아니면 연도도 (22.04.07)
+    return m ? { day: `${m[1] !== todayStr.slice(0, 4) ? m[1].slice(2) + "." : ""}${+m[2]}.${+m[3]}`, time: m[4] || "" } : null; // 앱 전체 '12.4' 표기 (앞 0 없이), 올해가 아니면 연도도 (22.4.7)
   };
   const newsItem = (n, S) => {
     const d = fmtNewsDate(newsDate(n));
@@ -494,6 +489,9 @@
   // 테마마다 위 2개만 보이고 나머지는 '+N개 더보기'로 접어 둠 (펼친 테마는 날짜|테마 이름으로 기억 → 필터를 바꿔도 유지)
   const NEWS_FOLD = 2;
   const pmOpen = new Set();
+  // 테마도 위 5개만 보이고 나머지는 '나머지 테마 N개 더보기'로 접음 (UI/UX 점검 2026-12-06, 모바일 한 화면 5장 넘던 길이 줄이기)
+  const THEME_FOLD = 5;
+  const pmThemesOpen = new Set();
   function newsDetail(ds) {
     loadMovers(ds);
     const S = snpOf(ds);
@@ -507,13 +505,14 @@
     return `${filterRow}<div class="card pm-card"><h3>테마별 뉴스 <span class="badge">${groups.filter((g) => g.name !== UNCAT).length}개 테마 · ${total}건</span></h3>
       <div class="pm-jumpbox"><nav class="pm-jump" aria-label="테마 바로가기">${groups.map((g, i) => `<a href="#" data-jump="pm-g${i}" style="--c:${themeColor(g.name)}">${esc(g.name)} <b>${g.items.length}</b></a>`).join("")}</nav>
       <button class="pm-jump-more" data-jumpmore aria-expanded="false" hidden><span class="o">테마 전체 보기</span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
-      <div class="pm-groups">${groups.map((g, i) => `
-        <section class="pm-group${g.items.length > NEWS_FOLD && !pmOpen.has(ds + "|" + g.name) ? " folded" : ""}" id="pm-g${i}" style="--c:${themeColor(g.name)}">
+      <div class="pm-groups${groups.length - THEME_FOLD < 2 || pmThemesOpen.has(ds) ? " all" : ""}">${groups.map((g, i) => `
+        <section class="pm-group${i >= THEME_FOLD ? " pm-x" : ""}${g.items.length > NEWS_FOLD && !pmOpen.has(ds + "|" + g.name) ? " folded" : ""}" id="pm-g${i}" style="--c:${themeColor(g.name)}">
           <h4>${esc(g.name)}<span class="cnt">${g.items.length}건</span></h4>
           <ul class="pm-news">${g.items.map((n) => newsItem(n, S)).join("")}</ul>${g.items.length > NEWS_FOLD ? `
           <button type="button" class="pm-more" data-pmmore="${esc(ds + "|" + g.name)}" aria-expanded="${pmOpen.has(ds + "|" + g.name)}"><span class="o">+${g.items.length - NEWS_FOLD}개 더보기</span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : ""}
-        </section>`).join("")}</div>
-      <p class="pm-note">${S.size ? "기사 아래 <b>신선</b>(처음 나온 재료) · <b>연속</b>(며칠째 이어지는 재료) · <b>확장</b>(계약 규모·빅네임·관련 종목 주가 반응이 큰 재료) 라벨은 제목·발행 시각·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 호재·악재는 따로 보지 않습니다(PC에서는 마우스를 올리면 이유가 보임). " : ""}기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
+        </section>`).join("")}${groups.length - THEME_FOLD >= 2 ? `
+        <button type="button" class="pm-themes-more" data-pmthemes="${ds}" aria-expanded="${pmThemesOpen.has(ds)}"><span class="o">나머지 테마 ${groups.length - THEME_FOLD}개 더보기</span><span class="c">테마 접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : ""}</div>
+      <p class="pm-note">${S.size ? "기사 아래 <b>신선</b>(기존에 없던 신선한 재료) · <b>연속</b>(연속적으로 회자될 재료) · <b>확장</b>(추가 뉴스나 테마로 이어질 재료) 라벨은 제목·발행 시각·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 호재·악재는 따로 보지 않습니다(PC에서는 마우스를 올리면 이유가 보임). " : ""}기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
   }
 
   function eventsCard(ds, title = "이날 주요일정") {
@@ -571,39 +570,6 @@
     }).join("")}</ul></section>`).join("")}</div><p class="ag-note">${fmtLong(ds)}부터 ${fmtLong(ymd(endD))}까지 · 별은 중요도(★★★ 핵심 일정 · ★★ 월간 주요일정)</p>`;
   }
 
-  function crossLink(ds) {
-    const evs = allOn(ds);
-    if (!evs.length) return "";
-    const hot = evs.filter((e) => e.hot);
-    return `<button class="xlink" data-goto="events">
-      <span class="xl-k">이날 일정·이슈</span>
-      <span class="xl-v">${hot.length ? hot.slice(0, 2).map((e) => `<b>${tt(e)}</b>`).join(" · ") + (evs.length > hot.slice(0, 2).length ? ` 외 ${evs.length - hot.slice(0, 2).length}건` : "") : `${evs.length}건`}</span>
-      <span class="xl-a">일정·이슈 캘린더에서 보기 →</span></button>`;
-  }
-
-  const leadersLink = (L) => `<button class="xlink" data-goto="leaders">
-        <span class="xl-k">이날 주도테마</span>
-        <span class="xl-v">${L.sectors.map((s) => `<span class="s-tag" style="--c:${sectorColor(s.name)}">${esc(s.name)} <b>${s.stocks.map((x) => esc(x.name)).join(", ")}</b></span>`).join("")}</span>
-        <span class="xl-a">주도테마 캘린더에서 보기 →</span></button>`;
-  const newsLink = (ds) => `<button class="xlink" data-goto="news">
-        <span class="xl-k">이날 당일뉴스</span>
-        <span class="xl-v nshare">${newsShareRows(ds)}</span>
-        <span class="xl-a">당일뉴스에서 보기 →</span></button>`;
-  // 테마 비율 목록: 상위 5개만 보이고 나머지는 '전체 보기/접기' (사용자 요청 2026-12-02)
-  const NS_SHOW = 5;
-  // 테마별 건수 + 비율(%) + 옅은 막대 (막대 길이는 가장 많은 테마 기준)
-  function newsShareRows(ds) {
-    const groups = newsGroups(ds);
-    const pct = newsShares(groups);
-    const max = Math.max(1, ...groups.map((g) => g.items.length));
-    const fold = groups.length > NS_SHOW;
-    return `<span class="ns-grid" style="--rows:${Math.ceil(Math.min(groups.length, fold ? NS_SHOW : 99) / 2)};--rows-all:${Math.ceil(groups.length / 2)}">` + groups.map((g, i) => `<span class="ns-row${g.name === UNCAT ? " uncat" : ""}${i >= NS_SHOW ? " x" : ""}" style="--c:${themeColor(g.name)}">
-      <span class="ns-n">${esc(g.name)}</span>
-      <span class="ns-bar" aria-hidden="true"><i style="width:${(g.items.length / max * 100).toFixed(1)}%"></i></span>
-      <span class="ns-c">${g.items.length}건</span><span class="ns-p">${pct[i]}%</span></span>`).join("") + "</span>"
-      + (fold ? `<span class="ns-more" role="button" tabindex="0" aria-expanded="false" data-nsmore><span class="o">전체 보기</span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>` : "");
-  }
-
   function dayNav() {
     return `<div class="d-nav"><button class="icon-btn" data-step="-1" aria-label="이전 날"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon-btn" data-step="1" aria-label="다음 날"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
   }
@@ -653,8 +619,6 @@ function liftTitles(root) {
     if (state.section === "news") {
       html += PREMARKET[ds] ? newsDetail(ds)
         : `<div class="empty"><strong>이날 당일뉴스가 없어요</strong>${newsDates.length ? `가장 최근 당일뉴스는 ${fmtLong(latestNews)}입니다. <button class="pill-btn" data-latest>최근 당일뉴스 보기</button>` : ""}</div>`;
-      html += crossLink(ds);
-      if (L) html += leadersLink(L);
       el.detail.innerHTML = html; liftTitles(el.detail);
       return;
     }
@@ -667,8 +631,6 @@ function liftTitles(root) {
 
     if (!L) {
       html += `<div class="empty"><strong>아직 기록이 없는 날이에요</strong>data/leaders.js 에 이 날짜(${ds})를 추가하면 여기에 표시됩니다.</div>`;
-      html += crossLink(ds);
-      if (PREMARKET[ds]) html += newsLink(ds);
       el.detail.innerHTML = html; liftTitles(el.detail);
       return;
     }
@@ -715,13 +677,12 @@ function liftTitles(root) {
         <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount, hlAmt && isAmtHl(r))}</td><td class="rs">${esc(r.reason)}</td></tr>`;
     }).join("")}</tbody></table></div>`;
 
-    if (L.features?.length) html += `<div class="card fold${foldOpen.has(ds + "|ft") ? " open" : ""}"><h3>${ds === todayStr ? "오늘의 " : ""}특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true, true)}${foldBtn(ds + "|ft", L.features.length - FOLD_ROWS)}<p class="tbl-note">KRX 정규장 종가 기준(NXT 미반영). 거래대금 ${AMT_BOLD_MIN.toLocaleString()}억 이상은 굵게, ${AMT_HL_MIN.toLocaleString()}억 이상이면서 +${RATE_HL_MIN}% 이상은 <span class="amt-hl">노란 표시</span></p></div>`;
+    if (L.features?.length) html += `<div class="card fold${foldOpen.has(ds + "|ft") ? " open" : ""}"><h3>${ds === todayStr ? "오늘의 " : ""}특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true, true)}${foldBtn(ds + "|ft", L.features.length - FOLD_ROWS)}<p class="tbl-note">KRX 정규장 종가 기준(NXT 미반영). 거래대금 ${AMT_HL_MIN.toLocaleString()}억 이상이면서 +${RATE_HL_MIN}% 이상은 <span class="amt-hl">노란 표시</span></p></div>`;
 
     html += L.highs?.length
       ? `<div class="card fold${foldOpen.has(ds + "|hi") ? " open" : ""}"><h3>${ds === todayStr ? "오늘의 " : ""}신고가 <span class="badge">거래대금 500억 & +3% 이상</span></h3>${table(L.highs, false)}${foldBtn(ds + "|hi", L.highs.length - FOLD_ROWS)}</div>`
       : `<div class="card"><h3>${ds === todayStr ? "오늘의 " : ""}신고가</h3><p class="muted">기록 없음</p></div>`;
-    html += crossLink(ds);
-    if (PREMARKET[ds]) html += newsLink(ds);
+    // 맨 아래 '이날 일정·이슈 / 당일뉴스 / 주도테마' 연결 칸은 세 탭 모두 뺌 (UI/UX 점검 8, 2026-12-06: 아래 탭으로 충분, 다른 곳 찾아보게 하는 칸 X)
 
     el.detail.innerHTML = html; liftTitles(el.detail);
     window.syncFlowCopy?.();
@@ -902,8 +863,21 @@ function liftTitles(root) {
     if (sf) { const k = sf.dataset.snpf; if (!k) snpFilter.clear(); else if (snpFilter.has(k)) snpFilter.delete(k); else snpFilter.add(k); renderDetail(); return; }
     const jm = e.target.closest("[data-jumpmore]");
     if (jm) { const nav = jm.previousElementSibling, open = nav.classList.toggle("open"); jm.setAttribute("aria-expanded", open); fitJump(); return; }
+    const pt = e.target.closest("[data-pmthemes]");
+    if (pt) {
+      const key = pt.dataset.pmthemes, box = pt.closest(".pm-groups"), open = !pmThemesOpen.has(key);
+      if (open) pmThemesOpen.add(key); else pmThemesOpen.delete(key);
+      box.classList.toggle("all", open); pt.setAttribute("aria-expanded", open);
+      if (!open && pt.getBoundingClientRect().top < 60) jumpTo(pt);
+      return;
+    }
     const jp = e.target.closest("[data-jump]");
-    if (jp) { e.preventDefault(); jumpTo(document.getElementById(jp.dataset.jump)); return; }
+    if (jp) {
+      e.preventDefault();
+      const t = document.getElementById(jp.dataset.jump);
+      if (t?.classList.contains("pm-x")) { const box = t.closest(".pm-groups"), b = box.querySelector("[data-pmthemes]"); if (b && !box.classList.contains("all")) { pmThemesOpen.add(b.dataset.pmthemes); box.classList.add("all"); b.setAttribute("aria-expanded", true); } }
+      jumpTo(t); return;
+    }
     if (e.target.closest("[data-latest]")) { hashOn = true; selectDate(latestNews); return; }
     const sr = e.target.closest("[data-star]");
     if (sr) { state.star = +sr.dataset.star; store.set("star", state.star); renderDetail(); return; }
@@ -1436,6 +1410,20 @@ function liftTitles(root) {
   //   1분요약(지표·장 상태·장중 종목압축·시황 요약·매크로) · 당일뉴스 · 주도테마 · 일정이슈
   //   탭마다 보던 위치를 기억하고, 같은 탭을 다시 누르면 맨 위로. 주소 #news/날짜 같은 공유 링크는 그 탭으로 열림
   const TABS = ["brief", "news", "leaders", "events"];
+  // 새 글 표시: 마지막으로 본 뒤 새 1분 시황·당일뉴스·주도테마가 올라오면 아래 탭 아이콘에 작은 빨간 점
+  // (처음 온 사람은 기준만 저장하고 점 없음, 그 탭을 열면 사라짐)
+  const tabLatest = (() => {
+    const C = (window.CONTENT || []).map((c) => c.date).filter((d) => d <= todayStr).sort().pop() || "";
+    return { brief: C, news: PREMARKET[latestNews] ? latestNews : "", leaders: LEADERS[latestLeader] ? latestLeader : "" };
+  })();
+  const tabSeen = store.get("tabSeen", null) || (store.set("tabSeen", tabLatest), { ...tabLatest });
+  function markTabSeen(t) {
+    if (tabLatest[t] && tabSeen[t] !== tabLatest[t]) { tabSeen[t] = tabLatest[t]; store.set("tabSeen", tabSeen); }
+    document.querySelectorAll("#tabbar [data-tab]").forEach((b) => {
+      const k = b.dataset.tab;
+      b.classList.toggle("has-new", !!tabLatest[k] && (tabSeen[k] || "") < tabLatest[k] && k !== document.body.dataset.tab);
+    });
+  }
   const tabScroll = {};
   function setTab(t, o = {}) {
     if (!TABS.includes(t)) t = "brief";
@@ -1449,8 +1437,11 @@ function liftTitles(root) {
     if (t === "brief" && location.hash) { hashOn = false; history.replaceState(null, "", location.pathname + location.search); }
     if (t !== "brief") {
       if (o.day) state.selected = o.day;
-      if (state.section !== t || o.day) goSection(t);
+      // 일정은 앞으로 볼 것 → 일정이슈 탭은 지난 날짜 말고 오늘부터 (링크로 날짜를 정해 들어온 때는 그대로)
+      if (t === "events" && !o.day && !hashOn && state.selected < todayStr) { state.selected = todayStr; goSection(t); }
+      else if (state.section !== t || o.day) goSection(t);
     }
+    markTabSeen(t);
     window.dispatchEvent(new CustomEvent("tab-change", { detail: t }));
     window.scrollTo({ top: o.top || same ? 0 : (tabScroll[t] || 0), behavior: same ? "smooth" : "instant" });
     syncTop();

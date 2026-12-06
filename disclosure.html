@@ -20,9 +20,9 @@
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261203-78" />
-  <link rel="stylesheet" href="trend.css?v=20261203-1" />
-  <link rel="stylesheet" href="disclosure.css?v=20261203-78" />
+  <link rel="stylesheet" href="styles.css?v=20261206-50" />
+  <link rel="stylesheet" href="trend.css?v=20261206-2" />
+  <link rel="stylesheet" href="disclosure.css?v=20261206-1" />
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script data-goatcounter="https://donsan.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
@@ -30,17 +30,17 @@
   <header class="masthead">
     <div class="mast-inner">
       <div class="mast-top">
-        <a class="brand" href="./" title="캘린더로 돌아가기">
+        <a class="sub-back" href="./" aria-label="돈산 국장노트로 돌아가기" title="돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+        <a class="brand" href="./" title="돌아가기">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /><path class="won" d="M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8" /><path class="won" d="M40.8 43.4H50.8" /></svg>
           </span>
           <div class="brand-text">
             <span class="eyebrow">Donsan · K-Market Note</span>
-            <h1>돈산 국장노트</h1>
+            <h1><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><span class="bt-sub">국장노트</span></h1>
           </div>
         </a>
         <div class="mast-tools">
-          <a class="updated tr-back" href="./">← 캘린더</a>
           <button class="theme-btn" id="themeBtn" aria-label="다크 모드 전환" title="라이트/다크 전환">
             <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
             <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
@@ -70,8 +70,9 @@
       <div id="dcRows"></div>
     </section>
 
-    <section class="card tr-about">
-      <h3>이렇게 골라요</h3>
+    <details class="tr-sec tr-how">
+      <summary class="tr-h">이렇게 골라요<svg class="how-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="card tr-about">
       <ul>
         <li><b>수주</b>: 단일판매·공급계약 공시. 원문에서 계약금액과 최근 매출액을 읽어 <b>매출 대비 %</b>를 붙여요. 30% 이상은 굵게 표시하고, 10% 미만은 기본으로 숨겨요.</li>
         <li><b>실적</b>: 잠정실적, 매출·손익 30%(대기업 15%) 이상 변동 공시.</li>
@@ -80,15 +81,16 @@
         <li>코넥스·비상장사 공시와 [기재정정] 같은 정정 공시는 뺍니다. 시각은 돈산이 공시를 처음 확인한 시각이에요(장중 약 1분 간격).</li>
       </ul>
       <p class="tr-warn">공시 유형 분류는 제목 기준 자동 분류라 틀릴 수 있어요. 반드시 원문을 확인하세요. 매수·매도 권유가 아니며 투자 판단과 책임은 본인에게 있습니다.</p>
-    </section>
+      </div>
+    </details>
   </main>
 
   <footer class="foot">
-    <div class="foot-brand"><span class="brand-mark sm" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /></svg></span>돈산 국장노트</div>
+    <div class="foot-brand"><span class="brand-mark sm" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /></svg></span><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><span class="bt-sub">국장노트</span></div>
     <p>개인 공부용 기록이며 투자 권유가 아닙니다.</p>
     <p class="muted">공시 출처: 금융감독원 전자공시시스템(DART) 오픈API · 원문은 DART에서 확인하세요</p>
   </footer>
 
-  <script src="disclosure.js?v=20261203-113"></script>
+  <script src="disclosure.js?v=20261206-1"></script>
 </body>
 </html>

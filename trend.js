@@ -13,7 +13,7 @@
   const kstHour = (t) => new Date(t + KST).toISOString().slice(0, 13);
   const kstDate = (t) => new Date(t + KST).toISOString().slice(0, 10);
   const nf = (n) => n.toLocaleString("ko-KR");
-  const md = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+  const md = (d) => `${+d.slice(5, 7)}.${+d.slice(8, 10)}`; // 앱 전체 날짜 표기 12.4
   const WD = "일월화수목금토";
   const wd = (d) => WD[new Date(d + "T00:00:00Z").getUTCDay()];
   const ago = (t, now) => { const m = Math.max(0, Math.round((now - t) / 60e3)); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };

@@ -2868,3 +2868,33 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
 
 /* 당일뉴스 '뉴스 급증' 띠: 날짜 줄 아래(#detail 안)로 옮김 — 상세 칸 간격에 맞춤 */
 #detail > #newsHot.news-hot { margin: 0; padding: 0; max-width: none; }
+
+/* ============================================================
+ * UI/UX 점검 반영 (2026-12-06)
+ * ============================================================ */
+/* 1 시장 지표 · 주요 공시/뉴스 급증 칩은 1분 시황 카드 아래 (첫 화면에 1분 시황이 다 보이게) */
+.mkt-slot { align-self: center; width: calc(100% - 48px); max-width: 1232px; margin: 0 auto var(--sec-gap, 24px); }
+.mkt-slot > .market { margin-top: calc(var(--sec-gap, 24px) - 6px); }
+@media (max-width: 720px) { .mkt-slot { width: calc(100% - 32px); } }
+body:not([data-tab="brief"]) .mkt-slot { display: none; }
+/* 2 다음 시황 한 줄 + 새 글 탭 빨간 점 */
+.ls-upnext b { color: var(--brand); font-weight: 700; }
+.tabbar button { position: relative; }
+.tabbar button.has-new::after { content: ""; position: absolute; top: 9px; left: calc(50% + 9px); width: 8px; height: 8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 2px var(--tb-bg, var(--surface)); }
+@media (min-width: 721px) { .tabbar button.has-new::after { top: 50%; left: auto; right: 6px; margin-top: -10px; width: 7px; height: 7px; } }
+/* 4 당일뉴스 테마 위 5개만, 나머지는 '나머지 테마 N개 더보기' */
+.pm-groups:not(.all) > .pm-group.pm-x { display: none; }
+.pm-themes-more { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin-top: 12px; height: 46px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font: inherit; font-size: 14px; font-weight: 600; color: var(--text-2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pm-themes-more svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pm-themes-more .c, .pm-themes-more[aria-expanded="true"] .o { display: none; }
+.pm-themes-more[aria-expanded="true"] .c { display: inline; }
+.pm-themes-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+/* 9 특징주·신고가 거래대금은 한 색 (노란 표시만 남김) */
+.amt-v { font-weight: 600; color: var(--text-2); }
+.amt-v.amt-hl { color: var(--amt-hl-fg); }
+/* 10 PC에 남아 있던 옛 머리글(영문 eyebrow·'당일뉴스' 꼬리·설명 한 줄) 빼서 모바일과 같게 + ↓ 버튼 밑 '앱 설치' */
+.d-head .eyebrow, .d-head .sub { display: none; }
+body:not(.cal-open) .toolbar { display: none !important; }
+.install-btn { position: relative; overflow: visible; }
+.ib-lbl { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: -2px; font-size: 9.5px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--muted); white-space: nowrap; pointer-events: none; }
+@media (min-width: 721px) { .ib-lbl { display: none; } }

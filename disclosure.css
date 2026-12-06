@@ -35,3 +35,7 @@
 }
 
 .dc-tg { margin-top: 10px; }
+
+/* 2026-12-06 UI/UX 점검 7: 고른 날짜·유형은 본 앱처럼 브랜드 빨강 (검정 → --brand) */
+.dc-days button[aria-pressed="true"], .dc-chips button[aria-pressed="true"] { background: var(--brand); color: #fff; border-color: var(--brand); }
+.dc-chips button[aria-pressed="true"] small, .dc-chips button[aria-pressed="true"] span { color: rgba(255,255,255,.8); }
