@@ -65,13 +65,14 @@
       const si = SAME.findIndex((re) => re.test(nm)), key = si >= 0 ? "g" + si : nm;
       const g = G.get(key) || { name: nm, days: new Set(), amt: 0, top: null };
       g.name = nm; g.days.add(d);
-      (s.stocks || []).forEach((x) => { const a = +x.amount || 0; g.amt += a; if (!g.top || a > g.top.a) g.top = { n: x.name, a }; });
+      (s.stocks || []).forEach((x) => { const a = +x.amount || 0; g.amt += a; if (!g.top || a > g.top.a) g.top = { n: x.name, a, d }; });
       G.set(key, g);
     }));
     const rows = [...G.values()].sort((a, b) => b.days.size - a.days.size || b.amt - a.amt).slice(0, 3);
     const md = (d) => `${+d.slice(5, 7)}.${+d.slice(8)}`;
     const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
-    if (rows.length) box.querySelector(".ls-acts").insertAdjacentHTML("afterend", `<section class="ls-week"><h3><span>이번 주 돈 흐름</span><small>${md(days[0])}~${md(days[days.length - 1])} · 꼽힌 날 수 · 주도주 대금 합</small></h3><ol class="ls-wk">${rows.map((g, i) => `<li><b class="ls-wk-n">${i + 1}</b><span class="ls-wk-t">${esc(g.name)}${g.top ? `<em>${esc(g.top.n)}</em>` : ""}</span><span class="ls-wk-d">${g.days.size}일</span><span class="ls-wk-a">${g.amt ? money(g.amt) : ""}</span></li>`).join("")}</ol></section>`);
+    // 대금은 '대장주 하루 최고 거래대금(그날)'만 — 테마 합을 대장주 옆에 두면 그 종목 혼자 낸 대금처럼 읽힘(2026-12-06 사용자)
+    if (rows.length) box.querySelector(".ls-acts").insertAdjacentHTML("afterend", `<section class="ls-week"><h3><span>이번 주 돈 흐름</span><small>${md(days[0])}~${md(days[days.length - 1])} · 주도테마로 꼽힌 날</small></h3><ol class="ls-wk">${rows.map((g, i) => `<li><b class="ls-wk-n">${i + 1}</b><span class="ls-wk-m"><span class="ls-wk-t">${esc(g.name)}</span>${g.top ? `<span class="ls-wk-s">대장 ${esc(g.top.n)}${g.top.a ? ` · 하루 최고 ${money(g.top.a)} ${md(g.top.d)}(${"일월화수목금토"[new Date(g.top.d + "T00:00:00Z").getUTCDay()]})` : ""}</span>` : ""}</span><span class="ls-wk-d">${g.days.size}일</span></li>`).join("")}</ol></section>`);
   }
   box.querySelector(".ls-head").insertAdjacentHTML("afterend", arch + intro + a2hs);
   box.querySelector("[data-introx]")?.addEventListener("click", (e) => { try { localStorage.setItem("sc:introOff", "1"); } catch (_) {} e.currentTarget.closest(".ls-intro").remove(); });
