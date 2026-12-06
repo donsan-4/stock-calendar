@@ -2898,3 +2898,50 @@ body:not(.cal-open) .toolbar { display: none !important; }
 .install-btn { position: relative; overflow: visible; }
 .ib-lbl { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: -2px; font-size: 9.5px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--muted); white-space: nowrap; pointer-events: none; }
 @media (min-width: 721px) { .ib-lbl { display: none; } }
+/* ===== 2차 아이디어 (2026-12-06): 1 기사 아래 장 마감 반응 · 2 공유·텔레 · 3 지난 시황 · 4 이번 주 돈 흐름 · 7 주도테마·재료 · 8 홈 화면 추가 ===== */
+/* 1. 당일뉴스 기사 아래 '장 마감 반응' — 곁가지 크기 12.5px, 숫자만 상승 빨강/하락 파랑 */
+.pm-news .nrx { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: -5px 4px 0; padding: 0 0 11px; font-size: 12.5px; color: var(--muted); letter-spacing: -0.01em; }
+.pm-news .nrx .k { font-weight: 600; }
+.pm-news .nrx .v { color: var(--text-2); }
+.pm-news .nrx .v b { margin-left: 4px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
+.pm-news .nrx .v b.up { color: var(--up); }
+.pm-news .nrx .v b.dn { color: var(--down); }
+/* 3. 날짜 누르면 지난 1분 시황 목록 */
+.ls-pick { display: inline-flex; align-items: center; gap: 2px; padding: 2px 6px 2px 8px; margin: -2px 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font: inherit; font-size: 13px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.ls-pick svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.ls-pick[aria-expanded="true"] svg { transform: rotate(180deg); }
+.ls-arch { list-style: none; margin: -2px 0 12px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; max-height: 260px; overflow-y: auto; }
+.ls-arch button { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 10px 10px; border: 0; border-radius: 8px; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--text-2); }
+.ls-arch button:hover { background: var(--surface-2); }
+.ls-arch b { flex: none; font-size: 13.5px; font-weight: 700; color: var(--text); }
+.ls-arch span { min-width: 0; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-arch button[aria-current="true"] b { color: var(--brand); }
+/* 2. 카드 아래 공유하기 · 매일 받기(텔레) — 두 버튼 같은 폭, 흰 바탕(빨강은 위 전환 버튼에만) */
+.ls-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.ls-act { display: flex; align-items: center; justify-content: center; gap: 6px; height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font: inherit; font-size: 14px; font-weight: 600; color: var(--text-2); text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; letter-spacing: -0.02em; }
+.ls-act:hover { color: var(--text); background: var(--surface-2); }
+.ls-act svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ls-act svg.tg-ico { fill: currentColor; stroke: none; }
+@media (min-width: 901px) { .ls-acts { max-width: 560px; } }
+/* 8. 홈 화면 추가 안내 (세 번째 방문한 날부터) */
+.ls-intro .ls-a2hs-go { width: auto; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font: inherit; font-size: 13px; font-weight: 700; border-radius: 999px; }
+/* 4. 주말 '이번 주 돈 흐름' — 제목 카드 밖 18px, 카드 안 내용 한 색 */
+.ls-week { margin-top: var(--sec-gap); }
+.ls-week h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: var(--title-gap); font-size: 18px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
+.ls-week h3 small { font-size: 12.5px; font-weight: 500; color: var(--muted); letter-spacing: -0.01em; }
+.ls-wk { list-style: none; margin: 0; padding: 4px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.ls-wk li { display: flex; align-items: baseline; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; color: var(--text-2); }
+.ls-wk li:last-child { border-bottom: 0; }
+.ls-wk-n { flex: none; width: 14px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ls-wk-t { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ls-wk-t em { font-style: normal; font-weight: 400; }
+.ls-wk-t em::before { content: "·"; margin: 0 7px; color: var(--muted); }
+.ls-wk-d { flex: none; font-variant-numeric: tabular-nums; }
+.ls-wk-a { flex: none; min-width: 52px; text-align: right; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (min-width: 901px) { .ls-week { max-width: 560px; } }
+/* 7. 주도테마·재료 한 카드: 테마 재료 아래 그 테마 주도주 줄 */
+.br-rx2 .br-ld { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding-left: 11px; font-size: 14px; }
+.br-rx2 .br-ld .tag.lead { flex: none; font-size: 10px; font-weight: 800; line-height: 1; padding: 3px 6px; border-radius: 999px; color: var(--amt-hl-fg); background: var(--amt-hl-bg); box-shadow: inset 0 0 0 1px var(--amt-hl-line); }
+.br-rx2 .br-ld .br-amt { font-size: 12.5px; }
+.brief .br-rx2 .br-ld a.br-stk { font-size: 14.5px; font-weight: 500; color: var(--text-2); }
+.brief .br-rx2 .br-ld .br-rate:not(.limit) { font-size: 14.5px; }

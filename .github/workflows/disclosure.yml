@@ -8,6 +8,7 @@
 # 이 저장소는 예약 실행(cron)이 켜지지 않아 "이어달리기"로 돕니다: 한 번 실행에 약 50분 동안
 # 같은 루프에서 평일 07~20시에 1분마다 tools/tgnews.mjs --live 로 실시간 뉴스 속보도 채널에 보냅니다
 #   (네이버 키 NAVER_CLIENT_ID·SECRET 필요, 보낸 기록은 disclosure-data 브랜치 tgnews.json).
+# 21시대엔 tools/tgsite.mjs --events 로 내일 ★★★ 핵심 일정을 한 번 보냅니다(없으면 안 보냄).
 #
 #   평일 07~20시(한국 시간)는 1분마다, 그 밖에는 5분마다 확인(밤사이 큰 속보도 보냄) → 끝나면 다음 실행을 겁니다.
 name: 주요 공시 갱신
@@ -57,6 +58,11 @@ jobs:
             # 실시간 뉴스 속보: 평일 07~20시는 1분마다, 밤·주말은 5분마다 '정말 큰 것만'(tools/tgnews.mjs 가 시간대로 판단)
             if true; then
               node tools/tgnews.mjs --live /tmp/out/tgnews.json /tmp/oldtg.json || cp /tmp/oldtg.json /tmp/out/tgnews.json
+            fi
+            # 21시대(한국 시각)에 한 번: 내일 ★★★ 핵심 일정 알림 (tools/tgsite.mjs, 보낸 날은 tgnews.json evSent)
+            if [ "$h" = "21" ]; then
+              git fetch -q origin main 2>/dev/null && git show FETCH_HEAD:data/events.js > /tmp/events.js 2>/dev/null || cp data/events.js /tmp/events.js
+              node tools/tgsite.mjs --events /tmp/out/tgnews.json /tmp/events.js || true
             fi
             i=$((i + 1))
             if node tools/disclosure.mjs /tmp/out/disclosure.json /tmp/old.json; then

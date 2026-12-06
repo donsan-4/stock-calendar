@@ -60,6 +60,8 @@
     watch($("#quick"), "quick", "공시·뉴스 급증 바로가기");
     watch($("#lesson"), "lesson", "오늘의 1분 시황(카드뉴스·영상)");
     watch($("#lesson .ls-track > li:last-child"), "lesson-cards-end", "카드뉴스 마지막 장");
+    watch($("#lesson .ls-acts"), "lesson-acts", "1분 시황 · 공유·텔레 버튼");
+    watch($("#lesson .ls-week"), "lesson-week", "1분 시황 · 이번 주 돈 흐름(주말)");
     watch($("#brief"), "brief", "1분 요약");
     document.querySelectorAll("#brief .br-sec").forEach(function (sec) { // 시황 디테일 안 칸들: 돈의 흐름·시장이 반응한 재료·주도테마…
       var k = (sec.className.match(/\bbr-(?!sec\b)([\w-]+)/) || [])[1], h = sec.querySelector("h3 > span");

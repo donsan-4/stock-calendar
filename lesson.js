@@ -5,8 +5,22 @@
   const list = window.CONTENT || [];
   if (!box || !list.length) return;
   const k = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-  const C = list.filter((c) => c.date <= k).sort((a, b) => b.date.localeCompare(a.date))[0];
-  if (!C) return;
+  // 지난 1분 시황 다시 보기(2차 아이디어 3, 2026-12-06): 오늘까지 올라온 회차 전부, 최신 먼저
+  const past = list.filter((c) => c.date <= k).sort((a, b) => b.date.localeCompare(a.date));
+  if (!past.length) return;
+  const isPc = () => matchMedia("(min-width: 901px)").matches;
+  // 방문한 날 세기 (홈 화면 추가 안내는 세 번째 방문한 날부터, 2차 아이디어 8)
+  let visitDays = [];
+  try { visitDays = JSON.parse(localStorage.getItem("sc:visitDays") || "[]"); if (!visitDays.includes(k)) { visitDays = [...visitDays, k].slice(-10); localStorage.setItem("sc:visitDays", JSON.stringify(visitDays)); } } catch (e) {}
+  let ctrl = null, io = null, archOpen = false;
+  render(past[0]);
+  function render(C) {
+  if (ctrl) ctrl.abort();
+  ctrl = new AbortController();
+  const sig = { signal: ctrl.signal };
+  document.querySelector(".ls-lb")?.remove();
+  if (io) { io.disconnect(); io = null; }
+  const latest = C === past[0];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const n = C.cards || 0, pad = (i) => String(i).padStart(2, "0");
   const cards = Array.from({ length: n }, (_, i) => `<li class="ls-card"><img src="${C.dir}${pad(i + 1)}.webp" width="1080" height="1350" alt="${esc((C.alts || [])[i] || `${C.label} ${i + 1}번째 카드`)}" ${i > 1 ? 'loading="lazy"' : ""} decoding="async"></li>`).join("");
@@ -24,15 +38,58 @@
     const d = new Date(now); do d.setUTCDate(d.getUTCDate() + 1); while (!wk(d));
     return `${d.getUTCMonth() + 1}.${d.getUTCDate()}(${WD[d.getUTCDay()]}) 장 전`;
   })();
-  box.innerHTML = `<div class="ls-head"><h2>${C.date === k ? "오늘의 1분 시황" : "최근 1분 시황"}</h2><span class="ls-date">${esc(C.label)}<span class="ls-upnext"> · 다음 시황 <b>${esc(nextTxt)}</b></span></span>
+  const pick = past.length > 1 ? `<button type="button" class="ls-pick" data-lsarch aria-expanded="${archOpen}" title="지난 1분 시황 보기">${esc(C.label)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : esc(C.label);
+  const arch = past.length > 1 && archOpen ? `<ul class="ls-arch">${past.map((c, i) => `<li><button type="button" data-lspick="${i}"${c === C ? ' aria-current="true"' : ""}><b>${esc(c.label)}</b><span>${esc(c.title || "")}</span></button></li>`).join("")}</ul>` : "";
+  box.innerHTML = `<div class="ls-head"><h2>${!latest ? "지난 1분 시황" : C.date === k ? "오늘의 1분 시황" : "최근 1분 시황"}</h2><span class="ls-date">${pick}${latest ? `<span class="ls-upnext"> · 다음 시황 <b>${esc(nextTxt)}</b></span>` : ""}</span>
     ${n && C.video ? `<span class="ls-seg" role="group" aria-label="보기 선택"><button data-lsv="cards" aria-pressed="true">카드뉴스 <em>${n}장</em></button><button data-lsv="video" aria-pressed="false">1분 영상 <em>${esc(C.videoLen || "")}</em></button></span>` : ""}</div>
   <div class="ls-body" data-view="cards">
     ${n ? `<div class="ls-cards"><ol class="ls-track" tabindex="0" aria-label="카드뉴스 ${n}장, 옆으로 넘기기">${cards}</ol>
       <div class="ls-nav"><button class="ls-prev" aria-label="이전 카드">${ic("M15 5l-7 7 7 7")}</button><span class="ls-dots">${Array.from({ length: n }, (_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</span><span class="ls-cnt"><b>1</b> / ${n}</span><button class="ls-next" aria-label="다음 카드">${ic("M9 5l7 7-7 7")}</button></div></div>` : ""}
     ${C.video ? `<div class="ls-video"><video src="${C.dir}${C.video}" poster="${C.dir}${C.poster || ""}" muted loop playsinline preload="none" controls aria-label="${esc(C.label)} 1분 영상 (소리 없음)"></video></div>` : ""}
-  </div>`;
-  box.querySelector(".ls-head").insertAdjacentHTML("afterend", intro);
+  </div>
+  <div class="ls-acts"><button type="button" class="ls-act" data-lsshare><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg><span>공유하기</span></button><a class="ls-act" href="https://t.me/donsan4" target="_blank" rel="noopener" data-goatcounter-click="out-telegram-lesson" data-goatcounter-title="1분 시황 아래 텔레그램 버튼"><svg class="tg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.2 2.9 11.4c-.9.4-.9 1.6.1 1.9l4.6 1.4 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.5 4.7 3.5c.6.4 1.4.1 1.6-.6L22.9 5.6c.2-1-.6-1.7-1.4-1.4zM9.2 14.3l8.6-7.6-6.8 8.9-.3 3.2z"/></svg><span>매일 받기(텔레)</span></a></div>`;
+  // 홈 화면 추가 안내(2차 아이디어 8): 세 번째 방문한 날부터, 모바일·앱으로 안 연 사람만, 처음 안내와 겹치지 않게, ✕ 누르면 끝
+  let a2hsOff = true; try { a2hsOff = localStorage.getItem("sc:a2hsOff") === "1"; } catch (e) {}
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const a2hs = !intro && !a2hsOff && !standalone && !isPc() && visitDays.length >= 3 && document.getElementById("installBtn") && !document.getElementById("installBtn").hidden
+    ? `<p class="ls-intro ls-a2hs"><span>홈 화면에 추가하면 앱처럼 바로 열려요</span><button type="button" class="ls-a2hs-go" data-a2hs>추가하기</button><button type="button" data-a2hsx aria-label="안내 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></p>` : "";
+  // 주말엔 '이번 주 돈 흐름'(2차 아이디어 4): 그 주 월~금 주도테마로 꼽힌 날 수·대장주·거래대금 합, 3개까지
+  const wkDow = new Date(k + "T00:00:00Z").getUTCDay();
+  if (latest && (wkDow === 0 || wkDow === 6) && window.LEADERS) {
+    const L = window.LEADERS, mon = new Date(k + "T00:00:00Z"); mon.setUTCDate(mon.getUTCDate() - (wkDow === 6 ? 5 : 6));
+    const days = Array.from({ length: 5 }, (_, i) => { const d = new Date(mon); d.setUTCDate(d.getUTCDate() + i); return d.toISOString().slice(0, 10); }).filter((d) => L[d]);
+    const SAME = [/양자|보안/, /초전도/, /로봇/, /2차전지|이차전지/, /원전|원자력|SMR/i, /핵융합/, /전선|전력설비/];
+    const G = new Map();
+    days.forEach((d) => (L[d].sectors || []).forEach((s) => {
+      const nm = String(s.name || "").replace(/\s*(관련주|테마|관련)$/, "").trim(); if (!nm) return;
+      const si = SAME.findIndex((re) => re.test(nm)), key = si >= 0 ? "g" + si : nm;
+      const g = G.get(key) || { name: nm, days: new Set(), amt: 0, top: null };
+      g.name = nm; g.days.add(d);
+      (s.stocks || []).forEach((x) => { const a = +x.amount || 0; g.amt += a; if (!g.top || a > g.top.a) g.top = { n: x.name, a }; });
+      G.set(key, g);
+    }));
+    const rows = [...G.values()].sort((a, b) => b.days.size - a.days.size || b.amt - a.amt).slice(0, 3);
+    const md = (d) => `${+d.slice(5, 7)}.${+d.slice(8)}`;
+    const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
+    if (rows.length) box.querySelector(".ls-acts").insertAdjacentHTML("afterend", `<section class="ls-week"><h3><span>이번 주 돈 흐름</span><small>${md(days[0])}~${md(days[days.length - 1])} · 꼽힌 날 수 · 주도주 대금 합</small></h3><ol class="ls-wk">${rows.map((g, i) => `<li><b class="ls-wk-n">${i + 1}</b><span class="ls-wk-t">${esc(g.name)}${g.top ? `<em>${esc(g.top.n)}</em>` : ""}</span><span class="ls-wk-d">${g.days.size}일</span><span class="ls-wk-a">${g.amt ? money(g.amt) : ""}</span></li>`).join("")}</ol></section>`);
+  }
+  box.querySelector(".ls-head").insertAdjacentHTML("afterend", arch + intro + a2hs);
   box.querySelector("[data-introx]")?.addEventListener("click", (e) => { try { localStorage.setItem("sc:introOff", "1"); } catch (_) {} e.currentTarget.closest(".ls-intro").remove(); });
+  box.querySelector("[data-a2hsx]")?.addEventListener("click", (e) => { try { localStorage.setItem("sc:a2hsOff", "1"); } catch (_) {} e.currentTarget.closest(".ls-a2hs").remove(); });
+  box.querySelector("[data-a2hs]")?.addEventListener("click", () => document.getElementById("installBtn")?.click());
+  box.querySelector("[data-lsarch]")?.addEventListener("click", () => { archOpen = !archOpen; render(C); });
+  box.querySelectorAll("[data-lspick]").forEach((b) => b.addEventListener("click", () => { archOpen = false; render(past[+b.dataset.lspick]); box.scrollIntoView({ block: "start", behavior: "smooth" }); }));
+  // 공유: 휴대폰은 공유 창(카톡 등), 안 되면 링크 복사
+  box.querySelector("[data-lsshare]").addEventListener("click", async (e) => {
+    const b = e.currentTarget, url = "https://donsan.kr/?ref=share";
+    try { window.goatcounter?.count?.({ path: "click-share-lesson", title: "1분 시황 공유하기", event: true }); } catch (_) {}
+    const data = { title: `돈산 : 국장노트 · ${C.label}`, text: C.title ? `${C.title} — 1분 시황` : "매일 1분 시황", url };
+    try { if (navigator.share) { await navigator.share(data); return; } } catch (err) { if (err && err.name === "AbortError") return; }
+    let ok = false;
+    try { await navigator.clipboard.writeText(`${data.text}\n${url}`); ok = true; } catch (_) {}
+    const t = b.querySelector("span"), was = t.textContent;
+    t.textContent = ok ? "링크를 복사했어요" : url; setTimeout(() => { t.textContent = was; }, 2200);
+  });
   box.hidden = false;
 
   const body = box.querySelector(".ls-body"), track = box.querySelector(".ls-track"), video = box.querySelector("video");
@@ -88,7 +145,7 @@
       track.scrollTo({ left: lcur * (items[0].offsetWidth + parseFloat(getComputedStyle(track).columnGap || 0)), behavior: "instant" });
       if (!fromPop && history.state && history.state.lsLb) history.back();
     };
-    window.addEventListener("popstate", () => close(true));
+    window.addEventListener("popstate", () => close(true), sig);
     lb.querySelector(".lb-x").addEventListener("click", () => close());
     lb.querySelector(".lb-prev").addEventListener("click", () => lgo(-1));
     lb.querySelector(".lb-next").addEventListener("click", () => lgo(1));
@@ -120,18 +177,19 @@
   if (video) {
     let seen = false;
     const visible = () => body.dataset.view === "video" || pc.matches;
-    const io = new IntersectionObserver(([e]) => {
+    io = new IntersectionObserver(([e]) => {
       seen = e.isIntersecting;
       if (seen && visible() && document.body.dataset.tab === "brief") video.play().catch(() => {}); else video.pause();
     }, { threshold: 0.4 });
     io.observe(video);
-    window.addEventListener("tab-change", (e) => { if (e.detail !== "brief") video.pause(); });
+    window.addEventListener("tab-change", (e) => { if (e.detail !== "brief") video.pause(); }, sig);
     box.addEventListener("click", (e) => {
       const b = e.target.closest("[data-lsv]");
       if (!b) return;
       body.dataset.view = b.dataset.lsv;
       box.querySelectorAll("[data-lsv]").forEach((x) => x.setAttribute("aria-pressed", x === b));
       if (b.dataset.lsv === "video") { video.currentTime = 0; video.play().catch(() => {}); } else if (!pc.matches) video.pause();
-    });
+    }, sig);
   }
+  } // render
 })();
