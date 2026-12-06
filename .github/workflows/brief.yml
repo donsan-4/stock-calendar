@@ -52,7 +52,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT: "@donsan4"
           # 사장님 텔레그램 chat id (봇에 개인 메시지 보낸 뒤 brief-data/state.json candidates 에서 확인해 넣음)
-          BRIEF_OWNER: ""
+          BRIEF_OWNER: "5926081436"
         run: |
           end=$(( $(date +%s) + 50*60 ))
           while [ "$(date +%s)" -lt "$end" ]; do

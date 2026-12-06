@@ -57,9 +57,9 @@ async function sendDraft(slot) {
   }
   const fd = new FormData(); fd.append("chat_id", OWNER); fd.append("supports_streaming", "true");
   fd.append("video", new Blob([fs.readFileSync(path.join(dir, "video.mp4"))], { type: "video/mp4" }), "video.mp4"); await tg("sendVideo", fd, true);
-  const kind = slot.endsWith("pre") ? (dow === 6 ? "주말" : "장전") : "장후", until = slot.endsWith("pre") ? "09:00" : "21:00";
+  const test = slot.endsWith("test"), kind = test ? "시험" : slot.endsWith("pre") ? (dow === 6 ? "주말" : "장전") : "장후", until = slot.endsWith("post") ? "21:00" : "09:00";
   const txt = `📝 <b>${kind} 1분 시황 초안</b> · ${dl(s.date)}${s.rev > 1 ? ` (고친 ${s.rev - 1}번째)` : ""}\n<b>${h(sc.title)}</b>\n\n${h(sc.text || "").slice(0, 3000)}\n\n` +
-    `👉 <b>ㅇㅋ</b> = 바로 공개\n👉 고칠 점을 그대로 답장 = 고쳐서 다시 보냄 (예: "야간선물 +0.8%", "3번 장면 빼줘")\n👉 <b>빼</b> = 이번엔 안 올림\n${until}까지 답이 없으면 올리지 않아요.`;
+    `👉 <b>ㅇㅋ</b> = 바로 공개\n👉 고칠 점을 그대로 답장 = 고쳐서 다시 보냄 (예: "야간선물 +0.8%", "3번 장면 빼줘")\n👉 <b>빼</b> = 이번엔 안 올림\n${test ? "(시험본이라 실제로 공개되진 않아요)" : `${until}까지 답이 없으면 올리지 않아요.`}`;
   await tg("sendMessage", { chat_id: OWNER, text: txt, parse_mode: "HTML", disable_web_page_preview: true });
 }
 const tellOwner = async (text) => OWNER ? tg("sendMessage", { chat_id: OWNER, text, parse_mode: "HTML", disable_web_page_preview: true }) : null;
@@ -72,7 +72,7 @@ async function makeDraft(slot, sc) {
   const mk = path.join("/tmp", "brief-market.json");
   fs.writeFileSync(mk, await (await fetch(`https://raw.githubusercontent.com/${REPO}/market-data/market.json`, { cache: "no-store" })).text());
   node("render.mjs", [sp, mk, dir]);
-  const s = state.slots[slot] || (state.slots[slot] = { date: slot.slice(0, 10), mode: slot.endsWith("pre") ? "pre" : "post", rev: 0 });
+  const s = state.slots[slot] || (state.slots[slot] = { date: slot.slice(0, 10), mode: slot.endsWith("post") ? "post" : slot.endsWith("test") ? "test" : "pre", rev: 0 });
   s.status = "draft"; s.rev = sc.rev || 1; s.made = new Date().toISOString();
   push(`1분 시황 초안 ${slot} (${s.rev})`);
   await sendDraft(slot);
@@ -116,6 +116,8 @@ if (TOKEN) {
     }
     const t = m.text.trim(), slot = ACTIVE();
     if (!slot) { await tellOwner("지금 확인할 초안이 없어요. 다음 초안은 장전 07:05, 장후 15:55쯤 보내드려요."); continue; }
+    // 시험본(<날짜>-test): 미리보기만, 공개·고치기 안 함
+    if (state.slots[slot].mode === "test") { state.slots[slot].status = "skipped"; await tellOwner(/^(ㅇㅋ|ok|오케이|공개|좋아|ㄱㄱ|굿|👍)/i.test(t) ? "✅ 확인 완료! 시험본이라 공개는 안 했어요. 실제 초안은 장전 07시쯤, 장후 16시쯤 와요." : `시험본이라 고쳐 보내진 않아요. 실제 초안에 이렇게 답장하면 15분 안에 고쳐서 다시 와요.`); continue; }
     if (/^(ㅇㅋ|ok|오케이|okay|공개|올려|좋아|ㄱㄱ|굿|👍)/i.test(t)) await publish(slot);
     else if (/^(빼|스킵|skip|취소|안 ?올려)/i.test(t)) { state.slots[slot].status = "skipped"; await tellOwner("알겠어요. 이번 회차는 올리지 않아요."); }
     else { const s = state.slots[slot]; s.status = "fixing"; (s.feedback ||= []).push({ rev: s.rev, text: t, at: new Date().toISOString() }); save(); await tellOwner("받았어요. 15분 안에 고쳐서 다시 보낼게요. (그 사이 'ㅇㅋ' 하면 지금 초안으로 올려요)"); }
@@ -126,6 +128,7 @@ if (TOKEN) {
 // ── ③ 기한 지난 초안은 넘김
 for (const [slot, s] of Object.entries(state.slots)) {
   if (!["draft", "fixing"].includes(s.status)) continue;
+  if (s.mode === "test") { if (s.date < today) s.status = "expired"; continue; }
   const late = s.date < today || (s.mode === "pre" ? hm >= 900 : hm >= 2100);
   if (late) { s.status = "expired"; log("기한 지나 넘김", slot); await tellOwner(`⏰ ${dl(s.date)} ${s.mode === "pre" ? "장전" : "장후"} 초안은 답이 없어 올리지 않았어요.`).catch(() => {}); }
 }
@@ -133,7 +136,7 @@ for (const [slot, s] of Object.entries(state.slots)) {
 // ── ② 새 대본·고친 대본 그리기 (오늘 것만)
 const IN = path.join(BD, "incoming");
 for (const f of fs.existsSync(IN) ? fs.readdirSync(IN).sort() : []) {
-  const slot = f.replace(/\.json$/, ""); if (!/^\d{4}-\d\d-\d\d-(pre|post)$/.test(slot) || slot.slice(0, 10) !== today) continue;
+  const slot = f.replace(/\.json$/, ""); if (!/^\d{4}-\d\d-\d\d-(pre|post|test)$/.test(slot) || slot.slice(0, 10) !== today) continue;
   let sc; try { sc = JSON.parse(fs.readFileSync(path.join(IN, f), "utf8")); } catch (e) { log("대본 읽기 실패", f, e.message); continue; }
   const s = state.slots[slot], rev = sc.rev || 1;
   if (!s || (["draft", "fixing"].includes(s.status) && rev > s.rev)) {
