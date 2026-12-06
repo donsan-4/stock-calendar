@@ -625,9 +625,9 @@ function liftTitles(root) {
       const dh = el.detail.querySelector(".d-head"), card = el.detail.querySelector(".card.leads2"), h = card?.previousElementSibling;
       if (dh && card && h?.matches("h3.sx-h")) {
         const box = document.createElement("section"); box.className = "ld-red"; box.setAttribute("aria-label", "주도테마·주도주");
-        // 윗줄만 빨강 (2026-12-06 사용자 "너무 과해, 윗라인만 레드로"): 재료 성격 줄처럼 빨강 띠 = 제목 + 주도1·2 테마 칩, 아래 카드는 원래 흰 카드
+        // 윗줄만 빨강 (2026-12-06 사용자 "너무 과해, 윗라인만 레드로"): 빨강 띠 = 제목만, 아래 카드는 원래 흰 카드
         const t = document.createElement("div"); t.className = "ld-red-h";
-        t.innerHTML = `<span class="lbl">${esc(h.textContent)}</span>` + [...card.querySelectorAll(".ld2")].map((s, i) => `<span class="ld-chip"><b>${i + 1}</b>${esc(s.querySelector(".ld2-th")?.textContent.trim() || "")}</span>`).join("");
+        t.innerHTML = `<span class="lbl">${esc(h.textContent)}</span>`; // 1·2 테마 칩은 아래 카드와 겹쳐 뺌 (사용자 "아래 뻔히 있는데")
         const note = card.nextElementSibling?.matches(".krx-note") ? card.nextElementSibling : null;
         box.append(t, card); if (note) box.append(note);
         h.remove(); dh.after(box);
