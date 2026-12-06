@@ -2963,3 +2963,8 @@ body:not(.cal-open) .toolbar { display: none !important; }
 .ag-tm { padding-top: 2px; }
 /* 뉴스 급증 줄 = 1분시황 '거래대금' 줄과 같은 자리(헤더 안, #ticker 바로 뒤) (2026-12-06 사용자) */
 .masthead #ticker + #newsHot.news-hot, header #ticker + #newsHot.news-hot { margin: 12px 0 0; padding: 0; max-width: none; position: static; }
+/* 주도테마 탭 포인트 = 빨강 틀 안 '주도테마·주도주' (당일뉴스 재료 성격과 같은 빨강 카드 + 흰 속카드, 2026-12-06 사용자) */
+#detail .ld-red { margin: 0 0 14px; padding: 12px 8px 8px; border-radius: 16px; background: var(--brand); }
+#detail .ld-red-h { padding: 0 8px 9px; font-size: 13.5px; font-weight: 700; color: #fff; letter-spacing: -0.02em; }
+#detail .ld-red .card.leads2 { margin: 0; border-color: transparent; box-shadow: none; }
+#detail .ld-red .krx-note { margin: 8px 8px 2px; color: rgba(255,255,255,.82); text-align: left; }

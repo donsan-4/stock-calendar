@@ -620,6 +620,17 @@ function liftTitles(root) {
     renderDetailBody();
     // 2026-12-06 사용자: 뉴스 급증 줄은 1분시황 '거래대금' 줄과 같은 자리(헤더 안, 날짜 줄 위)로 — 일관성
     if (nh && state.section === "news") document.getElementById("ticker")?.after(nh);
+    // 주도테마: '주도테마·주도주' 카드를 빨강 틀에 담아 날짜 줄 위로 — 세 탭 모두 '빨강 포인트 → 날짜' 같은 틀 (2026-12-06 사용자 ㅇㅋ)
+    if (state.section === "leaders") {
+      const dh = el.detail.querySelector(".d-head"), card = el.detail.querySelector(".card.leads2"), h = card?.previousElementSibling;
+      if (dh && card && h?.matches("h3.sx-h")) {
+        const box = document.createElement("section"); box.className = "ld-red"; box.setAttribute("aria-label", "주도테마·주도주");
+        const t = document.createElement("div"); t.className = "ld-red-h"; t.textContent = h.textContent;
+        const note = card.nextElementSibling?.matches(".krx-note") ? card.nextElementSibling : null;
+        box.append(t, card); if (note) box.append(note);
+        h.remove(); dh.before(box);
+      }
+    }
     // 당일뉴스: 재료 성격(빨강) 줄을 날짜 줄 위로 — 1분시황처럼 '롤링 줄 → 빨강 포인트' 바로 이어지게 (2026-12-06 사용자 "레드가 딱 맞게")
     if (state.section === "news") {
       const dh = el.detail.querySelector(".d-head"), f = el.detail.querySelector(".pm-filter");
