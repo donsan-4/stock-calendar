@@ -616,9 +616,10 @@ function liftTitles(root) {
   // → 당일뉴스 '뉴스 급증' 띠는 날짜 줄 아래로 옮김 (상세를 다시 그릴 때마다 잠깐 밖에 빼 뒀다 다시 넣음)
   function renderDetail() {
     const nh = document.getElementById("newsHot");
-    if (nh && el.detail.contains(nh)) el.detail.before(nh);
+    if (nh && !el.detail.parentElement.isSameNode(nh.parentElement)) el.detail.before(nh);
     renderDetailBody();
-    if (nh && state.section === "news") el.detail.querySelector(".d-head")?.after(nh);
+    // 2026-12-06 사용자: 뉴스 급증 줄은 1분시황 '거래대금' 줄과 같은 자리(헤더 안, 날짜 줄 위)로 — 일관성
+    if (nh && state.section === "news") document.getElementById("ticker")?.after(nh);
   }
   function renderDetailBody() {
     const ds = state.selected;
@@ -1174,8 +1175,9 @@ function liftTitles(root) {
       ev: evPick.length ? sec("ev", "다가오는 일정", `<ul class="br-evs">${evPick.map((e) => `<li class="${e.hot ? "hot" : ""}"><span class="br-d">${fmtD(e._d)}</span><span class="br-et">${tt(e)}</span></li>`).join("")}</ul>`, more("events", todayStr)) : "",
       cm: cLines.length ? sec("cm", "장 마감 코멘트", `<p class="br-cm">${cLines.slice(0, 2).map(esc).join("<br>")}${cLines.length > 2 ? "…" : ""}</p>`, more("leaders", ds, "전체 보기")) : "",
     };
+    // 장 마감 코멘트는 주도테마 탭 '장 마감 한마디'에만 (2026-12-06 사용자: 1분시황에선 뺌)
     // 장전: 오늘의 재료 | 다가오는 일정   ·   장후: 시장이 반응한 재료·주도섹터/주도주·코멘트 먼저, 재료·일정은 뒤로
-    const cols = after ? [["react", "lead", "cm"], ["ev"]] : [["news"], ["prev", "ev"]]; // 개장후엔 '오늘의 재료'(장전 후보) 빼고 '시장이 반응한 재료'(결과)만 (2026-12-06 사용자)
+    const cols = after ? [["react", "lead"], ["ev"]] : [["news"], ["prev", "ev"]]; // 개장후엔 '오늘의 재료'(장전 후보) 빼고 '시장이 반응한 재료'(결과)만 (2026-12-06 사용자)
     if (after && !parts.react && !parts.lead && !parts.cm) parts.react = sec("react", "장 마감 정리", `<p class="br-empty">장 마감 기록이 올라오면 시장이 반응한 재료·주도섹터·주도주가 여기에 채워져요.</p>`);
     // 돈의 양·방향·심리 (장전은 전일 장 기준 양·방향, 심리는 오늘 아침)
     const mDay = after ? ds : prevDay;
@@ -1204,7 +1206,7 @@ function liftTitles(root) {
       const fTxt = fLv ? `<a class="mx-fng" data-lv="${fLv}" href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener" title="CNN 공포·탐욕 지수 (미국 증시 심리, 새 창)">공포탐욕 <b>${fng.score}</b> ${{ xf: "극단적 공포", f: "공포", n: "중립", g: "탐욕", xg: "극단적 탐욕" }[fLv]}</a>` : "";
       const krF = `<a class="mx-fng" href="https://feargreed.co.kr/" target="_blank" rel="noopener" data-goatcounter-click="out-kr-fng" title="한국 공포·탐욕 지수 (feargreed.co.kr, 새 창)">한국 공포탐욕 ↗</a>`;
       const feel = (mood ? `<span class="mx-nr${mood.auto ? " auto" : ""}">${mood.url ? `<a href="${safeUrl(mood.url)}" target="_blank" rel="noopener noreferrer">${esc(mood.text)}</a>` : esc(mood.text)}${mood.auto ? `<small class="mx-au" title="텔레 채널에 나간 시장 소식 제목으로 자동으로 채운 초안이에요">자동</small>` : ""}</span>` : "") + (fTxt ? fTxt.replace("공포탐욕 <b>", "미국 공포탐욕 <b>") : "") + krF;
-      money = `<div class="mx">${sec("mxs", "돈의 흐름", `<div class="mx-rows" aria-label="돈의 양·방향·심리">${row("q", `돈의 양${tag}`, qty)}${row("w", `돈의 방향${tag}`, way)}${feel ? row("f", "돈의 심리", feel) : ""}</div>`, `<span class="mx-hd">${fmtD(hdDay)}</span>`)}</div>`;
+      money = `<div class="mx">${sec("mxs", "돈의 흐름", `<div class="mx-rows" aria-label="돈의 양·방향·심리">${row("q", `돈의 양${tag}`, qty)}${row("w", `돈의 방향${tag}`, way)}${feel ? row("f", "돈의 심리", feel) : ""}</div>`, hdDay !== ds ? `<span class="mx-hd">${fmtD(hdDay)}</span>` : "")}</div>`; // 같은 날이면 위 '시황 디테일' 날짜와 겹쳐서 뺌 (2026-12-06 사용자), 장전(전일 기준)일 때만 표시
     }
     let h = `<div class="br-head"><button class="br-toggle" data-btoggle aria-expanded="${briefOpen}" aria-controls="briefBody"><svg class="br-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><h2>시황 디테일</h2><span class="br-date">${ds < todayStr ? "지난 거래일 " : ""}${x.getMonth() + 1}.${x.getDate()}(${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span>${mo?.lv ? `<span class="br-mq ${mo.lv}" title="${after ? "오늘" : "전일"} 돈의 양">${after ? "" : "전일 "}돈 ${LV[mo.lv]}</span>` : ""}<span class="br-chev"><span class="br-hint">${briefOpen ? "접기" : "펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
       <span class="br-seg" role="group" aria-label="개장전·개장후 보기"><button data-bmode="before" aria-pressed="${!after}">개장전</button><button data-bmode="after" aria-pressed="${after}">개장후</button></span></div><div class="br-body" id="briefBody">${money}<div class="br-grid${after ? " after" : ""}">`;
