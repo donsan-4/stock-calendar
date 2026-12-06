@@ -1725,10 +1725,12 @@ a.br-stk { font-weight: 600; }
   transform: translateY(-4vh);
   animation: splash-up .5s ease both;
 }
-.splash-tag { font-size: 13px; font-weight: 600; letter-spacing: .14em; padding-left: .14em; color: var(--text-2); }
+.splash-tag { font-size: 14px; font-weight: 600; letter-spacing: .04em; padding-left: .04em; color: var(--text-2); }
 .splash .splash-mark { width: 64px; height: 64px; border-radius: 18px; margin: 0; }
 .splash .splash-mark svg { width: 48px; height: 48px; }
 .splash-name { font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--text); }
+.splash-name .bt-sep { margin: 0 6px; font-weight: 500; color: var(--muted); position: relative; top: -1px; }
+.splash-name .bt-sub { font-weight: 700; color: var(--text-2); }
 @keyframes splash-up { from { opacity: 0; transform: translateY(calc(-4vh + 6px)); } to { opacity: 1; transform: translateY(-4vh); } }
 @media (prefers-reduced-motion: reduce) { .splash-in { animation: none; } }
 /* 1초 종목압축 하단: 오른쪽 끝 브랜드 문구 (사용자 요청 2026-12-03), 범례는 그 아래 줄 오른쪽 */
