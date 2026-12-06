@@ -70,11 +70,11 @@
       + `<div class="ix-card"><div class="ix-h"><h3>투자자별 순매수 흐름</h3><span class="ix-u">누적 · 억원</span></div>`
       + `<div class="ix-leg">${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`
       + `<div class="ix-plot" data-k="inv">${chart(rs, WHO.map(([k]) => ({ vals: rs.map((r) => r.inv[k][2]), color: COL[k] })), { h: 190, base: 0, baseLabel: "0", fmtV: sgn })}<div class="ix-tip" hidden></div></div>`
-      + `<table class="ix-tb"><thead><tr><th></th>${WHO.map(([k, n]) => `<th><i style="background:${COL[k]}"></i>${n}</th>`).join("")}</tr></thead><tbody>`
-      + `<tr class="net"><th>순매수</th>${WHO.map(([k]) => `<td class="${cls(last.inv[k][2])}">${sgn(last.inv[k][2])}</td>`).join("")}</tr>`
-      + (mins >= 10 ? `<tr class="d30"><th>최근 ${mins}분</th>${WHO.map(([k]) => `<td class="${cls(d30(k))}">${sgn(d30(k))}</td>`).join("")}</tr>` : "")
-      + `<tr><th>매수</th>${WHO.map(([k]) => `<td>${fmt(last.inv[k][1])}</td>`).join("")}</tr>`
-      + `<tr><th>매도</th>${WHO.map(([k]) => `<td>${fmt(last.inv[k][0])}</td>`).join("")}</tr></tbody></table></div>`
+      + `<div class="ix-tb" role="table" aria-label="투자자별 매매 (억원)"><div class="ix-r hd" role="row"><span></span>${WHO.map(([k, n]) => `<span role="columnheader"><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`
+      + `<div class="ix-r net" role="row"><span>순매수</span>${WHO.map(([k]) => `<b class="${cls(last.inv[k][2])}">${sgn(last.inv[k][2])}</b>`).join("")}</div>`
+      + (mins >= 10 ? `<div class="ix-r d30" role="row"><span>최근 ${mins}분</span>${WHO.map(([k]) => `<b class="${cls(d30(k))}">${sgn(d30(k))}</b>`).join("")}</div>` : "")
+      + `<div class="ix-r" role="row"><span>매수</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][1])}</b>`).join("")}</div>`
+      + `<div class="ix-r" role="row"><span>매도</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][0])}</b>`).join("")}</div></div></div>`
       + `<p class="ix-note">한국투자증권 Open API 장중 잠정치(1분마다) · 장 마감 뒤 확정치와 조금 다를 수 있음 · 참고용이며 투자 권유가 아닙니다</p>`;
     box.hidden = false;
   }
@@ -96,11 +96,8 @@
       const tip = pl.querySelector(".ix-tip");
       tip.innerHTML = pl.dataset.k === "idx"
         ? `<b>${best.t}</b> ${best.idx[0].toFixed(2)} <span class="${cls(best.idx[2])}">${best.idx[1] > 0 ? "+" : ""}${best.idx[1].toFixed(2)}%</span>`
-        : `<b>${best.t}</b> ${WHO.map(([k, n]) => `${n} <span class="${cls(best.inv[k][2])}">${sgn(best.inv[k][2])}</span>`).join(" · ")}`;
+        : `<b>${best.t}</b> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.inv[k][2])}">${sgn(best.inv[k][2])}</span>`).join("  ")}`;
       tip.hidden = false;
-      const left = (bx / W) * 100;
-      tip.style.left = `${Math.min(Math.max(left, 2), 98)}%`;
-      tip.style.transform = `translateX(${left > 60 ? "-100%" : left > 35 ? "-50%" : "0"})`;
     });
   }
   function unhover() {
