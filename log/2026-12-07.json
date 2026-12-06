@@ -1,13 +1,14 @@
 {
  "date": "2026-12-07",
- "runAt": "2026-12-07T07:00",
+ "runAt": "2026-12-07T07:40",
  "window": {
   "from": "2026-12-04T15:30",
-  "to": "2026-12-07T07:00"
+  "to": "2026-12-07T07:40"
  },
  "pickPerTheme": 3,
  "runs": [
-  "2026-12-07T07:00"
+  "2026-12-07T07:00",
+  "2026-12-07T07:40"
  ],
  "themes": [
   {
@@ -17,7 +18,7 @@
     "코스피",
     "증시 정책"
    ],
-   "fetched": 1496,
+   "fetched": 1540,
    "clusters": 17,
    "interest": {
     "ratio": 0.24,
@@ -38,12 +39,12 @@
      "src": "연합뉴스",
      "t": "2026-12-04T15:33",
      "first": "2026-12-04T15:33",
-     "last": "2026-12-07T06:55",
-     "size": 186,
-     "outlets": 117,
+     "last": "2026-12-07T07:38",
+     "size": 192,
+     "outlets": 119,
      "exclusive": false,
      "breaking": true,
-     "score": 14.565,
+     "score": 14.614,
      "picked": false,
      "material": [],
      "companies": [],
@@ -61,10 +62,10 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 117곳"
+        "같은 날 언론사 119곳"
        ],
        "p": [
-        "언론사 117곳"
+        "언론사 119곳"
        ]
       }
      },
@@ -78,12 +79,12 @@
      "src": "뉴스1",
      "t": "2026-12-04T15:50",
      "first": "2026-12-04T15:38",
-     "last": "2026-12-07T06:43",
-     "size": 68,
-     "outlets": 55,
+     "last": "2026-12-07T07:37",
+     "size": 72,
+     "outlets": 57,
      "exclusive": false,
      "breaking": true,
-     "score": 12.415,
+     "score": 12.516,
      "picked": false,
      "material": [
       "가격·수급"
@@ -103,10 +104,10 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 55곳"
+        "같은 날 언론사 57곳"
        ],
        "p": [
-        "언론사 55곳"
+        "언론사 57곳"
        ]
       }
      },
@@ -121,11 +122,11 @@
      "t": "2026-12-04T15:34",
      "first": "2026-12-04T15:34",
      "last": "2026-12-05T01:46",
-     "size": 15,
-     "outlets": 14,
+     "size": 14,
+     "outlets": 13,
      "exclusive": false,
      "breaking": true,
-     "score": 8.614,
+     "score": 8.415,
      "picked": false,
      "material": [
       "가격·수급"
@@ -145,7 +146,7 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 14곳"
+        "같은 날 언론사 13곳"
        ],
        "p": []
       }
@@ -230,7 +231,7 @@
     {
      "rank": 6,
      "title": "동반 급락한 코스피와 코스닥",
-     "url": "https://www.yna.co.kr/view/PYH20261204132500013?input=1196m",
+     "url": "https://www.yna.co.kr/view/PYH20261204132200013?input=1196m",
      "src": "연합뉴스",
      "t": "2026-12-04T15:52",
      "first": "2026-12-04T15:52",
@@ -379,12 +380,12 @@
     },
     {
      "rank": 10,
-     "title": "[주간증시전망] AI 수익성 우려에 급제동 걸린 코스피…FOMC 앞두고 변동...",
-     "url": "https://www.ajunews.com/view/20261204170226221",
-     "src": "아주경제",
-     "t": "2026-12-05T06:02",
-     "first": "2026-12-05T06:02",
-     "last": "2026-12-06T10:00",
+     "title": "[뉴욕증시-주간전망] 산타랠리 '분수령'···FOMC 점도표·브로드컴 실...",
+     "url": "https://www.seoulfn.com/news/articleView.html?idxno=645048",
+     "src": "서울파이낸스",
+     "t": "2026-12-06T19:43",
+     "first": "2026-12-06T19:43",
+     "last": "2026-12-07T07:00",
      "size": 2,
      "outlets": 2,
      "exclusive": false,
@@ -426,13 +427,13 @@
     "SK하이닉스",
     "삼성전자 메모리"
    ],
-   "fetched": 3637,
-   "clusters": 70,
+   "fetched": 3655,
+   "clusters": 64,
    "interest": {
     "ratio": 0.62,
     "keywords": {
      "semi": {
-      "last24h": 467,
+      "last24h": 468,
       "avg7d": 755,
       "ratio": 0.62,
       "days": 4
@@ -454,11 +455,11 @@
      "t": "2026-12-04T22:26",
      "first": "2026-12-04T22:26",
      "last": "2026-12-07T04:26",
-     "size": 99,
-     "outlets": 80,
+     "size": 100,
+     "outlets": 81,
      "exclusive": false,
      "breaking": true,
-     "score": 13.48,
+     "score": 13.515,
      "picked": true,
      "material": [
       "투자·증설"
@@ -480,11 +481,11 @@
         "새 소식 (관련 기사는 전에도 있음)"
        ],
        "c": [
-        "같은 날 언론사 80곳",
+        "같은 날 언론사 81곳",
         "관련 기사 3일째 이어짐"
        ],
        "p": [
-        "언론사 80곳"
+        "언론사 81곳"
        ]
       }
      },
@@ -498,8 +499,8 @@
      "src": "이데일리",
      "t": "2026-12-05T06:07",
      "first": "2026-12-05T06:07",
-     "last": "2026-12-07T06:55",
-     "size": 41,
+     "last": "2026-12-07T07:38",
+     "size": 42,
      "outlets": 36,
      "exclusive": false,
      "breaking": true,
@@ -534,17 +535,17 @@
     },
     {
      "rank": 3,
-     "title": "美 매체 \"엔비디아, 분기보고서 제출 연기 전망\"…주가 7% 급락(상보)",
-     "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4448143",
-     "src": "연합인포맥스",
-     "t": "2026-12-04T23:22",
-     "first": "2026-12-04T23:22",
-     "last": "2026-12-07T06:16",
+     "title": "[미국 특징주] 엔비디아, 분기보고서 제출 지연 전망에 8% 급락",
+     "url": "https://www.newspim.com/news/view/20261205000008",
+     "src": "뉴스핌",
+     "t": "2026-12-05T01:44",
+     "first": "2026-12-05T01:44",
+     "last": "2026-12-07T07:17",
      "size": 40,
-     "outlets": 33,
+     "outlets": 34,
      "exclusive": false,
      "breaking": true,
-     "score": 10.975,
+     "score": 11.059,
      "picked": false,
      "material": [
       "가격·수급"
@@ -552,11 +553,11 @@
      "companies": [],
      "snp": {
       "f": 2,
-      "c": 2,
-      "p": 1,
-      "total": 5,
+      "c": 3,
+      "p": 2,
+      "total": 7,
       "pick": true,
-      "top": false,
+      "top": true,
       "main": "c",
       "market": false,
       "why": {
@@ -564,11 +565,13 @@
         "새 소식 (관련 기사는 전에도 있음)"
        ],
        "c": [
-        "같은 날 언론사 33곳",
+        "빅네임 엔비디아",
+        "같은 날 언론사 34곳",
         "관련 기사 5일째 이어짐"
        ],
        "p": [
-        "언론사 33곳"
+        "빅네임 엔비디아",
+        "언론사 34곳"
        ]
       }
      },
@@ -577,17 +580,17 @@
     },
     {
      "rank": 4,
-     "title": "반도체 37% 더 늘어… “내년 수출 1조4000억달러” 전망",
-     "url": "https://www.chosun.com/economy/economy_general/2026/12/06/GF3PDRUJ45FH7CZIOU3VC6FKMQ/?utm_source=naver&utm_medium=referral&utm_campaign=naver-news",
-     "src": "조선일보",
-     "t": "2026-12-06T11:01",
-     "first": "2026-12-06T11:01",
-     "last": "2026-12-07T06:46",
-     "size": 29,
-     "outlets": 27,
+     "title": "무협 \"내년 수출 1조 4천억 달러...반도체 37% 증가\"",
+     "url": "https://www.ytn.co.kr/_ln/0102_202612061300567248",
+     "src": "YTN",
+     "t": "2026-12-06T13:00",
+     "first": "2026-12-06T11:42",
+     "last": "2026-12-07T07:38",
+     "size": 23,
+     "outlets": 22,
      "exclusive": false,
      "breaking": false,
-     "score": 10.115,
+     "score": 9.547,
      "picked": false,
      "material": [],
      "companies": [],
@@ -605,11 +608,11 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 27곳"
+        "같은 날 언론사 22곳"
        ],
        "p": [
-        "금액 1960조 원",
-        "언론사 27곳"
+        "금액 1조 원",
+        "언론사 22곳"
        ]
       }
      },
@@ -618,44 +621,6 @@
     },
     {
      "rank": 5,
-     "title": "전남광주통합특별시, 빛그린산단에 '반도체 대기환경산업 거점' 조성",
-     "url": "https://www.nocutnews.co.kr/news/6617615?utm_source=naver&utm_medium=article&utm_campaign=20261206111324",
-     "src": "노컷뉴스",
-     "t": "2026-12-06T11:14",
-     "first": "2026-12-06T11:14",
-     "last": "2026-12-06T21:56",
-     "size": 16,
-     "outlets": 16,
-     "exclusive": false,
-     "breaking": false,
-     "score": 8.675,
-     "picked": false,
-     "material": [],
-     "companies": [],
-     "snp": {
-      "f": 3,
-      "c": 1,
-      "p": 0,
-      "total": 4,
-      "pick": false,
-      "top": false,
-      "main": "f",
-      "market": false,
-      "why": {
-       "f": [
-        "최근 7일 안에 없던 첫 재료"
-       ],
-       "c": [
-        "같은 날 언론사 16곳"
-       ],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 6,
      "title": "트럼프 \"TSMC, 텍사스에도 반도체 공장 하나 지을 듯\"",
      "url": "https://www.yna.co.kr/view/AKR20261205000700071?input=1195m",
      "src": "연합뉴스",
@@ -696,18 +661,56 @@
      "reaction": null
     },
     {
-     "rank": 7,
-     "title": "트럼프 \"젠슨황 물러나면 반도체도 없어…잃고 싶지 않다\"",
-     "url": "https://www.yna.co.kr/view/AKR20261204177800071?input=1195m",
-     "src": "연합뉴스",
-     "t": "2026-12-04T23:42",
-     "first": "2026-12-04T23:42",
-     "last": "2026-12-05T22:58",
-     "size": 18,
+     "rank": 6,
+     "title": "전남광주 빛그린산단에 380억 규모 반도체 대기환경산업 거점 추진",
+     "url": "https://www.news1.kr/local/gwangju-jeonnam/6377479",
+     "src": "뉴스1",
+     "t": "2026-12-06T11:59",
+     "first": "2026-12-06T11:59",
+     "last": "2026-12-06T21:56",
+     "size": 11,
      "outlets": 11,
      "exclusive": false,
      "breaking": false,
-     "score": 7.67,
+     "score": 7.57,
+     "picked": false,
+     "material": [],
+     "companies": [],
+     "snp": {
+      "f": 3,
+      "c": 1,
+      "p": 0,
+      "total": 4,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "최근 7일 안에 없던 첫 재료"
+       ],
+       "c": [
+        "같은 날 언론사 11곳"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 7,
+     "title": "트럼프 \"젠슨 황 물러나면 반도체도 없어…다시 일할 수 있길\"",
+     "url": "https://news.sbs.co.kr/news/endPage.do?news_id=N1008878608&plink=ORI&cooper=NAVER",
+     "src": "SBS",
+     "t": "2026-12-05T00:24",
+     "first": "2026-12-05T00:24",
+     "last": "2026-12-05T22:58",
+     "size": 15,
+     "outlets": 9,
+     "exclusive": false,
+     "breaking": false,
+     "score": 7.144,
      "picked": false,
      "material": [
       "정책·규제"
@@ -727,7 +730,7 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 11곳"
+        "같은 날 언론사 9곳"
        ],
        "p": []
       }
@@ -778,39 +781,36 @@
     },
     {
      "rank": 9,
-     "title": "코스피 5% 급락 마감…삼성전자 6%↓ 하이닉스 6.2%↓",
-     "url": "https://www.hani.co.kr/arti/economy/finance/1290586.html",
-     "src": "한겨레",
-     "t": "2026-12-04T16:08",
-     "first": "2026-12-04T15:40",
-     "last": "2026-12-07T05:02",
-     "size": 8,
-     "outlets": 8,
+     "title": "삼성전자 노조, 반도체·완제품으로 쪼개져…임단협 앞두고 성과급 갈등...",
+     "url": "https://www.newsis.com/view/NISX20261206_0003897434",
+     "src": "뉴시스",
+     "t": "2026-12-06T13:38",
+     "first": "2026-12-06T12:58",
+     "last": "2026-12-06T19:24",
+     "size": 6,
+     "outlets": 6,
      "exclusive": false,
      "breaking": false,
-     "score": 6.64,
+     "score": 5.915,
      "picked": false,
-     "material": [
-      "가격·수급"
-     ],
+     "material": [],
      "companies": [
       "삼성전자"
      ],
      "snp": {
-      "f": 1,
-      "c": 2,
+      "f": 2,
+      "c": 1,
       "p": 0,
       "total": 3,
       "pick": false,
       "top": false,
-      "main": "c",
-      "market": true,
+      "main": "f",
+      "market": false,
       "why": {
        "f": [
         "새 소식 (관련 기사는 전에도 있음)"
        ],
        "c": [
-        "같은 날 언론사 8곳",
         "관련 기사 4일째 이어짐"
        ],
        "p": []
@@ -870,8 +870,8 @@
     "MLCC",
     "반도체 기판"
    ],
-   "fetched": 95,
-   "clusters": 0,
+   "fetched": 100,
+   "clusters": 1,
    "interest": {
     "ratio": 0.3,
     "keywords": {
@@ -889,7 +889,44 @@
      }
     }
    },
-   "candidates": []
+   "candidates": [
+    {
+     "rank": 1,
+     "title": "자비스, 'AI 반도체 검사장비' 공략 가속…유리기판 TGV·30나노 X-ray CT로...",
+     "url": "https://www.etnews.com/20261204000319",
+     "src": "전자신문",
+     "t": "2026-12-07T07:01",
+     "first": "2026-12-07T07:01",
+     "last": "2026-12-07T07:01",
+     "size": 2,
+     "outlets": 2,
+     "exclusive": false,
+     "breaking": false,
+     "score": 3.37,
+     "picked": false,
+     "material": [],
+     "companies": [],
+     "snp": {
+      "f": 3,
+      "c": 0,
+      "p": 0,
+      "total": 3,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "최근 7일 안에 없던 첫 재료"
+       ],
+       "c": [],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    }
+   ]
   },
   {
    "theme": "AI·데이터센터",
@@ -898,7 +935,7 @@
     "오픈AI",
     "AI 인프라"
    ],
-   "fetched": 2960,
+   "fetched": 2977,
    "clusters": 26,
    "interest": {
     "ratio": 0.21,
@@ -997,50 +1034,6 @@
     },
     {
      "rank": 3,
-     "title": "'오픈AI 쇼크' 韓증시 덮쳤다…코스피 5% 급락하며 5300선 반납(종합)",
-     "url": "https://www.newsis.com/view/NISX20261204_0003896458",
-     "src": "뉴시스",
-     "t": "2026-12-04T16:11",
-     "first": "2026-12-04T15:40",
-     "last": "2026-12-07T06:55",
-     "size": 22,
-     "outlets": 21,
-     "exclusive": false,
-     "breaking": false,
-     "score": 9.419,
-     "picked": false,
-     "dupOfOtherTheme": true,
-     "material": [
-      "가격·수급"
-     ],
-     "companies": [],
-     "snp": {
-      "f": 1,
-      "c": 2,
-      "p": 1,
-      "total": 4,
-      "pick": false,
-      "top": false,
-      "main": "c",
-      "market": true,
-      "why": {
-       "f": [
-        "새 소식 (관련 기사는 전에도 있음)"
-       ],
-       "c": [
-        "같은 날 언론사 21곳",
-        "관련 기사 3일째 이어짐"
-       ],
-       "p": [
-        "언론사 21곳"
-       ]
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 4,
      "title": "삼성, AI 데이터센터 '냉각' 승부수…모덱서스 인수 막바지",
      "url": "https://www.edaily.co.kr/News/Read?newsId=01692486645675568&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
      "src": "이데일리",
@@ -1083,7 +1076,91 @@
      "reaction": null
     },
     {
+     "rank": 4,
+     "title": "'오픈AI 쇼크' 韓증시 덮쳤다…코스피 5% 급락하며 5300선 반납(종합)",
+     "url": "https://www.newsis.com/view/NISX20261204_0003896458",
+     "src": "뉴시스",
+     "t": "2026-12-04T16:11",
+     "first": "2026-12-04T15:40",
+     "last": "2026-12-05T09:44",
+     "size": 17,
+     "outlets": 17,
+     "exclusive": false,
+     "breaking": false,
+     "score": 8.84,
+     "picked": false,
+     "dupOfOtherTheme": true,
+     "material": [
+      "가격·수급"
+     ],
+     "companies": [],
+     "snp": {
+      "f": 1,
+      "c": 2,
+      "p": 0,
+      "total": 3,
+      "pick": false,
+      "top": false,
+      "main": "c",
+      "market": true,
+      "why": {
+       "f": [
+        "새 소식 (관련 기사는 전에도 있음)"
+       ],
+       "c": [
+        "같은 날 언론사 17곳",
+        "관련 기사 3일째 이어짐"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
      "rank": 5,
+     "title": "[마감시황] 오픈AI 매출 둔화 우려에 코스피 5% 급락…7거래일 만에 하락...",
+     "url": "https://www.ajunews.com/view/20261204155938040",
+     "src": "아주경제",
+     "t": "2026-12-04T16:04",
+     "first": "2026-12-04T16:04",
+     "last": "2026-12-07T07:38",
+     "size": 10,
+     "outlets": 10,
+     "exclusive": false,
+     "breaking": false,
+     "score": 7.419,
+     "picked": false,
+     "material": [
+      "실적",
+      "가격·수급"
+     ],
+     "companies": [],
+     "snp": {
+      "f": 1,
+      "c": 2,
+      "p": 0,
+      "total": 3,
+      "pick": false,
+      "top": false,
+      "main": "c",
+      "market": true,
+      "why": {
+       "f": [
+        "새 소식 (관련 기사는 전에도 있음)"
+       ],
+       "c": [
+        "같은 날 언론사 10곳",
+        "관련 기사 3일째 이어짐"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 6,
      "title": "\"앤트로픽·오픈AI, 중국 등 국가 차원 해킹 공격에 취약\"",
      "url": "https://www.news1.kr/world/usa-canada/6377016",
      "src": "뉴스1",
@@ -1121,7 +1198,7 @@
      "reaction": null
     },
     {
-     "rank": 6,
+     "rank": 7,
      "title": "오픈AI·앤스로픽, '양자내성암호' 내년 상반기 조기 전환…AI 보안 위협...",
      "url": "https://www.fnnews.com/news/202612060442362452",
      "src": "파이낸셜뉴스",
@@ -1156,47 +1233,6 @@
        "p": [
         "빅네임 오픈AI"
        ]
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 7,
-     "title": "[마감시황] 오픈AI 매출 둔화 우려에 코스피 5% 급락…7거래일 만에 하락...",
-     "url": "https://www.ajunews.com/view/20261204155938040",
-     "src": "아주경제",
-     "t": "2026-12-04T16:04",
-     "first": "2026-12-04T16:04",
-     "last": "2026-12-04T18:30",
-     "size": 5,
-     "outlets": 5,
-     "exclusive": false,
-     "breaking": false,
-     "score": 5.37,
-     "picked": false,
-     "material": [
-      "실적",
-      "가격·수급"
-     ],
-     "companies": [],
-     "snp": {
-      "f": 1,
-      "c": 1,
-      "p": 0,
-      "total": 2,
-      "pick": false,
-      "top": false,
-      "main": "c",
-      "market": true,
-      "why": {
-       "f": [
-        "새 소식 (관련 기사는 전에도 있음)"
-       ],
-       "c": [
-        "관련 기사 3일째 이어짐"
-       ],
-       "p": []
       }
      },
      "label": null,
@@ -1249,8 +1285,8 @@
     {
      "rank": 9,
      "title": "뉴욕증시, 엔비디아·오픈AI 겹악재에 하락…나스닥 2.4%↓",
-     "url": "https://biz.sbs.co.kr/article_hub/20000350979?division=NAVER",
-     "src": "SBS Biz",
+     "url": "https://www.yna.co.kr/view/AKR20261205008900072?input=1195m",
+     "src": "연합뉴스",
      "t": "2026-12-05T06:14",
      "first": "2026-12-05T06:14",
      "last": "2026-12-05T06:20",
@@ -1340,7 +1376,7 @@
     "연료전지",
     "ESS"
    ],
-   "fetched": 860,
+   "fetched": 868,
    "clusters": 7,
    "interest": {
     "ratio": 0.26,
@@ -1650,7 +1686,7 @@
     "리튬",
     "전고체"
    ],
-   "fetched": 448,
+   "fetched": 455,
    "clusters": 6,
    "interest": {
     "ratio": 0.28,
@@ -1908,7 +1944,7 @@
     "휴머노이드",
     "로봇"
    ],
-   "fetched": 1205,
+   "fetched": 1207,
    "clusters": 7,
    "interest": {
     "ratio": 0.45,
@@ -2208,7 +2244,7 @@
     "비만치료제",
     "바이오 FDA"
    ],
-   "fetched": 1433,
+   "fetched": 1448,
    "clusters": 4,
    "interest": {
     "ratio": 0.44,
@@ -2384,10 +2420,10 @@
     "LNG선",
     "잠수함"
    ],
-   "fetched": 1598,
+   "fetched": 1605,
    "clusters": 12,
    "interest": {
-    "ratio": 0.69,
+    "ratio": 0.7,
     "keywords": {
      "ship": {
       "last24h": 27,
@@ -2396,7 +2432,7 @@
       "days": 7
      },
      "defense": {
-      "last24h": 80,
+      "last24h": 81,
       "avg7d": 124,
       "ratio": 0.65,
       "days": 5
@@ -2810,15 +2846,15 @@
     "스페이스X",
     "위성 발사"
    ],
-   "fetched": 563,
+   "fetched": 572,
    "clusters": 15,
    "interest": {
-    "ratio": 0.59,
+    "ratio": 0.6,
     "keywords": {
      "space": {
-      "last24h": 60,
+      "last24h": 61,
       "avg7d": 102,
-      "ratio": 0.59,
+      "ratio": 0.6,
       "days": 6
      }
     }
@@ -3224,8 +3260,8 @@
     "해킹",
     "정보보안"
    ],
-   "fetched": 1487,
-   "clusters": 38,
+   "fetched": 1518,
+   "clusters": 39,
    "interest": {
     "ratio": 0.71,
     "keywords": {
@@ -3333,12 +3369,12 @@
      "src": "뉴스핌",
      "t": "2026-12-04T18:46",
      "first": "2026-12-04T18:46",
-     "last": "2026-12-07T00:33",
-     "size": 35,
-     "outlets": 28,
+     "last": "2026-12-07T07:24",
+     "size": 36,
+     "outlets": 29,
      "exclusive": false,
      "breaking": false,
-     "score": 10.216,
+     "score": 10.314,
      "picked": false,
      "material": [],
      "companies": [],
@@ -3356,11 +3392,11 @@
         "새 소식 (관련 기사는 전에도 있음)"
        ],
        "c": [
-        "같은 날 언론사 28곳",
+        "같은 날 언론사 29곳",
         "관련 기사 5일째 이어짐"
        ],
        "p": [
-        "언론사 28곳"
+        "언론사 29곳"
        ]
       }
      },
@@ -3649,8 +3685,8 @@
     "북한",
     "우크라이나"
    ],
-   "fetched": 2441,
-   "clusters": 47,
+   "fetched": 2475,
+   "clusters": 48,
    "interest": {
     "ratio": 0,
     "keywords": {
@@ -3787,6 +3823,46 @@
     },
     {
      "rank": 4,
+     "title": "이스라엘 아이젠코트, '소수 정부' 선언…네타냐후 실각 가시화(종합2보...",
+     "url": "https://www.yna.co.kr/view/AKR20261207003152079?input=1195m",
+     "src": "연합뉴스",
+     "t": "2026-12-07T05:12",
+     "first": "2026-12-07T05:12",
+     "last": "2026-12-07T07:42",
+     "size": 10,
+     "outlets": 10,
+     "exclusive": false,
+     "breaking": false,
+     "score": 7.419,
+     "picked": false,
+     "material": [
+      "정책·규제"
+     ],
+     "companies": [],
+     "snp": {
+      "f": 3,
+      "c": 1,
+      "p": 0,
+      "total": 4,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "최근 7일 안에 없던 첫 재료"
+       ],
+       "c": [
+        "같은 날 언론사 10곳"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 5,
      "title": "WSJ \"美 F-16 전투기, 이란 인근 호르무즈 해협서 추락…조종사 구조\"",
      "url": "https://www.slist.kr/news/articleView.html?idxno=787348",
      "src": "스페셜경제",
@@ -3827,7 +3903,7 @@
      "reaction": null
     },
     {
-     "rank": 5,
+     "rank": 6,
      "title": "국정원 “북한 김주애 오빠 있어도 후계자 될 상황 아냐”",
      "url": "https://news.kbs.co.kr/news/pc/view/view.do?ncd=8730579&ref=A",
      "src": "KBS",
@@ -3839,44 +3915,6 @@
      "exclusive": false,
      "breaking": false,
      "score": 7.144,
-     "picked": false,
-     "material": [],
-     "companies": [],
-     "snp": {
-      "f": 3,
-      "c": 1,
-      "p": 0,
-      "total": 4,
-      "pick": false,
-      "top": false,
-      "main": "f",
-      "market": false,
-      "why": {
-       "f": [
-        "최근 7일 안에 없던 첫 재료"
-       ],
-       "c": [
-        "같은 날 언론사 9곳"
-       ],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 6,
-     "title": "가스안전공사, 북한이탈주민에 김장김치 나눔",
-     "url": "https://www.energy-news.co.kr/news/articleView.html?idxno=230360",
-     "src": "에너지신문",
-     "t": "2026-12-04T16:40",
-     "first": "2026-12-04T16:24",
-     "last": "2026-12-06T22:10",
-     "size": 9,
-     "outlets": 9,
-     "exclusive": false,
-     "breaking": false,
-     "score": 6.944,
      "picked": false,
      "material": [],
      "companies": [],
@@ -3942,6 +3980,44 @@
     },
     {
      "rank": 8,
+     "title": "가스안전공사, 북한이탈주민에 김장김치 나눔",
+     "url": "https://www.energy-news.co.kr/news/articleView.html?idxno=230360",
+     "src": "에너지신문",
+     "t": "2026-12-04T16:40",
+     "first": "2026-12-04T16:40",
+     "last": "2026-12-06T22:10",
+     "size": 8,
+     "outlets": 8,
+     "exclusive": false,
+     "breaking": false,
+     "score": 6.64,
+     "picked": false,
+     "material": [],
+     "companies": [],
+     "snp": {
+      "f": 3,
+      "c": 1,
+      "p": 0,
+      "total": 4,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "최근 7일 안에 없던 첫 재료"
+       ],
+       "c": [
+        "같은 날 언론사 8곳"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 9,
      "title": "대웅제약 보툴리눔톡신 '나보타' 쿠웨이트 출시, 중동 진출국 7곳으로 ...",
      "url": "https://www.businesspost.co.kr/BP?command=article_view&num=453735",
      "src": "비즈니스포스트",
@@ -3979,7 +4055,7 @@
      "reaction": null
     },
     {
-     "rank": 9,
+     "rank": 10,
      "title": "\"이란, 미국과 협상 교착에 영국에 중재 요청\"",
      "url": "https://www.yna.co.kr/view/AKR20261205047400085?input=1195m",
      "src": "연합뉴스",
@@ -4013,44 +4089,6 @@
      },
      "label": null,
      "reaction": null
-    },
-    {
-     "rank": 10,
-     "title": "이스라엘 아이젠코트, '소수 정부' 선언…네타냐후 실각 가시화(종합2보...",
-     "url": "https://www.yna.co.kr/view/AKR20261207003152079?input=1195m",
-     "src": "연합뉴스",
-     "t": "2026-12-07T05:12",
-     "first": "2026-12-07T05:12",
-     "last": "2026-12-07T06:46",
-     "size": 7,
-     "outlets": 7,
-     "exclusive": false,
-     "breaking": false,
-     "score": 6.4,
-     "picked": false,
-     "material": [
-      "정책·규제"
-     ],
-     "companies": [],
-     "snp": {
-      "f": 3,
-      "c": 0,
-      "p": 0,
-      "total": 3,
-      "pick": false,
-      "top": false,
-      "main": "f",
-      "market": false,
-      "why": {
-       "f": [
-        "최근 7일 안에 없던 첫 재료"
-       ],
-       "c": [],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
     }
    ]
   },
@@ -4061,8 +4099,8 @@
     "국채 금리",
     "연준"
    ],
-   "fetched": 1309,
-   "clusters": 27,
+   "fetched": 1338,
+   "clusters": 28,
    "interest": null,
    "candidates": [
     {
@@ -4072,12 +4110,12 @@
      "src": "연합뉴스",
      "t": "2026-12-07T01:38",
      "first": "2026-12-07T01:38",
-     "last": "2026-12-07T07:02",
-     "size": 17,
-     "outlets": 16,
+     "last": "2026-12-07T07:40",
+     "size": 23,
+     "outlets": 22,
      "exclusive": false,
      "breaking": false,
-     "score": 8.675,
+     "score": 9.547,
      "picked": false,
      "material": [
       "정책·규제"
@@ -4086,9 +4124,9 @@
      "snp": {
       "f": 3,
       "c": 1,
-      "p": 0,
-      "total": 4,
-      "pick": false,
+      "p": 1,
+      "total": 5,
+      "pick": true,
       "top": false,
       "main": "f",
       "market": false,
@@ -4097,9 +4135,11 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 16곳"
+        "같은 날 언론사 22곳"
        ],
-       "p": []
+       "p": [
+        "언론사 22곳"
+       ]
       }
      },
      "label": null,
@@ -4229,11 +4269,11 @@
      "t": "2026-12-06T09:00",
      "first": "2026-12-05T16:55",
      "last": "2026-12-06T14:55",
-     "size": 6,
-     "outlets": 6,
+     "size": 5,
+     "outlets": 5,
      "exclusive": false,
      "breaking": false,
-     "score": 5.815,
+     "score": 5.37,
      "picked": false,
      "material": [
       "정책·규제"
@@ -4457,8 +4497,8 @@
     "관세",
     "통상"
    ],
-   "fetched": 1618,
-   "clusters": 17,
+   "fetched": 1627,
+   "clusters": 15,
    "interest": {
     "ratio": 0.46,
     "keywords": {
@@ -4479,7 +4519,7 @@
      "t": "2026-12-05T11:58",
      "first": "2026-12-05T11:58",
      "last": "2026-12-07T04:33",
-     "size": 82,
+     "size": 81,
      "outlets": 73,
      "exclusive": false,
      "breaking": true,
@@ -4560,12 +4600,12 @@
      "src": "SBS Biz",
      "t": "2026-12-06T11:10",
      "first": "2026-12-06T11:10",
-     "last": "2026-12-07T00:31",
-     "size": 5,
-     "outlets": 5,
+     "last": "2026-12-07T07:38",
+     "size": 6,
+     "outlets": 6,
      "exclusive": false,
      "breaking": false,
-     "score": 5.47,
+     "score": 5.915,
      "picked": false,
      "material": [],
      "companies": [],
@@ -4630,13 +4670,13 @@
     },
     {
      "rank": 5,
-     "title": "우루과이 외교장관과 기념촬영하는 통상본부장",
-     "url": "https://www.yna.co.kr/view/PYH20261205011800013?input=1196m",
+     "title": "UAE 대외무역부 장관 만난 통상본부장",
+     "url": "https://www.yna.co.kr/view/PYH20261205011500013?input=1196m",
      "src": "연합뉴스",
      "t": "2026-12-05T08:52",
      "first": "2026-12-05T08:52",
      "last": "2026-12-05T09:42",
-     "size": 6,
+     "size": 7,
      "outlets": 3,
      "exclusive": false,
      "breaking": false,
@@ -4666,42 +4706,6 @@
     },
     {
      "rank": 6,
-     "title": "‘서울시내버스 통상임금 소송’ 기사들 일부 승소",
-     "url": "https://www.kmib.co.kr/article/20261204500668",
-     "src": "국민일보",
-     "t": "2026-12-04T19:08",
-     "first": "2026-12-04T19:08",
-     "last": "2026-12-05T01:45",
-     "size": 3,
-     "outlets": 3,
-     "exclusive": false,
-     "breaking": false,
-     "score": 4.3,
-     "picked": false,
-     "material": [],
-     "companies": [],
-     "snp": {
-      "f": 3,
-      "c": 0,
-      "p": 0,
-      "total": 3,
-      "pick": false,
-      "top": false,
-      "main": "f",
-      "market": false,
-      "why": {
-       "f": [
-        "최근 7일 안에 없던 첫 재료"
-       ],
-       "c": [],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 7,
      "title": "서울버스 통상임금 기준 209시간 근거는…\"기존 노사합의 따라야\"",
      "url": "https://www.yna.co.kr/view/AKR20261205035600004?input=1195m",
      "src": "연합뉴스",
@@ -4737,7 +4741,7 @@
      "reaction": null
     },
     {
-     "rank": 8,
+     "rank": 7,
      "title": "트럼프 \"美에 공장 안 지으면 최대 300% 관세\"…관세 압박 재차 경고",
      "url": "https://view.asiae.co.kr/article/2026120512170364581",
      "src": "아시아경제",
@@ -4778,7 +4782,7 @@
      "reaction": null
     },
     {
-     "rank": 9,
+     "rank": 8,
      "title": "[제63회 무역의 날-은탑산업훈장] 이호성 | 하나은행 은행장",
      "url": "https://weeklytrade.co.kr/news/view.html?section=1&category=3&item=&no=102637",
      "src": "weeklytrade.co.kr",
@@ -4814,7 +4818,7 @@
      "reaction": null
     },
     {
-     "rank": 10,
+     "rank": 9,
      "title": "충남도, 무역의 날 '대통령 표창'…수출 지원 전국 최우수",
      "url": "https://www.bzeronews.com/news/articleView.html?idxno=826373",
      "src": "bzeronews.com",
@@ -4850,6 +4854,42 @@
      },
      "label": null,
      "reaction": null
+    },
+    {
+     "rank": 10,
+     "title": "제69차 메르코수르 정상회의 참석한 통상본부장",
+     "url": "https://www.yna.co.kr/view/PYH20261205011400013?input=1196m",
+     "src": "연합뉴스",
+     "t": "2026-12-05T08:52",
+     "first": "2026-12-05T08:52",
+     "last": "2026-12-05T09:42",
+     "size": 3,
+     "outlets": 2,
+     "exclusive": false,
+     "breaking": false,
+     "score": 3.47,
+     "picked": false,
+     "material": [],
+     "companies": [],
+     "snp": {
+      "f": 3,
+      "c": 0,
+      "p": 0,
+      "total": 3,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "최근 7일 안에 없던 첫 재료"
+       ],
+       "c": [],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
     }
    ]
   },
@@ -4860,8 +4900,8 @@
     "가상자산",
     "스테이블코인"
    ],
-   "fetched": 1716,
-   "clusters": 24,
+   "fetched": 1751,
+   "clusters": 25,
    "interest": {
     "ratio": 0.14,
     "keywords": {
@@ -4881,12 +4921,12 @@
      "src": "이투데이",
      "t": "2026-12-05T06:50",
      "first": "2026-12-04T17:18",
-     "last": "2026-12-07T00:08",
-     "size": 64,
-     "outlets": 52,
+     "last": "2026-12-07T07:04",
+     "size": 66,
+     "outlets": 54,
      "exclusive": false,
      "breaking": true,
-     "score": 12.256,
+     "score": 12.363,
      "picked": false,
      "dupOfOtherTheme": true,
      "material": [],
@@ -4905,10 +4945,10 @@
         "새 소식 (관련 기사는 전에도 있음)"
        ],
        "c": [
-        "같은 날 언론사 52곳"
+        "같은 날 언론사 54곳"
        ],
        "p": [
-        "언론사 52곳"
+        "언론사 54곳"
        ]
       }
      },
@@ -5005,12 +5045,12 @@
      "src": "뉴시스",
      "t": "2026-12-06T14:49",
      "first": "2026-12-04T16:00",
-     "last": "2026-12-07T04:30",
-     "size": 17,
-     "outlets": 10,
+     "last": "2026-12-07T07:36",
+     "size": 18,
+     "outlets": 11,
      "exclusive": false,
      "breaking": false,
-     "score": 7.419,
+     "score": 7.67,
      "picked": false,
      "dupOfOtherTheme": true,
      "material": [],
@@ -5029,7 +5069,7 @@
         "전에 나온 소식"
        ],
        "c": [
-        "같은 날 언론사 10곳",
+        "같은 날 언론사 11곳",
         "관련 기사 4일째 이어짐"
        ],
        "p": []
@@ -5389,6 +5429,13 @@
    "date": "2026-12-06T06:01"
   },
   {
+   "theme": "반도체",
+   "title": "자비스, 'AI 반도체 검사장비' 공략 가속… 유리기판 TGV·30나노 X-ray CT...",
+   "url": "https://www.edaily.co.kr/News/Read?newsId=01266086645676224&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+   "src": "이데일리",
+   "date": "2026-12-07T07:01"
+  },
+  {
    "theme": "건설·인프라",
    "title": "[저PBR-건설] KCC건설, 실적·재무 동반 개선에도…\"업종 구조적 특성\"",
    "url": "https://www.fetv.co.kr/news/articleView.html?idxno=314831",
@@ -5522,6 +5569,13 @@
    "date": "2026-12-06T17:22"
   },
   {
+   "theme": "화장품·소비재",
+   "title": "에이피알, 美 블랙프라이데이 얼타뷰티·아마존 '상위권 선점'…\"사업 포...",
+   "url": "http://www.newsprime.co.kr/news/article.html?no=757945",
+   "src": "프라임경제",
+   "date": "2026-12-07T07:40"
+  },
+  {
    "theme": "우주항공",
    "title": "스페이스X·테슬라에 베팅… 美단기국채로 변동성 낮춘다[이런 펀드 어...",
    "url": "https://www.fnnews.com/news/202612061809546260",
@@ -5534,13 +5588,6 @@
    "url": "https://www.fnnews.com/news/202612061832126620",
    "src": "파이낸셜뉴스",
    "date": "2026-12-06T18:33"
-  },
-  {
-   "theme": "반도체",
-   "title": "[단독] 英 채텀하우스 “韓 경제안보 전략 배워야”…조선·반도체 경쟁...",
-   "url": "https://www.mk.co.kr/article/12227081",
-   "src": "매일경제",
-   "date": "2026-12-06T14:35"
   },
   {
    "theme": "조선·방산",
@@ -5593,24 +5640,17 @@
   },
   {
    "theme": "지정학·유가",
+   "title": "19년 '네타냐후 시대' 막 내리나…이스라엘 정권교체 문턱",
+   "url": "https://www.hankyung.com/article/202612072823H",
+   "src": "한국경제",
+   "date": "2026-12-07T07:33"
+  },
+  {
+   "theme": "지정학·유가",
    "title": "한화시스템·LIG D&A, 나토 인증 확보…유럽 공급망 공략 시동",
    "url": "https://www.bloter.net/news/articleView.html?idxno=680532",
    "src": "블로터",
    "date": "2026-12-06T09:00"
-  },
-  {
-   "theme": "조선·방산",
-   "title": "한미 조선 협력 ‘마스가’ 외연 확장…K조선기자재, 美 시장 공략",
-   "url": "https://view.asiae.co.kr/article/2026120610412284236",
-   "src": "아시아경제",
-   "date": "2026-12-06T11:00"
-  },
-  {
-   "theme": "AI·데이터센터",
-   "title": "오픈AI·앤트로픽, 수년 뒤였던 시스템 암호 이전을 2027년 상반기로 당...",
-   "url": "https://www.wikitree.co.kr/articles/1180879",
-   "src": "wikitree.co.kr",
-   "date": "2026-12-07T05:30"
   }
  ],
  "live": [
@@ -5765,6 +5805,16 @@
    "r": 20.16
   },
   {
+   "t": "2026-12-07T07:01",
+   "title": "자비스, 'AI 반도체 검사장비' 공략 가속… 유리기판 TGV·30나노 X-ray CT...",
+   "url": "https://www.edaily.co.kr/News/Read?newsId=01266086645676224&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+   "src": "이데일리",
+   "why": "기업",
+   "sector": "반도체",
+   "s": 2.5,
+   "r": 19.73
+  },
+  {
    "t": "2026-12-07T07:00",
    "title": "[저PBR-건설] KCC건설, 실적·재무 동반 개선에도…\"업종 구조적 특성\"",
    "url": "https://www.fetv.co.kr/news/articleView.html?idxno=314831",
@@ -5875,6 +5925,16 @@
    "r": 17.73
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨]삼성SDI, 美 파트너 포지나노 추가 지분 조건 '주가 15달러'",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612032310450000106079",
+   "src": "더벨",
+   "why": "거래",
+   "sector": "기타",
+   "s": 7.5,
+   "r": 17.49
+  },
+  {
    "t": "2026-12-06T11:27",
    "title": "삼성전자, 美 데이터센터 냉각업체 인수 막바지…150억弗 빅딜 추진",
    "url": "https://www.mk.co.kr/article/12227043",
@@ -5943,6 +6003,16 @@
    "sector": "조선·방산",
    "s": 2.5,
    "r": 16.7
+  },
+  {
+   "t": "2026-12-07T07:34",
+   "title": "롯데마트, 단층 포장 딸기 매출 비중 60% 돌파…공급 물량도 20% 늘려",
+   "url": "https://www.lawissue.co.kr/view.php?ud=202612070733242417204ead0791_12",
+   "src": "lawissue.co.kr",
+   "why": "기업",
+   "sector": "기타",
+   "s": 4,
+   "r": 16.64
   },
   {
    "t": "2026-12-07T04:22",
@@ -6055,6 +6125,16 @@
    "r": 16.14
   },
   {
+   "t": "2026-12-07T07:40",
+   "title": "에이피알, 美 블랙프라이데이 얼타뷰티·아마존 '상위권 선점'…\"사업 포...",
+   "url": "http://www.newsprime.co.kr/news/article.html?no=757945",
+   "src": "프라임경제",
+   "why": "빅네임",
+   "sector": "화장품·소비재",
+   "s": 4,
+   "r": 15.97
+  },
+  {
    "t": "2026-12-06T18:10",
    "title": "스페이스X·테슬라에 베팅… 美단기국채로 변동성 낮춘다[이런 펀드 어...",
    "url": "https://www.fnnews.com/news/202612061809546260",
@@ -6083,6 +6163,16 @@
    "sector": "기타",
    "s": 2.5,
    "r": 15.86
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "[Invest]메타·엔비디아 이어 스페이스X까지…한국 향하는 글로벌 빅테크...",
+   "url": "https://www.investchosun.com/site/data/html_dir/2026/12/04/2026120480091.html",
+   "src": "인베스트조선",
+   "why": "빅네임",
+   "sector": "반도체",
+   "s": 4,
+   "r": 15.84
   },
   {
    "t": "2026-12-07T06:10",
@@ -6235,6 +6325,16 @@
    "r": 14.93
   },
   {
+   "t": "2026-12-07T07:33",
+   "title": "19년 '네타냐후 시대' 막 내리나…이스라엘 정권교체 문턱",
+   "url": "https://www.hankyung.com/article/202612072823H",
+   "src": "한국경제",
+   "why": "기업",
+   "sector": "지정학·유가",
+   "s": 2.5,
+   "r": 14.86
+  },
+  {
    "t": "2026-12-06T09:00",
    "title": "한화시스템·LIG D&A, 나토 인증 확보…유럽 공급망 공략 시동",
    "url": "https://www.bloter.net/news/articleView.html?idxno=680532",
@@ -6383,6 +6483,16 @@
    "sector": "기타",
    "s": 4,
    "r": 14.4
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨]키옥시아 美 상장 추진, SK하이닉스 투자자산 재평가 기대",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612041709310400103576",
+   "src": "더벨",
+   "why": "빅네임",
+   "sector": "반도체",
+   "s": 8,
+   "r": 14.29
   },
   {
    "t": "2026-12-06T09:30",
@@ -6575,6 +6685,16 @@
    "r": 13.52
   },
   {
+   "t": "2026-12-07T07:08",
+   "title": "STO 시장 개막 두달 앞으로...증권사 '인프라·상품' 경쟁 시작",
+   "url": "https://www.digitaltoday.co.kr/news/articleView.html?idxno=720685",
+   "src": "디지털투데이",
+   "why": "기업",
+   "sector": "건설·인프라",
+   "s": 2.5,
+   "r": 13.52
+  },
+  {
    "t": "2026-12-07T00:02",
    "title": "아이젠코트, 이스라엘 소수정부 추진…네타냐후 실각 위기",
    "url": "https://www.jnilbo.com/news/articleView.html?idxno=90000090530",
@@ -6723,6 +6843,16 @@
    "sector": "바이오",
    "s": 2.5,
    "r": 12.75
+  },
+  {
+   "t": "2026-12-07T07:10",
+   "title": "아일리아 8mg 특허 경쟁 美·유럽 확산…삼천당·알테오젠 조기 진출 변...",
+   "url": "https://www.medicopharma.co.kr/news/articleView.html?idxno=70811",
+   "src": "medicopharma.co.kr",
+   "why": "기업",
+   "sector": "바이오",
+   "s": 2.5,
+   "r": 12.72
   },
   {
    "t": "2026-12-06T17:41",
@@ -6955,6 +7085,16 @@
    "r": 12.25
   },
   {
+   "t": "2026-12-07T07:20",
+   "title": "앤트로픽·아카마이 동반 상승… AI 투자 확산에 삼성SDS·LG CNS 주목을",
+   "url": "https://www.pinpointnews.co.kr/news/articleView.html?idxno=511464",
+   "src": "핀포인트뉴스",
+   "why": "빅네임",
+   "sector": "AI·데이터센터",
+   "s": 8,
+   "r": 12.23
+  },
+  {
    "t": "2026-12-06T06:56",
    "title": "오픈AI·앤트로픽 \"인터넷암호 약점발견…내년상반기 체계 전환\"",
    "url": "https://www.yna.co.kr/view/AKR20261206005700091?input=1195m",
@@ -6965,6 +7105,16 @@
    "r": 12.22
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨]이노스페이스, 매출 다변화 속도…3분기만 연매출 최대",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612030939306040104996",
+   "src": "더벨",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": 12.22
+  },
+  {
    "t": "2026-12-06T12:50",
    "title": "신장식, 與에 \"10일 曺탄핵안 의결하자…개혁·민생 입법도 연내 처리\"",
    "url": "https://www.newsis.com/view/NISX20261206_0003897454",
@@ -6972,6 +7122,16 @@
    "why": "기업",
    "sector": "기타",
    "s": 2.5,
+   "r": 12.19
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][요기요 재도약 승부수] 인수 5년, 수익성 개선세 '고객 확장 승부...",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612031546151640108528",
+   "src": "더벨",
+   "why": "거래",
+   "sector": "기타",
+   "s": 5.5,
    "r": 12.19
   },
   {
@@ -7093,6 +7253,16 @@
    "sector": "지정학·유가",
    "s": 2.5,
    "r": 11.95
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][비상하는 통합 대한항공] 아시아나 인수 4년, 합병에 다시 2년",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612031329137000106947",
+   "src": "더벨",
+   "why": "거래",
+   "sector": "기타",
+   "s": 5.5,
+   "r": 11.87
   },
   {
    "t": "2026-12-05T23:58",
@@ -7365,6 +7535,26 @@
    "r": 11.13
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][서북 IPO] 피어그룹 콘텐츠 상장사에서 찾았다…IP 경쟁력 부각",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612031409417560109184",
+   "src": "더벨",
+   "why": "테마",
+   "sector": "게임·엔터",
+   "s": 1,
+   "r": 11.09
+  },
+  {
+   "t": "2026-12-07T07:10",
+   "title": "한국형 ARPA-H·의료AI·비대면진료…내년 바이오헬스 예산 199억 증액",
+   "url": "https://medicalworldnews.co.kr/news/view.php?idx=1510978789",
+   "src": "medicalworldnews.co.kr",
+   "why": "테마",
+   "sector": "바이오",
+   "s": 3,
+   "r": 11.09
+  },
+  {
    "t": "2026-12-06T06:03",
    "title": "재생에너지 최대 약점 '변동성'…태양광·풍력 섞으면 줄어든다",
    "url": "https://www.yna.co.kr/view/AKR20261204110500530?input=1195m",
@@ -7535,6 +7725,16 @@
    "r": 10.56
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][신생 CVC 톺아보기/두산] 그룹 내부서 3000억 실탄 마련…로봇·...",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612031309279800105648",
+   "src": "더벨",
+   "why": "기업",
+   "sector": "로봇",
+   "s": 4.5,
+   "r": 10.54
+  },
+  {
    "t": "2026-12-06T09:36",
    "title": "러시아, 드론으로 크리스마스트리 앞 두 살배기 등 민간인 공격",
    "url": "https://view.asiae.co.kr/article/2026120609334172117",
@@ -7655,6 +7855,26 @@
    "r": 10.19
   },
   {
+   "t": "2026-12-07T07:30",
+   "title": "[AI핫이슈] 오픈웨이트 판세 급변...엔비디아 겨냥 빅테크 AI 칩 성과",
+   "url": "https://www.digitaltoday.co.kr/news/articleView.html?idxno=720907",
+   "src": "디지털투데이",
+   "why": "빅네임",
+   "sector": "반도체",
+   "s": 4,
+   "r": 10.14
+  },
+  {
+   "t": "2026-12-07T07:30",
+   "title": "KTR 개발 CCUS 분야 온실가스 감축 방법론, 국내 1호 국가 배출권거래제...",
+   "url": "https://zdnet.co.kr/view/?no=20261207072947",
+   "src": "지디넷코리아",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": 10.13
+  },
+  {
    "t": "2026-12-07T04:34",
    "title": "마이크론(MU), 스마트폰 낸드 사실상 포기…AI 데이터센터에 생산 역량...",
    "url": "https://www.jemin.com/news/articleView.html?idxno=850535",
@@ -7755,6 +7975,26 @@
    "r": 10
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨]금호석유화학, 안전·환경 관리 체계 고도화",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612030927076480107730",
+   "src": "더벨",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 10
+  },
+  {
+   "t": "2026-12-07T07:26",
+   "title": "IBK證 \"에이피알, 닥터멜락신 인수·의료기기 진출로 기업가치 재평가 ...",
+   "url": "https://www.etoday.co.kr/news/view/2657410",
+   "src": "이투데이",
+   "why": "거래",
+   "sector": "기타",
+   "s": 5.5,
+   "r": 9.99
+  },
+  {
    "t": "2026-12-07T06:31",
    "title": "美 연준 추가 긴축 전망…내년 3월까지 3차례 인상 관측도",
    "url": "https://www.sedaily.com/article/20123350?ref=naver",
@@ -7783,6 +8023,16 @@
    "sector": "AI·데이터센터",
    "s": 7.5,
    "r": 9.94
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "[단독] 北 마을에 93억 보내려 했다…위성사진 살펴보니 [전선의 손익계...",
+   "url": "https://www.hankyung.com/article/202612040231H",
+   "src": "한국경제",
+   "why": "단독·속보",
+   "sector": "우주항공",
+   "s": 8,
+   "r": 9.93
   },
   {
    "t": "2026-12-06T10:31",
@@ -7912,6 +8162,16 @@
    "why": "빅네임",
    "sector": "반도체",
    "s": 4,
+   "r": 9.65
+  },
+  {
+   "t": "2026-12-07T07:40",
+   "title": "파이오링크, 글로벌 사이버 보안 강화 '수혜'…\"제로트러스트 타고 보안...",
+   "url": "http://www.newsprime.co.kr/news/article.html?no=757955",
+   "src": "프라임경제",
+   "why": "기업",
+   "sector": "양자·보안",
+   "s": 2.5,
    "r": 9.65
   },
   {
@@ -8275,6 +8535,26 @@
    "r": 9.1
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨]GC녹십자웰빙, 신사업 확장 속 '캐시카우' 경쟁력 제고",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612030746192060108545",
+   "src": "더벨",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": 9.09
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][다비오 IPO] 상장 후 SI와 사업 협력 확대…방산·해외 시장 공략",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612041320296640107292",
+   "src": "더벨",
+   "why": "테마",
+   "sector": "조선·방산",
+   "s": 2.5,
+   "r": 9.05
+  },
+  {
    "t": "2026-12-06T19:42",
    "title": "이성원 경기도의원 “GH 미매각 땅 2366억원…금융비용조차 파악 못 하나...",
    "url": "https://www.etnews.com/20261206000106",
@@ -8292,6 +8572,16 @@
    "why": "빅네임",
    "sector": "반도체",
    "s": 8,
+   "r": 8.96
+  },
+  {
+   "t": "2026-12-07T07:38",
+   "title": "이란 전쟁 끝날까…네타냐후 실각 위기, 종전의 조건은",
+   "url": "https://www.topstarnews.net/news/articleView.html?idxno=16295109",
+   "src": "topstarnews.net",
+   "why": "테마",
+   "sector": "지정학·유가",
+   "s": 1,
    "r": 8.96
   },
   {
@@ -8455,6 +8745,16 @@
    "r": 8.73
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][인터엑스 IPO] 수주잔고 400억 돌파…내년 BEP 가시권",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612030840292020108519",
+   "src": "더벨",
+   "why": "거래",
+   "sector": "건설·인프라",
+   "s": 7.5,
+   "r": 8.72
+  },
+  {
    "t": "2026-12-06T16:05",
    "title": "AI 칩 검사 부품 수요 이끌어…수출액 역대 최대",
    "url": "https://www.hankyung.com/article/2026120618391",
@@ -8535,6 +8835,16 @@
    "r": 8.65
   },
   {
+   "t": "2026-12-07T07:04",
+   "title": "크라우드스트라이크, 미국 연방정부 AI 보안 사업 기회 확대…핵심 인프...",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=850550",
+   "src": "jemin.com",
+   "why": "기업",
+   "sector": "양자·보안",
+   "s": 2.5,
+   "r": 8.65
+  },
+  {
    "t": "2026-12-06T15:11",
    "title": "[단독]주일미군 ·日자위대 ‘공통작전상황도’ 갖춘 합동작전센터 가동",
    "url": "https://www.donga.com/news/Politics/article/all/20261206/135149971/1",
@@ -8562,6 +8872,16 @@
    "why": "기업",
    "sector": "전력·에너지",
    "s": 5.5,
+   "r": 8.63
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨]헥토헬스케어, 김석진·유성완 체제 재편 '해외·신사업' 강화",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612031251052240103059",
+   "src": "더벨",
+   "why": "기업",
+   "sector": "바이오",
+   "s": 2.5,
    "r": 8.63
   },
   {
@@ -8915,6 +9235,16 @@
    "r": 8.23
   },
   {
+   "t": "2026-12-07T07:01",
+   "title": "필수의약품 재고공유망 내년 첫 구축…공급부족 실시간 대응한다",
+   "url": "https://www.sedaily.com/article/20123249?ref=naver",
+   "src": "서울경제",
+   "why": "기업",
+   "sector": "바이오",
+   "s": 4,
+   "r": 8.22
+  },
+  {
    "t": "2026-12-06T08:58",
    "title": "다시 돌아온 AI 우려…SK하이닉스 주가, 자사주 매입이 떠받칠까",
    "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4448199",
@@ -8933,6 +9263,16 @@
    "sector": "기타",
    "s": 2.5,
    "r": 8.2
+  },
+  {
+   "t": "2026-12-07T07:20",
+   "title": "중국차 35개 브랜드 스페인 점유율 16.4% 돌파에 기아 늘고 현대차 줄었...",
+   "url": "https://www.g-enews.com/view.php?ud=2026120707070485632bd56fbc3c_1",
+   "src": "글로벌이코노믹",
+   "why": "빅네임",
+   "sector": "자동차",
+   "s": 4,
+   "r": 8.19
   },
   {
    "t": "2026-12-06T08:22",
@@ -8955,6 +9295,16 @@
    "r": 8.14
   },
   {
+   "t": "2026-12-07T07:08",
+   "title": "\"티엘비, 4분기 매출 처음으로 1000억 돌파할 것…목표가↑\"-대신",
+   "url": "https://www.hankyung.com/article/2026120728096",
+   "src": "한국경제",
+   "why": "기업",
+   "sector": "기타",
+   "s": 4.5,
+   "r": 8.14
+  },
+  {
    "t": "2026-12-06T08:01",
    "title": "양자컴퓨터 막으려 만든 암호, AI가 공략법 찾았다…'암호민첩성' 부상",
    "url": "https://www.news1.kr/it-science/security-hacking/6376579",
@@ -8973,6 +9323,16 @@
    "sector": "반도체",
    "s": 4,
    "r": 8.12
+  },
+  {
+   "t": "2026-12-07T07:08",
+   "title": "젠슨 황 \"앨리스황에 먼저 접근…베이징 등서 만나\"",
+   "url": "https://www.edaily.co.kr/News/Read?newsId=01282486645676224&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+   "src": "이데일리",
+   "why": "빅네임",
+   "sector": "기타",
+   "s": 4,
+   "r": 8.11
   },
   {
    "t": "2026-12-06T09:04",
@@ -9025,6 +9385,16 @@
    "r": 8.01
   },
   {
+   "t": "2026-12-07T07:01",
+   "title": "[에듀플러스] AI 시대, 표현·소통·협력의 교육",
+   "url": "https://www.daejonilbo.com/news/articleView.html?idxno=2318915",
+   "src": "daejonilbo.com",
+   "why": "기업",
+   "sector": "기타",
+   "s": 4,
+   "r": 7.98
+  },
+  {
    "t": "2026-12-06T10:00",
    "title": "[주간증시전망] AI 수익성 우려에 흔들린 코스피⋯FOMC·증안펀드 시험...",
    "url": "https://www.viva100.com/article/20261206500009",
@@ -9063,6 +9433,16 @@
    "sector": "증시·정책",
    "s": 1,
    "r": 7.95
+  },
+  {
+   "t": "2026-12-07T07:30",
+   "title": "메모리 메가팹 발주 본격화...소부장 수주 공시 잇따라",
+   "url": "https://www.digitaltoday.co.kr/news/articleView.html?idxno=720713",
+   "src": "디지털투데이",
+   "why": "테마",
+   "sector": "반도체",
+   "s": 2.5,
+   "r": 7.94
   },
   {
    "t": "2026-12-06T16:00",
@@ -9175,6 +9555,16 @@
    "r": 7.77
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[2027 전망] ① 삼성·SK, 차세대 HBM4도 이미 ‘완판’…“K-반도체, ‘...",
+   "url": "https://www.ceoscoredaily.com/page/view/2026120412380411909",
+   "src": "ceoscoredaily.com",
+   "why": "테마",
+   "sector": "반도체",
+   "s": 1,
+   "r": 7.75
+  },
+  {
    "t": "2026-12-06T18:47",
    "title": "SK하이닉스, 24GB LPDDR5X 내년 생산 중단",
    "url": "https://www.etnews.com/20261206000097",
@@ -9255,6 +9645,16 @@
    "r": 7.68
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨]와이앤아처, 연간 32개사, 54억 투자…비수도권 비중 64%",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612041017223920107019",
+   "src": "더벨",
+   "why": "거래",
+   "sector": "기타",
+   "s": 7.5,
+   "r": 7.68
+  },
+  {
    "t": "2026-12-06T13:15",
    "title": "오픈AI, 이용자 수보다 매출 최우선으로...상장 대비",
    "url": "https://www.chosun.com/economy/tech_it/2026/12/06/45DSIMWTDFFLVIBC55NICXRPMY/?utm_source=naver&utm_medium=referral&utm_campaign=naver-news",
@@ -9263,6 +9663,26 @@
    "sector": "AI·데이터센터",
    "s": 4,
    "r": 7.67
+  },
+  {
+   "t": "2026-12-07T07:00",
+   "title": "토종 '골든킹감자'의 맛있는 변신…지역 쌀 만난 가공식품 '감자떡' 첫선",
+   "url": "https://www.aflnews.co.kr/news/articleView.html?idxno=333193",
+   "src": "aflnews.co.kr",
+   "why": "기업",
+   "sector": "화장품·소비재",
+   "s": 2.5,
+   "r": 7.66
+  },
+  {
+   "t": "2026-12-07T07:33",
+   "title": "\"젠슨 황, 손톱이 왜 저래\"...'무좀 의혹' 전문가들 의견은",
+   "url": "http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612070017&t=NN",
+   "src": "한국경제TV",
+   "why": "빅네임",
+   "sector": "기타",
+   "s": 4,
+   "r": 7.65
   },
   {
    "t": "2026-12-07T00:12",
@@ -9395,6 +9815,16 @@
    "r": 7.52
   },
   {
+   "t": "2026-12-07T07:08",
+   "title": "中 유출 우려에 美 ‘AI 암호 연구’ 제동…구글·오픈AI·앤트로픽 일시...",
+   "url": "https://www.joongang.co.kr/article/25485168",
+   "src": "중앙일보",
+   "why": "빅네임",
+   "sector": "AI·데이터센터",
+   "s": 0,
+   "r": 7.49
+  },
+  {
    "t": "2026-12-06T06:00",
    "title": "머스크의 '스타링크' 韓 상륙 1년…집보다 하늘·바다서 통했다",
    "url": "https://www.newsis.com/view/NISX20261203_0003894764",
@@ -9503,6 +9933,16 @@
    "sector": "기타",
    "s": 2.5,
    "r": 7.33
+  },
+  {
+   "t": "2026-12-07T07:00",
+   "title": "가성비 소비확산·AI기반유통혁신…농식품 유통시장 대전환 예고",
+   "url": "https://www.aflnews.co.kr/news/articleView.html?idxno=333265",
+   "src": "aflnews.co.kr",
+   "why": "테마",
+   "sector": "화장품·소비재",
+   "s": 1,
+   "r": 7.32
   },
   {
    "t": "2026-12-07T04:30",
@@ -9885,6 +10325,16 @@
    "r": 6.89
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "돈과 표를 나눈 앤트로픽…‘안전한 AI’ 믿어도 될까",
+   "url": "https://www.hani.co.kr/arti/economy/it/1290792.html",
+   "src": "한겨레",
+   "why": "빅네임",
+   "sector": "AI·데이터센터",
+   "s": 4,
+   "r": 6.89
+  },
+  {
    "t": "2026-12-06T16:00",
    "title": "뤼튼, 모간스탠리와 IPO 본궤도…매출 급증 뒤 적자확대 숙제",
    "url": "https://www.bloter.net/news/articleView.html?idxno=680533",
@@ -9975,6 +10425,16 @@
    "r": 6.78
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][SAMG엔터 IP 확장] '하츄핑' 후속 극장판 효과, 분기 흑자전환",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612031735287040101894",
+   "src": "더벨",
+   "why": "기업",
+   "sector": "게임·엔터",
+   "s": 2.5,
+   "r": 6.76
+  },
+  {
    "t": "2026-12-07T06:02",
    "title": "중국發 도박 규제에 출렁인 카지노주… 업계 “과도한 우려”",
    "url": "https://www.sportsworldi.com/newsView/20261207500562",
@@ -9982,6 +10442,16 @@
    "why": "테마",
    "sector": "여행·레저",
    "s": 1,
+   "r": 6.74
+  },
+  {
+   "t": "2026-12-07T06:59",
+   "title": "“안 팔았는데 세금 내라고?”…테슬라 주주들이 뿔난 이유 [잇슈 머니...",
+   "url": "https://news.kbs.co.kr/news/pc/view/view.do?ncd=8731384&ref=A",
+   "src": "KBS",
+   "why": "빅네임",
+   "sector": "자동차",
+   "s": 4,
    "r": 6.74
   },
   {
@@ -10013,6 +10483,16 @@
    "sector": "기타",
    "s": 4.5,
    "r": 6.7
+  },
+  {
+   "t": "2026-12-07T07:26",
+   "title": "[오늘의 IR] 한미반도체ㆍLG화학ㆍ인텔리빅스 등",
+   "url": "https://www.etoday.co.kr/news/view/2657409",
+   "src": "이투데이",
+   "why": "기업",
+   "sector": "반도체",
+   "s": 2.5,
+   "r": 6.68
   },
   {
    "t": "2026-12-07T05:20",
@@ -10115,6 +10595,16 @@
    "r": 6.58
   },
   {
+   "t": "2026-12-07T07:10",
+   "title": "유가증권 순익 3500억 대박냈는데…OK저축은행은 자본 줄고, 한투저축은...",
+   "url": "https://www.goodkyung.com/news/articleView.html?idxno=294226",
+   "src": "goodkyung.com",
+   "why": "기업",
+   "sector": "금융",
+   "s": 4.5,
+   "r": 6.58
+  },
+  {
    "t": "2026-12-06T12:01",
    "title": "KISA, 내년 중소기업에 AI 기반 보안 서비스 보급 추진",
    "url": "https://biz.chosun.com/it-science/ict/2026/12/06/ATSNXOMOGBH3DAFHZWOY7EQSFQ/?utm_source=naver&utm_medium=original&utm_campaign=biz",
@@ -10142,6 +10632,16 @@
    "why": "기업",
    "sector": "기타",
    "s": 2.5,
+   "r": 6.53
+  },
+  {
+   "t": "2026-12-07T07:28",
+   "title": "오픈AI·메타도 뛰어들었다…‘모두의 AI’ 앞두고 에이전트 격돌",
+   "url": "https://biz.heraldcorp.com/article/10960659?ref=naver",
+   "src": "헤럴드경제",
+   "why": "빅네임",
+   "sector": "AI·데이터센터",
+   "s": 4,
    "r": 6.53
   },
   {
@@ -10235,6 +10735,16 @@
    "r": 6.4
   },
   {
+   "t": "2026-12-07T07:00",
+   "title": "신세계몰, 연말 선물전...뷰티·패션·리빙 최대 70% 할인",
+   "url": "https://www.slist.kr/news/articleView.html?idxno=787581",
+   "src": "스페셜경제",
+   "why": "기업",
+   "sector": "화장품·소비재",
+   "s": 2.5,
+   "r": 6.37
+  },
+  {
    "t": "2026-12-06T09:47",
    "title": "23년 만의 가족여행…현대차그룹 '움직이는 방' 국내 광고상 2관왕",
    "url": "https://www.fnnews.com/news/202612060939363935",
@@ -10263,6 +10773,16 @@
    "sector": "전력·에너지",
    "s": 1,
    "r": 6.34
+  },
+  {
+   "t": "2026-12-07T07:08",
+   "title": "3000만 달러대 내세운 러 Su-75, 5년째 주문 0건에 KF-21은 양산 돌입",
+   "url": "https://www.g-enews.com/view.php?ud=202612070656407442fbbec65dfb_1",
+   "src": "글로벌이코노믹",
+   "why": "테마",
+   "sector": "조선·방산",
+   "s": 3,
+   "r": 6.3
   },
   {
    "t": "2026-12-07T02:54",
@@ -10365,6 +10885,16 @@
    "r": 6.21
   },
   {
+   "t": "2026-12-07T07:30",
+   "title": "김준기 지분 14% 저축은행에 1473억...DB하이텍의 투자 우선순위 '의문'",
+   "url": "https://www.insight.co.kr/news/585023",
+   "src": "insight.co.kr",
+   "why": "거래",
+   "sector": "금융",
+   "s": 7.5,
+   "r": 6.21
+  },
+  {
    "t": "2026-12-06T06:13",
    "title": "삼성전자 전삼노 노조, 반도체 성과급 지급 제동…DX 위주 전환",
    "url": "https://www.yna.co.kr/view/AKR20261205039100003?input=1195m",
@@ -10452,6 +10982,16 @@
    "why": "기업",
    "sector": "금리·환율",
    "s": 4,
+   "r": 6.14
+  },
+  {
+   "t": "2026-12-07T07:05",
+   "title": "GS건설, 정비사업 9조 눈앞…‘자이’ 단일 브랜드 전략 통했다",
+   "url": "https://www.sedaily.com/article/20123349?ref=naver",
+   "src": "서울경제",
+   "why": "기업",
+   "sector": "건설·인프라",
+   "s": 4.5,
    "r": 6.14
   },
   {
@@ -10582,6 +11122,16 @@
    "why": "기업",
    "sector": "바이오",
    "s": 2.5,
+   "r": 6.02
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "[Invest]베인·한화도 얽힌 카지노 금융, 내년 2.2조 차환 앞두고 규제 ...",
+   "url": "https://www.investchosun.com/site/data/html_dir/2026/12/04/2026120480099.html",
+   "src": "인베스트조선",
+   "why": "기업",
+   "sector": "여행·레저",
+   "s": 4.5,
    "r": 6.02
   },
   {
@@ -10795,6 +11345,16 @@
    "r": 5.84
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][한미약품 임성기 유산, 임주현의 R&D] 한미는 왜 신약을 할까…...",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202611301659178440102711",
+   "src": "더벨",
+   "why": "기업",
+   "sector": "바이오",
+   "s": 2.5,
+   "r": 5.84
+  },
+  {
    "t": "2026-12-06T16:14",
    "title": "한미의원연맹, 12일 방미…美 중간선거 이후 대미투자 등 현안 논의",
    "url": "https://www.news1.kr/politics/assembly/6377592",
@@ -10822,6 +11382,16 @@
    "why": "기업",
    "sector": "기타",
    "s": 4.5,
+   "r": 5.82
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][이스트엔드 밸류업] 코넥스 입성, 역대 최대 매출 눈앞…코스메...",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612040822456400103490",
+   "src": "더벨",
+   "why": "테마",
+   "sector": "증시·정책",
+   "s": 1,
    "r": 5.82
   },
   {
@@ -11015,6 +11585,26 @@
    "r": 5.63
   },
   {
+   "t": "2026-12-07T07:12",
+   "title": "부광약품 \"항암제 물질, 여성질환치료제로 개발\"",
+   "url": "https://dailymedi.com/news/news_view.php?wr_id=942962",
+   "src": "dailymedi.com",
+   "why": "기업",
+   "sector": "바이오",
+   "s": 2.5,
+   "r": 5.63
+  },
+  {
+   "t": "2026-12-07T07:20",
+   "title": "롯데마트, '한판 딸기' 앞세워 겨울 딸기시즌 공략",
+   "url": "https://www.slist.kr/news/articleView.html?idxno=787597",
+   "src": "스페셜경제",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": 5.63
+  },
+  {
    "t": "2026-12-06T10:05",
    "title": "대동, 재고 879억 줄여 운전자금 부담 완화…매출처 다변화 속도",
    "url": "https://www.edaily.co.kr/News/Read?newsId=01298886645675896&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
@@ -11175,6 +11765,16 @@
    "r": 5.51
   },
   {
+   "t": "2026-12-07T07:12",
+   "title": "12월 산업통상부 공공기관 순위 공개…한국가스공사·한국석유공사 나란...",
+   "url": "https://www.pinpointnews.co.kr/news/articleView.html?idxno=511462",
+   "src": "핀포인트뉴스",
+   "why": "테마",
+   "sector": "관세·통상",
+   "s": 1,
+   "r": 5.49
+  },
+  {
    "t": "2026-12-06T17:33",
    "title": "\"IP가 생명\" 컴투스, e스포츠로 확장",
    "url": "https://www.hankyung.com/article/2026120623611",
@@ -11265,6 +11865,16 @@
    "r": 5.46
   },
   {
+   "t": "2026-12-07T07:18",
+   "title": "베트남 남부 공장·창고 입주율 92%…건당 투자 1800만달러로 2.6배 커졌...",
+   "url": "https://www.the-today.com/news/articleView.html?idxno=94665",
+   "src": "the-today.com",
+   "why": "거래",
+   "sector": "기타",
+   "s": 7.5,
+   "r": 5.45
+  },
+  {
    "t": "2026-12-06T10:58",
    "title": "구자욱 가고 '푸른 피의 에이스' 남았다…원태인 '195억 계약'",
    "url": "https://www.hankyung.com/article/2026120618867",
@@ -11325,6 +11935,16 @@
    "r": 5.38
   },
   {
+   "t": "2026-12-07T07:40",
+   "title": "넷마블, 내년 신작 13종 이상 출격…다작·AI 전략으로 실적 반등 노린다",
+   "url": "https://www.socialvalue.kr/news/view/1065598488312518",
+   "src": "socialvalue.kr",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": 5.36
+  },
+  {
    "t": "2026-12-06T12:20",
    "title": "반도체 곳간으로 미래 저축…성수석 이천시장, '1조9450억 기금' 조성 추...",
    "url": "https://www.etnews.com/20261206000066",
@@ -11372,6 +11992,16 @@
    "why": "해외",
    "sector": "증시·정책",
    "s": 2,
+   "r": 5.34
+  },
+  {
+   "t": "2026-12-07T07:04",
+   "title": "분쟁 가능성 알고 있었던 하나은행 경영진...1.9조 ELS 불완전판매에도...",
+   "url": "https://www.insight.co.kr/news/585020",
+   "src": "insight.co.kr",
+   "why": "기업",
+   "sector": "금융",
+   "s": 4.5,
    "r": 5.34
   },
   {
@@ -11523,6 +12153,36 @@
    "sector": "통신·플랫폼",
    "s": 2.5,
    "r": 5.16
+  },
+  {
+   "t": "2026-12-07T07:04",
+   "title": "원태인, 195억에 삼성 잔류…\"팬들의 응원이 가장 큰 힘\"",
+   "url": "https://www.slist.kr/news/articleView.html?idxno=787584",
+   "src": "스페셜경제",
+   "why": "기업",
+   "sector": "기타",
+   "s": 4.5,
+   "r": 5.16
+  },
+  {
+   "t": "2026-12-07T07:00",
+   "title": "현대건설 14.4조 vs 삼성물산 12.8조…올해 도시정비 1위 경쟁 치열",
+   "url": "https://www.ceoscoredaily.com/page/view/2026120415074696212",
+   "src": "ceoscoredaily.com",
+   "why": "기업",
+   "sector": "건설·인프라",
+   "s": 4.5,
+   "r": 5.15
+  },
+  {
+   "t": "2026-12-07T07:06",
+   "title": "젠슨 황 논란 가운데 엔비디아 대만지사 사원들, 日·印尼 등 경유해 中...",
+   "url": "https://www.pennmike.com/news/articleView.html?idxno=133638",
+   "src": "pennmike.com",
+   "why": "빅네임",
+   "sector": "반도체",
+   "s": 4,
+   "r": 5.15
   },
   {
    "t": "2026-12-06T08:14",
@@ -11762,6 +12422,16 @@
    "why": "테마",
    "sector": "자동차",
    "s": 3,
+   "r": 4.95
+  },
+  {
+   "t": "2026-12-07T07:16",
+   "title": "트럼프 \"금리 대폭 인하 필요\"…인상 전망 속 연준 압박",
+   "url": "http://www.newstomato.com/ReadNews.aspx?no=1323184&inflow=N",
+   "src": "뉴스토마토",
+   "why": "테마",
+   "sector": "금리·환율",
+   "s": 1,
    "r": 4.95
   },
   {
@@ -12115,6 +12785,16 @@
    "r": 4.6
   },
   {
+   "t": "2026-12-07T07:20",
+   "title": "엔비디아 칩 1426억 원어치 러시아로 흘러갔다…순항미사일·드론 잔해...",
+   "url": "https://www.g-enews.com/view.php?ud=202612070706225596fbbec65dfb_1",
+   "src": "글로벌이코노믹",
+   "why": "빅네임",
+   "sector": "반도체",
+   "s": 6,
+   "r": 4.6
+  },
+  {
    "t": "2026-12-06T10:20",
    "title": "저축은행 투자 빗장 풀었지만…증시 출렁이자 실적 '흔들'",
    "url": "https://www.dailian.co.kr/news/view/1722655/?sc=Naver",
@@ -12202,6 +12882,16 @@
    "why": "해외",
    "sector": "증시·정책",
    "s": 3.5,
+   "r": 4.56
+  },
+  {
+   "t": "2026-12-07T07:34",
+   "title": "[빛과그림자] 한화투자증권, 리테일 이익 2배 뒤에 가려진 IB·트레이딩...",
+   "url": "http://www.metroseoul.co.kr/article/20261207500008",
+   "src": "metroseoul.co.kr",
+   "why": "기업",
+   "sector": "기타",
+   "s": 4,
    "r": 4.56
   },
   {
@@ -12455,6 +13145,16 @@
    "r": 4.24
   },
   {
+   "t": "2026-12-07T07:36",
+   "title": "[CEO와칭] 두나무 3대 주주·9000억 증자…장병호가 그리는 한화투자증권...",
+   "url": "http://www.metroseoul.co.kr/article/20261207500011",
+   "src": "metroseoul.co.kr",
+   "why": "거래",
+   "sector": "기타",
+   "s": 7.5,
+   "r": 4.23
+  },
+  {
    "t": "2026-12-07T06:02",
    "title": "“한 달 남았는데”...보험 판매수수료 분급제 앞두고 업계 ‘시끌’",
    "url": "https://www.kukinews.com/article/view/kuk202612040151",
@@ -12502,6 +13202,16 @@
    "why": "빅네임",
    "sector": "기타",
    "s": 4,
+   "r": 4.18
+  },
+  {
+   "t": "2026-12-07T07:31",
+   "title": "BOJ \"기준금리 1.5%로 인상\" 정부에 전달...37년 만에 연 3회 인상",
+   "url": "https://www.newspim.com/news/view/20261207000013",
+   "src": "뉴스핌",
+   "why": "기업",
+   "sector": "금리·환율",
+   "s": 2.5,
    "r": 4.18
   },
   {
@@ -12635,6 +13345,16 @@
    "r": 4.1
   },
   {
+   "t": "2026-12-07T07:40",
+   "title": "휴니드, 무인체계 통신시장 정조준…방산사업 다각화",
+   "url": "http://www.datanews.co.kr/news/article.html?no=148009",
+   "src": "datanews.co.kr",
+   "why": "기업",
+   "sector": "조선·방산",
+   "s": 2.5,
+   "r": 4.09
+  },
+  {
    "t": "2026-12-06T09:33",
    "title": "젠슨 황 싸고도는 트럼프…의회 청문회 앞두고 ‘발언 지침’으로 조언",
    "url": "https://www.dt.co.kr/article/12099029?ref=naver",
@@ -12755,6 +13475,16 @@
    "r": 4
   },
   {
+   "t": "2026-12-07T07:40",
+   "title": "\"움직이는 방\"이 만든 2관왕…현대차그룹 기술 스토리, 광고·CSR 모두 잡...",
+   "url": "http://www.newsroad.co.kr/news/articleView.html?idxno=69002",
+   "src": "newsroad.co.kr",
+   "why": "빅네임",
+   "sector": "자동차",
+   "s": 4,
+   "r": 4
+  },
+  {
    "t": "2026-12-06T08:50",
    "title": "엔비디아 하루 새 529조원 증발…이번 주 '운명의 마감' 줄줄이",
    "url": "https://www.edaily.co.kr/News/Read?newsId=01193926645675896&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
@@ -12812,6 +13542,16 @@
    "why": "테마",
    "sector": "여행·레저",
    "s": 1,
+   "r": 3.97
+  },
+  {
+   "t": "2026-12-07T07:16",
+   "title": "롯데온, '퍼스트앱더블데이' 진행…최대 33% 할인",
+   "url": "https://www.slist.kr/news/articleView.html?idxno=787594",
+   "src": "스페셜경제",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
    "r": 3.97
   },
   {
@@ -12891,6 +13631,16 @@
    "src": "jnilbo.com",
    "why": "기업",
    "sector": "기타",
+   "s": 2.5,
+   "r": 3.92
+  },
+  {
+   "t": "2026-12-07T07:40",
+   "title": "글로벌 제약사 연구개발 기대 커졌다… 삼성바이오로직스·에이비엘바이...",
+   "url": "https://www.pinpointnews.co.kr/news/articleView.html?idxno=511469",
+   "src": "핀포인트뉴스",
+   "why": "기업",
+   "sector": "바이오",
    "s": 2.5,
    "r": 3.92
   },
@@ -13245,6 +13995,16 @@
    "r": 3.7
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][YOZM 브랜드 확장기] 그릭요거트 넘어 베이커리까지…웰니스 브...",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612030852331260109322",
+   "src": "더벨",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": 3.7
+  },
+  {
    "t": "2026-12-06T15:34",
    "title": "제약바이오 업계, 이번 인사 키워드는 '30대 발탁·전문가 중용·AX'",
    "url": "https://www.fnnews.com/news/202612041322501812",
@@ -13262,6 +14022,16 @@
    "why": "거래",
    "sector": "기타",
    "s": 7.5,
+   "r": 3.69
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "[낙인점검-현대차증권] ③저비용 지배력...자리는 그룹이, 자금은 주주...",
+   "url": "https://theviewers.co.kr/View.aspx?No=4342349",
+   "src": "theviewers.co.kr",
+   "why": "빅네임",
+   "sector": "기타",
+   "s": 4,
    "r": 3.69
   },
   {
@@ -13303,6 +14073,16 @@
    "sector": "AI·데이터센터",
    "s": 4,
    "r": 3.65
+  },
+  {
+   "t": "2026-12-07T07:17",
+   "title": "美 법무장관, 엔비디아와 젠슨 황 적극 옹호…\"범죄 증거 없다\"",
+   "url": "https://www.newspim.com/news/view/20261207000010",
+   "src": "뉴스핌",
+   "why": "빅네임",
+   "sector": "반도체",
+   "s": 4,
+   "r": 3.64
   },
   {
    "t": "2026-12-06T11:23",
@@ -13445,6 +14225,16 @@
    "r": 3.5
   },
   {
+   "t": "2026-12-07T07:30",
+   "title": "'FDA 허가 자신감' HLB…못했던 계열사 합치기 '일사천리'",
+   "url": "https://news.bizwatch.co.kr/article/healthcare/2026/12/03/0003",
+   "src": "비즈워치",
+   "why": "기업",
+   "sector": "바이오",
+   "s": 4,
+   "r": 3.5
+  },
+  {
    "t": "2026-12-06T15:18",
    "title": "삼성전자 전삼노 \"성과급 추인 거절\"…초기업 \"합의 유효\"",
    "url": "http://www.inews24.com/view/2034337",
@@ -13503,6 +14293,16 @@
    "sector": "기타",
    "s": 4,
    "r": 3.46
+  },
+  {
+   "t": "2026-12-07T07:01",
+   "title": "현대약품, 미프지미소 보완자료 제출…임신중지약 허가 속도내나",
+   "url": "https://www.sedaily.com/article/20123241?ref=naver",
+   "src": "서울경제",
+   "why": "기업",
+   "sector": "바이오",
+   "s": 4,
+   "r": 3.45
   },
   {
    "t": "2026-12-07T06:10",
@@ -13572,6 +14372,16 @@
    "why": "빅네임",
    "sector": "AI·데이터센터",
    "s": 4,
+   "r": 3.37
+  },
+  {
+   "t": "2026-12-07T07:26",
+   "title": "KISA, 중소기업 AI 보안 지원 확대…AI SECaaS 내년 도입",
+   "url": "https://www.datanet.co.kr/news/articleView.html?idxno=300925",
+   "src": "datanet.co.kr",
+   "why": "기업",
+   "sector": "양자·보안",
+   "s": 2.5,
    "r": 3.37
   },
   {
@@ -13672,6 +14482,16 @@
    "why": "빅네임",
    "sector": "자동차",
    "s": 4,
+   "r": 3.31
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "[Who Is ?] 전태연 알테오젠 대표이사 사장",
+   "url": "https://www.businesspost.co.kr/BP?command=article_view&num=453150",
+   "src": "비즈니스포스트",
+   "why": "기업",
+   "sector": "바이오",
+   "s": 2.5,
    "r": 3.31
   },
   {
@@ -14115,6 +14935,16 @@
    "r": 2.92
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][Company Watch] 에코프로, 내년 '흑자 굳히기'…헝가리 3만톤 생산...",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612031038367200109390",
+   "src": "더벨",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": 2.91
+  },
+  {
    "t": "2026-12-06T06:02",
    "title": "시가 3.3배 챙긴 이병철 다올 회장… 다시 불붙은 ‘의무공개매수’ 딜...",
    "url": "https://www.sedaily.com/article/20123118?ref=naver",
@@ -14235,6 +15065,16 @@
    "r": 2.8
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][뷰티 디바이스 2라운드] 헤브블루, 첫 출시…스킨케어 고객 기반...",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612030914000820102816",
+   "src": "더벨",
+   "why": "테마",
+   "sector": "화장품·소비재",
+   "s": 1,
+   "r": 2.79
+  },
+  {
    "t": "2026-12-06T09:22",
    "title": "젠슨 황, “기억 안 난다·모른다” 260회…엔비디아, 내부통제 결함·백...",
    "url": "https://www.etnews.com/20261206000008",
@@ -14242,6 +15082,16 @@
    "why": "빅네임",
    "sector": "반도체",
    "s": 4,
+   "r": 2.77
+  },
+  {
+   "t": "2026-12-07T07:36",
+   "title": "일본은행, 정부에 기준금리 0.25% 인상 방침 전달",
+   "url": "https://www.etoday.co.kr/news/view/2657414",
+   "src": "이투데이",
+   "why": "기업",
+   "sector": "금융",
+   "s": 2.5,
    "r": 2.77
   },
   {
@@ -14615,6 +15465,16 @@
    "r": 2.49
   },
   {
+   "t": "2026-12-07T07:10",
+   "title": "너도나도 '뷰티관'…'화장품 바라기' 된 이커머스",
+   "url": "https://news.bizwatch.co.kr/article/consumer/2026/12/04/0028",
+   "src": "비즈워치",
+   "why": "기업",
+   "sector": "화장품·소비재",
+   "s": 2.5,
+   "r": 2.49
+  },
+  {
    "t": "2026-12-06T22:40",
    "title": "제이브이엠, 8일 기관투자자 대상 IR 미팅",
    "url": "https://www.vegannews.co.kr/news/article.html?no=417583",
@@ -14673,6 +15533,16 @@
    "sector": "금융",
    "s": 3,
    "r": 2.42
+  },
+  {
+   "t": "2026-12-07T07:30",
+   "title": "[넥스트-샷] \"이놈의 엔비디아\"···공시 지연에 반등 분위기 '찬물', 오...",
+   "url": "https://www.womaneconomy.co.kr/news/articleView.html?idxno=262000",
+   "src": "womaneconomy.co.kr",
+   "why": "빅네임",
+   "sector": "반도체",
+   "s": 4,
+   "r": 2.41
   },
   {
    "t": "2026-12-07T06:00",
@@ -14752,6 +15622,16 @@
    "why": "기업",
    "sector": "양자·보안",
    "s": 1.5,
+   "r": 2.34
+  },
+  {
+   "t": "2026-12-07T07:10",
+   "title": "G마켓, 7일 '오뚜기' 인기템 최대 60% 할인부터 타임딜",
+   "url": "https://www.slist.kr/news/articleView.html?idxno=787588",
+   "src": "스페셜경제",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
    "r": 2.34
   },
   {
@@ -14845,6 +15725,16 @@
    "r": 2.25
   },
   {
+   "t": "2026-12-07T07:10",
+   "title": "희귀 뇌전증 치료 후보물질 재즈 파마슈티컬스 'JZP6979' 초기 임상 공개",
+   "url": "https://www.pharmnews.com/news/articleView.html?idxno=308653",
+   "src": "팜뉴스",
+   "why": "테마",
+   "sector": "바이오",
+   "s": 1,
+   "r": 2.25
+  },
+  {
    "t": "2026-12-07T06:00",
    "title": "백화점식 ‘5차 철도망’...“실행이 관건, 자칫 희망고문” [뉴스분석...",
    "url": "https://www.joongang.co.kr/article/25485155",
@@ -14853,6 +15743,16 @@
    "sector": "건설·인프라",
    "s": 2.5,
    "r": 2.24
+  },
+  {
+   "t": "2026-12-07T07:06",
+   "title": "KBS2 새 일일드라마 '금지된 여자'... 오윤아-안솔빈-신용석-정선경-이화...",
+   "url": "https://kstar.kbs.co.kr/list_view.html?idx=416466",
+   "src": "KBS",
+   "why": "기업",
+   "sector": "게임·엔터",
+   "s": 2.5,
+   "r": 2.23
   },
   {
    "t": "2026-12-06T15:36",
@@ -14905,6 +15805,16 @@
    "r": 2.2
   },
   {
+   "t": "2026-12-07T07:10",
+   "title": "“은행 달력 걸면 돈 들어온다”…606만부 찍어도 연말마다 품귀",
+   "url": "https://www.joongang.co.kr/article/25485169",
+   "src": "중앙일보",
+   "why": "테마",
+   "sector": "금융",
+   "s": 1,
+   "r": 2.2
+  },
+  {
    "t": "2026-12-06T13:15",
    "title": "박홍근 \"예타 면제법안 105건…국회, 스스로 만든 법 어겨\"",
    "url": "https://www.newsis.com/view/NISX20261206_0003897486",
@@ -14912,6 +15822,16 @@
    "why": "기업",
    "sector": "기타",
    "s": 2.5,
+   "r": 2.19
+  },
+  {
+   "t": "2026-12-07T07:40",
+   "title": "연말 네고 수요에 저점 테스트⋯\"1310원대 지지선 확인\" [환율전망]",
+   "url": "https://www.etoday.co.kr/news/view/2657413",
+   "src": "이투데이",
+   "why": "테마",
+   "sector": "금리·환율",
+   "s": 1,
    "r": 2.19
   },
   {
@@ -15005,6 +15925,16 @@
    "r": 2.1
   },
   {
+   "t": "2026-12-07T07:30",
+   "title": "메타바이오메드 \"4500원은 심각한 저평가…주주가치 제고 여력 충분\"",
+   "url": "https://www.mt.co.kr/thebio/2026/12/07/2026120611011697859",
+   "src": "머니투데이",
+   "why": "빅네임",
+   "sector": "바이오",
+   "s": 4,
+   "r": 2.1
+  },
+  {
    "t": "2026-12-06T16:12",
    "title": "무협, 바이어 찾아내 손잡아 줬다…中企 수출상담 6903건 연결",
    "url": "https://www.hankyung.com/article/2026120618371",
@@ -15055,6 +15985,16 @@
    "r": 2.05
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][현대차 울산 전동화 빅스텝] 스마트 물류·제조 AI 결합…다차종...",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612022246054240106722",
+   "src": "더벨",
+   "why": "빅네임",
+   "sector": "자동차",
+   "s": 4,
+   "r": 2.05
+  },
+  {
    "t": "2026-12-07T03:00",
    "title": "티에스이, 기관 닷새 순매수…외국인 160억원 순매도",
    "url": "https://www.vegannews.co.kr/news/article.html?no=417715",
@@ -15102,6 +16042,16 @@
    "why": "빅네임",
    "sector": "AI·데이터센터",
    "s": 6,
+   "r": 2.01
+  },
+  {
+   "t": "2026-12-07T07:04",
+   "title": "위험 '알고도 판매한도' 풀었던 국민은행...ELS 상품 선정 담당자는 골프...",
+   "url": "https://www.insight.co.kr/news/585021",
+   "src": "insight.co.kr",
+   "why": "기업",
+   "sector": "금융",
+   "s": 4,
    "r": 2.01
   },
   {
@@ -15202,6 +16152,16 @@
    "why": "기업",
    "sector": "기타",
    "s": 2.5,
+   "r": 1.94
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "[더벨][현대차 울산 전동화 빅스텝] 30년 만의 국내 신공장, 새로운 울산...",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612022244486480107970",
+   "src": "더벨",
+   "why": "빅네임",
+   "sector": "자동차",
+   "s": 4,
    "r": 1.94
   },
   {
@@ -15402,6 +16362,16 @@
    "why": "기업",
    "sector": "기타",
    "s": 4.5,
+   "r": 1.74
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "[BS모닝]휴면예금 출연 협약, 저축은행 79곳으로 확대",
+   "url": "http://www.segyebiz.com/newsView/20261206509364?OutUrl=naver",
+   "src": "segyebiz.com",
+   "why": "테마",
+   "sector": "금융",
+   "s": 1,
    "r": 1.74
   },
   {
@@ -15845,6 +16815,16 @@
    "r": 1.38
   },
   {
+   "t": "2026-12-07T07:06",
+   "title": "베링거인겔하임 '존거티닙', 폐암 1차 치료 장기 결과 공개",
+   "url": "https://www.pharmnews.com/news/articleView.html?idxno=308652",
+   "src": "팜뉴스",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": 1.38
+  },
+  {
    "t": "2026-12-07T04:22",
    "title": "빅테크 데이터센터 남미로 확장…LS ELECTRIC·HD현대일렉트릭 수혜 기대",
    "url": "https://www.pinpointnews.co.kr/news/articleView.html?idxno=511430",
@@ -15862,6 +16842,16 @@
    "why": "테마",
    "sector": "로봇",
    "s": 3,
+   "r": 1.36
+  },
+  {
+   "t": "2026-12-07T07:04",
+   "title": "[금융지주 계열 CEO 인사] [하나금융] 동반 적자에도 보험사 CEO 유임…정...",
+   "url": "https://dealsite.co.kr/articles/174178",
+   "src": "딜사이트",
+   "why": "테마",
+   "sector": "금융",
+   "s": 1,
    "r": 1.36
   },
   {
@@ -16325,6 +17315,16 @@
    "r": 1.03
   },
   {
+   "t": "2026-12-07T07:34",
+   "title": "美, 중국 막으려다 한국만 타격? 59조 투자 무산에 中 낸드 맹추격",
+   "url": "https://www.smartbizn.com/news/articleView.html?idxno=161639",
+   "src": "smartbizn.com",
+   "why": "거래",
+   "sector": "반도체",
+   "s": 7.5,
+   "r": 1.03
+  },
+  {
    "t": "2026-12-06T10:34",
    "title": "‘5천피’ 탈환에도 경계감…코스피, 공매도 잔고 15조원 육박",
    "url": "https://www.dt.co.kr/article/12099044?ref=naver",
@@ -16451,6 +17451,16 @@
    "src": "파이낸셜뉴스",
    "why": "빅네임",
    "sector": "기타",
+   "s": 4,
+   "r": 0.92
+  },
+  {
+   "t": "2026-12-07T07:10",
+   "title": "‘5000피’ 회복에도 오픈AI 악재에 출렁…코스피 시험대 [주간 증시 전...",
+   "url": "https://www.sedaily.com/article/20123373?ref=naver",
+   "src": "서울경제",
+   "why": "빅네임",
+   "sector": "AI·데이터센터",
    "s": 4,
    "r": 0.92
   },
@@ -16675,6 +17685,16 @@
    "r": 0.7
   },
   {
+   "t": "2026-12-07T07:18",
+   "title": "소송충당부채 39억 잡고 1330억 회사채 공모...LS증권, 43일 만에 310억 지...",
+   "url": "https://www.insight.co.kr/news/585022",
+   "src": "insight.co.kr",
+   "why": "기업",
+   "sector": "기타",
+   "s": 0.5,
+   "r": 0.7
+  },
+  {
    "t": "2026-12-06T06:02",
    "title": "이번주 개최되는 세계 최대 유방암 학회…주목할 K-바이오는",
    "url": "https://news.mtn.co.kr/article/2026120416363587153",
@@ -16855,6 +17875,16 @@
    "r": 0.55
   },
   {
+   "t": "2026-12-07T07:22",
+   "title": "비트코인(BTC), 양자 공포에 '반토막'...전문가들 \"시장 반응 과잉\"",
+   "url": "http://coinreaders.com/276442",
+   "src": "coinreaders.com",
+   "why": "기업",
+   "sector": "양자·보안",
+   "s": 2.5,
+   "r": 0.54
+  },
+  {
    "t": "2026-12-06T06:25",
    "title": "이번주부터 '나스닥 23시간 거래' 개시…서학개미 영향은",
    "url": "https://www.yna.co.kr/view/AKR20261205032800008?input=1195m",
@@ -16912,6 +17942,16 @@
    "why": "기업",
    "sector": "바이오",
    "s": 2.5,
+   "r": 0.46
+  },
+  {
+   "t": "2026-12-07T07:06",
+   "title": "빅터 차 \"北의 오랜 중·러 불신, 북미 정상회담 계기 될 수도\"",
+   "url": "https://www.ajunews.com/view/20261207070120113",
+   "src": "아주경제",
+   "why": "테마",
+   "sector": "지정학·유가",
+   "s": 1,
    "r": 0.46
   },
   {
@@ -17355,6 +18395,16 @@
    "r": -0.06
   },
   {
+   "t": "2026-12-07T07:22",
+   "title": "트럼프 행정부, 젠슨 황 연일 옹호…“범죄혐의 조사 아냐”",
+   "url": "https://www.khan.co.kr/article/202612070722001",
+   "src": "경향신문",
+   "why": "빅네임",
+   "sector": "기타",
+   "s": 4,
+   "r": -0.06
+  },
+  {
    "t": "2026-12-06T06:48",
    "title": "대한항공, 美 여행 전문지 선정 ‘올해의 항공사’…기내식·서비스도 ...",
    "url": "https://www.segye.com/newsView/20261204508921?OutUrl=naver",
@@ -17433,6 +18483,16 @@
    "sector": "기타",
    "s": 2.5,
    "r": -0.16
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "李대통령 “세계 최고 자본시장 지향해야”… 코스피·비트코인 가격은...",
+   "url": "https://www.segye.com/newsView/20261206509623?OutUrl=naver",
+   "src": "세계일보",
+   "why": "정책",
+   "sector": "가상자산",
+   "s": 2.5,
+   "r": -0.18
   },
   {
    "t": "2026-12-06T06:30",
@@ -17745,6 +18805,16 @@
    "r": -0.41
   },
   {
+   "t": "2026-12-07T07:34",
+   "title": "[신간] 임상시험의 새로운 패러다임, Estimand",
+   "url": "https://www.medipana.com/news/articleView.html?idxno=423476",
+   "src": "메디파나뉴스",
+   "why": "테마",
+   "sector": "바이오",
+   "s": 1,
+   "r": -0.41
+  },
+  {
    "t": "2026-12-06T12:00",
    "title": "세계 주요국 뷰티용품 특허등록, 한국이 26.8%로 1위",
    "url": "https://www.yna.co.kr/view/AKR20261204131900063?input=1195m",
@@ -17825,6 +18895,16 @@
    "r": -0.45
   },
   {
+   "t": "2026-12-07T07:24",
+   "title": "EU 등 주요국 인증강화에 원스톱 체계 구축…내년 지원센터 출범",
+   "url": "https://biz.heraldcorp.com/article/10960649?ref=naver",
+   "src": "헤럴드경제",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": -0.45
+  },
+  {
    "t": "2026-12-06T17:37",
    "title": "“서학개미 밤새울 필요 없네”…美증시, 내일부터 23시간 열린다",
    "url": "https://www.donga.com/news/Economy/article/all/20261206/135149699/1",
@@ -17863,6 +18943,16 @@
    "sector": "금융",
    "s": 4.5,
    "r": -0.49
+  },
+  {
+   "t": "2026-12-07T07:00",
+   "title": "반도체 팹 기능인력, 양성·공급 선순환 이뤄져야",
+   "url": "https://www.koscaj.com/news/articleView.html?idxno=327792",
+   "src": "koscaj.com",
+   "why": "테마",
+   "sector": "반도체",
+   "s": 2.5,
+   "r": -0.5
   },
   {
    "t": "2026-12-06T10:46",
@@ -18305,6 +19395,26 @@
    "r": -0.92
   },
   {
+   "t": "2026-12-07T07:01",
+   "title": "AI 거점 실리콘밸리 건너편, 美 로봇 거점 ‘로봇 로우’ 뜬다",
+   "url": "https://www.chosun.com/economy/tech_it/2026/12/07/4P6SR5EIYVHUROMDKMXVUQVUV4/?utm_source=naver&utm_medium=referral&utm_campaign=naver-news",
+   "src": "조선일보",
+   "why": "기업",
+   "sector": "로봇",
+   "s": 2.5,
+   "r": -0.92
+  },
+  {
+   "t": "2026-12-07T07:26",
+   "title": "중진공, 2026년 하반기 수출바우처 총괄수행기관 협의회 개최",
+   "url": "https://www.munhwa.com/article/11636684?ref=naver",
+   "src": "문화일보",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": -0.92
+  },
+  {
    "t": "2026-12-06T10:11",
    "title": "한은 4.1%·노무라 2.9%…반도체 호황 속 내년 성장 전망 엇갈려",
    "url": "https://www.news1.kr/economy/trend/6377342",
@@ -18585,6 +19695,16 @@
    "r": -1.24
   },
   {
+   "t": "2026-12-07T07:09",
+   "title": "잠들지 않는 뉴욕증시…美주식가격 결정에 아시아 영향력 커진다",
+   "url": "https://www.news1.kr/world/international-economy/6377738",
+   "src": "뉴스1",
+   "why": "해외",
+   "sector": "증시·정책",
+   "s": 2,
+   "r": -1.24
+  },
+  {
    "t": "2026-12-06T11:32",
    "title": "4시간 만에 1321억…이베이, 게임스톱 빈티지 게임 수집품 경매 제동",
    "url": "https://zdnet.co.kr/view/?no=20261206110713",
@@ -18785,6 +19905,16 @@
    "r": -1.46
   },
   {
+   "t": "2026-12-07T07:06",
+   "title": "자사주 취득액의 8배…저PBR 기업도 소각에 힘 싣는다",
+   "url": "https://www.dailian.co.kr/news/view/1723439/?sc=Naver",
+   "src": "데일리안",
+   "why": "테마",
+   "sector": "금융",
+   "s": 1,
+   "r": -1.48
+  },
+  {
    "t": "2026-12-06T08:42",
    "title": "호남반도체 실행 국면…기업 입주협약 등 핵심 절차 속도",
    "url": "https://www.yna.co.kr/view/AKR20261204133400054?input=1195m",
@@ -18962,6 +20092,16 @@
    "why": "테마",
    "sector": "지정학·유가",
    "s": 1,
+   "r": -1.71
+  },
+  {
+   "t": "2026-12-07T07:15",
+   "title": "젠슨 황, 청문회서 포착된 검은 손톱…건강이상설 제기",
+   "url": "https://www.sidae.com/article/2026120707112450342",
+   "src": "sidae.com",
+   "why": "빅네임",
+   "sector": "기타",
+   "s": 4,
    "r": -1.71
   },
   {
@@ -19215,6 +20355,26 @@
    "r": -2.02
   },
   {
+   "t": "2026-12-07T07:08",
+   "title": "Aptera, 첫 버전 20년 만에 고객용 전기차 완성…첫 차는 인도네시아 투...",
+   "url": "https://www.wikitree.co.kr/articles/1180884",
+   "src": "wikitree.co.kr",
+   "why": "기업",
+   "sector": "2차전지·전기차",
+   "s": 2.5,
+   "r": -2.17
+  },
+  {
+   "t": "2026-12-07T07:22",
+   "title": "한준호 \"인공위성 알고리즘 개발 연구원\"했다고…박정훈 \"또 거짓말...전...",
+   "url": "https://www.jasm.co.kr/news/view/327539/?sc=Naver",
+   "src": "jasm.co.kr",
+   "why": "기업",
+   "sector": "우주항공",
+   "s": 2.5,
+   "r": -2.18
+  },
+  {
    "t": "2026-12-07T06:00",
    "title": "서울역사박물관, 개관 25주년 앞두고 마그넷·키링 등 상품 출시",
    "url": "https://www.yna.co.kr/view/AKR20261206029800004?input=1195m",
@@ -19283,6 +20443,26 @@
    "sector": "반도체",
    "s": 1,
    "r": -2.29
+  },
+  {
+   "t": "2026-12-07T07:10",
+   "title": "[서학개미 레이더] 나스닥 23시간 거래 개막…야간 유동성은 ‘얇다’ ...",
+   "url": "http://coinreaders.com/276441",
+   "src": "coinreaders.com",
+   "why": "해외",
+   "sector": "기타",
+   "s": 2,
+   "r": -2.32
+  },
+  {
+   "t": "2026-12-07T07:32",
+   "title": "HD건설기계, CDP 평가 2년 연속 A등급 획득",
+   "url": "https://www.thelec.kr/news/articleView.html?idxno=66420",
+   "src": "디일렉",
+   "why": "기업",
+   "sector": "건설·인프라",
+   "s": 2.5,
+   "r": -2.36
   },
   {
    "t": "2026-12-06T23:20",
@@ -19695,6 +20875,16 @@
    "r": -3.19
   },
   {
+   "t": "2026-12-07T07:05",
+   "title": "성장 '주춤' K방산, 수출 돌파구 찾는다…K-DEX 8일 개막",
+   "url": "https://www.news1.kr/industry/general-industry/6377620",
+   "src": "뉴스1",
+   "why": "기업",
+   "sector": "조선·방산",
+   "s": 2.5,
+   "r": -3.19
+  },
+  {
    "t": "2026-12-07T00:02",
    "title": "창고43, 외국인 단체고객 성황→'온' 누적방문객 1만 돌파",
    "url": "https://www.slist.kr/news/articleView.html?idxno=787573",
@@ -19895,6 +21085,16 @@
    "r": -3.52
   },
   {
+   "t": "2026-12-07T07:02",
+   "title": "12월 6일 저녁 팟캐스트 일본은행 금리 인상 계획 보도에 위험자산 흔들...",
+   "url": "https://www.tokenpost.kr/news/insights/450217",
+   "src": "tokenpost.kr",
+   "why": "테마",
+   "sector": "금융",
+   "s": 1,
+   "r": -3.52
+  },
+  {
    "t": "2026-12-06T09:02",
    "title": "마더스제약·인터엑스 등 4곳 청약…엔키화이트햇 상장[증시캘린더]",
    "url": "https://www.edaily.co.kr/News/Read?newsId=01210326645675896&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
@@ -19953,6 +21153,16 @@
    "sector": "바이오",
    "s": 2.5,
    "r": -3.74
+  },
+  {
+   "t": "2026-12-07T07:38",
+   "title": "하나증권 \"공개키 노출된 비트코인 약 720만 개…AI발 보안 우려에 변동...",
+   "url": "http://www.popcornnews.net/news/articleView.html?idxno=142945",
+   "src": "popcornnews.net",
+   "why": "기업",
+   "sector": "양자·보안",
+   "s": 2.5,
+   "r": -3.77
   },
   {
    "t": "2026-12-06T14:01",
@@ -20315,6 +21525,16 @@
    "r": -5.15
   },
   {
+   "t": "2026-12-07T07:18",
+   "title": "[속보]비트코인(BTC) 7%대 반등, 4만6000달러선 회복…추세 전환 분수령...",
+   "url": "https://www.cbci.co.kr/news/articleView.html?idxno=633939",
+   "src": "cbci.co.kr",
+   "why": "기업",
+   "sector": "가상자산",
+   "s": 5.5,
+   "r": -5.23
+  },
+  {
    "t": "2026-12-06T12:00",
    "title": "중기중앙회, '상생형 AX선도모델' 도입기업 모집",
    "url": "https://view.asiae.co.kr/article/2026120601504817049",
@@ -20555,6 +21775,16 @@
    "r": -6.18
   },
   {
+   "t": "2026-12-07T07:15",
+   "title": "패닉셀 과했나?…'한달새 반토막' 비트코인, 하루 만에 7% 반등",
+   "url": "https://www.busan.com/view/busan/view.php?code=2026120707143182264",
+   "src": "busan.com",
+   "why": "기업",
+   "sector": "가상자산",
+   "s": 2.5,
+   "r": -6.23
+  },
+  {
    "t": "2026-12-07T06:28",
    "title": "CU, '2027년 가맹점 상생안' 체결…점포당 연간 최대 828만 원 지원",
    "url": "http://www.popcornnews.net/news/articleView.html?idxno=142942",
@@ -20665,6 +21895,16 @@
    "r": -7.13
   },
   {
+   "t": "2026-12-07T07:40",
+   "title": "뱅크웨어글로벌, 금융권 AX·디지털자산 '쌍끌이'…\"STO·스테이블코인...",
+   "url": "http://www.newsprime.co.kr/news/article.html?no=757946",
+   "src": "프라임경제",
+   "why": "기업",
+   "sector": "가상자산",
+   "s": 2.5,
+   "r": -7.13
+  },
+  {
    "t": "2026-12-07T06:24",
    "title": "경남콘텐츠페어 역대 최대 9000명 방문…지역 콘텐츠산업 성장 가능성 ...",
    "url": "https://www.kukinews.com/article/view/kuk202612070003",
@@ -20753,6 +21993,16 @@
    "sector": "양자·보안",
    "s": -0.5,
    "r": -7.55
+  },
+  {
+   "t": "2026-12-07T07:02",
+   "title": "지방은행 브랜드평판 순위 공개…부산·광주·경남은행 1~3위",
+   "url": "https://www.pinpointnews.co.kr/news/articleView.html?idxno=511458",
+   "src": "핀포인트뉴스",
+   "why": "기업",
+   "sector": "금융",
+   "s": 2.5,
+   "r": -7.59
   },
   {
    "t": "2026-12-06T18:10",
@@ -21035,6 +22285,16 @@
    "r": -9.98
   },
   {
+   "t": "2026-12-07T07:04",
+   "title": "[MUST KNOW5]비트코인, 5만달러 붕괴에 ‘데드크로스’ 발생…“추가 하...",
+   "url": "https://www.edaily.co.kr/News/Read?newsId=01275926645676224&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+   "src": "이데일리",
+   "why": "기업",
+   "sector": "가상자산",
+   "s": 4.5,
+   "r": -10.15
+  },
+  {
    "t": "2026-12-06T16:24",
    "title": "비트코인 ‘추락의 2막’...비트코인 자산회사發 ‘재쇼크’ 우려",
    "url": "https://www.joongang.co.kr/article/25485007",
@@ -21042,6 +22302,16 @@
    "why": "기업",
    "sector": "가상자산",
    "s": 2.5,
+   "r": -10.22
+  },
+  {
+   "t": "2026-12-07T07:30",
+   "title": "美 법무장관, 젠슨 황 거듭 엄호…범죄 혐의 수사 대상은 거래업체",
+   "url": "https://www.ajunews.com/view/20261207072447180",
+   "src": "아주경제",
+   "why": "빅네임",
+   "sector": "기타",
+   "s": 4,
    "r": -10.22
   },
   {
@@ -21105,6 +22375,16 @@
    "r": -10.89
   },
   {
+   "t": "2026-12-07T07:10",
+   "title": "\"비트코인 100% 전량매도\"...대폭락기 경고한 '부자아빠' \"다들 몸조심하...",
+   "url": "https://www.fnnews.com/news/202612070640324322",
+   "src": "파이낸셜뉴스",
+   "why": "시장",
+   "sector": "가상자산",
+   "s": 1,
+   "r": -10.89
+  },
+  {
    "t": "2026-12-06T10:49",
    "title": "모델Y, 쏘렌토 제쳤다…수입 전기차 첫 ‘연간 1위’ 눈앞",
    "url": "https://sports.donga.com/economy/article/all/20261206/135148924/1",
@@ -21113,6 +22393,16 @@
    "sector": "2차전지·전기차",
    "s": 2.5,
    "r": -11.15
+  },
+  {
+   "t": "2026-12-07T07:24",
+   "title": "'한 달만에 반토막'... 비트코인, 양자 공포 4만달러선까지 급락",
+   "url": "https://www.getnews.co.kr/news/articleView.html?idxno=889723",
+   "src": "getnews.co.kr",
+   "why": "시장",
+   "sector": "양자·보안",
+   "s": 3,
+   "r": -11.28
   },
   {
    "t": "2026-12-06T01:53",
@@ -21195,6 +22485,16 @@
    "r": -12.95
   },
   {
+   "t": "2026-12-07T07:10",
+   "title": "“비트코인 다 팔았다”…4만달러대로 폭락, ‘부자 아빠’도 손절했다...",
+   "url": "https://www.mk.co.kr/article/12227368",
+   "src": "매일경제",
+   "why": "시장",
+   "sector": "가상자산",
+   "s": 3,
+   "r": -13.02
+  },
+  {
    "t": "2026-12-06T17:30",
    "title": "비트코인 흔든 ‘양자 공포’ 뭐길래…AI 암호 경고 사흘 만에 4만달러...",
    "url": "https://www.khan.co.kr/article/202612061730001",
@@ -21274,5 +22574,15 @@
    "s": 2.5,
    "r": -23.12
   }
+ ],
+ "tgSent": "2026-12-07T07:45",
+ "tgPicked": [
+  "https://www.yna.co.kr/view/AKR20261204175000072?input=1195m",
+  "https://www.edaily.co.kr/News/Read?newsId=01692486645675568&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+  "https://www.edaily.co.kr/News/Read?newsId=01275926645675568&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+  "https://www.yna.co.kr/view/AKR20261205030000071?input=1195m",
+  "https://www.fnnews.com/news/202612060442362452",
+  "https://www.chosun.com/economy/tech_it/2026/12/07/VGSVVFJBGRFQJMOI6ZKPKF462E/?utm_source=naver&utm_medium=referral&utm_campaign=naver-news",
+  "https://www.thefairnews.co.kr/news/articleView.html?idxno=96668"
  ]
 }
