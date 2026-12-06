@@ -1,0 +1,151 @@
+// 1분 시황 렌더러: 대본(JSON) 한 장 → 카드뉴스(01.webp~) + 1분 영상(video.mp4) + poster.webp
+// 사용: node tools/brief/render.mjs <대본.json> <market.json> <출력폴더> [--preview] [--no-video]
+// 대본 형식은 tools/brief/README.md 참고. 장면 디자인 = 12-05 리포트형 v2(밝은 #fafaf8, Pretendard)
+import fs from "node:fs"; import path from "node:path"; import { spawn, execFileSync } from "node:child_process"; import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const [scriptPath, marketPath, outDir] = process.argv.slice(2);
+const PREVIEW = process.argv.includes("--preview"), NOVIDEO = process.argv.includes("--no-video");
+if (!scriptPath || !marketPath || !outDir) { console.error("사용: render.mjs 대본.json market.json 출력폴더"); process.exit(1); }
+const SC = JSON.parse(fs.readFileSync(scriptPath, "utf8"));
+const MK = JSON.parse(fs.readFileSync(marketPath, "utf8"));
+const ALL = [...(MK.items || []), ...(MK.extra || [])], G = (id) => ALL.find((x) => x.id === id);
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
+const FD = path.dirname(require.resolve("pretendard/package.json")) + "/dist/web/static/woff2/Pretendard-";
+const LOGO = `file://${ROOT}/icons/icon-192.png`;
+fs.mkdirSync(outDir, { recursive: true });
+
+// ── 글 속 표시: [[노란 형광펜]] [[-파란 형광펜]] ~~빨간 취소선~~ **굵게(진하게)** 줄바꿈 \n
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let beat = 0; const nextT = () => +(0.7 + 0.5 * beat++).toFixed(2);
+const md = (s) => esc(s)
+  .replace(/\[\[(-?)(.+?)\]\]/g, (_, b, t) => `<span class="hl${b ? " b" : ""}" data-b="mark" data-t="${nextT()}">${t}</span>`)
+  .replace(/~~(.+?)~~/g, (_, t) => `<span class="sk" data-b="mark" data-t="${nextT()}">${t}</span>`)
+  .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+const arrow = (dn) => `<svg viewBox="0 0 40 40"><path d="${dn ? "M20 6v26M9 22l11 11 11-11" : "M20 34V8M9 18L20 7l11 11"}"/></svg>`;
+const isDn = (v) => /^\s*-/.test(String(v)) || /하락|↓/.test(String(v));
+const abs = (v) => String(v).replace(/^\s*[+-]/, "");
+const fmt = (v, d) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (it) => it.chg / (it.price - it.chg) * 100;
+
+// ── 블록 종류 (장면 안에서 위→아래 순서대로)
+const B = {
+  tag: (t) => `<div class="tagrow"><span class="chip tag" data-b="pop" data-t="${nextT()}">${esc(t)}</span></div>`,
+  sub: (t) => `<p class="sub">${md(t)}</p>`,
+  cap: (t) => `<p class="cap">${md(t)}</p>`,
+  more: (t) => `<p class="more">${md(t)}</p>`, // 카드에만 보이는 설명 한 줄(영상에선 숨김)
+  quote: (t) => `<div class="quote">${md(t)}</div>`,
+  ask: (t) => `<div class="ask">${md(t)}</div>`,
+  note: (t) => `<div class="note">${md(t)}</div>`,
+  label: (t) => `<div class="k2">${esc(t)}</div>`,
+  chips: (a) => `<div class="chips">${a.map((n) => `<span class="chip" data-b="pop" data-t="${nextT()}">${md(n)}</span>`).join("")}</div>`,
+  flow: ([a, b]) => { const t1 = nextT(), t2 = nextT(), t3 = nextT(); return `<div class="flow"><span class="chip lg" data-b="pop" data-t="${t1}">${md(a)}</span><span class="fa" data-b="slide" data-t="${t2}">→</span><span class="chip lg dark" data-b="pop" data-t="${t3}">${md(b)}</span></div>`; },
+  stats: (a, vs) => `<div class="stats${vs ? " vs" : ""}${a.length === 1 ? " one" : ""}">${a.map(({ k, v }, i) => { const t = nextT(), dn = isDn(v);
+      return `${vs && i ? `<div class="vsx" data-b="pop" data-t="${t - .3}">VS</div>` : ""}<div class="st"><div class="k">${esc(k)}</div><div class="big ${dn ? "dn-t" : "up-t"}" data-b="pulse" data-t="${t}"><i data-b="drop" data-dir="${dn ? "dn" : "up"}" data-t="${t}">${arrow(dn)}</i>${esc(abs(v))}</div></div>`; }).join("")}</div>`,
+  vs: (a) => B.stats(a, true),
+  rows: (a) => `<div class="list r2">${a.map(([k, v]) => { if (/^[+-]?\d/.test(String(v)) && /%$/.test(String(v))) { const t = nextT(), dn = isDn(v); return `<div class="row"><div class="nm">${esc(k)}</div><div class="pill ${dn ? "dn" : "up"}" data-b="pop" data-t="${t}"><i data-b="drop" data-dir="${dn ? "dn" : "up"}" data-t="${t}">${arrow(dn)}</i>${esc(abs(v))}</div></div>`; }
+      return `<div class="row"><div class="nm">${esc(k)}</div><div class="val sm">${md(v)}</div></div>`; }).join("")}</div>`,
+  schedule: (a) => `<div class="list">${a.map(([d, e]) => `<div class="row"><div class="day" data-b="pop" data-t="${nextT()}">${esc(d)}</div><div class="val ev">${md(e)}</div></div>`).join("")}</div>`,
+};
+const BLOCK_ORDER = Object.keys(B);
+
+// ── 장면 종류: numbers(밤사이 숫자, market.json 자동) / page(보통 장면) / end(마무리)
+const NUM_ITEMS = SC.numbers || [["us10y", "미국채 10년"], ["ixic", "나스닥"], ["spx", "S&P 500"], ["sox", "필라델피아 반도체"], ["btc", "비트코인"], ["ewy", "EWY 한국 ETF"]];
+function numbersScene(s) {
+  const its = NUM_ITEMS.map(([id, nm]) => ({ id, nm, it: G(id) })).filter((x) => x.it);
+  const rows = its.map(({ nm, it }) => { const y = it.kind === "yield", dn = it.chg < 0, t = nextT();
+    const chg = y ? `${fmt(Math.abs(it.chg * 100), 0)}bp` : `${fmt(Math.abs(pct(it)), 1)}%`;
+    return `<div class="row"><div class="nm">${nm}</div><div class="val">${fmt(it.price, y ? 3 : 2)}${y ? "%" : ""}</div><div class="pill ${dn ? "dn" : "up"}" data-b="pop" data-t="${t}"><i data-b="drop" data-dir="${dn ? "dn" : "up"}" data-t="${t}">${arrow(dn)}</i>${chg}</div></div>`; }).join("");
+  const eq = its.filter((x) => x.it.kind !== "yield"), dnN = eq.filter((x) => x.it.chg < 0).length;
+  const auto = dnN === eq.length ? "전부 [[-하락]]으로 끝났습니다" : dnN === 0 ? "전부 [[상승]]으로 끝났습니다" : "방향이 [[엇갈렸습니다]]";
+  const big = eq.slice().sort((a, b) => Math.abs(pct(b.it)) - Math.abs(pct(a.it)))[0];
+  const bigTxt = big ? `제일 크게 움직인 건 [[${big.nm.replace(/ .*/, "")} ${pct(big.it) > 0 ? "+" : "-"}${fmt(Math.abs(pct(big.it)), 1)}%]]` : "";
+  const h1 = md(s.title || auto);
+  return `<div class="eyebrow">${esc(s.eyebrow || "밤사이 숫자")}</div><h1 class="h1s">${h1}</h1><div class="list">${rows}</div><div class="foot">${md(s.foot || bigTxt)}</div>`;
+}
+function pageScene(s) {
+  let h = `<div class="eyebrow">${esc(s.eyebrow || "")}</div>`;
+  const blocks = s.blocks || [];
+  const pre = blocks.filter((b) => b.tag); pre.forEach((b) => { h += B.tag(b.tag); });
+  h += `<h1${s.small ? ' class="h1s"' : ""}>${md(s.title || "")}</h1>`;
+  for (const b of blocks) { const k = Object.keys(b)[0]; if (k === "tag") continue; if (!B[k]) throw new Error("모르는 블록: " + k); h += B[k](b[k]); }
+  return h;
+}
+const endScene = (s) => `<div class="endw"><div class="lg2"><img src="${LOGO}"></div><h1 class="h1e">${md(s.title || "내일 아침에\n[[다시 뵙겠습니다]]")}</h1><div class="brand">돈산 국장노트 · donsan.kr</div></div>`;
+
+const S = SC.scenes.map((s) => { beat = 0; const kind = s.kind || "page";
+  const h = kind === "numbers" ? numbersScene(s) : kind === "end" ? endScene(s) : pageScene(s);
+  return { len: s.len || (kind === "end" ? 4.4 : Math.max(7.4, 0.7 + 0.5 * beat + 3.2)), h, alt: s.alt || "" }; });
+let t0 = 0; S.forEach((s) => { s.start = t0; t0 += s.len; }); const TOTAL = t0;
+
+const css = `${[["Regular", 400], ["Medium", 500], ["SemiBold", 600], ["Bold", 700], ["ExtraBold", 800]].map(([n, w]) => `@font-face{font-family:P;font-weight:${w};src:url(file://${FD}${n}.woff2)}`).join("")}
+*{margin:0;box-sizing:border-box}body{width:1080px;height:1350px;overflow:hidden;background:#fafaf8;font-family:P,"Noto Color Emoji";color:#111418;letter-spacing:-.025em;font-feature-settings:"tnum"}
+.top{position:absolute;left:84px;right:84px;top:64px;display:flex;align-items:center;gap:16px;font:600 26px P;color:#8a9099}.top img{width:40px;height:40px;border-radius:9px}.top .r{margin-left:auto}
+.bar{position:absolute;left:84px;right:84px;top:124px;height:3px;background:#ececE8}.bar i{display:block;height:100%;background:#111418}
+body.card .bar i{background:#c8102e}
+.sc{position:absolute;left:84px;right:84px;top:170px;bottom:90px;display:none;flex-direction:column;justify-content:center}
+.eyebrow{font:700 30px P;color:#c8102e;letter-spacing:0;margin-bottom:26px;display:flex;align-items:center;gap:12px}.eyebrow:before{content:"";width:28px;height:4px;background:#c8102e}
+h1{font:800 86px/1.18 P;letter-spacing:-.04em}.h1s{font-size:68px;margin-bottom:34px}
+.hl{position:relative;z-index:0;white-space:nowrap}.hl:after{content:"";position:absolute;left:-4px;right:-4px;bottom:4px;height:38%;background:#ffe45c;z-index:-1;transform-origin:left;transform:scaleX(var(--m,0))}.hl.b:after{background:#bcd5ff}
+.list{border-top:2px solid #111418}.row{display:flex;align-items:center;height:104px;border-bottom:1px solid #e4e4df;gap:20px}.nm{font:600 34px P;color:#5b616b;flex:1}.val{font:700 50px P}
+.pill{display:flex;align-items:center;gap:4px;min-width:200px;justify-content:center;font:700 36px P;padding:12px 18px;border-radius:14px}.pill.dn{background:#e9f1ff;color:#1b64da}.pill.up{background:#ffe9ec;color:#e0243b}
+.pill i,.big i{display:inline-flex;width:38px;height:38px}.big i{width:54px;height:54px}.pill svg,.big svg{width:100%;height:100%}svg path{fill:none;stroke:currentColor;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+.foot{margin-top:38px;font:600 44px P;color:#3a3f47}
+.stats{display:flex;gap:28px;margin:70px 0 60px}.st{flex:1;background:#fff;border-radius:28px;padding:34px 40px;box-shadow:0 1px 0 #e9e9e4,0 18px 40px rgba(17,20,24,.06)}.stats.one .st{flex:0 0 470px}.k{font:600 32px P;color:#7b818a;margin-bottom:10px}.big{display:flex;align-items:center;gap:6px;font:800 96px P;letter-spacing:-.04em}
+.cap{font:500 48px/1.45 P;color:#5b616b;margin-top:30px}.cap b{color:#111418;font-weight:800}
+.more{font:500 38px/1.5 P;color:#7b818a;margin-top:30px;display:none}body.card .more{display:block}
+.sk{position:relative;color:#9aa0a8}.sk:after{content:"";position:absolute;left:-4px;right:-4px;top:52%;height:5px;background:#e0243b;transform-origin:left;transform:scaleX(var(--m,0))}
+.up-t{color:#e0243b}.dn-t{color:#1b64da}.sub{font:600 40px/1.45 P;color:#5b616b;margin-top:26px}.k2{font:600 30px P;color:#8a9099;margin:54px 0 18px}
+.chips{display:flex;flex-wrap:wrap;gap:14px}.chip{display:inline-flex;align-items:center;font:700 40px P;background:#fff;border-radius:999px;padding:14px 30px;box-shadow:0 1px 0 #e9e9e4,0 10px 24px rgba(17,20,24,.06)}
+.chip.lg{font-size:46px;padding:22px 36px}.chip.dark{background:#111418;color:#fff}.chip.tag{font-size:30px;background:#c8102e;color:#fff;padding:8px 22px;box-shadow:none}.tagrow{margin-bottom:18px}
+.quote{margin-top:60px;font:800 60px/1.3 P;color:#111418;border-left:8px solid #111418;padding-left:30px}
+.flow{display:flex;align-items:center;flex-wrap:wrap;gap:22px;margin:60px 0 30px}.fa{font:800 60px P;color:#8a9099}
+.r2{margin-top:40px}.val.sm{font-size:44px;margin-left:auto}.vs{align-items:center}.vsx{font:800 40px P;color:#8a9099}
+.ask{margin-top:60px;font:600 56px/1.35 P;color:#5b616b}.ask b{font-weight:800;color:#111418;font-size:76px}
+.day{font:700 34px P;color:#fff;background:#111418;border-radius:12px;padding:10px 18px;min-width:130px;text-align:center}.val.ev{flex:1;font-size:54px;padding-left:16px}
+.note{margin-top:50px;background:#fff;border-radius:24px;padding:30px 36px;font:500 40px/1.45 P;color:#3a3f47;box-shadow:0 1px 0 #e9e9e4,0 18px 40px rgba(17,20,24,.06)}.note b{font-weight:800;color:#c8102e}
+.endw{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%;gap:40px}.lg2 img{width:170px;height:170px;border-radius:36px;box-shadow:0 18px 40px rgba(17,20,24,.1)}.h1e{font-size:80px}.brand{font:700 36px P;color:#c8102e}
+.list .row .val:not(.ev){margin-left:auto}`;
+const page = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>
+<div class="top"><img src="${LOGO}"><span>돈산 국장노트</span><span class="r">${esc(SC.label || "1분 시황")}</span></div><div class="bar"><i></i></div>
+${S.map((s, i) => `<div class="sc" id="s${i}">${s.h}</div>`).join("")}
+<script>const S=${JSON.stringify(S.map(({ start, len }) => ({ start, len })))},TOTAL=${TOTAL};
+const cl=x=>Math.max(0,Math.min(1,x)),eo=p=>1-Math.pow(1-p,3),bn=x=>{const n=7.5625,d=2.75;if(x<1/d)return n*x*x;if(x<2/d)return n*(x-=1.5/d)*x+.75;if(x<2.5/d)return n*(x-=2.25/d)*x+.9375;return n*(x-=2.625/d)*x+.984375};
+window.render=t=>{document.querySelector('.bar i').style.width=100*cl(t/TOTAL)+'%';
+ S.forEach((s,i)=>{const el=document.getElementById('s'+i),L=t-s.start;if(L<0||L>=s.len){el.style.display='none';return}el.style.display='flex';
+  const a=cl(L/.35),o=cl((s.len-L)/.35);el.style.opacity=Math.min(a,o);el.style.transform='translateY('+((1-eo(a))*24)+'px)';
+  el.querySelectorAll('[data-b]').forEach(e=>{const k=L-(+e.dataset.t),b=e.dataset.b;
+   if(b==='drop'){const q=cl(k/.7),up=e.dataset.dir==='up';e.style.opacity=k<0?0:1;e.style.transform='translateY('+(up?34*(1-eo(q)):-34*(1-bn(q)))+'px)'}
+   else if(b==='slide'){const q=cl(k/.4);e.style.opacity=q;e.style.transform='translateX('+(-30*(1-eo(q)))+'px)'}
+   else if(b==='pop'){const z=k>0&&k<.45?Math.sin(Math.PI*k/.45):0;e.style.transform='scale('+(1+.14*z)+')'}
+   else if(b==='pulse'){const z=k>0&&k<.5?Math.sin(Math.PI*k/.5):0;e.style.transform='scale('+(1+.1*z)+')'}
+   else if(b==='mark'){e.style.setProperty('--m',eo(cl(k/.5)))}
+  })})};
+// 카드(정지 화면): i번째 장면을 다 그려진 상태로, 진행 막대는 몇 번째 장인지
+window.card=i=>{document.body.classList.add('card');const s=S[i];render(s.start+s.len-.36);document.getElementById('s'+i).style.opacity=1;document.getElementById('s'+i).style.transform='none';document.querySelector('.bar i').style.width=100*(i+1)/S.length+'%'};</script></body></html>`;
+const html = path.join(outDir, "_page.html"); fs.writeFileSync(html, page);
+const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1080, height: 1350 } });
+await pg.goto("file://" + html); await pg.evaluate(() => document.fonts.ready);
+// 카드: 장면마다 다 그려진 정지 화면 → webp
+const pad = (i) => String(i).padStart(2, "0");
+for (let i = 0; i < S.length; i++) {
+  await pg.evaluate((i) => card(i), i);
+  const png = path.join(outDir, `_c${pad(i + 1)}.png`); await pg.screenshot({ path: png });
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", png, "-c:v", "libwebp", "-quality", "82", path.join(outDir, `${pad(i + 1)}.webp`)]);
+  if (!PREVIEW) fs.rmSync(png);
+}
+await pg.evaluate(() => document.body.classList.remove("card"));
+if (!NOVIDEO) {
+  const FPS = 30, N = Math.round(TOTAL * FPS), raw = path.join(outDir, "_raw.mp4");
+  const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", raw], { stdio: ["pipe", "inherit", "inherit"] });
+  for (let f = 0; f < N; f++) { await pg.evaluate((t) => render(t), f / FPS); const buf = await pg.screenshot({ type: "jpeg", quality: 90 }); if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r)); }
+  ff.stdin.end(); await new Promise((r) => ff.on("close", r));
+  // 사이트용: 864×1080, crf26 (약 1MB), 첫 장면 다 그려진 화면을 포스터로
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-vf", "scale=864:1080", "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(outDir, "video.mp4")]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", String((S[0].len - .5).toFixed(2)), "-i", raw, "-frames:v", "1", "-vf", "scale=864:1080", "-c:v", "libwebp", "-quality", "80", path.join(outDir, "poster.webp")]);
+  if (!PREVIEW) fs.rmSync(raw);
+}
+await b.close(); if (!PREVIEW) fs.rmSync(html);
+const m = Math.floor(TOTAL / 60), s = Math.round(TOTAL % 60);
+fs.writeFileSync(path.join(outDir, "meta.json"), JSON.stringify({ cards: S.length, videoLen: `${m}:${String(s).padStart(2, "0")}`, seconds: +TOTAL.toFixed(1), alts: S.map((x) => x.alt) }, null, 1));
+console.log(`카드 ${S.length}장, 영상 ${TOTAL.toFixed(1)}초 → ${outDir}`);
