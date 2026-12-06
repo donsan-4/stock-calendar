@@ -2963,8 +2963,11 @@ body:not(.cal-open) .toolbar { display: none !important; }
 .ag-tm { padding-top: 2px; }
 /* 뉴스 급증 줄 = 1분시황 '거래대금' 줄과 같은 자리(헤더 안, #ticker 바로 뒤) (2026-12-06 사용자) */
 .masthead #ticker + #newsHot.news-hot, header #ticker + #newsHot.news-hot { margin: 12px 0 0; padding: 0; max-width: none; position: static; }
-/* 주도테마 탭 포인트 = 빨강 틀 안 '주도테마·주도주' (당일뉴스 재료 성격과 같은 빨강 카드 + 흰 속카드, 2026-12-06 사용자) */
-#detail .ld-red { margin: 0 0 14px; padding: 12px 8px 8px; border-radius: 16px; background: var(--brand); }
-#detail .ld-red-h { padding: 0 8px 9px; font-size: 13.5px; font-weight: 700; color: #fff; letter-spacing: -0.02em; }
-#detail .ld-red .card.leads2 { margin: 0; border-color: transparent; box-shadow: none; }
-#detail .ld-red .krx-note { margin: 8px 8px 2px; color: rgba(255,255,255,.82); text-align: left; }
+/* 주도테마 탭 포인트 = 윗줄만 빨강 띠(재료 성격 줄과 같은 모양) + 아래 원래 흰 카드 (2026-12-06 사용자 "윗라인만 레드로") */
+#detail .ld-red { margin: 6px 0 14px; }
+#detail .ld-red-h { box-sizing: border-box; display: flex; align-items: center; gap: 6px; min-height: 44px; margin-bottom: 10px; padding: 7px 8px 7px 14px; border-radius: 14px; background: var(--brand); }
+#detail .ld-red-h .lbl { flex: none; margin-right: 4px; font-size: 13.5px; font-weight: 700; color: #fff; letter-spacing: -0.02em; }
+#detail .ld-red-h .ld-chip { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 600; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#detail .ld-red-h .ld-chip b { color: var(--brand); font-weight: 800; }
+#detail .ld-red .card.leads2 { margin: 0; }
+#detail .ld-red .krx-note { margin: 8px 2px 0; }
