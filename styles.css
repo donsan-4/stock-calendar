@@ -2982,3 +2982,9 @@ body:not(.cal-open) .toolbar { display: none !important; }
 #detail .ag-bar .ag-today { flex: none; height: 32px; border: 0; background: #fff; color: var(--brand); font-weight: 700; }
 :root[data-theme="dark"] #detail .ag-bar { background: #c8102e; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #detail .ag-bar { background: #c8102e; } }
+/* 빨강 포인트 줄 세 탭 모두 얇게 (2026-12-06 사용자 "레드포인트 과해, 재료성격 띠처럼 얇게") — 40px·제목 14.5px */
+#detail .pm-filter, #detail .ld-red-h, #detail .ag-bar { min-height: 40px; padding-top: 5px; padding-bottom: 5px; border-radius: 12px; }
+#detail .ld-red-h .lbl, #detail .ag-bar .lbl { font-size: 14.5px; font-weight: 700; }
+#detail .ld-red-h .sb { font-size: 12px; }
+#detail .ag-bar .ag-stars button, #detail .ag-bar .ag-today, #detail .pm-filter button { height: 28px; }
+#detail .pm-filter .clr { width: 28px; }
