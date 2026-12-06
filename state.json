@@ -1,14 +1,12 @@
 {
- "offset": 0,
- "slots": {
-  "2026-12-07-pre": {
-   "date": "2026-12-07",
-   "mode": "pre",
-   "rev": 1,
-   "status": "published",
-   "made": "2026-12-06T06:57:23.972Z",
-   "published": "2026-12-06T06:57:29.359Z"
+ "offset": 116995174,
+ "slots": {},
+ "candidates": [
+  {
+   "id": 5926081436,
+   "name": "돈*",
+   "at": "2026-12-06T06:52:40.000Z"
   }
- },
- "candidates": []
+ ],
+ "v": 1
 }
