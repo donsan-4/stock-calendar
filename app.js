@@ -368,6 +368,7 @@
       if (nd && nd < oldBefore && LABELS[n.url]?.f == null && sc.tags) { sc.tags = sc.tags.filter((k) => k !== "f"); sc.old = true; if (sc.why?.f) sc.why.f = ["사흘 넘게 지난 기사"]; }
       out.set(n, sc);
     }
+    out.moves = moves; // 기사 아래 '장 마감 반응' 줄에 씀
     return (snpCache[ds] = out);
   }
   // 칩: 신3·연1·확2 (마우스를 올리면 이유)
@@ -457,12 +458,20 @@
     const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/);
     return m ? { day: `${m[1] !== todayStr.slice(0, 4) ? m[1].slice(2) + "." : ""}${+m[2]}.${+m[3]}`, time: m[4] || "" } : null; // 앱 전체 '12.4' 표기 (앞 0 없이), 올해가 아니면 연도도 (22.4.7)
   };
+  // 재료 성적표(2차 아이디어 1, 2026-12-06): 기사에 나온 종목이 그날 장 마감에 얼마나 움직였는지 기사 아래 한 줄로
+  // (장 마감 기록·상위 종목 자료가 올라온 날만, 오른 순 2개까지 · 참고용)
+  const newsReact = (sc, S) => {
+    const mv = S?.moves;
+    if (!sc || !mv) return "";
+    const rx = [...new Set(sc.companies || [])].filter((x) => mv[x] != null).map((x) => ({ x, r: +mv[x] })).sort((a, b) => b.r - a.r).slice(0, 2);
+    return rx.length ? `<div class="nrx"><span class="k">장 마감 반응</span>${rx.map(({ x, r }) => `<span class="v">${esc(x)}<b class="${r > 0 ? "up" : r < 0 ? "dn" : ""}">${r > 0 ? "+" : ""}${r.toFixed(1)}%</b></span>`).join("")}</div>` : "";
+  };
   const newsItem = (n, S) => {
     const d = fmtNewsDate(newsDate(n));
     const sc = S?.get(n);
     return `<li class="${n.auto ? "auto" : ""}"><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">
       <span class="t">${esc(n.title || newsSrc(n))}</span>
-      <span class="m">${snpBadge(sc)}<span class="src">${esc(newsSrc(n))}</span>${d ? `<span class="dt"><b>${d.day}</b>${d.time ? `<i>${d.time}</i>` : ""}</span>` : ""}<span class="go" role="img" title="언론사 원문 기사 보기" aria-label="언론사 원문 기사 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a></li>`;
+      <span class="m">${snpBadge(sc)}<span class="src">${esc(newsSrc(n))}</span>${d ? `<span class="dt"><b>${d.day}</b>${d.time ? `<i>${d.time}</i>` : ""}</span>` : ""}<span class="go" role="img" title="언론사 원문 기사 보기" aria-label="언론사 원문 기사 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></span></a>${newsReact(sc, S)}</li>`;
   };
 
   // 당일뉴스 테마 칩: 3줄까지만 보이고 나머지는 '테마 전체 보기'로 접어 둠 (줄 수는 화면 너비에 따라 실제로 재서 판단)
@@ -1148,10 +1157,19 @@ function liftTitles(root) {
     const kst = new Date(Date.now() + 9 * 3600e3), kDay = kst.toISOString().slice(0, 10), kMin = kst.getUTCHours() * 60 + kst.getUTCMinutes();
     const autoAfter = !!L || ds < kDay || (ds === kDay && kMin >= 15 * 60 + 30);
     const after = briefMode ? briefMode === "after" : autoAfter;
+    // 개장후: '시장이 반응한 재료'와 '주도테마·주도주'를 한 카드로 — 테마 줄 아래 그 테마 주도주 (2026-12-06 사용자 '7번')
+    const sameTheme = (a, b) => !!a && !!b && (a === b || a.replace(/\s/g, "").includes(b.replace(/\s/g, "")) || b.replace(/\s/g, "").includes(a.replace(/\s/g, "")));
+    const ldLine = (st, i) => `<span class="br-ld"><span class="tag lead">주도${i + 1}</span>${stockA(st, "br-stk")}${st.rate != null ? `<span class="br-rate${st.rate >= 29.5 ? " limit" : ""}">${rateTxt(st.rate)}</span>` : ""}${st.amount != null ? `<span class="br-amt">${st.amount.toLocaleString()}억</span>` : ""}</span>`;
+    const rxItems = reacts.map((r) => ({ ...r }));
+    if (after) leads.forEach((st, i) => {
+      const hit = rxItems.find((r) => sameTheme(r.theme, st.sector));
+      if (hit) hit.ld = (hit.ld || "") + ldLine(st, i);
+      else rxItems.push({ ld: `<span class="br-rh">${st.sector ? `<span class="br-tm" style="--c:${sectorColor(st.sector)}"><i></i>${esc(st.sector)}</span>` : ""}</span>${ldLine(st, i)}` });
+    });
     const parts = {
       news: picks.length ? sec("news", ds < todayStr ? "장전 재료" : "오늘의 재료", `<ul class="br-list">${picks.map(({ n, s }) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"><span class="br-t">${esc(n.title)}</span><span class="br-m">${label(s)}<span class="br-src">${esc(newsSrc(n))}</span></span></a></li>`).join("")}</ul>`, more("news", ds)) : "",
-      react: reacts.length ? sec("react", "시장이 반응한 재료", `<ul class="br-list br-rxs">${reacts.map(({ n, also, why, theme, rep, lead, amt, cnt }) => `<li class="br-rx2"><span class="br-rh">${theme ? `<span class="br-tm" style="--c:${sectorColor(theme)}"><i></i>${esc(theme)}</span>${amt ? `<span class="br-money" title="테마 종목 거래대금 합 (${cnt}종목)">${fmtMoney(amt)}</span>` : ""}` : `${stockA({ name: rep.name }, "br-stk")}${rep.amount != null ? `<span class="br-money">${fmtMoney(rep.amount)}</span>` : ""}`}</span>${why ? `<span class="br-rt">${esc(why)} ${n ? `<a class="br-rl" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer" title="${esc(n.title)}">↗</a>` : `<a class="br-rl" href="https://search.naver.com/search.naver?where=news&query=${encodeURIComponent(why.replace(/\s*(소식에|소식|에)?\s*(상한가|강세|급등|상승)[^]*$/, "").replace(/\([^)]*\)/g, "").trim().slice(0, 40))}" target="_blank" rel="noopener noreferrer" title="관련 기사 찾기 (네이버 뉴스, 새 창)">↗</a>`}</span>${also ? `<a class="br-ra" href="${safeUrl(also.url)}" target="_blank" rel="noopener noreferrer"><b>+</b>${esc(also.title)}</a>` : ""}` : `<a class="br-rt" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`}</li>`).join("")}</ul>`) : "",
-      lead: leads.length ? sec("lead", "주도테마·주도주", leadBody(L, leads), more("leaders", ds)) : "",
+      react: reacts.length || (after && leads.length) ? sec("react", after && leads.length ? "주도테마·재료" : "시장이 반응한 재료", `<ul class="br-list br-rxs">${rxItems.map(({ n, also, why, theme, rep, lead, amt, cnt, ld }) => !n && !why && !rep ? `<li class="br-rx2">${ld}</li>` : `<li class="br-rx2"><span class="br-rh">${theme ? `<span class="br-tm" style="--c:${sectorColor(theme)}"><i></i>${esc(theme)}</span>${amt ? `<span class="br-money" title="테마 종목 거래대금 합 (${cnt}종목)">${fmtMoney(amt)}</span>` : ""}` : `${stockA({ name: rep.name }, "br-stk")}${rep.amount != null ? `<span class="br-money">${fmtMoney(rep.amount)}</span>` : ""}`}</span>${why ? `<span class="br-rt">${esc(why)} ${n ? `<a class="br-rl" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer" title="${esc(n.title)}">↗</a>` : `<a class="br-rl" href="https://search.naver.com/search.naver?where=news&query=${encodeURIComponent(why.replace(/\s*(소식에|소식|에)?\s*(상한가|강세|급등|상승)[^]*$/, "").replace(/\([^)]*\)/g, "").trim().slice(0, 40))}" target="_blank" rel="noopener noreferrer" title="관련 기사 찾기 (네이버 뉴스, 새 창)">↗</a>`}</span>${also ? `<a class="br-ra" href="${safeUrl(also.url)}" target="_blank" rel="noopener noreferrer"><b>+</b>${esc(also.title)}</a>` : ""}` : `<a class="br-rt" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`}${ld || ""}</li>`).join("")}</ul>`, after && leads.length ? more("leaders", ds) : "") : "",
+      lead: leads.length && !after ? sec("lead", "주도테마·주도주", leadBody(L, leads), more("leaders", ds)) : "",
       prev: prevLeads.length ? sec("lead", `전일 주도테마·주도주 <small class="br-sub">${fmtD(prevDay)}</small>`, leadBody(PL, prevLeads), more("leaders", prevDay)) : "",
       ev: evPick.length ? sec("ev", "다가오는 일정", `<ul class="br-evs">${evPick.map((e) => `<li class="${e.hot ? "hot" : ""}"><span class="br-d">${fmtD(e._d)}</span><span class="br-et">${tt(e)}</span></li>`).join("")}</ul>`, more("events", todayStr)) : "",
       cm: cLines.length ? sec("cm", "장 마감 코멘트", `<p class="br-cm">${cLines.slice(0, 2).map(esc).join("<br>")}${cLines.length > 2 ? "…" : ""}</p>`, more("leaders", ds, "전체 보기")) : "",

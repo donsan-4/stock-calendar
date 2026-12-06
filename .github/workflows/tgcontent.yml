@@ -1,0 +1,31 @@
+# 새 1분 시황(data/content.js 맨 위 회차)이 main 에 올라오면 텔레그램 채널(@donsan4)에 제목 + 사이트 링크를 한 번 보냅니다.
+# (2차 아이디어 2, 2026-12-06) 사이트 배포(1~2분)를 기다렸다 보냄. 22~07시는 무음. 같은 회차는 다시 안 보냄(이전 커밋과 비교).
+name: 1분 시황 텔레 알림
+on:
+  push:
+    branches: [main]
+    paths: ["data/content.js"]
+permissions:
+  contents: read
+concurrency:
+  group: tg-content
+  cancel-in-progress: false
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 새 회차면 알림
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT: "@donsan4"
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git show "$BEFORE:data/content.js" > /tmp/old.js 2>/dev/null || echo 'window.CONTENT=[]' > /tmp/old.js
+          sleep 120
+          node tools/tgsite.mjs --content data/content.js /tmp/old.js
