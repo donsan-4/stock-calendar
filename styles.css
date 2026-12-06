@@ -2952,3 +2952,14 @@ body:not(.cal-open) .toolbar { display: none !important; }
 .br-rx2 .br-ld .br-amt { font-size: 12.5px; }
 .brief .br-rx2 .br-ld a.br-stk { font-size: 14.5px; font-weight: 500; color: var(--text-2); }
 .brief .br-rx2 .br-ld .br-rate:not(.limit) { font-size: 14.5px; }
+/* 3차 점검 6 (2026-12-06 사용자): 일정이슈 = 날짜별 카드 하나, 일정은 카드 안 줄로 (일정마다 카드라 스크롤이 길었음) */
+.ag-day ul { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.ag-it { border: 0; border-radius: 0; background: none; padding: 11px 14px; }
+.ag-it + .ag-it { border-top: 1px solid var(--line); }
+.ag-it.hot { box-shadow: inset 3px 0 0 var(--hot); }
+.ag-b { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
+.ag-b .ag-t { order: -1; flex-basis: 100%; }
+.ag-it { padding: 10px 14px; }
+.ag-tm { padding-top: 2px; }
+/* 뉴스 급증 줄 = 1분시황 '거래대금' 줄과 같은 자리(헤더 안, #ticker 바로 뒤) (2026-12-06 사용자) */
+.masthead #ticker + #newsHot.news-hot, header #ticker + #newsHot.news-hot { margin: 12px 0 0; padding: 0; max-width: none; position: static; }
