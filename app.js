@@ -1441,7 +1441,7 @@ function liftTitles(root) {
   loadFlow();
   // 장중(평일 08:55~15:45, 한국 시각)에만 2분마다 다시 읽음
   const flowLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && m >= 475 && m <= 945; };
-  setInterval(() => { if (document.visibilityState === "visible" && flowLive()) { loadFlow(); if (FLOW) renderFlow(); } }, 2 * 60 * 1000); // 자료가 안 와도 '멈춤' 표시는 갱신
+  setInterval(() => { if (document.visibilityState === "visible" && flowLive()) { loadFlow(); if (FLOW) renderFlow(); } }, 60 * 1000); // 1분(12-07 사용자, 수집도 1분) // 자료가 안 와도 '멈춤' 표시는 갱신
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && flowLive() && loadFlow());
 
 

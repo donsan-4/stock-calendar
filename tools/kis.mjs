@@ -26,6 +26,9 @@ const BAD = /(KODEX|TIGER|KBSTAR|RISE|ACE|SOL|HANARO|KOSEF|ARIRANG|PLUS|TIMEFOLI
 
 if (!KEY || !SECRET) { console.error("KIS_APP_KEY / KIS_APP_SECRET 시크릿이 없습니다."); process.exit(1); }
 
+// 1분 수집(12-07 사용자)이라 파일이 커지지 않게: 최근 60분은 1분마다, 그 전은 5분 간격(+12:00)만 남김
+const toM = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const thin = (snaps, hm) => snaps.filter((x) => toM(hm) - toM(x.t) <= 60 || toM(x.t) % 5 === 0 || x.t === "12:00");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const kstNow = () => new Date(Date.now() + 9 * 3600e3);
 const kDay = () => kstNow().toISOString().slice(0, 10);
@@ -204,7 +207,7 @@ async function snap() {
 
   const prev = await ghRead("intraday/kis-latest.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate"], snaps: [] };
-  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view: [], ...(mkt ? { mkt } : {}) }]);
+  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view: [], ...(mkt ? { mkt } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
   await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);
