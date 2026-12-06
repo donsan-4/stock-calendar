@@ -20,6 +20,7 @@
 window.PREMARKET = {
   "2026-12-07": {
     news: [
+      { theme: "반도체", title: "삼성전자, 美 데이터센터 냉각업체 인수 막바지…150억弗 빅딜 추진", url: "https://www.mk.co.kr/article/12227043", src: "매일경제" },
       { theme: "증시·정책", title: "뉴욕증시 기술주 조정 속 빅테크 차별화…엔비디아·MS 밀리고 앤트로픽·릴리 강세[ 미증시 특징주]", url: "https://n.news.naver.com/mnews/article/215/0001275198?rc=N&ntype=RANKING&sid=001" },
       { theme: "반도체", title: "美 법무, 젠슨 황 거듭 옹호…\"범죄 저질렀다는 증거 없다\"", url: "https://n.news.naver.com/article/015/0005362579" },
       { theme: "양자·보안", title: "[美증시 특징주] 사이버보안 센티넬원 '어닝서프' 20% 폭등…수주잔고 폭발적 증가", url: "https://www.mediapen.com/news/view/1142607" },
