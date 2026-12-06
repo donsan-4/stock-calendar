@@ -190,8 +190,8 @@ export function liveWorthy(title) {
   return null;
 }
 
-export async function naverLatest(query) {
-  const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(query)}&display=100&start=1&sort=date&format=json`;
+export async function naverLatest(query, start = 1) {
+  const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(query)}&display=100&start=${start}&sort=date&format=json`;
   const res = await fetch(url, {
     headers: { "X-NCP-APIGW-API-KEY-ID": process.env.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": process.env.NAVER_CLIENT_SECRET },
     signal: AbortSignal.timeout(15000),
@@ -200,17 +200,28 @@ export async function naverLatest(query) {
   return ((await res.json()).items || []).map((it) => ({ t: Date.parse(it.pubDate), title: strip(it.title), url: it.originallink || it.link }));
 }
 
+// 관련주 모음·블로그·카페 같은 곳은 모으지 않음
+const BLOCK_HOST = /yeouidonews|blog|cafe|tistory|brunch|post\.naver|youtube/i;
 export async function liveCandidates(since, queries = liveQ()) {
   const out = [];
   for (const q of queries) {
     let items = [];
-    try { items = await naverLatest(q); } catch (e) { console.log(q, e.message); }
+    // 2026-12-06 수집 점검: '투자'·'공급' 같은 흔한 검색어는 6분 사이 기사가 100건을 넘어 최신 100건만 보면 중간 기사가 빠짐
+    //  → 100건이 꽉 찼는데 가장 오래된 기사도 아직 확인 구간 안이면 다음 100건을 더 받음(최대 300건)
+    for (let start = 1; start <= 201; start += 100) {
+      let page = [];
+      try { page = await naverLatest(q, start); } catch (e) { console.log(q, e.message); break; }
+      items.push(...page);
+      if (page.length < 100 || Math.min(...page.map((x) => x.t).filter(Number.isFinite)) < since) break;
+      await new Promise((ok) => setTimeout(ok, 120));
+    }
     for (const it of items) {
       if (!(it.t >= since) || out.some((o) => o.url === it.url)) continue;
-      const src = outletOf(it.url).name;
-      if (!src) continue;                 // 이름 있는 언론사만
+      // 이름 있는 언론사는 텔방까지, 목록에 없는 언론사도 당일뉴스 후보로는 모음(minor) — 작은 회사 공급·개발 소식을 먼저 쓰는 곳이 많아서(2026-12-06)
+      const o = outletOf(it.url), src = o.name || o.host, minor = !o.name;
+      if (!src || BLOCK_HOST.test(o.host)) continue;
       const why = liveWorthy(it.title) || (liveMarket(it.title) ? "시장" : liveFlow(it.title) ? "흐름" : null);
-      if (why) out.push({ ...it, src, why, sector: sectorOf(it.title) });
+      if (why) out.push({ ...it, src, why, sector: sectorOf(it.title), ...(minor ? { minor: true } : {}) });
     }
     await new Promise((ok) => setTimeout(ok, 150));
   }
@@ -470,7 +481,7 @@ export function narrativeOf(t, items, now) {
   // 보낼 기사 자체도 '시장이 움직였다' 또는 '실적·매출 충격'을 말해야 함(같은 회사 다른 소식 말고)
   if (JUNK.test(t) || POLITICS.test(t) || IMP_SOCIAL.test(t) || NARR_EXCL.test(t) || !(MKTWORD.test(t) || /매출|실적|가이던스|미달|하회|상회|서프라이즈|쇼크|악재/.test(t))) return null;
   for (const w of wordsOf(t)) {
-    const hit = items.filter((x) => { const at = Date.parse(x.t + ":00+09:00"); return now - at < 90 * 60e3 && at <= now + 60e3 && x.title.includes(w) && IMPACT.test(x.title) && !NARR_EXCL.test(x.title); });
+    const hit = items.filter((x) => { if (x.minor) return false; const at = Date.parse(x.t + ":00+09:00"); return now - at < 90 * 60e3 && at <= now + 60e3 && x.title.includes(w) && IMPACT.test(x.title) && !NARR_EXCL.test(x.title); });
     // 시장을 실제로 움직였다는 기사(지수·증시 + 그 낱말)가 2건 이상일 때만 — 단순히 많이 나온 소식은 아님
     if (hit.length >= 4 && new Set(hit.map((x) => x.src)).size >= 3 && hit.filter((x) => MKTWORD.test(x.title)).length >= 2) return w;
   }
@@ -580,7 +591,7 @@ async function live(outFile, oldFile) {
   for (const c of cands) {
     // 기준을 넘은 기사는 보내든 말든 모두 items 에 기록(같은 소식은 하나만)
     if (!st.items.some((x) => x.url === c.url || similar(x.title, c.title) >= SAME))
-      st.items.push({ t: kst(c.t), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, s: +liveScore(c).toFixed(1) });
+      st.items.push({ t: kst(c.t), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, s: +liveScore(c).toFixed(1), ...(c.minor ? { minor: true } : {}) });
   }
   // 점수 높은 기사부터 보냄(3분에 1건이라 밀리면 약한 기사가 빠짐)
   for (const c of [...cands].sort((a, b) => liveScore(b) - liveScore(a))) {
@@ -589,6 +600,7 @@ async function live(outFile, oldFile) {
     const real = st.sent.filter((x) => !x.dry && !(st.date === "2026-12-03" && x.t < "09:05"));
     if (sending && (real.length >= LIVE_DAILY || n >= LIVE_PER_RUN)) break;
     st.seen.push(c.url);
+    if (c.minor) continue;   // 목록에 없는 언론사 기사는 당일뉴스 후보로만(텔방엔 안 보냄)
     // 2026-12-03 사용자 '바로보내 그냥': 기준 통과 기사는 모두 보냄. TG_STRONG_ONLY=1 이면 강한 것만
     if (process.env.TG_STRONG_ONLY === "1" && !liveStrong(c)) continue;
     // 2026-12-03 사용자 승인: 나온 지 10분 넘은 기사는 안 보냄(밀린 기사 몰아 보내기 방지), 통과 기준 상향, 같은 사건은 첫 기사 1건만

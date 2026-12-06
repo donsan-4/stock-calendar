@@ -283,7 +283,12 @@ function markManual(logDir) {
     const file = path.join(dir, f), log = JSON.parse(fs.readFileSync(file, "utf8"));
     let hit = 0, total = 0;
     for (const t of log.themes) for (const c of t.candidates) { c.manual = isManual(c, manual); total++; if (c.manual) hit++; }
-    log.manual = { count: manual.length, matchedCandidates: hit, candidates: total, checkedAt: new Date().toISOString() };
+    // 수집률: 사람이 고른 기사 중 그날 실시간 후보(live)에 들어 있던 비율 — 자체 수집으로 독립할 수 있는지 보는 숫자(2026-12-06)
+    const live = log.live || [], shown = log.shown || [];
+    const inLive = live.length ? manual.filter((m) => live.some((x) => x.url === m.url || similar(m.title || "", x.title) >= 0.5)).length : null;
+    const inShown = shown.length ? manual.filter((m) => shown.some((x) => x.url === m.url || similar(m.title || "", x.title) >= 0.5)).length : null;
+    log.manual = { count: manual.length, matchedCandidates: hit, candidates: total, inLive, inShown, checkedAt: new Date().toISOString() };
+    if (inLive != null) console.log(`${d} 사람이 고른 기사 ${manual.length}건 → 수집 ${inLive} · 화면 ${inShown}`);
     fs.writeFileSync(file, JSON.stringify(log, null, 1));
   }
 }
