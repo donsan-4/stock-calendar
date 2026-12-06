@@ -620,6 +620,11 @@ function liftTitles(root) {
     renderDetailBody();
     // 2026-12-06 사용자: 뉴스 급증 줄은 1분시황 '거래대금' 줄과 같은 자리(헤더 안, 날짜 줄 위)로 — 일관성
     if (nh && state.section === "news") document.getElementById("ticker")?.after(nh);
+    // 당일뉴스: 재료 성격(빨강) 줄을 날짜 줄 위로 — 1분시황처럼 '롤링 줄 → 빨강 포인트' 바로 이어지게 (2026-12-06 사용자 "레드가 딱 맞게")
+    if (state.section === "news") {
+      const dh = el.detail.querySelector(".d-head"), f = el.detail.querySelector(".pm-filter");
+      if (dh && f) { const extra = []; for (let n = f.nextElementSibling; n && /\bpm-(help|filter-on)\b/.test(n.className); n = n.nextElementSibling) extra.push(n); dh.before(f, ...extra); }
+    }
   }
   function renderDetailBody() {
     const ds = state.selected;
