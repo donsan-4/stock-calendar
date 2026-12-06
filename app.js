@@ -521,7 +521,7 @@
           <button type="button" class="pm-more" data-pmmore="${esc(ds + "|" + g.name)}" aria-expanded="${pmOpen.has(ds + "|" + g.name)}"><span class="o">+${g.items.length - NEWS_FOLD}개 더보기</span><span class="c">접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : ""}
         </section>`).join("")}${groups.length - THEME_FOLD >= 2 ? `
         <button type="button" class="pm-themes-more" data-pmthemes="${ds}" aria-expanded="${pmThemesOpen.has(ds)}"><span class="o">나머지 테마 ${groups.length - THEME_FOLD}개 더보기</span><span class="c">테마 접기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : ""}</div>
-      <p class="pm-note">${S.size ? "기사 아래 <b>신선</b>(기존에 없던 신선한 재료) · <b>연속</b>(연속적으로 회자될 재료) · <b>확장</b>(추가 뉴스나 테마로 이어질 재료) 라벨은 제목·발행 시각·이전 기사·주가 반응으로 자동으로 붙인 참고용 표시이며, 호재·악재는 따로 보지 않습니다(PC에서는 마우스를 올리면 이유가 보임). " : ""}기사 제목과 원문 링크만 모았습니다. 기사 저작권은 각 언론사에 있으며, 테마 분류는 참고용이고 투자 권유가 아닙니다.</p></div>`;
+      <p class="pm-note">기사 제목과 원문 링크만 모았고, 저작권은 각 언론사에 있습니다.</p></div>`;
   }
 
   function eventsCard(ds, title = "이날 주요일정") {
