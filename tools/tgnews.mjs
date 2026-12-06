@@ -273,6 +273,9 @@ export const FILL_SLOTS = [
   // 혼마님 목록(11/30~12/2)은 국제유가·美 국채금리·백악관/트럼프 발언 같은 매크로가 늘 몇 건 들어감
   ["매크로", /국제유가|유가 \d|국채 ?\d+년물|국채 금리|국채금리|연준|FOMC|파월|백악관|트럼프 ["“']/, 3],
 ];
+// 2026-12-06 사용자: '이런 뉴스가 많다 = 시장 참여자들이 이렇게 생각하겠구나 → 이 테마가 강세일 수 있겠다'
+// → 평소보다 기사가 몰린 테마(뉴스 관심도 배수, trend.json)의 기사를 가산: 2배면 +1, 4배 이상 +2
+const heatBonus = (sector, interest) => { const r = interest?.[sector]; return r > 1 ? Math.min(2, Math.log2(r)) : 0; };
 const leadBonus = (t, lead) => !lead ? 0 : lead.strong.some((w) => w.length >= 2 && t.includes(w)) ? 2 : lead.weak.some((w) => w.length >= 2 && t.includes(w)) ? 0.7 : 0;
 export function fillFrom(now = Date.now()) {
   const KST = 9 * 3600e3;
@@ -280,14 +283,14 @@ export function fillFrom(now = Date.now()) {
   while ([0, 6].includes(new Date(d + KST).getUTCDay())) d -= 864e5;   // 직전 평일 06시
   return new Date(d + KST).toISOString().slice(0, 16);
 }
-export function liveFill(state, now = Date.now(), { total = 50, perSector = 7, rank = null, ruleWeight = 0.5, lead = null } = {}) {
+export function liveFill(state, now = Date.now(), { total = 50, perSector = 7, rank = null, ruleWeight = 0.5, lead = null, interest = null } = {}) {
   const from = fillFrom(now), to = new Date(now + 9 * 3600e3).toISOString().slice(0, 16);
   const seen = new Set();
   const pool = [...(state?.hist || []), ...(state?.prev || []), ...(state?.items || [])]
     .filter((x) => x.t >= from && x.t <= to && !seen.has(x.url) && seen.add(x.url))
     .filter((x) => !/관련주/.test(x.title))   // 관련주 묶음 기사는 안 씀(사용자 원칙)
     // 2026-12-06 사용자: '남의 목록을 따라가기보다 지금 시장에서 중요한·트렌드에 맞는 뉴스면 된다' → 최근 돈 몰린 주도섹터·주도주 낱말이 나오면 가산
-    .map((x) => ({ ...x, r: +((rank ? rank(x.title, x.url) : 0) + ruleWeight * (x.s || 0) + leadBonus(x.title, lead)).toFixed(2) }))
+    .map((x) => ({ ...x, r: +((rank ? rank(x.title, x.url) : 0) + ruleWeight * (x.s || 0) + leadBonus(x.title, lead) + heatBonus(x.sector, interest)).toFixed(2) }))
     .sort((a, b) => b.r - a.r);
   const out = [], per = {};
   const dup = (x) => out.some((o) => o.url === x.url || similar(o.title, x.title) >= SAME || sameEvent(o.title, x.title) || sameDeal(o.title, x.title));

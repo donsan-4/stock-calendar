@@ -340,7 +340,7 @@ async function main() {
     const st = await (await fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/disclosure-data/tgnews.json", { signal: AbortSignal.timeout(15000) })).json();
     // 사람이 고른 기사(premarket.js)로 배운 점수로 순서를 정함(tools/curator.mjs). 배울 자료가 모자라면 규칙 점수만
     const rank = curatorFor(logDir, date, st);
-    const f = liveFill(st, now, { total: 50, perSector: 7, rank, lead: leadWords(date) });
+    const f = liveFill(st, now, { total: 50, perSector: 7, rank, lead: leadWords(date), interest });
     if (rank) console.log(`사람 눈 점수: 고른 기사 ${rank.size.pos}건 · 안 고른 기사 ${rank.size.neg}건으로 배움`);
     // 나중에 '매니저 목록 vs 자동' 겹침을 다시 잴 수 있게 그날 후보 전체(제목·주소·점수만)를 기록에 남김 — tools/newsrecall.mjs
     livePool = f.ranked.map((x) => ({ t: x.t, title: x.title, url: x.url, src: x.src, why: x.why, sector: x.sector, s: x.s, r: x.r }));
