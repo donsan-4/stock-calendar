@@ -177,6 +177,8 @@ export function liveWorthy(title) {
   // 2026-12-06 매니저 장전 목록 157건 점검: 증안펀드·지역화폐·자본시장 개혁·예산처럼 돈이 풀리는 정책, 금·구리값, 코인 급변이 빠졌음
   if (MONEY_POLICY.test(title) && (MONEY.test(title) || /출범|확대|통과|편성|전권|개혁|납입|조기/.test(title))) return "정책";
   if (COMMODITY.test(title) || COIN_SWING.test(title)) return "시장";
+  // 소문·보도를 회사가 부인한 기사('美 공장 착공 사실 아냐')도 그날 주가에 바로 영향 → 수집(혼마님 목록에 자주 나옴)
+  if (/사실 ?아냐|사실무근|사실이 아니|부인했|공식 부인|확정된 바 없|결정된 바 없/.test(title) && (subjectOf(title) || companiesOf(title).length || BIG.test(title))) return "반박";
   if (REACTION.test(title) && !overseas && !big) return null;
   const sector = sectorOf(title), brk = BREAK.test(title), ev = EVENT.test(title), money = MONEY.test(title);
   if (big) return "빅네임";
@@ -271,19 +273,21 @@ export const FILL_SLOTS = [
   // 혼마님 목록(11/30~12/2)은 국제유가·美 국채금리·백악관/트럼프 발언 같은 매크로가 늘 몇 건 들어감
   ["매크로", /국제유가|유가 \d|국채 ?\d+년물|국채 금리|국채금리|연준|FOMC|파월|백악관|트럼프 ["“']/, 3],
 ];
+const leadBonus = (t, lead) => !lead ? 0 : lead.strong.some((w) => w.length >= 2 && t.includes(w)) ? 2 : lead.weak.some((w) => w.length >= 2 && t.includes(w)) ? 0.7 : 0;
 export function fillFrom(now = Date.now()) {
   const KST = 9 * 3600e3;
   let d = Date.parse(new Date(now + KST).toISOString().slice(0, 10) + "T06:00:00+09:00") - 864e5;
   while ([0, 6].includes(new Date(d + KST).getUTCDay())) d -= 864e5;   // 직전 평일 06시
   return new Date(d + KST).toISOString().slice(0, 16);
 }
-export function liveFill(state, now = Date.now(), { total = 50, perSector = 7, rank = null, ruleWeight = 0.5 } = {}) {
+export function liveFill(state, now = Date.now(), { total = 50, perSector = 7, rank = null, ruleWeight = 0.5, lead = null } = {}) {
   const from = fillFrom(now), to = new Date(now + 9 * 3600e3).toISOString().slice(0, 16);
   const seen = new Set();
   const pool = [...(state?.hist || []), ...(state?.prev || []), ...(state?.items || [])]
     .filter((x) => x.t >= from && x.t <= to && !seen.has(x.url) && seen.add(x.url))
     .filter((x) => !/관련주/.test(x.title))   // 관련주 묶음 기사는 안 씀(사용자 원칙)
-    .map((x) => ({ ...x, r: +((rank ? rank(x.title, x.url) : 0) + ruleWeight * (x.s || 0)).toFixed(2) }))
+    // 2026-12-06 사용자: '남의 목록을 따라가기보다 지금 시장에서 중요한·트렌드에 맞는 뉴스면 된다' → 최근 돈 몰린 주도섹터·주도주 낱말이 나오면 가산
+    .map((x) => ({ ...x, r: +((rank ? rank(x.title, x.url) : 0) + ruleWeight * (x.s || 0) + leadBonus(x.title, lead)).toFixed(2) }))
     .sort((a, b) => b.r - a.r);
   const out = [], per = {};
   const dup = (x) => out.some((o) => o.url === x.url || similar(o.title, x.title) >= SAME || sameEvent(o.title, x.title) || sameDeal(o.title, x.title));
