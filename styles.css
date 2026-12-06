@@ -3017,3 +3017,9 @@ body:not(.cal-open) .toolbar { display: none !important; }
 @media (max-width: 480px) { #market .mk-row { gap: 6px; } #market .mk-item { padding-left: 8px; padding-right: 6px; } #market .mk-price { font-size: 15px; letter-spacing: -0.035em; } #market .mk-name { letter-spacing: -0.03em; } #market .mk-name i { margin-left: 3px; } }
 @media (max-width: 480px) { #market .mk-name { font-size: 12px; white-space: nowrap; } #market .mk-name i { font-size: 9.5px; padding: 0 3px; margin-left: 2px; } }
 @media (max-width: 480px) { #market .mk-row { grid-template-columns: minmax(0, .96fr) minmax(0, .9fr) minmax(0, 1.24fr) minmax(0, .9fr); gap: 5px; } }
+/* 빨강 포인트 줄 세 탭 같은 빨강 (2026-12-06 사용자 "야간모드에서 주도테마주도주 컬러가 다른데? 똑같이 맞춰줘") — 라이트·다크 모두 재료 성격 줄과 같은 #c8102e */
+#detail { --redbar: #c8102e; }
+#detail .pm-filter, #detail .ld-red-h, #detail .ag-bar,
+:root[data-theme="dark"] #detail .pm-filter, :root[data-theme="dark"] #detail .ld-red-h, :root[data-theme="dark"] #detail .ag-bar { background: var(--redbar); border-color: var(--redbar); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #detail .pm-filter, :root:not([data-theme="light"]) #detail .ld-red-h, :root:not([data-theme="light"]) #detail .ag-bar { background: var(--redbar); border-color: var(--redbar); } }
+#detail .ld-red-h .ld-chip b, #detail .ag-bar .ag-stars button[aria-pressed="true"], #detail .ag-bar .ag-today { color: var(--redbar); }
