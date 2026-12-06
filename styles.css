@@ -2973,3 +2973,12 @@ body:not(.cal-open) .toolbar { display: none !important; }
 #detail .ld-red-h .ld-chip b { color: var(--brand); font-weight: 800; }
 #detail .ld-red .card.leads2 { margin: 0; }
 #detail .ld-red .krx-note { margin: 8px 2px 0; }
+/* 일정이슈 탭 포인트 = 중요도 줄 빨강 (2026-12-06 사용자 "일정이슈 탭도 통일") — 날짜 줄 → 빨강 줄 → 달력 → 목록, 주도테마·당일뉴스와 같은 틀 */
+#detail .ag-bar { box-sizing: border-box; min-height: 48px; margin: 6px 0 12px; padding: 7px 8px 7px 16px; gap: 6px; border-radius: 14px; background: var(--brand); }
+#detail .ag-bar .lbl { flex: none; margin-right: 6px; font-size: 17px; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+#detail .ag-bar .ag-stars { flex: 1; flex-wrap: nowrap; gap: 6px; }
+#detail .ag-bar .ag-stars button { flex: 1 1 0; height: 32px; padding: 0 8px; white-space: nowrap; border: 0; background: rgba(255,255,255,.2); color: #fff; font-size: 13px; font-weight: 600; }
+#detail .ag-bar .ag-stars button[aria-pressed="true"] { background: #fff; color: var(--brand); font-weight: 800; }
+#detail .ag-bar .ag-today { flex: none; height: 32px; border: 0; background: #fff; color: var(--brand); font-weight: 700; }
+:root[data-theme="dark"] #detail .ag-bar { background: #c8102e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #detail .ag-bar { background: #c8102e; } }

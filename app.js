@@ -570,10 +570,10 @@
     }
     const chip = (v, txt) => `<button type="button" data-star="${v}" aria-pressed="${state.star === v}">${txt}</button>`;
     const strip = agendaStrip(ds);
-    const head = `<div class="ag-bar"><div class="ag-stars" role="group" aria-label="중요도로 거르기">${chip(1, "전체")}${chip(3, "★★★ 핵심")}${chip(2, "★★ 이상")}</div>${ds !== todayStr ? `<button type="button" class="pill-btn ag-today" data-agtoday>오늘</button>` : ""}</div>`;
-    if (!days.length) return `${strip}${head}<div class="card"><p class="muted">${agFull ? "이 달에" : "이 2주 동안"} 이 조건의 일정이 없어요.</p></div>`;
+    const head = `<div class="ag-bar"><span class="lbl">중요도</span><div class="ag-stars" role="group" aria-label="중요도로 거르기">${chip(1, "전체")}${chip(3, "★★★ 핵심")}${chip(2, "★★ 이상")}</div>${ds !== todayStr ? `<button type="button" class="pill-btn ag-today" data-agtoday>오늘</button>` : ""}</div>`;
+    if (!days.length) return `${head}${strip}<div class="card"><p class="muted">${agFull ? "이 달에" : "이 2주 동안"} 이 조건의 일정이 없어요.</p></div>`;
     const dl = (d) => { const x = parse(d); return `${x.getMonth() + 1}.${x.getDate()}(${DOW[x.getDay()]})${d === todayStr ? ` <em>오늘</em>` : ""}`; };
-    return strip + head + `<div class="agenda">${days.map(([d, evs]) => `<section class="ag-day${d === todayStr ? " today" : ""}"><h4>${dl(d)}</h4><ul>${evs.map((e) => {
+    return head + strip + `<div class="agenda">${days.map(([d, evs]) => `<section class="ag-day${d === todayStr ? " today" : ""}"><h4>${dl(d)}</h4><ul>${evs.map((e) => {
       const c = catOf(e.cat), st = starOf(e);
       return `<li class="ag-it${e.hot ? " hot" : ""}">${e.time ? `<span class="ag-tm">${esc(e.time)}</span>` : ""}<span class="ag-b">${starHtml(st)}<span class="ag-t">${tt(e)}</span><span class="ag-c" style="--c:${c.color}">${esc(c.label)}</span></span></li>`;
     }).join("")}</ul></section>`).join("")}</div><p class="ag-note">${fmtLong(ds)}부터 ${fmtLong(ymd(endD))}까지 · 별은 중요도(★★★ 핵심 일정 · ★★ 월간 주요일정)</p>`;
