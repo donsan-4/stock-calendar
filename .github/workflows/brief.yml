@@ -1,0 +1,67 @@
+# 1분 시황 매일 자동 (2026-12-06 사용자 결정: 대본은 예약 작업 Claude가 직접 씀(API 비용 없음), 사람은 텔레그램으로 확인만)
+#  · 예약 작업이 장전 06:52(월~토)·장후 15:55(월~금) 대본을 brief-data/incoming 에 올리면 → 그려서 사장님 텔레그램 개인 메시지로 카드·영상·글
+#  · 사장님 답장 "ㅇㅋ" = 바로 사이트·텔방 공개, 고칠 점 답장 = 고쳐서 다시 보냄, "빼" = 안 올림. 장전 09:00·장후 21:00까지 답 없으면 안 올림
+#  · 초안·공개본·상태는 brief-data 브랜치. 사이트(lesson.js)는 brief-data/content.json 을 읽고 이미지·영상은 jsDelivr(커밋 고정)로 받음
+# 이 저장소는 예약 실행(cron)이 잘 안 켜져서 "이어달리기": 한 번에 약 50분 동안 1분마다 tools/brief/run.mjs, 끝나면 다음 실행을 검.
+# 끊기면 Actions 탭에서 이 워크플로를 수동 실행(Run workflow)하면 다시 이어집니다.
+name: 1분 시황 자동
+on:
+  schedule:
+    - cron: "7 * * * *"
+  push:
+    branches: [main]
+    paths: ["tools/brief/**", ".github/workflows/brief.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: brief
+  cancel-in-progress: false
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 준비 (Playwright·글꼴)
+        working-directory: tools/brief
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji >/dev/null
+      - name: brief-data 브랜치 가져오기 (없으면 새로)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git ls-remote --exit-code origin brief-data >/dev/null; then
+            git clone -q --single-branch --branch brief-data "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" bd
+          else
+            mkdir bd && git -C bd init -q -b brief-data && echo '[]' > bd/content.json
+          fi
+          git -C bd config user.name "github-actions[bot]"
+          git -C bd config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: 1분마다 확인 (약 50분)
+        env:
+          BD: bd
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT: "@donsan4"
+          # 사장님 텔레그램 chat id (봇에 개인 메시지 보낸 뒤 brief-data/state.json candidates 에서 확인해 넣음)
+          BRIEF_OWNER: ""
+        run: |
+          end=$(( $(date +%s) + 50*60 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            git -C bd pull -q --rebase origin brief-data 2>/dev/null || true
+            node tools/brief/run.mjs || echo "이번 확인 실패 — 다음 분에 다시"
+            sleep 60
+          done
+      - name: 다음 실행 걸기 (이어달리기)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/brief.yml/dispatches" -f ref=main && echo "다음 실행 예약됨"
