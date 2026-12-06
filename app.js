@@ -1325,7 +1325,7 @@ function liftTitles(root) {
     const mk = (r) => ({ code: r[0], name: r[1], rate: r[2], amt: r[3] });
     return { t: cur.t, past: past?.t || null, groups: [...groups.values()], other, up: (cur.up || []).map(mk), dn: (cur.dn || []).map(mk), view: (cur.view || []).map(mk) };
   }
-  let flowOpen = null; // null = 자동: 장중·프리마켓엔 펼치고, 장 마감 뒤엔 접힌 한 줄 (누르면 바뀜)
+  let flowOpen = null; // null = 자동: 장중엔 펼치고, 프리마켓은 접고, 장 마감 뒤엔 접힌 한 줄 (누르면 바뀜)
   // 조건식(사용자 기준 2026-12-03 고정): 고가 등락률 +15%↑ & 거래대금 1,500억↑ (장중), 15:20부터는 종가 기준 2,000억↑
   //   기준은 시각 따라 안 바뀜 → 매일 같은 잣대로 '강한 종목'을 봄. 종목만 5분마다 갱신
   const FLOW_RATE = 15;
@@ -1412,7 +1412,7 @@ function liftTitles(root) {
     const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
     const rt = (r) => `<span class="fl-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${r.toFixed(1)}%</span>`;
     const top = rows[0];
-    const fo = flowOpen ?? true;
+    const fo = flowOpen ?? false; // 프리마켓은 접힌 채 시작(12-07 사용자)
     box.classList.add("live");
     box.dataset.date = "";
     box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${fo}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
