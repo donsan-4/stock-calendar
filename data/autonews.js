@@ -3,8 +3,8 @@
  * 테마별 후보 전체·점수 기록은 news-log 브랜치 log/YYYY-MM-DD.json */
 window.AUTONEWS = {
   "2026-12-07": {
-    updated: "2026-12-07T07:00",
-    interest: {"증시·정책":0.24,"반도체":0.62,"기판·MLCC":0.3,"AI·데이터센터":0.21,"전력·에너지":0.26,"2차전지·전기차":0.28,"로봇":0.45,"바이오":0.44,"조선·방산":0.69,"우주항공":0.59,"양자·보안":0.71,"지정학·유가":0,"관세·통상":0.46,"가상자산":0.14},
+    updated: "2026-12-07T07:40",
+    interest: {"증시·정책":0.24,"반도체":0.62,"기판·MLCC":0.3,"AI·데이터센터":0.21,"전력·에너지":0.26,"2차전지·전기차":0.28,"로봇":0.45,"바이오":0.44,"조선·방산":0.7,"우주항공":0.6,"양자·보안":0.71,"지정학·유가":0,"관세·통상":0.46,"가상자산":0.14},
     news: [
       {"theme":"반도체","title":"\"삼전닉스 이제 엔비디아와 경쟁\"…나스닥 23시간 거래 시대 [노정동의...","url":"https://www.hankyung.com/article/2026120512396","src":"한국경제","date":"2026-12-06T13:01"},
       {"theme":"반도체","title":"뉴욕증시 기술주 조정 속 빅테크 차별화…엔비디아·MS 밀리고 앤트로픽...","url":"http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612070009&t=NN","src":"한국경제TV","date":"2026-12-07T06:38"},
@@ -24,6 +24,7 @@ window.AUTONEWS = {
       {"theme":"양자·보안","title":"\"AI가 암호체계 약점 발견… 내년 상반기 '양자내성암호' 전환\"","url":"https://www.mt.co.kr/world/2026/12/07/2026120619222374558","src":"머니투데이","date":"2026-12-07T03:00"},
       {"theme":"기판·MLCC","title":"日도 뛰어든 유리기판 양산 경쟁…삼성전기·LG이노텍 선점 채비","url":"https://biz.heraldcorp.com/article/10959669?ref=naver","src":"헤럴드경제","date":"2026-12-06T07:31"},
       {"theme":"반도체","title":"차세대 D램 경쟁, 판도 흔든다…삼전닉스 뒤쫓는 中 승부수","url":"https://www.joongang.co.kr/article/25484921","src":"중앙일보","date":"2026-12-06T06:01"},
+      {"theme":"반도체","title":"자비스, 'AI 반도체 검사장비' 공략 가속… 유리기판 TGV·30나노 X-ray CT...","url":"https://www.edaily.co.kr/News/Read?newsId=01266086645676224&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article","src":"이데일리","date":"2026-12-07T07:01"},
       {"theme":"건설·인프라","title":"[저PBR-건설] KCC건설, 실적·재무 동반 개선에도…\"업종 구조적 특성\"","url":"https://www.fetv.co.kr/news/articleView.html?idxno=314831","src":"fetv.co.kr","date":"2026-12-07T07:00"},
       {"theme":"양자·보안","title":"공장 보안 철통이어도… 매각 설비, 협력사, 로펌으로도 새는 핵심 기술","url":"https://www.hankookilbo.com/news/article/A2026120322240004607?did=NA","src":"한국일보","date":"2026-12-07T04:31"},
       {"theme":"금융","title":"증안펀드 1조원 확보…금융당국, 출자 부담 완화 검토","url":"http://www.kjdaily.com/article.php?aid=1796571517694542276","src":"kjdaily.com","date":"2026-12-07T00:40"},
@@ -43,9 +44,9 @@ window.AUTONEWS = {
       {"theme":"바이오","title":"제약·바이오 실적 '훈풍'…올해 영업이익 47% 증가","url":"https://www.hankyung.com/article/2026120624451","src":"한국경제","date":"2026-12-06T17:57"},
       {"theme":"자동차","title":"테슬라 추격 나선 현대차그룹… 자율주행 ‘투트랙 전략’","url":"https://www.kmib.co.kr/article/20261206501284","src":"국민일보","date":"2026-12-07T02:17"},
       {"theme":"건설·인프라","title":"GS건설, 이틀새 1.6조 따내…정비사업 수주 11년 만에 최대","url":"https://www.sedaily.com/article/20123279?ref=naver","src":"서울경제","date":"2026-12-06T17:22"},
+      {"theme":"화장품·소비재","title":"에이피알, 美 블랙프라이데이 얼타뷰티·아마존 '상위권 선점'…\"사업 포...","url":"http://www.newsprime.co.kr/news/article.html?no=757945","src":"프라임경제","date":"2026-12-07T07:40"},
       {"theme":"우주항공","title":"스페이스X·테슬라에 베팅… 美단기국채로 변동성 낮춘다[이런 펀드 어...","url":"https://www.fnnews.com/news/202612061809546260","src":"파이낸셜뉴스","date":"2026-12-06T18:10"},
       {"theme":"금융","title":"5대 금융지주 \"이익 본 곳이 더\"… 증권사 \"건전성 따져보고\"[증안펀드...","url":"https://www.fnnews.com/news/202612061832126620","src":"파이낸셜뉴스","date":"2026-12-06T18:33"},
-      {"theme":"반도체","title":"[단독] 英 채텀하우스 “韓 경제안보 전략 배워야”…조선·반도체 경쟁...","url":"https://www.mk.co.kr/article/12227081","src":"매일경제","date":"2026-12-06T14:35"},
       {"theme":"조선·방산","title":"K조선 기자재, '마스가' 타고 美 조선 공급망 진입 시동","url":"https://www.etnews.com/20261206000063","src":"전자신문","date":"2026-12-06T11:52"},
       {"theme":"자동차","title":"테슬라 ‘옵티머스’의 손에 주목해야 하는 이유","url":"https://weekly.khan.co.kr/article/202612062357001","src":"경향신문","date":"2026-12-06T23:57"},
       {"theme":"지정학·유가","title":"이란 \"美와 세차례 협상 모두 전쟁으로 귀결…신뢰없으면 위험 지속\"","url":"https://www.news1.kr/world/middleeast-africa/6377455","src":"뉴스1","date":"2026-12-06T11:25"},
@@ -53,9 +54,8 @@ window.AUTONEWS = {
       {"theme":"우주항공","title":"스페이스X, 통신 단절 스타링크 위성 1000기 궤도 폐기 착수","url":"https://www.g-enews.com/view.php?ud=20261206044030392720990b2dc5_1","src":"글로벌이코노믹","date":"2026-12-06T04:44"},
       {"theme":"통신·플랫폼","title":"[단독] 네비우스, 내년 韓법인 설립…NHN·SKT·네이버와 경쟁 예고","url":"https://www.sedaily.com/article/20123319?ref=naver","src":"서울경제","date":"2026-12-06T17:56"},
       {"theme":"자동차","title":"독일 10월 제조업 수주 7일 발표…9월엔 자동차 주문 힘입어 4.4% 증가","url":"https://www.jemin.com/news/articleView.html?idxno=850516","src":"jemin.com","date":"2026-12-07T02:28"},
+      {"theme":"지정학·유가","title":"19년 '네타냐후 시대' 막 내리나…이스라엘 정권교체 문턱","url":"https://www.hankyung.com/article/202612072823H","src":"한국경제","date":"2026-12-07T07:33"},
       {"theme":"지정학·유가","title":"한화시스템·LIG D&A, 나토 인증 확보…유럽 공급망 공략 시동","url":"https://www.bloter.net/news/articleView.html?idxno=680532","src":"블로터","date":"2026-12-06T09:00"},
-      {"theme":"조선·방산","title":"한미 조선 협력 ‘마스가’ 외연 확장…K조선기자재, 美 시장 공략","url":"https://view.asiae.co.kr/article/2026120610412284236","src":"아시아경제","date":"2026-12-06T11:00"},
-      {"theme":"AI·데이터센터","title":"오픈AI·앤트로픽, 수년 뒤였던 시스템 암호 이전을 2027년 상반기로 당...","url":"https://www.wikitree.co.kr/articles/1180879","src":"wikitree.co.kr","date":"2026-12-07T05:30"},
     ],
   },
   "2026-12-06": {
