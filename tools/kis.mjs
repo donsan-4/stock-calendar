@@ -449,12 +449,23 @@ async function vsnap() {
   if (!(await tradingToday())) { console.log(`${day} 휴장일 — 수집 안 함`); return; }
   const view = await viewRank();
   if (!view.length) { console.log("조회순위 비어 있음"); return; }
+  // 키움 조회순위(노트북, 대금 없음)에만 있는 종목은 멀티시세로 대금 채움 — 장중 snap과 같은 방식(12-07 사용자 "이거 대금 왜 안될까", 17:06 한컴·이수앱지스 등 '–')
+  let vamt = [];
+  try {
+    const known = new Set(view.map((r) => r[0])), kv = [];
+    for (const f of ["intraday/latest.json", "intraday/kw-view.json"]) {
+      const kw = await ghRead(f).catch(() => null);
+      if (kw && kw.date === day) kv.push(...((kw.snaps || []).filter((x) => x.view?.length).pop()?.view || []));
+    }
+    const miss = [...new Set(kv.map((r) => r[0]).filter((c) => c && !known.has(c)))].slice(0, 30);
+    if (miss.length) vamt = (await multiPrice(miss.map((code) => ({ code })))).filter((x) => x.amt_eok > 0).map((x) => [x.code, x.amt_eok]);
+  } catch (e) { console.log(`키움 조회순위 대금 실패: ${e.message}`); }
   const prev = await ghRead("intraday/kis-view.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis hts-top-view (장 마감 뒤)", fields: ["code", "name", "rate", "amt"], snaps: [] };
-  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, view }]).slice(-60);
+  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, view, ...(vamt.length ? { vamt } : {}) }]).slice(-60);
   data.made = kstNow().toISOString().slice(0, 19);
   await ghWrite("intraday/kis-view.json", JSON.stringify(data), `한투 조회순위 ${day} ${hm}`);
-  console.log(`${hm} 장후 조회순위 ${view.length}종목 · 1위 ${view[0][1]}`);
+  console.log(`${hm} 장후 조회순위 ${view.length}종목 · 1위 ${view[0][1]} · 키움에만 있는 종목 대금 ${vamt.length}개`);
 }
 
 // ── 접속 시험: 숫자 대신 건수·필드 이름 위주로 출력 ──
