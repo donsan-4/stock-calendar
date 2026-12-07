@@ -119,6 +119,29 @@
     STAY.forEach(function (x) { if (s0 < x[0] && s1 >= x[0]) send("stay-" + b + "-" + x[1], "머문 시간 · " + (TAB[b] || b) + " · " + x[2] + "↑", 1); });
   }, 1000);
 
+  // 재방문·주간/월간 사용자(지원서 지표, 12-07): 기기에 익명 날짜만 남긴다(localStorage 'ds-visit', 이름·ID 없음). 하루 첫 방문에만 보냄
+  //   visit-new = 이 기기 첫 방문(누적 합 = 누적 사용자 기기 수) · visit-ret = 다시 온 기기 · visit-ret-1d/7d/30d = 마지막 방문이 1일/7일/30일 안
+  //   visit-week = 이번 주(월~일) 첫 방문 → 한 주 합 = 주간 사용자(WAU) · visit-month = 이번 달 첫 방문 → 한 달 합 = 월간 사용자(MAU)
+  (function () {
+    try {
+      var kst = new Date(Date.now() + 9 * 3600e3), day = kst.toISOString().slice(0, 10);
+      var dow = (kst.getUTCDay() + 6) % 7, mon = new Date(kst.getTime() - dow * 864e5).toISOString().slice(0, 10), month = day.slice(0, 7);
+      var v = JSON.parse(localStorage.getItem("ds-visit") || "null");
+      if (v && v.d === day) return;
+      if (!v) send("visit-new", "방문 · 이 기기 첫 방문", 1);
+      else {
+        var gap = Math.round((Date.parse(day) - Date.parse(v.d)) / 864e5);
+        send("visit-ret", "방문 · 다시 온 기기", 1);
+        if (gap <= 1) send("visit-ret-1d", "방문 · 어제도 온 기기", 1);
+        if (gap <= 7) send("visit-ret-7d", "방문 · 7일 안에 다시 온 기기", 1);
+        if (gap <= 30) send("visit-ret-30d", "방문 · 30일 안에 다시 온 기기", 1);
+      }
+      if (!v || v.w !== mon) send("visit-week", "방문 · 이번 주 첫 방문(주간 사용자)", 1);
+      if (!v || v.m !== month) send("visit-month", "방문 · 이번 달 첫 방문(월간 사용자)", 1);
+      localStorage.setItem("ds-visit", JSON.stringify({ d: day, w: mon, m: month, f: (v && v.f) || day }));
+    } catch (e) {}
+  })();
+
   var st = 0;
   function later() { clearTimeout(st); st = setTimeout(scan, 300); }
   function start() {
