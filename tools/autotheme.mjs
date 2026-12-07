@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import vm from "node:vm";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = process.env.REPO || "donsan-4/stock-calendar", BRANCH = "movers-data", GH = process.env.GH_TOKEN, OUT = "themes-auto.json";
@@ -17,7 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const kDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
 // 기사 제목 단어 → 테마 (앞에 있을수록 우선, 같은 점수면 먼저 나온 것). 이름은 화면의 기존 테마 이름과 맞춤
-const THEME_KW = [
+export const THEME_KW = [
   [/양자/, "양자암호/보안"], [/보안|해킹|사이버|정보보호|인증서|랜섬/, "양자암호/보안"],
   [/광통신|광모듈|광트랜시버|광케이블/, "광통신"], [/전선|전력망|변압기|송전|배전|전력기기|전력설비/, "전선/전력설비"],
   [/원전|SMR|원자력|소형모듈원자로/, "원전"], [/핵융합/, "핵융합"], [/초전도/, "초전도"],
@@ -139,4 +139,5 @@ async function main() {
   if (DRY || !GH) { console.log("(업로드 생략)"); return; }
   await ghWrite(OUT, text, `자동 테마 ${today}`);
 }
-main().catch((e) => { console.log(`자동 테마 실패: ${e.message}`); });
+// 다른 도구(radarnews.mjs)가 THEME_KW만 가져다 쓸 때는 실행하지 않음
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.log(`자동 테마 실패: ${e.message}`); });

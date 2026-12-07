@@ -1,0 +1,189 @@
+/* ============================================================
+ * 실시간 주도테마 레이더 (radar.html, 12-07 사용자 "실시간으로 종목들 테마로 분류 — 우리도 가능할 것 같지 않냐")
+ * ------------------------------------------------------------
+ * 숨김 미리보기: 메인 화면엔 아직 안 붙임. 하승훈 자료(leaders.js)와 매일 비교해 정확해지면 공개(12-07 사용자 결정)
+ *
+ * 1) 종목 = 한투 1분 수집(kis-latest.json)의 거래대금 상위 60(시장별 30) 중 오른 종목 + 등락률 상위 중 대금 300억↑
+ *    (12-07 사용자 "작은 애들은 다 꺼져도 돼" → 대금 상위 위주)
+ * 2) 종목마다 테마 후보 = 사람 정정(SECTOR_FIX, 확정) · 오늘 뉴스 제목의 테마 단어 · 최근 30일 장마감 기록 · 과거 5년 표(THEME_HIST, 여러 개) · 업종 표 · 뉴스 자동 · 이름 단서
+ * 3) 여러 테마에 걸친 종목의 '오늘 테마' = 후보 중 오늘 돈(거래대금)이 가장 많이 몰린 테마 (몇 번 되풀이해 굳힘)
+ *    → 같은 날 같은 테마 종목이 같이 오르면 서로 끌어당겨 한 카드로 묶임
+ * 4) 카드 순서 = 테마 거래대금 합, 카드 안 = 상한가 먼저(먼저 간 순, 사용자 주도주 규칙) → 거래대금 순
+ *    2종목 이상 묶인 테마만 카드, 혼자인 종목은 '개별이슈', 대금 3,000억↑인데 5% 미만 오른 대형주는 '대형주' 칸(지수 따라 움직인 돈이 테마 순위를 덮지 않게)
+ * 엔진(Radar.build·Radar.compare)은 node에서도 돌아감 → 지난 날 하승훈 자료와 비교 시험
+ * ============================================================ */
+(function (G) {
+  // 같은 테마의 여러 이름을 하나로 (앞에 있을수록 우선)
+  const CANON = [
+    [/양자|보안|해킹|인증|PQC|시큐/i, "양자암호/보안"], [/광통신|광모듈|광트랜시버/, "광통신"], [/전선|전력|변압기|송전|배전/, "전선/전력설비"],
+    [/원전|원자력|SMR/i, "원전"], [/핵융합/, "핵융합"], [/초전도/, "초전도"], [/로봇|휴머노이드|액추에이터/, "로봇"],
+    [/유리기판/, "유리기판"], [/HBM|반도체|파운드리|웨이퍼|후공정|전공정/i, "반도체"], [/2차전지|이차전지|배터리|리튬|양극재|음극재|전고체/, "2차전지"],
+    [/조선|LNG선|선박|해운/, "조선"], [/방산|방위|미사일|탄약/, "방산"], [/우주|위성|발사체|항공우주/, "우주항공"], [/항공주|항공사|LCC|저비용항공/, "항공"],
+    [/바이오|제약|신약|임상|치료제|비만|GLP|헬스케어|의료/i, "바이오"], [/가상자산|스테이블|비트코인|코인|블록체인|STO/i, "가상자산"],
+    [/자율주행|전기차|자동차|완성차|SDV/i, "자동차"], [/게임|인터넷|플랫폼/, "인터넷·게임"], [/엔터|K팝|미디어|드라마|콘텐츠/i, "엔터·미디어"],
+    [/화장품|뷰티|소비재/, "화장품·소비재"], [/재건|건설|SOC/i, "건설"], [/희토류|광물|게르마늄|구리|아연/, "희토류/광물"], [/남북|대북|북한/, "남북경협"],
+    [/수소|연료전지/, "수소"], [/태양광|풍력|신재생/, "신재생에너지"], [/데이터센터|AI|인공지능|GPU|소프트웨어|클라우드/i, "AI·소프트웨어"],
+    [/지주|지배구조|밸류업|자사주/, "지주사/밸류업"], [/증권|금융|은행|보험|캐피탈/, "증권·금융"], [/한한령|중국 소비|면세|여행|카지노/, "중국소비·여행"],
+    [/SI|시스템통합/, "시스템통합(SI)"],
+  ];
+  const canon = (t) => {
+    if (!t) return null;
+    const s = String(t).replace(/\s*(관련주|테마|관련)$/, "").trim();
+    const hit = CANON.find(([re]) => re.test(s));
+    return hit ? hit[1] : s;
+  };
+  // 회사 이름 단서 (표·기록 어디에도 없을 때만)
+  const NAME_HINT = [[/전선/, "전선"], [/광통신/, "광통신"], [/로봇|로보틱스/, "로봇"], [/시큐|보안|양자/, "보안"], [/반도체/, "반도체"],
+    [/바이오|제약|헬스케어|파마/, "바이오"], [/증권|금융지주|은행|캐피탈/, "증권"], [/엔터|미디어/, "엔터"], [/게임/, "게임"],
+    [/에어로스페이스|항공우주|위성/, "우주"], [/화장품|코스메/, "화장품"], [/건설/, "건설"], [/조선/, "조선"], [/지주$/, "지주"]];
+  const ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스|스팩/;
+  const LIMIT = 29.5;
+  const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  const base = (n) => n.replace(/\d?우[B-C]?$/, "");
+
+  // 테마 사전 만들기: d(그날) 이전 30일 장마감 기록만(그날 하승훈 자료가 답안이라 미리 보면 안 됨)
+  function dict(W, d) {
+    const lead = new Map(); // 이름 → [최근 테마부터]
+    const since = new Date(Date.parse(d) - 30 * 864e5).toISOString().slice(0, 10);
+    const dates = Object.keys(W.LEADERS || {}).filter((x) => x >= since && x < d).sort().reverse();
+    for (const x of dates) {
+      const D = W.LEADERS[x];
+      for (const t of [...(D.sectors || []), ...(D.themes || [])]) for (const s of t.stocks || []) {
+        if (!s?.name) continue;
+        const a = lead.get(s.name) || [];
+        const c = canon(t.name);
+        if (!a.includes(c)) a.push(c);
+        lead.set(s.name, a);
+      }
+    }
+    const sec = new Map();
+    for (const [t, names] of Object.entries(W.SECTOR_MAP || {})) for (const n of names) if (!sec.has(n)) sec.set(n, canon(t));
+    return { fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, sec };
+  }
+
+  // 종목 하나의 테마 후보 [{th, w}] — w = 처음 기울기(같은 돈이면 어느 후보를 먼저 볼지)
+  function cands(name, D, nw) {
+    const n = D.fix[name] ? name : base(name);
+    if (D.fix[n]) return { lock: canon(D.fix[n]), list: [canon(D.fix[n])] };
+    const out = new Map();
+    const add = (t, w) => { const c = canon(t); if (c) out.set(c, Math.max(out.get(c) || 0, w)); };
+    const newsTh = nw?.[name]?.th ? canon(nw[name].th) : null;
+    (D.lead.get(n) || []).forEach((t, i) => add(t, 1.3 - i * 0.1));
+    const h = D.hist[n];
+    // 5년 표의 뒤쪽 테마는 옛 기사로 붙은 게 많아 앞 2개만
+    (Array.isArray(h) ? h : h ? [h] : []).slice(0, 2).forEach((t, i) => add(t, 1.15 - i * 0.1));
+    // 업종 표(대형주·단골)는 사람이 만든 표라 5년 자동 표보다 먼저
+    if (D.sec.has(n)) add(D.sec.get(n), 1.25);
+    if (D.auto[n]?.th) add(D.auto[n].th, 1.0);
+    if (!out.size) { const k = NAME_HINT.find(([re]) => re.test(n)); if (k) add(k[1], 0.9); }
+    // 오늘 뉴스 제목이 말하는 테마가 후보에 있으면 그게 오늘 테마(확정), 후보가 없을 때도 씀
+    if (newsTh && (out.has(newsTh) || !out.size)) return { lock: newsTh, list: [newsTh] };
+    if (newsTh) out.set(newsTh, 1.0);
+    const list = [...out.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
+    return { lock: list.length === 1 ? list[0] : null, list, w: out };
+  }
+
+  // file = 장중 파일 {date, snaps:[{t, s:[[code,name,rate,억,high]], up:[...]}]}, W = window(표들), nw = 그날 레이더 뉴스, at = 'HH:MM'(그 시각까지 다시 보기)
+  function build(file, W, nw, at) {
+    const snaps = (file?.snaps || []).filter((x) => x.s?.length && (!at || x.t <= at));
+    const cur = snaps[snaps.length - 1];
+    if (!cur) return null;
+    const D = dict(W, file.date);
+    // 상한가 도달 시각 · 12시 이전 1,500억+15% · 30분 전 대금
+    const upT = new Map();
+    for (const sn of snaps) for (const r of [...(sn.s || []), ...(sn.up || [])]) if (r[2] >= LIMIT && !upT.has(r[0])) upT.set(r[0], sn.t);
+    const noon = snaps.filter((x) => x.t <= "12:00").pop();
+    const am = new Set(noon ? noon.s.filter((r) => r[3] >= 1500 && (r[4] ?? r[2]) >= 15).map((r) => r[0]) : []);
+    const past = snaps.filter((x) => toMin(x.t) <= toMin(cur.t) - 28).pop() || null;
+    const pm = past ? new Map([...past.s, ...(past.up || [])].map((r) => [r[0], r[3]])) : null;
+    const pmMin = past ? Math.min(...past.s.map((r) => r[3])) : 0;
+    // 종목 고르기
+    const pool = new Map();
+    for (const r of cur.s) if (r[2] >= 2) pool.set(r[0], r); // 2% 미만은 '오르는 테마'라 보기 어려워 뺌
+    for (const r of cur.up || []) if (!pool.has(r[0]) && r[2] >= 5 && r[3] >= 300) pool.set(r[0], r);
+    const stocks = [];
+    for (const [code, name, rate, amt, high] of pool.values()) {
+      if (ETF.test(name)) continue;
+      const c = cands(name, D, nw);
+      const inflow = pm ? Math.max(0, amt - (pm.has(code) ? pm.get(code) : Math.min(pmMin, amt))) : null;
+      // 대형주(대금 3,000억↑인데 5% 미만): 지수 따라 움직인 돈이라 테마 카드·테마 끌어당김에서 빼고 '대형주' 칸으로
+      const big = rate < 5 && amt >= 3000;
+      stocks.push({ big, code, name, rate, amt, high: high ?? null, upT: upT.get(code) || null, am: am.has(code), inflow, c, th: c.lock || c.list[0] || null, news: nw?.[name]?.title ? nw[name] : null });
+    }
+    // 여러 후보 종목: 오늘 테마별 돈(확정 종목 + 지금 배정)으로 되풀이해 굳힘
+    for (let it = 0; it < 4; it++) {
+      const money = new Map();
+      for (const x of stocks) if (x.th && !x.big) money.set(x.th, (money.get(x.th) || 0) + x.amt);
+      let moved = 0;
+      for (const x of stocks) {
+        if (x.big || x.c.lock || x.c.list.length < 2) continue;
+        // 5% 미만으로 조금 오른 종목은 뜨거운 테마에 끌려가지 않게 첫 후보 그대로(예: LG에너지솔루션 +2%가 보안 카드로 가는 것)
+        if (x.rate < 5) continue;
+        // 자기 돈은 빼고 비교(혼자 큰 종목이 제 테마를 끌고 가지 않게), 같은 돈이면 기울기 큰 후보
+        //  첫 후보에서 다른 후보로 옮기려면: 그 테마에 오늘 1,000억↑ + 첫 후보 테마 돈의 2배↑가 몰려 있어야 함(옛 기사로 붙은 곁가지 후보에 쉽게 안 끌려가게)
+        const mo = (t) => (money.get(t) || 0) - (t === x.th ? x.amt : 0);
+        const first = x.c.list[0];
+        let best = first;
+        for (const t of x.c.list.slice(1)) if (mo(t) >= Math.max(1000, 2 * mo(first)) && mo(t) * (x.c.w.get(t) || 1) > mo(best) * (x.c.w.get(best) || 1)) best = t;
+        if (best !== x.th) { x.th = best; moved++; }
+      }
+      if (!moved) break;
+    }
+    // 테마별 묶기
+    const g = new Map();
+    for (const x of stocks) {
+      const k = x.th || "";
+      if (!g.has(k)) g.set(k, []);
+      g.get(k).push(x);
+    }
+    const order = (a, b) => (a.upT && b.upT ? a.upT.localeCompare(b.upT) : a.upT ? -1 : b.upT ? 1 : 0) || b.amt - a.amt;
+    const themes = [], solo = [], bigs = stocks.filter((x) => x.big);
+    for (const [k, all] of g) {
+      const xs = all.filter((x) => !x.big);
+      if (!xs.length) continue;
+      // 2종목 이상이고 그중 하나는 5%↑ 올라야 테마 카드(약하게 같이 오른 대형주 묶음 거르기)
+      if (!k || xs.length < 2 || !xs.some((x) => x.rate >= 5)) { solo.push(...xs); continue; }
+      xs.sort(order);
+      const why = xs.find((x) => x.news && canon(x.news.th) === k) || xs.find((x) => x.news) || null;
+      themes.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null });
+    }
+    themes.sort((a, b) => b.sum - a.sum);
+    solo.sort(order);
+    bigs.sort((a, b) => b.amt - a.amt);
+    return { date: file.date, t: cur.t, past: past?.t || null, themes, solo, bigs, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
+  }
+  const clean = (t) => String(t || "").replace(/^\s*[\[【(]\s*(특징주|특징|단독|속보)\s*[\]】)]\s*/, "").replace(/^\s*특징주\s*[:\-·]?\s*/, "").trim();
+
+  // 하승훈 자료와 비교 (이름이 달라도 되게 '같이 묶였나'로 셈)
+  //  - 짝 맞힘: 하승훈 같은 테마 두 종목이 레이더에서도 같은 카드면 맞음 (레이더에 둘 다 있을 때만)
+  //  - 주도 일치: 하승훈 주도 섹터 1위 종목이 레이더 1위 카드에 있나
+  function compare(R, L) {
+    if (!R || !L) return null;
+    const where = new Map();
+    R.themes.forEach((t, i) => t.stocks.forEach((x) => where.set(base(x.name), i)));
+    R.solo.forEach((x) => where.set(base(x.name), -1));
+    const groups = new Map();
+    for (const t of [...(L.sectors || []), ...(L.themes || [])]) {
+      const k = canon(t.name);
+      const s = groups.get(k) || new Set();
+      for (const x of t.stocks || []) if (x?.name) s.add(base(x.name));
+      groups.set(k, s);
+    }
+    let pairs = 0, hit = 0, seen = 0, total = 0;
+    const rows = [];
+    for (const [k, s] of groups) {
+      const names = [...s], inR = names.filter((n) => where.has(n));
+      total += names.length; seen += inR.length;
+      let p = 0, h = 0;
+      for (let i = 0; i < inR.length; i++) for (let j = i + 1; j < inR.length; j++) { p++; if (where.get(inR[i]) >= 0 && where.get(inR[i]) === where.get(inR[j])) h++; }
+      pairs += p; hit += h;
+      const cards = [...new Set(inR.map((n) => where.get(n)))].map((i) => (i >= 0 ? R.themes[i].name : "개별이슈"));
+      rows.push({ name: k, n: names.length, inR: inR.length, p, h, cards, miss: names.filter((n) => !where.has(n)) });
+    }
+    const lead = L.sectors?.[0]?.stocks?.[0]?.name;
+    const leadIn = lead ? where.get(base(lead)) : undefined;
+    return { pairs, hit, seen, total, lead, leadTop: leadIn === 0, leadCard: leadIn == null ? null : leadIn >= 0 ? R.themes[leadIn].name : "개별이슈", rows };
+  }
+
+  G.Radar = { build, compare, canon };
+})(typeof window !== "undefined" ? window : globalThis);

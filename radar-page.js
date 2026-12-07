@@ -1,0 +1,109 @@
+/* 실시간 주도테마 레이더 화면 (radar.html) — 엔진은 radar.js(Radar.build·compare) */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
+  const kDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const get = (p) => fetch(`${RAW}${p}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const money = (v) => (v >= 10000 ? `${(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`);
+  const naver = (code) => `https://m.stock.naver.com/domestic/stock/${code}/total`;
+  const stk = (x, cls = "") => `<a class="stk ${cls}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a>`;
+  const SHOW = 4;
+  let FILE = null, NEWS = null, R = null, atIdx = -1, sortBy = "sum";
+  const open = new Set();
+
+  // 다크 모드 버튼(다른 하위 페이지와 같음)
+  $("themeBtn")?.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("sc:theme", JSON.stringify(next)); } catch {}
+  });
+
+  // 날짜: 오늘(한투 kis-latest) + movers-data intraday 폴더의 지난 날
+  async function dates() {
+    const out = new Set();
+    try {
+      const r = await fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data");
+      if (r.ok) for (const f of await r.json()) { const m = f.name.match(/^(?:kis-)?(\d{4}-\d{2}-\d{2})\.json$/); if (m) out.add(m[1]); }
+    } catch {}
+    return [...out].sort().reverse();
+  }
+  async function loadDay(d) {
+    const latest = await get("intraday/kis-latest.json");
+    let f = latest?.date === d ? latest : (await get(`intraday/kis-${d}.json`)) || (await get(`intraday/${d}.json`));
+    if (!f && d === kDay()) f = await get("intraday/latest.json"); // 한투가 비면 노트북 키움
+    FILE = f?.date === d ? f : null;
+    NEWS = await get(`intraday/radar-news-${d}.json`);
+  }
+
+  function rate(x) {
+    if (x.rate >= 29.5) return `<span class="r ul">상한가${x.upT ? `<small>${x.upT}</small>` : ""}</span>`;
+    return `<span class="r">+${x.rate.toFixed(1)}%</span>`;
+  }
+  function row(x) { return `<li>${stk(x, x.am ? "am" : "")}${rate(x)}<span class="a">${money(x.amt)}</span></li>`; }
+  function card(t, i, solo) {
+    const xs = t.stocks, k = solo ? "_solo" : t.name, all = open.has(k);
+    const head = solo ? `<b>개별이슈</b>` : `<span class="rk">${i + 1}</span><b>${esc(t.name)}</b><span class="sum">${sortBy === "in" && t.inflow != null ? `30분 +${money(t.inflow)}` : money(t.sum)}</span>`;
+    const why = t.why ? (t.why.link ? `<a class="rd-why" href="${esc(t.why.link)}" target="_blank" rel="noopener" title="${esc(t.why.title)}">${esc(t.why.title)}</a>` : `<span class="rd-why">${esc(t.why.title)}</span>`) : "";
+    const more = xs.length > SHOW ? `<button class="rd-more" data-more="${esc(k)}">${all ? "접기" : `+${xs.length - SHOW}종목`}</button>` : "";
+    return `<article class="rd-card${solo ? " solo" : ""}"><div class="rd-h">${head}</div>${why}<ol class="rd-ls">${(all ? xs : xs.slice(0, SHOW)).map(row).join("")}</ol>${more}</article>`;
+  }
+
+  function render() {
+    if (!FILE) { $("rdGrid").innerHTML = ""; $("rdEmpty").hidden = false; $("rdEmpty").textContent = "이 날 장중 자료가 없어요."; $("rdBigSec").hidden = $("rdCmpSec").hidden = true; return; }
+    const times = (FILE.snaps || []).filter((x) => x.s?.length).map((x) => x.t);
+    const at = atIdx < 0 ? null : times[atIdx];
+    R = Radar.build(FILE, window, NEWS, at);
+    if (!R) return;
+    const slider = $("rdAt");
+    slider.max = times.length - 1; slider.value = atIdx < 0 ? times.length - 1 : atIdx;
+    const live = FILE.date === kDay() && atIdx < 0 && R.t < "15:31";
+    $("rdT").textContent = `${+FILE.date.slice(5, 7)}.${+FILE.date.slice(8)} ${R.t}${R.t >= "15:30" ? " 마감" : ""}`;
+    $("rdLive").hidden = !live;
+    const themes = sortBy === "in" && R.past ? R.themes.slice().sort((a, b) => (b.inflow || 0) - (a.inflow || 0)) : R.themes;
+    $("rdEmpty").hidden = !!(themes.length || R.solo.length);
+    $("rdEmpty").textContent = "아직 같이 오르는 테마가 없어요.";
+    $("rdGrid").innerHTML = themes.map((t, i) => card(t, i)).join("") + (R.solo.length ? card({ stocks: R.solo }, 0, true) : "");
+    $("rdBigSec").hidden = !R.bigs.length;
+    $("rdBig").innerHTML = R.bigs.map((x) => `<span>${stk(x)}<span class="r">+${x.rate.toFixed(1)}%</span> <span class="a">${money(x.amt)}</span></span>`).join("");
+    // 하승훈 자료(장 마감 뒤 사람이 넣음)와 비교 — 마감 시각 기준일 때만
+    const L = window.LEADERS?.[FILE.date], C = atIdx < 0 ? Radar.compare(R, L) : null;
+    $("rdCmpSec").hidden = !C;
+    if (C) {
+      $("rdCmp").innerHTML = `<p>같은 테마로 묶은 짝 <b>${C.hit}/${C.pairs}</b> 맞음 · 하승훈 테마 종목 중 레이더에 뜬 것 <b>${C.seen}/${C.total}</b> (대금 상위 60 밖은 안 봄) · 주도 섹터 1위 <b>${esc(C.lead || "-")}</b> → ${esc(C.leadCard || "레이더에 없음")}${C.leadTop ? " (1위 카드 ✓)" : ""}</p>`
+        + C.rows.map((r) => `<p class="rd-cr"><b>${esc(r.name)}</b> → ${esc(r.cards.join(", ") || "레이더에 없음")}${r.p ? ` · 짝 ${r.h}/${r.p}` : ""}${r.miss.length ? `<span class="miss"> · 안 뜸 ${esc(r.miss.join(", "))}</span>` : ""}</p>`).join("");
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const m = e.target.closest("[data-more]");
+    if (m) { const k = m.dataset.more; open.has(k) ? open.delete(k) : open.add(k); render(); return; }
+    const s = e.target.closest("[data-rdsort]");
+    if (s) { sortBy = s.dataset.rdsort; document.querySelectorAll("[data-rdsort]").forEach((b) => b.setAttribute("aria-pressed", b === s)); render(); }
+  });
+  $("rdAt").addEventListener("input", (e) => { const v = +e.target.value; atIdx = v >= +e.target.max ? -1 : v; render(); });
+  $("rdDate").addEventListener("change", async (e) => { atIdx = -1; open.clear(); await loadDay(e.target.value); render(); });
+
+  (async () => {
+    const q = new URLSearchParams(location.search).get("d");
+    const ds = await dates();
+    const today = kDay();
+    if (!ds.includes(today)) ds.unshift(today);
+    const d0 = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : ds[0];
+    if (!ds.includes(d0)) ds.push(d0);
+    $("rdDate").innerHTML = ds.map((d) => `<option value="${d}"${d === d0 ? " selected" : ""}>${+d.slice(5, 7)}.${+d.slice(8)}</option>`).join("");
+    // 뉴스로 찾은 자동 테마(미분류 종목)
+    window.AUTO_TH = (await get("themes-auto.json")) || {};
+    await loadDay(d0);
+    // 오늘 자료가 아직 없으면(장 전·휴장) 가장 최근 날
+    if (!FILE && !q && ds.length > 1) { $("rdDate").value = ds[1]; await loadDay(ds[1]); }
+    render();
+    // 장중 1분마다 (오늘·맨 끝 시각을 보고 있을 때만)
+    setInterval(async () => {
+      if (document.visibilityState !== "visible" || $("rdDate").value !== kDay() || atIdx >= 0) return;
+      const h = new Date(Date.now() + 9 * 3600e3), m = h.getUTCHours() * 60 + h.getUTCMinutes();
+      if (m < 535 || m > 940) return;
+      await loadDay(kDay()); render();
+    }, 60e3);
+  })();
+})();

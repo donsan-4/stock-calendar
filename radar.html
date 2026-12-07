@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>실시간 주도테마 레이더 (미리보기) · 돈산 국장노트</title>
+  <!-- 공개 전 시험 페이지(12-07 사용자): 검색에 안 잡히게, 메인 화면 어디에도 링크 없음 -->
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#f3f4f1" />
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="styles.css?v=20261207-24" />
+  <link rel="stylesheet" href="trend.css?v=20261206-2" />
+  <link rel="stylesheet" href="radar.css?v=20261207-1" />
+  <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body class="trend-page radar-page">
+  <header class="masthead">
+    <div class="mast-inner">
+      <div class="mast-top">
+        <a class="sub-back" href="./" aria-label="돈산 국장노트로 돌아가기" title="돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+        <a class="brand" href="./" title="돌아가기">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /><path class="won" d="M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8" /><path class="won" d="M40.8 43.4H50.8" /></svg>
+          </span>
+          <div class="brand-text">
+            <span class="eyebrow">Donsan · K-Market Note</span>
+            <h1><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><span class="bt-sub">국장노트</span></h1>
+          </div>
+        </a>
+        <div class="mast-tools">
+          <button class="theme-btn" id="themeBtn" aria-label="다크 모드 전환" title="라이트/다크 전환">
+            <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+            <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap rd-wrap">
+    <div class="rd-top">
+      <h2>실시간 주도테마 <span class="rd-beta">미리보기</span></h2>
+      <div class="rd-ctl">
+        <select id="rdDate" aria-label="날짜"></select>
+        <div class="ix-seg sm" role="group" aria-label="정렬"><button type="button" data-rdsort="sum" aria-pressed="true">누적 대금</button><button type="button" data-rdsort="in" aria-pressed="false">최근 30분</button></div>
+      </div>
+      <div class="rd-time"><input type="range" id="rdAt" min="0" max="0" value="0" aria-label="시각" /><span id="rdT"></span><span class="fl-live" id="rdLive" hidden title="1분마다 갱신"><i></i></span></div>
+    </div>
+    <p class="rd-empty" id="rdEmpty" hidden></p>
+    <div class="rd-grid" id="rdGrid"></div>
+    <section class="rd-sec" id="rdBigSec" hidden><h3>대형주</h3><div class="card rd-big" id="rdBig"></div></section>
+    <section class="rd-sec" id="rdCmpSec" hidden><h3>하승훈 자료와 비교 <small>시험용 · 공개 안 함</small></h3><div class="card rd-cmp" id="rdCmp"></div></section>
+    <p class="rd-note">거래대금 상위 60종목(코스피·코스닥 각 30) 중 오른 종목을 돈산 테마 표와 오늘 뉴스로 묶었어요. 카드 순서 = 테마 거래대금 합 · 상한가는 먼저 간 순 · <span class="rd-am-key">이름 형광펜</span> = 12시 이전 1,500억+15% · KRX 정규장 기준 · 참고용이며 투자 권유가 아닙니다</p>
+  </main>
+
+  <script src="data/sectormap.js?v=20261207-13"></script>
+  <script src="data/leaders.js"></script>
+  <script src="data/themes-hist.js?v=20261207-1"></script>
+  <script src="radar.js?v=20261207-1"></script>
+  <script src="radar-page.js?v=20261207-1"></script>
+</body>
+</html>
