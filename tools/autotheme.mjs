@@ -76,10 +76,13 @@ async function news(q) {
 }
 
 // 종목 이름이 들어간 제목만 보고, [특징주] 제목은 2배. 설명(서두)은 0.5배. 2점 넘어야 채택
+const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function pickTheme(name, items) {
   const score = new Map(), why = new Map();
   for (const it of items) {
     if (!it.title.includes(name)) continue;
+    // 여러 종목을 묶은 제목('[오늘의 특징주] A·B·C 강세')은 어느 종목의 테마인지 몰라 뺌
+    if (/오늘의 특징주|특징주 모음|마감 특징주/.test(it.title) || new RegExp(`[·,]\\s*${esc(name)}|${esc(name)}\\s*·`).test(it.title)) continue;
     const w = /특징주/.test(it.title) ? 2 : 1;
     const hit = new Set();
     for (const [re, th] of THEME_KW) {
@@ -99,6 +102,7 @@ async function main() {
   const known = knownNames();
   const [kw, kis, cache0] = await Promise.all([ghRead("intraday/latest.json"), ghRead("intraday/kis-latest.json"), ghRead(OUT)]);
   const cache = cache0 && typeof cache0 === "object" ? cache0 : {};
+  for (const [n, v] of Object.entries(cache)) if (v.v !== 2) delete cache[n]; // 묶음 제목 거르기 전 기록은 다시 찾음
   const today = kDay(), ago = (d, n) => (Date.parse(today) - Date.parse(d)) / 864e5 >= n;
   // 오늘 화면에 뜰 종목: 두 파일 마지막 스냅샷의 조회순위·거래대금 상위·등락률 상위
   const cand = [];
@@ -115,7 +119,7 @@ async function main() {
     try {
       const items = await news(`${n} 특징주`);
       const p = pickTheme(n, items);
-      cache[n] = p ? { th: p.th, at: today, title: p.title.slice(0, 120), link: p.link } : { th: null, at: today };
+      cache[n] = p ? { th: p.th, v: 2, at: today, title: p.title.slice(0, 120), link: p.link } : { th: null, v: 2, at: today };
       console.log(`${n} → ${p ? `${p.th} (${p.score}점) · ${p.title}` : "못 찾음"}`);
     } catch (e) { console.log(`${n} 검색 실패: ${e.message}`); }
     await sleep(300);
