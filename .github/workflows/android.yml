@@ -1,0 +1,48 @@
+name: 안드로이드 앱 파일 만들기
+# donsan.kr 을 감싼 플레이스토어용 앱(TWA, android/ 폴더)을 빌드한다.
+# 결과: 이 실행 페이지 아래 'Artifacts' → donsan-android (플레이 콘솔에 올릴 .aab + 폰에 바로 깔아볼 .apk)
+# 서명 키는 저장소에 없음: 시크릿 ANDROID_KEYSTORE_B64(업로드 키 .jks 를 base64) · ANDROID_KEYSTORE_PASSWORD
+# 새 버전 올릴 땐 android/app/build.gradle 의 versionCode 를 1씩 올린다(플레이는 같은 번호를 다시 안 받음).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: 빌드 (서명 전)
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew --no-daemon bundleRelease assembleRelease
+      - name: 업로드 키로 서명
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ]; then echo "::warning::시크릿 ANDROID_KEYSTORE_B64 가 아직 없어서 서명은 건너뜀 (빌드만 확인). 저장소 Settings → Secrets and variables → Actions 에 넣으면 다음 실행부터 서명된 파일이 나와요."; exit 0; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          mkdir -p out
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          cp android/app/build/outputs/bundle/release/app-release.aab out/donsan.aab
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore "$RUNNER_TEMP/upload.jks" -storepass "$KS_PASS" -keypass "$KS_PASS" out/donsan.aab donsan
+          "$BT/zipalign" -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk out/aligned.apk
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/upload.jks" --ks-pass env:KS_PASS --ks-key-alias donsan --key-pass env:KS_PASS --out out/donsan.apk out/aligned.apk
+          rm -f out/aligned.apk "$RUNNER_TEMP/upload.jks"
+          "$BT/apksigner" verify --print-certs out/donsan.apk | grep -i sha-256
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: donsan-android
+          path: out/
+          retention-days: 30
+          if-no-files-found: ignore

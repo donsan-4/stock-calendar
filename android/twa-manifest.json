@@ -1,0 +1,41 @@
+{
+  "packageId": "kr.donsan.app",
+  "host": "donsan.kr",
+  "name": "돈산 국장노트",
+  "launcherName": "돈산",
+  "display": "standalone",
+  "themeColor": "#F3F4F1",
+  "themeColorDark": "#080B0A",
+  "navigationColor": "#FFFFFF",
+  "navigationColorDark": "#080B0A",
+  "navigationDividerColor": "#FFFFFF",
+  "navigationDividerColorDark": "#080B0A",
+  "backgroundColor": "#FFFFFF",
+  "enableNotifications": true,
+  "startUrl": "/?ref=android",
+  "iconUrl": "https://donsan.kr/icons/icon-512.png",
+  "maskableIconUrl": "https://donsan.kr/icons/maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./donsan-upload.jks",
+    "alias": "donsan"
+  },
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://donsan.kr/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "displayOverride": []
+}
