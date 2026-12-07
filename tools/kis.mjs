@@ -250,6 +250,8 @@ async function snap() {
   let up = [], dn = [];
   try { up = (await rateRank("0")).filter((x) => x.ret > 0 && x.amt_eok >= 30).sort((a, b) => b.ret - a.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 상위 실패: ${e.message}`); }
   try { dn = (await rateRank("1")).filter((x) => x.ret < 0 && x.amt_eok >= 30).sort((a, b) => a.ret - b.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 하위 실패: ${e.message}`); }
+  let view = [];
+  try { view = await viewRank(); } catch (e) { console.log(`조회순위 실패: ${e.message}`); }
   let mkt = null, inv = null;
   try { mkt = await marketAmt(); } catch (e) { console.log(`시장 거래대금 실패: ${e.message}`); }
   try { inv = await investors(); } catch (e) { console.log(`투자자 수급 실패: ${e.message}`); }
@@ -260,12 +262,12 @@ async function snap() {
 
   const prev = await ghRead("intraday/kis-latest.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate"], snaps: [] };
-  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view: [], ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
+  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
   await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);
   if (hm >= "15:20") await ghWrite(`intraday/kis-${day}.json`, text, `한투 장중 ${day}`);
-  console.log(`${hm} 상위 ${s.length}종목 (1위 ${s[0][1]} ${Math.round(s[0][3]).toLocaleString()}억) · 등락 상위 ${up.length} · 하위 ${dn.length}${mkt ? ` · 코스피 ${mkt.KOSPI.toLocaleString()}억 코스닥 ${mkt.KOSDAQ.toLocaleString()}억` : ""}${inv ? ` · 코스피 개인 ${inv.KOSPI.p[2]} 외인 ${inv.KOSPI.f[2]} 기관 ${inv.KOSPI.o[2]}억` : ""}`);
+  console.log(`${hm} 상위 ${s.length}종목 (1위 ${s[0][1]} ${Math.round(s[0][3]).toLocaleString()}억) · 등락 상위 ${up.length} · 하위 ${dn.length} · 조회순위 ${view.length}${mkt ? ` · 코스피 ${mkt.KOSPI.toLocaleString()}억 코스닥 ${mkt.KOSDAQ.toLocaleString()}억` : ""}${inv ? ` · 코스피 개인 ${inv.KOSPI.p[2]} 외인 ${inv.KOSPI.f[2]} 기관 ${inv.KOSPI.o[2]}억` : ""}`);
 }
 
 // ── NXT 프리마켓 스냅샷 (KRX 정규장 파일과 섞지 않음) ──
@@ -386,7 +388,7 @@ async function multiPrice(list) {
       const x = by.get(String(r.inter_shrn_iscd || "").trim());
       if (!x) continue;
       const close = num(r.inter2_prpr), high = num(r.inter2_hgpr), base = num(r.inter2_sdpr) || num(r.inter2_prdy_clpr);
-      res.push({ ...x, close, ret: r2(num(r.prdy_ctrt)), high_ret: high && base ? r2((high / base - 1) * 100) : null, amt_eok: r1(num(r.acml_tr_pbmn) / 1e8) });
+      res.push({ ...x, name: x.name || String(r.inter_kor_isnm || "").trim(), close, ret: r2(num(r.prdy_ctrt)), high_ret: high && base ? r2((high / base - 1) * 100) : null, amt_eok: r1(num(r.acml_tr_pbmn) / 1e8) });
     }
   }
   return res;
@@ -421,6 +423,16 @@ async function close(dry = false) {
   console.log(`장마감 ${day}: ${all.length}/${list.length}종목 · 대금 1위 ${top_amount[0]?.name} ${Math.round(top_amount[0]?.amt_eok || 0).toLocaleString()}억 · 등락 1위 ${top_rate[0]?.name} ${top_rate[0]?.ret}% · 코스피 ${m.KOSPI.toLocaleString()}억 코스닥 ${m.KOSDAQ.toLocaleString()}억`);
 }
 
+// HTS 조회 상위 20종목(실시간 조회순위, 12-07 사용자: 주도테마 탭에 1~20위를 테마 색으로) — 코드만 와서 이름·등락률은 멀티 시세로 붙임. ETF·ETN은 뺌
+const ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈|대신343)\b|ETN|레버리지|인버스/;
+async function viewRank() {
+  const j = await get("/uapi/domestic-stock/v1/ranking/hts-top-view", "HHMCM000100C0", {});
+  const rows = j.output1 || j.output || [];
+  const codes = rows.map((r) => String(r.mksc_shrn_iscd || r.stck_shrn_iscd || "").trim()).filter(Boolean);
+  const px = new Map((await multiPrice(codes.map((code) => ({ code })))).map((x) => [x.code, x]));
+  return codes.map((c) => px.get(c)).filter((x) => x?.name && !ETF.test(x.name)).map((x) => [x.code, x.name, x.ret, x.amt_eok]);
+}
+
 // ── 접속 시험: 숫자 대신 건수·필드 이름 위주로 출력 ──
 async function probe() {
   await token();
@@ -450,6 +462,7 @@ try {
   else if (cmd === "history") await history(process.argv[3]);
   else if (cmd === "close") await close();
   else if (cmd === "closetest") await close(true);
+  else if (cmd === "views") { await token(); const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
   else await probe();
 } catch (e) {
   console.error(`실패: ${e.message}`);
