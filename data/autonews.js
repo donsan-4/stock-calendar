@@ -3,7 +3,7 @@
  * 테마별 후보 전체·점수 기록은 news-log 브랜치 log/YYYY-MM-DD.json */
 window.AUTONEWS = {
   "2026-12-08": {
-    updated: "2026-12-08T07:00",
+    updated: "2026-12-08T07:40",
     interest: {"증시·정책":0.66,"반도체":1.15,"기판·MLCC":0.64,"AI·데이터센터":1.14,"전력·에너지":1.24,"2차전지·전기차":1.28,"로봇":0.97,"바이오":0.92,"조선·방산":2.21,"우주항공":1.63,"양자·보안":1.91,"지정학·유가":2.33,"관세·통상":1.41,"가상자산":0.33},
     news: [
       {"theme":"반도체","title":"뉴욕증시 기술주 조정 속 빅테크 차별화…엔비디아·MS 밀리고 앤트로픽...","url":"http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612070009&t=NN","src":"한국경제TV","date":"2026-12-07T06:38"},
@@ -36,6 +36,7 @@ window.AUTONEWS = {
       {"theme":"AI·데이터센터","title":"현대차그룹, 모셔널 앞세워 美 무인 로보택시 상용화…국내는 GPU·데이...","url":"https://www.greened.kr/news/articleView.html?idxno=356669","src":"greened.kr","date":"2026-12-07T16:22"},
       {"theme":"증시·정책","title":"코스닥 '하락'...안랩·엑스게이트·지니언스·한국정보인증 '껑충'","url":"http://www.choicenews.co.kr/news/articleView.html?idxno=173846","src":"초이스경제","date":"2026-12-07T16:30"},
       {"theme":"AI·데이터센터","title":"AWS·앤트로픽, 클로드 기업 데이터센터에 심는다… 온프레미스 AI 협력...","url":"https://biz.chosun.com/it-science/ict/2026/12/07/EALVIONUHZC7PLQ6LPBMXFH734/?utm_source=naver&utm_medium=original&utm_campaign=biz","src":"조선비즈","date":"2026-12-07T16:03"},
+      {"theme":"전력·에너지","title":"[더벨][Company Watch] 티엠씨, 북미 성장전략 본격화…전력케이블 사업...","url":"https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612031643102400105847","src":"더벨","date":"2026-12-08T07:02"},
       {"theme":"AI·데이터센터","title":"LG엔솔 생산 멈추고 AI 데이터센터도 뚫렸다…산업계 사이버 비상","url":"https://www.namdonews.com/news/articleView.html?idxno=931502","src":"namdonews.com","date":"2026-12-07T12:58"},
       {"theme":"우주항공","title":"머스크 \"일주일내 美아동에 스페이스X 2주씩 지급\"…계좌 여는 부모들","url":"https://www.news1.kr/world/usa-canada/6378258","src":"뉴스1","date":"2026-12-07T12:05"},
       {"theme":"양자·보안","title":"양자보안·양자컴퓨팅 상용화 기대…한국정보인증·아톤·한컴위드 폭풍...","url":"https://www.pinpointnews.co.kr/news/articleView.html?idxno=511694","src":"핀포인트뉴스","date":"2026-12-07T14:10"},
@@ -55,7 +56,6 @@ window.AUTONEWS = {
       {"theme":"전력·에너지","title":"[단독] 두산퓨얼셀, 양주에 수소연료전지 발전시설 짓는다","url":"https://daily.hankooki.com/news/articleView.html?idxno=1432888","src":"daily.hankooki.com","date":"2026-12-07T14:14"},
       {"theme":"전력·에너지","title":"티에스모스트, 이브이케미컬과 맞손...\"ESS 핵심부품 사업 확대\"","url":"http://www.paxetv.com/news/articleView.html?idxno=288735","src":"팍스경제TV","date":"2026-12-07T08:44"},
       {"theme":"건설·인프라","title":"해외수주 1500억불 넘긴 80살 현대건설 \"다음은 에너지\"","url":"https://news.bizwatch.co.kr/article/real_estate/2026/12/07/0006","src":"비즈워치","date":"2026-12-07T10:04"},
-      {"theme":"로봇","title":"㈜블루로봇, 다축 정밀정렬장치 '밸런스스테이지' 독자 개발...\"국내외 ...","url":"http://www.sisunnews.co.kr/news/articleView.html?idxno=251186","src":"sisunnews.co.kr","date":"2026-12-07T16:06"},
     ],
   },
   "2026-12-07": {
