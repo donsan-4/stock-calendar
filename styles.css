@@ -3242,3 +3242,11 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 #viewRank .vr-h { box-sizing: border-box; min-height: 40px; padding: 5px 6px 5px 14px; border-radius: 12px; }
 /* 날짜 줄 글씨 한 단계 작게·연하게 — 빨간 바가 주인공 (12-07 밤 사용자 A안 "너무 튀는데") */
 #detail .d-head h2, .ix-dh h2 { font-size: 15px; font-weight: 600; color: var(--text-2); }
+/* 뉴스 급증 줄이 재료 성격 아래(상세 안)로 들어옴 (12-07 밤) */
+#detail #newsHot { max-width: none; margin: 0; padding: 0; }
+/* 조회순위 긴 이름도 글씨 크기는 그대로(13px), 자간만 좁혀서 — 혼자 작아 보이던 것 (12-07 밤 사용자) */
+.vr-list li[data-long="1"] .vr-stk { font-size: 13px; letter-spacing: -0.05em; }
+.vr-list li[data-long="2"] .vr-stk { font-size: 13px; letter-spacing: -0.08em; }
+@media (max-width: 380px) { .vr-list .vr-stk, .vr-list li[data-long] .vr-stk { font-size: 12px; } } /* 좁은 폰은 모두 같이 12px */
+@media (max-width: 380px) { .vr-list li[data-long="2"] .vr-stk { letter-spacing: -0.1em; padding: 1px 3px; } }
+@media (max-width: 380px) { .vr-list { column-gap: 14px; } }
