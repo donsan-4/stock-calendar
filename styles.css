@@ -3134,8 +3134,8 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .vr-list { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(var(--vr-rows, 10), auto); gap: 0 12px; margin: 0; padding: 0; list-style: none; }
 .vr-list li { display: flex; align-items: center; gap: 5px; min-width: 0; height: 30px; padding: 0; }
 /* 칸 없이 이름에만 형광펜(아래쪽 절반) — 12-07 사용자 "그냥 종목에다 하이라이트" */
-.vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 55%, transparent); font-weight: 600; background: linear-gradient(transparent 55%, var(--hl) 55%, var(--hl) 92%, transparent 92%); }
-:root[data-theme="dark"] .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 42%, transparent); }
+.vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 75%, transparent); font-weight: 600; background: linear-gradient(transparent 66%, var(--hl) 66%, var(--hl) 90%, transparent 90%); }
+:root[data-theme="dark"] .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 55%, transparent); }
 /* 긴 이름(7자↑)은 글자를 조금 줄이고 좁혀 잘리지 않게 (12-07 사용자 "레인보우로보틱스 안 깨지게") */
 .vr-list li[data-long="1"] .vr-stk { font-size: 12px; letter-spacing: -0.05em; }
 .vr-list li[data-long="2"] .vr-stk { font-size: 11.5px; letter-spacing: -0.06em; }
