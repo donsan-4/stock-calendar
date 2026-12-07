@@ -1218,8 +1218,26 @@ function liftTitles(root) {
     const mood = hm ? { text: hm } : autoMood(ds, after ? "24:00" : "09:00");
     const fng = window.MARKET_DATA?.fng;
     const LV = { rich: "많음", mid: "보통", dry: "적음" };
+    // 시장 필터(하락장 리스크 경보, 12-07 사용자): 20일선 아래 + 전고점 못 넘음 → 경보. 문구는 상태 표시 + '돈산 원칙'(권유 X, 사용자 OK)
+    const risk = (() => {
+      const F = window.MARKET_DATA?.filter, N = F?.now;
+      if (!N) return "";
+      const NM = { kospi: "코스피", kosdaq: "코스닥", ixic: "나스닥", nqf: "나스닥선물" };
+      const ids = ["kospi", "kosdaq", "ixic", "nqf"].filter((k) => N[k]);
+      // 나스닥 현물·선물 상태가 같으면 '나스닥' 하나로
+      const show = N.ixic && N.nqf && N.ixic.state === N.nqf.state ? ids.filter((k) => k !== "nqf") : ids;
+      const by = (st) => show.filter((k) => N[k].state === st);
+      const nms = (a) => a.map((k) => NM[k]).join("·");
+      const md = (d) => d ? `${+d.slice(5, 7)}.${+d.slice(8, 10)}` : "";
+      const down = by("down"), weak = by("weak");
+      const bt = F.bt?.m?.[down[0] || "kospi"], tb = (st) => bt?.table?.find((t) => t.state === st);
+      const tip = tb("down") && tb("up") ? `지난 ${new Date().getFullYear() - +bt.from.slice(0, 4)}년 ${NM[down[0] || "kospi"]}: 이 경보가 켜진 날 뒤 20거래일 안에 -7% 넘게 빠진 경우 ${tb("down").dd7}% (20일선 위일 땐 ${tb("up").dd7}%) · 참고용 통계` : "일봉 종가 기준 · 참고용";
+      if (down.length) return `<span class="rk rk-on" title="${esc(tip)}"><b class="rk-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>${nms(down)} 20일선 아래</b><span class="rk-l">전고점 돌파 못 하는 중 <small>${down.map((k) => `${NM[k]} ${md(N[k].hiD)}`).join(" · ")}</small></span>${weak.length ? `<span class="rk-l rk-m">${nms(weak)}도 20일선 아래</span>` : ""}<span class="rk-l rk-p">돈산 원칙: 하락 구간엔 소극적 매매 · 비중 시드 1/10</span></span>`;
+      if (weak.length) return `<span class="rk rk-m" title="일봉 종가 기준 · 참고용">${nms(weak)} 20일선 아래 · 전고점 뒤 눌림</span>`;
+      return `<span class="rk rk-m" title="일봉 종가 기준 · 참고용">${nms(show)} 20일선 위</span>`;
+    })();
     let money = "";
-    if (mo || dir.length || mood || fng) {
+    if (mo || dir.length || mood || fng || risk) {
       const tag = ""; // 날짜는 '돈의 흐름' 제목 오른쪽에 한 번만 (2026-12-06 사용자)
       const hdDay = mDay || ds;
       const row = (k, name, body) => `<div class="mx-row mx-${k}"><span class="mx-k">${name}</span><span class="mx-v">${body}</span></div>`;
@@ -1235,7 +1253,7 @@ function liftTitles(root) {
       const fTxt = fLv ? `<a class="mx-fng" data-lv="${fLv}" href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener" title="CNN 공포·탐욕 지수 (미국 증시 심리, 새 창)">공포탐욕 <b>${fng.score}</b> ${{ xf: "극단적 공포", f: "공포", n: "중립", g: "탐욕", xg: "극단적 탐욕" }[fLv]}</a>` : "";
       const krF = `<a class="mx-fng" href="https://feargreed.co.kr/" target="_blank" rel="noopener" data-goatcounter-click="out-kr-fng" title="한국 공포·탐욕 지수 (feargreed.co.kr, 새 창)">한국 공포탐욕 ↗</a>`;
       const feel = (mood ? `<span class="mx-nr${mood.auto ? " auto" : ""}">${mood.url ? `<a href="${safeUrl(mood.url)}" target="_blank" rel="noopener noreferrer">${esc(mood.text)}</a>` : esc(mood.text)}${mood.auto ? `<small class="mx-au" title="텔레 채널에 나간 시장 소식 제목으로 자동으로 채운 초안이에요">자동</small>` : ""}</span>` : "") + (fTxt ? fTxt.replace("공포탐욕 <b>", "미국 공포탐욕 <b>") : "") + krF;
-      money = `<div class="mx">${sec("mxs", "돈의 흐름", `<div class="mx-rows" aria-label="돈의 양·방향·심리">${row("q", `돈의 양${tag}`, qty)}${row("w", `돈의 방향${tag}`, way)}${feel ? row("f", "돈의 심리", feel) : ""}</div>`, hdDay !== ds ? `<span class="mx-hd">${fmtD(hdDay)}</span>` : "")}</div>`; // 같은 날이면 위 '시황 디테일' 날짜와 겹쳐서 뺌 (2026-12-06 사용자), 장전(전일 기준)일 때만 표시
+      money = `<div class="mx">${sec("mxs", "돈의 흐름", `<div class="mx-rows" aria-label="돈의 양·방향·심리">${risk ? row("r", "시장 필터", risk) : ""}${row("q", `돈의 양${tag}`, qty)}${row("w", `돈의 방향${tag}`, way)}${feel ? row("f", "돈의 심리", feel) : ""}</div>`, hdDay !== ds ? `<span class="mx-hd">${fmtD(hdDay)}</span>` : "")}</div>`; // 같은 날이면 위 '시황 디테일' 날짜와 겹쳐서 뺌 (2026-12-06 사용자), 장전(전일 기준)일 때만 표시
     }
     let h = `<div class="br-head"><button class="br-toggle" data-btoggle aria-expanded="${briefOpen}" aria-controls="briefBody"><svg class="br-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><h2>시황 디테일</h2><span class="br-date">${ds < todayStr ? "지난 거래일 " : ""}${x.getMonth() + 1}.${x.getDate()}(${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span>${mo?.lv ? `<span class="br-mq ${mo.lv}" title="${after ? "오늘" : "전일"} 돈의 양">${after ? "" : "전일 "}돈 ${LV[mo.lv]}</span>` : ""}<span class="br-chev"><span class="br-hint">${briefOpen ? "접기" : "펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
       <span class="br-seg" role="group" aria-label="개장전·개장후 보기"><button data-bmode="before" aria-pressed="${!after}">개장전</button><button data-bmode="after" aria-pressed="${after}">개장후</button></span></div><div class="br-body" id="briefBody">${money}<div class="br-grid${after ? " after" : ""}">`;
