@@ -18,6 +18,26 @@
  * ============================================================ */
 
 window.PREMARKET = {
+  "2026-12-08": {
+    news: [
+      { theme: "증시·정책", title: "나스닥 1.5%↓…테슬라·스페이스X 합병 무산에 엔비디아 리스크까지", url: "https://www.news1.kr/world/international-economy/6379044", src: "뉴스1" },
+      { theme: "반도체", title: "美 반도체지수 3.96% 급락…엔비디아·마이크론 목표가 하향에 투심 악화", url: "https://www.news1.kr/world/international-economy/6379057", src: "뉴스1" },
+      { theme: "증시·정책", title: "美 1년 기대인플레 3.9%→3.5% 둔화…실직 우려는 20개월 만에 최고", url: "https://www.news1.kr/world/usa-canada/6379043", src: "뉴스1" },
+      { theme: "지정학·유가", title: "국제유가 2%대 하락…중동 유조선 피격에도 공급 과잉 전망", url: "https://www.news1.kr/world/usa-canada/6379040", src: "뉴스1" },
+      { theme: "양자·보안", title: "커지는 사이버 보안 위협…보안·양자컴퓨팅株 상한가 행진", url: "https://biz.chosun.com/stock/stock_general/2026/12/07/2RUNHJZWTRC4TFO4YZF55Y3KWM", src: "조선비즈" },
+      { theme: "양자·보안", title: "공동인증서 PQC 전환 시동…내년 2월 ‘암호체계’ 고도화", url: "https://www.sedaily.com/article/20123769", src: "서울경제" },
+      { theme: "양자·보안", title: "정부, 양자내성암호 전환 가이드 9일 공개...보안업계도 대응 속도", url: "https://www.techm.kr/news/articleView.html?idxno=158137", src: "테크M" },
+      { theme: "양자·보안", title: "中에 넘어 갔다간 '대형사고'…美, 30년 만에 전쟁 돌입", url: "https://www.hankyung.com/article/2026120749011", src: "한국경제" },
+      { theme: "반도체", title: "美 의회, 젠슨 황 또 소환…10일 세 번째 청문회", url: "https://www.dailian.co.kr/news/view/1724052", src: "데일리안" },
+      { theme: "반도체", title: "번스타인, 'D램 변수' 마이크론 투자의견 하향..삼성·하이닉스는 유지", url: "https://www.edaily.co.kr/News/Read?newsId=01672806645676552", src: "이데일리" },
+      { theme: "반도체", title: "번스타인 \"메모리값 정점 임박\"…마이크론·샌디스크 급락", url: "https://www.yna.co.kr/view/AKR20261208011700009?input=1195z", src: "연합뉴스" },
+      { theme: "반도체", title: "‘대책없는 긍정왕’ 노무라마저…삼성전자 목표가 낮췄다", url: "https://www.mk.co.kr/news/stock/12228364", src: "매일경제" },
+      { theme: "반도체", title: "삼전닉스 독주에 도전장…\"中 CXMT, 지난달 HBM3E 양산 시작\"", url: "https://www.hankyung.com/article/2026120750467", src: "한국경제" },
+      { theme: "반도체", title: "하이닉스 물린 서동주 “-50% 넘었다”…존 리 “50% 세일인데 뭐가 문제냐”", url: "https://biz.heraldcorp.com/article/10961759", src: "헤럴드경제" },
+      { theme: "2차전지·전기차", title: "공장 재가동 시점 미지수…이 시각 LG엔솔 공장", url: "https://news.kbs.co.kr/news/pc/view/view.do?ncd=8732282&ref=A", src: "KBS" },
+      { theme: "미분류", title: "전국 최대 법원도 \"조희대 탄핵 반대\"…탄핵 저항 기류 확산하나", url: "https://www.nocutnews.co.kr/news/6618359", src: "노컷뉴스" },
+    ],
+  },
   "2026-12-07": {
     news: [
       { theme: "반도체", title: "삼성전자, 美 데이터센터 냉각업체 인수 막바지…150억弗 빅딜 추진", url: "https://www.mk.co.kr/article/12227043", src: "매일경제" },
