@@ -60,6 +60,9 @@ jobs:
           NAMES: ${{ inputs.names || '' }}
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+          # themehist(과거 테마 표 대량 조회) 전용 별도 키 — 있으면 공용 한도를 안 건드림
+          NAVER_CLIENT_ID2: ${{ secrets.NAVER_CLIENT_ID2 }}
+          NAVER_CLIENT_SECRET2: ${{ secrets.NAVER_CLIENT_SECRET2 }}
         run: |
           mkdir -p .kis
           if [ -z "$KIS_APP_KEY" ]; then echo "KIS_APP_KEY 시크릿이 아직 없어 건너뜀 (이어달리기도 멈춤)"; echo "nokey=1" >> "$GITHUB_OUTPUT"; exit 0; fi

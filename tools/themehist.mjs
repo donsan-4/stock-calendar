@@ -5,6 +5,9 @@
 //   · 급등일 0~3일 안의 기사 3배(그날 오른 이유), [특징주] 제목 2배, 최근 1년 기사 1.5배
 //   · 대표 = 최근 1년 점수가 가장 큰 테마(없으면 전체), 보조 = 나머지 중 대표 점수의 15%↑(최소 3점) 최대 3개
 // 출력: movers-data themes-hist.json {종목: {th, sub, score, title, link, date}} (제목·링크만, 본문 X)
+// 네이버 검색 API 하루 한도(약 2.5만 회)는 공시 시장경보·텔레 실시간 뉴스·autotheme과 함께 씀 (12-07 이 수집기가 한도를 다 써서 그것들이 멈춤)
+//   → 별도 앱 키 NAVER_CLIENT_ID2/SECRET2 가 있으면 그것만 씀. 없으면 공용 키로 한 번 실행에 최대 NAVER_MAX_CALLS(기본 2,000회)까지만,
+//     429(한도 초과)가 한 번이라도 오면 바로 멈추고 그때까지 저장
 // 사용법: NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET=... GH_TOKEN=... node tools/themehist.mjs [시작번호] [끝번호] | test 종목,종목
 import fs from "node:fs";
 import path from "node:path";
@@ -51,13 +54,21 @@ export const THEME_KW = [
 ];
 
 const strip = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'");
+const OWN_KEY = !!(process.env.NAVER_CLIENT_ID2 && process.env.NAVER_CLIENT_SECRET2);
+const KEY_ID = OWN_KEY ? process.env.NAVER_CLIENT_ID2 : process.env.NAVER_CLIENT_ID, KEY_SECRET = OWN_KEY ? process.env.NAVER_CLIENT_SECRET2 : process.env.NAVER_CLIENT_SECRET;
+const MAX_CALLS = +(process.env.NAVER_MAX_CALLS || (OWN_KEY ? 20000 : 2000));
+let calls = 0;
+class Stop extends Error {}
 async function news(q, sort) {
+  if (calls >= MAX_CALLS) throw new Stop(`호출 상한 ${MAX_CALLS}회 도달`);
   for (let i = 0; i < 3; i++) {
     const r = await fetch(`https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(q)}&display=100&start=1&sort=${sort}&format=json`, {
-      headers: { "X-NCP-APIGW-API-KEY-ID": process.env.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": process.env.NAVER_CLIENT_SECRET },
+      headers: { "X-NCP-APIGW-API-KEY-ID": KEY_ID, "X-NCP-APIGW-API-KEY": KEY_SECRET },
     });
     if (r.ok) return ((await r.json()).items || []).map((x) => ({ title: strip(x.title), link: x.originallink || x.link, t: Date.parse(x.pubDate) || 0 }));
-    if (r.status !== 429 && r.status < 500) throw new Error(`네이버 HTTP ${r.status}`);
+    calls++;
+    if (r.status === 429) throw new Stop("네이버 하루 한도 초과(429)"); // 재시도 안 함: 다른 수집기 몫까지 쓰지 않게
+    if (r.status < 500) throw new Error(`네이버 HTTP ${r.status}`);
     await sleep(2000 * (i + 1));
   }
   throw new Error("네이버 응답 없음");
@@ -125,14 +136,16 @@ async function look(name, dates) {
 }
 
 async function main() {
-  if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) { console.log("NAVER 키 없음 — 건너뜀"); return; }
+  if (!KEY_ID || !KEY_SECRET) { console.log("NAVER 키 없음 — 건너뜀"); return; }
+  console.log(`${OWN_KEY ? "별도 키(NAVER_CLIENT_ID2)" : "공용 키"} · 이번 실행 호출 상한 ${MAX_CALLS}회`);
   const cand = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/themehist-cand.json"), "utf8"));
   if (process.argv[2] === "test") {
     const want = process.argv.slice(3).join(" ").split(/[ ,]+/).filter(Boolean);
     for (const n of want) { const c = cand.find((x) => x[0] === n); const p = await look(n, c?.[2] || []); console.log(`시험 ${n} → ${p ? `${p.th} [${p.sub.join(",")}] ${p.score}점 · ${p.date} ${p.title}` : "못 찾음"}`); }
     return;
   }
-  const from = +(process.argv[2] || 0), to = Math.min(+(process.argv[3] || cand.length), cand.length);
+  const from = +(process.argv[2] || 0);
+  let to = Math.min(+(process.argv[3] || cand.length), cand.length);
   const out = (await ghRead(OUT)) || {};
   let found = 0, miss = 0, fail = 0;
   const save = async (i) => { if (GH) await ghWrite(OUT, JSON.stringify(out), `과거 테마 표 ${i}/${to}`); };
@@ -143,7 +156,10 @@ async function main() {
       out[name] = p || { th: null };
       p ? found++ : miss++;
       if (i % 50 === 0) console.log(`${i} ${name} → ${p ? `${p.th} [${p.sub.join(",")}]` : "못 찾음"}`);
-    } catch (e) { fail++; console.log(`${name} 실패: ${e.message}`); if (/HTTP 4/.test(e.message) && fail > 20) break; }
+    } catch (e) {
+      if (e instanceof Stop) { console.log(`멈춤(${i}번째 ${name}): ${e.message} — 다음엔 시작번호 ${i}부터`); to = i; break; }
+      fail++; console.log(`${name} 실패: ${e.message}`); if (/HTTP 4/.test(e.message) && fail > 20) break;
+    }
     if ((i + 1) % 300 === 0) await save(i + 1);
   }
   await save(to);
