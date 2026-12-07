@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / themehist(과거 전체 종목→테마 표, names에 "시작 끝" 또는 "test 종목,종목")"
+        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / themehist(과거 전체 종목→테마 표, names에 '시작 끝' 또는 'test 종목,종목')"
         default: relay
       names:
         description: "autotheme 시험용 종목명(쉼표로) — 비우면 평소대로"
