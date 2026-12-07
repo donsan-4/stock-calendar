@@ -3151,3 +3151,6 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .ix > .ix-h h3 { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; }
 .ix > .ix-card { margin-bottom: var(--sec-gap); }
 .ix > .ix-note { margin-top: -10px; }
+
+.ix-cg { margin: 6px 0 -2px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.ix-cp > .ix-cg:first-child { margin-top: 0; }
