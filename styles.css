@@ -3158,3 +3158,12 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .vr-h .vr-seg { margin: 0 0 0 auto; align-self: center; padding: 2px; gap: 2px; }
 .vr-h .vr-seg button { font-size: 11.5px; padding: 4px 10px; }
 .vr-r.amt { color: var(--text-2); }
+/* 좁은 폰(360px)에서 제목·버튼 줄바꿈 금지(12-07 사용자 "글씨 짤린다") */
+.vr-h { flex-wrap: nowrap; min-width: 0; }
+.vr-h h3, .vr-t, .vr-h .vr-seg button { white-space: nowrap; }
+.vr-h .vr-seg { flex: none; }
+@media (max-width: 400px) {
+  .vr-h { gap: 5px; }
+  .vr-h h3 { font-size: 17px; }
+  .vr-h .vr-seg button { font-size: 11px; padding: 4px 8px; }
+}
