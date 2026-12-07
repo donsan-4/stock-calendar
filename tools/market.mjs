@@ -235,9 +235,10 @@ try { filter = JSON.parse(await readFile(oldPath, "utf8")).filter || null; } cat
 {
   const FIL = [["kospi", "^KS11"], ["kosdaq", "^KQ11"], ["ixic", "^IXIC"], ["nqf", "NQ=F"]];
   const kDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-  const fresh = filter?.at && Date.now() - filter.at < 15 * 60e3;
+  const fresh = filter?.at && Date.now() - filter.at < 15 * 60e3 && filter.bt?.v === 2;
   const base = fresh ? filter.base || {} : {};
-  const bt = filter?.bt?.d === kDay ? filter.bt : { d: kDay, m: {} };
+  const BT_V = 2; // 백테스트 계산 방식 바뀌면 올림 → 그날 바로 다시 계산 (v2: 3·5·6·7·10% 기준 ddx 추가)
+  const bt = filter?.bt?.d === kDay && filter.bt.v === BT_V ? filter.bt : { d: kDay, v: BT_V, m: {} };
   const now = {};
   for (const [id, sym] of FIL) {
     try {

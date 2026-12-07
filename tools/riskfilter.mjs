@@ -94,7 +94,7 @@ export function backtest(name, rows) {
   out.flipsPerYear = +(flips / 2 / yrs).toFixed(1); // 경보 켜짐 횟수/년
   const pct = (a, f) => a.length ? +(f(a) * 100).toFixed(1) : null;
   const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
-  out.table = ["up", "weak", "down"].map((k) => ({ state: k, daysPct: Math.round((out.n[k] / out.days) * 100), fwd20avg: pct(out.fwd[k], mean), fwd20neg: pct(out.fwd[k], (a) => a.filter((v) => v < 0).length / a.length), dd7: pct(out.dd[k], (a) => a.filter((v) => v <= -0.07).length / a.length) }));
+  out.table = ["up", "weak", "down"].map((k) => ({ state: k, daysPct: Math.round((out.n[k] / out.days) * 100), fwd20avg: pct(out.fwd[k], mean), fwd20neg: pct(out.fwd[k], (a) => a.filter((v) => v < 0).length / a.length), dd7: pct(out.dd[k], (a) => a.filter((v) => v <= -0.07).length / a.length), ddx: Object.fromEntries([3, 5, 6, 7, 10].map((x) => [x, pct(out.dd[k], (a) => a.filter((v) => v <= -x / 100).length / a.length)])) }));
   delete out.fwd; delete out.dd;
   return out;
 }
