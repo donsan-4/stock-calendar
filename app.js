@@ -1446,7 +1446,7 @@ function liftTitles(root) {
   //    자료 = 한투 HTS 조회 상위 20(1분, kis-latest view) · 키움 실시간 조회순위(5분, latest view) 중 가장 최근 것. ETF·ETN은 뺌
   //    테마 = 1초 종목압축과 같은 분류(최근 30일 장마감 기록 → 기본 업종표), 못 찾으면 회색 '미분류'
   //    색 = 이번 화면에서 종목 수 많은 테마부터 고정 팔레트 순서 (탭 안에서는 같은 테마 = 같은 색)
-  const VR_COLORS = ["#F59A8E", "#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#B5D88C", "#EFA3C6", "#8ED0D9", "#D9C27A", "#A9B4F0", "#E0B3A0"]; // 12-07 사용자 "1개 종목도 칠해야지" → 1종목 테마도 칠함(12색까지) // 형광펜(12-07 사용자 "가장 많은 걸 붉은 톤, 센스 있게, 조금 더 투명") — 코랄·머스터드·민트·하늘·라벤더·살구·올리브·로즈, 칠할 땐 55%만
+  const VR_COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#B5D88C", "#8ED0D9", "#A9B4F0", "#D9C27A", "#F2B48A", "#EFA3C6", "#E0B3A0", "#F59A8E"]; // 12-07 사용자: 1위 테마 노랑("빨강이 등락률 빨강과 겹침") → 노랑·민트·하늘·라벤더…, 붉은 톤은 맨 뒤. 1종목 테마도 칠함
   const VR_ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스/;
   let VR_SRC = []; // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
   let vrPick = null; // 범례 칩 누르면 그 테마만 진하게
