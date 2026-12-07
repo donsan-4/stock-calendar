@@ -3278,3 +3278,7 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .rk-w { position: relative; display: inline-block; }
 .rk-w > span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .rk-l.rk-p { padding-bottom: 1.7em; }
+
+/* 빨강 줄 제목 글씨 통일 (12-07 사용자 "테마별 실시간 조회순위랑 중요도랑 재료성격 글씨크기 맞춰줘") — 세 제목 같은 크기·굵기 */
+#detail .pm-filter .lbl, #detail .ag-bar .lbl, .vr-h h3 { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+@media (max-width: 380px) { .vr-h .vr-seg button { padding: 4px 7px; } .vr-h { gap: 4px; } }
