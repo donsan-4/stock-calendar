@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "kr.donsan.app",
+    "sha256_cert_fingerprints": [
+      "A4:F3:4D:4A:09:9F:B1:46:E3:39:E0:52:40:E3:32:03:77:04:21:3E:BE:EA:89:3B:3D:C0:68:00:0D:56:BE:CD"
+    ]
+  }
+}]

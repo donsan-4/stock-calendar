@@ -1759,9 +1759,13 @@ function liftTitles(root) {
   let installEvt = null;
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
   window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; toast("홈 화면에 추가했어요"); });
-  if (standalone) $("installBtn").hidden = true;
-  $("installBtn").addEventListener("click", async () => {
-    if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; return; }
+  // 앱 출시 알림·베타 신청(signup.js)이 켜져 있으면 같은 시트 아래에 붙인다. 홈 화면 앱으로 연 사람도 버튼이 남아 신청만 보임.
+  const su = window.donsanSignup && window.donsanSignup.on ? window.donsanSignup : null;
+  if (standalone && !su) $("installBtn").hidden = true;
+  if (standalone && su) $("installBtn").querySelector(".ib-lbl").textContent = "앱 출시";
+  const runInstall = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; closePopover(); };
+  const openAppSheet = async (anchor) => {
+    if (installEvt && !su) return runInstall();
     const ua = navigator.userAgent;
     const inApp = /Barcelona|Instagram|FBAN|FBAV|KAKAOTALK|NAVER|Line\//i.test(ua);
     const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -1770,16 +1774,24 @@ function liftTitles(root) {
       : ios
         ? ["Safari 아래쪽(또는 위쪽) <b>공유 버튼(□↑)</b>을 누르세요.", "목록을 내려 <b>홈 화면에 추가</b>를 누르세요.", "오른쪽 위 <b>추가</b>를 누르면 끝!"]
         : ["브라우저 오른쪽 위 <b>⋮</b> 메뉴를 누르세요.", "<b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누르세요.", "PC 크롬은 주소창 오른쪽의 <b>설치 아이콘</b>을 눌러도 돼요."];
-    el.popTitle.textContent = "홈 화면에 앱처럼 추가하기";
-    el.popList.innerHTML = steps.map((t, i) => `<li class="step"><span class="no">${i + 1}</span><span class="t">${t}</span></li>`).join("");
+    const stepsHtml = installEvt
+      ? `<li class="su-inst"><button type="button" class="su-go" id="suInstall">지금 홈 화면에 추가</button></li>`
+      : steps.map((t, i) => `<li class="step"><span class="no">${i + 1}</span><span class="t">${t}</span></li>`).join("");
+    el.popTitle.textContent = su ? "돈산 앱" : "홈 화면에 앱처럼 추가하기";
+    el.popList.innerHTML = su ? (standalone ? "" : `<li class="su-h">지금 바로 · 홈 화면에 추가</li>` + stepsHtml) + su.html() : stepsHtml;
+    if (su) su.bind(el.popList);
+    const ib = $("suInstall"); if (ib) ib.addEventListener("click", runInstall);
     el.pop.hidden = false;
     const card = el.pop.firstElementChild;
     if (window.innerWidth > 720) {
-      const r = $("installBtn").getBoundingClientRect();
+      const r = (anchor || $("installBtn")).getBoundingClientRect();
       card.style.left = Math.max(12, Math.min(r.right - 320, window.innerWidth - 332)) + "px";
-      card.style.top = (r.bottom + 8) + "px";
+      card.style.top = (r.top > window.innerHeight / 2 ? Math.max(12, r.top - card.offsetHeight - 8) : r.bottom + 8) + "px";
     }
-  });
+  };
+  $("installBtn").addEventListener("click", () => openAppSheet());
+  const appLink = $("appSignupLink");
+  if (appLink) { if (su && !su.done()) appLink.hidden = false; appLink.addEventListener("click", (e) => { e.preventDefault(); openAppSheet(appLink); }); }
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
