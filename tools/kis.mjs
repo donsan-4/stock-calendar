@@ -177,6 +177,34 @@ async function investors() {
   return res;
 }
 
+// 선물 수급(12-07 사용자: "어디랑 커플링되는지가 중요") — 같은 FHPTJ04030000, 코스피200 선물 (K2I, F001) · 주식선물 전 종목 합산 (999, S001)
+// 개인·외국인·기관 [순매수 계약, 순매수 대금(억)]
+const FUT_CODE = { K200F: ["K2I", "F001"], STKF: ["999", "S001"] };
+async function futInvestors() {
+  const res = {};
+  for (const [key, [m, sec]] of Object.entries(FUT_CODE)) {
+    const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market", "FHPTJ04030000", { FID_INPUT_ISCD: m, FID_INPUT_ISCD_2: sec });
+    const o = (Array.isArray(j.output) ? j.output[0] : j.output) || {};
+    const g = (k) => [Math.round(num(o[k + "_ntby_qty"])), Math.round(num(o[k + "_ntby_tr_pbmn"]) / INV_DIV)];
+    res[key] = { p: g("prsn"), f: g("frgn"), o: g("orgn") };
+  }
+  return res;
+}
+
+// 나스닥100 선물(NQ=F) 현재가·전일 대비 % — 코스피와 같은 % 축에 겹쳐 커플링을 봄 (Yahoo 공개 차트, market.mjs 와 같은 출처)
+async function nasdaqFut() {
+  for (const host of ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]) {
+    try {
+      const r = await fetch(`https://${host}/v8/finance/chart/NQ%3DF?range=1d&interval=1m`, { headers: { "user-agent": "Mozilla/5.0" } });
+      if (!r.ok) continue;
+      const m = (await r.json())?.chart?.result?.[0]?.meta;
+      const p = m?.regularMarketPrice, b = m?.chartPreviousClose ?? m?.previousClose;
+      if (p && b) return [r2(p), r2((p / b - 1) * 100)];
+    } catch {}
+  }
+  return null;
+}
+
 // ── GitHub movers-data 브랜치 읽기·쓰기 (노트북 키움도 같은 브랜치에 올리므로 contents API로 파일 단위만) ──
 const ghH = () => ({ authorization: `Bearer ${GH}`, "x-github-api-version": "2022-11-28", "user-agent": "donsan-kis" });
 async function ghRead(path) {
@@ -226,10 +254,13 @@ async function snap() {
   try { mkt = await marketAmt(); } catch (e) { console.log(`시장 거래대금 실패: ${e.message}`); }
   try { inv = await investors(); } catch (e) { console.log(`투자자 수급 실패: ${e.message}`); }
   const idx = Object.keys(IDX).length ? { ...IDX } : null;
+  let fut = null, nq = null;
+  try { fut = await futInvestors(); } catch (e) { console.log(`선물 수급 실패: ${e.message}`); }
+  try { nq = await nasdaqFut(); } catch (e) { console.log(`나스닥선물 실패: ${e.message}`); }
 
   const prev = await ghRead("intraday/kis-latest.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate"], snaps: [] };
-  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view: [], ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}) }]), hm);
+  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view: [], ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
   await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);
@@ -405,6 +436,8 @@ async function probe() {
   const m = await marketAmt();
   console.log(`시장 거래대금: 코스피 ${m.KOSPI.toLocaleString()}억 · 코스닥 ${m.KOSDAQ.toLocaleString()}억 (키움 market_amt.json 과 비교용)`);
   try { const v = await investors(); console.log(`투자자 순매수(억): 코스피 개인 ${v.KOSPI.p[2]} 외인 ${v.KOSPI.f[2]} 기관 ${v.KOSPI.o[2]} · 코스닥 개인 ${v.KOSDAQ.p[2]} 외인 ${v.KOSDAQ.f[2]} 기관 ${v.KOSDAQ.o[2]}`); } catch (e) { console.log(`투자자 수급 실패: ${e.message}`); }
+  try { const f = await futInvestors(); console.log(`선물 수급 [계약, 억]: ${JSON.stringify(f)}`); } catch (e) { console.log(`선물 수급 실패: ${e.message}`); }
+  console.log(`나스닥선물: ${JSON.stringify(await nasdaqFut())}`);
   const km = await ghRead("movers/market_amt.json");
   const last = km?.days?.at(-1);
   if (last) console.log(`키움 마지막 기록 ${last.d}: 코스피 ${last.kospi.toLocaleString()}억 · 코스닥 ${last.kosdaq.toLocaleString()}억`);
