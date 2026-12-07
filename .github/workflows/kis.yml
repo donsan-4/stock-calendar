@@ -21,7 +21,7 @@ permissions:
   contents: write
   actions: write
 concurrency:
-  group: kis-${{ inputs.mode || 'relay' }}  # 시험(probe 등)은 쉬고 있는 이어달리기를 기다리지 않게
+  group: kis-${{ github.ref_name }}-${{ inputs.mode || 'relay' }}  # 시험(probe 등)은 쉬고 있는 이어달리기를 기다리지 않게
   cancel-in-progress: false
 jobs:
   kis:
@@ -54,7 +54,7 @@ jobs:
         run: |
           mkdir -p .kis
           if [ -z "$KIS_APP_KEY" ]; then echo "KIS_APP_KEY 시크릿이 아직 없어 건너뜀 (이어달리기도 멈춤)"; echo "nokey=1" >> "$GITHUB_OUTPUT"; exit 0; fi
-          case "$MODE" in probe|snap|pre|close|closetest|history) node tools/kis.mjs "$MODE"; exit $? ;; esac
+          case "$MODE" in probe|snap|pre|close|closetest|history|views) node tools/kis.mjs "$MODE"; exit $? ;; esac
           hm() { TZ=Asia/Seoul date +%H%M; }
           dow=$(TZ=Asia/Seoul date +%u); now=$(hm)
           if [ "$dow" -le 5 ] && [ "$now" -ge 0800 ] && [ "$now" -lt 1550 ]; then
