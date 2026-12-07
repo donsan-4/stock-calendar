@@ -73,9 +73,11 @@ async function token() {
 }
 
 // ── 조회 (초당 20건 제한 → 호출 사이 0.1초) ──
+let nextAt = 0; // 동시에 불러도 전체가 초당 약 15건을 넘지 않게(호출 시작 간격 65ms)
 async function get(path, trId, params) {
-  for (let i = 0; i < 3; i++) {
-    await sleep(110);
+  for (let i = 0; i < 4; i++) {
+    const w = Math.max(0, nextAt - Date.now()); nextAt = Math.max(Date.now(), nextAt) + 65;
+    await sleep(w || 1);
     const r = await fetch(`${HOST}${path}?${new URLSearchParams(params)}`, {
       headers: { "content-type": "application/json; charset=utf-8", authorization: `Bearer ${await token()}`, appkey: KEY, appsecret: SECRET, tr_id: trId, custtype: "P" },
     });
@@ -533,6 +535,11 @@ async function idxClose(iscd, from, to) {
   }
   return rows;
 }
+// 여러 개를 동시에(작업자 n개) — 미국 서버↔한투 왕복이 길어 한 줄로 부르면 몇 시간 걸림(12-07 첫 실행)
+async function pool(items, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } }));
+}
 async function closebet(arg = "") {
   const [fromArg, limArg] = String(arg).split(/\s+/);
   const to = ymd8(new Date(Date.parse(kDay() + "T00:00:00Z")));
@@ -543,11 +550,9 @@ async function closebet(arg = "") {
   const idx = { KOSPI: await idxClose("0001", from, to), KOSDAQ: await idxClose("1001", from, to) };
   const events = [], dayAmt = {}; // dayAmt[날짜] = 그날 전 종목 대금 목록(순위 계산)
   let n = 0;
-  const bars = new Map();
-  for (const x of list) {
-    n++;
+  await pool(list, 6, async (x) => {
     let b;
-    try { b = await dailyBars(x.code, from, to); } catch (e) { console.log(`일봉 실패 ${x.name}: ${e.message}`); continue; }
+    try { b = await dailyBars(x.code, from, to); } catch (e) { console.log(`일봉 실패 ${x.name}: ${e.message}`); return; }
     for (let i = 1; i < b.length; i++) {
       const [d, o, h, l, c, amt] = b[i], pc = b[i - 1][4];
       (dayAmt[d] ||= []).push(amt);
@@ -557,18 +562,17 @@ async function closebet(arg = "") {
       events.push({ d, code: x.code, name: x.name, mkt: x.market, rate: r2(rate), hr: r2((h / pc - 1) * 100), amt, gap: r2((o / pc - 1) * 100),
         nx: nx ? [r2((nx[1] / c - 1) * 100), r2((nx[2] / c - 1) * 100), r2((nx[3] / c - 1) * 100), r2((nx[4] / c - 1) * 100), nx[5]] : null });
     }
-    if (n % 200 === 0) console.log(`일봉 ${n}/${list.length} · 사건 ${events.length}`);
-  }
+    if (++n % 200 === 0) console.log(`일봉 ${n}/${list.length} · 사건 ${events.length} · ${kHM()}`);
+  });
   // 그날 대금 순위
   for (const d in dayAmt) dayAmt[d].sort((a, b) => b - a);
   for (const e of events) e.rank = dayAmt[e.d].findIndex((v) => v <= e.amt) + 1;
   // 분봉: 13:31~15:30(120개) 한 번 → 14:00 대금·14:00 가격·14시 이후 고가
   let k = 0, fail = 0;
-  for (const e of events) {
-    k++;
+  await pool(events, 6, async (e) => {
     try {
       const m = await minuteBars(e.code, e.d, "153000");
-      if (!m.length) { e.m = null; continue; }
+      if (!m.length) { e.m = null; return; }
       m.sort((a, b) => a.t.localeCompare(b.t));
       const cum = m.every((x, i) => i === 0 || x.a >= m[i - 1].a); // 누적값인지(분마다 값인지) 판단
       const at14 = m.filter((x) => x.t <= "140000").at(-1);
@@ -576,8 +580,8 @@ async function closebet(arg = "") {
       const aft = cum ? (m.at(-1).a - (at14?.a ?? m[0].a)) : after.reduce((t, x) => t + x.a, 0);
       e.m = { cum, aft: r1(aft / 1e8), p14: at14?.p ?? null, n: m.length, first: m[0].t, last: m.at(-1).t };
     } catch (err) { fail++; e.m = null; if (fail < 5) console.log(`분봉 실패 ${e.name} ${e.d}: ${err.message}`); }
-    if (k % 300 === 0) console.log(`분봉 ${k}/${events.length} (실패 ${fail})`);
-  }
+    if (++k % 500 === 0) console.log(`분봉 ${k}/${events.length} (실패 ${fail}) · ${kHM()}`);
+  });
   const out = { made: kstNow().toISOString().slice(0, 19), from, to, note: "사건 = +5%↑·대금 300억↑, nx = 다음 날 [시가,고가,저가,종가 %(사건일 종가 대비), 대금억], m.aft = 14시 이후 대금(억)", idx, events };
   await ghWrite("backtest/closebet.json", JSON.stringify(out), `종가베팅 백테스트 자료 ${events.length}건`);
   console.log(`끝: 사건 ${events.length}건, 분봉 실패 ${fail}`);

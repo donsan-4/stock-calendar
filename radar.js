@@ -260,5 +260,5 @@
     return out;
   }
 
-  G.Radar = { build, compare, canon, alerts };
+  G.Radar = { build, compare, canon, alerts, dict, cands };
 })(typeof window !== "undefined" ? window : globalThis);
