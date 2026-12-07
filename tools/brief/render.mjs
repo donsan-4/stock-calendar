@@ -127,11 +127,10 @@ h1{font:800 86px/1.18 P;letter-spacing:-.04em}.h1s{font-size:68px;margin-bottom:
 .note{margin-top:50px;background:#fff;border-radius:24px;padding:30px 36px;font:500 40px/1.45 P;color:#3a3f47;box-shadow:0 1px 0 #e9e9e4,0 18px 40px rgba(17,20,24,.06)}.note b{font-weight:800;color:#c8102e}
 .endw{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%;gap:40px}.lg2 img{width:170px;height:170px;border-radius:36px;box-shadow:0 18px 40px rgba(17,20,24,.1)}.h1e{font-size:80px}.brand{font:700 36px P;color:#c8102e}
 .list .row .val:not(.ev){margin-left:auto}
-/* 영상 효과(12-08 사용자 "브리핑·강의 듣는 느낌, 위→아래로 눈이 따라가게"): 왼쪽 빨간 포인터가 읽는 줄을 위→아래로 짚고,
-   아직 안 읽은 줄은 옅게 → 짚으면 또렷. 강조는 선생님 빨간 펜처럼 형광펜 긋기·밑줄·동그라미(장면당 가장 큰 숫자 하나만). 카드(정지)는 다 그려진 화면 */
+/* 영상 효과(12-08 사용자 "브리핑·강의 듣는 느낌, 위→아래로 눈이 따라가게"): 아직 안 읽은 줄은 옅게 → 읽을 차례가 되면 또렷(위→아래).
+   왼쪽 빨간 포인터 막대는 사용자가 빼 달라고 함(12-08). 강조는 선생님 빨간 펜처럼 형광펜 긋기·밑줄·동그라미(장면당 가장 큰 숫자 하나만). 카드(정지)는 다 그려진 화면 */
 .hl{display:inline-block}.st,.pill,.big{position:relative}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
-.ptr{position:absolute;left:-36px;top:0;width:7px;height:60px;border-radius:4px;background:#c8102e;opacity:0}body.card .ptr{display:none}
 .ann{position:absolute;pointer-events:none;overflow:visible}.ann path{fill:none;stroke:#e0243b;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1;opacity:.88}
 .pill .ann.o,.ann.o{left:-22px;top:-18px;width:calc(100% + 44px);height:calc(100% + 36px)}.big .ann.u{left:0;bottom:-10px;width:100%;height:24px}.big .ann.u path{stroke-width:6}
 /* 세로판(릴스·틱톡 9:16): 위 = 오늘 한 줄(훅), 가운데 = 카드 영상 0.88배, 아래 = 앱 자막 자리(비움). 오른쪽 버튼 자리 피해 가운데 정렬 */
@@ -144,7 +143,7 @@ body.reels #rh{display:block;position:absolute;left:${RX}px;right:${RX}px;top:11
 body.reels #rf{display:block;position:absolute;left:0;right:0;top:${RY + RH + 34}px;text-align:center;font:600 28px P;color:#9aa0a8}`;
 const page = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>
 <div id="rh"><div class="ey">${esc(REY)}</div><div class="t">${esc(HOOK)}</div></div><div id="rf">돈산 국장노트 · donsan.kr</div><div id="stage"><div class="top"><img src="${LOGO}"><span>돈산 국장노트</span><span class="r">${esc(SC.label || "1분 시황")}</span></div><div class="bar"><i></i></div><div class="flash"></div>
-${S.map((s, i) => `<div class="sc" id="s${i}"><span class="ptr"></span>${s.h}</div>`).join("")}</div>
+${S.map((s, i) => `<div class="sc" id="s${i}">${s.h}</div>`).join("")}</div>
 <script>const S=${JSON.stringify(S.map(({ start, len }) => ({ start, len })))},TOTAL=${TOTAL};
 const cl=x=>Math.max(0,Math.min(1,x)),eo=p=>1-Math.pow(1-p,3),bn=x=>{const n=7.5625,d=2.75;if(x<1/d)return n*x*x;if(x<2/d)return n*(x-=1.5/d)*x+.75;if(x<2.5/d)return n*(x-=2.25/d)*x+.9375;return n*(x-=2.625/d)*x+.984375};
 const sn=x=>Math.sin(Math.PI*cl(x)),ring=(e,k,c)=>{if(k>0&&k<.6){const q=k/.6;e.style.boxShadow='0 0 0 '+(16*eo(q))+'px rgba('+c+','+(.22*(1-q))+')'}else e.style.boxShadow=''};
@@ -155,7 +154,7 @@ window.render=t=>{document.querySelector('.bar i').style.width=100*cl(t/TOTAL)+'
   // 휙: 장면이 오른쪽에서 휙 들어오고 왼쪽으로 휙 나감 + 넘어갈 때 하얀 번쩍
   const a=i===0?1:cl(L/.32),o=cl((s.len-L)/.32); // 첫 장면은 첫 프레임부터 다 보임(릴스·틱톡 첫 화면·썸네일)
   el.style.opacity=Math.min(a,o);el.style.transform='translateX('+((1-eo(a))*24-(1-eo(o))*24)+'px)';
-  // 짚을 자리(위→아래 순서): 처음 보일 때 한 번 위치를 잰다
+  // 읽을 순서(위→아래): 처음 보일 때 한 번 잰다
   if(!el._cues){const top=n=>{let y=0;while(n&&n!==el){y+=n.offsetTop;n=n.offsetParent}return y},m=new Map();
    el._cues=[...el.querySelectorAll('[data-b]')].filter(e=>e.dataset.b!=='drop').map(e=>{const bx=e.closest('.row,.st')||e,dt=e.closest('h1,.tagrow')?null:e.closest('.row,.st,.flow,.chips,.sub,.cap,.quote,.ask,.note,.foot');return{t:+e.dataset.t,y:top(bx),h:Math.max(44,bx.offsetHeight),dt}}).sort((p,q)=>p.t-q.t);
    el._cues.forEach(c=>{if(c.dt)m.set(c.dt,Math.min(m.get(c.dt)??99,c.t))});el._dim=[...m];
@@ -165,9 +164,7 @@ window.render=t=>{document.querySelector('.bar i').style.width=100*cl(t/TOTAL)+'
     if(o){const a0=-2.5+r()*.4,sw=2*Math.PI+.45+r()*.25,cx=W/2,cy=H/2,rx=W/2-5,ry=H/2-5,n=48;for(let x=0;x<=n;x++){const p=x/n,a=a0+sw*p,w=1+.03*Math.sin(p*9+r())-.05*p;d+=(x?'L':'M')+(cx+rx*w*Math.cos(a)).toFixed(1)+' '+(cy+ry*w*Math.sin(a)+p*4).toFixed(1)}}
     else{const y0=10+r()*5,y1=8+r()*6;d='M3 '+y0.toFixed(1)+' C '+(W*.3).toFixed(1)+' '+(y0-5).toFixed(1)+', '+(W*.66).toFixed(1)+' '+(y1+6).toFixed(1)+', '+(W-3)+' '+y1.toFixed(1)}
     v.querySelector('path').setAttribute('d',d)})}
-  {const cs=el._cues,p=el.querySelector('.ptr');let j=-1;cs.forEach((c,x)=>{if(L>=c.t)j=x});
-   if(j<0)p.style.opacity=0;else{const c=cs[j],pv=cs[j-1]||c,q=eo(cl((L-c.t)/.38));p.style.opacity=j===0?q:1;p.style.top=(pv.y+(c.y-pv.y)*q)+'px';p.style.height=(pv.h+(c.h-pv.h)*q)+'px'}
-   el._dim.forEach(([d,t])=>{d.style.opacity=(.34+.66*eo(cl((L-t+.12)/.4))).toFixed(3)})}
+  {el._dim.forEach(([d,t])=>{d.style.opacity=(.34+.66*eo(cl((L-t+.12)/.4))).toFixed(3)})}
     const h=el.querySelector('h1');if(h){const q=cl((L-.08)/.5);h.style.transform='scale('+(1+.025*Math.sin(Math.PI*q))+')';h.style.transformOrigin='left center'}
   const live=L<s.len-.6; // 끝나기 직전엔 다 멈춤(카드 = 정지 화면)
   el.querySelectorAll('[data-b]').forEach(e=>{const k=L-(+e.dataset.t),b=e.dataset.b;
