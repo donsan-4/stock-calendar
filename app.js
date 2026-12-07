@@ -1448,7 +1448,11 @@ function liftTitles(root) {
     const cands = VR_SRC.filter(Boolean).map((f) => ({ date: f.date, snap: (f.snaps || []).filter((x) => x.view?.length).pop() })).filter((c) => c.date && c.snap)
       .sort((a, b) => (b.date + b.snap.t).localeCompare(a.date + a.snap.t));
     if (!cands.length) { box.hidden = true; return; }
-    const { snap, date: vDate } = cands[0];
+    // 키움(노트북 ka00198)은 ETF 없이 20개가 꽉 차서 우선 — 한투보다 10분 넘게 뒤처질 때만 한투(12-07 사용자 "키움 조회순위 넣자")
+    const mins = (c) => +c.snap.t.slice(0, 2) * 60 + +c.snap.t.slice(3, 5);
+    const kw = VR_SRC[1] && cands.find((c) => c.date === VR_SRC[1].date && c.snap === (VR_SRC[1].snaps || []).filter((x) => x.view?.length).pop());
+    const pick = kw && kw.date === cands[0].date && mins(cands[0]) - mins(kw) <= 10 ? kw : cands[0];
+    const { snap, date: vDate } = pick;
     const rows = snap.view.map(([code, name, rate]) => ({ code, name, rate })).filter((x) => !VR_ETF.test(x.name)).slice(0, 20);
     const cnt = new Map();
     rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });
