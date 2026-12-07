@@ -634,6 +634,10 @@ function liftTitles(root) {
         h.remove(); dh.after(box);
         // 날짜 줄은 맨 위 그대로 (2026-12-06 사용자 "그날의 주도테마니까 날짜가 아래면 말이 안 됨")
       }
+      // 실시간 조회순위(12-07 사용자): 탭 맨 위, 날짜와 상관없는 '지금' 칸이라 날짜 줄보다 위
+      const vr = document.createElement("section"); vr.className = "card vr"; vr.id = "viewRank"; vr.hidden = true; vr.setAttribute("aria-label", "실시간 조회순위");
+      el.detail.prepend(vr);
+      if (typeof window.renderViewRank === "function") window.renderViewRank();
     }
     // 당일뉴스: 재료 성격(빨강) 줄을 날짜 줄 위로 — 1분시황처럼 '롤링 줄 → 빨강 포인트' 바로 이어지게 (2026-12-06 사용자 "레드가 딱 맞게")
     if (state.section === "news") {
@@ -1428,9 +1432,58 @@ function liftTitles(root) {
     box.hidden = false;
     placeFlow();
   }
+  // ── 실시간 조회순위(12-07 사용자): 주도테마 탭 맨 위에 조회 상위 1~20위를 테마 색 음영으로 → '지금 돈(관심)이 어디로' 한눈에
+  //    자료 = 한투 HTS 조회 상위 20(1분, kis-latest view) · 키움 실시간 조회순위(5분, latest view) 중 가장 최근 것. ETF·ETN은 뺌
+  //    테마 = 1초 종목압축과 같은 분류(최근 30일 장마감 기록 → 기본 업종표), 못 찾으면 회색 '미분류'
+  //    색 = 이번 화면에서 종목 수 많은 테마부터 고정 팔레트 순서 (탭 안에서는 같은 테마 = 같은 색)
+  const VR_COLORS = ["#4f6bd8", "#0f9488", "#d08a12", "#8b5cf6", "#3f9a3f", "#0891c2", "#c2569b", "#7c7f2a"];
+  const VR_ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스/;
+  let VR_SRC = []; // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
+  let vrPick = null; // 범례 칩 누르면 그 테마만 진하게
+  function renderViewRank() {
+    const box = document.getElementById("viewRank");
+    if (!box) return;
+    // 두 파일 중 가장 최근 날짜·시각의 조회순위
+    const cands = VR_SRC.filter(Boolean).map((f) => ({ date: f.date, snap: (f.snaps || []).filter((x) => x.view?.length).pop() })).filter((c) => c.date && c.snap)
+      .sort((a, b) => (b.date + b.snap.t).localeCompare(a.date + a.snap.t));
+    if (!cands.length) { box.hidden = true; return; }
+    const { snap, date: vDate } = cands[0];
+    const rows = snap.view.map(([code, name, rate]) => ({ code, name, rate })).filter((x) => !VR_ETF.test(x.name)).slice(0, 20);
+    const cnt = new Map();
+    rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });
+    const order = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
+    // 색은 2종목 이상 테마부터(한 종목뿐인 테마까지 다 칠하면 알록달록해져 '어디로'가 흐려짐) → 1종목 테마는 옅은 회색 + 이름만
+    const color = new Map(order.filter(([, n]) => n >= 2).slice(0, VR_COLORS.length).map(([t], i) => [t, VR_COLORS[i]]));
+    const none = rows.filter((x) => !x.th).length;
+    const today = vDate === todayStr;
+    const live = today && flowLive();
+    const d = parse(vDate);
+    if (vrPick && !color.has(vrPick)) vrPick = null;
+    const rt = (r) => r == null ? "" : `<span class="vr-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(1)}%</span>`;
+    const cell = (x, i) => {
+      const c = color.get(x.th);
+      return `<li class="${c ? "on" : "etc"}${vrPick && x.th !== vrPick ? " dim" : ""}"${c ? ` style="--vc:${c}"` : ""}><span class="vr-n">${i + 1}</span><span class="vr-nm">${stockA(x, "vr-stk")}<small>${esc(x.th || "미분류")}</small></span>${rt(x.rate)}</li>`;
+    };
+    const legend = order.filter(([t]) => color.has(t)).map(([t, n]) => `<button type="button" data-vrpick="${esc(t)}" aria-pressed="${vrPick === t}" style="--vc:${color.get(t)}"><i></i>${esc(t)}<b>${n}</b></button>`).join("")
+      + (rows.length - [...color.keys()].reduce((a, t) => a + cnt.get(t), 0) ? `<span class="vr-etc"><i></i>기타 ${rows.length - [...color.keys()].reduce((a, t) => a + cnt.get(t), 0)}</span>` : "");
+    // 20칸 비율 막대: 테마 색 덩어리 길이 = 종목 수 → '지금 어디로'를 한 줄로
+    const bar = order.filter(([t]) => color.has(t)).map(([t, n]) => `<i style="flex:${n};background:${color.get(t)}"></i>`).join("") + `<i class="etc" style="flex:${rows.length - [...color.keys()].reduce((a, t) => a + cnt.get(t), 0)}"></i>`;
+    box.innerHTML = `<div class="vr-h"><h3>실시간 조회순위</h3>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}<span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()}(${DOW[d.getDay()]}) `}${snap.t}${today ? "" : " 마지막"}</span><span class="vr-src">HTS 조회 상위 ${rows.length}</span></div>`
+      + `<div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div>`
+      + `<ol class="vr-list">${rows.map(cell).join("")}</ol>`
+      + `<p class="vr-note">많이 찾아본 순서 · 같은 색 = 같은 테마(최근 30일 장마감 기록 기준)${none ? ` · 회색 = 2종목 미만·미분류` : ""} · 참고용이며 투자 권유가 아닙니다</p>`;
+    box.hidden = false;
+  }
+  window.renderViewRank = renderViewRank;
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-vrpick]");
+    if (!b) return;
+    vrPick = vrPick === b.dataset.vrpick ? null : b.dataset.vrpick;
+    renderViewRank();
+  });
   function loadFlow() {
     Promise.all([flowGet(FLOW_API, FLOW_RAW), flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"))])
-      .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
+      .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); VR_SRC = [h, k]; const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); renderViewRank(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
     // 장 시작 전(08:00~09:10)엔 NXT 프리마켓 파일도 읽음
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
     if (m >= 475 && m <= 550) flowGet(FLOW_API.replace("latest.json", "kis-pre.json"), FLOW_RAW.replace("latest.json", "kis-pre.json"))

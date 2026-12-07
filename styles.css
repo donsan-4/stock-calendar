@@ -3116,3 +3116,32 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .ix-bg { fill: color-mix(in srgb, var(--muted) 13%, transparent); stroke: none; }
 .ix-bgl { fill: none; stroke: color-mix(in srgb, var(--muted) 45%, transparent); stroke-width: 1.2; }
 .ix-leg i.bgk { width: 12px; height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 22%, transparent); border-top: 1.5px solid color-mix(in srgb, var(--muted) 55%, transparent); }
+
+/* ── 실시간 조회순위 (주도테마 탭 맨 위, 12-07) — 테마 색 음영. 빨강은 쓰지 않음(탭의 빨강 포인트는 '주도테마·주도주' 하나) ── */
+#detail .vr { margin: 6px 0 14px; padding: 13px 13px 10px; }
+.vr-h { display: flex; align-items: center; gap: 6px; margin-bottom: 9px; }
+.vr-h h3 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+.vr-t { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.vr-src { margin-left: auto; font-size: 11.5px; color: var(--muted); }
+.vr-bar { display: flex; gap: 2px; height: 6px; margin-bottom: 8px; border-radius: 3px; overflow: hidden; }
+.vr-bar i { display: block; min-width: 0; }
+.vr-bar i.etc { background: var(--line-strong); }
+.vr-lg { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 9px; }
+.vr-lg button, .vr-lg .vr-etc { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.vr-lg i { width: 8px; height: 8px; border-radius: 50%; background: var(--vc, var(--line-strong)); }
+.vr-lg b { font-weight: 700; color: var(--vc); font-variant-numeric: tabular-nums; }
+.vr-lg .vr-etc { cursor: default; font-weight: 500; color: var(--muted); }
+.vr-lg button[aria-pressed="true"] { border-color: var(--vc); background: color-mix(in srgb, var(--vc) 12%, var(--surface)); }
+.vr-list { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(10, auto); gap: 4px 6px; margin: 0; padding: 0; list-style: none; }
+.vr-list li { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 5px 6px 5px 4px; border-radius: 8px; background: var(--surface-2); border-left: 3px solid var(--line-strong); }
+.vr-list li.on { background: color-mix(in srgb, var(--vc) 13%, var(--surface)); border-left-color: var(--vc); }
+.vr-list li.dim { opacity: .38; }
+.vr-n { flex: none; width: 15px; font-size: 11.5px; font-weight: 700; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.vr-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.vr-nm .vr-stk { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; letter-spacing: -0.03em; font-weight: 600; color: var(--text); text-decoration: none; }
+.vr-nm small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: var(--muted); }
+.vr-list li.on small { color: color-mix(in srgb, var(--vc) 80%, var(--text)); }
+.vr-r { flex: none; font-size: 11.5px; letter-spacing: -0.02em; font-weight: 700; color: var(--up); font-variant-numeric: tabular-nums; }
+.vr-r.neg { color: var(--down); }
+.vr-note { margin: 8px 2px 0; font-size: 11px; color: var(--muted); line-height: 1.45; }
+:root[data-theme="dark"] .vr-list li.on { background: color-mix(in srgb, var(--vc) 22%, var(--surface)); }
