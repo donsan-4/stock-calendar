@@ -490,6 +490,99 @@ async function probe() {
   if (last) console.log(`키움 마지막 기록 ${last.d}: 코스피 ${last.kospi.toLocaleString()}억 · 코스닥 ${last.kosdaq.toLocaleString()}억`);
 }
 
+// ── 종가베팅 백테스트 자료(12-07 사용자: "14시 이후 1,000억 유입 + 종가 고가면 종베 사이즈") ──
+//   1) 전 종목 일봉 1년(한투 일봉) → 그날 +5%↑ & 대금 300억↑ 종목(사건)
+//   2) 사건마다 그날 분봉(한투 주식일별분봉, 최대 1년 보관)으로 14:00까지 대금 → 14시 이후 대금
+//   3) 다음 날 시가·고가·저가·종가(사건일 종가 대비 %) + 지수(코스피·코스닥) 상태
+//   결과는 movers-data backtest/closebet.json (분석은 따로). 시세 조회만, 화면엔 통계만 씀
+async function dailyBars(code, from, to) {
+  const out = [];
+  let end = to;
+  for (let g = 0; g < 4; g++) {
+    const j = await get("/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice", "FHKST03010100", {
+      FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code, FID_INPUT_DATE_1: from, FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: "D", FID_ORG_ADJ_PRC: "0",
+    });
+    const rows = (j.output2 || []).filter((r) => r.stck_bsop_date && num(r.stck_clpr) > 0);
+    out.push(...rows.map((r) => [r.stck_bsop_date, num(r.stck_oprc), num(r.stck_hgpr), num(r.stck_lwpr), num(r.stck_clpr), r1(num(r.acml_tr_pbmn) / 1e8)]));
+    if (rows.length < 100) break;
+    const last = rows.at(-1).stck_bsop_date; // 최신→과거 순
+    const d = new Date(Date.parse(dash(last) + "T00:00:00Z") - 864e5);
+    end = ymd8(d);
+    if (end < from) break;
+  }
+  const m = new Map(out.map((r) => [r[0], r]));
+  return [...m.values()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+async function minuteBars(code, d8, hhmmss) {
+  const j = await get("/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice", "FHKST03010230", {
+    FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hhmmss, FID_INPUT_DATE_1: d8, FID_PW_DATA_INCU_YN: "N", FID_FAKE_TICK_INCU_YN: "",
+  });
+  return (j.output2 || []).filter((r) => r.stck_bsop_date === d8).map((r) => ({ t: r.stck_cntg_hour, p: num(r.stck_prpr), h: num(r.stck_hgpr), v: num(r.cntg_vol), a: num(r.acml_tr_pbmn) }));
+}
+async function idxClose(iscd, from, to) {
+  const rows = {};
+  let end = new Date(Date.parse(dash(to) + "T00:00:00Z"));
+  const stop = Date.parse(dash(from) + "T00:00:00Z");
+  for (let g = 0; g < 20 && end.getTime() >= stop; g++) {
+    const f = new Date(Math.max(stop, end.getTime() - 65 * 864e5));
+    const j = await get("/uapi/domestic-stock/v1/quotations/inquire-daily-indexchartprice", "FHKUP03500100", {
+      FID_COND_MRKT_DIV_CODE: "U", FID_INPUT_ISCD: iscd, FID_INPUT_DATE_1: ymd8(f), FID_INPUT_DATE_2: ymd8(end), FID_PERIOD_DIV_CODE: "D",
+    });
+    for (const r of j.output2 || []) if (r.stck_bsop_date) rows[r.stck_bsop_date] = [num(r.bstp_nmix_oprc), num(r.bstp_nmix_hgpr), num(r.bstp_nmix_lwpr), num(r.bstp_nmix_prpr)];
+    end = new Date(f.getTime() - 864e5);
+  }
+  return rows;
+}
+async function closebet(arg = "") {
+  const [fromArg, limArg] = String(arg).split(/\s+/);
+  const to = ymd8(new Date(Date.parse(kDay() + "T00:00:00Z")));
+  const from = fromArg ? fromArg.replace(/-/g, "") : ymd8(new Date(Date.now() - 372 * 864e5));
+  const all = await master();
+  const list = limArg ? all.slice(0, +limArg) : all;
+  console.log(`종목 ${list.length}개 · ${from}~${to}`);
+  const idx = { KOSPI: await idxClose("0001", from, to), KOSDAQ: await idxClose("1001", from, to) };
+  const events = [], dayAmt = {}; // dayAmt[날짜] = 그날 전 종목 대금 목록(순위 계산)
+  let n = 0;
+  const bars = new Map();
+  for (const x of list) {
+    n++;
+    let b;
+    try { b = await dailyBars(x.code, from, to); } catch (e) { console.log(`일봉 실패 ${x.name}: ${e.message}`); continue; }
+    for (let i = 1; i < b.length; i++) {
+      const [d, o, h, l, c, amt] = b[i], pc = b[i - 1][4];
+      (dayAmt[d] ||= []).push(amt);
+      const rate = (c / pc - 1) * 100;
+      if (rate < 5 || amt < 300) continue;
+      const nx = b[i + 1];
+      events.push({ d, code: x.code, name: x.name, mkt: x.market, rate: r2(rate), hr: r2((h / pc - 1) * 100), amt, gap: r2((o / pc - 1) * 100),
+        nx: nx ? [r2((nx[1] / c - 1) * 100), r2((nx[2] / c - 1) * 100), r2((nx[3] / c - 1) * 100), r2((nx[4] / c - 1) * 100), nx[5]] : null });
+    }
+    if (n % 200 === 0) console.log(`일봉 ${n}/${list.length} · 사건 ${events.length}`);
+  }
+  // 그날 대금 순위
+  for (const d in dayAmt) dayAmt[d].sort((a, b) => b - a);
+  for (const e of events) e.rank = dayAmt[e.d].findIndex((v) => v <= e.amt) + 1;
+  // 분봉: 13:31~15:30(120개) 한 번 → 14:00 대금·14:00 가격·14시 이후 고가
+  let k = 0, fail = 0;
+  for (const e of events) {
+    k++;
+    try {
+      const m = await minuteBars(e.code, e.d, "153000");
+      if (!m.length) { e.m = null; continue; }
+      m.sort((a, b) => a.t.localeCompare(b.t));
+      const cum = m.every((x, i) => i === 0 || x.a >= m[i - 1].a); // 누적값인지(분마다 값인지) 판단
+      const at14 = m.filter((x) => x.t <= "140000").at(-1);
+      const after = m.filter((x) => x.t > "140000");
+      const aft = cum ? (m.at(-1).a - (at14?.a ?? m[0].a)) : after.reduce((t, x) => t + x.a, 0);
+      e.m = { cum, aft: r1(aft / 1e8), p14: at14?.p ?? null, n: m.length, first: m[0].t, last: m.at(-1).t };
+    } catch (err) { fail++; e.m = null; if (fail < 5) console.log(`분봉 실패 ${e.name} ${e.d}: ${err.message}`); }
+    if (k % 300 === 0) console.log(`분봉 ${k}/${events.length} (실패 ${fail})`);
+  }
+  const out = { made: kstNow().toISOString().slice(0, 19), from, to, note: "사건 = +5%↑·대금 300억↑, nx = 다음 날 [시가,고가,저가,종가 %(사건일 종가 대비), 대금억], m.aft = 14시 이후 대금(억)", idx, events };
+  await ghWrite("backtest/closebet.json", JSON.stringify(out), `종가베팅 백테스트 자료 ${events.length}건`);
+  console.log(`끝: 사건 ${events.length}건, 분봉 실패 ${fail}`);
+}
+
 const cmd = process.argv[2] || "probe";
 try {
   if (cmd === "snap") await snap();
@@ -498,6 +591,7 @@ try {
   else if (cmd === "close") await close();
   else if (cmd === "closetest") await close(true);
   else if (cmd === "vsnap") await vsnap();
+  else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "views") { await token(); const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
   else await probe();
 } catch (e) {
