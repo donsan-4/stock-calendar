@@ -3089,3 +3089,25 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 /* 아래 탭 5개: 360px 폰에서도 글씨 한 줄 */
 @media (max-width: 720px) { .tabbar button { min-width: 0; padding: 0 1px; } .tabbar span { white-space: nowrap; letter-spacing: -0.04em; } }
 @media (max-width: 380px) { .tabbar span { font-size: 11.5px; } .tabbar svg { width: 25px; height: 25px; } }
+/* 지수·수급: 나스닥선물 겹침 · 커플링 막대 · 선물 수급 (12-07) */
+.ix { --ix-nq: #8b8f98; }
+.ix-ln.dash { stroke-dasharray: 4 3; stroke-width: 1.8; }
+.ix-leg i.dash { background: repeating-linear-gradient(90deg, var(--ix-nq) 0 4px, transparent 4px 6px) !important; }
+.ix-legu { margin-left: auto; font-size: 11px; color: var(--muted); }
+.ix-sub { margin: -2px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.ix-sub span { font-weight: 700; font-variant-numeric: tabular-nums; margin-left: 4px; }
+.ix-sub .up { color: var(--up); } .ix-sub .dn { color: var(--down); }
+.ix-cp { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
+.ix-cr { display: grid; grid-template-columns: 70px 1fr 82px; align-items: center; gap: 10px; }
+.ix-cn { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.ix-cb { position: relative; height: 10px; border-radius: 999px; background: var(--surface-3, var(--surface-2)); }
+.ix-cb::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line-strong, var(--muted)); }
+.ix-cb i { position: absolute; top: 0; bottom: 0; border-radius: 999px; }
+.ix-cb i.pos { background: var(--text-2); }
+.ix-cb i.neg { background: color-mix(in srgb, var(--text-2) 45%, transparent); }
+.ix-cw { font-size: 12px; font-weight: 600; color: var(--muted); text-align: right; white-space: nowrap; }
+.ix-cw.on { color: var(--text); font-weight: 800; }
+.ix-cnote { margin: 10px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+.ix-seg.sm { margin: 0 0 6px; }
+.ix-seg.sm button { font-size: 12px; padding: 5px 12px; }
+.ix-seg.sm button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
