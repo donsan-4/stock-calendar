@@ -1,4 +1,4 @@
-// 지수·수급 탭 (2026-12-07 사용자 제안): 코스피·코스닥 지수 추이 + 개인·외국인·기관 순매수 추이
+// 지수·수급 탭 (2026-12-07 사용자 제안): 코스피·코스닥 지수(+나스닥선물 % 겹침) 추이 · 커플링 막대 · 개인·외국인·기관 현물/선물 순매수 추이
 //   숫자만이 아니라 '장중에 어떻게 흘러왔는지'가 핵심(사용자) → 지수 그래프와 수급 그래프를 같은 시간축으로 위아래에 두고,
 //   손가락/마우스를 대면 두 그래프에 같은 시각 세로선 + 그 시각 값이 함께 뜸
 //   자료: 한투 수집기(tools/kis.mjs snap)가 1분마다 movers-data/intraday/kis-latest.json 의 각 스냅샷에 idx·inv 를 넣음
@@ -9,6 +9,20 @@
   if (!box) return;
   const MK = { KOSPI: "코스피", KOSDAQ: "코스닥" };
   const WHO = [["p", "개인"], ["f", "외국인"], ["o", "기관"]];
+  const FUT = { K200F: "코스피200 선물", STKF: "주식선물" };
+  let futK = "K200F";
+  const pct = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}%`;
+  // 커플링(12-07 사용자 "그날그날 어디랑 커플링되는지가 중요"): 오늘 지수(등락률) 흐름과 각 흐름이 얼마나 같이 움직였나 = 상관계수(−1~1)
+  function corr(a, b) {
+    const xs = [], ys = [];
+    a.forEach((v, i) => { if (v != null && b[i] != null) { xs.push(v); ys.push(b[i]); } });
+    if (xs.length < 8) return null; // 5분 변화 8개(약 40분) 이상 쌓여야
+    const mx = xs.reduce((p, v) => p + v, 0) / xs.length, my = ys.reduce((p, v) => p + v, 0) / ys.length;
+    let sxy = 0, sxx = 0, syy = 0;
+    xs.forEach((x, i) => { const dx = x - mx, dy = ys[i] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; });
+    return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null;
+  }
+  const cword = (c) => (c >= 0.7 ? "강하게 같이" : c >= 0.4 ? "같이" : c > -0.4 ? "따로" : c > -0.7 ? "반대로" : "강하게 반대로");
   let data = null, mkt = (() => { try { return localStorage.getItem("sc:ixMkt") || "KOSPI"; } catch { return "KOSPI"; } })();
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const fmt = (v) => Math.round(v).toLocaleString("ko-KR");
@@ -27,14 +41,14 @@
 
   function rows(m) {
     if (!data?.snaps) return [];
-    return data.snaps.filter((s) => s.idx?.[m] && s.inv?.[m] && toM(s.t) >= T0 && toM(s.t) <= T1 + 5).map((s) => ({ t: s.t, m: Math.min(toM(s.t), T1), idx: s.idx[m], inv: s.inv[m] }));
+    return data.snaps.filter((s) => s.idx?.[m] && s.inv?.[m] && toM(s.t) >= T0 && toM(s.t) <= T1 + 5).map((s) => ({ t: s.t, m: Math.min(toM(s.t), T1), idx: s.idx[m], inv: s.inv[m], nq: s.nq || null, fut: s.fut || null }));
   }
 
   // 시간축 그래프 한 개: series = [{key, label, vals:[...], color}], base = 0선 또는 전일 종가
   const W = 340, PL = 6, PR = 50;
   function chart(rs, series, { h, base, baseLabel, fmtV }) {
     const xs = (m) => PL + ((m - A0) / (A1 - A0)) * (W - PL - PR);
-    const all = series.flatMap((s) => s.vals).concat(base != null ? [base] : []);
+    const all = series.flatMap((s) => s.vals).filter((v) => v != null).concat(base != null ? [base] : []);
     let lo = Math.min(...all), hi = Math.max(...all);
     if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
     const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
@@ -48,14 +62,16 @@
       + `<text class="ix-ax" x="${xs(A0)}" y="${h - 4}" text-anchor="start">${hm(A0)}</text><text class="ix-ax" x="${xs(A1)}" y="${h - 4}" text-anchor="end">${hm(A1)}</text>`;
     const bl = base != null ? `<line class="ix-base" x1="${PL}" x2="${W - PR}" y1="${ys(base)}" y2="${ys(base)}"/><text class="ix-ax" x="${W - PR + 4}" y="${ys(base) + 3.5}">${baseLabel}</text>` : "";
     // 오른쪽 끝 값 라벨: 겹치지 않게 위에서부터 최소 13px 간격
-    const ends = series.map((s) => ({ s, y: ys(s.vals[s.vals.length - 1]) })).sort((a, b) => a.y - b.y);
+    const lastOf = (s) => { for (let i = s.vals.length - 1; i >= 0; i--) if (s.vals[i] != null) return i; return -1; };
+    const ends = series.filter((s) => lastOf(s) >= 0).map((s) => ({ s, y: ys(s.vals[lastOf(s)]) })).sort((a, b) => a.y - b.y);
     for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
-    const lines = series.map((s) => {
-      const d = s.vals.map((v, i) => `${i ? "L" : "M"}${xs(rs[i].m).toFixed(1)},${ys(v).toFixed(1)}`).join("");
-      const lx = xs(rs[rs.length - 1].m), ly = ys(s.vals[s.vals.length - 1]);
-      return `<path class="ix-ln" d="${d}" style="stroke:${s.color}"/><circle class="ix-dot" cx="${lx}" cy="${ly}" r="3.2" style="fill:${s.color}"/>`;
+    const lines = series.filter((s) => lastOf(s) >= 0).map((s) => {
+      let d = "", pen = false;
+      s.vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${xs(rs[i].m).toFixed(1)},${ys(v).toFixed(1)}`; pen = true; });
+      const li = lastOf(s), lx = xs(rs[li].m), ly = ys(s.vals[li]);
+      return `<path class="ix-ln${s.dash ? " dash" : ""}" d="${d}" style="stroke:${s.color}"/><circle class="ix-dot" cx="${lx}" cy="${ly}" r="3.2" style="fill:${s.color}"/>`;
     }).join("");
-    const labs = ends.map(({ s, y }) => `<text class="ix-end" x="${W - PR + 4}" y="${y + 4}">${fmtV(s.vals[s.vals.length - 1])}</text>`).join("");
+    const labs = ends.map(({ s, y }) => `<text class="ix-end" x="${W - PR + 4}" y="${y + 4}">${fmtV(s.vals[lastOf(s)])}</text>`).join("");
     return `<svg class="ix-svg" viewBox="0 0 ${W} ${h}" data-h="${h}">${grid}${bl}${lines}${labs}<line class="ix-cross" x1="0" x2="0" y1="6" y2="${h - 18}" hidden/></svg>`;
   }
 
@@ -85,9 +101,33 @@
       const v = r.inv[k][2], d = i ? v - cps[i - 1][1].inv[k][2] : null;
       return `<b class="${cls(v)}">${sgn(v)}${d != null ? `<small class="${cls(d)}">${d >= 0 ? "▲" : "▼"}${fmt(Math.abs(d))}</small>` : ""}</b>`;
     }).join("")}</div>`).join("");
+    const idxCol = diff >= 0 ? "var(--up)" : "var(--down)";
+    const nqLast = [...rs].reverse().find((r) => r.nq)?.nq || null;
+    // 커플링 막대: 지수 등락률과 같이 움직인 정도
+    //   누적 값끼리 비교하면 추세만 같아도 다 '같이'로 나와서, 5분마다 '얼마나 움직였나(변화량)'끼리 비교함 → 5분 단위로 같이 오르내렸는지
+    const g5 = rs.filter((r) => r.m % 5 === 0);
+    const dif = (f) => g5.slice(1).map((r, i) => { const a = f(r), b = f(g5[i]); return a == null || b == null ? null : a - b; });
+    const ix = dif((r) => r.idx[1]);
+    const cands = [["나스닥선물", dif((r) => (r.nq ? r.nq[1] : null))], ["외인 선물", dif((r) => (r.fut ? r.fut.K200F.f[0] : null))], ["외인 현물", dif((r) => r.inv.f[2])], ["기관 현물", dif((r) => r.inv.o[2])], ["개인 현물", dif((r) => r.inv.p[2])]];
+    const cs = cands.map(([n, a]) => [n, corr(ix, a)]).filter(([, c]) => c != null);
+    const coupleCard = !cs.length ? `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]}는 누구랑 같이 움직였나</h3></div><p class="ix-cnote">장 시작 후 40분쯤 쌓이면 나스닥선물·외인 선물·현물 수급 중 무엇과 같이 움직였는지 보여 드려요.</p></div>` : `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]}는 누구랑 같이 움직였나</h3></div>`
+      + `<div class="ix-cp">${cs.map(([n, c]) => `<div class="ix-cr"><span class="ix-cn">${n}</span><span class="ix-cb"><i class="${c >= 0 ? "pos" : "neg"}" style="${c >= 0 ? "left:50%" : `left:${50 + c * 50}%`};width:${Math.abs(c) * 50}%"></i></span><span class="ix-cw ${c >= 0.4 ? "on" : ""}">${cword(c)}</span></div>`).join("")}</div>`
+      + `<p class="ix-cnote">가운데가 '따로', 오른쪽으로 길수록 지수와 같은 방향, 왼쪽은 반대 방향 · 오늘 ${rs[0].t}부터 5분마다 움직인 방향 기준</p></div>`;
+    // 선물 수급 (계약)
+    const fr = rs.filter((r) => r.fut);
+    const fl = fr[fr.length - 1];
+    const futCard = fl ? `<div class="ix-card"><div class="ix-h"><h3>선물 수급 흐름</h3><span class="ix-u">누적 · 단위 계약</span></div>`
+      + `<div class="ix-seg sm" role="group" aria-label="선물 선택">${Object.entries(FUT).map(([k, n]) => `<button data-ixf="${k}" aria-pressed="${k === futK}">${n}</button>`).join("")}</div>`
+      + `<div class="ix-plot" data-k="fut">${chart(rs, WHO.map(([k]) => ({ vals: rs.map((r) => (r.fut ? r.fut[futK][k][0] : null)), color: COL[k] })), { h: 170, base: 0, baseLabel: "0", fmtV: sgn })}<div class="ix-tip" hidden></div></div>`
+      + `<div class="ix-tb"><div class="ix-r hd"><span class="ix-unit">순매수</span>${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`
+      + `<div class="ix-r net"><span>계약</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][0])}">${sgn(fl.fut[futK][k][0])}</b>`).join("")}</div>`
+      + `<div class="ix-r"><span>억원</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][1])}">${sgn(fl.fut[futK][k][1])}</b>`).join("")}</div></div></div>` : "";
     box.innerHTML = `<div class="ix-top">${seg}<span class="ix-time">${day} ${esc(last.t)} 기준</span></div>`
       + `<div class="ix-card"><div class="ix-h"><h3>${MK[mkt]} 지수</h3><span class="ix-v">${v.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><span class="ix-c ${cls(diff)}">${diff > 0 ? "▲" : diff < 0 ? "▼" : ""}${Math.abs(diff).toFixed(2)} (${chg > 0 ? "+" : ""}${chg.toFixed(2)}%)</span></div>`
-      + `<div class="ix-plot" data-k="idx">${chart(rs, [{ vals: rs.map((r) => r.idx[0]), color: diff >= 0 ? "var(--up)" : "var(--down)" }], { h: 150, base: prev, baseLabel: "전일", fmtV: (x) => x.toFixed(0) })}<div class="ix-tip" hidden></div></div></div>`
+      + (nqLast ? `<div class="ix-sub">나스닥선물 <span class="${cls(nqLast[1])}">${pct(nqLast[1])}</span></div>` : "")
+      + `<div class="ix-leg"><span><i style="background:${idxCol}"></i>${MK[mkt]}</span>${nqLast ? `<span><i class="dash" style="background:var(--ix-nq)"></i>나스닥선물</span>` : ""}<span class="ix-legu">전일 대비 %</span></div>`
+      + `<div class="ix-plot" data-k="idx">${chart(rs, [{ vals: rs.map((r) => r.idx[1]), color: idxCol }].concat(nqLast ? [{ vals: rs.map((r) => (r.nq ? r.nq[1] : null)), color: "var(--ix-nq)", dash: true }] : []), { h: 160, base: 0, baseLabel: "전일", fmtV: pct })}<div class="ix-tip" hidden></div></div></div>`
+      + coupleCard
       + `<div class="ix-card"><div class="ix-h"><h3>투자자별 순매수 흐름</h3><span class="ix-u">누적 · 단위 억원</span></div>`
       + `<div class="ix-leg">${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`
       + `<div class="ix-plot" data-k="inv">${chart(rs, WHO.map(([k]) => ({ vals: rs.map((r) => r.inv[k][2]), color: COL[k] })), { h: 190, base: 0, baseLabel: "0", fmtV: sgn })}<div class="ix-tip" hidden></div></div>`
@@ -97,6 +137,7 @@
       + (cpRows ? `<div class="ix-r sub" role="row"><span>시각별 누적</span></div>${cpRows}` : "")
       + `<div class="ix-r" role="row"><span>매수</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][1])}</b>`).join("")}</div>`
       + `<div class="ix-r" role="row"><span>매도</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][0])}</b>`).join("")}</div></div></div>`
+      + futCard
       + `<p class="ix-note">한국투자증권 Open API 장중 잠정치(1분마다) · 장 마감 뒤 확정치와 조금 다를 수 있음 · 참고용이며 투자 권유가 아닙니다</p>`;
     box.hidden = false;
   }
@@ -117,7 +158,9 @@
       const c = pl.querySelector(".ix-cross"); c.setAttribute("x1", bx); c.setAttribute("x2", bx); c.hidden = false; c.removeAttribute("hidden");
       const tip = pl.querySelector(".ix-tip");
       tip.innerHTML = pl.dataset.k === "idx"
-        ? `<b>${best.t}</b> ${best.idx[0].toFixed(2)} <span class="${cls(best.idx[2])}">${best.idx[1] > 0 ? "+" : ""}${best.idx[1].toFixed(2)}%</span>`
+        ? `<b>${best.t}</b> ${best.idx[0].toFixed(2)} <span class="${cls(best.idx[2])}">${pct(best.idx[1])}</span>${best.nq ? ` 나스닥선물 <span class="${cls(best.nq[1])}">${pct(best.nq[1])}</span>` : ""}`
+        : pl.dataset.k === "fut"
+        ? (best.fut ? `<b>${best.t}</b> <em>계약</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.fut[futK][k][0])}">${sgn(best.fut[futK][k][0])}</span>`).join("  ")}` : `<b>${best.t}</b> 선물 자료 없음`)
         : `<b>${best.t}</b> <em>억원</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.inv[k][2])}">${sgn(best.inv[k][2])}</span>`).join("  ")}`;
       tip.hidden = false;
     });
@@ -130,6 +173,8 @@
   box.addEventListener("pointerdown", hover);
   box.addEventListener("pointerleave", unhover);
   box.addEventListener("click", (e) => {
+    const f = e.target.closest("[data-ixf]");
+    if (f) { futK = f.dataset.ixf; render(); return; }
     const b = e.target.closest("[data-ixm]");
     if (!b) return;
     mkt = b.dataset.ixm;
