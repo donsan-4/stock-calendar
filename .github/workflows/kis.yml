@@ -76,9 +76,10 @@ jobs:
           fi
           hm() { TZ=Asia/Seoul date +%H%M; }
           dow=$(TZ=Asia/Seoul date +%u); now=$(hm)
-          if [ "$dow" -le 5 ] && [ "$now" -ge 0800 ] && [ "$now" -lt 2000 ]; then
+          if [ "$dow" -le 5 ] && [ "$now" -ge 0730 ] && [ "$now" -lt 2000 ]; then
             for i in $(seq 1 30); do
-              if [ "$(hm)" -lt 0855 ]; then node tools/kis.mjs pre || echo "[$i] 프리마켓 실패"; node tools/kis.mjs vsnap || echo "[$i] 장전 조회순위 실패"   # 08:00부터 조회순위도(12-08 사용자 "왜 안 도나")
+              if [ "$(hm)" -lt 0800 ]; then node tools/kis.mjs vsnap || echo "[$i] 장전 조회순위 실패"   # 07:30~08:00 조회순위만(12-08 사용자 "장전에도 많이 봄")
+              elif [ "$(hm)" -lt 0855 ]; then node tools/kis.mjs pre || echo "[$i] 프리마켓 실패"; node tools/kis.mjs vsnap || echo "[$i] 장전 조회순위 실패"   # 08:00부터 조회순위도(12-08 사용자 "왜 안 도나")
               elif [ "$(hm)" -lt 1550 ]; then node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"
               else node tools/kis.mjs vsnap || echo "[$i] 애프터마켓 조회순위 실패"; fi   # 15:50~20:00 조회순위만(12-07 사용자)
               # 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 5분마다, 실패해도 수집은 계속
@@ -90,10 +91,10 @@ jobs:
               [ "$i" -lt 30 ] && sleep $(( 60 - $(date +%s) % 60 + 20 ))   # 1분마다(12-07 사용자), 분 경계 + 20초에 맞춤
             done
           else
-            # 장 밖: 다음 평일 08:00까지 기다림 (최대 5시간씩 끊어서)
+            # 장 밖: 다음 평일 07:30까지 기다림 (최대 5시간씩 끊어서)
             secs=$(TZ=Asia/Seoul python3 -c '
           import datetime as d
-          n=d.datetime.now(); t=n.replace(hour=8,minute=0,second=0,microsecond=0)
+          n=d.datetime.now(); t=n.replace(hour=7,minute=30,second=0,microsecond=0)
           if n>=t: t+=d.timedelta(days=1)
           while t.weekday()>=5: t+=d.timedelta(days=1)
           print(int((t-n).total_seconds()))')
