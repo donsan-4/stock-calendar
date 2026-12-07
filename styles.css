@@ -3154,3 +3154,7 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 
 .ix-cg { margin: 6px 0 -2px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
 .ix-cp > .ix-cg:first-child { margin-top: 0; }
+/* 조회순위 등락률 ↔ 거래대금 전환(12-07 사용자) — 제목 줄 오른쪽, 조용한 회색 알약(빨강 포인트는 안 씀) */
+.vr-h .vr-seg { margin: 0 0 0 auto; align-self: center; padding: 2px; gap: 2px; }
+.vr-h .vr-seg button { font-size: 11.5px; padding: 4px 10px; }
+.vr-r.amt { color: var(--text-2); }
