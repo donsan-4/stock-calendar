@@ -1236,7 +1236,7 @@ function liftTitles(root) {
       const bt = F.bt?.m?.[down[0] || "kospi"], tb = (st) => bt?.table?.find((t) => t.state === st);
       const tip = tb("down") && tb("up") ? `지난 ${new Date().getFullYear() - +bt.from.slice(0, 4)}년 ${NM[down[0] || "kospi"]}: 이 경보가 켜진 날 뒤 20거래일 안에 -7% 넘게 빠진 경우 ${tb("down").dd7}% (20일선 위일 땐 ${tb("up").dd7}%) · 일봉 종가 기준 참고용 통계` : "일봉 종가 기준 · 참고용";
       const ln = ({ st, ks }) => st === "down"
-        ? `<b class="rk-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>${nmg(ks)} 20일선 아래</b><span class="rk-l rk-s">전고점 돌파 못 하는 중 <small>${ks.map((k) => `${NM[k]} ${md(N[k].hiD)}`).join(" · ")}</small></span>`
+        ? `<b class="rk-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>${nmg(ks)} 20일선 아래</b><span class="rk-l rk-s">전고점 돌파 못 하는 중 <small>${(() => { const dd = (k) => N[k].hi && N[k].px ? `${(Math.round((N[k].px / N[k].hi - 1) * 1000) / 10).toFixed(1)}%` : ""; return ks.length > 1 ? `고점 대비 ${ks.map((k) => `${NM[k]} ${dd(k)}`).join(" · ")}` : `${md(N[ks[0]].hiD).replace(".", "/")} 고점 대비 ${dd(ks[0])}`; })()}</small></span>`
         : st === "weak" ? `<span class="rk-l rk-m">${nmg(ks)} 20일선 아래 · 전고점 뒤 눌림</span>`
         : `<span class="rk-l">${nmg(ks)} 20일선 위</span>`;
       return `<span class="rk${down.length ? " rk-on" : ""}" title="${esc(tip)}">${groups.map(ln).join("")}${down.length ? `<span class="rk-l rk-p">돈산 원칙: 하락 구간엔 소극적 매매 · 시드 1/5</span>` : ""}</span>`;
