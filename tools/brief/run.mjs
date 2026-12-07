@@ -72,17 +72,44 @@ async function makeDraft(slot, sc) {
   const mk = path.join("/tmp", "brief-market.json");
   fs.writeFileSync(mk, await (await fetch(`https://raw.githubusercontent.com/${REPO}/market-data/market.json`, { cache: "no-store" })).text());
   node("render.mjs", [sp, mk, dir]);
+  // 세로판(릴스·틱톡)은 brief-data 에 안 올림(용량). 공개할 때 사장님께 텔레로 보냄 → /tmp 에 잠깐 둠
+  const rd = path.join(REELS_TMP, slot); fs.rmSync(rd, { recursive: true, force: true }); fs.mkdirSync(rd, { recursive: true });
+  for (const f of ["reels.mp4", "reels-cover.jpg"]) if (fs.existsSync(path.join(dir, f))) fs.renameSync(path.join(dir, f), path.join(rd, f));
   const s = state.slots[slot] || (state.slots[slot] = { date: slot.slice(0, 10), mode: slot.endsWith("post") ? "post" : slot.endsWith("test") ? "test" : "pre", rev: 0 });
   s.status = "draft"; s.rev = sc.rev || 1; s.made = new Date().toISOString();
   push(`1분 시황 초안 ${slot} (${s.rev})`);
   await sendDraft(slot);
 }
 
+// ── 세로판(인스타 릴스·틱톡): 사장님이 직접 올림(12-07 사용자). 공개 때 파일(원본 화질 그대로 = 문서로)·표지·캡션을 개인 DM으로
+const REELS_TMP = path.join("/tmp", "brief-reels");
+const TAGS = "#주식 #국내주식 #주식시황 #코스피 #코스닥 #주도주 #테마주 #거래대금 #돈산";
+function reelsCaption(sc, label) {
+  const paras = String(sc.text || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const body = paras.slice(1, 3).join("\n\n"); // 첫 문단은 제목과 같아서 뺌, 두세 번째 문단만(짧게)
+  return `${sc.title || ""} | ${label} 1분 시황\n\n${body}\n\n전체 카드뉴스·일정은 프로필 링크 donsan.kr\n※ 개인 기록·참고용, 투자 권유 아님\n\n${TAGS}`;
+}
+async function sendReels(slot, label) {
+  if (!OWNER) return;
+  const rd = path.join(REELS_TMP, slot), src = path.join(BD, "drafts", slot);
+  if (!fs.existsSync(path.join(rd, "reels.mp4"))) { // 다른 실행에서 그린 초안이면 다시 그림
+    const mk = path.join("/tmp", "brief-market.json");
+    if (!fs.existsSync(mk)) fs.writeFileSync(mk, await (await fetch(`https://raw.githubusercontent.com/${REPO}/market-data/market.json`, { cache: "no-store" })).text());
+    node("render.mjs", [path.join(src, "script.json"), mk, rd]);
+  }
+  const sc = JSON.parse(fs.readFileSync(path.join(src, "script.json"), "utf8"));
+  const fd = new FormData(); fd.append("chat_id", OWNER); fd.append("caption", "📱 인스타 릴스·틱톡용 세로 영상(1080×1920). 파일로 보내서 화질 그대로예요");
+  fd.append("document", new Blob([fs.readFileSync(path.join(rd, "reels.mp4"))], { type: "video/mp4" }), `donsan-${slot}.mp4`); await tg("sendDocument", fd, true);
+  if (fs.existsSync(path.join(rd, "reels-cover.jpg"))) { const f2 = new FormData(); f2.append("chat_id", OWNER); f2.append("caption", "표지(커버)로 쓰세요");
+    f2.append("document", new Blob([fs.readFileSync(path.join(rd, "reels-cover.jpg"))], { type: "image/jpeg" }), `donsan-${slot}-cover.jpg`); await tg("sendDocument", f2, true); }
+  await tg("sendMessage", { chat_id: OWNER, text: `📝 캡션(길게 눌러 복사)\n\n<code>${h(reelsCaption(sc, label))}</code>`, parse_mode: "HTML" });
+}
+
 // ── 공개: drafts → content/<slot>/ 올리고, 그 커밋 주소로 content.json 에 회차 추가, 채널 알림
 async function publish(slot) {
   const s = state.slots[slot], src = path.join(BD, "drafts", slot), dst = path.join(BD, "content", slot);
   fs.mkdirSync(dst, { recursive: true });
-  for (const f of fs.readdirSync(src)) if (/\.(webp|mp4)$/.test(f)) fs.copyFileSync(path.join(src, f), path.join(dst, f));
+  for (const f of fs.readdirSync(src)) if (/\.(webp|mp4)$/.test(f) && !/^reels/.test(f)) fs.copyFileSync(path.join(src, f), path.join(dst, f));
   s.status = "publishing"; push(`1분 시황 공개 파일 ${slot}`);
   const sha = git("rev-parse", "HEAD"), sc = JSON.parse(fs.readFileSync(path.join(src, "script.json"), "utf8")), meta = JSON.parse(fs.readFileSync(path.join(src, "meta.json"), "utf8"));
   const CF = path.join(BD, "content.json"), list = fs.existsSync(CF) ? JSON.parse(fs.readFileSync(CF, "utf8")) : [];
@@ -96,6 +123,7 @@ async function publish(slot) {
   const quiet = hm >= 2200 || hm < 700;
   if (TOKEN) await tg("sendMessage", { chat_id: CHANNEL, text: `📮 <b>1분 시황 올라왔어요</b> · ${h(entry.label)}\n${h(entry.title || "")}\n\n카드뉴스·1분 영상 👉 https://donsan.kr/?ref=tg`, parse_mode: "HTML", disable_notification: quiet || undefined });
   await tellOwner(`✅ 공개했어요 · ${h(entry.label)}\nhttps://donsan.kr/`);
+  try { await sendReels(slot, entry.label); } catch (e) { log("세로판 보내기 실패", e.message); await tellOwner("세로판(릴스·틱톡) 파일 보내기에 실패했어요. 다음 회차에 다시 시도해요."); }
 }
 
 // 손으로: node run.mjs --publish 2026-12-07-pre (텔레 답장 대신)
