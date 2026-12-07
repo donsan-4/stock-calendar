@@ -1,0 +1,104 @@
+// 실시간 주도테마 레이더(radar.html)용 '오늘 왜 오르나' 뉴스 수집 (12-07 사용자: 티마 레이더처럼, 하지만 더 좋게)
+// 오늘 거래대금 상위(한투 1분 수집 kis-latest.json, 시장별 30 = 60종목) + 등락률 상위 중 대금 300억↑ 종목 가운데
+// 오른 종목만 네이버 뉴스에서 "종목명 특징주"를 찾아, 그날 나온 기사 중 종목 이름이 들어간 제목 1개를 고름
+//   → movers-data intraday/radar-news-YYYY-MM-DD.json  { 종목명: { t: 찾은 시각, title, link, th: 제목의 테마 단어 } }
+// 저장은 제목·링크만(본문 X). 한 번에 최대 12종목, 못 찾은 종목은 30분 뒤 다시 찾음
+// 사용법: NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET=... GH_TOKEN=... node tools/radarnews.mjs [dry] [YYYY-MM-DD(지난 날 다시 채우기)]
+import { THEME_KW } from "./autotheme.mjs";
+
+const REPO = process.env.REPO || "donsan-4/stock-calendar", BRANCH = "movers-data", GH = process.env.GH_TOKEN;
+const args = process.argv.slice(2);
+const DRY = args.includes("dry");
+const DAY = args.find((a) => /^\d{4}-\d{2}-\d{2}$/.test(a)) || null; // 지난 날 채우기(그날 장중 파일 intraday/날짜.json 사용)
+const MAX = DAY ? 40 : 12;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const kNow = () => new Date(Date.now() + 9 * 3600e3);
+const kDay = () => kNow().toISOString().slice(0, 10);
+const kHM = () => kNow().toISOString().slice(11, 16);
+const ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스|스팩/;
+
+const ghH = () => ({ ...(GH ? { authorization: `Bearer ${GH}` } : {}), "x-github-api-version": "2022-11-28", "user-agent": "donsan-radarnews" });
+async function ghRead(p) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${p}?ref=${BRANCH}`, { headers: { ...ghH(), accept: "application/vnd.github.raw" } });
+  if (!r.ok) return null;
+  try { return JSON.parse(await r.text()); } catch { return null; }
+}
+async function ghWrite(p, text, message) {
+  for (let i = 0; i < 4; i++) {
+    const g = await fetch(`https://api.github.com/repos/${REPO}/contents/${p}?ref=${BRANCH}`, { headers: ghH() });
+    const sha = g.ok ? (await g.json()).sha : undefined;
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${p}`, {
+      method: "PUT", headers: { ...ghH(), "content-type": "application/json" },
+      body: JSON.stringify({ message, branch: BRANCH, content: Buffer.from(text).toString("base64"), ...(sha ? { sha } : {}) }),
+    });
+    if (r.ok) return;
+    if (r.status !== 409 && r.status !== 422) throw new Error(`업로드 실패 HTTP ${r.status}`);
+    await sleep(1500 * (i + 1));
+  }
+  throw new Error("업로드 충돌 반복");
+}
+
+const strip = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'");
+async function news(q) {
+  const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(q)}&display=${DAY ? 100 : 30}&start=1&sort=date&format=json`;
+  let r;
+  for (let i = 0; i < 3; i++) { // 429(초당·하루 한도)는 조금 쉬었다 다시
+    r = await fetch(url, { headers: { "X-NCP-APIGW-API-KEY-ID": process.env.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": process.env.NAVER_CLIENT_SECRET } });
+    if (r.status !== 429) break;
+    await sleep(1500 * (i + 1));
+  }
+  if (!r.ok) throw new Error(`네이버 HTTP ${r.status}`);
+  return ((await r.json()).items || []).map((x) => ({ title: strip(x.title), link: x.originallink || x.link, pub: x.pubDate ? new Date(Date.parse(x.pubDate) + 9 * 3600e3).toISOString() : "" }));
+}
+
+const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// 그날(전날 16시~당일 장중) 기사 중 종목 이름이 들어간 제목. [특징주]·상한가·급등 제목 먼저, 여러 종목 묶음 제목은 뺌
+function pick(name, items, day) {
+  const from = new Date(Date.parse(day + "T00:00:00Z") - 8 * 3600e3).toISOString().slice(0, 16); // 전날 16:00(한국 시각)
+  const to = day + "T23:59";
+  const own = new RegExp(`${reEsc(name)}(?![가-힣A-Za-z0-9])`);
+  const ok = items.filter((it) => it.pub && it.pub.slice(0, 16) >= from && it.pub.slice(0, 16) <= to && own.test(it.title)
+    && !/오늘의 특징주|특징주 모음|마감 특징주|장마감|마감시황|\[마감/.test(it.title)
+    && !new RegExp(`[·,]\\s*${reEsc(name)}|${reEsc(name)}\\s*[·,]`).test(it.title));
+  if (!ok.length) return null;
+  const score = (it) => (/특징주/.test(it.title) ? 4 : 0) + (/상한가|급등|강세|껑충|들썩|↑|쑥|뛴|오름|상승/.test(it.title) ? 2 : 0) + (it.pub.slice(0, 10) === day ? 1 : 0);
+  const best = ok.slice().sort((a, b) => score(b) - score(a) || b.pub.localeCompare(a.pub))[0];
+  const th = (THEME_KW.find(([re]) => re.test(best.title)) || [])[1] || null;
+  return { title: best.title.slice(0, 140), link: best.link, th, pub: best.pub.slice(0, 16) };
+}
+
+async function main() {
+  if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) { console.log("NAVER 키 없음 — 건너뜀"); return; }
+  const day = DAY || kDay();
+  const src = DAY ? (await ghRead(`intraday/kis-${DAY}.json`)) || (await ghRead(`intraday/${DAY}.json`)) : await ghRead("intraday/kis-latest.json");
+  if (src?.date !== day) { console.log(`${day} 장중 자료 없음 — 건너뜀`); return; }
+  const OUT = `intraday/radar-news-${day}.json`;
+  const cache = (await ghRead(OUT)) || {};
+  // 레이더에 들어갈 종목: 그날 스냅샷 전체에서 한 번이라도 대금 상위였던 오른 종목 + 등락률 상위 중 대금 300억↑ (대금 큰 순)
+  const best = new Map();
+  for (const sn of src.snaps || []) {
+    for (const r of sn.s || []) if (r[2] >= 2) best.set(r[1], Math.max(best.get(r[1]) || 0, r[3]));
+    for (const r of sn.up || []) if (r[2] >= 5 && r[3] >= 300) best.set(r[1], Math.max(best.get(r[1]) || 0, r[3]));
+  }
+  const now = kHM(), mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  const todo = [...best.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n)
+    .filter((n) => !ETF.test(n) && (!cache[n] || (!cache[n].title && (DAY || mins(now) - mins(cache[n].t || "00:00") >= 30)))).slice(0, MAX);
+  console.log(`${day} 후보 ${best.size} · 새로 찾을 것 ${todo.length}: ${todo.join(", ")}`);
+  if (!todo.length) return;
+  let fails = 0;
+  for (const n of todo) {
+    try {
+      const p = pick(n.replace(/\d?우[B-C]?$/, ""), await news(`${n} 특징주`), day);
+      cache[n] = p ? { t: now, ...p } : { t: now };
+      console.log(`${n} → ${p ? `${p.th || "-"} · ${p.title}` : "못 찾음"}`);
+      fails = 0;
+    } catch (e) {
+      console.log(`${n} 검색 실패: ${e.message}`);
+      if (++fails >= 3) { console.log("연속 실패 — 이번 회차는 멈춤(하루 한도일 수 있음)"); break; }
+    }
+    await sleep(250);
+  }
+  if (DRY || !GH) { console.log("(업로드 생략)"); return; }
+  await ghWrite(OUT, JSON.stringify(cache), `레이더 뉴스 ${day} ${now}`);
+}
+main().catch((e) => { console.log(`레이더 뉴스 실패: ${e.message}`); });

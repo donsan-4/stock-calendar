@@ -1,0 +1,89 @@
+/* 실시간 주도테마 레이더 (radar.html, 미리보기)
+ * 12-07 사용자: 파스텔은 밋밋, 네온 터미널은 앱 컨셉과 동떨어짐 → 앱 톤(밝은·어두운 화면, 흰 카드, 테두리 없음) + 전문가 디테일
+ *   (숫자 고정폭, 순위 번호, 카드 윗줄 테마 색선, 진한 테마 색, 다크에서만 은은한 빛). 빨강은 상승·상한가와 1위 표시에만 */
+.radar-page { --rd-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
+.rd-wrap { max-width: 1180px; display: flex; flex-direction: column; gap: 14px; word-break: keep-all; }
+.rd-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.rd-top h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.035em; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.rd-kick { flex: 1 1 100%; font-family: var(--rd-mono); font-size: 10.5px; font-weight: 700; letter-spacing: .24em; color: var(--muted); }
+.rd-beta { font-size: 11.5px; font-weight: 700; color: var(--muted); background: var(--surface-2, var(--line)); padding: 2px 8px; border-radius: 999px; letter-spacing: 0; }
+.rd-ctl { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.rd-ctl .ix-seg.sm { margin: 0; }
+.rd-ctl select { font-family: var(--rd-mono); font-size: 12.5px; font-weight: 700; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; }
+.rd-time { flex: 1 1 100%; display: flex; align-items: center; gap: 10px; font-family: var(--rd-mono); font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+.rd-time input { flex: 1; max-width: 520px; -webkit-appearance: none; appearance: none; height: 3px; border-radius: 3px; background: var(--line-strong); outline: none; }
+.rd-time input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 2px solid var(--text); box-shadow: var(--shadow-sm); cursor: pointer; }
+.rd-time input::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--text); cursor: pointer; }
+.rd-empty { color: var(--text-2); padding: 30px 0; text-align: center; }
+
+/* 돈 비중 막대 */
+.rd-mix { display: flex; flex-direction: column; gap: 8px; }
+.mx-bar { display: flex; height: 6px; gap: 2px; border-radius: 3px; overflow: hidden; }
+.mx-bar i { display: block; min-width: 3px; background: var(--tc); }
+.mx-bar i.etc { background: var(--line-strong); }
+.mx-lg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--text-2); font-weight: 600; }
+.mx-lg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.mx-lg i { width: 7px; height: 7px; border-radius: 2px; background: var(--tc); }
+.mx-lg b { color: var(--text); font-family: var(--rd-mono); font-weight: 700; }
+
+/* 테마 카드: 흰 카드 + 윗줄 테마 색선 */
+.rd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; align-items: start; }
+.rd-card { position: relative; background: var(--surface); border-radius: 14px; padding: 13px 14px 10px; box-shadow: var(--shadow-sm); overflow: hidden; }
+.rd-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--tc); }
+.rd-h { display: flex; align-items: baseline; gap: 7px; min-height: 22px; }
+.rd-h .rk { font-family: var(--rd-mono); font-size: 11.5px; font-weight: 700; color: var(--tc); flex: none; }
+.rd-h b { font-size: 15px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rd-h .sum { margin-left: auto; flex: none; font-family: var(--rd-mono); font-size: 12px; font-weight: 700; color: var(--text); }
+.rd-card.top .rd-h b::after { content: "1위"; margin-left: 6px; font-size: 10.5px; font-weight: 800; color: #fff; background: var(--brand, #c8102e); padding: 2px 6px; border-radius: 999px; vertical-align: 2px; }
+.rd-why { display: block; margin: 6px 0 2px; font-size: 12.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+a.rd-why:hover { color: var(--text); }
+.rd-ls { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
+.rd-ls li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 4px; padding: 7px 0; font-size: 13.5px; }
+.rd-ls li + li { border-top: 1px solid var(--line); }
+.rd-ls .stk { justify-self: start; max-width: 100%; color: var(--text); font-weight: 700; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-ls .stk.am::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 5px; background: var(--text); transform: rotate(45deg); vertical-align: 2px; }
+.rd-ls .r { font-family: var(--rd-mono); font-size: 13px; color: var(--up); font-weight: 700; text-align: right; }
+.rd-ls .r.ul { font-family: inherit; font-size: 11.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--up) 12%, transparent); }
+.rd-ls .t { display: flex; align-items: center; gap: 6px; font-family: var(--rd-mono); font-size: 10.5px; color: var(--muted); line-height: 1; min-width: 0; }
+.rd-ls .t .bar { display: block; height: 3px; border-radius: 2px; background: var(--tc); opacity: .75; }
+.rd-ls .a { font-family: var(--rd-mono); font-size: 10.5px; line-height: 1; text-align: right; color: var(--text-2); }
+.rd-more { border: 0; background: none; font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); padding: 6px 0 0; cursor: pointer; }
+.rd-card.solo { background: var(--surface-2, var(--surface)); box-shadow: none; }
+.rd-card.solo::before { display: none; }
+.rd-card.solo .rd-h b { color: var(--text-2); }
+.rd-card.solo .t .bar { background: var(--line-strong); }
+/* 다크에서만 색선·막대에 은은한 빛(전문가 앱 느낌) */
+:root[data-theme="dark"] .rd-card::before { box-shadow: 0 0 10px var(--tc); }
+:root[data-theme="dark"] .rd-ls .t .bar, :root[data-theme="dark"] .mx-bar i:not(.etc) { box-shadow: 0 0 6px color-mix(in srgb, var(--tc) 60%, transparent); }
+
+/* 대형주·비교 */
+.rd-sec h3 { font-size: 15px; font-weight: 800; margin: 4px 0 8px; letter-spacing: -0.02em; }
+.rd-sec h3 small { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-left: 6px; }
+.rd-sec .card { border: 0; padding: 12px 14px; }
+.rd-big { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; }
+.rd-big span { white-space: nowrap; }
+.rd-big .stk { color: var(--text); font-weight: 700; text-decoration: none; margin-right: 5px; }
+.rd-big .r { font-family: var(--rd-mono); color: var(--up); font-weight: 700; }
+.rd-big .a { font-family: var(--rd-mono); color: var(--text-2); font-size: 12px; }
+.rd-cmp { font-size: 13px; color: var(--text-2); }
+.rd-cmp p { margin: 0 0 8px; }
+.rd-cmp b { color: var(--text); }
+.rd-cmp .miss { color: var(--muted); }
+.rd-cmp .rd-cr { margin: 0; padding: 5px 0; border-top: 1px solid var(--line); font-size: 12.5px; }
+.rd-note { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.rd-am-key::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 5px; background: var(--text-2); transform: rotate(45deg); vertical-align: 2px; }
+
+@media (max-width: 560px) {
+  .rd-ctl { margin-left: 0; width: 100%; }
+  .rd-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rd-card { padding: 11px 10px 8px; border-radius: 12px; }
+  .rd-h { gap: 5px; }
+  .rd-h .rk { display: none; }
+  .rd-card.top .rd-h b::after { display: none; }
+  .rd-h b { font-size: 13.5px; }
+  .rd-h .sum { font-size: 11px; }
+  .rd-why { font-size: 11.5px; }
+  .rd-ls li { font-size: 13px; padding: 6px 0; }
+  .rd-ls .r { font-size: 12px; }
+  .rd-ls .r.ul { font-size: 11px; padding: 2px 6px; }
+}

@@ -1,0 +1,120 @@
+/* 실시간 주도테마 레이더 화면 (radar.html) — 엔진은 radar.js(Radar.build·compare) */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
+  const kDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const get = (p) => fetch(`${RAW}${p}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const money = (v) => (v >= 10000 ? `${(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`);
+  const naver = (code) => `https://m.stock.naver.com/domestic/stock/${code}/total`;
+  const stk = (x, cls = "") => `<a class="stk ${cls}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a>`;
+  const SHOW = 4;
+  // 테마 색 = 앱 톤에 맞춘 진한 색(12-07 사용자: 파스텔은 밋밋, 네온 터미널은 앱과 동떨어짐 → 중간). 붉은 톤 X — 등락률 빨강과 안 겹치게
+  const COLORS = ["#0EA5C6", "#5FA316", "#7C5CE0", "#E0A010", "#2F7FE0", "#C94FB0", "#13A383", "#E57A23"];
+  let FILE = null, NEWS = null, R = null, atIdx = -1, sortBy = "sum";
+  const open = new Set();
+
+  // 다크 모드 버튼(다른 하위 페이지와 같음)
+  $("themeBtn")?.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("sc:theme", JSON.stringify(next)); } catch {}
+  });
+
+  // 날짜: 오늘(한투 kis-latest) + movers-data intraday 폴더의 지난 날
+  async function dates() {
+    const out = new Set();
+    try {
+      const r = await fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data");
+      if (r.ok) for (const f of await r.json()) { const m = f.name.match(/^(?:kis-)?(\d{4}-\d{2}-\d{2})\.json$/); if (m) out.add(m[1]); }
+    } catch {}
+    return [...out].sort().reverse();
+  }
+  async function loadDay(d) {
+    const latest = await get("intraday/kis-latest.json");
+    let f = latest?.date === d ? latest : (await get(`intraday/kis-${d}.json`)) || (await get(`intraday/${d}.json`));
+    if (!f && d === kDay()) f = await get("intraday/latest.json"); // 한투가 비면 노트북 키움
+    FILE = f?.date === d ? f : null;
+    NEWS = await get(`intraday/radar-news-${d}.json`);
+  }
+
+  // 종목 한 줄: 이름·등락률 / 아래 작게 상한가 시각·거래대금 (모바일 두 칸에서도 안 잘리게, 12-07 사용자 "두 줄로 한눈에")
+  function rate(x) {
+    return x.rate >= 29.5 ? `<span class="r ul">상한가</span>` : `<span class="r">+${x.rate.toFixed(1)}%</span>`;
+  }
+  // 아랫줄 = 상한가 시각 + 카드 안 최대 대금 대비 막대(돈 크기가 눈에 들어오게) + 대금
+  function row(x, max) { return `<li>${stk(x, x.am ? "am" : "")}${rate(x)}<span class="t">${x.upT && x.rate >= 29.5 ? x.upT : ""}<i class="bar" style="width:${Math.max(4, Math.round((x.amt / max) * 100))}%"></i></span><span class="a">${money(x.amt)}</span></li>`; }
+  function card(t, i, solo) {
+    const xs = t.stocks, k = solo ? "_solo" : t.name, all = open.has(k);
+    const max = Math.max(...xs.map((x) => x.amt));
+    const c = solo ? "var(--line-strong)" : COLORS[i] || "var(--line-strong)";
+    const head = solo ? `<b>개별이슈</b>` : `<span class="rk">${String(i + 1).padStart(2, "0")}</span><b>${esc(t.name)}</b><span class="sum">${sortBy === "in" && t.inflow != null ? `30분 +${money(t.inflow)}` : money(t.sum)}</span>`;
+    const why = t.why ? (t.why.link ? `<a class="rd-why" href="${esc(t.why.link)}" target="_blank" rel="noopener" title="${esc(t.why.title)}">${esc(t.why.title)}</a>` : `<span class="rd-why">${esc(t.why.title)}</span>`) : "";
+    const more = xs.length > SHOW ? `<button class="rd-more" data-more="${esc(k)}">${all ? "접기" : `+${xs.length - SHOW}종목`}</button>` : "";
+    return `<article class="rd-card${solo ? " solo" : ""}${!solo && i === 0 ? " top" : ""}" style="--tc:${c}"><div class="rd-h">${head}</div>${why}<ol class="rd-ls">${(all ? xs : xs.slice(0, SHOW)).map((x) => row(x, max)).join("")}</ol>${more}</article>`;
+  }
+
+  function render() {
+    if (!FILE) { $("rdGrid").innerHTML = ""; $("rdEmpty").hidden = false; $("rdEmpty").textContent = "이 날 장중 자료가 없어요."; $("rdBigSec").hidden = $("rdCmpSec").hidden = true; return; }
+    const times = (FILE.snaps || []).filter((x) => x.s?.length).map((x) => x.t);
+    const at = atIdx < 0 ? null : times[atIdx];
+    R = Radar.build(FILE, window, NEWS, at);
+    if (!R) return;
+    const slider = $("rdAt");
+    slider.max = times.length - 1; slider.value = atIdx < 0 ? times.length - 1 : atIdx;
+    const live = FILE.date === kDay() && atIdx < 0 && R.t < "15:31";
+    $("rdT").textContent = `${+FILE.date.slice(5, 7)}.${+FILE.date.slice(8)} ${R.t}${R.t >= "15:30" ? " 마감" : ""}`;
+    $("rdLive").hidden = !live;
+    const themes = sortBy === "in" && R.past ? R.themes.slice().sort((a, b) => (b.inflow || 0) - (a.inflow || 0)) : R.themes;
+    $("rdEmpty").hidden = !!(themes.length || R.solo.length);
+    $("rdEmpty").textContent = "아직 같이 오르는 테마가 없어요.";
+    // 맨 위 '오늘 돈이 어디로' 막대: 테마 대금 비중(카드와 같은 색), 개별이슈는 회색
+    const tot = themes.reduce((a, t) => a + (sortBy === "in" ? t.inflow || 0 : t.sum), 0) + (sortBy === "in" ? 0 : R.solo.reduce((a, x) => a + x.amt, 0));
+    const val = (t) => (sortBy === "in" ? t.inflow || 0 : t.sum);
+    $("rdMix").hidden = !tot;
+    if (tot) $("rdMix").innerHTML = `<div class="mx-bar">${themes.map((t, i) => val(t) > 0 ? `<i style="flex:${val(t)};--tc:${COLORS[i] || "var(--line-strong)"}"></i>` : "").join("")}${sortBy !== "in" && R.solo.length ? `<i class="etc" style="flex:${R.solo.reduce((a, x) => a + x.amt, 0)}"></i>` : ""}</div>`
+      + `<div class="mx-lg">${themes.slice(0, 5).map((t, i) => `<span style="--tc:${COLORS[i]}"><i></i>${esc(t.name)} <b>${Math.round((val(t) / tot) * 100)}%</b></span>`).join("")}</div>`;
+    $("rdGrid").innerHTML = themes.map((t, i) => card(t, i)).join("") + (R.solo.length ? card({ stocks: R.solo }, 0, true) : "");
+    $("rdBigSec").hidden = !R.bigs.length;
+    $("rdBig").innerHTML = R.bigs.map((x) => `<span>${stk(x)}<span class="r">+${x.rate.toFixed(1)}%</span> <span class="a">${money(x.amt)}</span></span>`).join("");
+    // 하승훈 자료(장 마감 뒤 사람이 넣음)와 비교 — 마감 시각 기준일 때만
+    const L = window.LEADERS?.[FILE.date], C = atIdx < 0 ? Radar.compare(R, L) : null;
+    $("rdCmpSec").hidden = !C;
+    if (C) {
+      $("rdCmp").innerHTML = `<p>같은 테마로 묶은 짝 <b>${C.hit}/${C.pairs}</b> 맞음 · 하승훈 테마 종목 중 레이더에 뜬 것 <b>${C.seen}/${C.total}</b> (대금 상위 60 밖은 안 봄) · 주도 섹터 1위 <b>${esc(C.lead || "-")}</b> → ${esc(C.leadCard || "레이더에 없음")}${C.leadTop ? " (1위 카드 ✓)" : ""}</p>`
+        + C.rows.map((r) => `<p class="rd-cr"><b>${esc(r.name)}</b> → ${esc(r.cards.join(", ") || "레이더에 없음")}${r.p ? ` · 짝 ${r.h}/${r.p}` : ""}${r.miss.length ? `<span class="miss"> · 안 뜸 ${esc(r.miss.join(", "))}</span>` : ""}</p>`).join("");
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const m = e.target.closest("[data-more]");
+    if (m) { const k = m.dataset.more; open.has(k) ? open.delete(k) : open.add(k); render(); return; }
+    const s = e.target.closest("[data-rdsort]");
+    if (s) { sortBy = s.dataset.rdsort; document.querySelectorAll("[data-rdsort]").forEach((b) => b.setAttribute("aria-pressed", b === s)); render(); }
+  });
+  $("rdAt").addEventListener("input", (e) => { const v = +e.target.value; atIdx = v >= +e.target.max ? -1 : v; render(); });
+  $("rdDate").addEventListener("change", async (e) => { atIdx = -1; open.clear(); await loadDay(e.target.value); render(); });
+
+  (async () => {
+    const q = new URLSearchParams(location.search).get("d");
+    const ds = await dates();
+    const today = kDay();
+    if (!ds.includes(today)) ds.unshift(today);
+    const d0 = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : ds[0];
+    if (!ds.includes(d0)) ds.push(d0);
+    $("rdDate").innerHTML = ds.map((d) => `<option value="${d}"${d === d0 ? " selected" : ""}>${+d.slice(5, 7)}.${+d.slice(8)}</option>`).join("");
+    // 뉴스로 찾은 자동 테마(미분류 종목)
+    window.AUTO_TH = (await get("themes-auto.json")) || {};
+    await loadDay(d0);
+    // 오늘 자료가 아직 없으면(장 전·휴장) 가장 최근 날
+    if (!FILE && !q && ds.length > 1) { $("rdDate").value = ds[1]; await loadDay(ds[1]); }
+    render();
+    // 장중 1분마다 (오늘·맨 끝 시각을 보고 있을 때만)
+    setInterval(async () => {
+      if (document.visibilityState !== "visible" || $("rdDate").value !== kDay() || atIdx >= 0) return;
+      const h = new Date(Date.now() + 9 * 3600e3), m = h.getUTCHours() * 60 + h.getUTCMinutes();
+      if (m < 535 || m > 940) return;
+      await loadDay(kDay()); render();
+    }, 60e3);
+  })();
+})();
