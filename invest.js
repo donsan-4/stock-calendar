@@ -11,13 +11,12 @@
   const WHO = [["p", "개인"], ["f", "외국인"], ["o", "기관"]];
   const FUT = { K200F: "코스피200 선물", STKF: "주식선물" };
   let futK = "K200F";
-  let cMode = "flow"; // 커플링: flow = 큰 흐름(지수 모양끼리, 1분 값) · move = 5분 등락끼리 (12-07 사용자 "움직인 모양은 비슷하지 않아?")
   const pct = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}%`;
   // 커플링(12-07 사용자 "그날그날 어디랑 커플링되는지가 중요"): 오늘 지수(등락률) 흐름과 각 흐름이 얼마나 같이 움직였나 = 상관계수(−1~1)
   function corr(a, b) {
     const xs = [], ys = [];
     a.forEach((v, i) => { if (v != null && b[i] != null) { xs.push(v); ys.push(b[i]); } });
-    if (xs.length < 8) return null; // 5분 변화 8개(약 40분) 이상 쌓여야
+    if (xs.length < 8) return null; // 변화 8개 이상 쌓여야
     const mx = xs.reduce((p, v) => p + v, 0) / xs.length, my = ys.reduce((p, v) => p + v, 0) / ys.length;
     let sxy = 0, sxx = 0, syy = 0;
     xs.forEach((x, i) => { const dx = x - mx, dy = ys[i] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; });
@@ -117,22 +116,17 @@
     const idxCol = diff >= 0 ? "var(--up)" : "var(--down)";
     const nqLast = [...rs].reverse().find((r) => r.nq)?.nq || null;
     // 커플링 막대: 지수 등락률과 같이 움직인 정도
-    //   누적 값끼리 비교하면 추세만 같아도 다 '같이'로 나와서, 5분마다 '얼마나 움직였나(변화량)'끼리 비교함 → 5분 단위로 같이 오르내렸는지
+    // 12-07 사용자 선택: 하나만 '15분 등락' — 5분마다 직전 15분 변화끼리(5분은 잔떨림에 묻히고, 값끼리는 같은 방향 추세만 있어도 '높음' 착시)
     const g5 = rs.filter((r) => r.m % 5 === 0);
-    const dif = (f) => g5.slice(1).map((r, i) => { const a = f(r), b = f(g5[i]); return a == null || b == null ? null : a - b; });
+    const at = (m) => { for (let k = 0; k <= 2; k++) { const r = rs.find((x) => x.m === m - k) || rs.find((x) => x.m === m + k); if (r) return r; } return null; };
+    const pairs = g5.map((r) => [r, at(r.m - 15)]).filter(([, b]) => b);
+    const dif = (f) => pairs.map(([a, b]) => { const x = f(a), y = f(b); return x == null || y == null ? null : x - y; });
     const ix = dif((r) => r.idx[1]);
     const cands = [["나스닥선물", dif((r) => (r.nq ? r.nq[1] : null))], ["외인 선물", dif((r) => (r.fut ? r.fut.K200F.f[0] : null))], ["외인 현물", dif((r) => r.inv.f[2])], ["기관 현물", dif((r) => r.inv.o[2])], ["개인 현물", dif((r) => r.inv.p[2])]];
-    // 큰 흐름: 값(코스피 등락률·나스닥선물 %·누적 순매수) 그 자체끼리 — 하루 그림 모양이 닮았나
-    const lv = (f) => rs.map((r) => f(r));
-    const flowC = [["나스닥선물", lv((r) => (r.nq ? r.nq[1] : null))], ["외인 선물", lv((r) => (r.fut ? r.fut.K200F.f[0] : null))], ["외인 현물", lv((r) => r.inv.f[2])], ["기관 현물", lv((r) => r.inv.o[2])], ["개인 현물", lv((r) => r.inv.p[2])]];
-    const ixL = lv((r) => r.idx[1]);
-    const csMove = cands.map(([n, a]) => [n, corr(ix, a)]).filter(([, c]) => c != null);
-    const csFlow = flowC.map(([n, a]) => [n, corr(ixL, a)]).filter(([, c]) => c != null);
-    const cs = cMode === "flow" ? (csFlow.length ? csFlow : csMove) : csMove;
-    const cSeg = `<div class="ix-seg sm" role="group" aria-label="커플링 기준"><button data-ixc="flow" aria-pressed="${cMode === "flow"}">큰 흐름</button><button data-ixc="move" aria-pressed="${cMode === "move"}">5분 등락</button></div>`;
-    const coupleCard = !cs.length ? `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div><p class="ix-cnote">장 시작 40분 뒤부터 표시 · * 등락의 상관관계</p></div>` : `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div>${cSeg}`
+    const cs = cands.map(([n, a]) => [n, corr(ix, a)]).filter(([, c]) => c != null);
+    const coupleCard = !cs.length ? `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div><p class="ix-cnote">장 시작 1시간 뒤부터 표시 · * 등락의 상관관계 (15분 단위)</p></div>` : `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div>`
       + `<div class="ix-cp">${cs.map(([n, c]) => `<div class="ix-cr"><span class="ix-cn">${n}</span><span class="ix-cb"><i class="${c >= 0 ? "pos" : "neg"}" style="${c >= 0 ? "left:50%" : `left:${50 + c * 50}%`};width:${Math.abs(c) * 50}%"></i></span><span class="ix-cw ${c >= 0.4 ? "on" : ""}">${cword(c)}</span></div>`).join("")}</div>`
-      + `<p class="ix-cnote">${cMode === "flow" ? "* 하루 그래프 모양의 상관관계" : "* 등락의 상관관계 (5분 단위)"}</p></div>`;
+      + `<p class="ix-cnote">* 등락의 상관관계 (15분 단위)</p></div>`;
     // 선물 수급 (계약)
     const fr = rs.filter((r) => r.fut);
     const fl = fr[fr.length - 1];
@@ -195,8 +189,6 @@
   box.addEventListener("pointerdown", hover);
   box.addEventListener("pointerleave", unhover);
   box.addEventListener("click", (e) => {
-    const cb = e.target.closest("[data-ixc]");
-    if (cb) { cMode = cb.dataset.ixc; render(); return; }
     const f = e.target.closest("[data-ixf]");
     if (f) { futK = f.dataset.ixf; render(); return; }
     const b = e.target.closest("[data-ixm]");
