@@ -44,14 +44,21 @@
   }
   // 아랫줄 = 상한가 시각 + 카드 안 최대 대금 대비 막대(돈 크기가 눈에 들어오게) + 대금
   function row(x, max) { return `<li>${stk(x, x.am ? "am" : "")}${rate(x)}<span class="t">${x.upT && x.rate >= 29.5 ? x.upT : ""}<i class="bar" style="width:${Math.max(4, Math.round((x.amt / max) * 100))}%"></i></span><span class="a">${money(x.amt)}</span></li>`; }
+  // 돈 흐름 선(작은 영역 그래프): 오늘 테마 대금이 쌓인 모양
+  function sparkSvg(v) {
+    const W = 100, H = 22, mx = Math.max(...v) || 1, n = v.length - 1;
+    const pts = v.map((y, i) => `${((i / n) * W).toFixed(1)},${(H - (y / mx) * (H - 2) - 1).toFixed(1)}`);
+    return `<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0,${H} L${pts.join(" L")} L${W},${H}Z"/><path class="l" d="M${pts.join(" L")}"/></svg>`;
+  }
   function card(t, i, solo) {
     const xs = t.stocks, k = solo ? "_solo" : t.name, all = open.has(k);
     const max = Math.max(...xs.map((x) => x.amt));
     const c = solo ? "var(--line-strong)" : COLORS[i] || "var(--line-strong)";
     const head = solo ? `<b>개별이슈</b>` : `<span class="rk">${String(i + 1).padStart(2, "0")}</span><b>${esc(t.name)}</b><span class="sum">${sortBy === "in" && t.inflow != null ? `30분 +${money(t.inflow)}` : money(t.sum)}</span>`;
+    const spark = !solo && t.spark?.length > 2 ? sparkSvg(t.spark) + `<span class="sp-st${t.cooling ? " cool" : ""}">${t.streak >= 2 ? `<b class="stk-d">${t.streak}일째</b>` : ""}${t.cooling ? "돈 빠지는 중" : t.inflow != null && t.inflow > 0 ? `30분 +${money(t.inflow)}` : ""}</span>` : "";
     const why = t.why ? (t.why.link ? `<a class="rd-why" href="${esc(t.why.link)}" target="_blank" rel="noopener" title="${esc(t.why.title)}">${esc(t.why.title)}</a>` : `<span class="rd-why">${esc(t.why.title)}</span>`) : "";
     const more = xs.length > SHOW ? `<button class="rd-more" data-more="${esc(k)}">${all ? "접기" : `+${xs.length - SHOW}종목`}</button>` : "";
-    return `<article class="rd-card${solo ? " solo" : ""}${!solo && i === 0 ? " top" : ""}" style="--tc:${c}"><div class="rd-h">${head}</div>${why}<ol class="rd-ls">${(all ? xs : xs.slice(0, SHOW)).map((x) => row(x, max)).join("")}</ol>${more}</article>`;
+    return `<article class="rd-card${solo ? " solo" : ""}${!solo && i === 0 ? " top" : ""}" style="--tc:${c}"><div class="rd-h">${head}</div>${spark ? `<div class="rd-sp">${spark}</div>` : ""}${why}<ol class="rd-ls">${(all ? xs : xs.slice(0, SHOW)).map((x) => row(x, max)).join("")}</ol>${more}</article>`;
   }
 
   function render() {
@@ -77,6 +84,10 @@
     $("rdGrid").innerHTML = themes.map((t, i) => card(t, i)).join("") + (R.solo.length ? card({ stocks: R.solo }, 0, true) : "");
     $("rdBigSec").hidden = !R.bigs.length;
     $("rdBig").innerHTML = R.bigs.map((x) => `<span>${stk(x)}<span class="r">+${x.rate.toFixed(1)}%</span> <span class="a">${money(x.amt)}</span></span>`).join("");
+    // 종가 고가권(14:30부터): 주도 테마 안에서 고가 근처에 머무는 종목
+    const NH = R.t >= "14:30" ? R.nearHigh : [];
+    $("rdNhSec").hidden = !NH.length;
+    $("rdNh").innerHTML = NH.map((x) => `<li>${stk(x)}<span class="th">${esc(x.th)}</span><span class="r">+${x.rate.toFixed(1)}%</span><span class="h">고가 +${x.high.toFixed(1)}%</span><span class="a">${money(x.amt)}</span></li>`).join("");
     // 테마 알림 기록(12-07 사용자: 기록만 먼저 → 며칠 보고 텔방). 보고 있는 시각까지, 최근 것 위로
     const AL = Radar.alerts(FILE, window, NEWS, at).reverse();
     $("rdAlSec").hidden = !AL.length;
