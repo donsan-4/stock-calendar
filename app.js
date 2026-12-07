@@ -1446,7 +1446,7 @@ function liftTitles(root) {
   //    자료 = 한투 HTS 조회 상위 20(1분, kis-latest view) · 키움 실시간 조회순위(5분, latest view) 중 가장 최근 것. ETF·ETN은 뺌
   //    테마 = 1초 종목압축과 같은 분류(최근 30일 장마감 기록 → 기본 업종표), 못 찾으면 회색 '미분류'
   //    색 = 이번 화면에서 종목 수 많은 테마부터 고정 팔레트 순서 (탭 안에서는 같은 테마 = 같은 색)
-  const VR_COLORS = ["#F59A8E", "#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#B5D88C", "#EFA3C6"]; // 형광펜(12-07 사용자 "가장 많은 걸 붉은 톤, 센스 있게, 조금 더 투명") — 코랄·머스터드·민트·하늘·라벤더·살구·올리브·로즈, 칠할 땐 55%만
+  const VR_COLORS = ["#F59A8E", "#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#B5D88C", "#EFA3C6", "#8ED0D9", "#D9C27A", "#A9B4F0", "#E0B3A0"]; // 12-07 사용자 "1개 종목도 칠해야지" → 1종목 테마도 칠함(12색까지) // 형광펜(12-07 사용자 "가장 많은 걸 붉은 톤, 센스 있게, 조금 더 투명") — 코랄·머스터드·민트·하늘·라벤더·살구·올리브·로즈, 칠할 땐 55%만
   const VR_ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스/;
   let VR_SRC = []; // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
   let vrPick = null; // 범례 칩 누르면 그 테마만 진하게
@@ -1466,8 +1466,8 @@ function liftTitles(root) {
     const cnt = new Map();
     rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });
     const order = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
-    // 색은 2종목 이상 테마부터(한 종목뿐인 테마까지 다 칠하면 알록달록해져 '어디로'가 흐려짐) → 1종목 테마는 옅은 회색 + 이름만
-    const color = new Map(order.filter(([, n]) => n >= 2).slice(0, VR_COLORS.length).map(([t], i) => [t, VR_COLORS[i]]));
+    // 테마마다 색(1종목 테마도, 12-07 사용자) — 많은 테마부터, 12개 넘으면 나머지 회색
+    const color = new Map(order.slice(0, VR_COLORS.length).map(([t], i) => [t, VR_COLORS[i]]));
     const none = rows.filter((x) => !x.th).length;
     const today = vDate === todayStr;
     const live = today && flowLive();
