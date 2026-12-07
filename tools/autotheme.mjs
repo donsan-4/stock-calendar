@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = process.env.REPO || "donsan-4/stock-calendar", BRANCH = "movers-data", GH = process.env.GH_TOKEN, OUT = "themes-auto.json";
 const DRY = process.argv[2] === "dry";
+const TEST = process.argv[2] === "test" ? process.argv.slice(3).join(" ").split(/[ ,]+/).filter(Boolean) : null; // 시험: 표와 상관없이 이 종목들만 찾아 보고 저장 안 함
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const kDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 
@@ -99,6 +100,10 @@ function pickTheme(name, items) {
 
 async function main() {
   if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) { console.log("NAVER 키 없음 — 건너뜀"); return; }
+  if (TEST) {
+    for (const n of TEST) { const p = pickTheme(n, await news(`${n} 특징주`)); console.log(`시험 ${n} → ${p ? `${p.th} (${p.score}점) · ${p.title}` : "못 찾음"}`); await sleep(300); }
+    return;
+  }
   const known = knownNames();
   const [kw, kis, cache0] = await Promise.all([ghRead("intraday/latest.json"), ghRead("intraday/kis-latest.json"), ghRead(OUT)]);
   const cache = cache0 && typeof cache0 === "object" ? cache0 : {};
