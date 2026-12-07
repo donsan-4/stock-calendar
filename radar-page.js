@@ -9,6 +9,8 @@
   const naver = (code) => `https://m.stock.naver.com/domestic/stock/${code}/total`;
   const stk = (x, cls = "") => `<a class="stk ${cls}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a>`;
   const SHOW = 4;
+  // 테마 색 = 조회순위와 같은 파스텔 형광펜(1위 노랑부터, 붉은 톤 X — 등락률 빨강과 안 겹치게)
+  const COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6"];
   let FILE = null, NEWS = null, R = null, atIdx = -1, sortBy = "sum";
   const open = new Set();
 
@@ -40,13 +42,16 @@
   function rate(x) {
     return x.rate >= 29.5 ? `<span class="r ul">상한가</span>` : `<span class="r">+${x.rate.toFixed(1)}%</span>`;
   }
-  function row(x) { return `<li>${stk(x, x.am ? "am" : "")}${rate(x)}<span class="t">${x.upT && x.rate >= 29.5 ? x.upT : ""}</span><span class="a">${money(x.amt)}</span></li>`; }
+  // 아랫줄 = 상한가 시각 + 카드 안 최대 대금 대비 막대(돈 크기가 눈에 들어오게) + 대금
+  function row(x, max) { return `<li>${stk(x, x.am ? "am" : "")}${rate(x)}<span class="t">${x.upT && x.rate >= 29.5 ? x.upT : ""}<i class="bar" style="width:${Math.max(4, Math.round((x.amt / max) * 100))}%"></i></span><span class="a">${money(x.amt)}</span></li>`; }
   function card(t, i, solo) {
     const xs = t.stocks, k = solo ? "_solo" : t.name, all = open.has(k);
-    const head = solo ? `<b>개별이슈</b>` : `<span class="rk">${i + 1}</span><b>${esc(t.name)}</b><span class="sum">${sortBy === "in" && t.inflow != null ? `30분 +${money(t.inflow)}` : money(t.sum)}</span>`;
+    const max = Math.max(...xs.map((x) => x.amt));
+    const c = solo ? "var(--line-strong)" : COLORS[i] || "var(--line-strong)";
+    const head = solo ? `<b>개별이슈</b>` : `<i class="dot"></i><b>${esc(t.name)}</b><span class="sum">${sortBy === "in" && t.inflow != null ? `30분 +${money(t.inflow)}` : money(t.sum)}</span>`;
     const why = t.why ? (t.why.link ? `<a class="rd-why" href="${esc(t.why.link)}" target="_blank" rel="noopener" title="${esc(t.why.title)}">${esc(t.why.title)}</a>` : `<span class="rd-why">${esc(t.why.title)}</span>`) : "";
     const more = xs.length > SHOW ? `<button class="rd-more" data-more="${esc(k)}">${all ? "접기" : `+${xs.length - SHOW}종목`}</button>` : "";
-    return `<article class="rd-card${solo ? " solo" : ""}"><div class="rd-h">${head}</div>${why}<ol class="rd-ls">${(all ? xs : xs.slice(0, SHOW)).map(row).join("")}</ol>${more}</article>`;
+    return `<article class="rd-card${solo ? " solo" : ""}${!solo && i === 0 ? " top" : ""}" style="--tc:${c}"><div class="rd-h">${head}</div>${why}<ol class="rd-ls">${(all ? xs : xs.slice(0, SHOW)).map((x) => row(x, max)).join("")}</ol>${more}</article>`;
   }
 
   function render() {
@@ -63,6 +68,12 @@
     const themes = sortBy === "in" && R.past ? R.themes.slice().sort((a, b) => (b.inflow || 0) - (a.inflow || 0)) : R.themes;
     $("rdEmpty").hidden = !!(themes.length || R.solo.length);
     $("rdEmpty").textContent = "아직 같이 오르는 테마가 없어요.";
+    // 맨 위 '오늘 돈이 어디로' 막대: 테마 대금 비중(카드와 같은 색), 개별이슈는 회색
+    const tot = themes.reduce((a, t) => a + (sortBy === "in" ? t.inflow || 0 : t.sum), 0) + (sortBy === "in" ? 0 : R.solo.reduce((a, x) => a + x.amt, 0));
+    const val = (t) => (sortBy === "in" ? t.inflow || 0 : t.sum);
+    $("rdMix").hidden = !tot;
+    if (tot) $("rdMix").innerHTML = `<div class="mx-bar">${themes.map((t, i) => val(t) > 0 ? `<i style="flex:${val(t)};background:${COLORS[i] || "var(--line-strong)"}"></i>` : "").join("")}${sortBy !== "in" && R.solo.length ? `<i class="etc" style="flex:${R.solo.reduce((a, x) => a + x.amt, 0)}"></i>` : ""}</div>`
+      + `<div class="mx-lg">${themes.slice(0, 5).map((t, i) => `<span><i style="background:${COLORS[i]}"></i>${esc(t.name)} <b>${Math.round((val(t) / tot) * 100)}%</b></span>`).join("")}</div>`;
     $("rdGrid").innerHTML = themes.map((t, i) => card(t, i)).join("") + (R.solo.length ? card({ stocks: R.solo }, 0, true) : "");
     $("rdBigSec").hidden = !R.bigs.length;
     $("rdBig").innerHTML = R.bigs.map((x) => `<span>${stk(x)}<span class="r">+${x.rate.toFixed(1)}%</span> <span class="a">${money(x.amt)}</span></span>`).join("");

@@ -7,28 +7,50 @@
 .rd-ctl .ix-seg.sm { margin: 0; }
 .rd-ctl select { font: inherit; font-size: 13px; font-weight: 700; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; }
 .rd-time { flex: 1 1 100%; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.rd-time input { flex: 1; accent-color: var(--text-2); max-width: 520px; }
+/* 시각 막대: 얇은 트랙 + 작은 손잡이 */
+.rd-time input { flex: 1; max-width: 520px; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 4px; background: var(--line-strong); outline: none; }
+.rd-time input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); border: 2px solid var(--text); box-shadow: var(--shadow-sm); cursor: pointer; }
+.rd-time input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 2px solid var(--text); cursor: pointer; }
 .rd-empty { color: var(--text-2); padding: 30px 0; text-align: center; }
 
-.rd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(258px, 1fr)); gap: 12px; align-items: start; }
-.rd-card { background: var(--surface); border-radius: 14px; padding: 13px 14px 10px; box-shadow: var(--shadow-sm); }
-.rd-h { display: flex; align-items: baseline; gap: 8px; }
-.rd-h b { font-size: 15.5px; font-weight: 800; letter-spacing: -0.03em; }
-.rd-h .rk { font-size: 12px; font-weight: 800; color: var(--muted); min-width: 1em; }
-.rd-h .sum { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
-.rd-why { display: block; margin: 5px 0 6px; font-size: 12.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+/* 오늘 돈이 어디로: 비중 막대 + 상위 5 범례(테두리 없는 글자) */
+.rd-mix { display: flex; flex-direction: column; gap: 8px; }
+.mx-bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; gap: 2px; }
+.mx-bar i { display: block; min-width: 3px; }
+.mx-bar i.etc { background: var(--line-strong); }
+.mx-lg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--text-2); font-weight: 600; }
+.mx-lg span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.mx-lg i { width: 8px; height: 8px; border-radius: 50%; }
+.mx-lg b { color: var(--text); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.rd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; align-items: start; }
+.rd-card { position: relative; background: var(--surface); border-radius: 16px; padding: 14px 15px 11px; box-shadow: var(--shadow-sm); overflow: hidden; }
+/* 카드 머리 = 테마 색 옅은 바탕 띠 (칸·테두리 없이 색으로만 구분) */
+.rd-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 44px; background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 30%, transparent), transparent); pointer-events: none; }
+.rd-card > * { position: relative; }
+.rd-h { display: flex; align-items: center; gap: 7px; min-height: 22px; }
+.rd-h .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--tc); flex: none; }
+.rd-h b { font-size: 15.5px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rd-h .sum { margin-left: auto; flex: none; font-size: 12.5px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.rd-why { display: block; margin: 6px 0 4px; font-size: 12.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
 a.rd-why:hover { color: var(--text); }
-.rd-ls { list-style: none; margin: 4px 0 0; padding: 0; }
-.rd-ls li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 8px; padding: 5px 0; font-size: 13.5px; font-variant-numeric: tabular-nums; }
-.rd-ls li + li { border-top: 1px solid var(--line); }
-.rd-ls .stk { justify-self: start; max-width: 100%; color: var(--text); font-weight: 650; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rd-ls .stk.am { background: linear-gradient(transparent 55%, var(--amt-hl-bg) 55%); }
-.rd-ls .r { color: var(--up); font-weight: 700; text-align: right; }
-.rd-ls .r.ul { font-weight: 800; }
-.rd-ls .t, .rd-ls .a { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
-.rd-ls .a { text-align: right; color: var(--text-2); }
-.rd-more { border: 0; background: none; font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0 0; cursor: pointer; }
+.rd-ls { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.rd-ls li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 3px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.rd-ls .stk { justify-self: start; max-width: 100%; color: var(--text); font-weight: 700; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-ls .stk.am::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 4px; border-radius: 50%; background: var(--text); vertical-align: 3px; }
+.rd-ls .r { color: var(--up); font-weight: 800; text-align: right; }
+/* 상한가 = 옅은 빨강 알약 */
+.rd-ls .r.ul { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--up) 13%, transparent); }
+.rd-ls .t { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); line-height: 1; min-width: 0; }
+.rd-ls .t .bar { display: block; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--tc) 85%, var(--text) 0%); opacity: .9; }
+.rd-ls .a { font-size: 11.5px; line-height: 1; text-align: right; color: var(--text-2); font-weight: 600; }
+.rd-more { border: 0; background: none; font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); padding: 8px 0 0; cursor: pointer; }
+/* 1위 카드 = 브랜드 빨강 한 점(테마 이름 옆 작은 '1위') */
+.rd-card.top .rd-h b::after { content: "1위"; margin-left: 6px; font-size: 10.5px; font-weight: 800; color: #fff; background: var(--brand, #c8102e); padding: 2px 6px; border-radius: 999px; vertical-align: 2px; }
+.rd-card.solo { background: var(--surface-2, var(--surface)); box-shadow: none; }
+.rd-card.solo::before { display: none; }
 .rd-card.solo .rd-h b { color: var(--text-2); }
+.rd-card.solo .t .bar { background: var(--line-strong); }
 
 .rd-sec h3 { font-size: 15px; font-weight: 800; margin: 4px 0 8px; letter-spacing: -0.02em; }
 .rd-sec h3 small { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-left: 6px; }
@@ -43,16 +65,20 @@ a.rd-why:hover { color: var(--text); }
 .rd-cmp .miss { color: var(--muted); }
 .rd-cmp .rd-cr { margin: 0; padding: 5px 0; border-top: 1px solid var(--line); font-size: 12.5px; }
 .rd-note { font-size: 12px; color: var(--muted); line-height: 1.6; }
-.rd-am-key { background: linear-gradient(transparent 55%, var(--amt-hl-bg) 55%); color: var(--text-2); }
+.rd-am-key::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 4px; border-radius: 50%; background: var(--text); vertical-align: 2px; }
 @media (max-width: 560px) {
   .rd-ctl { margin-left: 0; width: 100%; }
   /* 모바일도 두 칸으로 한눈에(12-07 사용자) */
   .rd-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .rd-card { padding: 11px 11px 8px; border-radius: 12px; }
+  .rd-card { padding: 11px 11px 9px; border-radius: 14px; }
+  .rd-card::before { height: 38px; }
   .rd-h { gap: 5px; }
-  .rd-h b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .rd-h .rk { display: none; }
-  .rd-h .sum { font-size: 11.5px; flex: none; }
+  .rd-h .dot { display: none; }
+  .rd-h b { font-size: 14px; }
+  .rd-h .sum { font-size: 11.5px; }
+  .rd-card.top .rd-h b::after { display: none; }
   .rd-why { font-size: 11.5px; }
-  .rd-ls li { font-size: 13px; padding: 4px 0; }
+  .rd-ls { gap: 8px; }
+  .rd-ls li { font-size: 13px; }
+  .rd-ls .r.ul { font-size: 11.5px; padding: 2px 6px; }
 }

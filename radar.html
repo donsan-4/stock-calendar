@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="styles.css?v=20261207-24" />
   <link rel="stylesheet" href="trend.css?v=20261206-2" />
-  <link rel="stylesheet" href="radar.css?v=20261207-2" />
+  <link rel="stylesheet" href="radar.css?v=20261207-3" />
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>
 <body class="trend-page radar-page">
@@ -47,17 +47,18 @@
       </div>
       <div class="rd-time"><input type="range" id="rdAt" min="0" max="0" value="0" aria-label="시각" /><span id="rdT"></span><span class="fl-live" id="rdLive" hidden title="1분마다 갱신"><i></i></span></div>
     </div>
+    <div class="rd-mix" id="rdMix" hidden></div>
     <p class="rd-empty" id="rdEmpty" hidden></p>
     <div class="rd-grid" id="rdGrid"></div>
     <section class="rd-sec" id="rdBigSec" hidden><h3>대형주</h3><div class="card rd-big" id="rdBig"></div></section>
     <section class="rd-sec" id="rdCmpSec" hidden><h3>하승훈 자료와 비교 <small>시험용 · 공개 안 함</small></h3><div class="card rd-cmp" id="rdCmp"></div></section>
-    <p class="rd-note">거래대금 상위 60종목(코스피·코스닥 각 30) 중 오른 종목을 돈산 테마 표와 오늘 뉴스로 묶었어요. 카드 순서 = 테마 거래대금 합 · 상한가는 먼저 간 순 · <span class="rd-am-key">이름 형광펜</span> = 12시 이전 1,500억+15% · KRX 정규장 기준 · 참고용이며 투자 권유가 아닙니다</p>
+    <p class="rd-note">거래대금 상위 60종목(코스피·코스닥 각 30) 중 오른 종목을 돈산 테마 표와 오늘 뉴스로 묶었어요. 카드 순서 = 테마 거래대금 합 · 상한가는 먼저 간 순 · <span class="rd-am-key">이름 옆 점</span> = 12시 이전 1,500억+15% · KRX 정규장 기준 · 참고용이며 투자 권유가 아닙니다</p>
   </main>
 
   <script src="data/sectormap.js?v=20261207-13"></script>
   <script src="data/leaders.js"></script>
   <script src="data/themes-hist.js?v=20261207-1"></script>
   <script src="radar.js?v=20261207-1"></script>
-  <script src="radar-page.js?v=20261207-2"></script>
+  <script src="radar-page.js?v=20261207-3"></script>
 </body>
 </html>
