@@ -1538,7 +1538,7 @@ function liftTitles(root) {
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && flowLive() && loadFlow());
   // 장 끝난 뒤(15:30~20:00)에도 조회순위는 1분마다 (12-07 사용자 "종가베팅하려고 한참 쪼고 있는데 안 돌면 어쩌냐")
   //   한투 kis-view.json(1분) · 키움 kw-view.json(노트북, 5분) — 장중 파일은 그대로 두고 조회순위만 따로 받음
-  const viewLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && m >= 930 && m <= 1205; };
+  const viewLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && m >= 930 && m <= 1445; }; // 키움 조회순위는 밤에도 바뀌어서 자정까지(12-07 밤 사용자)
   function loadView() {
     Promise.all(["kis-view.json", "kw-view.json"].map((f) => flowGet(FLOW_API.replace("latest.json", f), FLOW_RAW.replace("latest.json", f))))
       .then(([h, k]) => { VR_SRC[2] = h; VR_SRC[3] = k; renderViewRank(); });
