@@ -78,7 +78,7 @@ jobs:
           dow=$(TZ=Asia/Seoul date +%u); now=$(hm)
           if [ "$dow" -le 5 ] && [ "$now" -ge 0800 ] && [ "$now" -lt 2000 ]; then
             for i in $(seq 1 30); do
-              if [ "$(hm)" -lt 0855 ]; then node tools/kis.mjs pre || echo "[$i] 프리마켓 실패"
+              if [ "$(hm)" -lt 0855 ]; then node tools/kis.mjs pre || echo "[$i] 프리마켓 실패"; node tools/kis.mjs vsnap || echo "[$i] 장전 조회순위 실패"   # 08:00부터 조회순위도(12-08 사용자 "왜 안 도나")
               elif [ "$(hm)" -lt 1550 ]; then node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"
               else node tools/kis.mjs vsnap || echo "[$i] 애프터마켓 조회순위 실패"; fi   # 15:50~20:00 조회순위만(12-07 사용자)
               # 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 5분마다, 실패해도 수집은 계속
