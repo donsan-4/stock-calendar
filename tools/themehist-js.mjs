@@ -2,7 +2,8 @@
 // 사용법: node tools/themehist-js.mjs themes-hist.json
 import fs from "node:fs";
 const src = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
-const rows = Object.entries(src).filter(([, v]) => v && v.th).sort(([a], [b]) => a.localeCompare(b, "ko"));
+const ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스|스팩/;
+const rows = Object.entries(src).filter(([n, v]) => v && v.th && !ETF.test(n)).sort(([a], [b]) => a.localeCompare(b, "ko"));
 const body = rows.map(([n, v]) => `  ${JSON.stringify(n)}: ${JSON.stringify(v.sub?.length ? [v.th, ...v.sub] : v.th)},`).join("\n");
 fs.writeFileSync(new URL("../data/themes-hist.js", import.meta.url), `/* ============================================================
  * 과거 전체 종목 → 테마 표 (자동, ${new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)} 기준 ${rows.length}종목)
