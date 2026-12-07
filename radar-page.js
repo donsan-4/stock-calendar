@@ -36,11 +36,11 @@
     NEWS = await get(`intraday/radar-news-${d}.json`);
   }
 
+  // 종목 한 줄: 이름·등락률 / 아래 작게 상한가 시각·거래대금 (모바일 두 칸에서도 안 잘리게, 12-07 사용자 "두 줄로 한눈에")
   function rate(x) {
-    if (x.rate >= 29.5) return `<span class="r ul">상한가${x.upT ? `<small>${x.upT}</small>` : ""}</span>`;
-    return `<span class="r">+${x.rate.toFixed(1)}%</span>`;
+    return x.rate >= 29.5 ? `<span class="r ul">상한가</span>` : `<span class="r">+${x.rate.toFixed(1)}%</span>`;
   }
-  function row(x) { return `<li>${stk(x, x.am ? "am" : "")}${rate(x)}<span class="a">${money(x.amt)}</span></li>`; }
+  function row(x) { return `<li>${stk(x, x.am ? "am" : "")}${rate(x)}<span class="t">${x.upT && x.rate >= 29.5 ? x.upT : ""}</span><span class="a">${money(x.amt)}</span></li>`; }
   function card(t, i, solo) {
     const xs = t.stocks, k = solo ? "_solo" : t.name, all = open.has(k);
     const head = solo ? `<b>개별이슈</b>` : `<span class="rk">${i + 1}</span><b>${esc(t.name)}</b><span class="sum">${sortBy === "in" && t.inflow != null ? `30분 +${money(t.inflow)}` : money(t.sum)}</span>`;
