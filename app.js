@@ -1484,11 +1484,12 @@ function liftTitles(root) {
     // 파일 = [한투 장중, 키움 장중, 한투 장후(kis-view), 키움 장후(kw-view)] 중 가장 최근 조회순위
     //  키움(노트북 ka00198)은 ETF 없이 20개가 꽉 차서 우선 — 가장 최근 것보다 3분 넘게 뒤처질 때만 한투(12-07 사용자 "키움 조회순위 넣자")
     const mins = (c) => +c.snap.t.slice(0, 2) * 60 + +c.snap.t.slice(3, 5);
-    const cands = VR_SRC.map((f, i) => f && ({ date: f.date, kw: i % 2 === 1, snap: (f.snaps || []).filter((x) => x.view?.length).pop() })).filter((c) => c && c.date && c.snap)
+    const cands = VR_SRC.map((f, i) => f && ({ date: f.date, kw: i % 2 === 1 && !/^kis/.test(f.source || ""), snap: (f.snaps || []).filter((x) => x.view?.length).pop() })).filter((c) => c && c.date && c.snap)
       .sort((a, b) => (b.date + b.snap.t).localeCompare(a.date + a.snap.t));
     if (!cands.length) { box.hidden = true; return; }
     const kw = cands.find((c) => c.kw);
-    const pick = kw && kw.date === cands[0].date && mins(cands[0]) - mins(kw) <= 3 ? kw : cands[0]; // 키움이 3분 넘게 멈추면 한투로(12-07 19:56 사용자 "왜 49분으로 돼 있어" — 노트북이 19:49에 멈춤)
+    // 키움 칸 파일이라도 source가 kis…(한투 임시 기록)면 키움으로 안 침(12-08 08:22 사용자 "왜 한 번씩 비어" — 한투 NXT 임시 기록이 kw-view에 섞여 키움 순위와 번갈아 보임)
+    const pick = kw && kw.date === cands[0].date && mins(cands[0]) - mins(kw) <= 5 ? kw : cands[0]; // 키움이 3분 넘게 멈추면 한투로(12-07 19:56 사용자 "왜 49분으로 돼 있어" — 노트북이 19:49에 멈춤)
     const { snap, date: vDate } = pick;
     // 거래대금: 키움 조회순위(ka00198)엔 대금이 없어서 같은 날 두 파일의 마지막 스냅샷(거래대금·등락률 순위, 한투 조회순위)에서 코드로 찾음
     const amtOf = new Map();
