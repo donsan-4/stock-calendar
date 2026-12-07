@@ -3240,3 +3240,5 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .ix > .ix-dh { margin-top: 6px; }
 /* 조회순위 빨간 바 높이·모서리를 '재료 성격' 바와 같게 40px·12px (12-07 밤 사용자) */
 #viewRank .vr-h { box-sizing: border-box; min-height: 40px; padding: 5px 6px 5px 14px; border-radius: 12px; }
+/* 날짜 줄 글씨 한 단계 작게·연하게 — 빨간 바가 주인공 (12-07 밤 사용자 A안 "너무 튀는데") */
+#detail .d-head h2, .ix-dh h2 { font-size: 15px; font-weight: 600; color: var(--text-2); }
