@@ -9,8 +9,8 @@
   const naver = (code) => `https://m.stock.naver.com/domestic/stock/${code}/total`;
   const stk = (x, cls = "") => `<a class="stk ${cls}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a>`;
   const SHOW = 4;
-  // 테마 색 = 조회순위와 같은 파스텔 형광펜(1위 노랑부터, 붉은 톤 X — 등락률 빨강과 안 겹치게)
-  const COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6"];
+  // 테마 색 = 네온(12-07 사용자 "파스텔 말고 사이버틱한, 전문가 앱 느낌"). 붉은 톤 X — 등락률 빨강과 안 겹치게
+  const COLORS = ["#22E5FF", "#B6FF3B", "#B48CFF", "#FFC531", "#3B9BFF", "#FF5FD2", "#2EF2A6", "#FF9A3B"];
   let FILE = null, NEWS = null, R = null, atIdx = -1, sortBy = "sum";
   const open = new Set();
 
@@ -47,8 +47,8 @@
   function card(t, i, solo) {
     const xs = t.stocks, k = solo ? "_solo" : t.name, all = open.has(k);
     const max = Math.max(...xs.map((x) => x.amt));
-    const c = solo ? "var(--line-strong)" : COLORS[i] || "var(--line-strong)";
-    const head = solo ? `<b>개별이슈</b>` : `<i class="dot"></i><b>${esc(t.name)}</b><span class="sum">${sortBy === "in" && t.inflow != null ? `30분 +${money(t.inflow)}` : money(t.sum)}</span>`;
+    const c = solo ? "#5b6474" : COLORS[i] || "#5b6474";
+    const head = solo ? `<b>개별이슈</b>` : `<span class="rk">${String(i + 1).padStart(2, "0")}</span><b>${esc(t.name)}</b><span class="sum">${sortBy === "in" && t.inflow != null ? `30분 +${money(t.inflow)}` : money(t.sum)}</span>`;
     const why = t.why ? (t.why.link ? `<a class="rd-why" href="${esc(t.why.link)}" target="_blank" rel="noopener" title="${esc(t.why.title)}">${esc(t.why.title)}</a>` : `<span class="rd-why">${esc(t.why.title)}</span>`) : "";
     const more = xs.length > SHOW ? `<button class="rd-more" data-more="${esc(k)}">${all ? "접기" : `+${xs.length - SHOW}종목`}</button>` : "";
     return `<article class="rd-card${solo ? " solo" : ""}${!solo && i === 0 ? " top" : ""}" style="--tc:${c}"><div class="rd-h">${head}</div>${why}<ol class="rd-ls">${(all ? xs : xs.slice(0, SHOW)).map((x) => row(x, max)).join("")}</ol>${more}</article>`;
@@ -72,8 +72,8 @@
     const tot = themes.reduce((a, t) => a + (sortBy === "in" ? t.inflow || 0 : t.sum), 0) + (sortBy === "in" ? 0 : R.solo.reduce((a, x) => a + x.amt, 0));
     const val = (t) => (sortBy === "in" ? t.inflow || 0 : t.sum);
     $("rdMix").hidden = !tot;
-    if (tot) $("rdMix").innerHTML = `<div class="mx-bar">${themes.map((t, i) => val(t) > 0 ? `<i style="flex:${val(t)};background:${COLORS[i] || "var(--line-strong)"}"></i>` : "").join("")}${sortBy !== "in" && R.solo.length ? `<i class="etc" style="flex:${R.solo.reduce((a, x) => a + x.amt, 0)}"></i>` : ""}</div>`
-      + `<div class="mx-lg">${themes.slice(0, 5).map((t, i) => `<span><i style="background:${COLORS[i]}"></i>${esc(t.name)} <b>${Math.round((val(t) / tot) * 100)}%</b></span>`).join("")}</div>`;
+    if (tot) $("rdMix").innerHTML = `<div class="mx-bar">${themes.map((t, i) => val(t) > 0 ? `<i style="flex:${val(t)};--tc:${COLORS[i] || "#3a4250"}"></i>` : "").join("")}${sortBy !== "in" && R.solo.length ? `<i class="etc" style="flex:${R.solo.reduce((a, x) => a + x.amt, 0)}"></i>` : ""}</div>`
+      + `<div class="mx-lg">${themes.slice(0, 5).map((t, i) => `<span style="--tc:${COLORS[i]}"><i></i>${esc(t.name)} <b>${Math.round((val(t) / tot) * 100)}%</b></span>`).join("")}</div>`;
     $("rdGrid").innerHTML = themes.map((t, i) => card(t, i)).join("") + (R.solo.length ? card({ stocks: R.solo }, 0, true) : "");
     $("rdBigSec").hidden = !R.bigs.length;
     $("rdBig").innerHTML = R.bigs.map((x) => `<span>${stk(x)}<span class="r">+${x.rate.toFixed(1)}%</span> <span class="a">${money(x.amt)}</span></span>`).join("");
