@@ -385,11 +385,11 @@ async function master() {
 }
 
 // 여러 종목 시세 한 번에(30개까지) — 관심종목 멀티 시세
-async function multiPrice(list) {
+async function multiPrice(list, mk = "J") {
   const res = [];
   for (let i = 0; i < list.length; i += 30) {
     const part = list.slice(i, i + 30), q = {};
-    part.forEach((x, k) => { q[`FID_COND_MRKT_DIV_CODE_${k + 1}`] = "J"; q[`FID_INPUT_ISCD_${k + 1}`] = x.code; });
+    part.forEach((x, k) => { q[`FID_COND_MRKT_DIV_CODE_${k + 1}`] = mk; q[`FID_INPUT_ISCD_${k + 1}`] = x.code; });
     let j;
     try { j = await get("/uapi/domestic-stock/v1/quotations/intstock-multprice", "FHKST11300006", q); } catch (e) { console.log(`멀티 시세 실패 ${i}: ${e.message}`); continue; }
     const by = new Map(part.map((x) => [x.code, x]));
@@ -438,7 +438,12 @@ async function viewRank() {
   const j = await get("/uapi/domestic-stock/v1/ranking/hts-top-view", "HHMCM000100C0", {});
   const rows = j.output1 || j.output || [];
   const codes = rows.map((r) => String(r.mksc_shrn_iscd || r.stck_shrn_iscd || "").trim()).filter(Boolean);
-  const px = new Map((await multiPrice(codes.map((code) => ({ code })))).map((x) => [x.code, x]));
+  // 08:00~09:00엔 KRX 시세가 전일 그대로(등락률 0)라 NXT 프리마켓 시세로(12-08 사용자 "등락률이 다 0") — NX가 비면 KRX로
+  const hm = kHM(), nx = hm >= "08:00" && hm < "09:00";
+  let list = nx ? (await multiPrice(codes.map((code) => ({ code })), "NX")).map((x) => (x.amt_eok > 0 ? x : { ...x, ret: null })) : []; // NXT에 없는·안 거래된 종목은 등락률 비움(0% 아님)
+  if (nx) console.log(`NXT 시세 ${list.length}/${codes.length}종목 · 예: ${list.slice(0, 3).map((x) => `${x.name} ${x.ret}% ${x.amt_eok}억`).join(", ")}`);
+  if (list.length < codes.length * 0.5) list = await multiPrice(codes.map((code) => ({ code })));
+  const px = new Map(list.map((x) => [x.code, x]));
   return codes.map((c) => px.get(c)).filter((x) => x?.name && !ETF.test(x.name)).map((x) => [x.code, x.name, x.ret, x.amt_eok]);
 }
 
