@@ -3228,3 +3228,13 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 /* 날짜 줄과 바로 아래 빨간 줄 사이 30px → 12px (12-07 밤 사용자 "쓸데없이 넓지 않니") — #detail 세로 간격 16px에 d-head 여백·다음 칸 위 여백이 겹쳐 있었음 */
 #detail .d-head { margin-bottom: -4px; }
 #detail .d-head + * { margin-top: 0 !important; }
+/* 지수·수급 탭도 다른 탭처럼 맨 위 날짜 줄 '12.7(월)' (12-07 밤 사용자 "날짜 양식 통일") — 오른쪽은 'HH:MM 기준' */
+.ix-dh { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; margin: 0 0 12px; }
+.ix-dh h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; color: var(--text); }
+.ix-dh { justify-content: flex-start; gap: 8px; }
+.ix-dh .ix-time { font-size: 12px; }
+/* 코스피·코스닥 전환 = 1분시황 카드뉴스|1분 영상 버튼과 같은 네모 모양, 날짜 줄 오른쪽 */
+.ix > .ix-dh .ix-seg { margin-left: auto; gap: 0; padding: 2px; border-radius: 9px; background: var(--surface-3); }
+.ix > .ix-dh .ix-seg button { padding: 6px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.ix > .ix-dh .ix-seg button[aria-pressed="true"] { background: var(--brand); color: #fff; font-weight: 800; box-shadow: 0 2px 6px color-mix(in srgb, var(--brand) 35%, transparent); }
+.ix > .ix-dh { margin-top: 6px; }
