@@ -1224,21 +1224,20 @@ function liftTitles(root) {
       if (!N) return "";
       // 12-07 사용자: "20일선으로 묶어서 코스피 %, 코스닥 % / 나스닥 %" → 20일선 대비 거리만 국장·미장 두 줄, 아래(-)는 빨강
       //  경보(20일선 아래 + 전고점 10거래일 넘게 못 넘음)일 때만 ⚠ 줄(고점 대비 %) + 돈산 원칙
-      const NM = { kospi: "코스피", kosdaq: "코스닥", ixic: "나스닥", nqf: "나스닥선물" };
+      const NM = { kospi: "코스피", kosdaq: "코스닥", ixic: "나스닥", spx: "S&P500" };
       const pc = (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
       const it = (k) => N[k]?.gap != null ? `<span class="rk-i${N[k].gap < 0 ? " neg" : ""}">${NM[k]} <b>${pc(N[k].gap)}</b></span>` : "";
       const line = (ks) => { const h = ks.map(it).filter(Boolean).join(`<i class="rk-c">,</i> `); return h ? `<span class="rk-l">${h}</span>` : ""; };
-      const all = ["kospi", "kosdaq", "ixic", "nqf"].filter((k) => N[k]);
+      const all = ["kospi", "kosdaq", "ixic", "spx"].filter((k) => N[k]);
       const down = all.filter((k) => N[k].state === "down");
-      const dname = (k) => k === "nqf" ? "나스닥선물" : NM[k];
-      // 나스닥 현물·선물 둘 다 경보면 '나스닥' 하나로
-      const dk = down.includes("ixic") && down.includes("nqf") ? down.filter((k) => k !== "nqf") : down;
+      const dname = (k) => NM[k];
+            const dk = down;
       const dd = (k) => N[k].hi && N[k].px ? pc(Math.round((N[k].px / N[k].hi - 1) * 1000) / 10) : "";
       const md = (d) => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
       const bt = F.bt?.m?.[down[0] || "kospi"], tb = (st) => bt?.table?.find((t) => t.state === st);
       const tip = tb("down") && tb("up") ? `지난 ${new Date().getFullYear() - +bt.from.slice(0, 4)}년 ${dname(down[0] || "kospi")}: 이 경보가 켜진 날 뒤 20거래일 안에 -7% 넘게 빠진 경우 ${tb("down").dd7}% (20일선 위일 땐 ${tb("up").dd7}%) · 일봉 종가 기준 참고용 통계` : "20일선 대비 거리 · 일봉 종가 기준 · 참고용";
       const alert = dk.length ? `<b class="rk-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>${dk.map(dname).join("·")} 20일선 이탈</b><span class="rk-l rk-s">${dk.length > 1 ? `전고점 대비 ${dk.map((k) => `${dname(k)} ${dd(k)}`).join(" · ")}` : `전고점(${md(N[dk[0]].hiD)}) 대비 ${dd(dk[0])}`}</span><span class="rk-l rk-p">돈산 원칙: 하락 구간 소극 매매 + 비중 조절(시드의 1/5)</span>` : "";
-      return `<span class="rk${dk.length ? " rk-on" : ""}" title="${esc(tip)}">${line(["kospi", "kosdaq"])}${line(["ixic", "nqf"])}${alert}</span>`;
+      return `<span class="rk${dk.length ? " rk-on" : ""}" title="${esc(tip)}">${line(["kospi", "kosdaq"])}${line(["ixic", "spx"])}${alert}</span>`;
     })();
     let money = "";
     if (mo || dir.length || mood || fng || risk) {

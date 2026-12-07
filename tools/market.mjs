@@ -227,17 +227,17 @@ if (!fred || !fred.at || Date.now() - fred.at > 3 * 3600e3 || (fred.netliq && fr
 }
 
 
-// 시장 필터(하락장 리스크 경보, 12-07 사용자): 코스피·코스닥·나스닥·나스닥선물 일봉 → 20일선 아래 + 전고점 못 넘음이면 경보
+// 시장 필터(하락장 리스크 경보, 12-07 사용자): 코스피·코스닥·나스닥·S&P500(나스닥선물 대신, 사용자) 일봉 → 20일선 아래 + 전고점 못 넘음이면 경보
 //  일봉은 15분에 한 번만 새로 받고(base = 마지막 봉 뺀 종가들), 그 사이엔 지금 시세를 마지막 봉 자리에 넣어 다시 계산
 //  하루 한 번(한국 날짜 바뀌면) 10년 일봉으로 백테스트 요약도 같이 저장 → 화면 툴팁·근거용
 let filter = null;
 try { filter = JSON.parse(await readFile(oldPath, "utf8")).filter || null; } catch {}
 {
-  const FIL = [["kospi", "^KS11"], ["kosdaq", "^KQ11"], ["ixic", "^IXIC"], ["nqf", "NQ=F"]];
+  const FIL = [["kospi", "^KS11"], ["kosdaq", "^KQ11"], ["ixic", "^IXIC"], ["spx", "^GSPC"]];
   const kDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-  const fresh = filter?.at && Date.now() - filter.at < 15 * 60e3 && filter.bt?.v === 2;
+  const BT_V = 3; // 백테스트 계산 방식 바뀌면 올림 → 그날 바로 다시 계산 (v2: 3·5·6·7·10% 기준 ddx 추가, v3: 나스닥선물 → S&P500)
+  const fresh = filter?.at && Date.now() - filter.at < 15 * 60e3 && filter.bt?.v === BT_V;
   const base = fresh ? filter.base || {} : {};
-  const BT_V = 2; // 백테스트 계산 방식 바뀌면 올림 → 그날 바로 다시 계산 (v2: 3·5·6·7·10% 기준 ddx 추가)
   const bt = filter?.bt?.d === kDay && filter.bt.v === BT_V ? filter.bt : { d: kDay, v: BT_V, m: {} };
   const now = {};
   for (const [id, sym] of FIL) {
