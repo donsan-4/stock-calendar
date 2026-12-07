@@ -1528,8 +1528,8 @@ function liftTitles(root) {
     const bar = order.filter(([t]) => color.has(t)).map(([t, n]) => `<i style="flex:${n};background:${color.get(t)}"></i>`).join("") + (etcN ? `<i class="etc" style="flex:${etcN}"></i>` : "");
     box.innerHTML = `<div class="vr-h"><h3>테마별 실시간 조회순위</h3><span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()} `}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}`
       + `<div class="ix-seg sm vr-seg" role="group" aria-label="숫자 선택"><button type="button" data-vramt="0" aria-pressed="${!vrAmt}">등락률</button><button type="button" data-vramt="1" aria-pressed="${vrAmt}">거래대금</button></div></div>`
-      + `<div class="card vr-c"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div>`
-      + `<ol class="vr-list" style="--vr-rows:${Math.ceil(rows.length / 2)}">${rows.map(cell).join("")}</ol></div>`; // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
+      + `<div class="card vr-c"><ol class="vr-list" style="--vr-rows:${Math.ceil(rows.length / 2)}">${rows.map(cell).join("")}</ol>`
+      + `<div class="vr-foot"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div></div></div>`; // 12-07 사용자: 색 막대·범례는 목록 아래로, 범례는 잘리지 않게 줄바꿈 // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;
   }
   window.renderViewRank = renderViewRank;
