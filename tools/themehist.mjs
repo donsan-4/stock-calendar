@@ -47,7 +47,7 @@ export const THEME_KW = [
   [/저출산|출산|육아|분유/, "저출산"], [/곡물|비료|농업|스마트팜|식량/, "농업/식량"],
   [/메타버스|가상현실|VR|AR|XR|애플 비전/, "메타버스/XR"], [/6G|5G|통신장비|위성통신/, "통신장비"],
   [/데이터센터|(?<![A-Za-z])AI(?![A-Za-z])|인공지능|GPU|챗GPT|LLM|클라우드|소프트웨어/, "AI·소프트웨어"],
-  [/지주사|지배구조|자사주|경영권|공개매수|밸류업|저PBR/, "지주사/밸류업"], [/증권|금융지주|은행|보험/, "증권·금융"],
+  [/지주사|지배구조|경영권|공개매수|밸류업|저PBR/, "지주사/밸류업"], [/증권|금융지주|은행|보험/, "증권·금융"],
 ];
 
 const strip = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'");
@@ -75,8 +75,9 @@ export function scoreThemes(name, items, dates = []) {
     if (/오늘의 특징주|특징주 모음|마감 특징주|상한가 종목|급등주 정리/.test(it.title) || multi.test(it.title)) continue;
     const onEv = ev.some((e) => it.t >= e - 864e5 && it.t <= e + 3 * 864e5);
     const w = (/특징주/.test(it.title) ? 2 : 1) * (onEv ? 3 : 1) * (it.t >= yearAgo ? 1.5 : 1);
+    const tt = it.title.split(name).join(" "); // 종목 이름 속 단어(엣지파운드리의 '파운드리')는 테마로 안 셈
     for (const [re, th] of THEME_KW) {
-      if (!re.test(it.title)) continue;
+      if (!re.test(tt)) continue;
       all.set(th, (all.get(th) || 0) + w);
       if (it.t >= yearAgo) recent.set(th, (recent.get(th) || 0) + w);
       const b = why.get(th);
