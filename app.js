@@ -14,6 +14,7 @@
   const PREMARKET = SHOW_AUTONEWS ? mergeAutoNews(window.PREMARKET || {}, window.AUTONEWS || {}) : (window.PREMARKET || {});
   const NEWS_DATES = window.NEWS_DATES || {};
   // 당일뉴스 = 사람이 고른 기사(data/premarket.js) + 아침 자동 수집 기사(data/autonews.js, auto: true).
+  // labels.js 에 hide: true 로 적은 자동 기사는 뺍니다(사용자가 지우라고 한 기사).
   // 사람이 고른 기사와 같은 주소이거나 제목이 거의 같은 자동 기사는 뺍니다. 자동 기사만 있는 날도 당일뉴스로 보입니다.
   function mergeAutoNews(manual, auto) {
     const grams = (t) => { const c = String(t || "").replace(/\[[^\]]{1,12}\]|\([^)]{0,8}\)/g, " ").replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase(), s = new Set(); for (let i = 0; i < c.length - 1; i++) s.add(c.slice(i, i + 2)); return s; };
@@ -23,7 +24,7 @@
       const mine = manual[d]?.news || [];
       const mg = mine.map((n) => grams(n.title));
       // 하루 합계 NEWS_MAX 건까지만 자동 기사로 채움(사람이 고른 기사가 많은 날은 자동 기사를 적게·안 붙임)
-      const extra = (A.news || []).filter((n) => { const g = grams(n.title); return !mine.some((m, i) => m.url === n.url || sim(mg[i], g) >= 0.6); })
+      const extra = (A.news || []).filter((n) => { if ((window.NEWS_LABELS || {})[n.url]?.hide) return false; const g = grams(n.title); return !mine.some((m, i) => m.url === n.url || sim(mg[i], g) >= 0.6); })
         .slice(0, Math.max(0, NEWS_MAX - mine.length)).map((n) => ({ ...n, auto: true }));
       if (mine.length || extra.length) out[d] = { ...(manual[d] || {}), news: [...mine, ...extra] };
     }
