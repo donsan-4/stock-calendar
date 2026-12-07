@@ -41,7 +41,12 @@ async function ghWrite(p, text, message) {
 const strip = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'");
 async function news(q) {
   const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(q)}&display=${DAY ? 100 : 30}&start=1&sort=date&format=json`;
-  const r = await fetch(url, { headers: { "X-NCP-APIGW-API-KEY-ID": process.env.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": process.env.NAVER_CLIENT_SECRET } });
+  let r;
+  for (let i = 0; i < 3; i++) { // 429(초당·하루 한도)는 조금 쉬었다 다시
+    r = await fetch(url, { headers: { "X-NCP-APIGW-API-KEY-ID": process.env.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": process.env.NAVER_CLIENT_SECRET } });
+    if (r.status !== 429) break;
+    await sleep(1500 * (i + 1));
+  }
   if (!r.ok) throw new Error(`네이버 HTTP ${r.status}`);
   return ((await r.json()).items || []).map((x) => ({ title: strip(x.title), link: x.originallink || x.link, pub: x.pubDate ? new Date(Date.parse(x.pubDate) + 9 * 3600e3).toISOString() : "" }));
 }
@@ -80,12 +85,17 @@ async function main() {
     .filter((n) => !ETF.test(n) && (!cache[n] || (!cache[n].title && (DAY || mins(now) - mins(cache[n].t || "00:00") >= 30)))).slice(0, MAX);
   console.log(`${day} 후보 ${best.size} · 새로 찾을 것 ${todo.length}: ${todo.join(", ")}`);
   if (!todo.length) return;
+  let fails = 0;
   for (const n of todo) {
     try {
       const p = pick(n.replace(/\d?우[B-C]?$/, ""), await news(`${n} 특징주`), day);
       cache[n] = p ? { t: now, ...p } : { t: now };
       console.log(`${n} → ${p ? `${p.th || "-"} · ${p.title}` : "못 찾음"}`);
-    } catch (e) { console.log(`${n} 검색 실패: ${e.message}`); }
+      fails = 0;
+    } catch (e) {
+      console.log(`${n} 검색 실패: ${e.message}`);
+      if (++fails >= 3) { console.log("연속 실패 — 이번 회차는 멈춤(하루 한도일 수 있음)"); break; }
+    }
     await sleep(250);
   }
   if (DRY || !GH) { console.log("(업로드 생략)"); return; }
