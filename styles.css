@@ -3238,3 +3238,5 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .ix > .ix-dh .ix-seg button { padding: 6px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .ix > .ix-dh .ix-seg button[aria-pressed="true"] { background: var(--brand); color: #fff; font-weight: 800; box-shadow: 0 2px 6px color-mix(in srgb, var(--brand) 35%, transparent); }
 .ix > .ix-dh { margin-top: 6px; }
+/* 조회순위 빨간 바 높이·모서리를 '재료 성격' 바와 같게 40px·12px (12-07 밤 사용자) */
+#viewRank .vr-h { box-sizing: border-box; min-height: 40px; padding: 5px 6px 5px 14px; border-radius: 12px; }
