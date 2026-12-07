@@ -60,7 +60,7 @@
     const grid = `<line class="ix-g" x1="${xs(A0)}" x2="${xs(A0)}" y1="6" y2="${h - 18}"/><line class="ix-g" x1="${xs(A1)}" x2="${xs(A1)}" y1="6" y2="${h - 18}"/>`
       + ticks.filter((t) => xs(t) - xs(A0) > 40 && xs(A1) - xs(t) > 44).map((t) => `<line class="ix-g" x1="${xs(t)}" x2="${xs(t)}" y1="6" y2="${h - 18}"/><text class="ix-ax" x="${xs(t)}" y="${h - 4}" text-anchor="middle">${hm(t)}</text>`).join("")
       + `<text class="ix-ax" x="${xs(A0)}" y="${h - 4}" text-anchor="start">${hm(A0)}</text><text class="ix-ax" x="${xs(A1)}" y="${h - 4}" text-anchor="end">${hm(A1)}</text>`;
-    const bl = base != null ? `<line class="ix-base" x1="${PL}" x2="${W - PR}" y1="${ys(base)}" y2="${ys(base)}"/><text class="ix-ax" x="${W - PR + 4}" y="${ys(base) + 3.5}">${baseLabel}</text>` : "";
+    const bl = base != null ? `<line class="ix-base" x1="${PL}" x2="${W - PR}" y1="${ys(base)}" y2="${ys(base)}"/>` : "";
     // 오른쪽 끝 값 라벨: 겹치지 않게 위에서부터 최소 13px 간격
     const lastOf = (s) => { for (let i = s.vals.length - 1; i >= 0; i--) if (s.vals[i] != null) return i; return -1; };
     const ends = series.filter((s) => lastOf(s) >= 0).map((s) => ({ s, y: ys(s.vals[lastOf(s)]) })).sort((a, b) => a.y - b.y);
@@ -71,7 +71,8 @@
       const li = lastOf(s), lx = xs(rs[li].m), ly = ys(s.vals[li]);
       return `<path class="ix-ln${s.dash ? " dash" : ""}" d="${d}" style="stroke:${s.color}"/><circle class="ix-dot" cx="${lx}" cy="${ly}" r="3.2" style="fill:${s.color}"/>`;
     }).join("");
-    const labs = ends.map(({ s, y }) => `<text class="ix-end" x="${W - PR + 4}" y="${y + 4}">${fmtV(s.vals[lastOf(s)])}</text>`).join("");
+    const blab = base != null && !ends.some((e) => Math.abs(e.y - ys(base)) < 11) ? `<text class="ix-ax" x="${W - PR + 4}" y="${ys(base) + 3.5}">${baseLabel}</text>` : "";
+    const labs = blab + ends.map(({ s, y }) => `<text class="ix-end" x="${W - PR + 4}" y="${y + 4}">${fmtV(s.vals[lastOf(s)])}</text>`).join("");
     // 뒤 배경: 지수 흐름(12-07 사용자 "순매수에 지수도 넣자") — 자기 칸 높이에 맞춘 모양만(눈금 없음), 옅은 회색 면
     let bgp = "";
     if (bg) {
@@ -150,6 +151,8 @@
       + `<div class="ix-r" role="row"><span>매도</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][0])}</b>`).join("")}</div></div></div>`
       + futCard
       + `<p class="ix-note">한국투자증권 Open API 장중 잠정치(1분마다) · 장 마감 뒤 확정치와 조금 다를 수 있음 · 참고용이며 투자 권유가 아닙니다</p>`;
+    // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지", 모든 탭 공통 규칙)
+    box.querySelectorAll(".ix-card > .ix-h").forEach((h) => h.parentElement.before(h));
     box.hidden = false;
   }
 

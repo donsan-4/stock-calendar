@@ -635,7 +635,7 @@ function liftTitles(root) {
         // 날짜 줄은 맨 위 그대로 (2026-12-06 사용자 "그날의 주도테마니까 날짜가 아래면 말이 안 됨")
       }
       // 실시간 조회순위(12-07 사용자): 탭 맨 위, 날짜와 상관없는 '지금' 칸이라 날짜 줄보다 위
-      const vr = document.createElement("section"); vr.className = "card vr"; vr.id = "viewRank"; vr.hidden = true; vr.setAttribute("aria-label", "실시간 조회순위");
+      const vr = document.createElement("section"); vr.className = "vr"; vr.id = "viewRank"; vr.hidden = true; vr.setAttribute("aria-label", "실시간 조회순위");
       el.detail.prepend(vr);
       if (typeof window.renderViewRank === "function") window.renderViewRank();
     }
@@ -1470,8 +1470,8 @@ function liftTitles(root) {
     const legend = order.filter(([t]) => color.has(t)).map(([t, n]) => `<button type="button" data-vrpick="${esc(t)}" aria-pressed="${vrPick === t}" style="--vc:${color.get(t)}"><i></i>${esc(t)} ${n}</button>`).join("");
     const bar = order.filter(([t]) => color.has(t)).map(([t, n]) => `<i style="flex:${n};background:${color.get(t)}"></i>`).join("") + (etcN ? `<i class="etc" style="flex:${etcN}"></i>` : "");
     box.innerHTML = `<div class="vr-h"><h3>실시간 조회순위</h3><span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()} `}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}</div>`
-      + `<div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div>`
-      + `<ol class="vr-list">${rows.map(cell).join("")}</ol>`;
+      + `<div class="card vr-c"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div>`
+      + `<ol class="vr-list">${rows.map(cell).join("")}</ol></div>`; // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;
   }
   window.renderViewRank = renderViewRank;
