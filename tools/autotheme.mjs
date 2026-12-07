@@ -73,7 +73,9 @@ async function news(q) {
   const r = await fetch(url, { headers: { "X-NCP-APIGW-API-KEY-ID": process.env.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": process.env.NAVER_CLIENT_SECRET } });
   if (!r.ok) throw new Error(`네이버 HTTP ${r.status}`);
   const strip = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'");
-  return ((await r.json()).items || []).map((x) => ({ title: strip(x.title), desc: strip(x.description), link: x.originallink || x.link }));
+  // 최근 90일 기사만(옛 테마로 잘못 묶이지 않게, 예: 이글루 2024년 'GPT스토어' 기사)
+  const since = Date.now() - 90 * 864e5;
+  return ((await r.json()).items || []).filter((x) => !x.pubDate || Date.parse(x.pubDate) >= since).map((x) => ({ title: strip(x.title), desc: strip(x.description), link: x.originallink || x.link }));
 }
 
 // 종목 이름이 들어간 제목만 보고, [특징주] 제목은 2배. 설명(서두)은 0.5배. 2점 넘어야 채택
