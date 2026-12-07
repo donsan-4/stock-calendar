@@ -1446,10 +1446,11 @@ function liftTitles(root) {
   //    자료 = 한투 HTS 조회 상위 20(1분, kis-latest view) · 키움 실시간 조회순위(5분, latest view) 중 가장 최근 것. ETF·ETN은 뺌
   //    테마 = 1초 종목압축과 같은 분류(최근 30일 장마감 기록 → 기본 업종표), 못 찾으면 회색 '미분류'
   //    색 = 이번 화면에서 종목 수 많은 테마부터 고정 팔레트 순서 (탭 안에서는 같은 테마 = 같은 색)
-  const VR_COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6"]; // 12-07 사용자: 1위 노랑, 붉은 톤 X, 비슷한 색 같이 쓰지 말 것("원전·전선 색 너무 비슷") → 색상환에서 멀리 떨어진 8색만(노랑·민트·하늘·라벤더·살구·분홍·연두·모래), 9번째 테마부터 회색
+  const VR_COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6"]; // 12-07 사용자: 1위 노랑, 붉은 톤 X, 파스텔 8색(노랑·민트·하늘·라벤더·살구·분홍·연두·모래), 9번째 테마부터 회색. 4색으로 줄인 안은 "헷갈려도 이전 색이 낫다"로 되돌림
   const VR_ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스/;
   let VR_SRC = []; // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
   let vrPick = null; // 범례 칩 누르면 그 테마만 진하게
+  let vrAmt = localStorage.getItem("sc:vrAmt") === "1"; // 12-07 사용자: 오른쪽 숫자를 등락률 ↔ 거래대금 전환
   function renderViewRank() {
     const box = document.getElementById("viewRank");
     if (!box) return;
@@ -1462,7 +1463,10 @@ function liftTitles(root) {
     const kw = VR_SRC[1] && cands.find((c) => c.date === VR_SRC[1].date && c.snap === (VR_SRC[1].snaps || []).filter((x) => x.view?.length).pop());
     const pick = kw && kw.date === cands[0].date && mins(cands[0]) - mins(kw) <= 10 ? kw : cands[0];
     const { snap, date: vDate } = pick;
-    const rows = snap.view.map(([code, name, rate]) => ({ code, name, rate })).filter((x) => !VR_ETF.test(x.name)).slice(0, 20);
+    // 거래대금: 키움 조회순위(ka00198)엔 대금이 없어서 같은 날 두 파일의 마지막 스냅샷(거래대금·등락률 순위, 한투 조회순위)에서 코드로 찾음
+    const amtOf = new Map();
+    VR_SRC.filter((f) => f && f.date === vDate).forEach((f) => (f.snaps || []).slice(-3).reverse().forEach((sn) => ["s", "up", "dn", "view"].forEach((k) => (sn[k] || []).forEach((r) => { if (r[3] > 0 && !amtOf.has(r[0])) amtOf.set(r[0], r[3]); }))));
+    const rows = snap.view.map(([code, name, rate]) => ({ code, name, rate, amt: amtOf.get(code) })).filter((x) => !VR_ETF.test(x.name)).slice(0, 20);
     const cnt = new Map();
     rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });
     const order = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
@@ -1474,21 +1478,25 @@ function liftTitles(root) {
     const d = parse(vDate);
     if (vrPick && !color.has(vrPick)) vrPick = null;
     const rt = (r) => r == null ? "" : `<span class="vr-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(1)}%</span>`;
+    const am = (a) => `<span class="vr-r amt">${a == null ? "–" : a >= 10000 ? `${(a / 10000).toFixed(1)}조` : `${Math.round(a).toLocaleString()}억`}</span>`;
     const cell = (x, i) => {
       const c = color.get(x.th);
-      return `<li class="${c ? "on" : ""}${vrPick && x.th !== vrPick ? " dim" : ""}"${c ? ` style="--vc:${c}"` : ""} title="${esc(x.th || "미분류")}"${x.name.length >= 7 ? ` data-long="${x.name.length >= 8 ? 2 : 1}"` : ""}><span class="vr-n">${i + 1}</span>${stockA(x, "vr-stk")}${rt(x.rate)}</li>`;
+      return `<li class="${c ? "on" : ""}${vrPick && x.th !== vrPick ? " dim" : ""}"${c ? ` style="--vc:${c}"` : ""} title="${esc(x.th || "미분류")}"${x.name.length >= 7 ? ` data-long="${x.name.length >= 8 ? 2 : 1}"` : ""}><span class="vr-n">${i + 1}</span>${stockA(x, "vr-stk")}${vrAmt ? am(x.amt) : rt(x.rate)}</li>`;
     };
     const etcN = rows.length - [...color.keys()].reduce((a, t) => a + cnt.get(t), 0);
     // 막대 아래 범례 = 테두리 없는 글자 한 줄(누르면 그 테마만 진하게)
     const legend = order.filter(([t]) => color.has(t)).map(([t, n]) => `<button type="button" data-vrpick="${esc(t)}" aria-pressed="${vrPick === t}" style="--vc:${color.get(t)}"><i></i>${esc(t)} ${n}</button>`).join("");
     const bar = order.filter(([t]) => color.has(t)).map(([t, n]) => `<i style="flex:${n};background:${color.get(t)}"></i>`).join("") + (etcN ? `<i class="etc" style="flex:${etcN}"></i>` : "");
-    box.innerHTML = `<div class="vr-h"><h3>테마별 실시간 조회순위</h3><span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()} `}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}</div>`
+    box.innerHTML = `<div class="vr-h"><h3>테마별 실시간 조회순위</h3><span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()} `}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}`
+      + `<div class="ix-seg sm vr-seg" role="group" aria-label="숫자 선택"><button type="button" data-vramt="0" aria-pressed="${!vrAmt}">등락률</button><button type="button" data-vramt="1" aria-pressed="${vrAmt}">거래대금</button></div></div>`
       + `<div class="card vr-c"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div>`
       + `<ol class="vr-list" style="--vr-rows:${Math.ceil(rows.length / 2)}">${rows.map(cell).join("")}</ol></div>`; // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;
   }
   window.renderViewRank = renderViewRank;
   document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-vramt]");
+    if (a) { vrAmt = a.dataset.vramt === "1"; localStorage.setItem("sc:vrAmt", vrAmt ? "1" : "0"); renderViewRank(); return; }
     const b = e.target.closest("[data-vrpick]");
     if (!b) return;
     vrPick = vrPick === b.dataset.vrpick ? null : b.dataset.vrpick;
