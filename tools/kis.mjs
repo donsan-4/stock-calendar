@@ -163,12 +163,13 @@ async function marketAmt() {
 }
 
 // 시장별 투자자 매매동향(HTS 0403 시장별 시간동향 윗표) — 오늘 누적 개인·외국인·기관계 [매도, 매수, 순매수] (억)
-// 시장 코드는 12-07 장중 시험으로 확인: 코스피 (999, S001) · 코스닥 (999, S101) — KSP/KSQ 조합은 0만 옴
-const INV_CODE = { KOSPI: "S001", KOSDAQ: "S101" };
+// 시장 코드는 12-07 09:12 장중 시험으로 확인: 코스피 (KSP, 0001) · 코스닥 (KSQ, 1001). 장 시작 전엔 0만 옴.
+// (999, S001/S101)은 값이 훨씬 작게 나와(다른 묶음으로 보임) 안 씀. 대금 단위 백만원(코스피 개인 매수 4,825억 / 시장 1조 3,865억으로 확인)
+const INV_CODE = { KOSPI: ["KSP", "0001"], KOSDAQ: ["KSQ", "1001"] };
 async function investors() {
   const res = {};
-  for (const [mkt, sec] of Object.entries(INV_CODE)) {
-    const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market", "FHPTJ04030000", { FID_INPUT_ISCD: "999", FID_INPUT_ISCD_2: sec });
+  for (const [mkt, [m, sec]] of Object.entries(INV_CODE)) {
+    const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market", "FHPTJ04030000", { FID_INPUT_ISCD: m, FID_INPUT_ISCD_2: sec });
     const o = (Array.isArray(j.output) ? j.output[0] : j.output) || {};
     const g = (k) => [k + "_seln_tr_pbmn", k + "_shnu_tr_pbmn", k + "_ntby_tr_pbmn"].map((f) => Math.round(num(o[f]) / INV_DIV));
     res[mkt] = { p: g("prsn"), f: g("frgn"), o: g("orgn") };
@@ -403,25 +404,7 @@ async function probe() {
   try { const n = await nxtRank(); console.log(`NXT 거래대금 순위: ${n.length}종목 · 1위 ${n[0]?.[1]} ${n[0]?.[3]}억`); } catch (e) { console.log(`NXT 순위 실패: ${e.message}`); }
   const m = await marketAmt();
   console.log(`시장 거래대금: 코스피 ${m.KOSPI.toLocaleString()}억 · 코스닥 ${m.KOSDAQ.toLocaleString()}억 (키움 market_amt.json 과 비교용)`);
-  for (const [a, b] of [["KSP", "0001"], ["999", "S001"], ["KSQ", "1001"], ["999", "S101"], ["999", "1001"], ["999", "Q001"], ["KSQ", "Q001"], ["KSQ", "0001"], ["999", "S002"], ["999", "K001"]]) {
-    try {
-      const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market", "FHPTJ04030000", { FID_INPUT_ISCD: a, FID_INPUT_ISCD_2: b });
-      const o = Array.isArray(j.output) ? j.output[0] : j.output || {};
-      console.log(`투자자(${a},${b}): rows=${Array.isArray(j.output) ? j.output.length : 1} 개인 ${o.prsn_ntby_tr_pbmn} 외인 ${o.frgn_ntby_tr_pbmn} 기관 ${o.orgn_ntby_tr_pbmn} 개인매수 ${o.prsn_shnu_tr_pbmn} keys=${Object.keys(o).filter((k) => !/_(vol|qty)$/.test(k)).slice(0, 8).join(",")}`);
-    } catch (e) { console.log(`투자자(${a},${b}) 실패: ${e.message}`); }
-  }
-  for (const [mkt, iscd] of MKTS) {
-    try {
-      const j = await get("/uapi/domestic-stock/v1/quotations/inquire-index-price", "FHPUP02100000", { FID_COND_MRKT_DIV_CODE: "U", FID_INPUT_ISCD: iscd });
-      const o = j.output || {};
-      console.log(`지수 ${mkt}: ${o.bstp_nmix_prpr} ${o.bstp_nmix_prdy_ctrt}% 전일대비 ${o.bstp_nmix_prdy_vrss}`);
-    } catch (e) { console.log(`지수 ${mkt} 실패: ${e.message}`); }
-    try {
-      const j = await get("/uapi/domestic-stock/v1/quotations/inquire-time-indexchartprice", "FHKUP03500200", { FID_COND_MRKT_DIV_CODE: "U", FID_ETC_CLS_CODE: "0", FID_INPUT_ISCD: iscd, FID_INPUT_HOUR_1: "60", FID_PW_DATA_INCU_YN: "Y" });
-      const r = j.output2 || [];
-      console.log(`지수 분봉 ${mkt}: ${r.length}줄 · 첫 ${JSON.stringify(r[0] || {}).slice(0, 200)} · 끝 ${r.at(-1)?.stck_cntg_hour}`);
-    } catch (e) { console.log(`지수 분봉 ${mkt} 실패: ${e.message}`); }
-  }
+  try { const v = await investors(); console.log(`투자자 순매수(억): 코스피 개인 ${v.KOSPI.p[2]} 외인 ${v.KOSPI.f[2]} 기관 ${v.KOSPI.o[2]} · 코스닥 개인 ${v.KOSDAQ.p[2]} 외인 ${v.KOSDAQ.f[2]} 기관 ${v.KOSDAQ.o[2]}`); } catch (e) { console.log(`투자자 수급 실패: ${e.message}`); }
   const km = await ghRead("movers/market_amt.json");
   const last = km?.days?.at(-1);
   if (last) console.log(`키움 마지막 기록 ${last.d}: 코스피 ${last.kospi.toLocaleString()}억 · 코스닥 ${last.kosdaq.toLocaleString()}억`);
