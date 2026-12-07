@@ -3134,8 +3134,8 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .vr-list { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(var(--vr-rows, 10), auto); gap: 0 12px; margin: 0; padding: 0; list-style: none; }
 .vr-list li { display: flex; align-items: center; gap: 5px; min-width: 0; height: 30px; padding: 0; }
 /* 칸 없이 이름에만 형광펜(아래쪽 절반) — 12-07 사용자 "그냥 종목에다 하이라이트" */
-.vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 30%, transparent); background: var(--hl); border-radius: 6px; padding: 1px 5px; margin-left: -1px; } /* 옅은 알약(12-07 사용자 시안 B) — 밑줄 형광펜은 "링크·맞춤법 밑줄 같아" 바꿈 */
-:root[data-theme="dark"] .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 26%, transparent); }
+.vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 45%, transparent); background: var(--hl); border-radius: 6px; padding: 1px 5px; margin-left: -1px; } /* 옅은 알약(12-07 사용자 시안 B) — 밑줄 형광펜은 "링크·맞춤법 밑줄 같아" 바꿈 */
+:root[data-theme="dark"] .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 36%, transparent); }
 /* 긴 이름(7자↑)은 글자를 조금 줄이고 좁혀 잘리지 않게 (12-07 사용자 "레인보우로보틱스 안 깨지게") */
 .vr-list li[data-long="1"] .vr-stk { font-size: 12px; letter-spacing: -0.05em; }
 .vr-list li[data-long="2"] .vr-stk { font-size: 11.5px; letter-spacing: -0.06em; }
