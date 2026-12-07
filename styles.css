@@ -3119,7 +3119,7 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 
 /* ── 실시간 조회순위 (주도테마 탭 맨 위, 12-07) — 막대 한 줄 + 테마 색 옅은 음영 목록. 빨강 안 씀(탭의 빨강 포인트는 '주도테마·주도주' 하나) ── */
 #detail .vr { margin: 6px 0 var(--sec-gap); }
-#detail .vr-c { padding: 14px 14px 10px; }
+#detail .vr-c { padding: 14px 12px 10px; }
 .vr-h { display: flex; align-items: baseline; gap: 7px; margin: 0 2px var(--title-gap); }
 .vr-h h3 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
 .vr-t { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -3131,18 +3131,18 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .vr-lg button { display: inline-flex; align-items: center; gap: 5px; padding: 2px 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 500; color: var(--text-2); cursor: pointer; font-variant-numeric: tabular-nums; }
 .vr-lg i { width: 7px; height: 7px; border-radius: 50%; background: var(--vc); }
 .vr-lg button[aria-pressed="true"] { font-weight: 700; color: var(--text); }
-.vr-list { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(var(--vr-rows, 10), auto); gap: 0 12px; margin: 0; padding: 0; list-style: none; }
-.vr-list li { display: flex; align-items: center; gap: 5px; min-width: 0; height: 30px; padding: 0; }
+.vr-list { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(var(--vr-rows, 10), auto); gap: 0 21px; margin: 0; padding: 0; list-style: none; background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat; } /* 두 열 사이 넓게 + 가운데 옅은 세로줄(12-07 사용자 "사이가 너무 좁아") */
+.vr-list li { display: flex; align-items: center; gap: 4px; min-width: 0; height: 30px; padding: 0; }
 /* 칸 없이 이름에만 형광펜(아래쪽 절반) — 12-07 사용자 "그냥 종목에다 하이라이트" */
 .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 45%, transparent); background: var(--hl); border-radius: 6px; padding: 1px 5px; margin-left: -1px; } /* 옅은 알약(12-07 사용자 시안 B) — 밑줄 형광펜은 "링크·맞춤법 밑줄 같아" 바꿈 */
 :root[data-theme="dark"] .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 36%, transparent); }
 /* 긴 이름(7자↑)은 글자를 조금 줄이고 좁혀 잘리지 않게 (12-07 사용자 "레인보우로보틱스 안 깨지게") */
 .vr-list li[data-long="1"] .vr-stk { font-size: 12px; letter-spacing: -0.05em; }
-.vr-list li[data-long="2"] .vr-stk { font-size: 11.5px; letter-spacing: -0.06em; }
+.vr-list li[data-long="2"] .vr-stk { font-size: 11px; letter-spacing: -0.06em; }
 .vr-list li.dim { opacity: .3; }
 .vr-n { flex: none; width: 14px; font-size: 11.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .vr-list .vr-stk { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; letter-spacing: -0.02em; color: var(--text); text-decoration: none; }
-.vr-r { flex: none; margin-left: auto; padding-left: 3px; font-size: 11.5px; letter-spacing: -0.02em; color: var(--up); font-variant-numeric: tabular-nums; }
+.vr-r { flex: none; margin-left: auto; padding-left: 2px; font-size: 11.5px; letter-spacing: -0.04em; color: var(--up); font-variant-numeric: tabular-nums; }
 .vr-r.neg { color: var(--down); }
 /* 지수·수급: 카드 제목은 카드 밖 (12-07) — 다른 탭과 같은 18px 검정, 카드→다음 제목 --sec-gap */
 .ix { gap: 0; }

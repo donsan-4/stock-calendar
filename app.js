@@ -1483,7 +1483,7 @@ function liftTitles(root) {
     const am = (a) => `<span class="vr-r amt">${a == null ? "–" : a >= 10000 ? `${(a / 10000).toFixed(1)}조` : `${Math.round(a).toLocaleString()}억`}</span>`;
     const cell = (x, i) => {
       const c = color.get(x.th);
-      return `<li class="${c ? "on" : ""}${vrPick && x.th !== vrPick ? " dim" : ""}"${c ? ` style="--vc:${c}"` : ""} title="${esc(x.th || "미분류")}"${x.name.length >= 7 ? ` data-long="${x.name.length >= 8 ? 2 : 1}"` : ""}><span class="vr-n">${i + 1}</span>${stockA(x, "vr-stk")}${vrAmt ? am(x.amt) : rt(x.rate)}</li>`;
+      return `<li class="${c ? "on" : ""}${vrPick && x.th !== vrPick ? " dim" : ""}"${c ? ` style="--vc:${c}"` : ""} title="${esc(x.th || "미분류")}"${x.name.length >= 6 ? ` data-long="${x.name.length >= 7 ? 2 : 1}"` : ""}><span class="vr-n">${i + 1}</span>${stockA(x, "vr-stk")}${vrAmt ? am(x.amt) : rt(x.rate)}</li>`;
     };
     const etcN = rows.length - [...color.keys()].reduce((a, t) => a + cnt.get(t), 0);
     // 막대 아래 범례 = 테두리 없는 글자 한 줄(누르면 그 테마만 진하게)
