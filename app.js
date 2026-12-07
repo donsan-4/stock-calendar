@@ -1236,7 +1236,7 @@ function liftTitles(root) {
       const md = (d) => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
       const bt = F.bt?.m?.[down[0] || "kospi"], tb = (st) => bt?.table?.find((t) => t.state === st);
       const tip = tb("down") && tb("up") ? `지난 ${new Date().getFullYear() - +bt.from.slice(0, 4)}년 ${dname(down[0] || "kospi")}: 이 경보가 켜진 날 뒤 20거래일 안에 -7% 넘게 빠진 경우 ${tb("down").dd7}% (20일선 위일 땐 ${tb("up").dd7}%) · 일봉 종가 기준 참고용 통계` : "20일선 대비 거리 · 일봉 종가 기준 · 참고용";
-      const alert = dk.length ? `<b class="rk-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>${dk.map(dname).join("·")} 20일선 이탈</b><span class="rk-l rk-s">${dk.length > 1 ? `전고점 대비 ${dk.map((k) => `${dname(k)} ${dd(k)}`).join(" · ")}` : `전고점(${md(N[dk[0]].hiD)}) 대비 ${dd(dk[0])}`}</span><span class="rk-l rk-p">⭐돈산 원칙: 하락 구간 소극 매매 + 비중 조절<br>(시드의 1/5)</span>` : "";
+      const alert = dk.length ? `<b class="rk-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>${dk.map(dname).join("·")} 20일선 이탈</b><span class="rk-l rk-s">${dk.length > 1 ? `전고점 대비 ${dk.map((k) => `${dname(k)} ${dd(k)}`).join(" · ")}` : `전고점(${md(N[dk[0]].hiD)}) 대비 ${dd(dk[0])}`}</span><span class="rk-l rk-p">⭐돈산 원칙: 하락 구간 소극 매매 + <span class="rk-w">비중 조절<span>(시드의 1/5)</span></span></span>` : "";
       return `<span class="rk${dk.length ? " rk-on" : ""}" title="${esc(tip)}">${line(["kospi", "kosdaq"])}${line(["ixic", "spx"])}${alert}</span>`;
     })();
     let money = "";

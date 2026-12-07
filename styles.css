@@ -3274,3 +3274,7 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .rk-c { font-style: normal; color: var(--muted); }
 .rk-k { font-size: 12.5px; font-weight: 500; color: var(--muted); margin-left: 4px; }
 .rk-l.rk-s { color: var(--muted); font-size: 12.5px; }
+/* '(시드의 1/5)'를 '비중 조절' 바로 아래에 (12-07 사용자) */
+.rk-w { position: relative; display: inline-block; }
+.rk-w > span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.rk-l.rk-p { padding-bottom: 1.7em; }
