@@ -3173,3 +3173,7 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .vr-h .vr-seg { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong, var(--line)); }
 .vr-h .vr-seg button { color: var(--text-2); font-weight: 600; }
 .vr-h .vr-seg button[aria-pressed="true"] { background: var(--text); color: var(--surface); box-shadow: none; font-weight: 700; }
+/* 커플링 막대(12-07 사용자 "가독성 개선", 시안 A): 아래 순매수 그래프와 같은 투자자 색, 반대(역상관)는 같은 색 빗금 — 회색 한 톤이라 역상관이 '약함'처럼 읽히던 것 */
+.ix-cb i.k-f { --k: var(--ix-f); } .ix-cb i.k-o { --k: var(--ix-o); } .ix-cb i.k-p { --k: var(--ix-p); } .ix-cb i.k-n { --k: var(--text-2); }
+.ix-cb i.pos { background: var(--k, var(--text-2)); }
+.ix-cb i.neg { background: repeating-linear-gradient(135deg, var(--k, var(--text-2)) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1.5px var(--k, var(--text-2)); }
