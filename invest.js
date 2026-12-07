@@ -104,8 +104,8 @@
     const back = rs.filter((r) => r.m <= last.m - 30).pop() || rs[0];
     const d30 = (k) => last.inv[k][2] - back.inv[k][2];
     const mins = last.m - back.m;
-    // 시각별 누적 순매수 (12-07 사용자: 10시·13시·마감으로 나눠 추이 보기) — 장중엔 '지금' 줄이 끝에 붙음
-    const CPS = [[600, "10시"], [780, "13시"], [930, "마감"]];
+    // 시각별 누적 순매수 (12-07 사용자: 10시·13시·15시 30분(사용자 "마감 말고 시간으로")으로 나눠 추이 보기) — 장중엔 '지금' 줄이 끝에 붙음
+    const CPS = [[600, "10시"], [780, "13시"], [930, "15시 30분"]];
     const cps = [];
     for (const [cm, lb] of CPS) { if (last.m < cm) break; const r = rs.filter((x) => x.m <= cm).pop(); if (r) cps.push([lb, r]); }
     if (last.m < 930) cps.push([`지금 ${last.t}`, last]);
