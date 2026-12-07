@@ -54,7 +54,7 @@
     const xs = t.stocks, k = solo ? "_solo" : t.name, all = open.has(k);
     const max = Math.max(...xs.map((x) => x.amt));
     const c = solo ? "var(--line-strong)" : COLORS[i] || "var(--line-strong)";
-    const head = solo ? `<b>개별이슈</b>` : `<span class="rk">${String(i + 1).padStart(2, "0")}</span><b>${esc(t.name)}</b><span class="sum">${sortBy === "in" && t.inflow != null ? `30분 +${money(t.inflow)}` : money(t.sum)}</span>`;
+    const head = solo ? `<b>개별이슈</b>` : `<span class="rk">${String(i + 1).padStart(2, "0")}</span><b>${esc(t.name)}</b><span class="sum">${sortBy === "in" && t.inflow != null ? `30분 +${money(t.inflow)}` : sortBy === "pm" && t.aft != null ? `14시~ +${money(t.aft)}` : money(t.sum)}</span>`;
     const spark = !solo && t.spark?.length > 2 ? sparkSvg(t.spark) + `<span class="sp-st${t.cooling ? " cool" : ""}">${t.streak >= 2 ? `<b class="stk-d">${t.streak}일째</b>` : ""}${t.cooling ? "돈 빠지는 중" : t.inflow != null && t.inflow > 0 ? `30분 +${money(t.inflow)}` : ""}</span>` : "";
     const why = t.why ? (t.why.link ? `<a class="rd-why" href="${esc(t.why.link)}" target="_blank" rel="noopener" title="${esc(t.why.title)}">${esc(t.why.title)}</a>` : `<span class="rd-why">${esc(t.why.title)}</span>`) : "";
     const more = xs.length > SHOW ? `<button class="rd-more" data-more="${esc(k)}">${all ? "접기" : `+${xs.length - SHOW}종목`}</button>` : "";
@@ -72,14 +72,15 @@
     const live = FILE.date === kDay() && atIdx < 0 && R.t < "15:31";
     $("rdT").textContent = `${+FILE.date.slice(5, 7)}.${+FILE.date.slice(8)} ${R.t}${R.t >= "15:30" ? " 마감" : ""}`;
     $("rdLive").hidden = !live;
-    const themes = sortBy === "in" && R.past ? R.themes.slice().sort((a, b) => (b.inflow || 0) - (a.inflow || 0)) : R.themes;
+    const themes = sortBy === "in" && R.past ? R.themes.slice().sort((a, b) => (b.inflow || 0) - (a.inflow || 0))
+      : sortBy === "pm" && R.isPm ? R.themes.slice().sort((a, b) => (b.aft || 0) - (a.aft || 0)) : R.themes;
     $("rdEmpty").hidden = !!(themes.length || R.solo.length);
     $("rdEmpty").textContent = "아직 같이 오르는 테마가 없어요.";
     // 맨 위 '오늘 돈이 어디로' 막대: 테마 대금 비중(카드와 같은 색), 개별이슈는 회색
-    const tot = themes.reduce((a, t) => a + (sortBy === "in" ? t.inflow || 0 : t.sum), 0) + (sortBy === "in" ? 0 : R.solo.reduce((a, x) => a + x.amt, 0));
-    const val = (t) => (sortBy === "in" ? t.inflow || 0 : t.sum);
+    const val = (t) => (sortBy === "in" ? t.inflow || 0 : sortBy === "pm" ? t.aft || 0 : t.sum);
+    const tot = themes.reduce((a, t) => a + val(t), 0) + (sortBy !== "sum" ? 0 : R.solo.reduce((a, x) => a + x.amt, 0));
     $("rdMix").hidden = !tot;
-    if (tot) $("rdMix").innerHTML = `<div class="mx-bar">${themes.map((t, i) => val(t) > 0 ? `<i style="flex:${val(t)};--tc:${COLORS[i] || "var(--line-strong)"}"></i>` : "").join("")}${sortBy !== "in" && R.solo.length ? `<i class="etc" style="flex:${R.solo.reduce((a, x) => a + x.amt, 0)}"></i>` : ""}</div>`
+    if (tot) $("rdMix").innerHTML = `<div class="mx-bar">${themes.map((t, i) => val(t) > 0 ? `<i style="flex:${val(t)};--tc:${COLORS[i] || "var(--line-strong)"}"></i>` : "").join("")}${sortBy === "sum" && R.solo.length ? `<i class="etc" style="flex:${R.solo.reduce((a, x) => a + x.amt, 0)}"></i>` : ""}</div>`
       + `<div class="mx-lg">${themes.slice(0, 5).map((t, i) => `<span style="--tc:${COLORS[i]}"><i></i>${esc(t.name)} <b>${Math.round((val(t) / tot) * 100)}%</b></span>`).join("")}</div>`;
     $("rdGrid").innerHTML = themes.map((t, i) => card(t, i)).join("") + (R.solo.length ? card({ stocks: R.solo }, 0, true) : "");
     $("rdBigSec").hidden = !R.bigs.length;
@@ -88,6 +89,9 @@
     const NH = R.t >= "14:30" ? R.nearHigh : [];
     $("rdNhSec").hidden = !NH.length;
     $("rdNh").innerHTML = NH.map((x) => `<li>${stk(x)}<span class="th">${esc(x.th)}</span><span class="r">+${x.rate.toFixed(1)}%</span><span class="h">고가 +${x.high.toFixed(1)}%</span><span class="a">${money(x.amt)}</span></li>`).join("");
+    // 14시 뒤 유입(12-07 사용자: 8시~20시 장의 반인 14시부터 '오후장 N억 유입')
+    $("rdPmSec").hidden = !R.pmIn?.length;
+    $("rdPm").innerHTML = (R.pmIn || []).map((x) => `<li>${stk(x)}<span class="th">${esc(x.th)}</span><span class="r">+${x.rate.toFixed(1)}%</span><span class="h">14시~ +${money(x.aft)}</span><span class="a">${money(x.amt)}</span></li>`).join("");
     // 테마 알림 기록(12-07 사용자: 기록만 먼저 → 며칠 보고 텔방). 보고 있는 시각까지, 최근 것 위로
     const AL = Radar.alerts(FILE, window, NEWS, at).reverse();
     $("rdAlSec").hidden = !AL.length;
