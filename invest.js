@@ -22,7 +22,7 @@
     xs.forEach((x, i) => { const dx = x - mx, dy = ys[i] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; });
     return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null;
   }
-  const cword = (c) => (c >= 0.7 ? "꼭 같이" : c >= 0.4 ? "같이" : c > -0.4 ? "따로" : "반대로"); // 12-07 사용자 "처음 본 사람이 이해 안 돼" → 높음·보통·낮음·역상관 대신 일상어 // 12-07 사용자: 말 풀지 말고 짧게
+  const cword = (c) => (c >= 0.4 ? "정비례" : c > -0.4 ? "무관" : "반비례"); // 세기는 막대 길이로 // 12-07 사용자 "처음 본 사람이 이해 안 돼" → 높음·보통·낮음·역상관 대신 일상어 // 12-07 사용자: 말 풀지 말고 짧게
   let data = null, mkt = (() => { try { return localStorage.getItem("sc:ixMkt") || "KOSPI"; } catch { return "KOSPI"; } })();
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const fmt = (v) => Math.round(v).toLocaleString("ko-KR");
@@ -129,8 +129,8 @@
       ["해외", "나스닥선물", dif((r) => (r.nq ? r.nq[1] : null))],
     ];
     const cs = cands.map(([g, n, a]) => [g, n, corr(ix, a)]).filter(([, , c]) => c != null);
-    const coupleCard = !cs.length ? `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div><p class="ix-cnote">장 시작 1시간 뒤부터 표시 · * 15분마다 지수와 같은 쪽으로 움직였나</p></div>` : `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div>`
-      + `<div class="ix-cp"><div class="ix-cr ix-cax"><span></span><span class="ix-cax-t"><b>← 반대로</b><b>같이 →</b></span><span></span></div>${cs.map(([g, n, c], k) => (k === 0 || cs[k - 1][0] !== g ? `<div class="ix-cg">${g}</div>` : "") + `<div class="ix-cr"><span class="ix-cn">${n}</span><span class="ix-cb"><i class="${c >= 0 ? "pos" : "neg"} k-${/기관/.test(n) ? "o" : /개인/.test(n) ? "p" : /외/.test(n) ? "f" : "n"}" style="${c >= 0 ? "left:50%" : `left:${50 + c * 50}%`};width:${Math.abs(c) * 50}%"></i></span><span class="ix-cw ${Math.abs(c) >= 0.4 ? "on" : ""}">${cword(c)}</span></div>`).join("")}</div>`
+    const coupleCard = !cs.length ? `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 움직임<sup>*</sup></h3></div><p class="ix-cnote">장 시작 1시간 뒤부터 표시 · * 15분마다 지수와 같은 쪽으로 움직였나</p></div>` : `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 움직임<sup>*</sup></h3></div>`
+      + `<div class="ix-cp"><div class="ix-cr ix-cax"><span></span><span class="ix-cax-t"><b>← 반비례</b><b>정비례 →</b></span><span></span></div>${cs.map(([g, n, c], k) => (k === 0 || cs[k - 1][0] !== g ? `<div class="ix-cg">${g}</div>` : "") + `<div class="ix-cr"><span class="ix-cn">${n}</span><span class="ix-cb"><i class="${c >= 0 ? "pos" : "neg"} k-${/기관/.test(n) ? "o" : /개인/.test(n) ? "p" : /외/.test(n) ? "f" : "n"}" style="${c >= 0 ? "left:50%" : `left:${50 + c * 50}%`};width:${Math.abs(c) * 50}%"></i></span><span class="ix-cw ${Math.abs(c) >= 0.4 ? "on" : ""}">${cword(c)}</span></div>`).join("")}</div>`
       + `<p class="ix-cnote">* 15분마다 지수와 같은 쪽으로 움직였나</p></div>`;
     // 선물 수급 (계약)
     const fr = rs.filter((r) => r.fut);
