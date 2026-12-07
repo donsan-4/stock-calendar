@@ -629,7 +629,7 @@ function liftTitles(root) {
         const box = document.createElement("section"); box.className = "ld-red"; box.setAttribute("aria-label", "주도테마·주도주");
         // 윗줄만 빨강 (2026-12-06 사용자 "너무 과해, 윗라인만 레드로"): 빨강 띠 = 제목만, 아래 카드는 원래 흰 카드
         const t = document.createElement("div"); t.className = "ld-red-h";
-        t.innerHTML = `<span class="lbl">${esc(h.textContent)}</span><span class="sb">거래대금(돈) 기준</span>`; // 1·2 테마 칩은 아래 카드와 겹쳐 뺌 (사용자 "아래 뻔히 있는데")
+        t.innerHTML = `<span class="lbl">${esc(h.textContent)}</span><span class="sb">${h.dataset.past ? `${esc(h.dataset.past)} · ` : ""}거래대금(돈) 기준</span>`; // 1·2 테마 칩은 아래 카드와 겹쳐 뺌 (사용자 "아래 뻔히 있는데")
         const note = card.nextElementSibling?.matches(".krx-note") ? card.nextElementSibling : null;
         box.append(t, card); if (note) box.append(note);
         h.remove(); dh.after(box);
@@ -654,7 +654,9 @@ function liftTitles(root) {
   function renderDetailBody() {
     const ds = state.selected;
     const L = LEADERS[ds];
-    let html = `<div class="d-head"><div><span class="eyebrow">${{ leaders: "Daily Leaders", events: "Schedule", news: "Pre-market News" }[state.section]}</span><h2>${fmtLong(ds)}${state.section !== "events" && ds < todayStr && ds === (datesOf(state.section) || []).filter((d) => d <= todayStr).pop() ? `<span class="d-past">지난 거래일</span>` : ""} <span class="sub">${{ leaders: "주도섹터 · 주도주", events: "주요일정", news: "당일뉴스" }[state.section]}</span></h2></div><div class="d-tools"><button class="pill-btn cal-btn" data-calbtn aria-label="달력에서 날짜 고르기" aria-pressed="${state.section === "events" ? agFull : document.body.classList.contains("cal-open")}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
+    // 주도테마 탭: 평일에 아직 오늘 장마감 기록이 없으면 날짜 줄은 오늘(실시간 조회순위가 오늘 것이라), 주도테마·주도주 제목 옆에 전일 날짜 (12-08 사용자 "거래일 날짜 최신으로")
+    const ldToday = state.section === "leaders" && ds < todayStr && ds === (datesOf("leaders") || []).filter((d) => d <= todayStr).pop() && parse(todayStr).getDay() % 6 !== 0;
+    let html = `<div class="d-head"><div><span class="eyebrow">${{ leaders: "Daily Leaders", events: "Schedule", news: "Pre-market News" }[state.section]}</span><h2>${ldToday ? fmtLong(todayStr) : fmtLong(ds)}${!ldToday && state.section !== "events" && ds < todayStr && ds === (datesOf(state.section) || []).filter((d) => d <= todayStr).pop() ? `<span class="d-past">지난 거래일</span>` : ""} <span class="sub">${{ leaders: "주도섹터 · 주도주", events: "주요일정", news: "당일뉴스" }[state.section]}</span></h2></div><div class="d-tools"><button class="pill-btn cal-btn" data-calbtn aria-label="달력에서 날짜 고르기" aria-pressed="${state.section === "events" ? agFull : document.body.classList.contains("cal-open")}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
 
     if (state.section === "news") {
       html += PREMARKET[ds] ? newsDetail(ds)
@@ -681,7 +683,7 @@ function liftTitles(root) {
 
     // 주도섹터 카드
     // 2026-12-06 사용자 "1·2가 화면을 다 잡아먹는다" → 큰 번호·큰 이름·종목 박스 대신 한 카드 안에 테마마다 짧게 (1분시황 주도테마와 같은 문법)
-    html += `<h3 class="sx-h">주도테마·주도주</h3><div class="card leads2">${L.sectors.map((s, i) => `
+    html += `<h3 class="sx-h"${ds < todayStr && ds === (datesOf("leaders") || []).filter((d) => d <= todayStr).pop() && parse(todayStr).getDay() % 6 !== 0 ? ` data-past="${fmtLong(ds)} 장마감"` : ""}>주도테마·주도주</h3><div class="card leads2">${L.sectors.map((s, i) => `
       <section class="ld2" style="--c:${sectorColor(s.name)}">
         <div class="ld2-h"><span class="ld2-th"><i></i>${esc(s.name)}</span><span class="ld2-tag">주도${i + 1}</span></div>
         <ul class="ld2-st">${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
@@ -1437,7 +1439,8 @@ function liftTitles(root) {
     const extra = (b.snaps || []).filter((x) => !km.some((m) => Math.abs(m - toMin(x.t)) < 4));
     return { ...a, snaps: [...(a.snaps || []), ...extra].sort((x, y) => x.t.localeCompare(y.t)) };
   }
-  const flowGet = (api, raw) => fetch(api, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" })
+  // GitHub API(1분 단위 최신)는 IP당 시간 60번 한도 → 지금 화면에 꼭 필요한 파일만 API, 나머지는 raw(최대 5분 늦음) (12-08 사용자 "08:27인데 08:22")
+  const flowGet = (api, raw, viaApi = true) => (viaApi ? fetch(api, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" }) : Promise.reject(0))
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .catch(() => fetch(`${raw}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))))
     .catch(() => null);
@@ -1544,11 +1547,12 @@ function liftTitles(root) {
     renderViewRank();
   });
   function loadFlow() {
-    Promise.all([flowGet(FLOW_API, FLOW_RAW), flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"))])
+    const pre0 = (() => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(); return m < 540; })(); // 09:00 전엔 장중 파일이 어제 것이라 raw로
+    Promise.all([flowGet(FLOW_API, FLOW_RAW, !pre0), flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"), !pre0)])
       .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); VR_SRC[0] = h; VR_SRC[1] = k; const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); renderViewRank(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
     // 장 시작 전(08:00~09:10)엔 NXT 프리마켓 파일도 읽음
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
-    if (m >= 475 && m <= 550) flowGet(FLOW_API.replace("latest.json", "kis-pre.json"), FLOW_RAW.replace("latest.json", "kis-pre.json"))
+    if (m >= 475 && m <= 550) flowGet(FLOW_API.replace("latest.json", "kis-pre.json"), FLOW_RAW.replace("latest.json", "kis-pre.json"), false)
       .then((j) => { if (j?.snaps?.length) { PRE = j; if (typeof renderTicker === "function") renderTicker(); } });
   }
   $("flow").addEventListener("click", (e) => {
@@ -1563,7 +1567,9 @@ function liftTitles(root) {
   //   한투 kis-view.json(1분) · 키움 kw-view.json(노트북, 5분) — 장중 파일은 그대로 두고 조회순위만 따로 받음
   const viewLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && ((m >= 445 && m <= 545) || (m >= 930 && m <= 1445)); }; // 장전 07:55~09:05(NXT 프리마켓, 12-08 사용자)도 // 키움 조회순위는 밤에도 바뀌어서 자정까지(12-07 밤 사용자)
   function loadView() {
-    Promise.all(["kis-view.json", "kw-view.json", "kw-pre.json"].map((f) => flowGet(FLOW_API.replace("latest.json", f), FLOW_RAW.replace("latest.json", f))))
+    const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
+    const main = m < 540 ? "kw-pre.json" : m >= 930 ? "kw-view.json" : ""; // 장전 = 키움 장전, 장후 = 키움 장후만 API(1분 최신)
+    Promise.all(["kis-view.json", "kw-view.json", "kw-pre.json"].map((f) => flowGet(FLOW_API.replace("latest.json", f), FLOW_RAW.replace("latest.json", f), f === main)))
       .then(([h, k, p]) => { VR_SRC[2] = h; VR_SRC[3] = k; VR_SRC[5] = p; renderViewRank(); });
   }
   loadView();
