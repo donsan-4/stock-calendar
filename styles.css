@@ -3225,3 +3225,6 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 #detail .ld-red-h { min-height: 0; padding: 0 2px; background: none; }
 #detail .ld-red-h .lbl { color: var(--text); font-size: 18px; }
 #detail .ld-red-h .sb { color: var(--muted); opacity: 1; }
+/* 날짜 줄과 바로 아래 빨간 줄 사이 30px → 12px (12-07 밤 사용자 "쓸데없이 넓지 않니") — #detail 세로 간격 16px에 d-head 여백·다음 칸 위 여백이 겹쳐 있었음 */
+#detail .d-head { margin-bottom: -4px; }
+#detail .d-head + * { margin-top: 0 !important; }
