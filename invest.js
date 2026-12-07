@@ -135,18 +135,18 @@
     // 선물 수급 (계약)
     const fr = rs.filter((r) => r.fut);
     const fl = fr[fr.length - 1];
-    const futCard = fl ? `<div class="ix-card"><div class="ix-h"><h3>선물 수급 흐름</h3><span class="ix-u">누적 · 단위 계약</span></div>`
+    const fi = futK === "STKF" ? 1 : 0; // 12-07 사용자: 주식선물은 억원 기준(종목마다 계약 크기가 달라 계약 수는 뜻이 약함), 코스피200 선물은 계약
+    const fu = fi ? "억원" : "계약";
+    const futCard = fl ? `<div class="ix-card"><div class="ix-h"><h3>선물 수급 흐름</h3><span class="ix-u">누적 · 단위 ${fu}</span></div>`
       + `<div class="ix-seg sm" role="group" aria-label="선물 선택">${Object.entries(FUT).map(([k, n]) => `<button data-ixf="${k}" aria-pressed="${k === futK}">${n}</button>`).join("")}</div>`
-      + `<div class="ix-leg">${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}<span><i class="bgk"></i>${MK[mkt]}</span></div><div class="ix-plot" data-k="fut">${chart(rs, WHO.map(([k]) => ({ vals: rs.map((r) => (r.fut ? r.fut[futK][k][0] : null)), color: COL[k] })), { h: 170, base: 0, baseLabel: "0", fmtV: sgn, bg: rs.map((r) => r.idx[0]) })}<div class="ix-tip" hidden></div></div>`
+      + `<div class="ix-leg">${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}<span><i class="bgk"></i>${MK[mkt]}</span></div><div class="ix-plot" data-k="fut">${chart(rs, WHO.map(([k]) => ({ vals: rs.map((r) => (r.fut ? r.fut[futK][k][fi] : null)), color: COL[k] })), { h: 170, base: 0, baseLabel: "0", fmtV: sgn, bg: rs.map((r) => r.idx[0]) })}<div class="ix-tip" hidden></div></div>`
       + `<div class="ix-tb"><div class="ix-r hd"><span class="ix-unit">순매수</span>${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`
-      + `<div class="ix-r net"><span>계약</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][0])}">${sgn(fl.fut[futK][k][0])}</b>`).join("")}</div>`
-      + `<div class="ix-r"><span>억원</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][1])}">${sgn(fl.fut[futK][k][1])}</b>`).join("")}</div></div></div>` : "";
+      + [fi, 1 - fi].map((j, q) => `<div class="ix-r${q ? "" : " net"}"><span>${j ? "억원" : "계약"}</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][j])}">${sgn(fl.fut[futK][k][j])}</b>`).join("")}</div>`).join("") + `</div></div>` : "";
     box.innerHTML = `<div class="ix-top">${seg}<span class="ix-time">${day} ${esc(last.t)} 기준</span></div>`
       + `<div class="ix-card"><div class="ix-h"><h3>${MK[mkt]} 지수</h3><span class="ix-v">${v.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><span class="ix-c ${cls(diff)}">${diff > 0 ? "▲" : diff < 0 ? "▼" : ""}${Math.abs(diff).toFixed(2)} (${chg > 0 ? "+" : ""}${chg.toFixed(2)}%)</span></div>`
       + (nqLast ? `<div class="ix-sub">나스닥선물 <span class="${cls(nqLast[1])}">${pct(nqLast[1])}</span></div>` : "")
       + `<div class="ix-leg"><span><i style="background:${idxCol}"></i>${MK[mkt]}</span>${nqLast ? `<span><i class="dash" style="background:var(--ix-nq)"></i>나스닥선물</span>` : ""}<span class="ix-legu">전일 대비 %</span></div>`
       + `<div class="ix-plot" data-k="idx">${chart(rs, [{ vals: rs.map((r) => r.idx[1]), color: idxCol }].concat(nqLast ? [{ vals: rs.map((r) => (r.nq ? r.nq[1] : null)), color: "var(--ix-nq)", dash: true }] : []), { h: 160, base: 0, baseLabel: "전일", fmtV: pct })}<div class="ix-tip" hidden></div></div></div>`
-      + coupleCard
       + `<div class="ix-card"><div class="ix-h"><h3>투자자별 순매수 흐름</h3><span class="ix-u">누적 · 단위 억원</span></div>`
       + `<div class="ix-leg">${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}<span><i class="bgk"></i>${MK[mkt]}</span></div>`
       + `<div class="ix-plot" data-k="inv">${chart(rs, WHO.map(([k]) => ({ vals: rs.map((r) => r.inv[k][2]), color: COL[k] })), { h: 190, base: 0, baseLabel: "0", fmtV: sgn, bg: rs.map((r) => r.idx[0]) })}<div class="ix-tip" hidden></div></div>`
@@ -157,6 +157,7 @@
       + `<div class="ix-r" role="row"><span>매수</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][1])}</b>`).join("")}</div>`
       + `<div class="ix-r" role="row"><span>매도</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][0])}</b>`).join("")}</div></div></div>`
       + futCard
+      + coupleCard // 12-07 사용자 "오늘 코스피 움직임 맨 밑으로"
       + `<p class="ix-note">한국투자증권 Open API 장중 잠정치(1분마다) · 장 마감 뒤 확정치와 조금 다를 수 있음 · 참고용이며 투자 권유가 아닙니다</p>`;
     // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지", 모든 탭 공통 규칙)
     box.querySelectorAll(".ix-card > .ix-h").forEach((h) => h.parentElement.before(h));
@@ -181,7 +182,7 @@
       tip.innerHTML = pl.dataset.k === "idx"
         ? `<b>${best.t}</b> ${best.idx[0].toFixed(2)} <span class="${cls(best.idx[2])}">${pct(best.idx[1])}</span>${best.nq ? ` 나스닥선물 <span class="${cls(best.nq[1])}">${pct(best.nq[1])}</span>` : ""}`
         : pl.dataset.k === "fut"
-        ? (best.fut ? `<b>${best.t}</b> <em>계약</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.fut[futK][k][0])}">${sgn(best.fut[futK][k][0])}</span>`).join("  ")}` : `<b>${best.t}</b> 선물 자료 없음`)
+        ? (best.fut ? `<b>${best.t}</b> <em>${futK === "STKF" ? "억원" : "계약"}</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.fut[futK][k][futK === "STKF" ? 1 : 0])}">${sgn(best.fut[futK][k][futK === "STKF" ? 1 : 0])}</span>`).join("  ")}` : `<b>${best.t}</b> 선물 자료 없음`)
         : `<b>${best.t}</b> <em>억원</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.inv[k][2])}">${sgn(best.inv[k][2])}</span>`).join("  ")}  ${MK[mkt]} <span class="${cls(best.idx[1])}">${pct(best.idx[1])}</span>`;
       tip.hidden = false;
     });
