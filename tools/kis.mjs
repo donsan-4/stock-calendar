@@ -403,7 +403,7 @@ async function probe() {
   try { const n = await nxtRank(); console.log(`NXT 거래대금 순위: ${n.length}종목 · 1위 ${n[0]?.[1]} ${n[0]?.[3]}억`); } catch (e) { console.log(`NXT 순위 실패: ${e.message}`); }
   const m = await marketAmt();
   console.log(`시장 거래대금: 코스피 ${m.KOSPI.toLocaleString()}억 · 코스닥 ${m.KOSDAQ.toLocaleString()}억 (키움 market_amt.json 과 비교용)`);
-  for (const [a, b] of [["KSP", "0001"], ["999", "S001"], ["KSQ", "1001"], ["999", "S101"], ["KSQ", "S101"]]) {
+  for (const [a, b] of [["KSP", "0001"], ["999", "S001"], ["KSQ", "1001"], ["999", "S101"], ["999", "1001"], ["999", "Q001"], ["KSQ", "Q001"], ["KSQ", "0001"], ["999", "S002"], ["999", "K001"]]) {
     try {
       const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market", "FHPTJ04030000", { FID_INPUT_ISCD: a, FID_INPUT_ISCD_2: b });
       const o = Array.isArray(j.output) ? j.output[0] : j.output || {};
