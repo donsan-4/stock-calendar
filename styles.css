@@ -1901,11 +1901,11 @@ a.br-stk { font-weight: 600; }
 /* ============================================================
  * 앱 구조 (2026-12-05, SAVE 앱 벤치마킹): 아래 탭 4개로 화면 나누기
  *   1분요약 · 당일뉴스 · 주도테마 · 일정이슈. 모바일은 화면 아래 고정, PC는 헤더 아래 가로 탭(위에 붙음)
- *   메인 컬러 = 로고 산 빨강(--brand). 상승 빨강(--up)과 톤을 달리하고, '지금 여기' 표시(고른 탭·칩·밑줄)에만 씀
+ *   메인 컬러 = 톤다운 레드 #a8202f(--brand, 12-07 사용자 B안). 상승 빨강(--up)과 톤을 달리하고, '지금 여기' 표시(고른 탭·칩·밑줄)에만 씀
  * ============================================================ */
-:root { --brand: #c8102e; --tab-h: 0px; }
-:root[data-theme="dark"] { --brand: #ff4f64; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --brand: #ff4f64; } }
+:root { --brand: #a8202f; --tab-h: 0px; }
+:root[data-theme="dark"] { --brand: #e8646f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --brand: #e8646f; } }
 
 /* 화면 나누기: 1분요약 탭 = 지표·장 상태·1분 요약·장중 압축·매크로 / 나머지 탭 = 캘린더(당일뉴스·주도테마·일정이슈) */
 .doors, .topnav, .br-chev, .br-guide { display: none !important; }
@@ -2816,10 +2816,10 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
 #detail .pm-filter button:not(.clr)[aria-pressed="true"] { background: var(--c); border-color: #fff; color: #fff; box-shadow: 0 0 0 1px #fff; }
 #detail .pm-filter .clr { background: rgba(255,255,255,.22); color: #fff; }
 #detail .pm-filter .clr:hover { background: rgba(255,255,255,.35); color: #fff; }
-:root[data-theme="dark"] #detail .pm-filter { background: #c8102e; border-color: #c8102e; }
+:root[data-theme="dark"] #detail .pm-filter { background: #a8202f; border-color: #a8202f; }
 :root[data-theme="dark"] #detail .pm-filter button:not(.clr):not([aria-pressed="true"]) { background: var(--surface); border-color: var(--surface); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) #detail .pm-filter { background: #c8102e; border-color: #c8102e; }
+  :root:not([data-theme="light"]) #detail .pm-filter { background: #a8202f; border-color: #a8202f; }
   :root:not([data-theme="light"]) #detail .pm-filter button:not(.clr):not([aria-pressed="true"]) { background: var(--surface); border-color: var(--surface); }
 }
 
@@ -2980,8 +2980,8 @@ body:not(.cal-open) .toolbar { display: none !important; }
 #detail .ag-bar .ag-stars button { flex: 1 1 0; height: 32px; padding: 0 8px; white-space: nowrap; border: 0; background: rgba(255,255,255,.2); color: #fff; font-size: 13px; font-weight: 600; }
 #detail .ag-bar .ag-stars button[aria-pressed="true"] { background: #fff; color: var(--brand); font-weight: 800; }
 #detail .ag-bar .ag-today { flex: none; height: 32px; border: 0; background: #fff; color: var(--brand); font-weight: 700; }
-:root[data-theme="dark"] #detail .ag-bar { background: #c8102e; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #detail .ag-bar { background: #c8102e; } }
+:root[data-theme="dark"] #detail .ag-bar { background: #a8202f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #detail .ag-bar { background: #a8202f; } }
 /* 빨강 포인트 줄 세 탭 모두 얇게 (2026-12-06 사용자 "레드포인트 과해, 재료성격 띠처럼 얇게") — 40px·제목 14.5px */
 #detail .pm-filter, #detail .ld-red-h, #detail .ag-bar { min-height: 40px; padding-top: 5px; padding-bottom: 5px; border-radius: 12px; }
 #detail .ld-red-h .lbl, #detail .ag-bar .lbl { font-size: 14.5px; font-weight: 700; }
@@ -3017,8 +3017,8 @@ body:not(.cal-open) .toolbar { display: none !important; }
 @media (max-width: 480px) { #market .mk-row { gap: 6px; } #market .mk-item { padding-left: 8px; padding-right: 6px; } #market .mk-price { font-size: 15px; letter-spacing: -0.035em; } #market .mk-name { letter-spacing: -0.03em; } #market .mk-name i { margin-left: 3px; } }
 @media (max-width: 480px) { #market .mk-name { font-size: 12px; white-space: nowrap; } #market .mk-name i { font-size: 9.5px; padding: 0 3px; margin-left: 2px; } }
 @media (max-width: 480px) { #market .mk-row { grid-template-columns: minmax(0, .96fr) minmax(0, .9fr) minmax(0, 1.24fr) minmax(0, .9fr); gap: 5px; } }
-/* 빨강 포인트 줄 세 탭 같은 빨강 (2026-12-06 사용자 "야간모드에서 주도테마주도주 컬러가 다른데? 똑같이 맞춰줘") — 라이트·다크 모두 재료 성격 줄과 같은 #c8102e */
-#detail { --redbar: #c8102e; }
+/* 빨강 포인트 줄 세 탭 같은 빨강 (2026-12-06 사용자 "야간모드에서 주도테마주도주 컬러가 다른데? 똑같이 맞춰줘") — 라이트·다크 모두 재료 성격 줄과 같은 메인 빨강(12-07 #a8202f로 톤다운) */
+#detail { --redbar: #a8202f; }
 #detail .pm-filter, #detail .ld-red-h, #detail .ag-bar,
 :root[data-theme="dark"] #detail .pm-filter, :root[data-theme="dark"] #detail .ld-red-h, :root[data-theme="dark"] #detail .ag-bar { background: var(--redbar); border-color: var(--redbar); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #detail .pm-filter, :root:not([data-theme="light"]) #detail .ld-red-h, :root:not([data-theme="light"]) #detail .ag-bar { background: var(--redbar); border-color: var(--redbar); } }
