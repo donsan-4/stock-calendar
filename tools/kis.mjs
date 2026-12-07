@@ -550,7 +550,7 @@ async function closebet(arg = "") {
   const idx = { KOSPI: await idxClose("0001", from, to), KOSDAQ: await idxClose("1001", from, to) };
   const events = [], dayAmt = {}; // dayAmt[날짜] = 그날 전 종목 대금 목록(순위 계산)
   let n = 0;
-  await pool(list, 6, async (x) => {
+  await pool(list, 12, async (x) => {
     let b;
     try { b = await dailyBars(x.code, from, to); } catch (e) { console.log(`일봉 실패 ${x.name}: ${e.message}`); return; }
     for (let i = 1; i < b.length; i++) {
@@ -569,7 +569,7 @@ async function closebet(arg = "") {
   for (const e of events) e.rank = dayAmt[e.d].findIndex((v) => v <= e.amt) + 1;
   // 분봉: 13:31~15:30(120개) 한 번 → 14:00 대금·14:00 가격·14시 이후 고가
   let k = 0, fail = 0;
-  await pool(events, 6, async (e) => {
+  await pool(events, 12, async (e) => {
     try {
       const m = await minuteBars(e.code, e.d, "153000");
       if (!m.length) { e.m = null; return; }
