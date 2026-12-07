@@ -102,12 +102,14 @@
     for (const r of cur.s) if (r[2] >= 2) pool.set(r[0], r); // 2% 미만은 '오르는 테마'라 보기 어려워 뺌
     for (const r of cur.up || []) if (!pool.has(r[0]) && r[2] >= 5 && r[3] >= 300) pool.set(r[0], r);
     const stocks = [];
+    const bigMin = Math.max(1000, Math.min(3000, 3000 * (toMin(cur.t) - 540) / 300));
     for (const [code, name, rate, amt, high] of pool.values()) {
       if (ETF.test(name)) continue;
       const c = cands(name, D, nw);
       const inflow = pm ? Math.max(0, amt - (pm.has(code) ? pm.get(code) : Math.min(pmMin, amt))) : null;
       // 대형주(대금 3,000억↑인데 5% 미만): 지수 따라 움직인 돈이라 테마 카드·테마 끌어당김에서 빼고 '대형주' 칸으로
-      const big = rate < 5 && amt >= 3000;
+      //   (장 초반엔 대금이 덜 쌓였으니 기준을 시각에 맞춰 낮춤: 9시 30분 1,000억 → 오후 3,000억)
+      const big = rate < 5 && amt >= bigMin;
       stocks.push({ big, code, name, rate, amt, high: high ?? null, upT: upT.get(code) || null, am: am.has(code), inflow, c, th: c.lock || c.list[0] || null, news: nw?.[name]?.title ? nw[name] : null });
     }
     // 여러 후보 종목: 오늘 테마별 돈(확정 종목 + 지금 배정)으로 되풀이해 굳힘
@@ -185,5 +187,41 @@
     return { pairs, hit, seen, total, lead, leadTop: leadIn === 0, leadCard: leadIn == null ? null : leadIn >= 0 ? R.themes[leadIn].name : "개별이슈", rows };
   }
 
-  G.Radar = { build, compare, canon };
+  // 테마 알림(12-07 사용자 "종목 말고 테마로 알림") — 그날 스냅샷을 처음부터 다시 돌려 조건을 넘은 순간을 기록
+  //  ① 30분 새 유입 1,000억↑이면서 테마 대금의 20%↑(갑자기 몰림)  ② 새 테마가 1위로  ③ 같은 테마 두 번째·세 번째… 상한가(종목마다 한 번).  ①②는 같은 테마·같은 종류 60분에 한 번만
+  const ALERT_IN = 1000, ALERT_GAP = 60;
+  function alerts(file, W, nw, at) {
+    const times = (file?.snaps || []).filter((x) => x.s?.length && x.t >= "09:05" && (!at || x.t <= at)).map((x) => x.t);
+    const out = [], last = new Map();
+    let prevTop = null;
+    const upSeen = new Map();
+    for (const t of times) {
+      const R = build(file, W, nw, t);
+      if (!R) continue;
+      const fire = (th, kind, text) => {
+        const k = th + "|" + kind, l = last.get(k);
+        if (l && toMin(t) - toMin(l) < ALERT_GAP) return;
+        last.set(k, t);
+        out.push({ t, th, kind, text });
+      };
+      const top = R.themes[0];
+      // 1위 바뀜은 2위보다 20%↑ 앞설 때만(엎치락뒤치락 알림 막기)
+      if (top && prevTop && top.name !== prevTop && t >= "09:10" && (!R.themes[1] || top.sum >= R.themes[1].sum * 1.2)) fire(top.name, "top", `${top.name} 1위로 (테마 대금 ${Math.round(top.sum).toLocaleString()}억)`);
+      for (const g of R.themes) {
+        if (g.inflow != null && g.inflow >= ALERT_IN && g.inflow >= g.sum * 0.2) fire(g.name, "in", `${g.name} 30분 새 ${Math.round(g.inflow).toLocaleString()}억 유입 · ${g.stocks[0].name} 선두`);
+        // 테마 안에서 새로 상한가 간 종목: 그날 그 테마 두 번째부터 알림(종목마다 한 번)
+        const seen = upSeen.get(g.name) || [];
+        for (const x of g.stocks.filter((y) => y.upT && y.upT <= t).sort((a, b) => a.upT.localeCompare(b.upT))) {
+          if (seen.includes(x.name)) continue;
+          seen.push(x.name);
+          if (seen.length >= 2) out.push({ t, th: g.name, kind: "up", text: `${g.name} ${seen.length}번째 상한가 ${x.name} (첫 상한가 ${seen[0]})` });
+        }
+        upSeen.set(g.name, seen);
+      }
+      prevTop = top?.name || null;
+    }
+    return out;
+  }
+
+  G.Radar = { build, compare, canon, alerts };
 })(typeof window !== "undefined" ? window : globalThis);
