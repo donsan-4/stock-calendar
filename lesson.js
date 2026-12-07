@@ -55,7 +55,7 @@
   <div class="ls-body" data-view="cards">
     ${n ? `<div class="ls-cards"><ol class="ls-track" tabindex="0" aria-label="카드뉴스 ${n}장, 옆으로 넘기기">${cards}</ol>
       <div class="ls-nav"><button class="ls-prev" aria-label="이전 카드">${ic("M15 5l-7 7 7 7")}</button><span class="ls-dots">${Array.from({ length: n }, (_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</span><span class="ls-cnt"><b>1</b> / ${n}</span><button class="ls-next" aria-label="다음 카드">${ic("M9 5l7 7-7 7")}</button></div></div>` : ""}
-    ${C.video ? `<div class="ls-video"><video src="${C.dir}${C.video}" poster="${C.dir}${C.poster || ""}" muted loop playsinline preload="none" controls aria-label="${esc(C.label)} 1분 영상 (소리 없음)"></video></div>` : ""}
+    ${C.video ? `<div class="ls-video"><video src="${C.dir}${C.video}" poster="${C.dir}${C.poster || ""}" muted loop playsinline preload="none" controls aria-label="${esc(C.label)} 1분 영상 (효과음 있음, 소리는 눌러서 켜기)"></video></div>` : ""}
   </div>
   <div class="ls-acts"><button type="button" class="ls-act" data-lsshare><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg><span>공유하기</span></button><a class="ls-act" href="https://t.me/donsan4" target="_blank" rel="noopener" data-goatcounter-click="out-telegram-lesson" data-goatcounter-title="1분 시황 아래 텔레그램 버튼"><svg class="tg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.2 2.9 11.4c-.9.4-.9 1.6.1 1.9l4.6 1.4 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.5 4.7 3.5c.6.4 1.4.1 1.6-.6L22.9 5.6c.2-1-.6-1.7-1.4-1.4zM9.2 14.3l8.6-7.6-6.8 8.9-.3 3.2z"/></svg><span>매일 받기(텔레)</span></a></div>`;
   // 홈 화면 추가 안내(2차 아이디어 8): 세 번째 방문한 날부터, 모바일·앱으로 안 연 사람만, 처음 안내와 겹치지 않게, ✕ 누르면 끝

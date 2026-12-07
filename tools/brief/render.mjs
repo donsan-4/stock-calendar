@@ -1,7 +1,7 @@
 // 1분 시황 렌더러: 대본(JSON) 한 장 → 카드뉴스(01.webp~) + 1분 영상(video.mp4) + poster.webp
 // 사용: node tools/brief/render.mjs <대본.json> <market.json> <출력폴더> [--preview] [--no-video]
 // 대본 형식은 tools/brief/README.md 참고. 장면 디자인 = 12-05 리포트형 v2(밝은 #fafaf8, Pretendard)
-import fs from "node:fs"; import path from "node:path"; import { spawn, execFileSync } from "node:child_process"; import { createRequire } from "node:module";
+import fs from "node:fs"; import path from "node:path"; import { spawn, execFileSync } from "node:child_process"; import { createRequire } from "node:module"; import { sfxWav, sfxEvents } from "./sfx.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const [scriptPath, marketPath, outDir] = process.argv.slice(2);
@@ -157,7 +157,12 @@ if (!NOVIDEO) {
   for (let f = 0; f < N; f++) { await pg.evaluate((t) => render(t), f / FPS); const buf = await pg.screenshot({ type: "jpeg", quality: 90 }); if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r)); }
   ff.stdin.end(); await new Promise((r) => ff.on("close", r));
   // 사이트용: 864×1080, crf26 (약 1MB), 첫 장면 다 그려진 화면을 포스터로
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-vf", "scale=864:1080", "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(outDir, "video.mp4")]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-vf", "scale=864:1080", "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(outDir, "_v.mp4")]);
+  // 효과음(12-07 사용자): 슥슥(강조 그을 때)·톡(숫자 튈 때)·휙(장면 넘김). NOSFX=1 이면 예전처럼 무음
+  if (process.env.NOSFX) fs.renameSync(path.join(outDir, "_v.mp4"), path.join(outDir, "video.mp4"));
+  else { const wav = path.join(outDir, "_sfx.wav"); sfxWav(sfxEvents(S), TOTAL, wav, fs);
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(outDir, "_v.mp4"), "-i", wav, "-c:v", "copy", "-c:a", "aac", "-b:a", "64k", "-shortest", "-movflags", "+faststart", path.join(outDir, "video.mp4")]);
+    if (!PREVIEW) fs.rmSync(wav); fs.rmSync(path.join(outDir, "_v.mp4")); }
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", String((S[0].len - .5).toFixed(2)), "-i", raw, "-frames:v", "1", "-vf", "scale=864:1080", "-c:v", "libwebp", "-quality", "80", path.join(outDir, "poster.webp")]);
   if (!PREVIEW) fs.rmSync(raw);
 }
