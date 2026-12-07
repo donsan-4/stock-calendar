@@ -635,7 +635,7 @@ function liftTitles(root) {
         // 날짜 줄은 맨 위 그대로 (2026-12-06 사용자 "그날의 주도테마니까 날짜가 아래면 말이 안 됨")
       }
       // 실시간 조회순위(12-07 사용자): 탭 맨 위, 날짜와 상관없는 '지금' 칸이라 날짜 줄보다 위
-      const vr = document.createElement("section"); vr.className = "vr"; vr.id = "viewRank"; vr.hidden = true; vr.setAttribute("aria-label", "실시간 조회순위");
+      const vr = document.createElement("section"); vr.className = "vr"; vr.id = "viewRank"; vr.hidden = true; vr.setAttribute("aria-label", "테마별 실시간 조회순위");
       el.detail.prepend(vr);
       if (typeof window.renderViewRank === "function") window.renderViewRank();
     }
@@ -1304,9 +1304,13 @@ function liftTitles(root) {
   const NAME_THEME = [[/전선/, "전선/전력설비"], [/광통신/, "광통신"], [/로봇|로보틱스/, "로봇"], [/시큐|보안|양자/, "보안"], [/반도체/, "반도체"],
     [/바이오|제약|헬스케어|파마/, "바이오"], [/증권|금융지주|은행|캐피탈/, "증권·금융"], [/엔터|미디어/, "엔터·미디어"], [/게임/, "인터넷·게임"],
     [/에어로스페이스|항공우주|위성/, "우주항공"], [/화장품|코스메/, "화장품·소비재"], [/건설/, "건설"], [/조선/, "조선"], [/지주$/, "지주·대형"]];
+  // 뉴스 [특징주] 제목으로 찾은 자동 테마(tools/autotheme.mjs, movers-data themes-auto.json) — 표·기록 다음, 이름 단서 앞
+  let AUTO_TH = {};
+  fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/themes-auto.json?t=" + Math.floor(Date.now() / 300e3), { cache: "no-store" })
+    .then((r) => r.ok ? r.json() : null).then((j) => { if (j && typeof j === "object") { AUTO_TH = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
   const nameTheme = (nm) => (NAME_THEME.find(([re]) => re.test(nm)) || [])[1] || null;
   const flowTheme = (nm) => {
-    let t = flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, "")) || nameTheme(nm);
+    let t = flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, "")) || AUTO_TH[nm]?.th || nameTheme(nm);
     if (!t) return null;
     t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();
     const i = THEME_SAME.findIndex((re) => re.test(t));
@@ -1478,7 +1482,7 @@ function liftTitles(root) {
     // 막대 아래 범례 = 테두리 없는 글자 한 줄(누르면 그 테마만 진하게)
     const legend = order.filter(([t]) => color.has(t)).map(([t, n]) => `<button type="button" data-vrpick="${esc(t)}" aria-pressed="${vrPick === t}" style="--vc:${color.get(t)}"><i></i>${esc(t)} ${n}</button>`).join("");
     const bar = order.filter(([t]) => color.has(t)).map(([t, n]) => `<i style="flex:${n};background:${color.get(t)}"></i>`).join("") + (etcN ? `<i class="etc" style="flex:${etcN}"></i>` : "");
-    box.innerHTML = `<div class="vr-h"><h3>실시간 조회순위</h3><span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()} `}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}</div>`
+    box.innerHTML = `<div class="vr-h"><h3>테마별 실시간 조회순위</h3><span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()} `}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}</div>`
       + `<div class="card vr-c"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div>`
       + `<ol class="vr-list" style="--vr-rows:${Math.ceil(rows.length / 2)}">${rows.map(cell).join("")}</ol></div>`; // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;
