@@ -150,9 +150,35 @@
       themes.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null });
     }
     themes.sort((a, b) => b.sum - a.sum);
+    // 종가 고가권(12-07 사용자: 종가베팅은 주도주에서, 종가=고가 좋아함): 상위 3개 테마 카드 안,
+    //  5%↑ 오르고 지금가가 그날 고가에서 1%p 안쪽(상한가 제외). 고가는 대금 상위 목록에만 있음
+    const nearHigh = themes.slice(0, 3).flatMap((g) => g.stocks.filter((x) => x.rate < LIMIT && x.rate >= 5 && x.high != null && x.high - x.rate <= 1).map((x) => ({ ...x, th: g.name })))
+      .sort((a, b) => b.amt - a.amt);
+    // 돈 흐름 선: 카드 종목들의 대금 합을 시각별로(10분 간격) — 들어오는 중인지 빠지는 중인지
+    const marks = snaps.filter((x, i) => i === snaps.length - 1 || toMin(x.t) % 10 === 0);
+    // 같은 시각 대금 찾기(대금 상위에 없던 시각은 0으로 보지 않고 다음 값까지 이어서)
+    const amtAt = marks.map((sn) => new Map([...sn.s, ...(sn.up || [])].map((r) => [r[0], r[3]])));
+    for (const g of themes) {
+      let last = new Map();
+      g.spark = amtAt.map((m) => g.stocks.reduce((a, x) => { const v = m.get(x.code); if (v != null) last.set(x.code, v); return a + (last.get(x.code) || 0); }, 0));
+      // 최근 30분 유입이 그 전 30분의 1/4도 안 되면 '돈 빠지는 중'(식는 중)
+      const prev = past ? snaps.filter((x) => toMin(x.t) <= toMin(past.t) - 28).pop() : null;
+      if (prev && g.inflow != null) {
+        const pm2 = new Map([...prev.s, ...(prev.up || [])].map((r) => [r[0], r[3]]));
+        const before = g.stocks.reduce((a, x) => a + Math.max(0, (pm?.get(x.code) ?? 0) - (pm2.get(x.code) ?? pm?.get(x.code) ?? 0)), 0);
+        g.cooling = cur.t < "15:20" && before >= 500 && g.inflow < before / 4; // 15:20 뒤(동시호가·마감)엔 안 봄
+      }
+      // N일째: 그날 이전 장마감 기록(하승훈 주도섹터·특징테마)에 같은 테마가 연속으로 있었던 날 수 + 오늘
+      g.streak = 1;
+      const ds = Object.keys(W.LEADERS || {}).filter((x) => x < file.date).sort().reverse();
+      for (const d of ds) {
+        const D = W.LEADERS[d];
+        if ([...(D.sectors || []), ...(D.themes || [])].some((t) => canon(t.name) === g.name)) g.streak++; else break;
+      }
+    }
     solo.sort(order);
     bigs.sort((a, b) => b.amt - a.amt);
-    return { date: file.date, t: cur.t, past: past?.t || null, themes, solo, bigs, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
+    return { date: file.date, t: cur.t, past: past?.t || null, themes, solo, bigs, nearHigh, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
   }
   const clean = (t) => String(t || "").replace(/^\s*[\[【(]\s*(특징주|특징|단독|속보)\s*[\]】)]\s*/, "").replace(/^\s*특징주\s*[:\-·]?\s*/, "").trim();
 
