@@ -15,7 +15,15 @@
   const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v));
   const cls = (v) => (v > 0 ? "up" : v < 0 ? "dn" : "");
   const toM = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-  const T0 = 9 * 60, T1 = 15 * 60 + 30; // 정규장 09:00~15:30 고정 축 (장중엔 오른쪽이 비어 '어디쯤인지'가 보임)
+  const T0 = 9 * 60, T1 = 15 * 60 + 30; // 정규장 09:00~15:30
+  // 시간축은 쌓인 만큼만(12-07 사용자 "처음엔 잘게, 쌓이면 큰 추세로"): 첫 값 ~ 마지막 값 + 약간의 여유, 장 끝나면 하루 전체
+  let A0 = T0, A1 = T1;
+  function axis(rs) {
+    A0 = rs[0].m;
+    const last = rs[rs.length - 1].m;
+    A1 = Math.min(T1, Math.max(A0 + 10, last + Math.max(3, Math.round((last - A0) * 0.08))));
+  }
+  const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
   function rows(m) {
     if (!data?.snaps) return [];
@@ -25,16 +33,19 @@
   // 시간축 그래프 한 개: series = [{key, label, vals:[...], color}], base = 0선 또는 전일 종가
   const W = 340, PL = 6, PR = 50;
   function chart(rs, series, { h, base, baseLabel, fmtV }) {
-    const xs = (m) => PL + ((m - T0) / (T1 - T0)) * (W - PL - PR);
+    const xs = (m) => PL + ((m - A0) / (A1 - A0)) * (W - PL - PR);
     const all = series.flatMap((s) => s.vals).concat(base != null ? [base] : []);
     let lo = Math.min(...all), hi = Math.max(...all);
     if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
     const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
     const ys = (v) => 8 + (1 - (v - lo) / (hi - lo)) * (h - 26);
-    const grid = [[9, "09"], [10.5, ""], [12, "12"], [13.5, ""], [15.5, "15:30"]].map(([hh, l]) => {
-      const x = xs(hh * 60);
-      return `<line class="ix-g" x1="${x}" x2="${x}" y1="6" y2="${h - 18}"/>${l ? `<text class="ix-ax" x="${x}" y="${h - 4}" text-anchor="${hh === 9 ? "start" : hh > 15 ? "end" : "middle"}">${l}</text>` : ""}`;
-    }).join("");
+    // 눈금: 축 길이에 맞춰 10분·30분·1시간·1시간 반 간격, 양 끝은 시각 글자
+    const span = A1 - A0, step = span <= 40 ? 10 : span <= 120 ? 30 : span <= 240 ? 60 : 90;
+    const ticks = [];
+    for (let t = Math.ceil(A0 / step) * step; t <= A1; t += step) ticks.push(t);
+    const grid = `<line class="ix-g" x1="${xs(A0)}" x2="${xs(A0)}" y1="6" y2="${h - 18}"/><line class="ix-g" x1="${xs(A1)}" x2="${xs(A1)}" y1="6" y2="${h - 18}"/>`
+      + ticks.filter((t) => xs(t) - xs(A0) > 40 && xs(A1) - xs(t) > 44).map((t) => `<line class="ix-g" x1="${xs(t)}" x2="${xs(t)}" y1="6" y2="${h - 18}"/><text class="ix-ax" x="${xs(t)}" y="${h - 4}" text-anchor="middle">${hm(t)}</text>`).join("")
+      + `<text class="ix-ax" x="${xs(A0)}" y="${h - 4}" text-anchor="start">${hm(A0)}</text><text class="ix-ax" x="${xs(A1)}" y="${h - 4}" text-anchor="end">${hm(A1)}</text>`;
     const bl = base != null ? `<line class="ix-base" x1="${PL}" x2="${W - PR}" y1="${ys(base)}" y2="${ys(base)}"/><text class="ix-ax" x="${W - PR + 4}" y="${ys(base) + 3.5}">${baseLabel}</text>` : "";
     // 오른쪽 끝 값 라벨: 겹치지 않게 위에서부터 최소 13px 간격
     const ends = series.map((s) => ({ s, y: ys(s.vals[s.vals.length - 1]) })).sort((a, b) => a.y - b.y);
@@ -56,6 +67,7 @@
       box.hidden = false;
       return;
     }
+    axis(rs);
     const last = rs[rs.length - 1];
     const [v, chg, diff] = last.idx, prev = v - diff;
     const day = data.date ? `${+data.date.slice(5, 7)}.${+data.date.slice(8, 10)}` : "";
@@ -97,10 +109,10 @@
     if (!rs.length) return;
     const r = p.querySelector("svg").getBoundingClientRect();
     const x = ((e.clientX - r.left) / r.width) * W;
-    const m = T0 + ((x - PL) / (W - PL - PR)) * (T1 - T0);
+    const m = A0 + ((x - PL) / (W - PL - PR)) * (A1 - A0);
     let best = rs[0];
     for (const q of rs) if (Math.abs(q.m - m) < Math.abs(best.m - m)) best = q;
-    const bx = PL + ((best.m - T0) / (T1 - T0)) * (W - PL - PR);
+    const bx = PL + ((best.m - A0) / (A1 - A0)) * (W - PL - PR);
     box.querySelectorAll(".ix-plot").forEach((pl) => {
       const c = pl.querySelector(".ix-cross"); c.setAttribute("x1", bx); c.setAttribute("x2", bx); c.hidden = false; c.removeAttribute("hidden");
       const tip = pl.querySelector(".ix-tip");

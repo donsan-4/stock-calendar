@@ -1449,7 +1449,7 @@ function liftTitles(root) {
   // ── 앱 구조 (2026-12-05, SAVE 앱 벤치마킹): 아래 탭 4개로 화면 나누기 ──
   //   1분요약(지표·장 상태·장중 종목압축·시황 요약·매크로) · 당일뉴스 · 주도테마 · 일정이슈
   //   탭마다 보던 위치를 기억하고, 같은 탭을 다시 누르면 맨 위로. 주소 #news/날짜 같은 공유 링크는 그 탭으로 열림
-  const TABS = ["brief", "news", "index", "leaders", "events"]; // index = 지수·수급(12-07, invest.js)
+  const TABS = ["brief", "index", "news", "leaders", "events"]; // index = 지수·수급(12-07, invest.js)
   // 새 글 표시: 마지막으로 본 뒤 새 1분 시황·당일뉴스·주도테마가 올라오면 아래 탭 아이콘에 작은 빨간 점
   // (처음 온 사람은 기준만 저장하고 점 없음, 그 탭을 열면 사라짐)
   const tabLatest = (() => {
