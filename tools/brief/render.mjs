@@ -1,7 +1,7 @@
 // 1분 시황 렌더러: 대본(JSON) 한 장 → 카드뉴스(01.webp~) + 1분 영상(video.mp4) + poster.webp
 // 사용: node tools/brief/render.mjs <대본.json> <market.json> <출력폴더> [--preview] [--no-video]
 // 대본 형식은 tools/brief/README.md 참고. 장면 디자인 = 12-05 리포트형 v2(밝은 #fafaf8, Pretendard)
-import fs from "node:fs"; import path from "node:path"; import { spawn, execFileSync } from "node:child_process"; import { createRequire } from "node:module";
+import fs from "node:fs"; import path from "node:path"; import { spawn, execFileSync } from "node:child_process"; import { createRequire } from "node:module"; import { sfxWav, sfxEvents } from "./sfx.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const [scriptPath, marketPath, outDir] = process.argv.slice(2);
@@ -25,6 +25,9 @@ const md = (s) => esc(s)
 const arrow = (dn) => `<svg viewBox="0 0 40 40"><path d="${dn ? "M20 6v26M9 22l11 11 11-11" : "M20 34V8M9 18L20 7l11 11"}"/></svg>`;
 const isDn = (v) => /^\s*-/.test(String(v)) || /하락|↓/.test(String(v));
 const abs = (v) => String(v).replace(/^\s*[+-]/, "");
+const signed = (v) => /^\s*[+-]\d/.test(String(v)) || /상승|하락|↑|↓/.test(String(v));
+const num = (x) => { const m = String(x).replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? +m[0] : NaN; };
+const fromTo = (v) => { const m = String(v).match(/^(.+?)\s*(?:→|->)\s*(.+)$/); if (!m) return null; const a = num(m[1]), b = num(m[2]); return { a: m[1].trim(), b: m[2].trim(), dn: b < a }; };
 const fmt = (v, d) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (it) => it.chg / (it.price - it.chg) * 100;
 
@@ -42,7 +45,12 @@ const B = {
   flow: ([a, b]) => { const t1 = nextT(), t2 = nextT(), t3 = nextT(); return `<div class="flow"><span class="chip lg" data-b="pop" data-t="${t1}">${md(a)}</span><span class="fa" data-b="slide" data-t="${t2}">→</span><span class="chip lg dark" data-b="pop" data-t="${t3}">${md(b)}</span></div>`; },
   stats: (a, vs) => `<div class="stats${vs ? " vs" : ""}${a.length === 1 ? " one" : ""}">${a.map(({ k, v }, i) => { const t = nextT(), dn = isDn(v);
       if (!/\d/.test(String(v))) return `${vs && i ? `<div class="vsx">VS</div>` : ""}<div class="st"><div class="k">${esc(k)}</div><div class="big na">${esc(v)}</div></div>`; // 숫자 없음(확인 중 등)
-      return `${vs && i ? `<div class="vsx" data-b="pop" data-t="${t - .3}">VS</div>` : ""}<div class="st"><div class="k">${esc(k)}</div><div class="big ${dn ? "dn-t" : "up-t"}" data-b="pulse" data-t="${t}"><i data-b="drop" data-dir="${dn ? "dn" : "up"}" data-t="${t}">${arrow(dn)}</i>${esc(abs(v))}</div></div>`; }).join("")}</div>`,
+      const vx = vs && i ? `<div class="vsx" data-b="pop" data-t="${t - .3}">VS</div>` : "", ch = fromTo(v);
+      // "26조 → 15.1조": 앞 값은 작게 윗줄, 바뀐 값만 크게(숫자+단위 한 덩어리). 줄면 파랑↓·늘면 빨강↑
+      if (ch) return `${vx}<div class="st"><div class="k">${esc(k)}</div><div class="from">${esc(ch.a)} →</div><div class="big ${ch.dn ? "dn-t" : "up-t"}" data-b="pulse" data-t="${t}"><i data-b="drop" data-dir="${ch.dn ? "dn" : "up"}" data-t="${t}">${arrow(ch.dn)}</i>${esc(ch.b)}</div></div>`;
+      // 부호 없는 값(VIX 21.67, 3.7조 등)은 화살표·상승색 없이 검정
+      if (!signed(v)) return `${vx}<div class="st"><div class="k">${esc(k)}</div><div class="big" data-b="pulse" data-t="${t}">${esc(v)}</div></div>`;
+      return `${vx}<div class="st"><div class="k">${esc(k)}</div><div class="big ${dn ? "dn-t" : "up-t"}" data-b="pulse" data-t="${t}"><i data-b="drop" data-dir="${dn ? "dn" : "up"}" data-t="${t}">${arrow(dn)}</i>${esc(abs(v))}</div></div>`; }).join("")}</div>`,
   vs: (a) => B.stats(a, true),
   rows: (a) => `<div class="list r2">${a.map(([k, v]) => { if (/^[+-]?\d/.test(String(v)) && /%$/.test(String(v))) { const t = nextT(), dn = isDn(v); return `<div class="row"><div class="nm">${esc(k)}</div><div class="pill ${dn ? "dn" : "up"}" data-b="pop" data-t="${t}"><i data-b="drop" data-dir="${dn ? "dn" : "up"}" data-t="${t}">${arrow(dn)}</i>${esc(abs(v))}</div></div>`; }
       const f = nextT(); return `<div class="row" data-b="focus" data-t="${f}"><div class="nm">${esc(k)}</div><div class="val sm">${md(v)}</div></div>`; }).join("")}</div>`,
@@ -89,15 +97,15 @@ body.card .bar i{background:#c8102e}
 h1{font:800 86px/1.18 P;letter-spacing:-.04em}.h1s{font-size:68px;margin-bottom:34px}
 .hl{position:relative;z-index:0;white-space:nowrap}.hl:after{content:"";position:absolute;left:-4px;right:-4px;bottom:4px;height:38%;background:#ffe45c;z-index:-1;transform-origin:left;transform:scaleX(var(--m,0))}.hl.b:after{background:#bcd5ff}
 .list{border-top:2px solid #111418}.row{display:flex;align-items:center;height:104px;border-bottom:1px solid #e4e4df;gap:20px}.nm{font:600 34px P;color:#5b616b;flex:1}.val{font:700 50px P}
-.pill{display:flex;align-items:center;gap:4px;min-width:200px;justify-content:center;font:700 36px P;padding:12px 18px;border-radius:14px}.pill.dn{background:#e9f1ff;color:#1b64da}.pill.up{background:#ffe9ec;color:#e0243b}
+.pill{white-space:nowrap;display:flex;align-items:center;gap:4px;min-width:200px;justify-content:center;font:700 36px P;padding:12px 18px;border-radius:14px}.pill.dn{background:#e9f1ff;color:#1b64da}.pill.up{background:#ffe9ec;color:#e0243b}
 .pill i,.big i{display:inline-flex;width:38px;height:38px}.big i{width:54px;height:54px}.pill svg,.big svg{width:100%;height:100%}svg path{fill:none;stroke:currentColor;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
 .foot{margin-top:38px;font:600 44px P;color:#3a3f47}
-.stats{display:flex;gap:28px;margin:70px 0 60px}.st{flex:1;background:#fff;border-radius:28px;padding:34px 40px;box-shadow:0 1px 0 #e9e9e4,0 18px 40px rgba(17,20,24,.06)}.stats.one .st{flex:0 0 470px}.k{font:600 32px P;color:#7b818a;margin-bottom:10px}.big{display:flex;align-items:center;gap:6px;font:800 96px P;letter-spacing:-.04em}
+.stats{display:flex;gap:28px;margin:70px 0 60px}.st{flex:1;background:#fff;border-radius:28px;padding:34px 40px;box-shadow:0 1px 0 #e9e9e4,0 18px 40px rgba(17,20,24,.06)}.stats.one .st{flex:0 0 470px}.k{font:600 32px P;color:#7b818a;margin-bottom:10px}.big{display:flex;align-items:center;gap:6px;font:800 96px P;letter-spacing:-.04em;white-space:nowrap}.stats.vs .big{font-size:84px}.from{font:700 40px P;color:#8a9099;margin:4px 0 2px;white-space:nowrap}
 .cap{font:500 48px/1.45 P;color:#5b616b;margin-top:30px}.cap b{color:#111418;font-weight:800}
 .more{font:500 38px/1.5 P;color:#7b818a;margin-top:30px;display:none}body.card .more{display:block}
 .sk{position:relative;color:#9aa0a8}.sk:after{content:"";position:absolute;left:-4px;right:-4px;top:52%;height:5px;background:#e0243b;transform-origin:left;transform:scaleX(var(--m,0))}
 .up-t{color:#e0243b}.big.na{font-size:56px;color:#9aa0a8}.dn-t{color:#1b64da}.sub{font:600 40px/1.45 P;color:#5b616b;margin-top:26px}.k2{font:600 30px P;color:#8a9099;margin:54px 0 18px}
-.chips{display:flex;flex-wrap:wrap;gap:14px}.chip{display:inline-flex;align-items:center;font:700 40px P;background:#fff;border-radius:999px;padding:14px 30px;box-shadow:0 1px 0 #e9e9e4,0 10px 24px rgba(17,20,24,.06)}
+.chips{display:flex;flex-wrap:wrap;gap:14px}h1+.chips,h1+.tagrow{margin-top:34px}.chip{white-space:nowrap;display:inline-flex;align-items:center;font:700 40px P;background:#fff;border-radius:999px;padding:14px 30px;box-shadow:0 1px 0 #e9e9e4,0 10px 24px rgba(17,20,24,.06)}
 .chip.lg{font-size:46px;padding:22px 36px}.chip.dark{background:#111418;color:#fff}.chip.tag{font-size:30px;background:#c8102e;color:#fff;padding:8px 22px;box-shadow:none}.tagrow{margin-bottom:18px}
 .quote{margin-top:60px;font:800 60px/1.3 P;color:#111418;border-left:8px solid #111418;padding-left:30px}
 .flow{display:flex;align-items:center;flex-wrap:wrap;gap:22px;margin:60px 0 30px}.fa{font:800 60px P;color:#8a9099}
@@ -157,7 +165,12 @@ if (!NOVIDEO) {
   for (let f = 0; f < N; f++) { await pg.evaluate((t) => render(t), f / FPS); const buf = await pg.screenshot({ type: "jpeg", quality: 90 }); if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r)); }
   ff.stdin.end(); await new Promise((r) => ff.on("close", r));
   // 사이트용: 864×1080, crf26 (약 1MB), 첫 장면 다 그려진 화면을 포스터로
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-vf", "scale=864:1080", "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(outDir, "video.mp4")]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-vf", "scale=864:1080", "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(outDir, "_v.mp4")]);
+  // 효과음(12-07 사용자): 슥슥(강조 그을 때)·톡(숫자 튈 때)·휙(장면 넘김). NOSFX=1 이면 예전처럼 무음
+  if (process.env.NOSFX) fs.renameSync(path.join(outDir, "_v.mp4"), path.join(outDir, "video.mp4"));
+  else { const wav = path.join(outDir, "_sfx.wav"); sfxWav(sfxEvents(S), TOTAL, wav, fs);
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(outDir, "_v.mp4"), "-i", wav, "-c:v", "copy", "-c:a", "aac", "-b:a", "64k", "-shortest", "-movflags", "+faststart", path.join(outDir, "video.mp4")]);
+    if (!PREVIEW) fs.rmSync(wav); fs.rmSync(path.join(outDir, "_v.mp4")); }
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", String((S[0].len - .5).toFixed(2)), "-i", raw, "-frames:v", "1", "-vf", "scale=864:1080", "-c:v", "libwebp", "-quality", "80", path.join(outDir, "poster.webp")]);
   if (!PREVIEW) fs.rmSync(raw);
 }
