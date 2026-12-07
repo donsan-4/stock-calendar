@@ -3167,3 +3167,5 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
   .vr-h h3 { font-size: 17px; }
   .vr-h .vr-seg button { font-size: 11px; padding: 4px 8px; }
 }
+/* 순위 숫자는 진하게(12-07 사용자 "순위·대금 숫자가 비슷한 회색이라 헷갈림") — 대금·등락률 색은 그대로 */
+.vr-n { color: var(--text); font-weight: 700; }
