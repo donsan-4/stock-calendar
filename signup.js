@@ -26,7 +26,7 @@
       '<p class="su-desc">안드로이드 앱이 나오면 메일로 알려드려요.</p>' +
       '<input class="su-mail" type="email" inputmode="email" autocomplete="email" placeholder="구글(Gmail) 주소" required>' +
       '<label class="su-chk"><input type="checkbox" class="su-beta"><span>출시 전에 베타로 먼저 써볼게요<em>안드로이드 · 선착순 12명</em></span></label>' +
-      '<label class="su-chk su-agree"><input type="checkbox" class="su-ok"><span>이메일 수집·이용 동의<em>출시·베타 안내에만 쓰고 정식 출시 3개월 뒤 지워요. 동의해야 신청돼요.</em></span></label>' +
+      '<label class="su-chk su-agree"><input type="checkbox" class="su-ok"><span>이메일 수집·이용 동의<em>출시·베타 안내에만 쓰고 정식 출시 3개월 뒤 지워요. 동의해야 신청돼요. <a href=\"privacy.html\" target=\"_blank\">자세히</a></em></span></label>' +
       '<button type="submit" class="su-go">알림 신청</button>' +
       '<p class="su-msg" role="status"></p>' +
       "</form></li>";
