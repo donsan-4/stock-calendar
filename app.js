@@ -1300,8 +1300,13 @@ function liftTitles(root) {
     for (const d of leaderDates) { const D = LEADERS[d]; for (const t of [...(D.themes || []), ...(D.sectors || [])]) { const i = THEME_SAME.findIndex((re) => re.test(t.name || "")); if (i >= 0) c.set(i, t.name.replace(/\s*(관련주|테마|관련)$/, "").trim()); } }
     return c;
   })();
+  // 표·장마감 기록 어디에도 없는 종목은 회사 이름 단서로 대략 분류(사람이 정한 표·기록이 늘 먼저, 12-07 사용자 "대원전선은 너도 알 수 있지 않냐")
+  const NAME_THEME = [[/전선/, "전선/전력설비"], [/광통신/, "광통신"], [/로봇|로보틱스/, "로봇"], [/시큐|보안|양자/, "보안"], [/반도체/, "반도체"],
+    [/바이오|제약|헬스케어|파마/, "바이오"], [/증권|금융지주|은행|캐피탈/, "증권·금융"], [/엔터|미디어/, "엔터·미디어"], [/게임/, "인터넷·게임"],
+    [/에어로스페이스|항공우주|위성/, "우주항공"], [/화장품|코스메/, "화장품·소비재"], [/건설/, "건설"], [/조선/, "조선"], [/지주$/, "지주·대형"]];
+  const nameTheme = (nm) => (NAME_THEME.find(([re]) => re.test(nm)) || [])[1] || null;
   const flowTheme = (nm) => {
-    let t = flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, ""));
+    let t = flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, "")) || nameTheme(nm);
     if (!t) return null;
     t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();
     const i = THEME_SAME.findIndex((re) => re.test(t));
