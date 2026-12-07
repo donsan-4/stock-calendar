@@ -1239,7 +1239,7 @@ function liftTitles(root) {
         ? `<b class="rk-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>${nmg(ks)} 20일선 아래</b><span class="rk-l rk-s">전고점 돌파 못 하는 중 <small>${ks.map((k) => `${NM[k]} ${md(N[k].hiD)}`).join(" · ")}</small></span>`
         : st === "weak" ? `<span class="rk-l rk-m">${nmg(ks)} 20일선 아래 · 전고점 뒤 눌림</span>`
         : `<span class="rk-l">${nmg(ks)} 20일선 위</span>`;
-      return `<span class="rk${down.length ? " rk-on" : ""}" title="${esc(tip)}">${groups.map(ln).join("")}${down.length ? `<span class="rk-l rk-p">돈산 원칙: 하락 구간엔 소극적 매매 · 비중 시드 1/10</span>` : ""}</span>`;
+      return `<span class="rk${down.length ? " rk-on" : ""}" title="${esc(tip)}">${groups.map(ln).join("")}${down.length ? `<span class="rk-l rk-p">돈산 원칙: 하락 구간엔 소극적 매매 · 비중 시드 1/5</span>` : ""}</span>`;
     })();
     let money = "";
     if (mo || dir.length || mood || fng || risk) {
