@@ -3206,3 +3206,10 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .foot-app:hover { color: var(--brand); }
 /* 모바일 바텀시트가 아래 탭(z 70)에 가려 아래쪽 버튼이 안 눌리던 것 (12-07) */
 .popover { z-index: 90; }
+
+/* 날짜 줄 작게 — 세 탭 모두 헤더 바로 아래 같은 자리 (2026-12-07 사용자 B안) */
+#detail .d-head { align-items: center; padding: 0 0 2px; margin: 0 0 10px; }
+#detail .d-head h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.03em; }
+#detail .d-head .d-tools { gap: 5px; }
+#detail .d-head .icon-btn, #detail .d-head .pill-btn, #detail .d-head .cal-btn, #detail .d-head .share-btn { width: 30px; height: 30px; border-radius: 9px; }
+#detail .d-head svg { width: 14px; height: 14px; }

@@ -644,6 +644,9 @@ function liftTitles(root) {
       const dh = el.detail.querySelector(".d-head"), f = el.detail.querySelector(".pm-filter");
       if (dh && f) { const extra = []; for (let n = f.nextElementSibling; n && /\bpm-(help|filter-on)\b/.test(n.className); n = n.nextElementSibling) extra.push(n); dh.before(f, ...extra); }
     }
+    // 날짜 줄은 세 탭 모두 맨 위(헤더 바로 아래) 같은 자리 (2026-12-07 사용자 "날짜 위치나 크기 어떻게 안 될까" — B안)
+    const dh0 = el.detail.querySelector(".d-head");
+    if (dh0 && el.detail.firstElementChild !== dh0) el.detail.prepend(dh0);
   }
   function renderDetailBody() {
     const ds = state.selected;
