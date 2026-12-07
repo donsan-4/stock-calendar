@@ -1465,7 +1465,7 @@ function liftTitles(root) {
     const { snap, date: vDate } = pick;
     // 거래대금: 키움 조회순위(ka00198)엔 대금이 없어서 같은 날 두 파일의 마지막 스냅샷(거래대금·등락률 순위, 한투 조회순위)에서 코드로 찾음
     const amtOf = new Map();
-    VR_SRC.filter((f) => f && f.date === vDate).forEach((f) => (f.snaps || []).slice(-3).reverse().forEach((sn) => ["s", "up", "dn", "view"].forEach((k) => (sn[k] || []).forEach((r) => { if (r[3] > 0 && !amtOf.has(r[0])) amtOf.set(r[0], r[3]); }))));
+    VR_SRC.filter((f) => f && f.date === vDate).forEach((f) => (f.snaps || []).slice(-3).reverse().forEach((sn) => { ["s", "up", "dn", "view"].forEach((k) => (sn[k] || []).forEach((r) => { if (r[3] > 0 && !amtOf.has(r[0])) amtOf.set(r[0], r[3]); })); (sn.vamt || []).forEach(([c, a]) => { if (a > 0 && !amtOf.has(c)) amtOf.set(c, a); }); }));
     const rows = snap.view.map(([code, name, rate]) => ({ code, name, rate, amt: amtOf.get(code) })).filter((x) => !VR_ETF.test(x.name)).slice(0, 20);
     const cnt = new Map();
     rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });

@@ -252,6 +252,15 @@ async function snap() {
   try { dn = (await rateRank("1")).filter((x) => x.ret < 0 && x.amt_eok >= 30).sort((a, b) => a.ret - b.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 하위 실패: ${e.message}`); }
   let view = [];
   try { view = await viewRank(); } catch (e) { console.log(`조회순위 실패: ${e.message}`); }
+  // 키움 조회순위(ka00198)엔 거래대금이 없음 → 위 순위들에 없는 키움 조회순위 종목만 멀티시세로 대금 채움(12-07 사용자 "이스트소프트는 왜 대금 안 나오냐")
+  let vamt = [];
+  try {
+    const kw = await ghRead("intraday/latest.json");
+    const kv = kw && kw.date === day ? ((kw.snaps || []).filter((x) => x.view?.length).pop()?.view || []) : [];
+    const known = new Set([...s, ...up, ...dn, ...view].map((r) => r[0]));
+    const miss = [...new Set(kv.map((r) => r[0]).filter((c) => c && !known.has(c)))].slice(0, 30);
+    if (miss.length) vamt = (await multiPrice(miss.map((code) => ({ code })))).filter((x) => x.amt_eok > 0).map((x) => [x.code, x.amt_eok]);
+  } catch (e) { console.log(`키움 조회순위 대금 실패: ${e.message}`); }
   let mkt = null, inv = null;
   try { mkt = await marketAmt(); } catch (e) { console.log(`시장 거래대금 실패: ${e.message}`); }
   try { inv = await investors(); } catch (e) { console.log(`투자자 수급 실패: ${e.message}`); }
@@ -262,7 +271,7 @@ async function snap() {
 
   const prev = await ghRead("intraday/kis-latest.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate"], snaps: [] };
-  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
+  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(vamt.length ? { vamt } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
   await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);
