@@ -77,6 +77,10 @@
     $("rdGrid").innerHTML = themes.map((t, i) => card(t, i)).join("") + (R.solo.length ? card({ stocks: R.solo }, 0, true) : "");
     $("rdBigSec").hidden = !R.bigs.length;
     $("rdBig").innerHTML = R.bigs.map((x) => `<span>${stk(x)}<span class="r">+${x.rate.toFixed(1)}%</span> <span class="a">${money(x.amt)}</span></span>`).join("");
+    // 테마 알림 기록(12-07 사용자: 기록만 먼저 → 며칠 보고 텔방). 보고 있는 시각까지, 최근 것 위로
+    const AL = Radar.alerts(FILE, window, NEWS, at).reverse();
+    $("rdAlSec").hidden = !AL.length;
+    $("rdAl").innerHTML = AL.map((a) => `<li class="k-${a.kind}"><span class="t">${a.t}</span><span class="x">${esc(a.text)}</span></li>`).join("");
     // 하승훈 자료(장 마감 뒤 사람이 넣음)와 비교 — 마감 시각 기준일 때만
     const L = window.LEADERS?.[FILE.date], C = atIdx < 0 ? Radar.compare(R, L) : null;
     $("rdCmpSec").hidden = !C;
