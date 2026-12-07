@@ -3288,10 +3288,8 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 :root[data-theme="dark"] #detail { --redbar: #cc2e40; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --brand: #cc2e40; } :root:not([data-theme="light"]) #detail { --redbar: #cc2e40; } }
 
-/* 12-07 헤더 '속보 받기'는 옆 '앱 설치'처럼 차분하게 — 빨강은 탭마다 빨강 줄 하나에만 */
-.tg-dot { border-color: var(--line) !important; color: var(--text) !important; }
-.tg-lbl, :root[data-theme="dark"] .tg-lbl { color: var(--muted); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tg-lbl { color: var(--muted); } }
+/* 12-07 헤더 '속보 받기': 빨강은 그대로, 동그란 테두리만 없앰 (사용자) */
+.tg-dot { border-color: transparent !important; background: transparent !important; }
 
 /* 12-07 조회순위 덜 복잡하게: 알약 더 옅게, 범례는 막대 아래 한 줄(넘치면 옆으로 밀기) */
 .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 30%, transparent); }
