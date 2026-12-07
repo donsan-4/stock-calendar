@@ -22,7 +22,7 @@
     xs.forEach((x, i) => { const dx = x - mx, dy = ys[i] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; });
     return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null;
   }
-  const cword = (c) => (c >= 0.7 ? "강하게 같이" : c >= 0.4 ? "같이" : c > -0.4 ? "따로" : c > -0.7 ? "반대로" : "강하게 반대로");
+  const cword = (c) => (c >= 0.7 ? "높음" : c >= 0.4 ? "보통" : c > -0.4 ? "낮음" : "역상관"); // 12-07 사용자: 말 풀지 말고 짧게
   let data = null, mkt = (() => { try { return localStorage.getItem("sc:ixMkt") || "KOSPI"; } catch { return "KOSPI"; } })();
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const fmt = (v) => Math.round(v).toLocaleString("ko-KR");
@@ -110,9 +110,9 @@
     const ix = dif((r) => r.idx[1]);
     const cands = [["나스닥선물", dif((r) => (r.nq ? r.nq[1] : null))], ["외인 선물", dif((r) => (r.fut ? r.fut.K200F.f[0] : null))], ["외인 현물", dif((r) => r.inv.f[2])], ["기관 현물", dif((r) => r.inv.o[2])], ["개인 현물", dif((r) => r.inv.p[2])]];
     const cs = cands.map(([n, a]) => [n, corr(ix, a)]).filter(([, c]) => c != null);
-    const coupleCard = !cs.length ? `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]}는 누구랑 같이 움직였나</h3></div><p class="ix-cnote">장 시작 후 40분쯤 쌓이면 나스닥선물·외인 선물·현물 수급 중 무엇과 같이 움직였는지 보여 드려요.</p></div>` : `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]}는 누구랑 같이 움직였나</h3></div>`
+    const coupleCard = !cs.length ? `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div><p class="ix-cnote">장 시작 40분 뒤부터 표시 · * 등락의 상관관계</p></div>` : `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div>`
       + `<div class="ix-cp">${cs.map(([n, c]) => `<div class="ix-cr"><span class="ix-cn">${n}</span><span class="ix-cb"><i class="${c >= 0 ? "pos" : "neg"}" style="${c >= 0 ? "left:50%" : `left:${50 + c * 50}%`};width:${Math.abs(c) * 50}%"></i></span><span class="ix-cw ${c >= 0.4 ? "on" : ""}">${cword(c)}</span></div>`).join("")}</div>`
-      + `<p class="ix-cnote">가운데가 '따로', 오른쪽으로 길수록 지수와 같은 방향, 왼쪽은 반대 방향 · 오늘 ${rs[0].t}부터 5분마다 움직인 방향 기준</p></div>`;
+      + `<p class="ix-cnote">* 등락의 상관관계 (5분 단위)</p></div>`;
     // 선물 수급 (계약)
     const fr = rs.filter((r) => r.fut);
     const fl = fr[fr.length - 1];
