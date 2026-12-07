@@ -3282,3 +3282,22 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 /* 빨강 줄 제목 글씨 통일 (12-07 사용자 "테마별 실시간 조회순위랑 중요도랑 재료성격 글씨크기 맞춰줘") — 세 제목 같은 크기·굵기 */
 #detail .pm-filter .lbl, #detail .ag-bar .lbl, .vr-h h3 { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
 @media (max-width: 380px) { .vr-h .vr-seg button { padding: 4px 7px; } .vr-h { gap: 4px; } }
+
+/* 12-07 사용자 "야간모드 키면 빨강색이 다 좀 다른데? 통일" — 다크에선 메인 빨강 하나(#cc2e40)로 글씨·버튼·빨강 줄 모두 (흰 글씨 대비 5.2) */
+:root[data-theme="dark"] { --brand: #cc2e40; }
+:root[data-theme="dark"] #detail { --redbar: #cc2e40; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --brand: #cc2e40; } :root:not([data-theme="light"]) #detail { --redbar: #cc2e40; } }
+
+/* 12-07 헤더 '속보 받기': 빨강은 그대로, 동그란 테두리만 없앰 (사용자) */
+.tg-dot { border-color: transparent !important; background: transparent !important; }
+
+/* 12-07 조회순위 덜 복잡하게: 알약 더 옅게, 범례는 막대 아래 한 줄(넘치면 옆으로 밀기) */
+.vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 30%, transparent); }
+:root[data-theme="dark"] .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 24%, transparent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 24%, transparent); } }
+.vr-lg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 0 11px; margin: 6px 0 8px; }
+.vr-lg::-webkit-scrollbar { display: none; }
+.vr-lg button { flex: none; white-space: nowrap; font-size: 11.5px; color: var(--muted); }
+/* 다크에서도 '주도테마·주도주'는 빨강 줄 아닌 보통 제목 (라이트와 같게, 빨강 줄은 조회순위 하나) */
+:root[data-theme="dark"] #detail .ld-red-h { background: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #detail .ld-red-h { background: none; } }

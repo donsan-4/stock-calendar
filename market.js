@@ -160,7 +160,10 @@
     const N = window.NIGHT_FUT, url = "https://esignal.co.kr/kospi200-futures-night/";
     const at = N?.at ? Date.parse(N.at + ":00+09:00") : NaN;
     const go = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg>';
-    if (!N || N.price == null || !(Date.now() - at < 4 * 864e5)) return `<a class="mk-item mk-link" href="${url}" target="_blank" rel="noopener" data-goatcounter-click="out-night-futures" title="코스피200 야간선물 추정가 · esignal (새 창)">
+    // 그 값 다음 첫 평일 09:00(정규장 시작)이 지나면 지난 값 → 바로가기만 (12-07 사용자 "지난 데이터니까 지워놔")
+    let exp = NaN;
+    if (!isNaN(at)) { const d = new Date(at + 9 * 36e5); d.setUTCHours(0, 0, 0, 0); do d.setUTCDate(d.getUTCDate() + 1); while (d.getUTCDay() === 0 || d.getUTCDay() === 6); exp = d.getTime(); } // d = 그 평일 0시(한국 시각 기준 값) = UTC 기준으론 그날 09:00 KST
+    if (!N || N.price == null || !(Date.now() < exp)) return `<a class="mk-item mk-link" href="${url}" target="_blank" rel="noopener" data-goatcounter-click="out-night-futures" title="코스피200 야간선물 추정가 · esignal (새 창)">
           <span class="mk-name">야간선물</span>
           <span class="mk-price">바로가기${go}</span>
           <span class="mk-chg">코스피200 추정</span>
