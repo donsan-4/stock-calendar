@@ -421,6 +421,14 @@ async function close(dry = false) {
   console.log(`장마감 ${day}: ${all.length}/${list.length}종목 · 대금 1위 ${top_amount[0]?.name} ${Math.round(top_amount[0]?.amt_eok || 0).toLocaleString()}억 · 등락 1위 ${top_rate[0]?.name} ${top_rate[0]?.ret}% · 코스피 ${m.KOSPI.toLocaleString()}억 코스닥 ${m.KOSDAQ.toLocaleString()}억`);
 }
 
+// HTS 조회 상위 20종목(실시간 조회순위) — 한투 HTS에서 많이 조회한 종목. 종목코드만 와서 이름은 멀티시세로 붙임
+async function viewRank() {
+  const j = await get("/uapi/domestic-stock/v1/ranking/hts-top-view", "HHMCM000100C0", {});
+  const rows = j.output1 || j.output || [];
+  if (process.env.KIS_DEBUG || process.argv[2] === "views") console.log(`조회순위 원본 필드: ${Object.keys(rows[0] || {}).join(",")} · ${JSON.stringify(rows.slice(0, 3))}`);
+  return rows.map((r) => String(r.mksc_shrn_iscd || r.stck_shrn_iscd || "").trim()).filter(Boolean);
+}
+
 // ── 접속 시험: 숫자 대신 건수·필드 이름 위주로 출력 ──
 async function probe() {
   await token();
@@ -450,6 +458,7 @@ try {
   else if (cmd === "history") await history(process.argv[3]);
   else if (cmd === "close") await close();
   else if (cmd === "closetest") await close(true);
+  else if (cmd === "views") { await token(); const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.join(" ")}`); }
   else await probe();
 } catch (e) {
   console.error(`실패: ${e.message}`);
