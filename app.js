@@ -1471,7 +1471,7 @@ function liftTitles(root) {
     const bar = order.filter(([t]) => color.has(t)).map(([t, n]) => `<i style="flex:${n};background:${color.get(t)}"></i>`).join("") + (etcN ? `<i class="etc" style="flex:${etcN}"></i>` : "");
     box.innerHTML = `<div class="vr-h"><h3>실시간 조회순위</h3><span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()} `}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}</div>`
       + `<div class="card vr-c"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div>`
-      + `<ol class="vr-list">${rows.map(cell).join("")}</ol></div>`; // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
+      + `<ol class="vr-list" style="--vr-rows:${Math.ceil(rows.length / 2)}">${rows.map(cell).join("")}</ol></div>`; // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;
   }
   window.renderViewRank = renderViewRank;
