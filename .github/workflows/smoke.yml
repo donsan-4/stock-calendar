@@ -1,0 +1,16 @@
+name: 사이트 뜨는지 검사
+# PR마다 사이트를 헤드리스 브라우저로 띄워서 빈 화면·JS 오류·탭 안 눌림을 잡음 (12-07 PR #290 빈 화면 사고 뒤)
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: node tools/smoke.mjs
