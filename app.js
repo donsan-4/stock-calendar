@@ -1472,6 +1472,19 @@ function liftTitles(root) {
     const amtOf = new Map();
     VR_SRC.filter((f) => f && f.date === vDate).forEach((f) => (f.snaps || []).slice(-3).reverse().forEach((sn) => { ["s", "up", "dn", "view"].forEach((k) => (sn[k] || []).forEach((r) => { if (r[3] > 0 && !amtOf.has(r[0])) amtOf.set(r[0], r[3]); })); (sn.vamt || []).forEach(([c, a]) => { if (a > 0 && !amtOf.has(c)) amtOf.set(c, a); }); }));
     const rows = snap.view.map(([code, name, rate]) => ({ code, name, rate, amt: amtOf.get(code) })).filter((x) => !VR_ETF.test(x.name)).slice(0, 20);
+    // 한투는 20개 중 ETF·ETN을 빼면 16~18개뿐 → 20개를 채움(12-07 사용자 "16위는 이상하잖아")
+    //  같은 파일의 바로 전 스냅샷들(방금 순위에서 밀린 종목) → 같은 날 다른 파일의 마지막 순위 순서로
+    if (rows.length < 20) {
+      const seen = new Set(rows.map((x) => x.code));
+      const same = VR_SRC.find((f) => f && f.date === vDate && (f.snaps || []).includes(snap));
+      const pools = [...(same ? same.snaps.filter((x) => x !== snap && x.view?.length && x.t <= snap.t).reverse().map((x) => x.view) : []),
+        ...cands.filter((c) => c.date === vDate && c.snap !== snap).map((c) => c.snap.view)];
+      for (const v of pools) for (const [code, name, rate, a] of v) {
+        if (rows.length >= 20) break;
+        if (seen.has(code) || VR_ETF.test(name)) continue;
+        seen.add(code); rows.push({ code, name, rate, amt: amtOf.get(code) ?? (a > 0 ? a : undefined) });
+      }
+    }
     const cnt = new Map();
     rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });
     const order = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
