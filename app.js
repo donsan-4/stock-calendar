@@ -635,7 +635,7 @@ function liftTitles(root) {
         // 날짜 줄은 맨 위 그대로 (2026-12-06 사용자 "그날의 주도테마니까 날짜가 아래면 말이 안 됨")
       }
       // 실시간 조회순위(12-07 사용자): 탭 맨 위, 날짜와 상관없는 '지금' 칸이라 날짜 줄보다 위
-      const vr = document.createElement("section"); vr.className = "vr"; vr.id = "viewRank"; vr.hidden = true; vr.setAttribute("aria-label", "실시간 조회순위");
+      const vr = document.createElement("section"); vr.className = "vr"; vr.id = "viewRank"; vr.hidden = true; vr.setAttribute("aria-label", "테마별 실시간 조회순위");
       el.detail.prepend(vr);
       if (typeof window.renderViewRank === "function") window.renderViewRank();
     }
@@ -1300,8 +1300,17 @@ function liftTitles(root) {
     for (const d of leaderDates) { const D = LEADERS[d]; for (const t of [...(D.themes || []), ...(D.sectors || [])]) { const i = THEME_SAME.findIndex((re) => re.test(t.name || "")); if (i >= 0) c.set(i, t.name.replace(/\s*(관련주|테마|관련)$/, "").trim()); } }
     return c;
   })();
+  // 표·장마감 기록 어디에도 없는 종목은 회사 이름 단서로 대략 분류(사람이 정한 표·기록이 늘 먼저, 12-07 사용자 "대원전선은 너도 알 수 있지 않냐")
+  const NAME_THEME = [[/전선/, "전선/전력설비"], [/광통신/, "광통신"], [/로봇|로보틱스/, "로봇"], [/시큐|보안|양자/, "보안"], [/반도체/, "반도체"],
+    [/바이오|제약|헬스케어|파마/, "바이오"], [/증권|금융지주|은행|캐피탈/, "증권·금융"], [/엔터|미디어/, "엔터·미디어"], [/게임/, "인터넷·게임"],
+    [/에어로스페이스|항공우주|위성/, "우주항공"], [/화장품|코스메/, "화장품·소비재"], [/건설/, "건설"], [/조선/, "조선"], [/지주$/, "지주·대형"]];
+  // 뉴스 [특징주] 제목으로 찾은 자동 테마(tools/autotheme.mjs, movers-data themes-auto.json) — 표·기록 다음, 이름 단서 앞
+  let AUTO_TH = {};
+  fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/themes-auto.json?t=" + Math.floor(Date.now() / 300e3), { cache: "no-store" })
+    .then((r) => r.ok ? r.json() : null).then((j) => { if (j && typeof j === "object") { AUTO_TH = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
+  const nameTheme = (nm) => (NAME_THEME.find(([re]) => re.test(nm)) || [])[1] || null;
   const flowTheme = (nm) => {
-    let t = flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, ""));
+    let t = flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, "")) || AUTO_TH[nm]?.th || nameTheme(nm);
     if (!t) return null;
     t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();
     const i = THEME_SAME.findIndex((re) => re.test(t));
@@ -1437,7 +1446,7 @@ function liftTitles(root) {
   //    자료 = 한투 HTS 조회 상위 20(1분, kis-latest view) · 키움 실시간 조회순위(5분, latest view) 중 가장 최근 것. ETF·ETN은 뺌
   //    테마 = 1초 종목압축과 같은 분류(최근 30일 장마감 기록 → 기본 업종표), 못 찾으면 회색 '미분류'
   //    색 = 이번 화면에서 종목 수 많은 테마부터 고정 팔레트 순서 (탭 안에서는 같은 테마 = 같은 색)
-  const VR_COLORS = ["#FFE07A", "#A6E3B0", "#FFC1DC", "#A8D8FF", "#FFCF9E", "#D4C6FF", "#A3E8DA", "#DCEFA6"]; // 파스텔 형광펜(12-07 사용자 "좀더 파스텔톤, 깔끔하게") — 많은 테마부터 노랑·연두·분홍·하늘…
+  const VR_COLORS = ["#F59A8E", "#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#B5D88C", "#EFA3C6"]; // 형광펜(12-07 사용자 "가장 많은 걸 붉은 톤, 센스 있게, 조금 더 투명") — 코랄·머스터드·민트·하늘·라벤더·살구·올리브·로즈, 칠할 땐 55%만
   const VR_ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스/;
   let VR_SRC = []; // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
   let vrPick = null; // 범례 칩 누르면 그 테마만 진하게
@@ -1473,7 +1482,7 @@ function liftTitles(root) {
     // 막대 아래 범례 = 테두리 없는 글자 한 줄(누르면 그 테마만 진하게)
     const legend = order.filter(([t]) => color.has(t)).map(([t, n]) => `<button type="button" data-vrpick="${esc(t)}" aria-pressed="${vrPick === t}" style="--vc:${color.get(t)}"><i></i>${esc(t)} ${n}</button>`).join("");
     const bar = order.filter(([t]) => color.has(t)).map(([t, n]) => `<i style="flex:${n};background:${color.get(t)}"></i>`).join("") + (etcN ? `<i class="etc" style="flex:${etcN}"></i>` : "");
-    box.innerHTML = `<div class="vr-h"><h3>실시간 조회순위</h3><span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()} `}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}</div>`
+    box.innerHTML = `<div class="vr-h"><h3>테마별 실시간 조회순위</h3><span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()} `}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}</div>`
       + `<div class="card vr-c"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div>`
       + `<ol class="vr-list" style="--vr-rows:${Math.ceil(rows.length / 2)}">${rows.map(cell).join("")}</ol></div>`; // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;

@@ -15,8 +15,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기)"
+        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기)"
         default: relay
+      names:
+        description: "autotheme 시험용 종목명(쉼표로) — 비우면 평소대로"
+        default: ""
 permissions:
   contents: write
   actions: write
@@ -30,7 +33,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: tools
+          sparse-checkout: |
+            tools
+            data
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -51,9 +56,13 @@ jobs:
           REPO: ${{ github.repository }}
           MODE: ${{ inputs.mode || 'relay' }}
           KIS_DEBUG: ${{ inputs.mode == 'closetest' && '1' || '' }}
+          NAMES: ${{ inputs.names || '' }}
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
         run: |
           mkdir -p .kis
           if [ -z "$KIS_APP_KEY" ]; then echo "KIS_APP_KEY 시크릿이 아직 없어 건너뜀 (이어달리기도 멈춤)"; echo "nokey=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$MODE" = autotheme ]; then if [ -n "$NAMES" ]; then node tools/autotheme.mjs test "$NAMES"; else node tools/autotheme.mjs; fi; exit 0; fi
           case "$MODE" in probe|snap|pre|close|closetest|history|views) node tools/kis.mjs "$MODE"; exit $? ;; esac
           hm() { TZ=Asia/Seoul date +%H%M; }
           dow=$(TZ=Asia/Seoul date +%u); now=$(hm)
@@ -61,6 +70,8 @@ jobs:
             for i in $(seq 1 30); do
               if [ "$(hm)" -lt 0855 ]; then node tools/kis.mjs pre || echo "[$i] 프리마켓 실패"
               else node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"; fi
+              # 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 5분마다, 실패해도 수집은 계속
+              if [ "$(hm)" -ge 0900 ] && [ $(( i % 5 )) -eq 2 ]; then node tools/autotheme.mjs || true; fi
               if [ "$(hm)" -ge 1545 ] && [ ! -f .kis/closed ]; then node tools/kis.mjs close && touch .kis/closed; fi
               [ "$(hm)" -ge 1550 ] && break
               [ "$i" -lt 30 ] && sleep $(( 60 - $(date +%s) % 60 + 20 ))   # 1분마다(12-07 사용자), 분 경계 + 20초에 맞춤
