@@ -1,11 +1,12 @@
 // 1분 시황 렌더러: 대본(JSON) 한 장 → 카드뉴스(01.webp~) + 1분 영상(video.mp4) + poster.webp
-// 사용: node tools/brief/render.mjs <대본.json> <market.json> <출력폴더> [--preview] [--no-video]
+// 사용: node tools/brief/render.mjs <대본.json> <market.json> <출력폴더> [--preview] [--no-video] [--no-reels]
+// 12-07: 인스타 릴스·틱톡용 세로판 reels.mp4(1080×1920) + reels-cover.jpg 도 같이 만듦(사장님이 직접 올림). 사이트 영상은 같은 프레임에서 카드 부분만 잘라 씀
 // 대본 형식은 tools/brief/README.md 참고. 장면 디자인 = 12-05 리포트형 v2(밝은 #fafaf8, Pretendard)
 import fs from "node:fs"; import path from "node:path"; import { spawn, execFileSync } from "node:child_process"; import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const [scriptPath, marketPath, outDir] = process.argv.slice(2);
-const PREVIEW = process.argv.includes("--preview"), NOVIDEO = process.argv.includes("--no-video");
+const PREVIEW = process.argv.includes("--preview"), NOVIDEO = process.argv.includes("--no-video"), REELS = !process.argv.includes("--no-reels");
 if (!scriptPath || !marketPath || !outDir) { console.error("사용: render.mjs 대본.json market.json 출력폴더"); process.exit(1); }
 const SC = JSON.parse(fs.readFileSync(scriptPath, "utf8"));
 const MK = JSON.parse(fs.readFileSync(marketPath, "utf8"));
@@ -79,8 +80,12 @@ const S = SC.scenes.map((s) => { beat = 0; const kind = s.kind || "page";
   return { len: s.len || (kind === "end" ? 4.4 : Math.max(7.4, 0.7 + 0.5 * beat + 3.2)), h, alt: s.alt || "" }; });
 let t0 = 0; S.forEach((s) => { s.start = t0; t0 += s.len; }); const TOTAL = t0;
 
+// 세로판 자리: 카드(1080×1350)를 RS배로 줄여 가운데, 위 RY까지 훅 줄. 아래 ~480px은 릴스·틱톡 자막·버튼이 덮는 자리라 비움
+const RS = .88, RW = Math.round(1080 * RS), RH = Math.round(1350 * RS), RX = Math.round((1080 - RW) / 2), RY = 262;
+const plain = (t) => String(t ?? "").replace(/\[\[-?(.+?)\]\]/g, "$1").replace(/~~(.+?)~~/g, "$1").replace(/\*\*(.+?)\*\*/g, "$1").replace(/\s*\n\s*/g, " ").trim();
+const HOOK = plain(SC.hook || SC.title || SC.scenes[0]?.title), REY = [plain(SC.scenes[0]?.eyebrow) || "", "1분 시황"].filter(Boolean).join(" · ");
 const css = `${[["Regular", 400], ["Medium", 500], ["SemiBold", 600], ["Bold", 700], ["ExtraBold", 800]].map(([n, w]) => `@font-face{font-family:P;font-weight:${w};src:url(file://${FD}${n}.woff2)}`).join("")}
-*{margin:0;box-sizing:border-box}body{width:1080px;height:1350px;overflow:hidden;background:#fafaf8;font-family:P,"Noto Color Emoji";color:#111418;letter-spacing:-.025em;font-feature-settings:"tnum"}
+*{margin:0;box-sizing:border-box}body{width:1080px;height:1350px;overflow:hidden;background:#fafaf8;margin:0}#stage{position:absolute;left:0;top:0;width:1080px;height:1350px;overflow:hidden;background:#fafaf8}body,#stage{font-family:P,"Noto Color Emoji";color:#111418;letter-spacing:-.025em;font-feature-settings:"tnum"}
 .top{position:absolute;left:84px;right:84px;top:64px;display:flex;align-items:center;gap:16px;font:600 26px P;color:#8a9099}.top img{width:40px;height:40px;border-radius:9px}.top .r{margin-left:auto}
 .bar{position:absolute;left:84px;right:84px;top:124px;height:3px;background:#ececE8}.bar i{display:block;height:100%;background:#111418}
 body.card .bar i{background:#c8102e}
@@ -111,17 +116,27 @@ h1{font:800 86px/1.18 P;letter-spacing:-.04em}.h1s{font-size:68px;margin-bottom:
 .pill,.chip,.day{background-image:linear-gradient(105deg,transparent calc(var(--sh,-1)*170% - 70%),rgba(255,255,255,.6) calc(var(--sh,-1)*170% - 50%),transparent calc(var(--sh,-1)*170% - 30%))!important}
 .hl{display:inline-block}.st{position:relative}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
-body.card .flashbody.card .pill,body.card .chip,body.card .day{background-image:none!important}`;
+body.card .flashbody.card .pill,body.card .chip,body.card .day{background-image:none!important}
+/* 세로판(릴스·틱톡 9:16): 위 = 오늘 한 줄(훅), 가운데 = 카드 영상 0.88배, 아래 = 앱 자막 자리(비움). 오른쪽 버튼 자리 피해 가운데 정렬 */
+#rh,#rf{display:none}body.reels{height:1920px;background:#efeee9}
+body.reels #stage{left:${RX}px;top:${RY}px;transform:scale(${RS});transform-origin:0 0;box-shadow:0 2px 0 #e4e3dd,0 30px 70px rgba(17,20,24,.10)}
+body.reels #rh{display:block;position:absolute;left:${RX}px;right:${RX}px;top:118px}
+#rh .ey{font:700 30px P;color:#c8102e;letter-spacing:0;display:flex;align-items:center;gap:12px;margin-bottom:14px}#rh .ey:before{content:"";width:26px;height:4px;background:#c8102e}
+#rh .t{display:inline-block;position:relative;z-index:0;font:800 56px/1.12 P;letter-spacing:-.04em;white-space:nowrap;transform-origin:left center}
+#rh .t:after{content:"";position:absolute;left:-4px;right:-4px;bottom:2px;height:34%;background:#ffe45c;z-index:-1;transform-origin:left;transform:scaleX(var(--m,0))}
+body.reels #rf{display:block;position:absolute;left:0;right:0;top:${RY + RH + 34}px;text-align:center;font:600 28px P;color:#9aa0a8}`;
 const page = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>
-<div class="top"><img src="${LOGO}"><span>돈산 국장노트</span><span class="r">${esc(SC.label || "1분 시황")}</span></div><div class="bar"><i></i></div><div class="flash"></div>
-${S.map((s, i) => `<div class="sc" id="s${i}">${s.h}</div>`).join("")}
+<div id="rh"><div class="ey">${esc(REY)}</div><div class="t">${esc(HOOK)}</div></div><div id="rf">돈산 국장노트 · donsan.kr</div><div id="stage"><div class="top"><img src="${LOGO}"><span>돈산 국장노트</span><span class="r">${esc(SC.label || "1분 시황")}</span></div><div class="bar"><i></i></div><div class="flash"></div>
+${S.map((s, i) => `<div class="sc" id="s${i}">${s.h}</div>`).join("")}</div>
 <script>const S=${JSON.stringify(S.map(({ start, len }) => ({ start, len })))},TOTAL=${TOTAL};
 const cl=x=>Math.max(0,Math.min(1,x)),eo=p=>1-Math.pow(1-p,3),bn=x=>{const n=7.5625,d=2.75;if(x<1/d)return n*x*x;if(x<2/d)return n*(x-=1.5/d)*x+.75;if(x<2.5/d)return n*(x-=2.25/d)*x+.9375;return n*(x-=2.625/d)*x+.984375};
 const sn=x=>Math.sin(Math.PI*cl(x)),ring=(e,k,c)=>{if(k>0&&k<.6){const q=k/.6;e.style.boxShadow='0 0 0 '+(16*eo(q))+'px rgba('+c+','+(.22*(1-q))+')'}else e.style.boxShadow=''};
 window.render=t=>{document.querySelector('.bar i').style.width=100*cl(t/TOTAL)+'%';let fl=0;
+ // 세로판 훅 줄: 첫 프레임부터 보이고(썸네일·스크롤 멈춤용), 살짝 커졌다 자리 잡은 뒤 노란 형광펜이 한 번 그어짐. 그 뒤엔 가만히
+ {const r=document.querySelector('#rh .t'),q=cl(t/.45);r.style.transform='scale('+(r._f||1)*(1+.05*(1-eo(q)))+')';r.style.setProperty('--m',eo(cl((t-.35)/.55)))}
  S.forEach((s,i)=>{const el=document.getElementById('s'+i),L=t-s.start;if(L<0||L>=s.len){el.style.display='none';return}el.style.display='flex';
   // 휙: 장면이 오른쪽에서 휙 들어오고 왼쪽으로 휙 나감 + 넘어갈 때 하얀 번쩍
-  const a=cl(L/.32),o=cl((s.len-L)/.32);el.style.opacity=Math.min(a,o);el.style.transform='translateX('+((1-eo(a))*50-(1-eo(o))*50)+'px)';
+  const a=i===0?1:cl(L/.32),o=cl((s.len-L)/.32); // 첫 장면은 첫 프레임부터 다 보임(릴스·틱톡 첫 화면·썸네일)el.style.opacity=Math.min(a,o);el.style.transform='translateX('+((1-eo(a))*50-(1-eo(o))*50)+'px)';
     const h=el.querySelector('h1');if(h){const q=cl((L-.08)/.5);h.style.transform='scale('+(1+.025*Math.sin(Math.PI*q))+')';h.style.transformOrigin='left center'}
   const live=L<s.len-.6; // 끝나기 직전엔 다 멈춤(카드 = 정지 화면)
   el.querySelectorAll('[data-b]').forEach(e=>{const k=L-(+e.dataset.t),b=e.dataset.b;
@@ -152,13 +167,22 @@ for (let i = 0; i < S.length; i++) {
 }
 await pg.evaluate(() => document.body.classList.remove("card"));
 if (!NOVIDEO) {
+  // 세로판이면 한 번 찍은 1080×1920 프레임에서 사이트용(카드 부분만 잘라냄)·세로판을 같이 뽑음
+  if (REELS) { await pg.setViewportSize({ width: 1080, height: 1920 }); await pg.evaluate((w) => { document.body.classList.add("reels"); const r = document.querySelector("#rh .t"); r._f = Math.min(1, w / r.scrollWidth); }, 1080 - 2 * RX); }
   const FPS = 30, N = Math.round(TOTAL * FPS), raw = path.join(outDir, "_raw.mp4");
   const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", raw], { stdio: ["pipe", "inherit", "inherit"] });
   for (let f = 0; f < N; f++) { await pg.evaluate((t) => render(t), f / FPS); const buf = await pg.screenshot({ type: "jpeg", quality: 90 }); if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r)); }
   ff.stdin.end(); await new Promise((r) => ff.on("close", r));
   // 사이트용: 864×1080, crf26 (약 1MB), 첫 장면 다 그려진 화면을 포스터로
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-vf", "scale=864:1080", "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(outDir, "video.mp4")]);
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", String((S[0].len - .5).toFixed(2)), "-i", raw, "-frames:v", "1", "-vf", "scale=864:1080", "-c:v", "libwebp", "-quality", "80", path.join(outDir, "poster.webp")]);
+  const SITE = REELS ? `crop=${RW}:${RH}:${RX}:${RY},scale=864:1080:flags=lanczos` : "scale=864:1080";
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-vf", SITE, "-c:v", "libx264", "-preset", "slow", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", path.join(outDir, "video.mp4")]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", String((S[0].len - .5).toFixed(2)), "-i", raw, "-frames:v", "1", "-vf", SITE, "-c:v", "libwebp", "-quality", "80", path.join(outDir, "poster.webp")]);
+  // 세로판: 1080×1920 30fps H.264 High + 무음 AAC 트랙(일부 앱이 소리 트랙 없는 영상을 거부·오류) → 앱에서 음악 얹어 올리면 됨
+  if (REELS) {
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-shortest", "-c:v", "libx264", "-preset", "slow", "-crf", "21", "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", path.join(outDir, "reels.mp4")]);
+    // 표지: 첫 장면이 다 그려진 화면(훅 줄 포함)
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", String((S[0].len - .5).toFixed(2)), "-i", raw, "-frames:v", "1", "-q:v", "2", path.join(outDir, "reels-cover.jpg")]);
+  }
   if (!PREVIEW) fs.rmSync(raw);
 }
 await b.close(); if (!PREVIEW) fs.rmSync(html);
