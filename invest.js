@@ -122,7 +122,7 @@
     const pairs = g5.map((r) => [r, at(r.m - 15)]).filter(([, b]) => b);
     const dif = (f) => pairs.map(([a, b]) => { const x = f(a), y = f(b); return x == null || y == null ? null : x - y; });
     const ix = dif((r) => r.idx[1]);
-    const cands = [["나스닥선물", dif((r) => (r.nq ? r.nq[1] : null))], ["외인 선물", dif((r) => (r.fut ? r.fut.K200F.f[0] : null))], ["외인 현물", dif((r) => r.inv.f[2])], ["기관 현물", dif((r) => r.inv.o[2])], ["개인 현물", dif((r) => r.inv.p[2])]];
+    const cands = [["나스닥선물", dif((r) => (r.nq ? r.nq[1] : null))], ["외인 지수선물", dif((r) => (r.fut ? r.fut.K200F.f[0] : null))], ["외인 주식선물", dif((r) => (r.fut ? r.fut.STKF.f[0] : null))], ["외인 현물", dif((r) => r.inv.f[2])], ["기관 현물", dif((r) => r.inv.o[2])], ["개인 현물", dif((r) => r.inv.p[2])]];
     const cs = cands.map(([n, a]) => [n, corr(ix, a)]).filter(([, c]) => c != null);
     const coupleCard = !cs.length ? `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div><p class="ix-cnote">장 시작 1시간 뒤부터 표시 · * 등락의 상관관계 (15분 단위)</p></div>` : `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div>`
       + `<div class="ix-cp">${cs.map(([n, c]) => `<div class="ix-cr"><span class="ix-cn">${n}</span><span class="ix-cb"><i class="${c >= 0 ? "pos" : "neg"}" style="${c >= 0 ? "left:50%" : `left:${50 + c * 50}%`};width:${Math.abs(c) * 50}%"></i></span><span class="ix-cw ${c >= 0.4 ? "on" : ""}">${cword(c)}</span></div>`).join("")}</div>`
