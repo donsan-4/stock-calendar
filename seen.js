@@ -5,7 +5,8 @@
 (function () {
   if (!("IntersectionObserver" in window)) return;
 
-  var TAB = { brief: "1분요약", leaders: "주도테마", news: "당일뉴스", events: "일정이슈" };
+  var TAB = { brief: "1분요약", index: "지수·수급", leaders: "주도테마", news: "당일뉴스", events: "일정이슈" };
+  var IXCARD = [["지수", "chart", "지수 차트"], ["투자자별", "who", "투자자별 순매수"], ["움직임", "couple", "오늘 움직임(정비례·반비례)"], ["선물", "fut", "선물 수급"]]; // 지수·수급 탭 카드 제목 낱말
   var CARD = [ // 상세 칸 제목에 든 낱말 → 이름 (제목이 바뀌어도 잡히게 짧게) (제목이 카드 밖 h3.sx-h 로 나온 새 구성도 같은 이름)
     ["주도테마·주도주", "leads", "주도섹터 카드"],
     ["한마디", "comment", "오늘의 한마디"],
@@ -18,7 +19,7 @@
   var sent = {}, queue = [], obs = new Map(), timers = new Map();
 
   // 아래 탭(2026-12-05 앱 구조): 1분요약 탭이면 brief, 아니면 지금 보는 캘린더(당일뉴스·주도테마·일정이슈)
-  function tab() { if (document.body.dataset.tab === "brief") return "brief"; var t = document.querySelector(".tabs"); return (t && t.dataset.active) || "leaders"; }
+  function tab() { var b = document.body.dataset.tab; if (b === "brief" || b === "index") return b; var t = document.querySelector(".tabs"); return (t && t.dataset.active) || "leaders"; }
 
   function flush() {
     var gc = window.goatcounter;
@@ -27,10 +28,10 @@
   }
   var tries = 0, wait = setInterval(function () { flush(); if ((window.goatcounter && window.goatcounter.count) || ++tries > 30) clearInterval(wait); }, 1000);
 
-  function send(key, title) {
+  function send(key, title, raw) { // raw: 이름·제목 그대로(머문 시간 stay-…)
     if (sent[key]) return;
     sent[key] = 1;
-    queue.push(["seen-" + key, "칸 노출 · " + title]);
+    queue.push(raw ? [key, title] : ["seen-" + key, "칸 노출 · " + title]);
     flush();
   }
 
@@ -79,6 +80,11 @@
     });
     watch($("#detail .pm-note"), t + "-news-end", tn + " · 테마별 뉴스 끝");
     watch($("#macro"), t + "-macro", tn + " · 매크로 한눈에");
+    watch($("#viewRank"), "leaders-viewrank", "주도테마 · 실시간 조회순위");
+    document.querySelectorAll("#ix .ix-card h3").forEach(function (h) { // 지수·수급 탭 카드들
+      var txt = h.textContent;
+      for (var i = 0; i < IXCARD.length; i++) if (txt.indexOf(IXCARD[i][0]) > -1) { watch(h.closest(".ix-card"), "index-" + IXCARD[i][1], "지수·수급 · " + IXCARD[i][2]); break; }
+    });
     watch($(".foot"), "footer", "맨 아래");
   }
 
@@ -91,7 +97,27 @@
     if (t.closest('#lesson [data-lsv="video"]')) send("lesson-video", "1분 영상 누름");
     else if (t.closest("#lesson .ls-card")) send("lesson-zoom", "카드뉴스 크게 보기");
     else if (t.closest("#macro [data-mcmore]")) send("macro-more", "매크로 한눈에 더보기 누름");
+    else if (t.closest('#viewRank [data-vramt="1"]')) send("viewrank-amt", "조회순위 · 거래대금 누름");
+    else if (t.closest('#viewRank [data-vramt="0"]')) send("viewrank-rate", "조회순위 · 등락률 누름");
+    else if (t.closest("#viewRank a")) send("viewrank-stock", "조회순위 · 종목 누름");
+    else if (t.closest("#ix [data-ixm]")) send("index-mkt", "지수·수급 · 시장 바꿈");
+    else if (t.closest("#ix .ix-plot")) send("index-touch", "지수·수급 · 차트 만짐");
+    else if (t.closest("#installBtn")) send("install", "홈 화면에 추가 누름");
   }, true);
+
+  // 탭별 머무는 시간: 화면이 켜져 있고 그 탭을 보고 있는 시간만 더해서, 10초·30초·1분·3분·10분을 넘으면 방문당 한 번씩
+  // stay-<탭>-<구간> 이벤트(제목 '머문 시간 · …'). 2분 넘게 손을 안 대면(켜 두고 자리 비움) 멈춘다. 이벤트라 진짜 방문자 Totals엔 안 섞임
+  // 읽는 법: stay-brief-60s 방문자 ÷ seen-tab-brief 방문자 = 1분시황 탭에 1분 넘게 머문 비율
+  var STAY = [[10, "10s", "10초"], [30, "30s", "30초"], [60, "60s", "1분"], [180, "3m", "3분"], [600, "10m", "10분"]];
+  var stay = {}, lastAct = Date.now(), lastTick = Date.now();
+  ["scroll", "touchstart", "pointerdown", "keydown", "wheel"].forEach(function (ev) { window.addEventListener(ev, function () { lastAct = Date.now(); }, { passive: true, capture: true }); });
+  setInterval(function () {
+    var now = Date.now(), dt = Math.min(now - lastTick, 5000) / 1000; lastTick = now;
+    if (document.visibilityState !== "visible" || now - lastAct > 120000) return;
+    var b = document.body.dataset.tab; if (!b) return;
+    var s0 = stay[b] || 0, s1 = s0 + dt; stay[b] = s1;
+    STAY.forEach(function (x) { if (s0 < x[0] && s1 >= x[0]) send("stay-" + b + "-" + x[1], "머문 시간 · " + (TAB[b] || b) + " · " + x[2] + "↑", 1); });
+  }, 1000);
 
   var st = 0;
   function later() { clearTimeout(st); st = setTimeout(scan, 300); }
