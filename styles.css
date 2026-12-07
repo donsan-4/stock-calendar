@@ -3268,3 +3268,9 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .brief .mx-mk2 { row-gap: 0; }
 .brief .mx-f .mx-v { column-gap: 12px; }
 .brief .mx-fng, .brief .mx-fng b { line-height: 1.7; }
+/* 시장 필터 20일선 대비 % (12-07 사용자 표기) */
+.rk-i b { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.rk-i.neg b { color: var(--brand); }
+.rk-c { font-style: normal; color: var(--muted); }
+.rk-k { font-size: 12.5px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.rk-l.rk-s { color: var(--muted); font-size: 12.5px; }
