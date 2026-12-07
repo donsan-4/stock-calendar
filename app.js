@@ -1226,15 +1226,20 @@ function liftTitles(root) {
       const ids = ["kospi", "kosdaq", "ixic", "nqf"].filter((k) => N[k]);
       // 나스닥 현물·선물 상태가 같으면 '나스닥' 하나로
       const show = N.ixic && N.nqf && N.ixic.state === N.nqf.state ? ids.filter((k) => k !== "nqf") : ids;
-      const by = (st) => show.filter((k) => N[k].state === st);
-      const nms = (a) => a.map((k) => NM[k]).join("·");
+      // 코스피·코스닥 먼저(사용자 "그게 더 중요"), 상태가 같은 지수끼리 한 줄. 경보 줄만 빨강
       const md = (d) => d ? `${+d.slice(5, 7)}.${+d.slice(8, 10)}` : "";
-      const down = by("down"), weak = by("weak");
+      const gp = (k) => N[k].gap != null ? ` <small>${N[k].gap > 0 ? "+" : ""}${N[k].gap}%</small>` : "";
+      const nmg = (a) => a.map((k) => `${NM[k]}${gp(k)}`).join(" · ");
+      const groups = [];
+      show.forEach((k) => { const st = N[k].state; const g = groups.find((x) => x.st === st); g ? g.ks.push(k) : groups.push({ st, ks: [k] }); });
+      const down = show.filter((k) => N[k].state === "down");
       const bt = F.bt?.m?.[down[0] || "kospi"], tb = (st) => bt?.table?.find((t) => t.state === st);
-      const tip = tb("down") && tb("up") ? `지난 ${new Date().getFullYear() - +bt.from.slice(0, 4)}년 ${NM[down[0] || "kospi"]}: 이 경보가 켜진 날 뒤 20거래일 안에 -7% 넘게 빠진 경우 ${tb("down").dd7}% (20일선 위일 땐 ${tb("up").dd7}%) · 참고용 통계` : "일봉 종가 기준 · 참고용";
-      if (down.length) return `<span class="rk rk-on" title="${esc(tip)}"><b class="rk-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>${nms(down)} 20일선 아래</b><span class="rk-l">전고점 돌파 못 하는 중 <small>${down.map((k) => `${NM[k]} ${md(N[k].hiD)}`).join(" · ")}</small></span>${weak.length ? `<span class="rk-l rk-m">${nms(weak)}도 20일선 아래</span>` : ""}<span class="rk-l rk-p">돈산 원칙: 하락 구간엔 소극적 매매 · 비중 시드 1/10</span></span>`;
-      if (weak.length) return `<span class="rk rk-m" title="일봉 종가 기준 · 참고용">${nms(weak)} 20일선 아래 · 전고점 뒤 눌림</span>`;
-      return `<span class="rk rk-m" title="일봉 종가 기준 · 참고용">${nms(show)} 20일선 위</span>`;
+      const tip = tb("down") && tb("up") ? `지난 ${new Date().getFullYear() - +bt.from.slice(0, 4)}년 ${NM[down[0] || "kospi"]}: 이 경보가 켜진 날 뒤 20거래일 안에 -7% 넘게 빠진 경우 ${tb("down").dd7}% (20일선 위일 땐 ${tb("up").dd7}%) · 일봉 종가 기준 참고용 통계` : "일봉 종가 기준 · 참고용";
+      const ln = ({ st, ks }) => st === "down"
+        ? `<b class="rk-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>${nmg(ks)} 20일선 아래</b><span class="rk-l rk-s">전고점 돌파 못 하는 중 <small>${ks.map((k) => `${NM[k]} ${md(N[k].hiD)}`).join(" · ")}</small></span>`
+        : st === "weak" ? `<span class="rk-l rk-m">${nmg(ks)} 20일선 아래 · 전고점 뒤 눌림</span>`
+        : `<span class="rk-l">${nmg(ks)} 20일선 위</span>`;
+      return `<span class="rk${down.length ? " rk-on" : ""}" title="${esc(tip)}">${groups.map(ln).join("")}${down.length ? `<span class="rk-l rk-p">돈산 원칙: 하락 구간엔 소극적 매매 · 비중 시드 1/10</span>` : ""}</span>`;
     })();
     let money = "";
     if (mo || dir.length || mood || fng || risk) {
