@@ -3133,7 +3133,8 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .vr-list { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(10, auto); gap: 0 18px; margin: 0; padding: 0; list-style: none; }
 .vr-list li { display: flex; align-items: center; gap: 7px; min-width: 0; height: 30px; padding: 0 2px; }
 /* 칸 없이 이름에만 형광펜(아래쪽 절반) — 12-07 사용자 "그냥 종목에다 하이라이트" */
-.vr-list li.on .vr-stk { font-weight: 600; background: linear-gradient(transparent 58%, color-mix(in srgb, var(--vc) 45%, transparent) 58%, color-mix(in srgb, var(--vc) 45%, transparent) 92%, transparent 92%); }
+.vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 75%, transparent); font-weight: 600; background: linear-gradient(transparent 55%, var(--hl) 55%, var(--hl) 92%, transparent 92%); }
+:root[data-theme="dark"] .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 45%, transparent); }
 .vr-list li.dim { opacity: .3; }
 .vr-n { flex: none; width: 15px; font-size: 11.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .vr-list .vr-stk { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; letter-spacing: -0.02em; color: var(--text); text-decoration: none; }
