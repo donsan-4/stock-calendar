@@ -1289,6 +1289,7 @@ function liftTitles(root) {
       for (const t of D.themes || []) for (const s of t.stocks || []) if (s?.name) m.set(s.name, t.name);
       for (const t of D.sectors || []) for (const s of t.stocks || []) if (s?.name) m.set(s.name, t.name);
     }
+    for (const [n, t] of Object.entries(window.SECTOR_FIX || {})) m.set(n, t); // 사람이 정한 것이 맨 마지막(우선)
     return m;
   })();
   // '반도체 관련주'·'반도체'처럼 같은 테마가 둘로 갈리지 않게 '관련주'·'테마' 꼬리는 떼고 묶음
