@@ -1,0 +1,3000 @@
+{
+ "date": "2026-12-07",
+ "made": "2026-12-07T16:10",
+ "note": "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억). inertia = 재료 전 가격 대비 D+1·2·3·5 종가 누적 %(c1~c5)·D0~D5 최고 고가(max5)·D5 종가/D0 종가(hold5)·거래대금 흐름(tv, tvKeep=D1~D3 평균÷D0). mkt0 = 반응일 코스피·코스닥 %와 상승장/보합/하락장, mkt5 = D0~D5 지수 누적 %",
+ "count": 76,
+ "withCompany": 22,
+ "withReaction": 22,
+ "news": [
+  {
+   "t": "2026-12-06T11:26",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "반도체",
+   "title": "삼성전자, 美 데이터센터 냉각업체 인수 막바지…150억弗 빅딜 추진",
+   "url": "https://www.mk.co.kr/article/12227043",
+   "label0": {
+    "f": 1,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "c"
+    ]
+   },
+   "label": {
+    "f": 1,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "삼성전자",
+     "code": "005930",
+     "d0": {
+      "open": 1.1,
+      "high": 1.5,
+      "close": -2.3,
+      "tv": 28469,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       28469
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-07T06:38",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "증시·정책",
+   "title": "뉴욕증시 기술주 조정 속 빅테크 차별화…엔비디아·MS 밀리고 앤트로픽·릴리 강세[ 미증시 특징주]",
+   "url": "https://n.news.naver.com/mnews/article/215/0001275198?rc=N&ntype=RANKING&sid=001",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-07T06:18",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "반도체",
+   "title": "美 법무, 젠슨 황 거듭 옹호…\"범죄 저질렀다는 증거 없다\"",
+   "url": "https://n.news.naver.com/article/015/0005362579",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-05T05:52",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "[美증시 특징주] 사이버보안 센티넬원 '어닝서프' 20% 폭등…수주잔고 폭발적 증가",
+   "url": "https://www.mediapen.com/news/view/1142607",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 1,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 1,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T06:00",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "우주항공",
+   "title": "3조4000억달러 스페이스X-테슬라 합병…머스크의 진짜 속내는?",
+   "url": "https://www.mt.co.kr/world/2026/12/06/2026120210203250738",
+   "label0": {
+    "f": 2,
+    "c": 3,
+    "p": 2,
+    "tags": [
+     "f",
+     "c",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 3,
+    "p": 2,
+    "tags": [
+     "f",
+     "c",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T17:56",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "증시·정책",
+   "title": "[단독] 5대 금융그룹 \"증안펀드 증권사 부담 확대하라\"...증권사 \"건전성 지표 봐야\"",
+   "url": "https://www.fnnews.com/news/202612061624558262",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T18:45",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "전력·에너지",
+   "title": "‘中 변압기·차단기 퇴출’ 속도 내는 美… K-전력기기 새로운 기회 열린다",
+   "url": "https://n.news.naver.com/mnews/article/005/0001889516?sid=101",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T08:00",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "미분류",
+   "title": "\"서울랜드 적자여도 괜찮아\"…40년 키운 한일시멘트, 운영권 재확보 나서",
+   "url": "https://www.mt.co.kr/living/2026/12/06/2026120409432762265",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "한일시멘트",
+     "code": "300720",
+     "d0": {
+      "open": 0,
+      "high": 2.4,
+      "close": 2.2,
+      "tv": 7,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       7
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-04T13:48",
+   "timing": "장중",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "우주항공",
+   "title": "스피어, 한국무엽협회 주관 ‘5000만불 수출의 탑’ 수상",
+   "url": "https://www.sedaily.com/article/20122814",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "스피어",
+     "code": "347700",
+     "d0": {
+      "open": -2.1,
+      "high": -2.1,
+      "close": -17.5,
+      "tv": 503,
+      "tvEst": true
+     },
+     "d1": {
+      "open": 0,
+      "high": 9.1,
+      "close": 5.1,
+      "tv": 299,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       503,
+       299
+      ],
+      "c1": -13.2
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-04T08:03",
+   "timing": "장전",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "바이오",
+   "title": "올릭스 비만약 경쟁사, ALK7 병용 임상서 내장지방 32% 감소",
+   "url": "https://www.medicopharma.co.kr/news/articleView.html?idxno=70796",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "올릭스",
+     "code": "226950",
+     "d0": {
+      "open": 0.7,
+      "high": 4.9,
+      "close": -3.7,
+      "tv": 276,
+      "tvEst": true
+     },
+     "d1": {
+      "open": 1,
+      "high": 6.7,
+      "close": -5.7,
+      "tv": 462,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       276,
+       462
+      ],
+      "c1": -9.2
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-04T08:43",
+   "timing": "장전",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "AI·데이터센터",
+   "title": "딥시크, 이젠 최첨단 AI '오픈소스' 공개 안 한다",
+   "url": "https://www.edaily.co.kr/News/Read?newsId=01977846645675240&mediaCodeNo=257",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-04T08:23",
+   "timing": "장전",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "미분류",
+   "title": "디티에스, 카타르·미국 프로젝트 잇단 수주",
+   "url": "https://n.news.naver.com/mnews/article/003/0014363098",
+   "label0": {
+    "f": 3,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "디티에스",
+     "code": "0015M0",
+     "d0": {
+      "open": 2.1,
+      "high": 2.6,
+      "close": -11.1,
+      "tv": 21,
+      "tvEst": true
+     },
+     "d1": {
+      "open": 1.1,
+      "high": 3.8,
+      "close": 0.7,
+      "tv": 8,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       21,
+       8
+      ],
+      "c1": -10.5
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-03T18:02",
+   "timing": "장후",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "기판·MLCC",
+   "title": "메모리 이어 MLCC도 빨아들이는 AI… 엔비디아 루빈, 블랙웰보다 최대 36% 더 쓴다",
+   "url": "https://n.news.naver.com/article/366/0001209288",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-04T09:17",
+   "timing": "장중",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "반도체",
+   "title": "삼성전자, 4나노 회로 얹은 광엔진으로 224Gbps 전송 성공…TSMC와 '빛 연결' 경쟁 본격화",
+   "url": "https://www.market-ink.co.kr/news/articleView.html?idxno=16399",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "삼성전자",
+     "code": "005930",
+     "d0": {
+      "open": 3.8,
+      "high": 5.2,
+      "close": -4.5,
+      "tv": 50238
+     },
+     "d1": {
+      "open": 1.1,
+      "high": 1.5,
+      "close": -2.3,
+      "tv": 28469,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       50238,
+       28469
+      ],
+      "c1": -6.7
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-05T10:00",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "로봇",
+   "title": "에스피지, 美 빅테크 3사에 휴머노이드 액추에이터 샘플 공급",
+   "url": "https://zdnet.co.kr/view/?no=20261204160349",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "에스피지",
+     "code": "058610",
+     "d0": {
+      "open": 10.1,
+      "high": 15,
+      "close": 7.3,
+      "tv": 764,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       764
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-04T04:48",
+   "timing": "장전",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "우주항공",
+   "title": "머스크 잡아보자…아마존, 블루오리진 '뉴글렌' 120회 발사 계약",
+   "url": "https://biz.sbs.co.kr/article/20000350744?division=NAVER",
+   "label0": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": null,
+   "timing": "시각모름",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "AI·데이터센터",
+   "title": "트럼프, 에너지·인프라 인허가 법안 서명…데이터센터 건설 속도",
+   "url": "https://www.reuters.com/legal/litigation/trump-signs-energy-infrastructure-permitting-bill-into-law-2026-12-03/",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-04T09:30",
+   "timing": "장중",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "건설·인프라",
+   "title": "철도망 신규사업 103.6조 ‘역대 최대’…GTX-D·E·F·5극3특 담았다",
+   "url": "https://biz.heraldcorp.com/article/10958390?ref=naver",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 1,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 1,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-04T07:00",
+   "timing": "장전",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "로봇",
+   "title": "[GAM]테슬라가 앞당긴 '휴머노이드 로봇 전쟁'① 中 완성차 업체 본격 참전",
+   "url": "https://www.newspim.com/news/view/20261203001174",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-04T10:13",
+   "timing": "장중",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "AI·데이터센터",
+   "title": "머큐리, 문경에 차세대 광케이블 생산기지 구축 추진…AI 데이터센터 수요 대응",
+   "url": "https://www.etoday.co.kr/news/view/2656890?trc=ir_news",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "머큐리",
+     "code": "100590",
+     "d0": {
+      "open": 0.8,
+      "high": 7.7,
+      "close": -6,
+      "tv": 39,
+      "tvEst": true
+     },
+     "d1": {
+      "open": 0.3,
+      "high": 4.7,
+      "close": 2.6,
+      "tv": 12,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       38,
+       12
+      ],
+      "c1": -3.6
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-04T09:54",
+   "timing": "장중",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "로봇",
+   "title": "현대차 美 딜러십에 뜬 로봇개 '스팟'…자동차 판매망 타고 '로봇 유통' 신호탄?",
+   "url": "https://www.theguru.co.kr/news/article.html?no=110616",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-04T08:30",
+   "timing": "장전",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "화장품",
+   "title": "“K뷰티 호황에 주문량 감당 어려운 수준” ODM 업계 증설 속도전",
+   "url": "https://health.chosun.com/site/data/html_dir/2026/12/03/2026120303299.html",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-04T10:40",
+   "timing": "장중",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "AI·데이터센터",
+   "title": "아마존 초거대 AI ‘에르고’ 구동 GPU 절반으로, 노타 자체 최적화 결과 공개",
+   "url": "https://platum.kr/archives/300261",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-04T10:41",
+   "timing": "장중",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "반도체",
+   "title": "AI가 바꾼 낸드 시장…SK하이닉스, 최소 50% 장기 공급계약 확보",
+   "url": "https://www.etoday.co.kr/news/view/2656920?trc=main_list_news",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "SK하이닉스",
+     "code": "000660",
+     "d0": {
+      "open": 4.1,
+      "high": 7.4,
+      "close": -4.8,
+      "tv": 74073
+     },
+     "d1": {
+      "open": 0.9,
+      "high": 1.3,
+      "close": -2.5,
+      "tv": 37206,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       74073,
+       37206
+      ],
+      "c1": -7.2
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-04T01:46",
+   "timing": "장전",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "가상자산",
+   "title": "AI발 암호체계 위협에 가상화폐주 급락…비트코인 2년여만에 최저치",
+   "url": "https://www.dt.co.kr/article/12098876",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-04T11:14",
+   "timing": "장중",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "반도체",
+   "title": "트럼프 “젠슨 황 거취 생각 바뀔 수도”...청문회 후 기류 변화",
+   "url": "https://seoul.co.kr/news/international/2026/12/04/20261204500097?wlog_tag3=naver",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-04T14:55",
+   "timing": "장중",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "한국정보인증, 공동인증서용 ‘양자내성암호’ 솔루션 상용화",
+   "url": "https://www.donga.com/news/Economy/article/all/20261204/135143851/1",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "한국정보인증",
+     "code": "053300",
+     "d0": {
+      "open": 2.9,
+      "high": 27.6,
+      "close": 27.6,
+      "tv": 789
+     },
+     "d1": {
+      "open": 5.2,
+      "high": 29.9,
+      "close": 29.9,
+      "tv": 2875,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       789,
+       2874
+      ],
+      "c1": 65.8
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-04T10:40",
+   "timing": "장중",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "화장품",
+   "title": "K뷰티, 美 블랙프라이데이서 존재감 확대…아마존 뷰티 톱100 중 33개",
+   "url": "http://www.queen.co.kr/news/articleView.html?idxno=467391",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-04T11:31",
+   "timing": "장중",
+   "base": "2026-12-04",
+   "next": "2026-12-07",
+   "mkt0": {
+    "kospi": -5,
+    "kosdaq": -5.9,
+    "mood": "하락장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "2차전지·전기차",
+   "title": "[단독] SK온, 中 베이징차와 13년 합작 청산…지분 전량 매각",
+   "url": "https://n.news.naver.com/mnews/article/293/0000094288?sid=101",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T13:01",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "\"삼전닉스 이제 엔비디아와 경쟁\"…나스닥 23시간 거래 시대 [노정동의...",
+   "url": "https://www.hankyung.com/article/2026120512396",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-07T04:22",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "미분류",
+   "title": "美 S&P500, 2027년 역대급 실적 예고…월가 기업이익 16.5% 성장 전망",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=850528",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T23:10",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "미분류",
+   "title": "[월가 영수증] 브로드컴(AVGO) 실적 앞두고 ±9.6% 출렁 예고…세일포인...",
+   "url": "http://coinreaders.com/276424",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T16:08",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "금융",
+   "title": "[단독] \"수익자 부담 원칙\"...증안펀드, 증권사 출자 부담 50% 이상 추진",
+   "url": "https://www.fnnews.com/news/202612061420011405",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T06:23",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "금융",
+   "title": "증시 안정·개혁 투트랙 본격화…증안펀드 출자사 규제완화 고심",
+   "url": "https://www.yna.co.kr/view/AKR20261205047900002?input=1195m",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-07T06:00",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "우주항공",
+   "title": "[미리보는 증시재료] 美 FOMC에 쏠린 눈…테슬라·스페이스X 합병 '촉각...",
+   "url": "https://www.newspim.com/news/view/20261203001266",
+   "label0": {
+    "f": 2,
+    "c": 3,
+    "p": 2,
+    "tags": [
+     "f",
+     "c",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 3,
+    "p": 2,
+    "tags": [
+     "f",
+     "c",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T13:02",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "금리·환율",
+   "title": "[채권-주간] AI 투심에 출렁인 채권시장…FOMC·국고채 장기물 비중 주목",
+   "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4448211",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T07:45",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "미분류",
+   "title": "미 의회, 트럼프에 '대중 강경책' 압박...백악관, 젠슨 황에 발언 지침",
+   "url": "https://www.ytn.co.kr/_ln/0104_202612060745581078",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T15:00",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "AI·데이터센터",
+   "title": "오픈AI·앤트로픽 경고에 \"한국도 양자내성암호 전환 서둘러야\"",
+   "url": "https://www.mt.co.kr/tech/2026/12/06/2026120613241866905",
+   "label0": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T17:40",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "미분류",
+   "title": "[단독]LG에너지솔루션, 외부 사이버 공격에 국내외 시스템 차단",
+   "url": "https://www.nocutnews.co.kr/news/6617706?utm_source=naver&utm_medium=article&utm_campaign=20261206173927",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "LG에너지솔루션",
+     "code": "373220",
+     "d0": {
+      "open": -0.2,
+      "high": 1.3,
+      "close": -3.4,
+      "tv": 1005,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       1004
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-07T06:30",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "미분류",
+   "title": "'프린팅 매각·하만 인수' 10년…삼성 DX, B2B 체질 전환 가속",
+   "url": "https://it.chosun.com/news/articleView.html?idxno=3000000002677",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 1,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 1,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T07:53",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "우주항공",
+   "title": "스페이스X가 쏘아올린 공…국내 통신장비주 성장 기회[주末머니]",
+   "url": "https://view.asiae.co.kr/article/2026120317373883037",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T15:00",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "미분류",
+   "title": "타임X AI, 최대주주 변경 속 차입 부담…건물 매각 추진",
+   "url": "https://www.bloter.net/news/articleView.html?idxno=680536",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "타임X AI",
+     "code": "304840",
+     "d0": {
+      "open": 0.1,
+      "high": 29.9,
+      "close": 29.9,
+      "tv": 26,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       26
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-07T03:00",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "양자·보안",
+   "title": "\"AI가 암호체계 약점 발견… 내년 상반기 '양자내성암호' 전환\"",
+   "url": "https://www.mt.co.kr/world/2026/12/07/2026120619222374558",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T07:31",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "기판·MLCC",
+   "title": "日도 뛰어든 유리기판 양산 경쟁…삼성전기·LG이노텍 선점 채비",
+   "url": "https://biz.heraldcorp.com/article/10959669?ref=naver",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "LG이노텍",
+     "code": "011070",
+     "d0": {
+      "open": 1.8,
+      "high": 4.5,
+      "close": -0.8,
+      "tv": 445,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       445
+      ]
+     }
+    },
+    {
+     "name": "삼성전기",
+     "code": "009150",
+     "d0": {
+      "open": 2.2,
+      "high": 2.9,
+      "close": -1.5,
+      "tv": 7337,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       7337
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-06T06:01",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "반도체",
+   "title": "차세대 D램 경쟁, 판도 흔든다…삼전닉스 뒤쫓는 中 승부수",
+   "url": "https://www.joongang.co.kr/article/25484921",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-07T07:01",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "반도체",
+   "title": "자비스, 'AI 반도체 검사장비' 공략 가속… 유리기판 TGV·30나노 X-ray CT...",
+   "url": "https://www.edaily.co.kr/News/Read?newsId=01266086645676224&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "자비스",
+     "code": "254120",
+     "d0": {
+      "open": 0.7,
+      "high": 14.9,
+      "close": 13.3,
+      "tv": 0,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-07T07:00",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "건설·인프라",
+   "title": "[저PBR-건설] KCC건설, 실적·재무 동반 개선에도…\"업종 구조적 특성\"",
+   "url": "https://www.fetv.co.kr/news/articleView.html?idxno=314831",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "KCC건설",
+     "code": "021320",
+     "d0": {
+      "open": 0.7,
+      "high": 1.5,
+      "close": -0.6,
+      "tv": 1,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       1
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-07T04:31",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "양자·보안",
+   "title": "공장 보안 철통이어도… 매각 설비, 협력사, 로펌으로도 새는 핵심 기술",
+   "url": "https://www.hankookilbo.com/news/article/A2026120322240004607?did=NA",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-07T00:40",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "금융",
+   "title": "증안펀드 1조원 확보…금융당국, 출자 부담 완화 검토",
+   "url": "http://www.kjdaily.com/article.php?aid=1796571517694542276",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T06:00",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "미분류",
+   "title": "팬오션, 노후 MR탱커 추가 매각...에너지 운송 사업 확대",
+   "url": "https://www.ebn.co.kr/news/articleView.html?idxno=1733962",
+   "label0": {
+    "f": 3,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "팬오션",
+     "code": "028670",
+     "d0": {
+      "open": 1.1,
+      "high": 5.9,
+      "close": 4.7,
+      "tv": 107,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       107
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-06T15:03",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "자동차",
+   "title": "'가격 논란' 딛고 판매 본궤도…아반떼·투싼, 현대차 반등 이끈다",
+   "url": "https://www.edaily.co.kr/News/Read?newsId=01610486645675896&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-07T03:04",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "AI·데이터센터",
+   "title": "마벨, AI 데이터센터 수요에 실적 급증…루멘텀 인수는 변수",
+   "url": "https://www.tokenpost.kr/news/cryptocurrency/450400",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 2,
+    "tags": [
+     "f",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 2,
+    "tags": [
+     "f",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T22:24",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "자동차",
+   "title": "현대차 모셔널, 라스베이거스서 '운전자 없는' 로보택시 상용화",
+   "url": "https://www.electimes.com/news/articleView.html?idxno=375730",
+   "label0": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T09:54",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "금융",
+   "title": "증안펀드 1조 납입 완료…금융권 부담에 규제완화 '고심'",
+   "url": "https://biz.sbs.co.kr/article_hub/20000351024?division=NAVER",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T18:41",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "지정학·유가",
+   "title": "[속보] 이스라엘, 하마스 수장 또 제거…이란과 재충돌 불붙였다",
+   "url": "https://www.dt.co.kr/article/12099161?ref=naver",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T14:27",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "조선·방산",
+   "title": "‘마스가’ 바람 타고… K조선 기자재, 美공급망 문 두드린다",
+   "url": "https://www.sedaily.com/article/20123236?ref=naver",
+   "label0": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-07T06:01",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "조선·방산",
+   "title": "“선박 수주 급증하는 中, 실리는 우리가”… 조선 기자재 업계, 현지 공...",
+   "url": "https://biz.chosun.com/industry/company/2026/12/07/2GQACCD26JDSZKLGFGAH7QL6N4/?utm_source=naver&utm_medium=original&utm_campaign=biz",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 1,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 1,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T13:49",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "철강·화학",
+   "title": "[단독] LG화학 '여수·대산 패키지 재편' 난항…석화 구조조정 해 넘기나",
+   "url": "https://www.edaily.co.kr/News/Read?newsId=01495686645675896&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "LG화학",
+     "code": "051910",
+     "d0": {
+      "open": 0.2,
+      "high": 2.5,
+      "close": 0.2,
+      "tv": 298,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       298
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-07T03:06",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "반도체",
+   "title": "SK하이닉스, 고대역폭메모리 70% 편중 추산에 14개사 장기계약 꺼낸 속사...",
+   "url": "https://www.g-enews.com/view.php?ud=202612061738259696fbbec65dfb_1",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "SK하이닉스",
+     "code": "000660",
+     "d0": {
+      "open": 0.9,
+      "high": 1.3,
+      "close": -2.5,
+      "tv": 37206,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       37206
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-07T06:03",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "반도체",
+   "title": "신생 PE 레디스파트너스, 반도체 장비사 TST 인수… 산은 공동 투자",
+   "url": "https://biz.chosun.com/stock/market_trend/2026/12/07/45I6MUFVX5GBJMDIW6VQR7XVX4/?utm_source=naver&utm_medium=original&utm_campaign=biz",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 1,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 1,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T20:01",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "양자·보안",
+   "title": "개미, 2배 뛴 보안주 팔고 카지노주 '저가매수' [한경우의 돈 되는 데이...",
+   "url": "https://www.hankyung.com/article/2026120403526",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T17:57",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "바이오",
+   "title": "제약·바이오 실적 '훈풍'…올해 영업이익 47% 증가",
+   "url": "https://www.hankyung.com/article/2026120624451",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-07T02:17",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "자동차",
+   "title": "테슬라 추격 나선 현대차그룹… 자율주행 ‘투트랙 전략’",
+   "url": "https://www.kmib.co.kr/article/20261206501284",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T17:22",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "건설·인프라",
+   "title": "GS건설, 이틀새 1.6조 따내…정비사업 수주 11년 만에 최대",
+   "url": "https://www.sedaily.com/article/20123279?ref=naver",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 3,
+    "tags": [
+     "f",
+     "c",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 3,
+    "tags": [
+     "f",
+     "c",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "GS건설",
+     "code": "006360",
+     "d0": {
+      "open": 2.1,
+      "high": 7,
+      "close": 3.5,
+      "tv": 464,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       464
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-07T07:40",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "화장품·소비재",
+   "title": "에이피알, 美 블랙프라이데이 얼타뷰티·아마존 '상위권 선점'…\"사업 포...",
+   "url": "http://www.newsprime.co.kr/news/article.html?no=757945",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 1,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 1,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "에이피알",
+     "code": "278470",
+     "d0": {
+      "open": 1.3,
+      "high": 3.1,
+      "close": -0.7,
+      "tv": 481,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       481
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-06T18:10",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "우주항공",
+   "title": "스페이스X·테슬라에 베팅… 美단기국채로 변동성 낮춘다[이런 펀드 어...",
+   "url": "https://www.fnnews.com/news/202612061809546260",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T18:33",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "금융",
+   "title": "5대 금융지주 \"이익 본 곳이 더\"… 증권사 \"건전성 따져보고\"[증안펀드...",
+   "url": "https://www.fnnews.com/news/202612061832126620",
+   "label0": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T11:52",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "조선·방산",
+   "title": "K조선 기자재, '마스가' 타고 美 조선 공급망 진입 시동",
+   "url": "https://www.etnews.com/20261206000063",
+   "label0": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T23:57",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "자동차",
+   "title": "테슬라 ‘옵티머스’의 손에 주목해야 하는 이유",
+   "url": "https://weekly.khan.co.kr/article/202612062357001",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T11:25",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "지정학·유가",
+   "title": "이란 \"美와 세차례 협상 모두 전쟁으로 귀결…신뢰없으면 위험 지속\"",
+   "url": "https://www.news1.kr/world/middleeast-africa/6377455",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-07T05:00",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "로봇",
+   "title": "[단독] 전구 갈아 끼우고, 손가락 춤도…삼성 휴머노이드의 ‘손기술’",
+   "url": "https://www.joongang.co.kr/article/25485128",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T04:44",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "우주항공",
+   "title": "스페이스X, 통신 단절 스타링크 위성 1000기 궤도 폐기 착수",
+   "url": "https://www.g-enews.com/view.php?ud=20261206044030392720990b2dc5_1",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T17:56",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "통신·플랫폼",
+   "title": "[단독] 네비우스, 내년 韓법인 설립…NHN·SKT·네이버와 경쟁 예고",
+   "url": "https://www.sedaily.com/article/20123319?ref=naver",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "NHN",
+     "code": "181710",
+     "d0": {
+      "open": -0.8,
+      "high": 1.4,
+      "close": -2.5,
+      "tv": 95,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       95
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-07T02:28",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "자동차",
+   "title": "독일 10월 제조업 수주 7일 발표…9월엔 자동차 주문 힘입어 4.4% 증가",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=850516",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 1,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 1,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-07T07:33",
+   "timing": "장전",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "지정학·유가",
+   "title": "19년 '네타냐후 시대' 막 내리나…이스라엘 정권교체 문턱",
+   "url": "https://www.hankyung.com/article/202612072823H",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-06T09:00",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": null,
+   "mkt0": {
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "지정학·유가",
+   "title": "한화시스템·LIG D&A, 나토 인증 확보…유럽 공급망 공략 시동",
+   "url": "https://www.bloter.net/news/articleView.html?idxno=680532",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "한화시스템",
+     "code": "272210",
+     "d0": {
+      "open": -0.2,
+      "high": 2,
+      "close": -0.5,
+      "tv": 216,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       216
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
