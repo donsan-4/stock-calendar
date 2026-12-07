@@ -182,7 +182,7 @@ if (!NOVIDEO) {
   for (let f = 0; f < N; f++) { await pg.evaluate((t) => render(t), f / FPS); const buf = await pg.screenshot({ type: "jpeg", quality: 90 }); if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r)); }
   ff.stdin.end(); await new Promise((r) => ff.on("close", r));
   // 사이트용: 864×1080, crf26 (약 1MB), 첫 장면 다 그려진 화면을 포스터로
-  const SITE = REELS ? `crop=${RW}:${RH}:${RX}:${RY},scale=864:1080:flags=lanczos` : "scale=864:1080";
+  const SITE = REELS ? `crop=${RW - 4}:${RH - 4}:${RX + 2}:${RY + 2},scale=864:1080:flags=lanczos` /* 가장자리 2px 안쪽(바깥 그림자 섞임 방지) */ : "scale=864:1080";
   // 효과음(12-07 사용자): 슥슥(강조 그을 때)·톡(숫자 튈 때)·휙(장면 넘김). NOSFX=1 이면 예전처럼 무음. 사이트·세로판 같은 소리
   const wav = process.env.NOSFX ? null : path.join(outDir, "_sfx.wav"); if (wav) sfxWav(sfxEvents(S), TOTAL, wav, fs);
   const AUD = (br) => wav ? ["-i", wav, "-c:a", "aac", "-b:a", br, "-shortest"] : ["-an"];
