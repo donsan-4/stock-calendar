@@ -16,7 +16,7 @@
   function corr(a, b) {
     const xs = [], ys = [];
     a.forEach((v, i) => { if (v != null && b[i] != null) { xs.push(v); ys.push(b[i]); } });
-    if (xs.length < 8) return null; // 5분 변화 8개(약 40분) 이상 쌓여야
+    if (xs.length < 8) return null; // 변화 8개 이상 쌓여야
     const mx = xs.reduce((p, v) => p + v, 0) / xs.length, my = ys.reduce((p, v) => p + v, 0) / ys.length;
     let sxy = 0, sxx = 0, syy = 0;
     xs.forEach((x, i) => { const dx = x - mx, dy = ys[i] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; });
@@ -116,15 +116,17 @@
     const idxCol = diff >= 0 ? "var(--up)" : "var(--down)";
     const nqLast = [...rs].reverse().find((r) => r.nq)?.nq || null;
     // 커플링 막대: 지수 등락률과 같이 움직인 정도
-    //   누적 값끼리 비교하면 추세만 같아도 다 '같이'로 나와서, 5분마다 '얼마나 움직였나(변화량)'끼리 비교함 → 5분 단위로 같이 오르내렸는지
+    // 12-07 사용자 선택: 하나만 '15분 등락' — 5분마다 직전 15분 변화끼리(5분은 잔떨림에 묻히고, 값끼리는 같은 방향 추세만 있어도 '높음' 착시)
     const g5 = rs.filter((r) => r.m % 5 === 0);
-    const dif = (f) => g5.slice(1).map((r, i) => { const a = f(r), b = f(g5[i]); return a == null || b == null ? null : a - b; });
+    const at = (m) => { for (let k = 0; k <= 2; k++) { const r = rs.find((x) => x.m === m - k) || rs.find((x) => x.m === m + k); if (r) return r; } return null; };
+    const pairs = g5.map((r) => [r, at(r.m - 15)]).filter(([, b]) => b);
+    const dif = (f) => pairs.map(([a, b]) => { const x = f(a), y = f(b); return x == null || y == null ? null : x - y; });
     const ix = dif((r) => r.idx[1]);
     const cands = [["나스닥선물", dif((r) => (r.nq ? r.nq[1] : null))], ["외인 선물", dif((r) => (r.fut ? r.fut.K200F.f[0] : null))], ["외인 현물", dif((r) => r.inv.f[2])], ["기관 현물", dif((r) => r.inv.o[2])], ["개인 현물", dif((r) => r.inv.p[2])]];
     const cs = cands.map(([n, a]) => [n, corr(ix, a)]).filter(([, c]) => c != null);
-    const coupleCard = !cs.length ? `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div><p class="ix-cnote">장 시작 40분 뒤부터 표시 · * 등락의 상관관계</p></div>` : `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div>`
+    const coupleCard = !cs.length ? `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div><p class="ix-cnote">장 시작 1시간 뒤부터 표시 · * 등락의 상관관계 (15분 단위)</p></div>` : `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 커플링<sup>*</sup></h3></div>`
       + `<div class="ix-cp">${cs.map(([n, c]) => `<div class="ix-cr"><span class="ix-cn">${n}</span><span class="ix-cb"><i class="${c >= 0 ? "pos" : "neg"}" style="${c >= 0 ? "left:50%" : `left:${50 + c * 50}%`};width:${Math.abs(c) * 50}%"></i></span><span class="ix-cw ${c >= 0.4 ? "on" : ""}">${cword(c)}</span></div>`).join("")}</div>`
-      + `<p class="ix-cnote">* 등락의 상관관계 (5분 단위)</p></div>`;
+      + `<p class="ix-cnote">* 등락의 상관관계 (15분 단위)</p></div>`;
     // 선물 수급 (계약)
     const fr = rs.filter((r) => r.fut);
     const fl = fr[fr.length - 1];
