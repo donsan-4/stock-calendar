@@ -1496,7 +1496,9 @@ function liftTitles(root) {
     const { snap, date: vDate } = pick;
     // 거래대금: 키움 조회순위(ka00198)엔 대금이 없어서 같은 날 두 파일의 마지막 스냅샷(거래대금·등락률 순위, 한투 조회순위)에서 코드로 찾음
     const amtOf = new Map();
-    VR_SRC.filter((f) => f && f.date === vDate).forEach((f) => (f.snaps || []).slice(-3).reverse().forEach((sn) => { ["s", "up", "dn", "view"].forEach((k) => (sn[k] || []).forEach((r) => { if (r[3] > 0 && !amtOf.has(r[0])) amtOf.set(r[0], r[3]); })); (sn.vamt || []).forEach(([c, a]) => { if (a > 0 && !amtOf.has(c)) amtOf.set(c, a); }); }));
+    // 같은 날 누적 대금이라 큰 값이 최신 — 장전엔 KRX 장전시간외(08:30~)의 몇억짜리가 NXT 프리마켓 대금을 가리던 것 막음(12-08 08:39 사용자 "거래대금 왜이래", 삼성전자 1억)
+    const put = (c, a) => { if (a > 0 && !(amtOf.get(c) >= a)) amtOf.set(c, a); };
+    VR_SRC.filter((f) => f && f.date === vDate).forEach((f) => (f.snaps || []).slice(-3).reverse().forEach((sn) => { ["s", "up", "dn", "view"].forEach((k) => (sn[k] || []).forEach((r) => { put(r[0], r[3]); })); (sn.vamt || []).forEach(([c, a]) => put(c, a)); }));
     const rows = snap.view.map(([code, name, rate]) => ({ code, name, rate, amt: amtOf.get(code) })).filter((x) => !VR_ETF.test(x.name)).slice(0, 20);
     // 한투는 20개 중 ETF·ETN을 빼면 16~18개뿐 → 20개를 채움(12-07 사용자 "16위는 이상하잖아")
     //  같은 파일의 바로 전 스냅샷들(방금 순위에서 밀린 종목) → 같은 날 다른 파일의 마지막 순위 순서로
