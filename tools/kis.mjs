@@ -458,12 +458,12 @@ async function vsnap() {
   let vamt = [];
   try {
     const known = new Set(view.map((r) => r[0])), kv = [];
-    for (const f of ["intraday/latest.json", "intraday/kw-view.json"]) {
+    for (const f of ["intraday/latest.json", "intraday/kw-view.json", "intraday/kw-pre.json"]) {
       const kw = await ghRead(f).catch(() => null);
       if (kw && kw.date === day) kv.push(...((kw.snaps || []).filter((x) => x.view?.length).pop()?.view || []));
     }
     const miss = [...new Set(kv.map((r) => r[0]).filter((c) => c && !known.has(c)))].slice(0, 30);
-    if (miss.length) vamt = (await multiPrice(miss.map((code) => ({ code })))).filter((x) => x.amt_eok > 0).map((x) => [x.code, x.amt_eok]);
+    if (miss.length) vamt = (await multiPrice(miss.map((code) => ({ code })), hm < "09:00" ? "NX" : "J")).filter((x) => x.amt_eok > 0).map((x) => [x.code, x.amt_eok]);
   } catch (e) { console.log(`키움 조회순위 대금 실패: ${e.message}`); }
   const prev = await ghRead("intraday/kis-view.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis hts-top-view (장 마감 뒤)", fields: ["code", "name", "rate", "amt"], snaps: [] };
