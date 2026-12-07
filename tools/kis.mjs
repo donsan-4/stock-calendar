@@ -442,6 +442,21 @@ async function viewRank() {
   return codes.map((c) => px.get(c)).filter((x) => x?.name && !ETF.test(x.name)).map((x) => [x.code, x.name, x.ret, x.amt_eok]);
 }
 
+// ── 장 끝난 뒤 조회순위만 (15:50~20:00, 12-07 사용자 "종가베팅·시간외로 계속 보는데 안 돌면 어쩌냐") → intraday/kis-view.json
+//    장중 파일(kis-latest)은 건드리지 않음(종목압축·거래대금 줄은 정규장 마감 값 유지). 최근 60분만 1분 간격
+async function vsnap() {
+  const day = kDay(), hm = kHM();
+  if (!(await tradingToday())) { console.log(`${day} 휴장일 — 수집 안 함`); return; }
+  const view = await viewRank();
+  if (!view.length) { console.log("조회순위 비어 있음"); return; }
+  const prev = await ghRead("intraday/kis-view.json");
+  const data = prev && prev.date === day ? prev : { date: day, source: "kis hts-top-view (장 마감 뒤)", fields: ["code", "name", "rate", "amt"], snaps: [] };
+  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, view }]).slice(-60);
+  data.made = kstNow().toISOString().slice(0, 19);
+  await ghWrite("intraday/kis-view.json", JSON.stringify(data), `한투 조회순위 ${day} ${hm}`);
+  console.log(`${hm} 장후 조회순위 ${view.length}종목 · 1위 ${view[0][1]}`);
+}
+
 // ── 접속 시험: 숫자 대신 건수·필드 이름 위주로 출력 ──
 async function probe() {
   await token();
@@ -471,6 +486,7 @@ try {
   else if (cmd === "history") await history(process.argv[3]);
   else if (cmd === "close") await close();
   else if (cmd === "closetest") await close(true);
+  else if (cmd === "vsnap") await vsnap();
   else if (cmd === "views") { await token(); const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
   else await probe();
 } catch (e) {

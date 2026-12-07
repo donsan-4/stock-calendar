@@ -1450,19 +1450,19 @@ function liftTitles(root) {
   //    색 = 이번 화면에서 종목 수 많은 테마부터 고정 팔레트 순서 (탭 안에서는 같은 테마 = 같은 색)
   const VR_COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6"]; // 12-07 사용자: 1위 노랑, 붉은 톤 X, 파스텔 8색(노랑·민트·하늘·라벤더·살구·분홍·연두·모래), 9번째 테마부터 회색. 4색으로 줄인 안은 "헷갈려도 이전 색이 낫다"로 되돌림
   const VR_ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스/;
-  let VR_SRC = []; // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
+  let VR_SRC = [null, null, null, null]; // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
   let vrPick = null; // 범례 칩 누르면 그 테마만 진하게
   let vrAmt = localStorage.getItem("sc:vrAmt") === "1"; // 12-07 사용자: 오른쪽 숫자를 등락률 ↔ 거래대금 전환
   function renderViewRank() {
     const box = document.getElementById("viewRank");
     if (!box) return;
-    // 두 파일 중 가장 최근 날짜·시각의 조회순위
-    const cands = VR_SRC.filter(Boolean).map((f) => ({ date: f.date, snap: (f.snaps || []).filter((x) => x.view?.length).pop() })).filter((c) => c.date && c.snap)
+    // 파일 = [한투 장중, 키움 장중, 한투 장후(kis-view), 키움 장후(kw-view)] 중 가장 최근 조회순위
+    //  키움(노트북 ka00198)은 ETF 없이 20개가 꽉 차서 우선 — 가장 최근 것보다 10분 넘게 뒤처질 때만 한투(12-07 사용자 "키움 조회순위 넣자")
+    const mins = (c) => +c.snap.t.slice(0, 2) * 60 + +c.snap.t.slice(3, 5);
+    const cands = VR_SRC.map((f, i) => f && ({ date: f.date, kw: i % 2 === 1, snap: (f.snaps || []).filter((x) => x.view?.length).pop() })).filter((c) => c && c.date && c.snap)
       .sort((a, b) => (b.date + b.snap.t).localeCompare(a.date + a.snap.t));
     if (!cands.length) { box.hidden = true; return; }
-    // 키움(노트북 ka00198)은 ETF 없이 20개가 꽉 차서 우선 — 한투보다 10분 넘게 뒤처질 때만 한투(12-07 사용자 "키움 조회순위 넣자")
-    const mins = (c) => +c.snap.t.slice(0, 2) * 60 + +c.snap.t.slice(3, 5);
-    const kw = VR_SRC[1] && cands.find((c) => c.date === VR_SRC[1].date && c.snap === (VR_SRC[1].snaps || []).filter((x) => x.view?.length).pop());
+    const kw = cands.find((c) => c.kw);
     const pick = kw && kw.date === cands[0].date && mins(cands[0]) - mins(kw) <= 10 ? kw : cands[0];
     const { snap, date: vDate } = pick;
     // 거래대금: 키움 조회순위(ka00198)엔 대금이 없어서 같은 날 두 파일의 마지막 스냅샷(거래대금·등락률 순위, 한투 조회순위)에서 코드로 찾음
@@ -1476,7 +1476,7 @@ function liftTitles(root) {
     const color = new Map(order.slice(0, VR_COLORS.length).map(([t], i) => [t, VR_COLORS[i]]));
     const none = rows.filter((x) => !x.th).length;
     const today = vDate === todayStr;
-    const live = today && flowLive();
+    const live = today && (flowLive() || viewLive());
     const d = parse(vDate);
     if (vrPick && !color.has(vrPick)) vrPick = null;
     const rt = (r) => r == null ? "" : `<span class="vr-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(1)}%</span>`;
@@ -1506,7 +1506,7 @@ function liftTitles(root) {
   });
   function loadFlow() {
     Promise.all([flowGet(FLOW_API, FLOW_RAW), flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"))])
-      .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); VR_SRC = [h, k]; const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); renderViewRank(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
+      .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); VR_SRC[0] = h; VR_SRC[1] = k; const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); renderViewRank(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
     // 장 시작 전(08:00~09:10)엔 NXT 프리마켓 파일도 읽음
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
     if (m >= 475 && m <= 550) flowGet(FLOW_API.replace("latest.json", "kis-pre.json"), FLOW_RAW.replace("latest.json", "kis-pre.json"))
@@ -1520,6 +1520,16 @@ function liftTitles(root) {
   const flowLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && m >= 475 && m <= 945; };
   setInterval(() => { if (document.visibilityState === "visible" && flowLive()) { loadFlow(); if (FLOW) renderFlow(); } }, 60 * 1000); // 1분(12-07 사용자, 수집도 1분) // 자료가 안 와도 '멈춤' 표시는 갱신
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && flowLive() && loadFlow());
+  // 장 끝난 뒤(15:30~20:00)에도 조회순위는 1분마다 (12-07 사용자 "종가베팅하려고 한참 쪼고 있는데 안 돌면 어쩌냐")
+  //   한투 kis-view.json(1분) · 키움 kw-view.json(노트북, 5분) — 장중 파일은 그대로 두고 조회순위만 따로 받음
+  const viewLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && m >= 930 && m <= 1205; };
+  function loadView() {
+    Promise.all(["kis-view.json", "kw-view.json"].map((f) => flowGet(FLOW_API.replace("latest.json", f), FLOW_RAW.replace("latest.json", f))))
+      .then(([h, k]) => { VR_SRC[2] = h; VR_SRC[3] = k; renderViewRank(); });
+  }
+  loadView();
+  setInterval(() => { if (document.visibilityState === "visible" && viewLive()) loadView(); }, 60 * 1000);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && viewLive() && loadView());
 
 
   // ── 앱 구조 (2026-12-05, SAVE 앱 벤치마킹): 아래 탭 4개로 화면 나누기 ──

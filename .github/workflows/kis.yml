@@ -5,6 +5,7 @@
 # 이어달리기(market.yml과 같은 방식, GitHub cron이 안 켜지는 일이 있어서):
 # · 평일 08:00~08:54 KST: NXT 프리마켓 거래대금 순위(kis-pre.json, KRX 값과 따로)
 # · 평일 08:55~15:50 KST: 1분마다 KRX 스냅샷 (12-07 사용자, 한 실행에 30번, 약 30분 · 파일엔 최근 60분만 1분 간격) → 다음 실행 걸기. 15:45 이후 첫 실행에 장마감 기록
+# · 평일 15:50~20:00 KST: 1분마다 조회순위만(kis-view.json) — KRX 애프터마켓이 20시까지라(12-07 사용자)
 # · 그 밖의 시간: 다음 08:00까지(최대 5시간) 기다렸다가 다음 실행 걸기
 # 끊기면 Actions 탭 → "한투 장중 수집" → Run workflow 로 다시 잇습니다.
 # 시크릿: KIS_APP_KEY, KIS_APP_SECRET (Settings → Secrets and variables → Actions)
@@ -64,17 +65,18 @@ jobs:
           if [ -z "$KIS_APP_KEY" ]; then echo "KIS_APP_KEY 시크릿이 아직 없어 건너뜀 (이어달리기도 멈춤)"; echo "nokey=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ "$MODE" = themehist ]; then node tools/themehist.mjs $NAMES; exit 0; fi
           if [ "$MODE" = autotheme ]; then if [ -n "$NAMES" ]; then node tools/autotheme.mjs test "$NAMES"; else node tools/autotheme.mjs; fi; exit 0; fi
-          case "$MODE" in probe|snap|pre|close|closetest|history|views) node tools/kis.mjs "$MODE"; exit $? ;; esac
+          case "$MODE" in probe|snap|pre|close|closetest|history|views|vsnap) node tools/kis.mjs "$MODE"; exit $? ;; esac
           hm() { TZ=Asia/Seoul date +%H%M; }
           dow=$(TZ=Asia/Seoul date +%u); now=$(hm)
-          if [ "$dow" -le 5 ] && [ "$now" -ge 0800 ] && [ "$now" -lt 1550 ]; then
+          if [ "$dow" -le 5 ] && [ "$now" -ge 0800 ] && [ "$now" -lt 2000 ]; then
             for i in $(seq 1 30); do
               if [ "$(hm)" -lt 0855 ]; then node tools/kis.mjs pre || echo "[$i] 프리마켓 실패"
-              else node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"; fi
+              elif [ "$(hm)" -lt 1550 ]; then node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"
+              else node tools/kis.mjs vsnap || echo "[$i] 애프터마켓 조회순위 실패"; fi   # 15:50~20:00 조회순위만(12-07 사용자)
               # 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 5분마다, 실패해도 수집은 계속
               if [ "$(hm)" -ge 0900 ] && [ $(( i % 5 )) -eq 2 ]; then node tools/autotheme.mjs || true; fi
               if [ "$(hm)" -ge 1545 ] && [ ! -f .kis/closed ]; then node tools/kis.mjs close && touch .kis/closed; fi
-              [ "$(hm)" -ge 1550 ] && break
+              [ "$(hm)" -ge 2000 ] && break
               [ "$i" -lt 30 ] && sleep $(( 60 - $(date +%s) % 60 + 20 ))   # 1분마다(12-07 사용자), 분 경계 + 20초에 맞춤
             done
           else
