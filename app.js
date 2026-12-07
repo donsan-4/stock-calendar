@@ -1462,16 +1462,15 @@ function liftTitles(root) {
     const rt = (r) => r == null ? "" : `<span class="vr-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(1)}%</span>`;
     const cell = (x, i) => {
       const c = color.get(x.th);
-      return `<li class="${c ? "on" : "etc"}${vrPick && x.th !== vrPick ? " dim" : ""}"${c ? ` style="--vc:${c}"` : ""}><span class="vr-n">${i + 1}</span><span class="vr-nm">${stockA(x, "vr-stk")}<small>${esc(x.th || "미분류")}</small></span>${rt(x.rate)}</li>`;
+      return `<li class="${c ? "on" : ""}${vrPick && x.th !== vrPick ? " dim" : ""}"${c ? ` style="--vc:${c}"` : ""} title="${esc(x.th || "미분류")}"><span class="vr-n">${i + 1}</span>${stockA(x, "vr-stk")}${rt(x.rate)}</li>`;
     };
-    const legend = order.filter(([t]) => color.has(t)).map(([t, n]) => `<button type="button" data-vrpick="${esc(t)}" aria-pressed="${vrPick === t}" style="--vc:${color.get(t)}"><i></i>${esc(t)}<b>${n}</b></button>`).join("")
-      + (rows.length - [...color.keys()].reduce((a, t) => a + cnt.get(t), 0) ? `<span class="vr-etc"><i></i>기타 ${rows.length - [...color.keys()].reduce((a, t) => a + cnt.get(t), 0)}</span>` : "");
-    // 20칸 비율 막대: 테마 색 덩어리 길이 = 종목 수 → '지금 어디로'를 한 줄로
-    const bar = order.filter(([t]) => color.has(t)).map(([t, n]) => `<i style="flex:${n};background:${color.get(t)}"></i>`).join("") + `<i class="etc" style="flex:${rows.length - [...color.keys()].reduce((a, t) => a + cnt.get(t), 0)}"></i>`;
-    box.innerHTML = `<div class="vr-h"><h3>실시간 조회순위</h3>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}<span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()}(${DOW[d.getDay()]}) `}${snap.t}${today ? "" : " 마지막"}</span><span class="vr-src">HTS 조회 상위 ${rows.length}</span></div>`
+    const etcN = rows.length - [...color.keys()].reduce((a, t) => a + cnt.get(t), 0);
+    // 막대 아래 범례 = 테두리 없는 글자 한 줄(누르면 그 테마만 진하게)
+    const legend = order.filter(([t]) => color.has(t)).map(([t, n]) => `<button type="button" data-vrpick="${esc(t)}" aria-pressed="${vrPick === t}" style="--vc:${color.get(t)}"><i></i>${esc(t)} ${n}</button>`).join("");
+    const bar = order.filter(([t]) => color.has(t)).map(([t, n]) => `<i style="flex:${n};background:${color.get(t)}"></i>`).join("") + (etcN ? `<i class="etc" style="flex:${etcN}"></i>` : "");
+    box.innerHTML = `<div class="vr-h"><h3>실시간 조회순위</h3><span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()} `}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}</div>`
       + `<div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div>`
-      + `<ol class="vr-list">${rows.map(cell).join("")}</ol>`
-      + `<p class="vr-note">많이 찾아본 순서 · 같은 색 = 같은 테마(최근 30일 장마감 기록 기준)${none ? ` · 회색 = 2종목 미만·미분류` : ""} · 참고용이며 투자 권유가 아닙니다</p>`;
+      + `<ol class="vr-list">${rows.map(cell).join("")}</ol>`;
     box.hidden = false;
   }
   window.renderViewRank = renderViewRank;
