@@ -3213,3 +3213,15 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 #detail .d-head .d-tools { gap: 5px; }
 #detail .d-head .icon-btn, #detail .d-head .pill-btn, #detail .d-head .cal-btn, #detail .d-head .share-btn { width: 30px; height: 30px; border-radius: 9px; }
 #detail .d-head svg { width: 14px; height: 14px; }
+
+/* 주도테마 탭 빨강 포인트 = '테마별 실시간 조회순위' 제목 줄 (2026-12-07 사용자 "재료성격같이 빨간 바로") — 탭마다 빨강 하나라 '주도테마·주도주' 띠는 흰 제목으로 */
+.vr-h { box-sizing: border-box; min-height: 44px; align-items: center; margin: 0 0 10px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--brand); }
+.vr-h h3 { color: #fff; font-size: 16px; }
+.vr-h .vr-t { color: rgba(255, 255, 255, .8); }
+.vr-h .fl-live i, .vr-h .fl-live::after { background: #fff; }
+.vr-h .vr-seg { background: rgba(255, 255, 255, .2); }
+.vr-h .vr-seg button { color: #fff; }
+.vr-h .vr-seg button[aria-pressed="true"] { background: #fff; color: var(--brand); }
+#detail .ld-red-h { min-height: 0; padding: 0 2px; background: none; }
+#detail .ld-red-h .lbl { color: var(--text); font-size: 18px; }
+#detail .ld-red-h .sb { color: var(--muted); opacity: 1; }
