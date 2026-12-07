@@ -3169,3 +3169,7 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 }
 /* 순위 숫자는 진하게(12-07 사용자 "순위·대금 숫자가 비슷한 회색이라 헷갈림") — 대금·등락률 색은 그대로 */
 .vr-n { color: var(--text); font-weight: 700; }
+/* 전환 버튼이 바탕에 묻힘(12-07 사용자 "잘 안 보임") → 흰 알약+얇은 테두리, 고른 쪽은 글자색 채움(빨강은 탭 포인트라 안 씀) */
+.vr-h .vr-seg { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong, var(--line)); }
+.vr-h .vr-seg button { color: var(--text-2); font-weight: 600; }
+.vr-h .vr-seg button[aria-pressed="true"] { background: var(--text); color: var(--surface); box-shadow: none; font-weight: 700; }
