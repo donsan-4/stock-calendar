@@ -3131,7 +3131,7 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .vr-lg button { display: inline-flex; align-items: center; gap: 5px; padding: 2px 0; border: 0; background: none; font: inherit; font-size: 12px; font-weight: 500; color: var(--text-2); cursor: pointer; font-variant-numeric: tabular-nums; }
 .vr-lg i { width: 7px; height: 7px; border-radius: 50%; background: var(--vc); }
 .vr-lg button[aria-pressed="true"] { font-weight: 700; color: var(--text); }
-.vr-list { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(10, auto); gap: 0 12px; margin: 0; padding: 0; list-style: none; }
+.vr-list { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(var(--vr-rows, 10), auto); gap: 0 12px; margin: 0; padding: 0; list-style: none; }
 .vr-list li { display: flex; align-items: center; gap: 5px; min-width: 0; height: 30px; padding: 0; }
 /* 칸 없이 이름에만 형광펜(아래쪽 절반) — 12-07 사용자 "그냥 종목에다 하이라이트" */
 .vr-list li.on .vr-stk { --hl: var(--vc); font-weight: 600; background: linear-gradient(transparent 55%, var(--hl) 55%, var(--hl) 92%, transparent 92%); }
