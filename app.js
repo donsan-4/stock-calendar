@@ -1430,7 +1430,7 @@ function liftTitles(root) {
   }
   function loadFlow() {
     Promise.all([flowGet(FLOW_API, FLOW_RAW), flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"))])
-      .then(([k, h]) => { const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
+      .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
     // 장 시작 전(08:00~09:10)엔 NXT 프리마켓 파일도 읽음
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
     if (m >= 475 && m <= 550) flowGet(FLOW_API.replace("latest.json", "kis-pre.json"), FLOW_RAW.replace("latest.json", "kis-pre.json"))
@@ -1449,7 +1449,7 @@ function liftTitles(root) {
   // ── 앱 구조 (2026-12-05, SAVE 앱 벤치마킹): 아래 탭 4개로 화면 나누기 ──
   //   1분요약(지표·장 상태·장중 종목압축·시황 요약·매크로) · 당일뉴스 · 주도테마 · 일정이슈
   //   탭마다 보던 위치를 기억하고, 같은 탭을 다시 누르면 맨 위로. 주소 #news/날짜 같은 공유 링크는 그 탭으로 열림
-  const TABS = ["brief", "news", "leaders", "events"];
+  const TABS = ["brief", "news", "index", "leaders", "events"]; // index = 지수·수급(12-07, invest.js)
   // 새 글 표시: 마지막으로 본 뒤 새 1분 시황·당일뉴스·주도테마가 올라오면 아래 탭 아이콘에 작은 빨간 점
   // (처음 온 사람은 기준만 저장하고 점 없음, 그 탭을 열면 사라짐)
   const tabLatest = (() => {
@@ -1474,8 +1474,8 @@ function liftTitles(root) {
     document.body.dataset.tab = t;
     store.set("tab", t);
     document.querySelectorAll("#tabbar [data-tab]").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
-    if (t === "brief" && location.hash) { hashOn = false; history.replaceState(null, "", location.pathname + location.search); }
-    if (t !== "brief") {
+    if ((t === "brief" || t === "index") && location.hash) { hashOn = false; history.replaceState(null, "", location.pathname + location.search); }
+    if (t !== "brief" && t !== "index") {
       if (o.day) state.selected = o.day;
       // 일정은 앞으로 볼 것 → 일정이슈 탭은 지난 날짜 말고 오늘부터 (링크로 날짜를 정해 들어온 때는 그대로)
       if (t === "events" && !o.day && !hashOn && state.selected < todayStr) { state.selected = todayStr; goSection(t); }
