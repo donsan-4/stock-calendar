@@ -46,7 +46,7 @@
 
   // 시간축 그래프 한 개: series = [{key, label, vals:[...], color}], base = 0선 또는 전일 종가
   const W = 340, PL = 6, PR = 50;
-  function chart(rs, series, { h, base, baseLabel, fmtV }) {
+  function chart(rs, series, { h, base, baseLabel, fmtV, bg }) {
     const xs = (m) => PL + ((m - A0) / (A1 - A0)) * (W - PL - PR);
     const all = series.flatMap((s) => s.vals).filter((v) => v != null).concat(base != null ? [base] : []);
     let lo = Math.min(...all), hi = Math.max(...all);
@@ -72,7 +72,18 @@
       return `<path class="ix-ln${s.dash ? " dash" : ""}" d="${d}" style="stroke:${s.color}"/><circle class="ix-dot" cx="${lx}" cy="${ly}" r="3.2" style="fill:${s.color}"/>`;
     }).join("");
     const labs = ends.map(({ s, y }) => `<text class="ix-end" x="${W - PR + 4}" y="${y + 4}">${fmtV(s.vals[lastOf(s)])}</text>`).join("");
-    return `<svg class="ix-svg" viewBox="0 0 ${W} ${h}" data-h="${h}">${grid}${bl}${lines}${labs}<line class="ix-cross" x1="0" x2="0" y1="6" y2="${h - 18}" hidden/></svg>`;
+    // 뒤 배경: 지수 흐름(12-07 사용자 "순매수에 지수도 넣자") — 자기 칸 높이에 맞춘 모양만(눈금 없음), 옅은 회색 면
+    let bgp = "";
+    if (bg) {
+      const bv = bg.filter((v) => v != null);
+      if (bv.length > 1) {
+        let blo = Math.min(...bv), bhi = Math.max(...bv); if (bhi - blo < 1e-9) { bhi += 1; blo -= 1; }
+        const by = (v) => 10 + (1 - (v - blo) / (bhi - blo)) * (h - 32);
+        const pts = bg.map((v, i) => (v == null ? null : [xs(rs[i].m).toFixed(1), by(v).toFixed(1)])).filter(Boolean);
+        bgp = `<path class="ix-bg" d="M${pts[0][0]},${h - 18}L${pts.map((q) => q.join(",")).join("L")}L${pts[pts.length - 1][0]},${h - 18}Z"/><path class="ix-bgl" d="M${pts.map((q) => q.join(",")).join("L")}"/>`;
+      }
+    }
+    return `<svg class="ix-svg" viewBox="0 0 ${W} ${h}" data-h="${h}">${bgp}${grid}${bl}${lines}${labs}<line class="ix-cross" x1="0" x2="0" y1="6" y2="${h - 18}" hidden/></svg>`;
   }
 
   function render() {
@@ -118,7 +129,7 @@
     const fl = fr[fr.length - 1];
     const futCard = fl ? `<div class="ix-card"><div class="ix-h"><h3>선물 수급 흐름</h3><span class="ix-u">누적 · 단위 계약</span></div>`
       + `<div class="ix-seg sm" role="group" aria-label="선물 선택">${Object.entries(FUT).map(([k, n]) => `<button data-ixf="${k}" aria-pressed="${k === futK}">${n}</button>`).join("")}</div>`
-      + `<div class="ix-plot" data-k="fut">${chart(rs, WHO.map(([k]) => ({ vals: rs.map((r) => (r.fut ? r.fut[futK][k][0] : null)), color: COL[k] })), { h: 170, base: 0, baseLabel: "0", fmtV: sgn })}<div class="ix-tip" hidden></div></div>`
+      + `<div class="ix-leg">${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}<span><i class="bgk"></i>${MK[mkt]}</span></div><div class="ix-plot" data-k="fut">${chart(rs, WHO.map(([k]) => ({ vals: rs.map((r) => (r.fut ? r.fut[futK][k][0] : null)), color: COL[k] })), { h: 170, base: 0, baseLabel: "0", fmtV: sgn, bg: rs.map((r) => r.idx[0]) })}<div class="ix-tip" hidden></div></div>`
       + `<div class="ix-tb"><div class="ix-r hd"><span class="ix-unit">순매수</span>${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`
       + `<div class="ix-r net"><span>계약</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][0])}">${sgn(fl.fut[futK][k][0])}</b>`).join("")}</div>`
       + `<div class="ix-r"><span>억원</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][1])}">${sgn(fl.fut[futK][k][1])}</b>`).join("")}</div></div></div>` : "";
@@ -129,8 +140,8 @@
       + `<div class="ix-plot" data-k="idx">${chart(rs, [{ vals: rs.map((r) => r.idx[1]), color: idxCol }].concat(nqLast ? [{ vals: rs.map((r) => (r.nq ? r.nq[1] : null)), color: "var(--ix-nq)", dash: true }] : []), { h: 160, base: 0, baseLabel: "전일", fmtV: pct })}<div class="ix-tip" hidden></div></div></div>`
       + coupleCard
       + `<div class="ix-card"><div class="ix-h"><h3>투자자별 순매수 흐름</h3><span class="ix-u">누적 · 단위 억원</span></div>`
-      + `<div class="ix-leg">${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`
-      + `<div class="ix-plot" data-k="inv">${chart(rs, WHO.map(([k]) => ({ vals: rs.map((r) => r.inv[k][2]), color: COL[k] })), { h: 190, base: 0, baseLabel: "0", fmtV: sgn })}<div class="ix-tip" hidden></div></div>`
+      + `<div class="ix-leg">${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}<span><i class="bgk"></i>${MK[mkt]}</span></div>`
+      + `<div class="ix-plot" data-k="inv">${chart(rs, WHO.map(([k]) => ({ vals: rs.map((r) => r.inv[k][2]), color: COL[k] })), { h: 190, base: 0, baseLabel: "0", fmtV: sgn, bg: rs.map((r) => r.idx[0]) })}<div class="ix-tip" hidden></div></div>`
       + `<div class="ix-tb" role="table" aria-label="투자자별 매매 (억원)"><div class="ix-r hd" role="row"><span class="ix-unit">단위 억원</span>${WHO.map(([k, n]) => `<span role="columnheader"><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`
       + `<div class="ix-r net" role="row"><span>순매수</span>${WHO.map(([k]) => `<b class="${cls(last.inv[k][2])}">${sgn(last.inv[k][2])}</b>`).join("")}</div>`
       + (mins >= 10 ? `<div class="ix-r d30" role="row"><span>최근 ${mins}분</span>${WHO.map(([k]) => `<b class="${cls(d30(k))}">${sgn(d30(k))}</b>`).join("")}</div>` : "")
@@ -161,7 +172,7 @@
         ? `<b>${best.t}</b> ${best.idx[0].toFixed(2)} <span class="${cls(best.idx[2])}">${pct(best.idx[1])}</span>${best.nq ? ` 나스닥선물 <span class="${cls(best.nq[1])}">${pct(best.nq[1])}</span>` : ""}`
         : pl.dataset.k === "fut"
         ? (best.fut ? `<b>${best.t}</b> <em>계약</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.fut[futK][k][0])}">${sgn(best.fut[futK][k][0])}</span>`).join("  ")}` : `<b>${best.t}</b> 선물 자료 없음`)
-        : `<b>${best.t}</b> <em>억원</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.inv[k][2])}">${sgn(best.inv[k][2])}</span>`).join("  ")}`;
+        : `<b>${best.t}</b> <em>억원</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.inv[k][2])}">${sgn(best.inv[k][2])}</span>`).join("  ")}  ${MK[mkt]} <span class="${cls(best.idx[1])}">${pct(best.idx[1])}</span>`;
       tip.hidden = false;
     });
   }
