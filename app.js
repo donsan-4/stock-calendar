@@ -1274,7 +1274,7 @@ function liftTitles(root) {
   renderBrief();
 
   // ── 장중 '지금 돈 몰리는 테마' (키움 거래대금 상위 60, 노트북이 평일 장중 5분마다 movers-data/intraday/latest.json 에 올림) ──
-  //    테마 = 최근 30일 장 마감 기록(leaders.js 주도섹터 > 특징테마) → 없으면 기본 업종 사전(data/sectormap.js) → 없으면 '미분류'
+  //    테마 = 사람 정정(SECTOR_FIX) > 최근 30일 장 마감 기록(leaders.js) > 과거 전체 표(themes-hist.js) > 기본 업종 사전(sectormap.js) > 뉴스 자동(themes-auto) > 이름 단서 → 없으면 '미분류'
   //    순위 = 테마 종목 거래대금 합(돈 기준). '최근 30분'으로 바꾸면 30분 동안 새로 들어온 거래대금 순
   const FLOW_API = "https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday/latest.json?ref=movers-data";
   const FLOW_RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/intraday/latest.json";
@@ -1283,6 +1283,8 @@ function liftTitles(root) {
   const flowMap = (() => {
     const m = new Map();
     for (const [sec, names] of Object.entries(window.SECTOR_MAP || {})) for (const n of names) if (!m.has(n)) m.set(n, sec);
+    // 과거 전체 종목→테마 표(키움 5년 치 급등·대금 상위 + 뉴스 [특징주], tools/themehist.mjs → data/themes-hist.js) — 업종 표보다 먼저, 최근 장마감 기록·사람 정정보다 뒤
+    for (const [n, v] of Object.entries(window.THEME_HIST || {})) m.set(n, Array.isArray(v) ? v[0] : v);
     const since = ymd(addDays(parse(todayStr), -30));
     for (const d of leaderDates.filter((x) => x >= since)) { // 오래된 날 → 최근 날 순으로 덮어씀
       const D = LEADERS[d];

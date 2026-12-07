@@ -38,8 +38,9 @@ function loadJs(file) {
   return ctx.window;
 }
 function knownNames() {
-  const w = { ...loadJs("data/sectormap.js"), ...loadJs("data/leaders.js") };
+  const w = { ...loadJs("data/sectormap.js"), ...loadJs("data/leaders.js"), ...(fs.existsSync(path.join(ROOT, "data/themes-hist.js")) ? loadJs("data/themes-hist.js") : {}) };
   const s = new Set();
+  for (const n of Object.keys(w.THEME_HIST || {})) s.add(n);
   for (const names of Object.values(w.SECTOR_MAP || {})) for (const n of names) s.add(n);
   for (const n of Object.keys(w.SECTOR_FIX || {})) s.add(n);
   const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
