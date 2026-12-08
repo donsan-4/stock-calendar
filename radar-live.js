@@ -3,7 +3,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-11";
+  const V = "20261208-12";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -90,7 +90,8 @@
     busy = true;
     try {
       await deps();
-      const f = await get("intraday/kis-latest.json");
+      // 12-08 사용자 "4분 늦음": raw 주소는 CDN이 몇 분 묵혀 줌 → 앱이 1분마다 API로 받은 최신 자료(kis-data 이벤트)를 먼저 씀
+      const f = KIS && KIS.date === kDay() ? KIS : newer(KIS, await get("intraday/kis-latest.json"));
       let R = null;
       if (window.Radar && f && (force || f.date === kDay())) R = window.Radar.build(f, window, await get(`intraday/radar-news-${f.date}.json`));
       html = R && R.themes.length ? `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t">${esc(R.t)}</span><a class="all" href="radar.html">전체 보기 ›</a></div>`
@@ -99,6 +100,10 @@
     paint();
     if (again) { again = false; render(); }
   }
+  let KIS = null;
+  const lastT = (f) => f?.snaps?.at(-1)?.t || "";
+  const newer = (a, b) => (!a ? b : !b ? a : (a.date + lastT(a)) >= (b.date + lastT(b)) ? a : b);
+  window.addEventListener("kis-data", (e) => { const n = newer(KIS, e.detail); if (n !== KIS) { KIS = n; if (document.getElementById("rdLive")) render(); } });
   window.renderRadarLive = render;
   setInterval(() => { if (document.getElementById("rdLive") && !document.hidden) render(); }, 60000);
 })();
