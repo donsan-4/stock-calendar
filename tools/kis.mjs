@@ -583,12 +583,12 @@ async function invtest() {
       out.est[code] = { name, price, o1: j.output1 || null, o2: j.output2 || [] };
     } catch (e) { console.log(`추정 ${name} 실패: ${e.message}`); }
   }
-  for (const [code, name] of codes.slice(0, 5)) {
+  for (const [code, name] of codes) {
     try {
       const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor", "FHKST01010900", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code });
       const r = (j.output || [])[0];
       out.daily[code] = { name, row: r };
-      console.log(`투자자 ${name} 첫 줄: ${JSON.stringify(r || {}).slice(0, 500)}`);
+      if (code === codes[0][0]) console.log(`투자자 ${name} 첫 줄: ${JSON.stringify(r || {}).slice(0, 300)}`);
     } catch (e) { console.log(`투자자 ${name} 실패: ${e.message}`); }
   }
   await ghWrite(`intraday/inv-test-${day}.json`, JSON.stringify(out), `수급 시험 ${day}`);
