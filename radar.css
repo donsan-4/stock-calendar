@@ -132,3 +132,18 @@ a.rd-why:hover { color: var(--text); }
 .db .bd { top: 0; bottom: 0; background: var(--up); border-radius: 2px; }
 .db.dn .bd, .db.dn .w { background: var(--down, #1f6fe0); }
 :root[data-theme="dark"] .rd-ls li.ul { background: color-mix(in srgb, #F5C518 16%, var(--surface)); }
+
+/* 앱 주도테마 탭 맨 위 '실시간 주도테마 BETA'(radar-live.js, 12-08) */
+.rd-live { --rd-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace; margin: 0 0 14px; }
+.rl-h { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; margin: 0 2px 9px; }
+.rl-h .lbl { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
+.rl-h .bt { font-family: var(--rd-mono); font-size: 10px; font-weight: 800; letter-spacing: .08em; color: #fff; background: var(--brand, #a8202f); padding: 1px 6px; border-radius: 999px; }
+.rl-h .sb { font-family: var(--rd-mono); font-size: 11px; color: var(--muted); }
+.rl-h .all { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--text-2); text-decoration: none; }
+.rl-prev { margin: 14px 0 0; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.rl-prev > summary { display: flex; align-items: center; gap: 8px; padding: 13px 14px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 800; }
+.rl-prev > summary::-webkit-details-marker { display: none; }
+.rl-prev > summary .sb { font-size: 12px; font-weight: 500; color: var(--muted); }
+.rl-prev > summary::after { content: "펼치기 ▾"; margin-left: auto; font-size: 12px; font-weight: 600; color: var(--muted); }
+.rl-prev[open] > summary::after { content: "접기 ▴"; }
+.rl-prev[open] > .ld-red { padding: 0 6px 6px; }
