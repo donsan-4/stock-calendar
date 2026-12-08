@@ -63,7 +63,9 @@ export function leadWords(date, file = path.join(path.dirname(new URL(import.met
     for (const st of s.stocks || []) strong.add(st.name);
   }
   for (const t of L.themes || []) for (const st of t.stocks || []) if (!strong.has(st.name)) weak.add(st.name);
-  return { day, strong: [...strong], weak: [...weak] };
+  // 어제 돈 몰린 주도섹터 → 당일뉴스 테마 이름(양자암호/보안 → 양자·보안). 트레이더는 이 테마를 깊게 봄(2026-12-09)
+  const hot = [...new Set((L.sectors || []).map((s) => sectorOf(s.name)).filter((x) => x !== "기타"))];
+  return { day, strong: [...strong], weak: [...weak], hot };
 }
 // 같은 두 주인공(테슬라·스페이스X, CJ·중앙일보, 비트코인)이 겹치면 같은 이야기로 봄(2026-12-04 합병說 3번·CJ 인사 2번)
 const NAMES = (t) => new Set([...(t.match(BIG_G) || []), ...companiesOf(t), subjectOf(t)].filter(Boolean).map((x) => x.replace(/\s/g, "")));
@@ -202,6 +204,35 @@ export async function naverLatest(query, start = 1) {
 
 // 관련주 모음·블로그·카페 같은 곳은 모으지 않음
 const BLOCK_HOST = /yeouidonews|blog|cafe|tistory|brunch|post\.naver|youtube/i;
+// 기사 하나 → 후보(기준 못 넘으면 null). 이름 있는 언론사는 텔방까지, 목록에 없는 언론사도 당일뉴스 후보로는 모음(minor) — 작은 회사 공급·개발 소식을 먼저 쓰는 곳이 많아서(2026-12-06)
+export function toCand(it) {
+  const o = outletOf(it.url), src = o.name || o.host, minor = !o.name;
+  if (!src || BLOCK_HOST.test(o.host)) return null;
+  const why = liveWorthy(it.title) || (liveMarket(it.title) ? "시장" : liveFlow(it.title) ? "흐름" : null);
+  return why ? { ...it, src, why, sector: sectorOf(it.title), ...(minor ? { minor: true } : {}) } : null;
+}
+
+// 네이버 검색에 안 잡히는 '트레이더 언론사' 직접 수집(2026-12-09 싱크 점검: 데이터투자는 사용자 장전 목록 언론사 2위인데
+// 네이버 후보 6,285건 중 0건). RSS 최신 50건을 매번 읽어 당일뉴스 후보(items)에만 넣음 — 텔방으로는 안 보냄
+export const RSS_FEEDS = [
+  ["데이터투자", "https://www.datatooza.com/rss_feed.php"],
+];
+export function parseRss(xml) {
+  const tag = (b, k) => strip(((b.match(new RegExp(`<${k}>([\\s\\S]*?)</${k}>`)) || [])[1] || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1"));
+  return [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => ({ t: Date.parse(tag(m[1], "pubDate")), title: tag(m[1], "title"), url: tag(m[1], "link") }))
+    .filter((x) => Number.isFinite(x.t) && x.title && /^https?:/.test(x.url));
+}
+export async function rssCandidates(since) {
+  const out = [];
+  for (const [name, url] of RSS_FEEDS) {
+    try {
+      const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      for (const it of parseRss(await res.text())) if (it.t >= since) { const c = toCand(it); if (c) out.push({ ...c, src: name, rss: true }); }
+    } catch (e) { console.log("RSS 실패", name, e.message); }
+  }
+  return out;
+}
 export async function liveCandidates(since, queries = liveQ()) {
   const out = [];
   for (const q of queries) {
@@ -217,11 +248,8 @@ export async function liveCandidates(since, queries = liveQ()) {
     }
     for (const it of items) {
       if (!(it.t >= since) || out.some((o) => o.url === it.url)) continue;
-      // 이름 있는 언론사는 텔방까지, 목록에 없는 언론사도 당일뉴스 후보로는 모음(minor) — 작은 회사 공급·개발 소식을 먼저 쓰는 곳이 많아서(2026-12-06)
-      const o = outletOf(it.url), src = o.name || o.host, minor = !o.name;
-      if (!src || BLOCK_HOST.test(o.host)) continue;
-      const why = liveWorthy(it.title) || (liveMarket(it.title) ? "시장" : liveFlow(it.title) ? "흐름" : null);
-      if (why) out.push({ ...it, src, why, sector: sectorOf(it.title), ...(minor ? { minor: true } : {}) });
+      const c = toCand(it);
+      if (c) out.push(c);
     }
     await new Promise((ok) => setTimeout(ok, 150));
   }
@@ -287,6 +315,24 @@ export const FILL_SLOTS = [
 // 2026-12-06 사용자: '이런 뉴스가 많다 = 시장 참여자들이 이렇게 생각하겠구나 → 이 테마가 강세일 수 있겠다'
 // → 평소보다 기사가 몰린 테마(뉴스 관심도 배수, trend.json)의 기사를 가산: 2배면 +1, 4배 이상 +2
 const heatBonus = (sector, interest) => { const r = interest?.[sector]; return r > 1 ? Math.min(2, Math.log2(r)) : 0; };
+// ── 트레이더 눈(2026-12-09 사용자 "그냥 뉴스 수집이 아니라 현직 트레이더가 수집하는 뉴스여야") ──
+// 12-07~09 사용자 장전 목록과 비교: 사용자는 ① 종목에 바로 꽂히는 기사만(정치·지자체·대학 연구 0건) ② 어제 돈 몰린 테마를 깊게(12-09 양자·보안 12/29)
+// ③ 작은 상장사의 공급망 진입·샘플·첫 공급·채택을 고름. ④ 기자 추측('수혜·기대·주목')은 좋은 재료가 아님(사용자 원칙)
+const TRADER_BIG = /버핏|머스크|젠슨 ?황|올트먼|엔비디아|애플|테슬라|스페이스X|앤트로픽|오픈AI|구글|마이크로소프트|아마존|메타|브로드컴|TSMC|마이크론|AMD|삼성|SK하이닉스|하이닉스|삼전닉스|현대차|LG엔솔|LG에너지|빅테크|번스타인|노무라|골드만|모건스탠리|JP모건/;
+const TRADER_MKT = /뉴욕증시|美증시|미국 증시|특징주|나스닥|필라델피아|반도체지수|월가|국제유가|유가|국채|연준|FOMC|증안펀드|밸류업|상법|공매도|코스피|코스닥|환율|비트코인/;
+const TRADER_MAT = /공급망 (진입|합류|편입)|샘플|첫 (공급|출하|수출|양산|납품)|채택|NDA|납품|수주|공급 ?계약|단독 공급|퀄 ?(테스트|통과)|탑재|패스트트랙|품목허가|기술이전|기술수출|매물|인수|최대주주/;
+const TRADER_SPEC = /기대감?|수혜|가능성|주목$|주목…|뜯어보니|이유$|\[분석\]|\?$/;
+const TRADER_OFF = /대학교?|성균관대|고려대|연세대|서울대|KAIST|카이스트|포스텍|UNIST|교수팀|연구팀|연구진|지자체|시청|도청|군청|항만공사|공사,|협회 "|노동|추미애|李대통령|대통령 "|국회의원/;
+export function traderAdj(x, hot = []) {
+  const t = x.title, co = krListed(t), big = TRADER_BIG.test(t), mkt = TRADER_MKT.test(t);
+  let a = 0;
+  if (!co && !big && !mkt) a -= 6;            // 종목·시장에 안 꽂히는 기사
+  if (TRADER_OFF.test(t)) a -= 6;             // 정치·지자체·대학 연구
+  if ((co || big) && TRADER_MAT.test(t)) a += 4; // 회사 단위 확정 재료
+  if (TRADER_SPEC.test(t)) a -= 2;            // 기자 추측
+  if (hot.includes(x.sector)) a += 3;         // 어제 주도테마
+  return a;
+}
 const leadBonus = (t, lead) => !lead ? 0 : lead.strong.some((w) => w.length >= 2 && t.includes(w)) ? 2 : lead.weak.some((w) => w.length >= 2 && t.includes(w)) ? 0.7 : 0;
 export function fillFrom(now = Date.now()) {
   const KST = 9 * 3600e3;
@@ -301,7 +347,7 @@ export function liveFill(state, now = Date.now(), { total = 50, perSector = 7, r
     .filter((x) => x.t >= from && x.t <= to && !seen.has(x.url) && seen.add(x.url))
     .filter((x) => !/관련주/.test(x.title))   // 관련주 묶음 기사는 안 씀(사용자 원칙)
     // 2026-12-06 사용자: '남의 목록을 따라가기보다 지금 시장에서 중요한·트렌드에 맞는 뉴스면 된다' → 최근 돈 몰린 주도섹터·주도주 낱말이 나오면 가산
-    .map((x) => ({ ...x, r: +((rank ? rank(x.title, x.url) : 0) + ruleWeight * (x.s || 0) + leadBonus(x.title, lead) + heatBonus(x.sector, interest)).toFixed(2) }))
+    .map((x) => ({ ...x, r: +((rank ? rank(x.title, x.url) : 0) + ruleWeight * (x.s || 0) + leadBonus(x.title, lead) + heatBonus(x.sector, interest) + traderAdj(x, lead?.hot)).toFixed(2) }))
     .sort((a, b) => b.r - a.r);
   const out = [], per = {};
   const dup = (x) => out.some((o) => o.url === x.url || similar(o.title, x.title) >= SAME || sameEvent(o.title, x.title) || sameDeal(o.title, x.title));
@@ -317,7 +363,8 @@ export function liveFill(state, now = Date.now(), { total = 50, perSector = 7, r
   for (const x of pool) {
     if (out.length >= total) break;
     const th = x.sector === "기타" ? "미분류" : x.sector;
-    if ((per[th] || 0) >= perSector || dup(x)) continue;
+    // 어제 주도테마는 칸을 두 배로(트레이더는 돈 몰린 테마를 깊게 봄)
+    if ((per[th] || 0) >= (lead?.hot?.includes(th) ? perSector * 2 : perSector) || dup(x)) continue;
     add(x);
   }
   return { from, pool: pool.length, news: out, ranked: pool };
@@ -588,6 +635,10 @@ async function live(outFile, oldFile) {
   const leads = leadWords(new Date(now + 9 * 3600e3 + 86400e3).toISOString().slice(0, 10)).strong;
   let n = 0;
   const kst = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 16);
+  // 트레이더 언론사 RSS: 당일뉴스 후보로만 기록(최근 24시간, 이미 있는 기사는 건너뜀)
+  for (const c of await rssCandidates(now - 24 * 3600e3))
+    if (!st.items.some((x) => x.url === c.url || similar(x.title, c.title) >= SAME))
+      st.items.push({ t: kst(c.t), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, s: +liveScore(c).toFixed(1), rss: true });
   for (const c of cands) {
     // 기준을 넘은 기사는 보내든 말든 모두 items 에 기록(같은 소식은 하나만)
     if (!st.items.some((x) => x.url === c.url || similar(x.title, c.title) >= SAME))

@@ -27,7 +27,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
-import { pick as pickTop, liveFill, fillFrom, leadWords } from "./tgnews.mjs";
+import { pick as pickTop, liveFill, fillFrom, leadWords, listed, sameEvent } from "./tgnews.mjs";
 import { trainCurator } from "./curator.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -287,8 +287,10 @@ function markManual(logDir) {
     const live = log.live || [], shown = log.shown || [];
     const inLive = live.length ? manual.filter((m) => live.some((x) => x.url === m.url || similar(m.title || "", x.title) >= 0.5)).length : null;
     const inShown = shown.length ? manual.filter((m) => shown.some((x) => x.url === m.url || similar(m.title || "", x.title) >= 0.5)).length : null;
-    log.manual = { count: manual.length, matchedCandidates: hit, candidates: total, inLive, inShown, checkedAt: new Date().toISOString() };
-    if (inLive != null) console.log(`${d} 사람이 고른 기사 ${manual.length}건 → 수집 ${inLive} · 화면 ${inShown}`);
+    // 같은 사건까지 치는 싱크(제목이 달라도 같은 회사·같은 거래면 겹침) — 2026-12-09 싱크 점검
+    const inShownEvent = shown.length ? manual.filter((m) => shown.some((x) => x.url === m.url || similar(m.title || "", x.title) >= 0.45 || sameEvent(m.title || "", x.title))).length : null;
+    log.manual = { count: manual.length, matchedCandidates: hit, candidates: total, inLive, inShown, inShownEvent, checkedAt: new Date().toISOString() };
+    if (inLive != null) console.log(`${d} 사람이 고른 기사 ${manual.length}건 → 수집 ${inLive} · 화면 ${inShown} · 같은 사건 ${inShownEvent}`);
     fs.writeFileSync(file, JSON.stringify(log, null, 1));
   }
 }
@@ -344,6 +346,7 @@ async function main() {
   try {
     const st = await (await fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/disclosure-data/tgnews.json", { signal: AbortSignal.timeout(15000) })).json();
     // 사람이 고른 기사(premarket.js)로 배운 점수로 순서를 정함(tools/curator.mjs). 배울 자료가 모자라면 규칙 점수만
+    listed(st.listed);   // 상장사 이름(DART) — 트레이더 눈 점수가 '종목에 꽂히는 기사'를 가릴 때 씀
     const rank = curatorFor(logDir, date, st);
     const f = liveFill(st, now, { total: 50, perSector: 7, rank, lead: leadWords(date), interest });
     if (rank) console.log(`사람 눈 점수: 고른 기사 ${rank.size.pos}건 · 안 고른 기사 ${rank.size.neg}건으로 배움`);
