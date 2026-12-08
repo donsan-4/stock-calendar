@@ -3,7 +3,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-6";
+  const V = "20261208-8";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -52,13 +52,27 @@
   // 앱이 탭 화면을 다시 그리면 #rdLive가 새로 생김 → 끝날 때 다시 찾고, 도는 중에 또 부르면 끝난 뒤 한 번 더
   let busy = false, again = false, html = "";
   // 장중(레이더가 보일 때) 전일 주도테마·주도주 칸은 맨 아래 접힌 바 하나로(12-08 사용자 "맨 아래 접기로, 바 하나로")
-  function foldPrev(b) {
-    const box = b.parentElement?.querySelector(":scope > .ld-red");
-    if (!box || box.closest(".rl-prev")) return;
+  // 장중엔 전일 자료(주도테마·주도주, 핫한 특징테마, 특징주, 신고가)를 맨 아래 접힌 바로 (2026-12-08 사용자)
+  function wrap(b, nodes, lbl, sb) {
     const d = document.createElement("details"); d.className = "rl-prev";
-    const lbl = box.querySelector(".ld-red-h .lbl")?.textContent || "주도테마·주도주", sb = box.querySelector(".ld-red-h .sb")?.textContent || "";
-    d.innerHTML = `<summary><span class="lbl">전일 ${esc(lbl)}</span><span class="sb">${esc(sb.split(" · ")[0])}</span></summary>`;
-    d.append(box); b.parentElement.append(d);
+    d.innerHTML = `<summary><span class="lbl">전일 ${esc(lbl)}</span>${sb ? `<span class="sb">${esc(sb)}</span>` : ""}</summary>`;
+    d.append(...nodes); b.parentElement.append(d);
+  }
+  function foldPrev(b) {
+    const P = b.parentElement; if (!P) return;
+    const box = P.querySelector(":scope > .ld-red");
+    let sb = "";
+    if (box) {
+      const lbl = box.querySelector(".ld-red-h .lbl")?.textContent || "주도테마·주도주";
+      sb = (box.querySelector(".ld-red-h .sb")?.textContent || "").split(" · ")[0];
+      wrap(b, [box], lbl, sb);
+    }
+    for (const key of ["핫한 특징테마", "특징주", "신고가"]) {
+      const h = [...P.querySelectorAll(":scope > h3.sx-h")].find((x) => (x.firstChild?.textContent || "").replace("오늘의 ", "").trim() === key);
+      if (!h) continue;
+      const nodes = [h]; const c = h.nextElementSibling; if (c && c.classList.contains("card")) nodes.push(c);
+      wrap(b, nodes, key, sb);
+    }
   }
   const paint = () => { const b = document.getElementById("rdLive"); if (!b) return; if (html) { if (b.innerHTML !== html) b.innerHTML = html; b.hidden = false; foldPrev(b); } else b.hidden = true; };
   async function render() {
@@ -71,7 +85,7 @@
       const f = await get("intraday/kis-latest.json");
       let R = null;
       if (window.Radar && f && (force || f.date === kDay())) R = window.Radar.build(f, window, await get(`intraday/radar-news-${f.date}.json`));
-      html = R && R.themes.length ? `<div class="rl-h"><span class="lbl">실시간 주도테마</span><span class="bt">BETA</span><span class="sb">거래대금 기준 · ${esc(R.t)}</span><a class="all" href="radar.html">전체 보기 ›</a></div>`
+      html = R && R.themes.length ? `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t">${esc(R.t)}</span><a class="all" href="radar.html">전체 보기 ›</a></div>`
         + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div>` : "";
     } catch (e) { html = ""; } finally { busy = false; }
     paint();
