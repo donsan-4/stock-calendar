@@ -1358,7 +1358,8 @@ function liftTitles(root) {
   loadAuto();
   const nameTheme = (nm) => (NAME_THEME.find(([re]) => re.test(nm)) || [])[1] || null;
   const flowTheme = (nm) => {
-    let t = flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, "")) || AUTO_TH[nm]?.th || nameTheme(nm);
+    // 사람이 머지 없이 넣은 테마(themes-auto.json fix:true, 12-08 사용자 "라벨링은 머지 없이")는 맨 앞
+    let t = (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, "")) || AUTO_TH[nm]?.th || nameTheme(nm);
     if (!t) return null;
     t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();
     const i = THEME_SAME.findIndex((re) => re.test(t));
