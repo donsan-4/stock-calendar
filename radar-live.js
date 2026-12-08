@@ -10,7 +10,19 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const get = (p) => fetch(`${RAW}${p}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const money = (v) => (v >= 10000 ? `${(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`);
-  const COLORS = ["#0EA5C6", "#5FA316", "#7C5CE0", "#E0A010", "#2F7FE0", "#C94FB0", "#13A383", "#E57A23"];
+  // 12-09 사용자 "위 실시간 조회순위 색이랑 밑 테마 색 톤 맞추면 더 직관적": 조회순위 12색(app.js VR_COLORS)과 같은 색 계열을 같은 순서로 — 진한 판
+  const COLORS = ["#D9A21B", "#2FA57E", "#3D8BD9", "#8A63D6", "#E07B35", "#D2569A", "#7FA22A", "#A88A6A", "#1F9EA6", "#5469D4", "#B54BC2", "#7E8A2E"];
+  // 같은 테마는 조회순위와 같은 색 번호(window.VR_TC = 조회순위 색 순서대로 테마 이름). 이름은 '/'·'·' 앞 첫 말로 비교(지주사 ↔ 지주사/밸류업)
+  const thKey = (n) => String(n || "").split(/[\/·]/)[0].trim();
+  let TC = new Map();
+  function setTC(names) {
+    const vr = (window.VR_TC || []).map(thKey), used = new Set(), m = new Map();
+    for (const n of names) { const j = vr.indexOf(thKey(n)); if (j >= 0 && !used.has(j)) { m.set(n, j); used.add(j); } }
+    let k = 0;
+    for (const n of names) { if (m.has(n)) continue; while (used.has(k)) k++; if (k >= COLORS.length) break; m.set(n, k); used.add(k); }
+    TC = m;
+  }
+  const tc = (n) => (TC.has(n) ? COLORS[TC.get(n)] : "var(--line-strong)");
   const CARDS = 4, ROWS = 3, MAXS = 6; // 12-08 사용자 "옆으로 스와이프" "6개까진" → 3개씩 두 장
   // ?rdlive=1 이면 장 밖에도 마지막 장중 자료로 보여 줌(확인용)
   const force = /[?&]rdlive=1/.test(location.search);
@@ -50,7 +62,7 @@
   }
   function card(t, i) {
     const why = t.why ? `<a class="rd-why" href="${esc(t.why.link || "radar.html")}" target="_blank" rel="noopener">${esc(t.why.title)}</a>` : "";
-    return `<article class="rd-card${i === 0 ? " top" : ""}" style="--tc:${COLORS[i]}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${money(t.sum)}</span></div>${why}${list(t.stocks)}</article>`;
+    return `<article class="rd-card${i === 0 ? " top" : ""}" style="--tc:${tc(t.name)}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${money(t.sum)}</span></div>${why}${list(t.stocks)}</article>`;
   }
   // 테마 수급(12-08 사용자 "카드 밑 바, 순매수 빨강 순매도 파랑" → "한 화면(카드 안)에 하지 말고"): 카드 아래 따로 한 칸
   //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
@@ -79,7 +91,7 @@
     const name = ["개인", "외인", "기관"];
     return `<div class="card rl-flow${I.hasP ? " p3" : ""}"><p class="rf-tt">테마 수급 <span>${esc(I.note || "")} ${esc(I.t || "")}</span></p>`
       + `<div class="rf-r rf-hd"><span></span>${cols.map((k) => `<span>${name[k]}</span>`).join("")}</div>`
-      + L.map((x) => `<div class="rf-r"><span class="th" style="--tc:${COLORS[x.i]}"><i></i>${esc(x.t.name)}</span>${cols.map((k) => cell(x.sum[k])).join("")}</div>`).join("")
+      + L.map((x) => `<div class="rf-r"><span class="th" style="--tc:${tc(x.t.name)}"><i></i>${esc(x.t.name)}</span>${cols.map((k) => cell(x.sum[k])).join("")}</div>`).join("")
       + `<p class="rf-ft">카드에 든 종목(최대 6개) 순매수 합, 억 · ${I.kind === "close" ? "장 마감 잠정(저녁까지 조금 바뀔 수 있음)" : "장중 추정치(외인·기관만, 하루 5번, 마감과 차이 큼)"}</p></div>`;
   }
   function list(st) {
@@ -119,8 +131,8 @@
   function mix(R) {
     const solo = R.solo.reduce((a, x) => a + x.amt, 0), tot = R.themes.reduce((a, t) => a + t.sum, 0) + solo;
     if (!tot) return "";
-    return `<div class="rd-mix card"><div class="mx-bar">${R.themes.map((t, i) => `<i style="flex:${t.sum};--tc:${COLORS[i] || "var(--line-strong)"}"></i>`).join("")}${solo ? `<i class="etc" style="flex:${solo}"></i>` : ""}</div>`
-      + `<div class="mx-lg">${R.themes.slice(0, 5).map((t, i) => `<span style="--tc:${COLORS[i]}"><i></i>${esc(t.name)} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
+    return `<div class="rd-mix card"><div class="mx-bar">${R.themes.map((t, i) => `<i style="flex:${t.sum};--tc:${tc(t.name)}"></i>`).join("")}${solo ? `<i class="etc" style="flex:${solo}"></i>` : ""}</div>`
+      + `<div class="mx-lg">${R.themes.slice(0, 5).map((t, i) => `<span style="--tc:${tc(t.name)}"><i></i>${esc(t.name)} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
       + (invOk() ? `<button type="button" class="rl-fbtn${flowOpen ? " on" : ""}" aria-expanded="${flowOpen}">수급<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>` : "") + `</div>`;
   }
   // 12-08 사용자: '전일 주도테마·주도주' 바 하나만 누르면 주도테마·주도주 → 핫한 특징테마 → 특징주 → 신고가 순서로 쭉
@@ -208,6 +220,7 @@
     const ts = times(), at = atIdx < 0 ? null : ts[atIdx];
     const R = window.Radar.build(FILE, window, NEWS, at);
     if (!R || !R.themes.length) return "";
+    setTC(R.themes.map((t) => t.name));
     // 앱 조회순위도 레이더가 오늘 돈 흐름으로 굳힌 테마를 먼저 씀(12-08 사용자 "시장의 맥락을 봐야함")
     if (!at && !DAY && FILE.date === kDay()) {
       const m = {};
