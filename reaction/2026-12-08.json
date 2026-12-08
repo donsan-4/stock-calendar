@@ -1,10 +1,10 @@
 {
  "date": "2026-12-08",
- "made": "2026-12-08T16:10",
+ "made": "2026-12-09T07:43",
  "note": "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억). inertia = 재료 전 가격 대비 D+1·2·3·5 종가 누적 %(c1~c5)·D0~D5 최고 고가(max5)·D5 종가/D0 종가(hold5)·거래대금 흐름(tv, tvKeep=D1~D3 평균÷D0). mkt0 = 반응일 코스피·코스닥 %와 상승장/보합/하락장, mkt5 = D0~D5 지수 누적 %",
  "count": 79,
- "withCompany": 30,
- "withReaction": 30,
+ "withCompany": 28,
+ "withReaction": 28,
  "news": [
   {
    "t": "2026-12-08T06:00",
@@ -68,9 +68,11 @@
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 2,
     "p": 0,
-    "tags": [],
+    "tags": [
+     "c"
+    ],
     "manual": false
    },
    "market": false,
@@ -338,25 +340,7 @@
     "manual": false
    },
    "market": false,
-   "companies": [
-    {
-     "name": "이닉스",
-     "code": "452400",
-     "d0": {
-      "open": -1.4,
-      "high": -0.6,
-      "close": -1,
-      "tv": 1,
-      "tvEst": true
-     },
-     "d1": null,
-     "inertia": {
-      "tv": [
-       0
-      ]
-     }
-    }
-   ]
+   "companies": []
   },
   {
    "t": "2026-12-08T06:30",
@@ -381,7 +365,7 @@
    },
    "label": {
     "f": 3,
-    "c": 0,
+    "c": 1,
     "p": 0,
     "tags": [],
     "manual": false
@@ -414,10 +398,11 @@
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 2,
     "p": 0,
     "tags": [
-     "f"
+     "f",
+     "c"
     ],
     "manual": false
    },
@@ -429,14 +414,13 @@
      "d0": {
       "open": -3,
       "high": 0.8,
-      "close": 0.7,
-      "tv": 20375,
-      "tvEst": true
+      "close": 0.1,
+      "tv": 20246
      },
      "d1": null,
      "inertia": {
       "tv": [
-       20375
+       20246
       ]
      }
     }
@@ -589,31 +573,13 @@
    },
    "label": {
     "f": 2,
-    "c": 0,
+    "c": 1,
     "p": 0,
     "tags": [],
     "manual": false
    },
    "market": false,
-   "companies": [
-    {
-     "name": "타이드",
-     "code": "346010",
-     "d0": {
-      "open": -100,
-      "high": -100,
-      "close": 0,
-      "tv": 0,
-      "tvEst": true
-     },
-     "d1": null,
-     "inertia": {
-      "tv": [
-       0
-      ]
-     }
-    }
-   ]
+   "companies": []
   },
   {
    "t": "2026-12-07T15:24",
@@ -743,14 +709,14 @@
    "companies": []
   },
   {
-   "t": null,
-   "timing": "시각모름",
-   "base": "2026-12-08",
-   "next": null,
+   "t": "2026-12-06T17:56",
+   "timing": "휴일",
+   "base": "2026-12-07",
+   "next": "2026-12-08",
    "mkt0": {
-    "kospi": 2,
-    "kosdaq": 3.1,
-    "mood": "상승장"
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
    },
    "source": "manual",
    "shown": true,
@@ -780,17 +746,25 @@
      "name": "NHN",
      "code": "181710",
      "d0": {
-      "open": -1,
-      "high": 7.5,
-      "close": 3.5,
-      "tv": 114,
+      "open": -0.8,
+      "high": 1.4,
+      "close": -2.8,
+      "tv": 97,
       "tvEst": true
      },
-     "d1": null,
+     "d1": {
+      "open": -1,
+      "high": 7.5,
+      "close": 0.6,
+      "tv": 123,
+      "tvEst": true
+     },
      "inertia": {
       "tv": [
-       114
-      ]
+       97,
+       123
+      ],
+      "c1": -2.2
      }
     }
    ]
@@ -811,16 +785,16 @@
    "title": "[단독] 현대차그룹, 美 조지아주에 휴머노이드 로봇 '수직계열화 생산 벨트' 만든다",
    "url": "https://www.economytribune.co.kr/news/articleView.html?idxno=3904609",
    "label0": {
-    "f": 3,
-    "c": 0,
+    "f": 2,
+    "c": 1,
     "p": 0,
     "tags": [
      "f"
     ]
    },
    "label": {
-    "f": 3,
-    "c": 0,
+    "f": 2,
+    "c": 1,
     "p": 0,
     "tags": [
      "f"
@@ -870,14 +844,14 @@
      "d0": {
       "open": 0.9,
       "high": 1.9,
-      "close": -3.2,
-      "tv": 184,
+      "close": -2.2,
+      "tv": 202,
       "tvEst": true
      },
      "d1": null,
      "inertia": {
       "tv": [
-       184
+       202
       ]
      }
     }
@@ -908,10 +882,11 @@
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 2,
     "p": 0,
     "tags": [
-     "f"
+     "f",
+     "c"
     ],
     "manual": false
    },
@@ -929,29 +904,28 @@
      "d1": {
       "open": -3,
       "high": 0.8,
-      "close": 0.7,
-      "tv": 20375,
-      "tvEst": true
+      "close": 0.1,
+      "tv": 20246
      },
      "inertia": {
       "tv": [
        28368,
-       20375
+       20246
       ],
-      "c1": -1.8
+      "c1": -2.5
      }
     }
    ]
   },
   {
-   "t": null,
-   "timing": "시각모름",
-   "base": "2026-12-08",
-   "next": null,
+   "t": "2026-12-07T10:22",
+   "timing": "장중",
+   "base": "2026-12-07",
+   "next": "2026-12-08",
    "mkt0": {
-    "kospi": 2,
-    "kosdaq": 3.1,
-    "mood": "상승장"
+    "kospi": -0.3,
+    "kosdaq": -0.6,
+    "mood": "보합"
    },
    "source": "manual",
    "shown": true,
@@ -968,8 +942,8 @@
    },
    "label": {
     "f": 3,
-    "c": 0,
-    "p": 0,
+    "c": 1,
+    "p": 1,
     "tags": [
      "f"
     ],
@@ -981,17 +955,24 @@
      "name": "에이비엘바이오",
      "code": "298380",
      "d0": {
-      "open": -5.2,
-      "high": 8.9,
-      "close": 7.5,
-      "tv": 519,
+      "open": 3.9,
+      "high": 12.6,
+      "close": 2.8,
+      "tv": 412,
       "tvEst": true
      },
-     "d1": null,
+     "d1": {
+      "open": -5.2,
+      "high": 8.9,
+      "close": 8.9,
+      "tv": 512
+     },
      "inertia": {
       "tv": [
-       519
-      ]
+       412,
+       512
+      ],
+      "c1": 11.9
      }
     }
    ]
@@ -1111,16 +1092,16 @@
      "d1": {
       "open": -7.2,
       "high": -3.5,
-      "close": -6.3,
-      "tv": 38,
+      "close": -7,
+      "tv": 41,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        198,
-       38
+       41
       ],
-      "c1": -2.5
+      "c1": -3.2
      }
     }
    ]
@@ -1165,14 +1146,14 @@
      "d0": {
       "open": -10.7,
       "high": -7.6,
-      "close": -9.8,
-      "tv": 601,
+      "close": -10,
+      "tv": 658,
       "tvEst": true
      },
      "d1": null,
      "inertia": {
       "tv": [
-       601
+       658
       ]
      }
     }
@@ -1236,9 +1217,11 @@
    },
    "label": {
     "f": 1,
-    "c": 1,
+    "c": 2,
     "p": 0,
-    "tags": [],
+    "tags": [
+     "c"
+    ],
     "manual": false
    },
    "market": false,
@@ -1304,7 +1287,7 @@
    },
    "label": {
     "f": 1,
-    "c": 1,
+    "c": 2,
     "p": 0,
     "tags": [],
     "manual": false
@@ -1335,9 +1318,11 @@
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 2,
     "p": 0,
-    "tags": [],
+    "tags": [
+     "c"
+    ],
     "manual": false
    },
    "market": false,
@@ -1389,16 +1374,16 @@
      "d1": {
       "open": 5.4,
       "high": 5.4,
-      "close": -4.9,
-      "tv": 215,
+      "close": -3.5,
+      "tv": 237,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        286,
-       215
+       237
       ],
-      "c1": 10.5
+      "c1": 12.1
      }
     },
     {
@@ -1415,13 +1400,13 @@
       "open": -1.3,
       "high": 0.9,
       "close": -1.5,
-      "tv": 29,
+      "tv": 31,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        29,
-       29
+       31
       ],
       "c1": 4.6
      }
@@ -1641,17 +1626,17 @@
      },
      "d1": {
       "open": -1,
-      "high": 2.3,
-      "close": 2.3,
-      "tv": 7,
+      "high": 2.7,
+      "close": 2.1,
+      "tv": 8,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        14,
-       7
+       8
       ],
-      "c1": 3.5
+      "c1": 3.3
      }
     }
    ]
@@ -1682,8 +1667,8 @@
    },
    "label": {
     "f": 2,
-    "c": 2,
-    "p": 0,
+    "c": 3,
+    "p": 1,
     "tags": [
      "f",
      "c"
@@ -1705,16 +1690,16 @@
      "d1": {
       "open": -2.7,
       "high": 21.4,
-      "close": 13.5,
-      "tv": 1629,
+      "close": 12,
+      "tv": 1669,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        636,
-       1629
+       1669
       ],
-      "c1": -5.7
+      "c1": -6.9
      }
     }
    ]
@@ -1768,16 +1753,16 @@
      "d1": {
       "open": -1.5,
       "high": -1,
-      "close": -3.5,
-      "tv": 672,
+      "close": -3,
+      "tv": 698,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        501,
-       672
+       698
       ],
-      "c1": -4.9
+      "c1": -4.4
      }
     }
    ]
@@ -1808,7 +1793,7 @@
    "label": {
     "f": 3,
     "c": 0,
-    "p": 0,
+    "p": 1,
     "tags": [
      "f"
     ],
@@ -1829,16 +1814,15 @@
      "d1": {
       "open": -3.2,
       "high": 11,
-      "close": 10.4,
-      "tv": 482,
-      "tvEst": true
+      "close": 10.5,
+      "tv": 484
      },
      "inertia": {
       "tv": [
        232,
-       482
+       484
       ],
-      "c1": 7.7
+      "c1": 7.8
      }
     }
    ]
@@ -1885,17 +1869,17 @@
      },
      "d1": {
       "open": -4.9,
-      "high": 5.8,
-      "close": 5.3,
-      "tv": 259,
+      "high": 6,
+      "close": 4.8,
+      "tv": 273,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        344,
-       259
+       273
       ],
-      "c1": 0.9
+      "c1": 0.5
      }
     }
    ]
@@ -1940,14 +1924,14 @@
      "d0": {
       "open": -4.5,
       "high": 1.9,
-      "close": 0.6,
-      "tv": 260,
+      "close": -0.2,
+      "tv": 266,
       "tvEst": true
      },
      "d1": null,
      "inertia": {
       "tv": [
-       260
+       266
       ]
      }
     }
@@ -1976,9 +1960,11 @@
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 2,
     "p": 0,
-    "tags": [],
+    "tags": [
+     "c"
+    ],
     "manual": false
    },
    "market": false,
@@ -2064,17 +2050,16 @@
      },
      "d1": {
       "open": -3,
-      "high": 3.5,
-      "close": 3.4,
-      "tv": 38455,
-      "tvEst": true
+      "high": 3.7,
+      "close": 2.8,
+      "tv": 38306
      },
      "inertia": {
       "tv": [
        37123,
-       38455
+       38306
       ],
-      "c1": 0.1
+      "c1": -0.6
      }
     }
    ]
@@ -2158,15 +2143,21 @@
    "url": "https://kpenews.com/View.aspx?No=4345991",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 2,
     "p": 0,
-    "tags": []
+    "tags": [
+     "f",
+     "c"
+    ]
    },
    "label": {
     "f": 2,
-    "c": 1,
-    "p": 0,
-    "tags": [],
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
     "manual": false
    },
    "market": false,
@@ -2183,16 +2174,15 @@
      "d1": {
       "open": -1.6,
       "high": 7.7,
-      "close": 6.2,
-      "tv": 1277,
-      "tvEst": true
+      "close": 6.6,
+      "tv": 1296
      },
      "inertia": {
       "tv": [
        1001,
-       1277
+       1296
       ],
-      "c1": 3.4
+      "c1": 3.7
      }
     }
    ]
@@ -2261,10 +2251,11 @@
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 2,
     "p": 0,
     "tags": [
-     "f"
+     "f",
+     "c"
     ],
     "manual": false
    },
@@ -2282,16 +2273,15 @@
      "d1": {
       "open": -3,
       "high": 0.8,
-      "close": 0.7,
-      "tv": 20375,
-      "tvEst": true
+      "close": 0.1,
+      "tv": 20246
      },
      "inertia": {
       "tv": [
        28368,
-       20375
+       20246
       ],
-      "c1": -1.8
+      "c1": -2.5
      }
     }
    ]
@@ -2336,14 +2326,13 @@
      "d0": {
       "open": -1.3,
       "high": 0.4,
-      "close": 0,
-      "tv": 825,
-      "tvEst": true
+      "close": 0.1,
+      "tv": 820
      },
      "d1": null,
      "inertia": {
       "tv": [
-       825
+       820
       ]
      }
     }
@@ -2396,7 +2385,7 @@
      "d1": {
       "open": -1.4,
       "high": 5,
-      "close": 5,
+      "close": 1.2,
       "tv": 0,
       "tvEst": true
      },
@@ -2405,7 +2394,7 @@
        0,
        0
       ],
-      "c1": 7.6
+      "c1": 3.7
      }
     }
    ]
@@ -2462,13 +2451,13 @@
    "url": "https://www.greened.kr/news/articleView.html?idxno=356669",
    "label0": {
     "f": 1,
-    "c": 0,
+    "c": 1,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 1,
-    "c": 0,
+    "c": 1,
     "p": 0,
     "tags": [],
     "manual": false
@@ -2499,7 +2488,7 @@
    },
    "label": {
     "f": 1,
-    "c": 1,
+    "c": 2,
     "p": 0,
     "tags": [],
     "manual": false
@@ -2512,14 +2501,13 @@
      "d0": {
       "open": 0.7,
       "high": 9,
-      "close": 1.3,
-      "tv": 3531,
-      "tvEst": true
+      "close": 0.8,
+      "tv": 3543
      },
      "d1": null,
      "inertia": {
       "tv": [
-       3531
+       3543
       ]
      }
     },
@@ -2530,13 +2518,12 @@
       "open": -5.6,
       "high": -2.1,
       "close": -4.1,
-      "tv": 1335,
-      "tvEst": true
+      "tv": 1327
      },
      "d1": null,
      "inertia": {
       "tv": [
-       1335
+       1327
       ]
      }
     },
@@ -2545,15 +2532,14 @@
      "code": "263860",
      "d0": {
       "open": -5,
-      "high": -3.1,
-      "close": -6.9,
-      "tv": 2785,
-      "tvEst": true
+      "high": -2.4,
+      "close": -4.5,
+      "tv": 2734
      },
      "d1": null,
      "inertia": {
       "tv": [
-       2785
+       2734
       ]
      }
     },
@@ -2564,13 +2550,12 @@
       "open": -3.8,
       "high": 4.8,
       "close": 3.3,
-      "tv": 1378,
-      "tvEst": true
+      "tv": 1349
      },
      "d1": null,
      "inertia": {
       "tv": [
-       1378
+       1349
       ]
      }
     }
@@ -2653,14 +2638,14 @@
      "d0": {
       "open": -4.1,
       "high": 7.2,
-      "close": 2.2,
-      "tv": 68,
+      "close": 1.8,
+      "tv": 74,
       "tvEst": true
      },
      "d1": null,
      "inertia": {
       "tv": [
-       68
+       74
       ]
      }
     }
@@ -2722,7 +2707,7 @@
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 3,
     "p": 0,
     "tags": [
      "c"
@@ -2778,16 +2763,15 @@
      "d1": {
       "open": 0.7,
       "high": 9,
-      "close": 1.3,
-      "tv": 3531,
-      "tvEst": true
+      "close": 0.8,
+      "tv": 3543
      },
      "inertia": {
       "tv": [
        2856,
-       3531
+       3543
       ],
-      "c1": 31.6
+      "c1": 31
      }
     },
     {
@@ -2802,16 +2786,16 @@
      "d1": {
       "open": -10.7,
       "high": -7.6,
-      "close": -9.8,
-      "tv": 601,
+      "close": -10,
+      "tv": 658,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        2417,
-       601
+       658
       ],
-      "c1": 21.3
+      "c1": 21.2
      }
     },
     {
@@ -2826,16 +2810,15 @@
      "d1": {
       "open": -4.9,
       "high": 4.6,
-      "close": -0.5,
-      "tv": 1263,
-      "tvEst": true
+      "close": 0.2,
+      "tv": 1255
      },
      "inertia": {
       "tv": [
        2370,
-       1263
+       1255
       ],
-      "c1": 27.7
+      "c1": 28.7
      }
     }
    ]
@@ -2926,16 +2909,20 @@
    "title": "[더벨][에코프로 넥스트스텝] 아르헨 리튬 연 5000톤 겨냥…2030년부터 공...",
    "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612031713426920105765",
    "label0": {
-    "f": 2,
+    "f": 3,
     "c": 0,
     "p": 0,
-    "tags": []
+    "tags": [
+     "f"
+    ]
    },
    "label": {
-    "f": 2,
+    "f": 3,
     "c": 0,
-    "p": 0,
-    "tags": [],
+    "p": 1,
+    "tags": [
+     "f"
+    ],
     "manual": false
    },
    "market": false,
@@ -2966,7 +2953,7 @@
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 3,
     "p": 0,
     "tags": [
      "c"
@@ -3023,16 +3010,16 @@
      "d1": {
       "open": -4,
       "high": 2.5,
-      "close": 1.6,
-      "tv": 33,
+      "close": 1.8,
+      "tv": 35,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        35,
-       33
+       35
       ],
-      "c1": -3.2
+      "c1": -3
      }
     }
    ]
@@ -3180,17 +3167,17 @@
      },
      "d1": {
       "open": -2.7,
-      "high": 2.6,
-      "close": 2.4,
-      "tv": 225,
+      "high": 2.8,
+      "close": 2.6,
+      "tv": 238,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        313,
-       225
+       238
       ],
-      "c1": 2.7
+      "c1": 2.9
      }
     }
    ]
@@ -3245,13 +3232,17 @@
     "f": 2,
     "c": 1,
     "p": 0,
-    "tags": []
+    "tags": [
+     "f"
+    ]
    },
    "label": {
     "f": 2,
     "c": 1,
     "p": 0,
-    "tags": [],
+    "tags": [
+     "f"
+    ],
     "manual": false
    },
    "market": false,
@@ -3262,14 +3253,13 @@
      "d0": {
       "open": 0,
       "high": 1.1,
-      "close": 0.7,
-      "tv": 754,
-      "tvEst": true
+      "close": 0.9,
+      "tv": 753
      },
      "d1": null,
      "inertia": {
       "tv": [
-       754
+       753
       ]
      }
     }
@@ -3353,16 +3343,16 @@
      "d1": {
       "open": -3.6,
       "high": 5.3,
-      "close": 5.3,
-      "tv": 123,
+      "close": 4.7,
+      "tv": 129,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        113,
-       123
+       129
       ],
-      "c1": 1.8
+      "c1": 1.2
      }
     }
    ]
@@ -3451,16 +3441,16 @@
      "d1": {
       "open": -2.9,
       "high": 1,
-      "close": 0.6,
-      "tv": 159,
+      "close": 0.7,
+      "tv": 165,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        234,
-       159
+       165
       ],
-      "c1": 1.1
+      "c1": 1.2
      }
     }
    ]

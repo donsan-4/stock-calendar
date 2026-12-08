@@ -1,0 +1,1761 @@
+{
+ "date": "2026-12-09",
+ "made": "2026-12-09T07:43",
+ "note": "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억). inertia = 재료 전 가격 대비 D+1·2·3·5 종가 누적 %(c1~c5)·D0~D5 최고 고가(max5)·D5 종가/D0 종가(hold5)·거래대금 흐름(tv, tvKeep=D1~D3 평균÷D0). mkt0 = 반응일 코스피·코스닥 %와 상승장/보합/하락장, mkt5 = D0~D5 지수 누적 %",
+ "count": 50,
+ "withCompany": 13,
+ "withReaction": 9,
+ "news": [
+  {
+   "t": "2026-12-08T06:10",
+   "timing": "장전",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "[속보] 필라델피아 반도체 지수 4%↓…번스타인, 마이크론 투자의견 하...",
+   "url": "https://www.news1.kr/world/usa-canada/6379046",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-09T05:00",
+   "timing": "장전",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "우주항공",
+   "title": "[美증시 특징주] 합병 무산 호재 스페이스X 급등…테슬라 투자의견 하향...",
+   "url": "https://www.mediapen.com/news/view/1143397",
+   "label0": {
+    "f": 1,
+    "c": 2,
+    "p": 1,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 2,
+    "p": 1,
+    "tags": [],
+    "manual": false
+   },
+   "market": true,
+   "companies": []
+  },
+  {
+   "t": "2026-12-09T06:42",
+   "timing": "장전",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "[美증시 특징주] 신원보안 세일포인트 11% 급등…사이버보안 '화끈 랠리...",
+   "url": "https://www.mediapen.com/news/view/1143405",
+   "label0": {
+    "f": 1,
+    "c": 2,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 2,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": true,
+   "companies": []
+  },
+  {
+   "t": "2026-12-09T06:32",
+   "timing": "장전",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "증시·정책",
+   "title": "[뉴욕증시] 팔란티어·마이크로소프트 강세에 3대 지수 일제히 상승 마...",
+   "url": "https://www.g-enews.com/view.php?ud=202612090627152574e250e8e188_1",
+   "label0": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": true,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T18:26",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "2차전지·전기차",
+   "title": "배터리 소재업계 \"생산세액공제, 직접 환급 필요…수출에도 적용해야\"",
+   "url": "https://www.hankyung.com/article/202612087271i",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T10:06",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "미분류",
+   "title": "[속보]李대통령 \"새해 시작 동시에 핵심 민생 예산 신속 집행토록 만전...",
+   "url": "https://www.mt.co.kr/politics/2026/12/08/2026120810055343800",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T14:36",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "2차전지·전기차",
+   "title": "정의선 “국내생산세액공제 기반으로 전기차 고객 부담 덜겠다”",
+   "url": "http://www.newstomato.com/ReadNews.aspx?no=1323391&inflow=N",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T06:58",
+   "timing": "장전",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "지정학·유가",
+   "title": "국제유가, 공급 과잉 전망에 2%↓⋯브렌트유 90달러 하회[상보]",
+   "url": "https://www.etoday.co.kr/news/view/2657946",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T09:31",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "지정학·유가",
+   "title": "\"백악관, 이란 대규모 공습·취소 반복 美軍 극심한 피로감\"",
+   "url": "https://biz.sbs.co.kr/article_hub/20000351382?division=NAVER",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T07:50",
+   "timing": "장전",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "증시·정책",
+   "title": "뉴욕증시, 빅테크發 매도 폭탄에 일제히 하락···국제유가도 내리막",
+   "url": "https://www.smartbizn.com/news/articleView.html?idxno=161762",
+   "label0": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": true,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T06:30",
+   "timing": "장전",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "번스타인 \"메모리값 정점 임박\"…마이크론·샌디스크 급락",
+   "url": "https://www.yna.co.kr/view/AKR20261208011700009?input=1195m",
+   "label0": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T16:01",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "바이오",
+   "title": "더 센 비만약 온다…릴리, 마운자로 넘어선 '레타트루타이드' 공개",
+   "url": "https://www.etnews.com/20261208000335",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T12:16",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "“메모리값 곧 정점”...번스타인, 삼성전자 목표가 절반 하향",
+   "url": "https://www.sedaily.com/article/20124061?ref=naver",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "삼성전자",
+     "code": "005930",
+     "d0": {
+      "open": -3,
+      "high": 0.8,
+      "close": 0.1,
+      "tv": 20246
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       20246
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-08T21:01",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "바이오",
+   "title": "미국 차세대 비만약 '레타트루타이드' 임상시험 결과 발표",
+   "url": "https://news.sbs.co.kr/news/endPage.do?news_id=N1008883634&plink=ORI&cooper=NAVER",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T16:44",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "로봇",
+   "title": "[단독] \"삼성에 납품하지 마라\"…휴머노이드 부품사 쟁탈전",
+   "url": "https://www.hankyung.com/article/202612086908i",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 1,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 1,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T15:52",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "건설·인프라",
+   "title": "한전원자력연료,두코바니 5·6호기 건설인허가 문서 완성도 높여",
+   "url": "https://www.todayenergy.kr/news/articleView.html?idxno=306665",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T08:30",
+   "timing": "장전",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "바이오",
+   "title": "에이비엘바이오, 이중항체 ABL103 비임상 결과 국제학술지 게재",
+   "url": "https://www.hankyung.com/article/202612085553i",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "에이비엘바이오",
+     "code": "298380",
+     "d0": {
+      "open": -5.2,
+      "high": 8.9,
+      "close": 8.9,
+      "tv": 512
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       512
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-08T16:20",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "미분류",
+   "title": "성균관대, 센서에서 배경 지우고 움직임 골라내는 AI 시각 기술 개발",
+   "url": "https://www.asiatime.co.kr/article/20261208500365",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T15:56",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "바이오",
+   "title": "엘앤씨바이오 '리투오' 돌풍. 파마리서치 리쥬란 독주체제 흔들리나",
+   "url": "https://www.autodaily.co.kr/news/articleView.html?idxno=602861",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "엘앤씨바이오",
+     "code": "290650",
+     "d0": null,
+     "d1": null
+    },
+    {
+     "name": "파마리서치",
+     "code": "214450",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-08T11:06",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "아우토크립트, 차량용 양자내성암호(PQC) 기술로 피지컬 AI 보안 선점 나...",
+   "url": "https://www.etoday.co.kr/news/view/2658177",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "아우토크립트",
+     "code": "331740",
+     "d0": {
+      "open": 12.2,
+      "high": 14.3,
+      "close": 8.3,
+      "tv": 115
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       115
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-09T07:24",
+   "timing": "장전",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "2차전지·전기차",
+   "title": "포스코HY클린메탈, 영국 폐배터리 니켈·코발트 조달 추진…\"공급 소수...",
+   "url": "https://www.the-today.com/news/articleView.html?idxno=94817",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T16:40",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "관세·통상",
+   "title": "[오늘Who] 영원무역 아프리카 두 번째 승부수, 성기학 케냐 수직계열화...",
+   "url": "https://www.businesspost.co.kr/BP?command=article_view&num=453968",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "영원무역",
+     "code": "111770",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-09T01:20",
+   "timing": "장전",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "AI·데이터센터",
+   "title": "LS머트리얼즈, 美 AI데이터센터용 울트라캐패시터 첫 출하…750억원 규모",
+   "url": "https://weeklytrade.co.kr/news/view.html?section=1&category=160&item=&no=102686",
+   "label0": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "LS머트리얼즈",
+     "code": "417200",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-08T09:43",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "BTQ 테크놀로지 “양자내성암호만으론 부족…암호 민첩성 갖춰야”",
+   "url": "https://www.sedaily.com/article/20123948?ref=naver",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T18:20",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "미분류",
+   "title": "RAM 낮은 갤럭시도 빨라진다... 앱 최적화 기술 도입한 구글 안드로이드...",
+   "url": "https://www.betanews.net/article/view/beta202612080095",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T16:29",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "미분류",
+   "title": "[단독] 1700억 묶인 놀유니버스, 옛 큐익스프레스 CB 인수·전환",
+   "url": "https://www.bloter.net/news/articleView.html?idxno=680705",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 2,
+    "tags": [
+     "f",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 2,
+    "tags": [
+     "f",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T10:02",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "금리·환율",
+   "title": "'WGBI 편입 후 KTB의 도약'…재경부·연합인포맥스, 오늘 국채 컨퍼런스",
+   "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4448485",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T08:14",
+   "timing": "장전",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "우주항공",
+   "title": "스페이스X 쫓는 블루오리진, 첫 외부 돈줄 열자 발사대 복구가 시험대에...",
+   "url": "https://www.g-enews.com/view.php?ud=202612080746196013fda4f5ab74_1",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T11:27",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "로봇",
+   "title": "아이씨에이치, 휴머노이드 로봇용 소재 공급 영역 확대",
+   "url": "https://www.newspim.com/news/view/20261208000512",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "아이씨에이치",
+     "code": "368600",
+     "d0": {
+      "open": -1.7,
+      "high": 7.5,
+      "close": 4.8,
+      "tv": 5,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       5
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-08T10:22",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "인스피언, SAP 데이터 암호화 솔루션에 양자내성암호 적용",
+   "url": "https://byline.network/?p=9004111222630964",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "인스피언",
+     "code": "465480",
+     "d0": {
+      "open": 29.9,
+      "high": 29.9,
+      "close": 29.9,
+      "tv": 65,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       65
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-08T18:10",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "지정학·유가",
+   "title": "해운협회 \"호르무즈 피격 유조선, 장금상선 소유 아냐…한국인 선원도 ...",
+   "url": "http://www.newsroad.co.kr/news/articleView.html?idxno=69148",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T14:24",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "우주항공",
+   "title": "스페이스X 추격 속도 내는 중국… 재사용 로켓 상용화 기반 구축",
+   "url": "https://biz.chosun.com/international/international_general/2026/12/08/RG4JIQ2SIFCSBAL3WTFJ5S72ME/?utm_source=naver&utm_medium=original&utm_campaign=biz",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T11:16",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "[단독] 하남변환소 주민투표 끝내 부결… 반도체팹 전력난 현실로",
+   "url": "https://www.sedaily.com/article/20124031?ref=naver",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T13:10",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "에스피소프트·하나에어로 손바뀜 활발…보안주 상위권",
+   "url": "http://www.kjdaily.com/article.php?aid=1796702946694799276",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "에스피소프트",
+     "code": "443670",
+     "d0": {
+      "open": -4.8,
+      "high": 27.1,
+      "close": 27.1,
+      "tv": 3391
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       3391
+      ]
+     }
+    },
+    {
+     "name": "하나에어로",
+     "code": "271160",
+     "d0": {
+      "open": -2.7,
+      "high": 21.4,
+      "close": 12,
+      "tv": 1669,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       1669
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-08T08:56",
+   "timing": "장전",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "AI·데이터센터",
+   "title": "[미국 특징주] \"아마존, 영국 옛 제철소 부지에 데이터센터 건립 유력\"",
+   "url": "https://www.newspim.com/news/view/20261208000171",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T10:12",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "세레브라스, 주가 급락…엔비디아 공시 지연·오픈AI 성장 둔화에 투심...",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=850757",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-09T07:16",
+   "timing": "장전",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "엔비디아 주춤한 사이 사이버보안주 폭등랠리… 안랩·지니언스도 주목...",
+   "url": "https://www.pinpointnews.co.kr/news/articleView.html?idxno=512314",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "지니언스",
+     "code": "263860",
+     "d0": null,
+     "d1": null
+    },
+    {
+     "name": "안랩",
+     "code": "053800",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-08T14:18",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "AI·데이터센터",
+   "title": "데이터센터 반대 여론에 백기 든 빅테크…메타도 '비밀계약' 폐지",
+   "url": "https://www.newsis.com/view/NISX20261208_0003900045",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T11:22",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "바이오",
+   "title": "3중 비만약 레타트루타이드, 젭바운드 넘어∙∙∙이상반응 중단은 2배",
+   "url": "https://www.biotimes.co.kr/news/articleView.html?idxno=36770",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T16:18",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "미분류",
+   "title": "추미애 \"'이대로 괜찮아' 자만심이 노동안전 위협\"…경기도 노동감독 첫...",
+   "url": "https://news.tf.co.kr/read/national/2398436.htm",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T10:14",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "우주항공",
+   "title": "하나에어로, 스페이스X 스타십 발사 규모 18배 확대 추진…우주발사체 ...",
+   "url": "https://www.financialpost.co.kr/news/articleView.html?idxno=305565",
+   "label0": {
+    "f": 2,
+    "c": 3,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 3,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "하나에어로",
+     "code": "271160",
+     "d0": {
+      "open": -2.7,
+      "high": 21.4,
+      "close": 12,
+      "tv": 1669,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       1669
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-09T05:54",
+   "timing": "장전",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": false,
+   "theme": "증시·정책",
+   "title": "[美증시 특징주] 차터커뮤니케이션스 폭등…이통업체와 경쟁서 예상외 ...",
+   "url": "https://www.mediapen.com/news/view/1143401",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T10:38",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "미분류",
+   "title": "휴온스엔, 가톨릭대 의대와 손잡고 관절·근력 개선 건기식 원료 개발",
+   "url": "http://www.popcornnews.net/news/articleView.html?idxno=143210",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "휴온스",
+     "code": "243070",
+     "d0": {
+      "open": -0.9,
+      "high": 3.1,
+      "close": 2.7,
+      "tv": 3,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       3
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-08T16:54",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": false,
+   "theme": "건설·인프라",
+   "title": "정부, '대미투자 1호' 텍사스 가스복합화력발전소 건설에 연내 76억달러...",
+   "url": "https://www.livebiz.today/news/articleView.html?idxno=207383",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 2,
+    "tags": [
+     "f",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 2,
+    "tags": [
+     "f",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T06:54",
+   "timing": "장전",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "반도체",
+   "title": "엔비디아 법무총괄 \"블랙웰 50개 사라져도 밀반출 감지 장담 못해\"",
+   "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4448417",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T18:04",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": false,
+   "theme": "로봇",
+   "title": "삼성 휴머노이드 참전에…로봇 협력사 쟁탈전 가열",
+   "url": "https://www.hankyung.com/article/2026120874641",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T10:24",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "로봇",
+   "title": "고려대 배준범 교수팀 충돌 2.2ms 만에 스스로 반응하는 로봇 기술 개발...",
+   "url": "https://www.veritas-a.com/news/articleView.html?idxno=641656",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T08:50",
+   "timing": "장전",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "바이오",
+   "title": "온코닉테라퓨틱스, 美 학회서 근육대사 신약 후보물질 비임상 결과 발표",
+   "url": "https://www.sedaily.com/article/20123911?ref=naver",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "온코닉테라퓨틱스",
+     "code": "476060",
+     "d0": {
+      "open": -1,
+      "high": 1.6,
+      "close": 1.4,
+      "tv": 29,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       29
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-08T16:26",
+   "timing": "장후",
+   "base": "2026-12-09",
+   "next": null,
+   "source": "auto",
+   "shown": false,
+   "theme": "전력·에너지",
+   "title": "여수광양항만공사, '광양항 전력공급 긴급 복구'... 비상대응체계 즉시...",
+   "url": "https://www.newsworker.co.kr/news/articleView.html?idxno=518542",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-08T09:18",
+   "timing": "장중",
+   "base": "2026-12-08",
+   "next": null,
+   "mkt0": {
+    "kospi": 2,
+    "kosdaq": 3.1,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "미분류",
+   "title": "지분은 신동국, 이사회는 송영숙…황상연 퇴진으로 드러난 경영권 구도",
+   "url": "https://www.peoplewatch.co.kr/article/view/ppw202612080004",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  }
+ ]
+}
