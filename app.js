@@ -1351,9 +1351,11 @@ function liftTitles(root) {
     [/바이오|제약|헬스케어|파마/, "바이오"], [/증권|금융지주|은행|캐피탈/, "증권·금융"], [/엔터|미디어/, "엔터·미디어"], [/게임/, "인터넷·게임"],
     [/에어로스페이스|항공우주|위성/, "우주항공"], [/화장품|코스메|뷰티|콜마/, "화장품·소비재"], [/건설/, "건설"], [/조선/, "조선"], [/지주$/, "지주·대형"]];
   // 뉴스 [특징주] 제목으로 찾은 자동 테마(tools/autotheme.mjs, movers-data themes-auto.json) — 표·기록 다음, 이름 단서 앞
-  let AUTO_TH = {};
-  fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/themes-auto.json?t=" + Math.floor(Date.now() / 300e3), { cache: "no-store" })
-    .then((r) => r.ok ? r.json() : null).then((j) => { if (j && typeof j === "object") { AUTO_TH = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
+  let AUTO_TH = {}, autoTxt = "";
+  // 12-08 사용자 "조회순위는 계속 변하잖아, 라벨링은 머지 없이": 수집이 미분류를 매분 찾아 넣으니 화면도 조회순위 받을 때마다 다시 읽음(바뀐 때만 다시 그림)
+  const loadAuto = () => fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/themes-auto.json?t=" + Math.floor(Date.now() / 60e3), { cache: "no-store" })
+    .then((r) => r.ok ? r.text() : null).then((t) => { if (!t || t === autoTxt) return; const j = JSON.parse(t); if (j && typeof j === "object") { autoTxt = t; AUTO_TH = j; window.AUTO_TH = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
+  loadAuto();
   const nameTheme = (nm) => (NAME_THEME.find(([re]) => re.test(nm)) || [])[1] || null;
   const flowTheme = (nm) => {
     let t = flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, "")) || AUTO_TH[nm]?.th || nameTheme(nm);
@@ -1603,7 +1605,7 @@ function liftTitles(root) {
       .then(([h, k, p]) => { VR_SRC[2] = h; VR_SRC[3] = k; VR_SRC[5] = p; renderViewRank(); });
   }
   loadView();
-  atSec(33, () => { if (document.visibilityState === "visible" && viewLive()) loadView(); });
+  atSec(33, () => { if (document.visibilityState === "visible" && viewLive()) { loadView(); loadAuto(); } });
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && viewLive() && loadView());
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && viewLive() && loadView());
 
