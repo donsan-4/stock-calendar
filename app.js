@@ -581,6 +581,8 @@
     }).join("")}</ul></section>`).join("")}</div><p class="ag-note">${fmtLong(ds)}부터 ${fmtLong(ymd(endD))}까지 · 별은 중요도(★★★ 핵심 일정 · ★★ 월간 주요일정)</p>`;
   }
 
+  // 주도테마 탭 '오늘 화면'(날짜 줄은 오늘, 내용은 마지막 장마감) — ‹ 누르면 먼저 그 장마감 날(12.7)로, 거기서 › 누르면 다시 오늘 화면 (12-08 사용자 "월요일 뛰고 넘어간다")
+  const isLdToday = (ds) => state.section === "leaders" && !state.ldPast && ds < todayStr && ds === (datesOf("leaders") || []).filter((d) => d <= todayStr).pop() && parse(todayStr).getDay() % 6 !== 0;
   function dayNav() {
     return `<div class="d-nav"><button class="icon-btn" data-step="-1" aria-label="이전 날"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon-btn" data-step="1" aria-label="다음 날"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
   }
@@ -665,7 +667,7 @@ function liftTitles(root) {
     const ds = state.selected;
     const L = LEADERS[ds];
     // 주도테마 탭: 평일에 아직 오늘 장마감 기록이 없으면 날짜 줄은 오늘(실시간 조회순위가 오늘 것이라), 주도테마·주도주 제목 옆에 전일 날짜 (12-08 사용자 "거래일 날짜 최신으로")
-    const ldToday = state.section === "leaders" && ds < todayStr && ds === (datesOf("leaders") || []).filter((d) => d <= todayStr).pop() && parse(todayStr).getDay() % 6 !== 0;
+    const ldToday = isLdToday(ds);
     let html = `<div class="d-head"><div><span class="eyebrow">${{ leaders: "Daily Leaders", events: "Schedule", news: "Pre-market News" }[state.section]}</span><h2>${ldToday ? fmtLong(todayStr) : fmtLong(ds)}${!ldToday && state.section !== "events" && ds < todayStr && ds === (datesOf(state.section) || []).filter((d) => d <= todayStr).pop() ? `<span class="d-past">지난 거래일</span>` : ""} <span class="sub">${{ leaders: "주도섹터 · 주도주", events: "주요일정", news: "당일뉴스" }[state.section]}</span></h2></div><div class="d-tools"><button class="pill-btn cal-btn" data-calbtn aria-label="달력에서 날짜 고르기" aria-pressed="${state.section === "events" ? agFull : document.body.classList.contains("cal-open")}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
 
     if (state.section === "news") {
@@ -693,7 +695,7 @@ function liftTitles(root) {
 
     // 주도섹터 카드
     // 2026-12-06 사용자 "1·2가 화면을 다 잡아먹는다" → 큰 번호·큰 이름·종목 박스 대신 한 카드 안에 테마마다 짧게 (1분시황 주도테마와 같은 문법)
-    html += `<h3 class="sx-h"${ds < todayStr && ds === (datesOf("leaders") || []).filter((d) => d <= todayStr).pop() && parse(todayStr).getDay() % 6 !== 0 ? ` data-past="${fmtLong(ds)} 장마감"` : ""}>주도테마·주도주</h3><div class="card leads2">${L.sectors.map((s, i) => `
+    html += `<h3 class="sx-h"${isLdToday(ds) ? ` data-past="${fmtLong(ds)} 장마감"` : ""}>주도테마·주도주</h3><div class="card leads2">${L.sectors.map((s, i) => `
       <section class="ld2" style="--c:${sectorColor(s.name)}">
         <div class="ld2-h"><span class="ld2-th"><i></i>${esc(s.name)}</span><span class="ld2-tag">주도${i + 1}</span></div>
         <ul class="ld2-st">${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
@@ -870,6 +872,11 @@ function liftTitles(root) {
     const s = e.target.closest("[data-step]");
     if (s) hashOn = true;
     if (s) {
+      if (state.section === "leaders") {
+        const dir = +s.dataset.step, last = (datesOf("leaders") || []).filter((d) => d <= todayStr).pop();
+        if (dir < 0 && isLdToday(state.selected)) { state.ldPast = true; renderDetail(); return; }
+        if (dir > 0 && state.ldPast && state.selected === last) { state.ldPast = false; renderDetail(); return; }
+      }
       let ds = ymd(addDays(parse(state.selected), +s.dataset.step));
       const dl = datesOf(state.section);
       if (dl && dl.length) {
