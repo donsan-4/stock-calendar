@@ -170,6 +170,7 @@ const h = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": 
 const eok = (n) => { const e = n / 1e8; return e >= 10000 ? `${(e / 10000).toFixed(1)}조` : `${Math.round(e).toLocaleString("ko-KR")}억`; };
 export function tgWorthy(x) {
   if (x.sub) return false;
+  if (x.cat === "시장경보" && x.warn === "투자주의") return false; // 투자주의는 하루 몇십 개라 텔방엔 안 보내고 공시 페이지에만(12-07)
   if (x.cat === "수주" && x.amt == null && !x.nodetail) return false; // 원문 금액이 채워지면 그때 보냄
   if (x.cat === "수주" && x.ratio != null && x.ratio < TG_RATIO_MIN) return false;
   return true;
@@ -208,9 +209,10 @@ async function sendTelegram(added, oldItems) {
 // ── 거래소 시장경보(투자경고·위험·단기과열 등) ──
 // DART에는 안 올라오고(2026-12-03 하루 0건 확인), KIND는 Actions 접속을 막음(Access Denied) →
 // 경보가 나오면 바로 나오는 자동 기사('OO, 투자경고종목 지정예고')를 네이버 뉴스에서 받아 씀
-const WARN_Q = ["투자경고종목", "투자위험종목", "단기과열", "투자주의환기종목"];
+// 투자주의종목(하루 몇십 개, 장 끝나고 다음 날 지정)도 받음 — 12-07 사용자 "지니언스 투자주의 달았다는데 왜 반영 안 됨"
+const WARN_Q = ["투자경고종목", "투자위험종목", "단기과열", "투자주의환기종목", "투자주의종목"];
 const WARN_KIND = [
-  [/투자위험종목/, "투자위험"], [/투자경고종목/, "투자경고"], [/단기과열/, "단기과열"], [/투자주의환기종목/, "투자주의"],
+  [/투자위험종목/, "투자위험"], [/투자경고종목/, "투자경고"], [/단기과열/, "단기과열"], [/투자주의환기종목/, "투자주의환기"], [/투자주의\s?종목/, "투자주의"],
 ];
 export function warnOf(title) {
   const t = title.replace(/\s+/g, " ").trim();
@@ -242,7 +244,7 @@ async function warnNews(now, oldItems) {
       have.add(key);
       out.push({
         no: `W${d}${String(now).slice(-6)}${out.length}`, d, seen: new Date(now).toISOString(), corp: w.corp, code: "", mkt: "",
-        title: `${w.warn === "투자주의" ? "투자주의환기종목" : w.warn === "단기과열" ? "단기과열종목" : w.warn + "종목"} ${w.step}`,
+        title: `${w.warn === "단기과열" ? "단기과열종목" : w.warn + "종목"} ${w.step}`,
         cat: "시장경보", tone: w.step === "해제" ? "flat" : "down", rm: "", warn: w.step === "해제" ? "해제" : w.warn, key, url: it.url,
       });
     }

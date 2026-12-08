@@ -91,7 +91,7 @@
     const rs = rows(mkt);
     const seg = `<div class="ix-seg" role="group" aria-label="시장 선택">${Object.entries(MK).map(([k, v]) => `<button data-ixm="${k}" aria-pressed="${k === mkt}">${v}</button>`).join("")}</div>`;
     if (!rs.length) {
-      box.innerHTML = `<div class="ix-top">${seg}</div><div class="ix-card ix-empty"><p>장이 열리면(09:00) 1분마다 지수와 개인·외국인·기관 순매수 흐름이 그려집니다.</p></div>`;
+      box.innerHTML = `<div class="ix-dh">${seg}</div><div class="ix-card ix-empty"><p>장이 열리면(09:00) 1분마다 지수와 개인·외국인·기관 순매수 흐름이 그려집니다.</p></div>`;
       box.hidden = false;
       return;
     }
@@ -99,6 +99,9 @@
     const last = rs[rs.length - 1];
     const [v, chg, diff] = last.idx, prev = v - diff;
     const day = data.date ? `${+data.date.slice(5, 7)}.${+data.date.slice(8, 10)}` : "";
+    // 날짜 줄은 다른 탭과 같은 '12.7(월)' 모양으로 맨 위에(12-07 밤 사용자 "날짜 양식 통일")
+    const wd = data.date ? "일월화수목금토"[new Date(data.date + "T12:00:00Z").getUTCDay()] : "";
+    const dh = (t) => `<div class="ix-dh">${data.date ? `<h2>${day}(${wd})</h2>` : ""}${t ? `<span class="ix-time">${esc(t)} 기준</span>` : ""}${seg}</div>`; // 코스피·코스닥 전환은 카드뉴스 버튼처럼 네모·오른쪽(사용자)
     const COL = { p: "var(--ix-p)", f: "var(--ix-f)", o: "var(--ix-o)" };
     // 최근 30분 변화: 지금 누가 사고 누가 파는지(추이의 방향)
     const back = rs.filter((r) => r.m <= last.m - 30).pop() || rs[0];
@@ -142,7 +145,7 @@
       + `<div class="ix-leg">${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}<span><i class="bgk"></i>${MK[mkt]}</span></div><div class="ix-plot" data-k="fut">${chart(rs, WHO.map(([k]) => ({ vals: rs.map((r) => (r.fut ? r.fut[futK][k][fi] : null)), color: COL[k] })), { h: 170, base: 0, baseLabel: "0", fmtV: sgn, bg: rs.map((r) => r.idx[0]) })}<div class="ix-tip" hidden></div></div>`
       + `<div class="ix-tb"><div class="ix-r hd"><span class="ix-unit">순매수</span>${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`
       + [fi, 1 - fi].map((j, q) => `<div class="ix-r${q ? "" : " net"}"><span>${j ? "억원" : "계약"}</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][j])}">${sgn(fl.fut[futK][k][j])}</b>`).join("")}</div>`).join("") + `</div></div>` : "";
-    box.innerHTML = `<div class="ix-top">${seg}<span class="ix-time">${day} ${esc(last.t)} 기준</span></div>`
+    box.innerHTML = dh(last.t)
       + `<div class="ix-card"><div class="ix-h"><h3>${MK[mkt]} 지수</h3><span class="ix-v">${v.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><span class="ix-c ${cls(diff)}">${diff > 0 ? "▲" : diff < 0 ? "▼" : ""}${Math.abs(diff).toFixed(2)} (${chg > 0 ? "+" : ""}${chg.toFixed(2)}%)</span></div>`
       + (nqLast ? `<div class="ix-sub">나스닥선물 <span class="${cls(nqLast[1])}">${pct(nqLast[1])}</span></div>` : "")
       + `<div class="ix-leg"><span><i style="background:${idxCol}"></i>${MK[mkt]}</span>${nqLast ? `<span><i class="dash" style="background:var(--ix-nq)"></i>나스닥선물</span>` : ""}<span class="ix-legu">전일 대비 %</span></div>`

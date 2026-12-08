@@ -1901,11 +1901,11 @@ a.br-stk { font-weight: 600; }
 /* ============================================================
  * 앱 구조 (2026-12-05, SAVE 앱 벤치마킹): 아래 탭 4개로 화면 나누기
  *   1분요약 · 당일뉴스 · 주도테마 · 일정이슈. 모바일은 화면 아래 고정, PC는 헤더 아래 가로 탭(위에 붙음)
- *   메인 컬러 = 로고 산 빨강(--brand). 상승 빨강(--up)과 톤을 달리하고, '지금 여기' 표시(고른 탭·칩·밑줄)에만 씀
+ *   메인 컬러 = 톤다운 레드 #a8202f(--brand, 12-07 사용자 B안). 상승 빨강(--up)과 톤을 달리하고, '지금 여기' 표시(고른 탭·칩·밑줄)에만 씀
  * ============================================================ */
-:root { --brand: #c8102e; --tab-h: 0px; }
-:root[data-theme="dark"] { --brand: #ff4f64; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --brand: #ff4f64; } }
+:root { --brand: #a8202f; --tab-h: 0px; }
+:root[data-theme="dark"] { --brand: #e8646f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --brand: #e8646f; } }
 
 /* 화면 나누기: 1분요약 탭 = 지표·장 상태·1분 요약·장중 압축·매크로 / 나머지 탭 = 캘린더(당일뉴스·주도테마·일정이슈) */
 .doors, .topnav, .br-chev, .br-guide { display: none !important; }
@@ -2816,10 +2816,10 @@ body[data-tab="events"] .masthead { padding-bottom: 6px; }
 #detail .pm-filter button:not(.clr)[aria-pressed="true"] { background: var(--c); border-color: #fff; color: #fff; box-shadow: 0 0 0 1px #fff; }
 #detail .pm-filter .clr { background: rgba(255,255,255,.22); color: #fff; }
 #detail .pm-filter .clr:hover { background: rgba(255,255,255,.35); color: #fff; }
-:root[data-theme="dark"] #detail .pm-filter { background: #c8102e; border-color: #c8102e; }
+:root[data-theme="dark"] #detail .pm-filter { background: #a8202f; border-color: #a8202f; }
 :root[data-theme="dark"] #detail .pm-filter button:not(.clr):not([aria-pressed="true"]) { background: var(--surface); border-color: var(--surface); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) #detail .pm-filter { background: #c8102e; border-color: #c8102e; }
+  :root:not([data-theme="light"]) #detail .pm-filter { background: #a8202f; border-color: #a8202f; }
   :root:not([data-theme="light"]) #detail .pm-filter button:not(.clr):not([aria-pressed="true"]) { background: var(--surface); border-color: var(--surface); }
 }
 
@@ -2980,8 +2980,8 @@ body:not(.cal-open) .toolbar { display: none !important; }
 #detail .ag-bar .ag-stars button { flex: 1 1 0; height: 32px; padding: 0 8px; white-space: nowrap; border: 0; background: rgba(255,255,255,.2); color: #fff; font-size: 13px; font-weight: 600; }
 #detail .ag-bar .ag-stars button[aria-pressed="true"] { background: #fff; color: var(--brand); font-weight: 800; }
 #detail .ag-bar .ag-today { flex: none; height: 32px; border: 0; background: #fff; color: var(--brand); font-weight: 700; }
-:root[data-theme="dark"] #detail .ag-bar { background: #c8102e; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #detail .ag-bar { background: #c8102e; } }
+:root[data-theme="dark"] #detail .ag-bar { background: #a8202f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #detail .ag-bar { background: #a8202f; } }
 /* 빨강 포인트 줄 세 탭 모두 얇게 (2026-12-06 사용자 "레드포인트 과해, 재료성격 띠처럼 얇게") — 40px·제목 14.5px */
 #detail .pm-filter, #detail .ld-red-h, #detail .ag-bar { min-height: 40px; padding-top: 5px; padding-bottom: 5px; border-radius: 12px; }
 #detail .ld-red-h .lbl, #detail .ag-bar .lbl { font-size: 14.5px; font-weight: 700; }
@@ -3017,8 +3017,8 @@ body:not(.cal-open) .toolbar { display: none !important; }
 @media (max-width: 480px) { #market .mk-row { gap: 6px; } #market .mk-item { padding-left: 8px; padding-right: 6px; } #market .mk-price { font-size: 15px; letter-spacing: -0.035em; } #market .mk-name { letter-spacing: -0.03em; } #market .mk-name i { margin-left: 3px; } }
 @media (max-width: 480px) { #market .mk-name { font-size: 12px; white-space: nowrap; } #market .mk-name i { font-size: 9.5px; padding: 0 3px; margin-left: 2px; } }
 @media (max-width: 480px) { #market .mk-row { grid-template-columns: minmax(0, .96fr) minmax(0, .9fr) minmax(0, 1.24fr) minmax(0, .9fr); gap: 5px; } }
-/* 빨강 포인트 줄 세 탭 같은 빨강 (2026-12-06 사용자 "야간모드에서 주도테마주도주 컬러가 다른데? 똑같이 맞춰줘") — 라이트·다크 모두 재료 성격 줄과 같은 #c8102e */
-#detail { --redbar: #c8102e; }
+/* 빨강 포인트 줄 세 탭 같은 빨강 (2026-12-06 사용자 "야간모드에서 주도테마주도주 컬러가 다른데? 똑같이 맞춰줘") — 라이트·다크 모두 재료 성격 줄과 같은 메인 빨강(12-07 #a8202f로 톤다운) */
+#detail { --redbar: #a8202f; }
 #detail .pm-filter, #detail .ld-red-h, #detail .ag-bar,
 :root[data-theme="dark"] #detail .pm-filter, :root[data-theme="dark"] #detail .ld-red-h, :root[data-theme="dark"] #detail .ag-bar { background: var(--redbar); border-color: var(--redbar); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #detail .pm-filter, :root:not([data-theme="light"]) #detail .ld-red-h, :root:not([data-theme="light"]) #detail .ag-bar { background: var(--redbar); border-color: var(--redbar); } }
@@ -3132,7 +3132,7 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .vr-lg i { width: 7px; height: 7px; border-radius: 50%; background: var(--vc); }
 .vr-lg button[aria-pressed="true"] { font-weight: 700; color: var(--text); }
 .vr-list { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(var(--vr-rows, 10), auto); gap: 0 21px; margin: 0; padding: 0; list-style: none; background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat; } /* 두 열 사이 넓게 + 가운데 옅은 세로줄(12-07 사용자 "사이가 너무 좁아") */
-.vr-list li { display: flex; align-items: center; gap: 4px; min-width: 0; height: 30px; padding: 0; }
+.vr-list li { display: flex; align-items: center; gap: 4px; min-width: 0; height: clamp(32px, calc((100svh - 370px) / var(--vr-rows, 10)), 44px); padding: 0; } /* 한 화면을 거의 채우게 줄 높이를 화면 높이에 맞춤(12-07 사용자 "다닥다닥, 차라리 한 화면 거의 다 차지하게") */
 /* 칸 없이 이름에만 형광펜(아래쪽 절반) — 12-07 사용자 "그냥 종목에다 하이라이트" */
 .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 45%, transparent); background: var(--hl); border-radius: 6px; padding: 1px 5px; margin-left: -1px; } /* 옅은 알약(12-07 사용자 시안 B) — 밑줄 형광펜은 "링크·맞춤법 밑줄 같아" 바꿈 */
 :root[data-theme="dark"] .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 36%, transparent); }
@@ -3206,3 +3206,101 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .foot-app:hover { color: var(--brand); }
 /* 모바일 바텀시트가 아래 탭(z 70)에 가려 아래쪽 버튼이 안 눌리던 것 (12-07) */
 .popover { z-index: 90; }
+
+/* 날짜 줄 작게 — 세 탭 모두 헤더 바로 아래 같은 자리 (2026-12-07 사용자 B안) */
+#detail .d-head { align-items: center; padding: 0 0 2px; margin: 0 0 10px; }
+#detail .d-head h2 { font-size: 17px; font-weight: 700; letter-spacing: -0.03em; }
+#detail .d-head .d-tools { gap: 5px; }
+#detail .d-head .icon-btn, #detail .d-head .pill-btn, #detail .d-head .cal-btn, #detail .d-head .share-btn { width: 30px; height: 30px; border-radius: 9px; }
+#detail .d-head svg { width: 14px; height: 14px; }
+
+/* 주도테마 탭 빨강 포인트 = '테마별 실시간 조회순위' 제목 줄 (2026-12-07 사용자 "재료성격같이 빨간 바로") — 탭마다 빨강 하나라 '주도테마·주도주' 띠는 흰 제목으로 */
+.vr-h { box-sizing: border-box; min-height: 44px; align-items: center; margin: 0 0 10px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--brand); }
+.vr-h h3 { color: #fff; font-size: 16px; }
+.vr-h .vr-t { color: rgba(255, 255, 255, .8); }
+.vr-h .fl-live i, .vr-h .fl-live::after { background: #fff; }
+.vr-h .vr-seg { background: rgba(255, 255, 255, .2); }
+.vr-h .vr-seg button { color: #fff; }
+.vr-h .vr-seg button[aria-pressed="true"] { background: #fff; color: var(--brand); }
+#detail .ld-red-h { min-height: 0; padding: 0 2px; background: none; }
+#detail .ld-red-h .lbl { color: var(--text); font-size: 18px; }
+#detail .ld-red-h .sb { color: var(--muted); opacity: 1; }
+/* 날짜 줄과 바로 아래 빨간 줄 사이 30px → 12px (12-07 밤 사용자 "쓸데없이 넓지 않니") — #detail 세로 간격 16px에 d-head 여백·다음 칸 위 여백이 겹쳐 있었음 */
+#detail .d-head { margin-bottom: -4px; }
+#detail .d-head + * { margin-top: 0 !important; }
+/* 지수·수급 탭도 다른 탭처럼 맨 위 날짜 줄 '12.7(월)' (12-07 밤 사용자 "날짜 양식 통일") — 오른쪽은 'HH:MM 기준' */
+.ix-dh { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; margin: 0 0 12px; }
+.ix-dh h2 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; color: var(--text); }
+.ix-dh { justify-content: flex-start; gap: 8px; }
+.ix-dh .ix-time { font-size: 12px; }
+/* 코스피·코스닥 전환 = 1분시황 카드뉴스|1분 영상 버튼과 같은 네모 모양, 날짜 줄 오른쪽 */
+.ix > .ix-dh .ix-seg { margin-left: auto; gap: 0; padding: 2px; border-radius: 9px; background: var(--surface-3); }
+.ix > .ix-dh .ix-seg button { padding: 6px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.ix > .ix-dh .ix-seg button[aria-pressed="true"] { background: var(--brand); color: #fff; font-weight: 800; box-shadow: 0 2px 6px color-mix(in srgb, var(--brand) 35%, transparent); }
+.ix > .ix-dh { margin-top: 6px; }
+/* 조회순위 빨간 바 높이·모서리를 '재료 성격' 바와 같게 40px·12px (12-07 밤 사용자) */
+#viewRank .vr-h { box-sizing: border-box; min-height: 40px; padding: 5px 6px 5px 14px; border-radius: 12px; }
+/* 날짜 줄 글씨 한 단계 작게·연하게 — 빨간 바가 주인공 (12-07 밤 사용자 A안 "너무 튀는데") */
+#detail .d-head h2, .ix-dh h2 { font-size: 15px; font-weight: 600; color: var(--text-2); }
+/* 뉴스 급증 줄이 재료 성격 아래(상세 안)로 들어옴 (12-07 밤) */
+#detail #newsHot { max-width: none; margin: 0; padding: 0; }
+/* 조회순위 긴 이름도 글씨 크기는 그대로(13px), 자간만 좁혀서 — 혼자 작아 보이던 것 (12-07 밤 사용자) */
+.vr-list li[data-long="1"] .vr-stk { font-size: 13px; letter-spacing: -0.05em; }
+.vr-list li[data-long="2"] .vr-stk { font-size: 13px; letter-spacing: -0.08em; }
+@media (max-width: 380px) { .vr-list .vr-stk, .vr-list li[data-long] .vr-stk { font-size: 12px; } } /* 좁은 폰은 모두 같이 12px */
+@media (max-width: 380px) { .vr-list li[data-long="2"] .vr-stk { letter-spacing: -0.1em; padding: 1px 3px; } }
+@media (max-width: 380px) { .vr-list { column-gap: 14px; } }
+
+/* 시장 필터(하락장 리스크 경보, 12-07): 칸·테두리 없이 글씨만. 경보일 때만 브랜드 빨강 */
+.rk { display: flex; flex-direction: column; min-width: 0; }
+.rk-h { display: inline-flex; align-items: center; gap: 5px; color: var(--brand); font-weight: 700; }
+.rk-h svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.rk-h small { color: inherit; opacity: .75; font-weight: 600; }
+.rk-l { color: var(--text-2); }
+.rk-l small, .rk-h small { font-size: 12.5px; margin-left: 2px; }
+.rk-l small { color: var(--muted); }
+.rk-m, .rk-l.rk-m { color: var(--muted); }
+.rk-l.rk-p { font-weight: 600; }
+/* 돈의 흐름 네 블록(시장 필터·양·방향·심리) 같은 틀로 (12-07 사용자 "줄 간격·글 사이 제멋대로"):
+   본문 14.5px · 줄 높이 1.7 · 줄 사이 추가 간격 없음 · 들여쓰기 같음, 작은 글씨는 12.5px 회색 */
+.brief .mx-v { font-size: 14.5px; line-height: 1.7; row-gap: 0; }
+.brief .mx-v .rk, .brief .mx-v .rk-l, .brief .mx-v .rk-h, .brief .mx-th, .brief .mx-th .br-tm, .brief .mx-th a.br-stk, .brief .mx-nr, .brief .mx-t { font-size: 14.5px; line-height: 1.7; }
+.brief .mx-mk2 { row-gap: 0; }
+.brief .mx-f .mx-v { column-gap: 12px; }
+.brief .mx-fng, .brief .mx-fng b { line-height: 1.7; }
+/* 시장 필터 20일선 대비 % (12-07 사용자 표기) */
+.rk-i b { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.rk-i.neg b { color: var(--brand); }
+.rk-c { font-style: normal; color: var(--muted); }
+.rk-k { font-size: 12.5px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.rk-l.rk-s { color: var(--muted); font-size: 12.5px; }
+/* '(시드의 1/5)'를 '비중 조절' 바로 아래에 (12-07 사용자) */
+.rk-w { position: relative; display: inline-block; }
+.rk-w > span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.rk-l.rk-p { padding-bottom: 1.7em; }
+
+/* 빨강 줄 제목 글씨 통일 (12-07 사용자 "테마별 실시간 조회순위랑 중요도랑 재료성격 글씨크기 맞춰줘") — 세 제목 같은 크기·굵기 */
+#detail .pm-filter .lbl, #detail .ag-bar .lbl, .vr-h h3 { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+@media (max-width: 380px) { .vr-h .vr-seg button { padding: 4px 7px; } .vr-h { gap: 4px; } }
+
+/* 12-07 사용자 "야간모드 키면 빨강색이 다 좀 다른데? 통일" — 다크에선 메인 빨강 하나(#cc2e40)로 글씨·버튼·빨강 줄 모두 (흰 글씨 대비 5.2) */
+:root[data-theme="dark"] { --brand: #cc2e40; }
+:root[data-theme="dark"] #detail { --redbar: #cc2e40; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --brand: #cc2e40; } :root:not([data-theme="light"]) #detail { --redbar: #cc2e40; } }
+
+/* 12-07 헤더 '속보 받기': 빨강은 그대로, 동그란 테두리만 없앰 (사용자) */
+.tg-dot { border-color: transparent !important; background: transparent !important; }
+
+/* 12-07 조회순위 덜 복잡하게: 알약 더 옅게, 범례는 막대 아래 한 줄(넘치면 옆으로 밀기) */
+.vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 30%, transparent); }
+:root[data-theme="dark"] .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 24%, transparent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 24%, transparent); } }
+.vr-lg button { white-space: nowrap; font-size: 11.5px; color: var(--muted); }
+/* 12-07 색 막대·범례를 목록 아래로 — 범례는 줄바꿈(잘림 X) */
+.vr-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.vr-foot .vr-lg { flex-wrap: wrap; gap: 2px 11px; margin: 7px 0 0; }
+/* 다크에서도 '주도테마·주도주'는 빨강 줄 아닌 보통 제목 (라이트와 같게, 빨강 줄은 조회순위 하나) */
+:root[data-theme="dark"] #detail .ld-red-h { background: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #detail .ld-red-h { background: none; } }
+/* 조회순위 9자↑ 이름(이수스페셜티케미컬 등)은 잘리지 않게 한 단계 더 작게 (12-08 사용자) */
+.vr-list li[data-long="3"] .vr-stk { font-size: 11px; letter-spacing: -0.1em; padding-left: 3px; padding-right: 3px; }

@@ -18,6 +18,40 @@
  * ============================================================ */
 
 window.PREMARKET = {
+  "2026-12-08": {
+    news: [
+      { theme: "증시·정책", title: "나스닥 1.5%↓…테슬라·스페이스X 합병 무산에 엔비디아 리스크까지", url: "https://www.news1.kr/world/international-economy/6379044", src: "뉴스1" },
+      { theme: "반도체", title: "美 반도체지수 3.96% 급락…엔비디아·마이크론 목표가 하향에 투심 악화", url: "https://www.news1.kr/world/international-economy/6379057", src: "뉴스1" },
+      { theme: "증시·정책", title: "美 1년 기대인플레 3.9%→3.5% 둔화…실직 우려는 20개월 만에 최고", url: "https://www.news1.kr/world/usa-canada/6379043", src: "뉴스1" },
+      { theme: "지정학·유가", title: "국제유가 2%대 하락…중동 유조선 피격에도 공급 과잉 전망", url: "https://www.news1.kr/world/usa-canada/6379040", src: "뉴스1" },
+      { theme: "양자·보안", title: "커지는 사이버 보안 위협…보안·양자컴퓨팅株 상한가 행진", url: "https://biz.chosun.com/stock/stock_general/2026/12/07/2RUNHJZWTRC4TFO4YZF55Y3KWM", src: "조선비즈" },
+      { theme: "양자·보안", title: "공동인증서 PQC 전환 시동…내년 2월 ‘암호체계’ 고도화", url: "https://www.sedaily.com/article/20123769", src: "서울경제" },
+      { theme: "양자·보안", title: "정부, 양자내성암호 전환 가이드 9일 공개...보안업계도 대응 속도", url: "https://www.techm.kr/news/articleView.html?idxno=158137", src: "테크M" },
+      { theme: "양자·보안", title: "中에 넘어 갔다간 '대형사고'…美, 30년 만에 전쟁 돌입", url: "https://www.hankyung.com/article/2026120749011", src: "한국경제" },
+      { theme: "반도체", title: "美 의회, 젠슨 황 또 소환…10일 세 번째 청문회", url: "https://www.dailian.co.kr/news/view/1724052", src: "데일리안" },
+      { theme: "반도체", title: "번스타인, 'D램 변수' 마이크론 투자의견 하향..삼성·하이닉스는 유지", url: "https://www.edaily.co.kr/News/Read?newsId=01672806645676552", src: "이데일리" },
+      { theme: "반도체", title: "번스타인 \"메모리값 정점 임박\"…마이크론·샌디스크 급락", url: "https://www.yna.co.kr/view/AKR20261208011700009?input=1195z", src: "연합뉴스" },
+      { theme: "반도체", title: "‘대책없는 긍정왕’ 노무라마저…삼성전자 목표가 낮췄다", url: "https://www.mk.co.kr/news/stock/12228364", src: "매일경제" },
+      { theme: "반도체", title: "삼전닉스 독주에 도전장…\"中 CXMT, 지난달 HBM3E 양산 시작\"", url: "https://www.hankyung.com/article/2026120750467", src: "한국경제" },
+      { theme: "2차전지·전기차", title: "공장 재가동 시점 미지수…이 시각 LG엔솔 공장", url: "https://news.kbs.co.kr/news/pc/view/view.do?ncd=8732282&ref=A", src: "KBS" },
+      { theme: "AI·데이터센터", title: "'국산 NPU' 리벨리온·딥엑스, 대형 계약 잇따라 따냈다", url: "https://v.daum.net/v/20261207160634851" },
+      { theme: "전력·에너지", title: "\"2030년까지 56GW 추가 확충\"…증원 인력 절반, 태양광에 투입", url: "https://www.etoday.co.kr/news/view/2657824", src: "이투데이" },
+      { theme: "바이오", title: "릴리 ‘레타트루타이드’ 마운자로 대비 체중 감량 효과 우월", url: "https://www.newsmp.com/news/articleView.html?idxno=259783", src: "뉴스더보이스" },
+      { theme: "로봇", title: "[단독]삼성 휴머노이드에 ‘꿈의 배터리’ 탑재…전고체 경쟁, 한-중 로봇서 붙는다", url: "https://n.news.naver.com/mnews/article/028/0002835715" },
+      { theme: "바이오", title: "바이넥스, 독일 머크와 손잡고 '생산+안전성시험' 통합…글로벌 CDMO 시장 공략", url: "https://www.medicopharma.co.kr/news/articleView.html?idxno=70809", src: "메디코파마" },
+      { theme: "기판·MLCC", title: "삼성·SK하닉, 범용 메모리 기판값 올린다…낙수효과 확산", url: "https://m.etnews.com/20261204000269", src: "전자신문" },
+      { theme: "AI·데이터센터", title: "[단독] 네비우스, 내년 韓법인 설립…NHN·SKT·네이버와 경쟁 예고", url: "https://n.news.naver.com/mnews/article/011/0004689913?sid=105" },
+      { theme: "로봇", title: "[단독] 현대차그룹, 美 조지아주에 휴머노이드 로봇 '수직계열화 생산 벨트' 만든다", url: "https://www.economytribune.co.kr/news/articleView.html?idxno=3904609", src: "이코노미트리뷴" },
+      { theme: "양자·보안", title: "폴라리스오피스, IBM부터 한국거래소까지…'AI 해킹 시대 필수' 문서 보안 글로벌 수요↑", url: "https://www.newsprime.co.kr/news/article/?no=757980", src: "뉴스프라임" },
+      { theme: "기판·MLCC", title: "삼성전자 차세대 낸드 '원가 절감형' 패키징…실리콘 인터포저 빼고 '오가닉 기판' 승부수", url: "https://n.news.naver.com/article/030/0003493745" },
+      { theme: "바이오", title: "에이비엘바이오, 이중항체 면역항암제 ‘ABL503’ FDA 패스트트랙 지정", url: "https://www.sedaily.com/article/20123506", src: "서울경제" },
+      { theme: "양자·보안", title: "올트먼 \"美정부가 AI 암호 연구 주도…공개 시점·검증 방식도 결정\"", url: "https://n.news.naver.com/mnews/article/421/0009330159?sid=101" },
+      { theme: "양자·보안", title: "양자내성암호도 AI에 뚫릴까…\"당장 위협은 아냐\"", url: "https://www.edaily.co.kr/News/Read?newsId=02013926645676224&mediaCodeNo=257", src: "이데일리" },
+      { theme: "양자·보안", title: "큐에스아이, 글로벌 양자컴퓨터 핵심 반도체 공급망 진입…양자용 반도체 파운드리 역량 확보·사업 확대 추진", url: "https://www.financialpost.co.kr/news/articleView.html?idxno=305352", src: "파이낸셜포스트" },
+      { theme: "양자·보안", title: "한컴위드, 전 제품에 '양자내성암호' 탑재한다…글로벌 빅테크 전환 속 '보안체계 선제 구축'", url: "https://www.newsprime.co.kr/news/article/?no=758028&sec_no=56", src: "뉴스프라임" },
+      { theme: "양자·보안", title: "KX넥스지, PQC 기반 저궤도위성 통신 보안기술 개발 본격화", url: "https://www.news2day.co.kr/article/20261207500149", src: "뉴스투데이" },
+    ],
+  },
   "2026-12-07": {
     news: [
       { theme: "반도체", title: "삼성전자, 美 데이터센터 냉각업체 인수 막바지…150억弗 빅딜 추진", url: "https://www.mk.co.kr/article/12227043", src: "매일경제" },

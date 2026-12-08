@@ -10,10 +10,11 @@
   // 사람이 고른 기사(premarket.js)가 늘 테마 맨 위, 같은 소식의 자동 기사는 숨김.
   const SHOW_AUTONEWS = true;
   // 2026-12-07: 사람이 고른 기사가 28건인 날 자동 기사가 12건만 붙어 '삼성전자 냉각업체 인수'(자동 31번째)가 빠짐 → 사람 기사 + 자동 최대 50건(테마마다 2건만 보이고 나머지는 접힘)
-  const NEWS_MAX = 80;
+  const NEWS_MAX = 30;
   const PREMARKET = SHOW_AUTONEWS ? mergeAutoNews(window.PREMARKET || {}, window.AUTONEWS || {}) : (window.PREMARKET || {});
   const NEWS_DATES = window.NEWS_DATES || {};
   // 당일뉴스 = 사람이 고른 기사(data/premarket.js) + 아침 자동 수집 기사(data/autonews.js, auto: true).
+  // labels.js 에 hide: true 로 적은 자동 기사는 뺍니다(사용자가 지우라고 한 기사).
   // 사람이 고른 기사와 같은 주소이거나 제목이 거의 같은 자동 기사는 뺍니다. 자동 기사만 있는 날도 당일뉴스로 보입니다.
   function mergeAutoNews(manual, auto) {
     const grams = (t) => { const c = String(t || "").replace(/\[[^\]]{1,12}\]|\([^)]{0,8}\)/g, " ").replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase(), s = new Set(); for (let i = 0; i < c.length - 1; i++) s.add(c.slice(i, i + 2)); return s; };
@@ -23,7 +24,7 @@
       const mine = manual[d]?.news || [];
       const mg = mine.map((n) => grams(n.title));
       // 하루 합계 NEWS_MAX 건까지만 자동 기사로 채움(사람이 고른 기사가 많은 날은 자동 기사를 적게·안 붙임)
-      const extra = (A.news || []).filter((n) => { const g = grams(n.title); return !mine.some((m, i) => m.url === n.url || sim(mg[i], g) >= 0.6); })
+      const extra = (A.news || []).filter((n) => { if ((window.NEWS_LABELS || {})[n.url]?.hide) return false; const g = grams(n.title); return !mine.some((m, i) => m.url === n.url || sim(mg[i], g) >= 0.6); })
         .slice(0, Math.max(0, NEWS_MAX - mine.length)).map((n) => ({ ...n, auto: true }));
       if (mine.length || extra.length) out[d] = { ...(manual[d] || {}), news: [...mine, ...extra] };
     }
@@ -628,7 +629,7 @@ function liftTitles(root) {
         const box = document.createElement("section"); box.className = "ld-red"; box.setAttribute("aria-label", "주도테마·주도주");
         // 윗줄만 빨강 (2026-12-06 사용자 "너무 과해, 윗라인만 레드로"): 빨강 띠 = 제목만, 아래 카드는 원래 흰 카드
         const t = document.createElement("div"); t.className = "ld-red-h";
-        t.innerHTML = `<span class="lbl">${esc(h.textContent)}</span><span class="sb">거래대금(돈) 기준</span>`; // 1·2 테마 칩은 아래 카드와 겹쳐 뺌 (사용자 "아래 뻔히 있는데")
+        t.innerHTML = `<span class="lbl">${esc(h.textContent)}</span><span class="sb">${h.dataset.past ? `${esc(h.dataset.past)} · ` : ""}거래대금(돈) 기준</span>`; // 1·2 테마 칩은 아래 카드와 겹쳐 뺌 (사용자 "아래 뻔히 있는데")
         const note = card.nextElementSibling?.matches(".krx-note") ? card.nextElementSibling : null;
         box.append(t, card); if (note) box.append(note);
         h.remove(); dh.after(box);
@@ -644,11 +645,18 @@ function liftTitles(root) {
       const dh = el.detail.querySelector(".d-head"), f = el.detail.querySelector(".pm-filter");
       if (dh && f) { const extra = []; for (let n = f.nextElementSibling; n && /\bpm-(help|filter-on)\b/.test(n.className); n = n.nextElementSibling) extra.push(n); dh.before(f, ...extra); }
     }
+    // 날짜 줄은 세 탭 모두 맨 위(헤더 바로 아래) 같은 자리 (2026-12-07 사용자 "날짜 위치나 크기 어떻게 안 될까" — B안)
+    const dh0 = el.detail.querySelector(".d-head");
+    if (dh0 && el.detail.firstElementChild !== dh0) el.detail.prepend(dh0);
+    // 뉴스 급증 줄은 재료 성격(빨강) 아래로 — 맨 위에 두면 당일뉴스만 날짜·빨간 바가 한 줄 밀려 탭 넘길 때 덜컥 움직임 (12-07 밤 사용자)
+    if (nh && state.section === "news") { const t = el.detail.querySelector(".pm-filter ~ h3.sx-h"); if (t) t.before(nh); }
   }
   function renderDetailBody() {
     const ds = state.selected;
     const L = LEADERS[ds];
-    let html = `<div class="d-head"><div><span class="eyebrow">${{ leaders: "Daily Leaders", events: "Schedule", news: "Pre-market News" }[state.section]}</span><h2>${fmtLong(ds)}${state.section !== "events" && ds < todayStr && ds === (datesOf(state.section) || []).filter((d) => d <= todayStr).pop() ? `<span class="d-past">지난 거래일</span>` : ""} <span class="sub">${{ leaders: "주도섹터 · 주도주", events: "주요일정", news: "당일뉴스" }[state.section]}</span></h2></div><div class="d-tools"><button class="pill-btn cal-btn" data-calbtn aria-label="달력에서 날짜 고르기" aria-pressed="${state.section === "events" ? agFull : document.body.classList.contains("cal-open")}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
+    // 주도테마 탭: 평일에 아직 오늘 장마감 기록이 없으면 날짜 줄은 오늘(실시간 조회순위가 오늘 것이라), 주도테마·주도주 제목 옆에 전일 날짜 (12-08 사용자 "거래일 날짜 최신으로")
+    const ldToday = state.section === "leaders" && ds < todayStr && ds === (datesOf("leaders") || []).filter((d) => d <= todayStr).pop() && parse(todayStr).getDay() % 6 !== 0;
+    let html = `<div class="d-head"><div><span class="eyebrow">${{ leaders: "Daily Leaders", events: "Schedule", news: "Pre-market News" }[state.section]}</span><h2>${ldToday ? fmtLong(todayStr) : fmtLong(ds)}${!ldToday && state.section !== "events" && ds < todayStr && ds === (datesOf(state.section) || []).filter((d) => d <= todayStr).pop() ? `<span class="d-past">지난 거래일</span>` : ""} <span class="sub">${{ leaders: "주도섹터 · 주도주", events: "주요일정", news: "당일뉴스" }[state.section]}</span></h2></div><div class="d-tools"><button class="pill-btn cal-btn" data-calbtn aria-label="달력에서 날짜 고르기" aria-pressed="${state.section === "events" ? agFull : document.body.classList.contains("cal-open")}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
 
     if (state.section === "news") {
       html += PREMARKET[ds] ? newsDetail(ds)
@@ -675,7 +683,7 @@ function liftTitles(root) {
 
     // 주도섹터 카드
     // 2026-12-06 사용자 "1·2가 화면을 다 잡아먹는다" → 큰 번호·큰 이름·종목 박스 대신 한 카드 안에 테마마다 짧게 (1분시황 주도테마와 같은 문법)
-    html += `<h3 class="sx-h">주도테마·주도주</h3><div class="card leads2">${L.sectors.map((s, i) => `
+    html += `<h3 class="sx-h"${ds < todayStr && ds === (datesOf("leaders") || []).filter((d) => d <= todayStr).pop() && parse(todayStr).getDay() % 6 !== 0 ? ` data-past="${fmtLong(ds)} 장마감"` : ""}>주도테마·주도주</h3><div class="card leads2">${L.sectors.map((s, i) => `
       <section class="ld2" style="--c:${sectorColor(s.name)}">
         <div class="ld2-h"><span class="ld2-th"><i></i>${esc(s.name)}</span><span class="ld2-tag">주도${i + 1}</span></div>
         <ul class="ld2-st">${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
@@ -1213,8 +1221,27 @@ function liftTitles(root) {
     const mood = hm ? { text: hm } : autoMood(ds, after ? "24:00" : "09:00");
     const fng = window.MARKET_DATA?.fng;
     const LV = { rich: "많음", mid: "보통", dry: "적음" };
+    // 시장 필터(하락장 리스크 경보, 12-07 사용자): 20일선 아래 + 전고점 못 넘음 → 경보. 문구는 상태 표시 + '돈산 원칙'(권유 X, 사용자 OK)
+    const risk = (() => {
+      const F = window.MARKET_DATA?.filter, N = F?.now;
+      if (!N) return "";
+      // 12-07 사용자: "20일선으로 묶어서 코스피 %, 코스닥 % / 나스닥 %" → 20일선 대비 거리만 국장·미장 두 줄, 아래(-)는 빨강
+      //  경보(20일선 아래 + 전고점 10거래일 넘게 못 넘음)일 때만 ⚠ 줄(고점 대비 %) + 돈산 원칙
+      const NM = { kospi: "코스피", kosdaq: "코스닥", ixic: "나스닥", spx: "S&P500" };
+      const pc = (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
+      const it = (k) => N[k]?.gap != null ? `<span class="rk-i${N[k].gap < 0 ? " neg" : ""}">${NM[k]} <b>${pc(N[k].gap)}</b></span>` : "";
+      const line = (ks) => { const h = ks.map(it).filter(Boolean).join(`<i class="rk-c">,</i> `); return h ? `<span class="rk-l">${h}</span>` : ""; };
+      const all = ["kospi", "kosdaq", "ixic", "spx"].filter((k) => N[k]);
+      const down = all.filter((k) => N[k].state === "down");
+      const dname = (k) => NM[k];
+            const dk = down;
+      const bt = F.bt?.m?.[down[0] || "kospi"], tb = (st) => bt?.table?.find((t) => t.state === st);
+      const tip = tb("down") && tb("up") ? `지난 ${new Date().getFullYear() - +bt.from.slice(0, 4)}년 ${dname(down[0] || "kospi")}: 이 경보가 켜진 날 뒤 20거래일 안에 -7% 넘게 빠진 경우 ${tb("down").dd7}% (20일선 위일 땐 ${tb("up").dd7}%) · 일봉 종가 기준 참고용 통계` : "20일선 대비 거리 · 일봉 종가 기준 · 참고용";
+      const alert = dk.length ? `<b class="rk-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>${dk.map(dname).join("·")} 20일선 이탈</b><span class="rk-l rk-p">⭐돈산 원칙: 하락 구간 소극 매매 + <span class="rk-w">비중 조절<span>(시드의 1/5)</span></span></span>` : "";
+      return `<span class="rk${dk.length ? " rk-on" : ""}" title="${esc(tip)}">${line(["kospi", "kosdaq"])}${line(["ixic", "spx"])}${alert}</span>`;
+    })();
     let money = "";
-    if (mo || dir.length || mood || fng) {
+    if (mo || dir.length || mood || fng || risk) {
       const tag = ""; // 날짜는 '돈의 흐름' 제목 오른쪽에 한 번만 (2026-12-06 사용자)
       const hdDay = mDay || ds;
       const row = (k, name, body) => `<div class="mx-row mx-${k}"><span class="mx-k">${name}</span><span class="mx-v">${body}</span></div>`;
@@ -1230,7 +1257,7 @@ function liftTitles(root) {
       const fTxt = fLv ? `<a class="mx-fng" data-lv="${fLv}" href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener" title="CNN 공포·탐욕 지수 (미국 증시 심리, 새 창)">공포탐욕 <b>${fng.score}</b> ${{ xf: "극단적 공포", f: "공포", n: "중립", g: "탐욕", xg: "극단적 탐욕" }[fLv]}</a>` : "";
       const krF = `<a class="mx-fng" href="https://feargreed.co.kr/" target="_blank" rel="noopener" data-goatcounter-click="out-kr-fng" title="한국 공포·탐욕 지수 (feargreed.co.kr, 새 창)">한국 공포탐욕 ↗</a>`;
       const feel = (mood ? `<span class="mx-nr${mood.auto ? " auto" : ""}">${mood.url ? `<a href="${safeUrl(mood.url)}" target="_blank" rel="noopener noreferrer">${esc(mood.text)}</a>` : esc(mood.text)}${mood.auto ? `<small class="mx-au" title="텔레 채널에 나간 시장 소식 제목으로 자동으로 채운 초안이에요">자동</small>` : ""}</span>` : "") + (fTxt ? fTxt.replace("공포탐욕 <b>", "미국 공포탐욕 <b>") : "") + krF;
-      money = `<div class="mx">${sec("mxs", "돈의 흐름", `<div class="mx-rows" aria-label="돈의 양·방향·심리">${row("q", `돈의 양${tag}`, qty)}${row("w", `돈의 방향${tag}`, way)}${feel ? row("f", "돈의 심리", feel) : ""}</div>`, hdDay !== ds ? `<span class="mx-hd">${fmtD(hdDay)}</span>` : "")}</div>`; // 같은 날이면 위 '시황 디테일' 날짜와 겹쳐서 뺌 (2026-12-06 사용자), 장전(전일 기준)일 때만 표시
+      money = `<div class="mx">${sec("mxs", "돈의 흐름", `<div class="mx-rows" aria-label="돈의 양·방향·심리">${risk ? row("rf", "시장 필터 <small class=\"rk-k\">20일선 대비</small>", risk) : ""}${row("q", `돈의 양${tag}`, qty)}${row("w", `돈의 방향${tag}`, way)}${feel ? row("f", "돈의 심리", feel) : ""}</div>`, hdDay !== ds ? `<span class="mx-hd">${fmtD(hdDay)}</span>` : "")}</div>`; // 같은 날이면 위 '시황 디테일' 날짜와 겹쳐서 뺌 (2026-12-06 사용자), 장전(전일 기준)일 때만 표시
     }
     let h = `<div class="br-head"><button class="br-toggle" data-btoggle aria-expanded="${briefOpen}" aria-controls="briefBody"><svg class="br-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><h2>시황 디테일</h2><span class="br-date">${ds < todayStr ? "지난 거래일 " : ""}${x.getMonth() + 1}.${x.getDate()}(${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span>${mo?.lv ? `<span class="br-mq ${mo.lv}" title="${after ? "오늘" : "전일"} 돈의 양">${after ? "" : "전일 "}돈 ${LV[mo.lv]}</span>` : ""}<span class="br-chev"><span class="br-hint">${briefOpen ? "접기" : "펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
       <span class="br-seg" role="group" aria-label="개장전·개장후 보기"><button data-bmode="before" aria-pressed="${!after}">개장전</button><button data-bmode="after" aria-pressed="${after}">개장후</button></span></div><div class="br-body" id="briefBody">${money}<div class="br-grid${after ? " after" : ""}">`;
@@ -1412,7 +1439,8 @@ function liftTitles(root) {
     const extra = (b.snaps || []).filter((x) => !km.some((m) => Math.abs(m - toMin(x.t)) < 4));
     return { ...a, snaps: [...(a.snaps || []), ...extra].sort((x, y) => x.t.localeCompare(y.t)) };
   }
-  const flowGet = (api, raw) => fetch(api, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" })
+  // GitHub API(1분 단위 최신)는 IP당 시간 60번 한도 → 지금 화면에 꼭 필요한 파일만 API, 나머지는 raw(최대 5분 늦음) (12-08 사용자 "08:27인데 08:22")
+  const flowGet = (api, raw, viaApi = true) => (viaApi ? fetch(api, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" }) : Promise.reject(0))
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .catch(() => fetch(`${raw}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))))
     .catch(() => null);
@@ -1450,7 +1478,7 @@ function liftTitles(root) {
   //    색 = 이번 화면에서 종목 수 많은 테마부터 고정 팔레트 순서 (탭 안에서는 같은 테마 = 같은 색)
   const VR_COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6"]; // 12-07 사용자: 1위 노랑, 붉은 톤 X, 파스텔 8색(노랑·민트·하늘·라벤더·살구·분홍·연두·모래), 9번째 테마부터 회색. 4색으로 줄인 안은 "헷갈려도 이전 색이 낫다"로 되돌림
   const VR_ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스/;
-  let VR_SRC = [null, null, null, null]; // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
+  let VR_SRC = [null, null, null, null, null, null]; // [4]=비움, [5]=키움 장전(kw-pre, 07:30~08:59 노트북, 12-08 사용자 "키움을 써야지") // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
   let vrPick = null; // 범례 칩 누르면 그 테마만 진하게
   let vrAmt = localStorage.getItem("sc:vrAmt") === "1"; // 12-07 사용자: 오른쪽 숫자를 등락률 ↔ 거래대금 전환
   function renderViewRank() {
@@ -1459,16 +1487,38 @@ function liftTitles(root) {
     // 파일 = [한투 장중, 키움 장중, 한투 장후(kis-view), 키움 장후(kw-view)] 중 가장 최근 조회순위
     //  키움(노트북 ka00198)은 ETF 없이 20개가 꽉 차서 우선 — 가장 최근 것보다 3분 넘게 뒤처질 때만 한투(12-07 사용자 "키움 조회순위 넣자")
     const mins = (c) => +c.snap.t.slice(0, 2) * 60 + +c.snap.t.slice(3, 5);
-    const cands = VR_SRC.map((f, i) => f && ({ date: f.date, kw: i % 2 === 1, snap: (f.snaps || []).filter((x) => x.view?.length).pop() })).filter((c) => c && c.date && c.snap)
+    const cands = VR_SRC.map((f, i) => f && ({ date: f.date, kw: i % 2 === 1 && !/^kis/.test(f.source || ""), snap: (f.snaps || []).filter((x) => x.view?.length).pop() })).filter((c) => c && c.date && c.snap)
       .sort((a, b) => (b.date + b.snap.t).localeCompare(a.date + a.snap.t));
     if (!cands.length) { box.hidden = true; return; }
     const kw = cands.find((c) => c.kw);
-    const pick = kw && kw.date === cands[0].date && mins(cands[0]) - mins(kw) <= 3 ? kw : cands[0]; // 키움이 3분 넘게 멈추면 한투로(12-07 19:56 사용자 "왜 49분으로 돼 있어" — 노트북이 19:49에 멈춤)
+    // 키움 칸 파일이라도 source가 kis…(한투 임시 기록)면 키움으로 안 침(12-08 08:22 사용자 "왜 한 번씩 비어" — 한투 NXT 임시 기록이 kw-view에 섞여 키움 순위와 번갈아 보임)
+    const pick = kw && kw.date === cands[0].date && mins(cands[0]) - mins(kw) <= 5 ? kw : cands[0]; // 키움이 3분 넘게 멈추면 한투로(12-07 19:56 사용자 "왜 49분으로 돼 있어" — 노트북이 19:49에 멈춤)
     const { snap, date: vDate } = pick;
     // 거래대금: 키움 조회순위(ka00198)엔 대금이 없어서 같은 날 두 파일의 마지막 스냅샷(거래대금·등락률 순위, 한투 조회순위)에서 코드로 찾음
     const amtOf = new Map();
-    VR_SRC.filter((f) => f && f.date === vDate).forEach((f) => (f.snaps || []).slice(-3).reverse().forEach((sn) => { ["s", "up", "dn", "view"].forEach((k) => (sn[k] || []).forEach((r) => { if (r[3] > 0 && !amtOf.has(r[0])) amtOf.set(r[0], r[3]); })); (sn.vamt || []).forEach(([c, a]) => { if (a > 0 && !amtOf.has(c)) amtOf.set(c, a); }); }));
+    // 같은 날 누적 대금이라 큰 값이 최신 — 장전엔 KRX 장전시간외(08:30~)의 몇억짜리가 NXT 프리마켓 대금을 가리던 것 막음(12-08 08:39 사용자 "거래대금 왜이래", 삼성전자 1억)
+    const put = (c, a) => { if (a > 0 && !(amtOf.get(c) >= a)) amtOf.set(c, a); };
+    VR_SRC.filter((f) => f && f.date === vDate).forEach((f) => (f.snaps || []).slice(-3).reverse().forEach((sn) => { ["s", "up", "dn", "view"].forEach((k) => (sn[k] || []).forEach((r) => { put(r[0], r[3]); })); (sn.vamt || []).forEach(([c, a]) => put(c, a)); }));
     const rows = snap.view.map(([code, name, rate]) => ({ code, name, rate, amt: amtOf.get(code) })).filter((x) => !VR_ETF.test(x.name)).slice(0, 20);
+    // 한투는 20개 중 ETF·ETN을 빼면 16~18개뿐 → 20개를 채움(12-07 사용자 "16위는 이상하잖아")
+    //  같은 파일의 바로 전 스냅샷들(방금 순위에서 밀린 종목) → 같은 날 다른 파일의 마지막 순위 순서로
+    if (rows.length < 20) {
+      const seen = new Set(rows.map((x) => x.code));
+      const same = VR_SRC.find((f) => f && f.date === vDate && (f.snaps || []).includes(snap));
+      const pools = [...(same ? same.snaps.filter((x) => x !== snap && x.view?.length && x.t <= snap.t).reverse().map((x) => x.view) : []),
+        ...cands.filter((c) => c.date === vDate && c.snap !== snap).map((c) => c.snap.view)];
+      for (const v of pools) for (const [code, name, rate, a] of v) {
+        if (rows.length >= 20) break;
+        if (seen.has(code) || VR_ETF.test(name)) continue;
+        seen.add(code); rows.push({ code, name, rate, amt: amtOf.get(code) ?? (a > 0 ? a : undefined) });
+      }
+    }
+    // 장전(09:00 전): 키움이 0.0, 한투 NXT가 빈칸인 종목(NXT 미거래)은 KRX 예상체결 등락률(vexp, 08:30~)로, 그것도 없으면 '–' (12-08 사용자 "왜 0.0%")
+    if (snap.t < "09:00") {
+      const ex = new Map();
+      VR_SRC.filter((f) => f && f.date === vDate).forEach((f) => (f.snaps || []).slice(-3).forEach((sn) => (sn.vexp || []).forEach(([c, r]) => ex.set(c, r))));
+      rows.forEach((x) => { if (!x.rate) x.rate = ex.has(x.code) ? ex.get(x.code) : null; });
+    }
     const cnt = new Map();
     rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });
     const order = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
@@ -1479,11 +1529,11 @@ function liftTitles(root) {
     const live = today && (flowLive() || viewLive());
     const d = parse(vDate);
     if (vrPick && !color.has(vrPick)) vrPick = null;
-    const rt = (r) => r == null ? "" : `<span class="vr-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(1)}%</span>`;
+    const rt = (r) => r == null ? `<span class="vr-r amt">–</span>` : `<span class="vr-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(1)}%</span>`;
     const am = (a) => `<span class="vr-r amt">${a == null ? "–" : a >= 10000 ? `${(a / 10000).toFixed(1)}조` : `${Math.round(a).toLocaleString()}억`}</span>`;
     const cell = (x, i) => {
       const c = color.get(x.th);
-      return `<li class="${c ? "on" : ""}${vrPick && x.th !== vrPick ? " dim" : ""}"${c ? ` style="--vc:${c}"` : ""} title="${esc(x.th || "미분류")}"${x.name.length >= 6 ? ` data-long="${x.name.length >= 7 ? 2 : 1}"` : ""}><span class="vr-n">${i + 1}</span>${stockA(x, "vr-stk")}${vrAmt ? am(x.amt) : rt(x.rate)}</li>`;
+      return `<li class="${c ? "on" : ""}${vrPick && x.th !== vrPick ? " dim" : ""}"${c ? ` style="--vc:${c}"` : ""} title="${esc(x.th || "미분류")}"${x.name.length >= 6 ? ` data-long="${x.name.length >= 9 ? 3 : x.name.length >= 7 ? 2 : 1}"` : ""}><span class="vr-n">${i + 1}</span>${stockA(x, "vr-stk")}${vrAmt ? am(x.amt) : rt(x.rate)}</li>`;
     };
     const etcN = rows.length - [...color.keys()].reduce((a, t) => a + cnt.get(t), 0);
     // 막대 아래 범례 = 테두리 없는 글자 한 줄(누르면 그 테마만 진하게)
@@ -1491,8 +1541,8 @@ function liftTitles(root) {
     const bar = order.filter(([t]) => color.has(t)).map(([t, n]) => `<i style="flex:${n};background:${color.get(t)}"></i>`).join("") + (etcN ? `<i class="etc" style="flex:${etcN}"></i>` : "");
     box.innerHTML = `<div class="vr-h"><h3>테마별 실시간 조회순위</h3><span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()} `}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}`
       + `<div class="ix-seg sm vr-seg" role="group" aria-label="숫자 선택"><button type="button" data-vramt="0" aria-pressed="${!vrAmt}">등락률</button><button type="button" data-vramt="1" aria-pressed="${vrAmt}">거래대금</button></div></div>`
-      + `<div class="card vr-c"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div>`
-      + `<ol class="vr-list" style="--vr-rows:${Math.ceil(rows.length / 2)}">${rows.map(cell).join("")}</ol></div>`; // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
+      + `<div class="card vr-c"><ol class="vr-list" style="--vr-rows:${Math.ceil(rows.length / 2)}">${rows.map(cell).join("")}</ol>`
+      + `<div class="vr-foot"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div></div></div>`; // 12-07 사용자: 색 막대·범례는 목록 아래로, 범례는 잘리지 않게 줄바꿈 // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;
   }
   window.renderViewRank = renderViewRank;
@@ -1505,11 +1555,12 @@ function liftTitles(root) {
     renderViewRank();
   });
   function loadFlow() {
-    Promise.all([flowGet(FLOW_API, FLOW_RAW), flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"))])
+    const pre0 = (() => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(); return m < 540; })(); // 09:00 전엔 장중 파일이 어제 것이라 raw로
+    Promise.all([flowGet(FLOW_API, FLOW_RAW, !pre0), flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"), !pre0)])
       .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); VR_SRC[0] = h; VR_SRC[1] = k; const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); renderViewRank(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
     // 장 시작 전(08:00~09:10)엔 NXT 프리마켓 파일도 읽음
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
-    if (m >= 475 && m <= 550) flowGet(FLOW_API.replace("latest.json", "kis-pre.json"), FLOW_RAW.replace("latest.json", "kis-pre.json"))
+    if (m >= 475 && m <= 550) flowGet(FLOW_API.replace("latest.json", "kis-pre.json"), FLOW_RAW.replace("latest.json", "kis-pre.json"), false)
       .then((j) => { if (j?.snaps?.length) { PRE = j; if (typeof renderTicker === "function") renderTicker(); } });
   }
   $("flow").addEventListener("click", (e) => {
@@ -1522,10 +1573,12 @@ function liftTitles(root) {
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && flowLive() && loadFlow());
   // 장 끝난 뒤(15:30~20:00)에도 조회순위는 1분마다 (12-07 사용자 "종가베팅하려고 한참 쪼고 있는데 안 돌면 어쩌냐")
   //   한투 kis-view.json(1분) · 키움 kw-view.json(노트북, 5분) — 장중 파일은 그대로 두고 조회순위만 따로 받음
-  const viewLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && m >= 930 && m <= 1205; };
+  const viewLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && ((m >= 445 && m <= 545) || (m >= 930 && m <= 1445)); }; // 장전 07:55~09:05(NXT 프리마켓, 12-08 사용자)도 // 키움 조회순위는 밤에도 바뀌어서 자정까지(12-07 밤 사용자)
   function loadView() {
-    Promise.all(["kis-view.json", "kw-view.json"].map((f) => flowGet(FLOW_API.replace("latest.json", f), FLOW_RAW.replace("latest.json", f))))
-      .then(([h, k]) => { VR_SRC[2] = h; VR_SRC[3] = k; renderViewRank(); });
+    const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
+    const main = m < 540 ? "kw-pre.json" : m >= 930 ? "kw-view.json" : ""; // 장전 = 키움 장전, 장후 = 키움 장후만 API(1분 최신)
+    Promise.all(["kis-view.json", "kw-view.json", "kw-pre.json"].map((f) => flowGet(FLOW_API.replace("latest.json", f), FLOW_RAW.replace("latest.json", f), f === main)))
+      .then(([h, k, p]) => { VR_SRC[2] = h; VR_SRC[3] = k; VR_SRC[5] = p; renderViewRank(); });
   }
   loadView();
   setInterval(() => { if (document.visibilityState === "visible" && viewLive()) loadView(); }, 60 * 1000);

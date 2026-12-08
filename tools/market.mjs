@@ -2,6 +2,7 @@
 // GitHub Actions(.github/workflows/market.yml)가 5분마다 실행해 market-data 브랜치에 올립니다.
 // 사용법: node market.mjs <출력 경로> [이전 market.json 경로]
 import { readFile, writeFile } from "node:fs/promises";
+import { stateOf, backtest } from "./riskfilter.mjs";
 
 // sym: Yahoo Finance 심볼, inv: 클릭 시 열리는 인베스팅닷컴 페이지, kind: 표시 방식
 const ITEMS = [
@@ -225,5 +226,39 @@ if (!fred || !fred.at || Date.now() - fred.at > 3 * 3600e3 || (fred.netliq && fr
   fred = next.netliq || next.hy ? next : { ...(fred || {}), at: next.at, err: next.err };
 }
 
-await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}) }, null, 1) + "\n");
+
+// 시장 필터(하락장 리스크 경보, 12-07 사용자): 코스피·코스닥·나스닥·S&P500(나스닥선물 대신, 사용자) 일봉 → 20일선 아래 + 전고점 못 넘음이면 경보
+//  일봉은 15분에 한 번만 새로 받고(base = 마지막 봉 뺀 종가들), 그 사이엔 지금 시세를 마지막 봉 자리에 넣어 다시 계산
+//  하루 한 번(한국 날짜 바뀌면) 10년 일봉으로 백테스트 요약도 같이 저장 → 화면 툴팁·근거용
+let filter = null;
+try { filter = JSON.parse(await readFile(oldPath, "utf8")).filter || null; } catch {}
+{
+  const FIL = [["kospi", "^KS11"], ["kosdaq", "^KQ11"], ["ixic", "^IXIC"], ["spx", "^GSPC"]];
+  const kDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const BT_V = 3; // 백테스트 계산 방식 바뀌면 올림 → 그날 바로 다시 계산 (v2: 3·5·6·7·10% 기준 ddx 추가, v3: 나스닥선물 → S&P500)
+  const fresh = filter?.at && Date.now() - filter.at < 15 * 60e3 && filter.bt?.v === BT_V;
+  const base = fresh ? filter.base || {} : {};
+  const bt = filter?.bt?.d === kDay && filter.bt.v === BT_V ? filter.bt : { d: kDay, v: BT_V, m: {} };
+  const now = {};
+  for (const [id, sym] of FIL) {
+    try {
+      const live = items.find((x) => x.id === id && !x.stale)?.price;
+      if (!base[id]) {
+        const r = await chart(sym, bt.m[id] ? "6mo" : "10y", "1d");
+        const ts = r.timestamp || [], cl = r.indicators?.quote?.[0]?.close || [];
+        const rows = ts.map((t, i) => [new Date((t + 9 * 3600) * 1000).toISOString().slice(0, 10), cl[i]]).filter((x) => x[1] != null);
+        if (!bt.m[id] && rows.length > 500) { const b = backtest(id, rows); bt.m[id] = { from: b.from, table: b.table, hold: b.hold, filt: b.filt, flips: b.flipsPerYear, eps: b.episodes.slice(-6) }; }
+        const tail = rows.slice(-80);
+        base[id] = { c: tail.slice(0, -1).map((x) => r4(x[1])), d: tail.slice(0, -1).map((x) => x[0]), last: tail.at(-1) };
+      }
+      const B = base[id];
+      const c = [...B.c, live ?? B.last[1]], d = [...B.d, B.last[0]];
+      const s = stateOf(c, d);
+      if (s) now[id] = s;
+    } catch (e) { console.warn(`[실패] 시장 필터 ${id}: ${e.message}`); if (filter?.now?.[id]) now[id] = { ...filter.now[id], stale: true }; }
+  }
+  if (Object.keys(now).length) filter = { at: fresh ? filter.at : Date.now(), base, now, bt };
+}
+
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);
