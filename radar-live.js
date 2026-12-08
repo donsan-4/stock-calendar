@@ -4,14 +4,14 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-33";
+  const V = "20261208-34";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const get = (p) => fetch(`${RAW}${p}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const money = (v) => (v >= 10000 ? `${(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`);
   const COLORS = ["#0EA5C6", "#5FA316", "#7C5CE0", "#E0A010", "#2F7FE0", "#C94FB0", "#13A383", "#E57A23"];
-  const CARDS = 4, ROWS = 3;
+  const CARDS = 4, ROWS = 3, MAXS = 6; // 12-08 사용자 "옆으로 스와이프" "6개까진" → 3개씩 두 장
   // ?rdlive=1 이면 장 밖에도 마지막 장중 자료로 보여 줌(확인용)
   const force = /[?&]rdlive=1/.test(location.search);
   const live = () => { const n = kst(), d = n.getUTCDay(), hm = n.toISOString().slice(11, 16); return d >= 1 && d <= 5 && hm >= "09:00" && hm < "15:31"; };
@@ -47,7 +47,14 @@
   }
   function card(t, i) {
     const why = t.why ? `<a class="rd-why" href="${esc(t.why.link || "radar.html")}" target="_blank" rel="noopener">${esc(t.why.title)}</a>` : "";
-    return `<article class="rd-card${i === 0 ? " top" : ""}" style="--tc:${COLORS[i]}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${money(t.sum)}</span></div>${why}<ol class="rd-ls">${t.stocks.slice(0, ROWS).map(row).join("")}</ol></article>`;
+    return `<article class="rd-card${i === 0 ? " top" : ""}" style="--tc:${COLORS[i]}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${money(t.sum)}</span></div>${why}${list(t.stocks)}</article>`;
+  }
+  function list(st) {
+    const xs = st.slice(0, MAXS);
+    if (xs.length <= ROWS) return `<ol class="rd-ls">${xs.map(row).join("")}</ol>`;
+    const pg = [];
+    for (let i = 0; i < xs.length; i += ROWS) pg.push(`<ol class="rd-ls">${xs.slice(i, i + ROWS).map(row).join("")}</ol>`);
+    return `<div class="rl-pg">${pg.join("")}</div><div class="rl-dots">${pg.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</div>`;
   }
 
   // 앱이 탭 화면을 다시 그리면 #rdLive가 새로 생김 → 끝날 때 다시 찾고, 도는 중에 또 부르면 끝난 뒤 한 번 더
@@ -179,7 +186,24 @@
     b.querySelector(".rl-dot").hidden = !dotOn();
     html = compose();
   });
-  const paint = () => { const b = document.getElementById("rdLive"); if (!b) return; if (html) { if (b.innerHTML !== html) b.innerHTML = html; b.hidden = false; foldPrev(b); } else b.hidden = true; };
+  // 1분 갱신으로 다시 그려도 넘겨 둔 장은 그대로(테마 이름으로 기억)
+  const pgKey = (pg) => pg.closest(".rd-card")?.querySelector(".rd-h b")?.textContent || "";
+  const paint = () => {
+    const b = document.getElementById("rdLive"); if (!b) return;
+    if (html) {
+      if (b.innerHTML !== html) {
+        const keep = new Map([...b.querySelectorAll(".rl-pg")].filter((x) => x.scrollLeft > 0).map((x) => [pgKey(x), x.scrollLeft / (x.clientWidth || 1)]));
+        b.innerHTML = html;
+        for (const x of b.querySelectorAll(".rl-pg")) { const k = keep.get(pgKey(x)); if (k) { x.scrollLeft = Math.round(k) * x.clientWidth; dots(x); } }
+      }
+      b.hidden = false; foldPrev(b);
+    } else b.hidden = true;
+  };
+  function dots(pg) {
+    const i = Math.round(pg.scrollLeft / (pg.clientWidth || 1));
+    pg.nextElementSibling?.querySelectorAll("i").forEach((d, j) => d.classList.toggle("on", j === i));
+  }
+  document.addEventListener("scroll", (e) => { if (e.target.classList?.contains("rl-pg")) dots(e.target); }, true);
   async function render() {
     if (!document.getElementById("rdLive")) return;
     if (busy) { again = true; paint(); return; }
