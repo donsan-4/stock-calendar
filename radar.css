@@ -221,3 +221,33 @@ a.rd-why:hover { color: var(--text); }
 @media (hover: hover) and (pointer: fine) { .rd-card:hover .rl-nv { display: grid; place-items: center; } }
 /* 좁은 폰(380px↓)에서 'NXT 16:48'처럼 시각이 길어지면 '전체 ›'가 밀려 나감 → BETA 표시만 숨김 */
 @media (max-width: 380px) { #rdLive .rl-h .bt { display: none; } }
+
+/* 테마 수급 칸(12-08): 테마마다 한 줄, 가운데 0선 · 순매수 빨강 → · 순매도 파랑 ← */
+#rdLive .rl-flow { padding: 10px 14px 8px; }
+.rf-r { display: grid; grid-template-columns: minmax(0, 1.15fr) repeat(2, minmax(0, 1fr)); gap: 10px; align-items: center; padding: 6px 0; }
+.rl-flow.p3 .rf-r { grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, 1fr)); }
+.rf-r + .rf-r { border-top: 1px solid var(--line); }
+.rf-hd { padding: 0 0 4px; font-size: 11px; color: var(--muted); font-weight: 600; text-align: center; }
+.rf-r .th { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rf-r .th i { flex: none; width: 7px; height: 7px; border-radius: 2px; background: var(--tc); }
+.rf-r .c { display: grid; gap: 3px; }
+.rf-r .bar { position: relative; height: 6px; border-radius: 3px; background: var(--surface-2); }
+.rf-r .bar::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--line-strong); }
+.rf-r .bar i { position: absolute; top: 0; bottom: 0; }
+.rf-r .bar i.b { left: 50%; background: var(--up); border-radius: 0 3px 3px 0; }
+.rf-r .bar i.s { right: 50%; background: var(--down); border-radius: 3px 0 0 3px; }
+.rf-r .c b { font-family: var(--rd-mono); font-size: 11.5px; text-align: center; }
+.rf-r .c b.b { color: var(--up); } .rf-r .c b.s { color: var(--down); }
+.rf-ft { margin: 6px 0 0; font-size: 10.5px; color: var(--muted); text-align: right; }
+
+/* 비중 막대 칸 오른쪽 아래 '수급' 버튼(12-08 사용자) */
+#rdLive .rd-mix { position: relative; }
+.rl-fbtn { position: absolute; right: 10px; bottom: 8px; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 8px 0 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--text-2); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.rl-fbtn svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.rl-fbtn.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.rl-fbtn.on svg { transform: rotate(180deg); }
+#rdLive .rl-flow { margin: 0 0 10px; }
+.rf-tt { margin: 0 0 4px; font-size: 13px; font-weight: 800; }
+.rf-tt span { margin-left: 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
+#rdLive .rd-mix:has(.rl-fbtn) .mx-lg { padding-right: 58px; }
+.rl-flow.p3 .rf-r .th { font-size: 12px; letter-spacing: -0.03em; white-space: normal; word-break: keep-all; line-height: 1.25; }

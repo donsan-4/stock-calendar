@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-39";
+  const V = "20261208-41";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -51,6 +51,36 @@
     const why = t.why ? `<a class="rd-why" href="${esc(t.why.link || "radar.html")}" target="_blank" rel="noopener">${esc(t.why.title)}</a>` : "";
     return `<article class="rd-card${i === 0 ? " top" : ""}" style="--tc:${COLORS[i]}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${money(t.sum)}</span></div>${why}${list(t.stocks)}</article>`;
   }
+  // 테마 수급(12-08 사용자 "카드 밑 바, 순매수 빨강 순매도 파랑" → "한 화면(카드 안)에 하지 말고"): 카드 아래 따로 한 칸
+  //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
+  // 12-08 사용자 "수급 버튼을 비중 막대 칸 오른쪽 아래에 두고 누르면 아래에 보이게" — 펼침은 기억
+  let flowOpen = (() => { try { return localStorage.getItem("sc:rlFlow") === "1"; } catch (e) { return false; } })();
+  const invOk = () => !!(window.RD_INV?.by && window.RD_INV.date === FILE?.date && atIdx < 0);
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest?.("#rdLive .rl-fbtn")) return;
+    flowOpen = !flowOpen; try { localStorage.setItem("sc:rlFlow", flowOpen ? "1" : "0"); } catch (err) {}
+    const b = document.getElementById("rdLive"); const bd = b?.querySelector(".rl-body"); if (!bd || !FILE) return;
+    const ts = times(), at = atIdx < 0 ? null : ts[atIdx], R = window.Radar.build(FILE, window, NEWS, at); if (!R) return;
+    bd.innerHTML = body(R, at); html = b.innerHTML;
+  });
+  function flows(R, at) {
+    const I = window.RD_INV;
+    if (!I?.by || at || I.date !== FILE?.date) return "";
+    const L = R.themes.slice(0, CARDS).map((t, i) => {
+      const sum = [0, 0, 0]; let n = 0;
+      for (const x of t.stocks) { const v = I.by[x.code]; if (!v) continue; n++; v.forEach((a, k) => { if (a != null) sum[k] += a; }); }
+      return { t, i, sum, n };
+    }).filter((x) => x.n);
+    if (!L.length) return "";
+    const cols = I.hasP ? [1, 2, 0] : [1, 2];
+    const sc = Math.max(1, ...L.flatMap((x) => cols.map((k) => Math.abs(x.sum[k]))));
+    const cell = (v) => { const w = Math.min(50, (Math.abs(v) / sc) * 50); return `<span class="c"><span class="bar"><i class="${v >= 0 ? "b" : "s"}" style="width:${w.toFixed(1)}%"></i></span><b class="${v >= 0 ? "b" : "s"}">${v > 0 ? "+" : ""}${Math.round(v).toLocaleString()}</b></span>`; };
+    const name = ["개인", "외인", "기관"];
+    return `<div class="card rl-flow${I.hasP ? " p3" : ""}"><p class="rf-tt">테마 수급 <span>${esc(I.note || "")} ${esc(I.t || "")}</span></p>`
+      + `<div class="rf-r rf-hd"><span></span>${cols.map((k) => `<span>${name[k]}</span>`).join("")}</div>`
+      + L.map((x) => `<div class="rf-r"><span class="th" style="--tc:${COLORS[x.i]}"><i></i>${esc(x.t.name)}</span>${cols.map((k) => cell(x.sum[k])).join("")}</div>`).join("")
+      + `<p class="rf-ft">카드에 든 종목(최대 6개) 순매수 합, 억 · ${I.kind === "close" ? "장 마감 잠정(저녁까지 조금 바뀔 수 있음)" : "장중 추정치(외인·기관만, 하루 5번, 마감과 차이 큼)"}</p></div>`;
+  }
   function list(st) {
     const xs = st.slice(0, MAXS);
     if (xs.length <= ROWS) return `<ol class="rd-ls">${xs.map(row).join("")}</ol>`;
@@ -89,7 +119,8 @@
     const solo = R.solo.reduce((a, x) => a + x.amt, 0), tot = R.themes.reduce((a, t) => a + t.sum, 0) + solo;
     if (!tot) return "";
     return `<div class="rd-mix card"><div class="mx-bar">${R.themes.map((t, i) => `<i style="flex:${t.sum};--tc:${COLORS[i] || "var(--line-strong)"}"></i>`).join("")}${solo ? `<i class="etc" style="flex:${solo}"></i>` : ""}</div>`
-      + `<div class="mx-lg">${R.themes.slice(0, 5).map((t, i) => `<span style="--tc:${COLORS[i]}"><i></i>${esc(t.name)} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div></div>`;
+      + `<div class="mx-lg">${R.themes.slice(0, 5).map((t, i) => `<span style="--tc:${COLORS[i]}"><i></i>${esc(t.name)} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
+      + (invOk() ? `<button type="button" class="rl-fbtn${flowOpen ? " on" : ""}" aria-expanded="${flowOpen}">수급<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>` : "") + `</div>`;
   }
   // 12-08 사용자: '전일 주도테마·주도주' 바 하나만 누르면 주도테마·주도주 → 핫한 특징테마 → 특징주 → 신고가 순서로 쭉
   function foldPrev(b) {
@@ -132,7 +163,8 @@
       + `</ul></div>`;
   }
   function body(R, at) {
-    return mix(R) + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15%</p>` + (at ? "" : watch(R)) + alertsHtml(FILE, NEWS, at);
+    return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15%</p>`
+ + (at ? "" : watch(R)) + alertsHtml(FILE, NEWS, at);
   }
   // 지난 날짜 되감기(12-08 스레드 독자 "과거 날짜들 시간대별로 확인은 힘들까요?" → 사용자 "이것도 되냐"):
   //  movers-data intraday에 날짜별 장중 파일(kis-날짜.json·날짜.json, 15:20 이후 저장)이 있는 날만. 12-03부터(12-05 없음)
@@ -156,7 +188,7 @@
     DAY = sel.value === kDay() ? null : sel.value; atIdx = -1;
     if (DAY) {
       const f = (await get(`intraday/kis-${DAY}.json`)) || (await get(`intraday/${DAY}.json`));
-      FILE = f?.date === DAY ? f : null; NEWS = await get(`intraday/radar-news-${DAY}.json`);
+      FILE = f?.date === DAY ? f : null; NEWS = await get(`intraday/radar-news-${DAY}.json`); await invGet(DAY);
       html = compose(); paint();
     } else { html = ""; render(); }
   });
@@ -255,7 +287,7 @@
           if (a?.date === f.date && a.snaps?.length) { const lt = lastT(f); f = { ...f, src: "after", snaps: [...f.snaps, ...a.snaps.filter((x) => x.t > lt && x.s?.length)] }; }
         }
       }
-      if (window.Radar && f) { FILE = f; NEWS = await get(`intraday/radar-news-${f.date}.json`); }
+      if (window.Radar && f) { FILE = f; NEWS = await get(`intraday/radar-news-${f.date}.json`); await invGet(f.date); }
       else FILE = NEWS = null;
       html = compose();
       // 오늘 자료로 카드가 안 생기면(장 시작 전·휴장) → 마지막 거래일 파일로
@@ -269,6 +301,12 @@
     if (again) { again = false; render(); }
   }
   let KIS = null, lastFetch = 0;
+  // 테마 수급(종목별 외인·기관·개인, kis.mjs inv): 오늘은 inv-latest, 지난 날짜는 inv-날짜. 시험용으로 미리 넣어 둔 값(RD_INV_FIX)이 있으면 그것
+  async function invGet(d) {
+    if (window.RD_INV_FIX) { window.RD_INV = window.RD_INV_FIX; return; }
+    const j = await get(d === kDay() ? "intraday/inv-latest.json" : `intraday/inv-${d}.json`);
+    window.RD_INV = j?.date === d ? j : null;
+  }
   // 장후엔 kis-latest(약 800KB)가 안 바뀜 → 10분에 한 번만 다시 받음
   let BASE = null, BASE_AT = 0;
   async function baseGet() {
