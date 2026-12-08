@@ -81,6 +81,13 @@
     watch($("#detail .pm-note"), t + "-news-end", tn + " · 테마별 뉴스 끝");
     watch($("#macro"), t + "-macro", tn + " · 매크로 한눈에");
     watch($("#viewRank"), "leaders-viewrank", "주도테마 · 실시간 조회순위");
+    // 12-08 새 칸: 전일 미장(1분시황), 실시간 주도테마 BETA·테마 히스토리·관심 많은데 돈 작은 테마·전일 자료 접힌 바(주도테마 장중)
+    watch($("#usmk"), "usmk", "1분시황 · 전일 미장");
+    watch($("#usmk .us-grp:last-child"), "usmk-stk", "1분시황 · 전일 미장 특징 종목");
+    watch($("#rdLive .rl-h"), "leaders-rdlive", "주도테마 · 실시간 주도테마");
+    watch($("#rdLive .rl-al"), "leaders-rdlive-al", "주도테마 · 테마 히스토리");
+    watch($("#rdLive .rl-watch"), "leaders-rdlive-watch", "주도테마 · 관심 많은데 돈 작은 테마");
+    watch($(".rl-prev"), "leaders-rlprev", "주도테마 · 전일 자료 접힌 바");
     document.querySelectorAll("#ix .ix-card h3").forEach(function (h) { // 지수·수급 탭 카드들
       var txt = h.textContent;
       for (var i = 0; i < IXCARD.length; i++) if (txt.indexOf(IXCARD[i][0]) > -1) { watch(h.closest(".ix-card"), "index-" + IXCARD[i][1], "지수·수급 · " + IXCARD[i][2]); break; }
@@ -103,7 +110,15 @@
     else if (t.closest("#ix [data-ixm]")) send("index-mkt", "지수·수급 · 시장 바꿈");
     else if (t.closest("#ix .ix-plot")) send("index-touch", "지수·수급 · 차트 만짐");
     else if (t.closest("#installBtn")) send("install", "홈 화면에 추가 누름");
+    else if (t.closest("#usmk .us-grp:first-child a")) send("usmk-sec", "전일 미장 · 섹터 누름");
+    else if (t.closest("#usmk a")) send("usmk-stock", "전일 미장 · 종목 누름");
+    else if (t.closest("#rdLive a.all")) send("rdlive-all", "실시간 주도테마 · 전체 보기 누름");
+    else if (t.closest("#rdLive .rl-more > summary")) send("rdlive-al-more", "테마 히스토리 · 더보기 누름");
+    else if (t.closest(".rl-prev > summary")) send("rlprev-open", "전일 자료 접힌 바 펼침");
+    else if (t.closest("#rdLive .rd-grid a, #rdLive .rd-grid .card")) send("rdlive-card", "실시간 주도테마 · 카드 누름");
   }, true);
+  // 실시간 주도테마 되감기 막대를 움직인 사람 (12-08)
+  document.addEventListener("input", function (e) { if (e.target.closest && e.target.closest("#rdLive .rl-at")) send("rdlive-rewind", "실시간 주도테마 · 되감기 막대 움직임"); }, true);
 
   // 탭별 머무는 시간: 화면이 켜져 있고 그 탭을 보고 있는 시간만 더해서, 10초·30초·1분·3분·10분을 넘으면 방문당 한 번씩
   // stay-<탭>-<구간> 이벤트(제목 '머문 시간 · …'). 2분 넘게 손을 안 대면(켜 두고 자리 비움) 멈춘다. 이벤트라 진짜 방문자 Totals엔 안 섞임
