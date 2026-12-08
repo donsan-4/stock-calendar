@@ -3,7 +3,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-10";
+  const V = "20261208-11";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -58,6 +58,13 @@
     d.innerHTML = `<summary><span class="lbl">전일 ${esc(lbl)}</span>${sb ? `<span class="sb">${esc(sb)}</span>` : ""}</summary>`;
     d.append(...nodes); b.parentElement.append(d);
   }
+  // 돈 비중 막대(12-08 사용자 "이건 왜 없어졌나"): radar.html과 같은 막대+범례, 개별이슈는 회색
+  function mix(R) {
+    const solo = R.solo.reduce((a, x) => a + x.amt, 0), tot = R.themes.reduce((a, t) => a + t.sum, 0) + solo;
+    if (!tot) return "";
+    return `<div class="rd-mix card"><div class="mx-bar">${R.themes.map((t, i) => `<i style="flex:${t.sum};--tc:${COLORS[i] || "var(--line-strong)"}"></i>`).join("")}${solo ? `<i class="etc" style="flex:${solo}"></i>` : ""}</div>`
+      + `<div class="mx-lg">${R.themes.slice(0, 5).map((t, i) => `<span style="--tc:${COLORS[i]}"><i></i>${esc(t.name)} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div></div>`;
+  }
   // 12-08 사용자: '전일 주도테마·주도주' 바 하나만 누르면 주도테마·주도주 → 핫한 특징테마 → 특징주 → 신고가 순서로 쭉
   function foldPrev(b) {
     const P = b.parentElement; if (!P) return;
@@ -87,7 +94,7 @@
       let R = null;
       if (window.Radar && f && (force || f.date === kDay())) R = window.Radar.build(f, window, await get(`intraday/radar-news-${f.date}.json`));
       html = R && R.themes.length ? `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t">${esc(R.t)}</span><a class="all" href="radar.html">전체 보기 ›</a></div>`
-        + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div>` : "";
+        + mix(R) + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div>` : "";
     } catch (e) { html = ""; } finally { busy = false; }
     paint();
     if (again) { again = false; render(); }
