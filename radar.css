@@ -187,3 +187,4 @@ a.rd-why:hover { color: var(--text); }
 .rl-watch li .n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .rl-watch li .top { margin-left: auto; color: var(--text-2); font-size: 12.5px; }
 .rl-watch li .top em { font-style: normal; font-weight: 700; color: var(--up, #e03131); font-variant-numeric: tabular-nums; }
+.rd-al .k-second .x::before { background: var(--text-2); }
