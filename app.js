@@ -1586,7 +1586,9 @@ function liftTitles(root) {
   loadFlow();
   // 장중(평일 08:55~15:45, 한국 시각)에만 2분마다 다시 읽음
   const flowLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && m >= 475 && m <= 945; };
-  setInterval(() => { if (document.visibilityState === "visible" && flowLive()) { loadFlow(); if (FLOW) renderFlow(); } }, 60 * 1000); // 1분(12-07 사용자, 수집도 1분) // 자료가 안 와도 '멈춤' 표시는 갱신
+  // 12-08 사용자 "폰에서 시간 갱신이 느림": 1분 주기를 아무 때나 돌리면 최대 1~2분 밀림 → 자료가 올라오는 시각(키움 :15초·한투 :26초 무렵) 직후인 매분 :32초에 맞춰 받음
+  const atSec = (sec, fn) => { const go = () => { let ms = ((sec * 1000 - (Date.now() % 60000)) + 60000) % 60000; if (ms < 1000) ms += 60000; setTimeout(() => { fn(); go(); }, ms); }; go(); };
+  atSec(32, () => { if (document.visibilityState === "visible" && flowLive()) { loadFlow(); if (FLOW) renderFlow(); } }); // 1분(12-07 사용자, 수집도 1분) // 자료가 안 와도 '멈춤' 표시는 갱신
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && flowLive() && loadFlow());
   // 장 끝난 뒤(15:30~20:00)에도 조회순위는 1분마다 (12-07 사용자 "종가베팅하려고 한참 쪼고 있는데 안 돌면 어쩌냐")
   //   한투 kis-view.json(1분) · 키움 kw-view.json(노트북, 5분) — 장중 파일은 그대로 두고 조회순위만 따로 받음
@@ -1598,7 +1600,8 @@ function liftTitles(root) {
       .then(([h, k, p]) => { VR_SRC[2] = h; VR_SRC[3] = k; VR_SRC[5] = p; renderViewRank(); });
   }
   loadView();
-  setInterval(() => { if (document.visibilityState === "visible" && viewLive()) loadView(); }, 60 * 1000);
+  atSec(33, () => { if (document.visibilityState === "visible" && viewLive()) loadView(); });
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && viewLive() && loadView());
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && viewLive() && loadView());
 
 
