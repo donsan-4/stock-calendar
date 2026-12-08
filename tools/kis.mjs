@@ -465,9 +465,25 @@ async function vsnap() {
     const miss = [...new Set(kv.map((r) => r[0]).filter((c) => c && !known.has(c)))].slice(0, 30);
     if (miss.length) vamt = (await multiPrice(miss.map((code) => ({ code })), hm < "09:00" ? "NX" : "J")).filter((x) => x.amt_eok > 0).map((x) => [x.code, x.amt_eok]);
   } catch (e) { console.log(`키움 조회순위 대금 실패: ${e.message}`); }
+  // 08:30~09:00 KRX 동시호가: NXT에 없는 종목은 키움·NXT 등락률이 0/빈칸 → KRX 예상체결 등락률(12-08 사용자 "왜 0.0%", 한국정보인증·지니언스 등)
+  let vexp = [];
+  if (hm >= "08:30" && hm < "09:00") {
+    try {
+      const pre = await ghRead("intraday/kw-pre.json").catch(() => null);
+      const kvr = pre && pre.date === day ? (pre.snaps || []).filter((x) => x.view?.length).pop()?.view || [] : [];
+      const need = [...new Set([...kvr.filter((r) => !r[2]).map((r) => r[0]), ...view.filter((r) => r[2] == null || r[2] === 0).map((r) => r[0])])].slice(0, 25);
+      for (const code of need) {
+        const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code }).catch(() => null);
+        const o = j?.output2 || {};
+        const r = o.antc_cntg_prdy_ctrt ?? o.antc_cntg_prdy_ctrt1;
+        if (r != null && r !== "" && num(o.antc_cnpr) > 0) vexp.push([code, r2(num(r))]);
+      }
+      console.log(`예상체결 ${vexp.length}/${need.length}종목 · 예: ${vexp.slice(0, 4).map((x) => x.join(" ")).join(", ")}`);
+    } catch (e) { console.log(`예상체결 실패: ${e.message}`); }
+  }
   const prev = await ghRead("intraday/kis-view.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis hts-top-view (장 마감 뒤)", fields: ["code", "name", "rate", "amt"], snaps: [] };
-  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, view, ...(vamt.length ? { vamt } : {}) }]).slice(-60);
+  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, view, ...(vamt.length ? { vamt } : {}), ...(vexp.length ? { vexp } : {}) }]).slice(-60);
   data.made = kstNow().toISOString().slice(0, 19);
   await ghWrite("intraday/kis-view.json", JSON.stringify(data), `한투 조회순위 ${day} ${hm}`);
   console.log(`${hm} 장후 조회순위 ${view.length}종목 · 1위 ${view[0][1]} · 키움에만 있는 종목 대금 ${vamt.length}개`);
@@ -503,7 +519,7 @@ try {
   else if (cmd === "close") await close();
   else if (cmd === "closetest") await close(true);
   else if (cmd === "vsnap") await vsnap();
-  else if (cmd === "views") { await token(); const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
+  else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
   else await probe();
 } catch (e) {
   console.error(`실패: ${e.message}`);

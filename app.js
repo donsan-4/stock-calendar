@@ -1513,6 +1513,12 @@ function liftTitles(root) {
         seen.add(code); rows.push({ code, name, rate, amt: amtOf.get(code) ?? (a > 0 ? a : undefined) });
       }
     }
+    // 장전(09:00 전): 키움이 0.0, 한투 NXT가 빈칸인 종목(NXT 미거래)은 KRX 예상체결 등락률(vexp, 08:30~)로, 그것도 없으면 '–' (12-08 사용자 "왜 0.0%")
+    if (snap.t < "09:00") {
+      const ex = new Map();
+      VR_SRC.filter((f) => f && f.date === vDate).forEach((f) => (f.snaps || []).slice(-3).forEach((sn) => (sn.vexp || []).forEach(([c, r]) => ex.set(c, r))));
+      rows.forEach((x) => { if (!x.rate) x.rate = ex.has(x.code) ? ex.get(x.code) : null; });
+    }
     const cnt = new Map();
     rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });
     const order = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
@@ -1523,7 +1529,7 @@ function liftTitles(root) {
     const live = today && (flowLive() || viewLive());
     const d = parse(vDate);
     if (vrPick && !color.has(vrPick)) vrPick = null;
-    const rt = (r) => r == null ? "" : `<span class="vr-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(1)}%</span>`;
+    const rt = (r) => r == null ? `<span class="vr-r amt">–</span>` : `<span class="vr-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(1)}%</span>`;
     const am = (a) => `<span class="vr-r amt">${a == null ? "–" : a >= 10000 ? `${(a / 10000).toFixed(1)}조` : `${Math.round(a).toLocaleString()}억`}</span>`;
     const cell = (x, i) => {
       const c = color.get(x.th);
