@@ -73,9 +73,11 @@ async function token() {
 }
 
 // ── 조회 (초당 20건 제한 → 호출 사이 0.1초) ──
+let nextAt = 0; // 동시에 불러도 전체가 초당 약 15건을 넘지 않게(호출 시작 간격 65ms)
 async function get(path, trId, params) {
-  for (let i = 0; i < 3; i++) {
-    await sleep(110);
+  for (let i = 0; i < 4; i++) {
+    const w = Math.max(0, nextAt - Date.now()); nextAt = Math.max(Date.now(), nextAt) + 65;
+    await sleep(w || 1);
     const r = await fetch(`${HOST}${path}?${new URLSearchParams(params)}`, {
       headers: { "content-type": "application/json; charset=utf-8", authorization: `Bearer ${await token()}`, appkey: KEY, appsecret: SECRET, tr_id: trId, custtype: "P" },
     });
@@ -136,6 +138,22 @@ async function rateRank(sort) {
       if (!code || !name || BAD.test(name)) continue;
       const price = num(r.stck_prpr), amt = r.acml_tr_pbmn != null ? num(r.acml_tr_pbmn) / 1e8 : (price * num(r.acml_vol)) / 1e8;
       out.push({ code, name, market: mkt, close: price, ret: r2(num(r.prdy_ctrt)), amt_eok: r1(amt), high: num(r.stck_hgpr), base: num(r.stck_sdpr) });
+    }
+  }
+  return out;
+}
+
+// 여러 종목 시가·고가·저가 등락률(기준가 대비 %) + 현재가 — 관심종목 멀티 시세(30개씩)
+async function ohlcMap(codes) {
+  const out = new Map();
+  for (let i = 0; i < codes.length; i += 30) {
+    const part = codes.slice(i, i + 30), q = {};
+    part.forEach((c, k) => { q[`FID_COND_MRKT_DIV_CODE_${k + 1}`] = "J"; q[`FID_INPUT_ISCD_${k + 1}`] = c; });
+    const j = await get("/uapi/domestic-stock/v1/quotations/intstock-multprice", "FHKST11300006", q);
+    for (const r of j.output || []) {
+      const code = String(r.inter_shrn_iscd || "").trim(), base = num(r.inter2_sdpr) || num(r.inter2_prdy_clpr);
+      const pc = (v) => (num(v) && base ? r2((num(v) / base - 1) * 100) : null);
+      if (code && base) out.set(code, { h: pc(r.inter2_hgpr), o: pc(r.inter2_oprc), l: pc(r.inter2_lwpr), p: num(r.inter2_prpr) });
     }
   }
   return out;
@@ -240,10 +258,15 @@ async function snap() {
   if (!(await tradingToday())) { console.log(`${day} 휴장일 — 수집 안 함`); return; }
   const rank = (await amountRank()).slice(0, TOP_N);
   if (!rank.length) throw new Error("거래대금 순위가 비어 있음");
+  // 행 = [코드, 이름, 등락률, 대금억, 고가%, 시가%, 저가%, 현재가] — 시가·저가·현재가는 레이더 가로 일봉 막대용(12-08 사용자)
+  let ohlc = new Map();
+  try { ohlc = await ohlcMap(rank.map((x) => x.code)); } catch (e) { console.log(`시가·고가·저가 실패: ${e.message}`); }
   const s = [];
   for (const x of rank) {
     const row = [x.code, x.name, x.ret, x.amt_eok];
-    if (x.amt_eok >= HIGH_MIN_AMT) { try { const h = await highRate(x.code); if (h != null) row.push(h); } catch (e) { console.log(`고가 실패 ${x.name}: ${e.message}`); } }
+    const o = ohlc.get(x.code);
+    if (o) row.push(o.h, o.o, o.l, x.close || o.p);
+    else if (x.amt_eok >= HIGH_MIN_AMT) { try { const h = await highRate(x.code); if (h != null) row.push(h); } catch (e) { console.log(`고가 실패 ${x.name}: ${e.message}`); } }
     s.push(row);
   }
   const mk = (x) => [x.code, x.name, x.ret, x.amt_eok];
@@ -270,7 +293,7 @@ async function snap() {
   try { nq = await nasdaqFut(); } catch (e) { console.log(`나스닥선물 실패: ${e.message}`); }
 
   const prev = await ghRead("intraday/kis-latest.json");
-  const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate"], snaps: [] };
+  const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], snaps: [] };
   data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(vamt.length ? { vamt } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
@@ -511,6 +534,101 @@ async function probe() {
   if (last) console.log(`키움 마지막 기록 ${last.d}: 코스피 ${last.kospi.toLocaleString()}억 · 코스닥 ${last.kosdaq.toLocaleString()}억`);
 }
 
+// ── 종가베팅 백테스트 자료(12-07 사용자: "14시 이후 1,000억 유입 + 종가 고가면 종베 사이즈") ──
+//   1) 전 종목 일봉 1년(한투 일봉) → 그날 +5%↑ & 대금 300억↑ 종목(사건)
+//   2) 사건마다 그날 분봉(한투 주식일별분봉, 최대 1년 보관)으로 14:00까지 대금 → 14시 이후 대금
+//   3) 다음 날 시가·고가·저가·종가(사건일 종가 대비 %) + 지수(코스피·코스닥) 상태
+//   결과는 movers-data backtest/closebet.json (분석은 따로). 시세 조회만, 화면엔 통계만 씀
+async function dailyBars(code, from, to) {
+  const out = [];
+  let end = to;
+  for (let g = 0; g < 4; g++) {
+    const j = await get("/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice", "FHKST03010100", {
+      FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code, FID_INPUT_DATE_1: from, FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: "D", FID_ORG_ADJ_PRC: "0",
+    });
+    const rows = (j.output2 || []).filter((r) => r.stck_bsop_date && num(r.stck_clpr) > 0);
+    out.push(...rows.map((r) => [r.stck_bsop_date, num(r.stck_oprc), num(r.stck_hgpr), num(r.stck_lwpr), num(r.stck_clpr), r1(num(r.acml_tr_pbmn) / 1e8)]));
+    if (rows.length < 100) break;
+    const last = rows.at(-1).stck_bsop_date; // 최신→과거 순
+    const d = new Date(Date.parse(dash(last) + "T00:00:00Z") - 864e5);
+    end = ymd8(d);
+    if (end < from) break;
+  }
+  const m = new Map(out.map((r) => [r[0], r]));
+  return [...m.values()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+async function minuteBars(code, d8, hhmmss) {
+  const j = await get("/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice", "FHKST03010230", {
+    FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hhmmss, FID_INPUT_DATE_1: d8, FID_PW_DATA_INCU_YN: "N", FID_FAKE_TICK_INCU_YN: "",
+  });
+  return (j.output2 || []).filter((r) => r.stck_bsop_date === d8).map((r) => ({ t: r.stck_cntg_hour, p: num(r.stck_prpr), h: num(r.stck_hgpr), v: num(r.cntg_vol), a: num(r.acml_tr_pbmn) }));
+}
+async function idxClose(iscd, from, to) {
+  const rows = {};
+  let end = new Date(Date.parse(dash(to) + "T00:00:00Z"));
+  const stop = Date.parse(dash(from) + "T00:00:00Z");
+  for (let g = 0; g < 20 && end.getTime() >= stop; g++) {
+    const f = new Date(Math.max(stop, end.getTime() - 65 * 864e5));
+    const j = await get("/uapi/domestic-stock/v1/quotations/inquire-daily-indexchartprice", "FHKUP03500100", {
+      FID_COND_MRKT_DIV_CODE: "U", FID_INPUT_ISCD: iscd, FID_INPUT_DATE_1: ymd8(f), FID_INPUT_DATE_2: ymd8(end), FID_PERIOD_DIV_CODE: "D",
+    });
+    for (const r of j.output2 || []) if (r.stck_bsop_date) rows[r.stck_bsop_date] = [num(r.bstp_nmix_oprc), num(r.bstp_nmix_hgpr), num(r.bstp_nmix_lwpr), num(r.bstp_nmix_prpr)];
+    end = new Date(f.getTime() - 864e5);
+  }
+  return rows;
+}
+// 여러 개를 동시에(작업자 n개) — 미국 서버↔한투 왕복이 길어 한 줄로 부르면 몇 시간 걸림(12-07 첫 실행)
+async function pool(items, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } }));
+}
+async function closebet(arg = "") {
+  const [fromArg, limArg] = String(arg).split(/\s+/);
+  const to = ymd8(new Date(Date.parse(kDay() + "T00:00:00Z")));
+  const from = fromArg ? fromArg.replace(/-/g, "") : ymd8(new Date(Date.now() - 372 * 864e5));
+  const all = await master();
+  const list = limArg ? all.slice(0, +limArg) : all;
+  console.log(`종목 ${list.length}개 · ${from}~${to}`);
+  const idx = { KOSPI: await idxClose("0001", from, to), KOSDAQ: await idxClose("1001", from, to) };
+  const events = [], dayAmt = {}; // dayAmt[날짜] = 그날 전 종목 대금 목록(순위 계산)
+  let n = 0;
+  await pool(list, 12, async (x) => {
+    let b;
+    try { b = await dailyBars(x.code, from, to); } catch (e) { console.log(`일봉 실패 ${x.name}: ${e.message}`); return; }
+    for (let i = 1; i < b.length; i++) {
+      const [d, o, h, l, c, amt] = b[i], pc = b[i - 1][4];
+      (dayAmt[d] ||= []).push(amt);
+      const rate = (c / pc - 1) * 100;
+      if (rate < 5 || amt < 300) continue;
+      const nx = b[i + 1];
+      events.push({ d, code: x.code, name: x.name, mkt: x.market, rate: r2(rate), hr: r2((h / pc - 1) * 100), amt, gap: r2((o / pc - 1) * 100),
+        nx: nx ? [r2((nx[1] / c - 1) * 100), r2((nx[2] / c - 1) * 100), r2((nx[3] / c - 1) * 100), r2((nx[4] / c - 1) * 100), nx[5]] : null });
+    }
+    if (++n % 200 === 0) console.log(`일봉 ${n}/${list.length} · 사건 ${events.length} · ${kHM()}`);
+  });
+  // 그날 대금 순위
+  for (const d in dayAmt) dayAmt[d].sort((a, b) => b - a);
+  for (const e of events) e.rank = dayAmt[e.d].findIndex((v) => v <= e.amt) + 1;
+  // 분봉: 13:31~15:30(120개) 한 번 → 14:00 대금·14:00 가격·14시 이후 고가
+  let k = 0, fail = 0;
+  await pool(events, 12, async (e) => {
+    try {
+      const m = await minuteBars(e.code, e.d, "153000");
+      if (!m.length) { e.m = null; return; }
+      m.sort((a, b) => a.t.localeCompare(b.t));
+      const cum = m.every((x, i) => i === 0 || x.a >= m[i - 1].a); // 누적값인지(분마다 값인지) 판단
+      const at14 = m.filter((x) => x.t <= "140000").at(-1);
+      const after = m.filter((x) => x.t > "140000");
+      const aft = cum ? (m.at(-1).a - (at14?.a ?? m[0].a)) : after.reduce((t, x) => t + x.a, 0);
+      e.m = { cum, aft: r1(aft / 1e8), p14: at14?.p ?? null, n: m.length, first: m[0].t, last: m.at(-1).t };
+    } catch (err) { fail++; e.m = null; if (fail < 5) console.log(`분봉 실패 ${e.name} ${e.d}: ${err.message}`); }
+    if (++k % 500 === 0) console.log(`분봉 ${k}/${events.length} (실패 ${fail}) · ${kHM()}`);
+  });
+  const out = { made: kstNow().toISOString().slice(0, 19), from, to, note: "사건 = +5%↑·대금 300억↑, nx = 다음 날 [시가,고가,저가,종가 %(사건일 종가 대비), 대금억], m.aft = 14시 이후 대금(억)", idx, events };
+  await ghWrite("backtest/closebet.json", JSON.stringify(out), `종가베팅 백테스트 자료 ${events.length}건`);
+  console.log(`끝: 사건 ${events.length}건, 분봉 실패 ${fail}`);
+}
+
 const cmd = process.argv[2] || "probe";
 try {
   if (cmd === "snap") await snap();
@@ -519,6 +637,8 @@ try {
   else if (cmd === "close") await close();
   else if (cmd === "closetest") await close(true);
   else if (cmd === "vsnap") await vsnap();
+  else if (cmd === "ohlc") { const a = (await amountRank()).slice(0, 5); const m = await ohlcMap(a.map((x) => x.code)); for (const x of a) console.log(x.name, x.ret, x.close, JSON.stringify(m.get(x.code))); }
+  else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
   else await probe();
 } catch (e) {

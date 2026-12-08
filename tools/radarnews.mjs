@@ -39,8 +39,8 @@ async function ghWrite(p, text, message) {
 }
 
 const strip = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'");
-async function news(q) {
-  const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(q)}&display=${DAY ? 100 : 30}&start=1&sort=date&format=json`;
+async function news(q, sort = "date") {
+  const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(q)}&display=${DAY ? 100 : 50}&start=1&sort=${sort}&format=json`;
   let r;
   for (let i = 0; i < 3; i++) { // 429(초당·하루 한도)는 조금 쉬었다 다시
     r = await fetch(url, { headers: { "X-NCP-APIGW-API-KEY-ID": process.env.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": process.env.NAVER_CLIENT_SECRET } });
@@ -53,13 +53,16 @@ async function news(q) {
 
 const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // 그날(전날 16시~당일 장중) 기사 중 종목 이름이 들어간 제목. [특징주]·상한가·급등 제목 먼저, 여러 종목 묶음 제목은 뺌
-function pick(name, items, day) {
+function pick(name, items, day, strict = false) {
   const from = new Date(Date.parse(day + "T00:00:00Z") - 8 * 3600e3).toISOString().slice(0, 16); // 전날 16:00(한국 시각)
   const to = day + "T23:59";
   const own = new RegExp(`${reEsc(name)}(?![가-힣A-Za-z0-9])`);
   const ok = items.filter((it) => it.pub && it.pub.slice(0, 16) >= from && it.pub.slice(0, 16) <= to && own.test(it.title)
     && !/오늘의 특징주|특징주 모음|마감 특징주|장마감|마감시황|\[마감/.test(it.title)
-    && !new RegExp(`[·,]\\s*${reEsc(name)}|${reEsc(name)}\\s*[·,]`).test(it.title));
+    // 자동 시세 기사(주가 ○원 상승·거래대금 ○억·순매수·○위 상승률 등)는 '왜'가 없어 뺌(12-08)
+    && !/주가,? \d+월 \d+일|\d[\d,]*원(에)?\s*(마감|상승|하락|…|\.\.\.|,)|\d+(\.\d+)?% (상승|하락|올라|내려)|거래대금 [\d,]+억|순매[수도]|상승률|하락률|만주 거래|\[상한가 종목\]|\[하한가|상한가 종목|급등주|급락주|52주 신고가 종목/.test(it.title)
+    && !new RegExp(`[·,]\\s*${reEsc(name)}|${reEsc(name)}\\s*·`).test(it.title)); // 12-08: "[특징주] 종목, …" 쉼표 뒤는 흔한 꼴이라 허용
+  if (strict) ok.splice(0, ok.length, ...ok.filter((it) => /특징주|상한가|급등|강세|껑충|들썩|쑥|수혜|기대|계약|수주|공급|승인|돌파|최초|협력|MOU|인수|합병|출시|선정|흑자|최대/.test(it.title)));
   if (!ok.length) return null;
   const score = (it) => (/특징주/.test(it.title) ? 4 : 0) + (/상한가|급등|강세|껑충|들썩|↑|쑥|뛴|오름|상승/.test(it.title) ? 2 : 0) + (it.pub.slice(0, 10) === day ? 1 : 0);
   const best = ok.slice().sort((a, b) => score(b) - score(a) || b.pub.localeCompare(a.pub))[0];
@@ -70,7 +73,8 @@ function pick(name, items, day) {
 async function main() {
   if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) { console.log("NAVER 키 없음 — 건너뜀"); return; }
   const day = DAY || kDay();
-  const src = DAY ? (await ghRead(`intraday/kis-${DAY}.json`)) || (await ghRead(`intraday/${DAY}.json`)) : await ghRead("intraday/kis-latest.json");
+  const latest = await ghRead("intraday/kis-latest.json");
+  const src = DAY ? (await ghRead(`intraday/kis-${DAY}.json`)) || (await ghRead(`intraday/${DAY}.json`)) || (latest?.date === DAY ? latest : null) : latest;
   if (src?.date !== day) { console.log(`${day} 장중 자료 없음 — 건너뜀`); return; }
   const OUT = `intraday/radar-news-${day}.json`;
   const cache = (await ghRead(OUT)) || {};
@@ -88,7 +92,10 @@ async function main() {
   let fails = 0;
   for (const n of todo) {
     try {
-      const p = pick(n.replace(/\d?우[B-C]?$/, ""), await news(`${n} 특징주`), day);
+      const nm = n.replace(/\d?우[B-C]?$/, "");
+      // 12-08: '종목 특징주' 최신순은 다른 종목 특징주에 밀려 대부분 못 찾음 → 이름을 따옴표로 묶고, 없으면 이름만 최신순
+      let p = pick(nm, await news(`"${nm}" 특징주`), day);
+      if (!p) p = pick(nm, await news(`"${nm}"`), day, true); // 이름만 검색은 재료 낱말 있는 제목만
       cache[n] = p ? { t: now, ...p } : { t: now };
       console.log(`${n} → ${p ? `${p.th || "-"} · ${p.title}` : "못 찾음"}`);
       fails = 0;

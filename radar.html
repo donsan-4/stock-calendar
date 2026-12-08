@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="styles.css?v=20261207-42" />
   <link rel="stylesheet" href="trend.css?v=20261206-2" />
-  <link rel="stylesheet" href="radar.css?v=20261207-10" />
+  <link rel="stylesheet" href="radar.css?v=20261208-3" />
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>
 <body class="trend-page radar-page">
@@ -43,13 +43,14 @@
       <h2><span class="rd-kick">THEME RADAR</span>실시간 주도테마 <span class="rd-beta">미리보기</span></h2>
       <div class="rd-ctl">
         <select id="rdDate" aria-label="날짜"></select>
-        <div class="ix-seg sm" role="group" aria-label="정렬"><button type="button" data-rdsort="sum" aria-pressed="true">누적 대금</button><button type="button" data-rdsort="in" aria-pressed="false">최근 30분</button></div>
+        <div class="ix-seg sm" role="group" aria-label="정렬"><button type="button" data-rdsort="sum" aria-pressed="true">누적 대금</button><button type="button" data-rdsort="in" aria-pressed="false">최근 30분</button><button type="button" data-rdsort="pm" aria-pressed="false">14시 이후</button></div>
       </div>
       <div class="rd-time"><input type="range" id="rdAt" min="0" max="0" value="0" aria-label="시각" /><span id="rdT"></span><span class="fl-live" id="rdLive" hidden title="1분마다 갱신"><i></i></span></div>
     </div>
     <div class="rd-mix" id="rdMix" hidden></div>
     <p class="rd-empty" id="rdEmpty" hidden></p>
     <div class="rd-grid" id="rdGrid"></div>
+    <section class="rd-sec" id="rdPmSec" hidden><h3>오후장 유입 <small>14시 이후 500억↑ 들어온 종목 · 대형주 제외</small></h3><ol class="card rd-nh" id="rdPm"></ol></section>
     <section class="rd-sec" id="rdNhSec" hidden><h3>종가 고가권 <small>주도 테마 3개 안 · 고가에서 1%p 안쪽 · 14:30부터</small></h3><ol class="card rd-nh" id="rdNh"></ol><p class="rd-note">조건에 맞는 종목을 보여 줄 뿐, 매매 권유가 아닙니다.</p></section>
     <section class="rd-sec" id="rdAlSec" hidden><h3>테마 알림 기록 <small>시험 중 · 아직 안 보냄</small></h3><ol class="card rd-al" id="rdAl"></ol></section>
     <section class="rd-sec" id="rdBigSec" hidden><h3>대형주</h3><div class="card rd-big" id="rdBig"></div></section>
@@ -60,7 +61,7 @@
   <script src="data/sectormap.js?v=20261207-13"></script>
   <script src="data/leaders.js"></script>
   <script src="data/themes-hist.js?v=20261207-1"></script>
-  <script src="radar.js?v=20261207-4"></script>
-  <script src="radar-page.js?v=20261207-8"></script>
+  <script src="radar.js?v=20261208-2"></script>
+  <script src="radar-page.js?v=20261208-1"></script>
 </body>
 </html>

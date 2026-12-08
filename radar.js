@@ -37,7 +37,7 @@
     [/바이오|제약|헬스케어|파마/, "바이오"], [/증권|금융지주|은행|캐피탈/, "증권"], [/엔터|미디어/, "엔터"], [/게임/, "게임"],
     [/에어로스페이스|항공우주|위성/, "우주"], [/화장품|코스메/, "화장품"], [/건설/, "건설"], [/조선/, "조선"], [/지주$/, "지주"]];
   const ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스|스팩/;
-  const LIMIT = 29.5;
+  const LIMIT = 29.5, PM_IN = 500, PM_T = "14:00";
   const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const base = (n) => n.replace(/\d?우[B-C]?$/, "");
 
@@ -77,7 +77,8 @@
     if (D.auto[n]?.th) add(D.auto[n].th, 1.0);
     if (!out.size) { const k = NAME_HINT.find(([re]) => re.test(n)); if (k) add(k[1], 0.9); }
     // 오늘 뉴스 제목이 말하는 테마가 후보에 있으면 그게 오늘 테마(확정), 후보가 없을 때도 씀
-    if (newsTh && (out.has(newsTh) || !out.size)) return { lock: newsTh, list: [newsTh] };
+    // 뉴스 테마는 원래 그 종목의 주 테마 후보(가중치 1.15↑)일 때만 확정 — 12-08 LG에너지솔루션 '사이버 공격 충격 털고'가 보안으로 묶인 일
+    if (newsTh && ((out.get(newsTh) || 0) >= 1.15 || !out.size)) return { lock: newsTh, list: [newsTh] };
     if (newsTh) out.set(newsTh, 1.0);
     const list = [...out.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
     return { lock: list.length === 1 ? list[0] : null, list, w: out };
@@ -97,20 +98,28 @@
     const past = snaps.filter((x) => toMin(x.t) <= toMin(cur.t) - 28).pop() || null;
     const pm = past ? new Map([...past.s, ...(past.up || [])].map((r) => [r[0], r[3]])) : null;
     const pmMin = past ? Math.min(...past.s.map((r) => r[3])) : 0;
+    // 오후 유입(12-07 사용자 "오전장·오후장 돈 들어온 종목 나눠서, 오후장 000억 이상 유입",
+    //  "8시~20시 장이니 반인 14시부터"): 14:00 대금과의 차이.
+    //  14시에 대금 상위에 없던 종목은 그때 대금을 목록 맨 끝 값으로 봄(오후 유입을 부풀리지 않게)
+    const half = snaps.filter((x) => x.t <= PM_T).pop();
+    const isPm = !!half && cur.t > PM_T;
+    const nm = isPm ? new Map([...half.s, ...(half.up || [])].map((r) => [r[0], r[3]])) : null;
+    const nmMin = isPm ? Math.min(...half.s.map((r) => r[3])) : 0;
     // 종목 고르기
     const pool = new Map();
     for (const r of cur.s) if (r[2] >= 2) pool.set(r[0], r); // 2% 미만은 '오르는 테마'라 보기 어려워 뺌
     for (const r of cur.up || []) if (!pool.has(r[0]) && r[2] >= 5 && r[3] >= 300) pool.set(r[0], r);
     const stocks = [];
     const bigMin = Math.max(1000, Math.min(3000, 3000 * (toMin(cur.t) - 540) / 300));
-    for (const [code, name, rate, amt, high] of pool.values()) {
+    for (const [code, name, rate, amt, high, open, low, price] of pool.values()) {
       if (ETF.test(name)) continue;
       const c = cands(name, D, nw);
+      const aft = isPm ? Math.max(0, amt - (nm.has(code) ? nm.get(code) : Math.min(nmMin, amt))) : null;
       const inflow = pm ? Math.max(0, amt - (pm.has(code) ? pm.get(code) : Math.min(pmMin, amt))) : null;
       // 대형주(대금 3,000억↑인데 5% 미만): 지수 따라 움직인 돈이라 테마 카드·테마 끌어당김에서 빼고 '대형주' 칸으로
       //   (장 초반엔 대금이 덜 쌓였으니 기준을 시각에 맞춰 낮춤: 9시 30분 1,000억 → 오후 3,000억)
       const big = rate < 5 && amt >= bigMin;
-      stocks.push({ big, code, name, rate, amt, high: high ?? null, upT: upT.get(code) || null, am: am.has(code), inflow, c, th: c.lock || c.list[0] || null, news: nw?.[name]?.title ? nw[name] : null });
+      stocks.push({ big, code, name, rate, amt, high: high ?? null, open: open ?? null, low: low ?? null, price: price || null, upT: upT.get(code) || null, am: am.has(code), inflow, aft, c, th: c.lock || c.list[0] || null, news: nw?.[name]?.title ? nw[name] : null });
     }
     // 여러 후보 종목: 오늘 테마별 돈(확정 종목 + 지금 배정)으로 되풀이해 굳힘
     for (let it = 0; it < 4; it++) {
@@ -147,7 +156,7 @@
       if (!k || xs.length < 2 || !xs.some((x) => x.rate >= 5)) { solo.push(...xs); continue; }
       xs.sort(order);
       const why = xs.find((x) => x.news && canon(x.news.th) === k) || xs.find((x) => x.news) || null;
-      themes.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null });
+      themes.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null });
     }
     themes.sort((a, b) => b.sum - a.sum);
     // 종가 고가권(12-07 사용자: 종가베팅은 주도주에서, 종가=고가 좋아함): 상위 3개 테마 카드 안,
@@ -177,8 +186,11 @@
       }
     }
     solo.sort(order);
+    // 14시 뒤 500억↑ 유입 종목(2%↑ 오른 것만, 대형주는 지수 돈이라 뺌)
+    const thOf = new Map(themes.flatMap((g) => g.stocks.map((x) => [x.code, g.name])));
+    const pmIn = isPm ? stocks.filter((x) => !x.big && x.aft >= PM_IN).map((x) => ({ ...x, th: thOf.get(x.code) || "개별이슈" })).sort((a, b) => b.aft - a.aft) : [];
     bigs.sort((a, b) => b.amt - a.amt);
-    return { date: file.date, t: cur.t, past: past?.t || null, themes, solo, bigs, nearHigh, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
+    return { date: file.date, t: cur.t, past: past?.t || null, themes, solo, bigs, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
   }
   const clean = (t) => String(t || "").replace(/^\s*[\[【(]\s*(특징주|특징|단독|속보)\s*[\]】)]\s*/, "").replace(/^\s*특징주\s*[:\-·]?\s*/, "").trim();
 
@@ -249,5 +261,5 @@
     return out;
   }
 
-  G.Radar = { build, compare, canon, alerts };
+  G.Radar = { build, compare, canon, alerts, dict, cands };
 })(typeof window !== "undefined" ? window : globalThis);
