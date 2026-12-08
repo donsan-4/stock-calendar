@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="styles.css?v=20261207-42" />
   <link rel="stylesheet" href="trend.css?v=20261206-2" />
-  <link rel="stylesheet" href="radar.css?v=20261208-3" />
+  <link rel="stylesheet" href="radar.css?v=20261208-4" />
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>
 <body class="trend-page radar-page">
@@ -47,9 +47,9 @@
       </div>
       <div class="rd-time"><input type="range" id="rdAt" min="0" max="0" value="0" aria-label="시각" /><span id="rdT"></span><span class="fl-live" id="rdLive" hidden title="1분마다 갱신"><i></i></span></div>
     </div>
-    <div class="rd-mix" id="rdMix" hidden></div>
     <p class="rd-empty" id="rdEmpty" hidden></p>
     <div class="rd-grid" id="rdGrid"></div>
+    <div class="rd-mix" id="rdMix" hidden></div>
     <section class="rd-sec" id="rdPmSec" hidden><h3>오후장 유입 <small>14시 이후 500억↑ 들어온 종목 · 대형주 제외</small></h3><ol class="card rd-nh" id="rdPm"></ol></section>
     <section class="rd-sec" id="rdNhSec" hidden><h3>종가 고가권 <small>주도 테마 3개 안 · 고가에서 1%p 안쪽 · 14:30부터</small></h3><ol class="card rd-nh" id="rdNh"></ol><p class="rd-note">조건에 맞는 종목을 보여 줄 뿐, 매매 권유가 아닙니다.</p></section>
     <section class="rd-sec" id="rdAlSec" hidden><h3>테마 알림 기록 <small>시험 중 · 아직 안 보냄</small></h3><ol class="card rd-al" id="rdAl"></ol></section>
