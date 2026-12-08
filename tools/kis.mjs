@@ -126,13 +126,14 @@ async function nxtRank() {
   return out.sort((a, b) => b[3] - a[3]);
 }
 
-// 등락률 순위 — sort "0" 상승률순, "1" 하락률순 (한 글자, 0000은 OPSQ2002 오류) (시장별 30개)
+// 등락률 순위 — fid_prc_cls_code "1" = 전일 종가 대비(12-08 확인: "0"은 저가 대비라 갭 상승·상한가 직행 종목(코난테크·솔트룩스·인스피언 등)이 빠졌음)
+// sort "0" 상승률순, "1" 하락률순 (한 글자, 0000은 OPSQ2002 오류) (시장별 30개)
 async function rateRank(sort) {
   const out = [];
   for (const [mkt, iscd] of MKTS) {
     const j = await get("/uapi/domestic-stock/v1/ranking/fluctuation", "FHPST01700000", {
       fid_cond_mrkt_div_code: "J", fid_cond_scr_div_code: "20170", fid_input_iscd: iscd, fid_rank_sort_cls_code: sort,
-      fid_input_cnt_1: "0", fid_prc_cls_code: "0", fid_input_price_1: "", fid_input_price_2: "", fid_vol_cnt: "",
+      fid_input_cnt_1: "0", fid_prc_cls_code: "1", fid_input_price_1: "", fid_input_price_2: "", fid_vol_cnt: "",
       fid_trgt_cls_code: "0", fid_trgt_exls_cls_code: "0", fid_div_cls_code: "0", fid_rsfl_rate1: "", fid_rsfl_rate2: "",
     });
     for (const r of j.output || []) {
