@@ -203,3 +203,12 @@ a.rd-why:hover { color: var(--text); }
 /* 12-08 사용자 "카드랑 제목이랑 찝힌다": #detail h3.sx-h 음수 아래 여백이 이겨서 제목이 카드 윗선에 붙던 것 → 더 구체적인 선택자로 */
 #detail .rl-prev[open] > h3.sx-h { margin: 22px 10px 10px; }
 #detail .rl-prev[open] > h3.sx-h + .card { margin-top: 0; }
+
+/* 실시간 주도테마 카드: 종목 3개씩 두 장, 옆으로 넘김(12-08 사용자 "스와이프" "6개까진") */
+.rl-pg { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin: 0 -6px; padding: 0 6px; scroll-padding: 0 6px; }
+.rl-pg::-webkit-scrollbar { display: none; }
+.rl-pg > .rd-ls { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.rl-pg > .rd-ls + .rd-ls { margin-left: 12px; }
+.rl-dots { display: flex; justify-content: center; gap: 5px; margin-top: 4px; }
+.rl-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--line-strong); transition: background .15s, width .15s; }
+.rl-dots i.on { width: 12px; border-radius: 3px; background: var(--tc); }
