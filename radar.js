@@ -230,11 +230,12 @@
 
   // 테마 알림(12-07 사용자 "종목 말고 테마로 알림") — 그날 스냅샷을 처음부터 다시 돌려 조건을 넘은 순간을 기록
   //  ① 30분 새 유입 1,000억↑이면서 테마 대금의 20%↑(갑자기 몰림)  ② 새 테마가 1위로  ③ 같은 테마 두 번째·세 번째… 상한가(종목마다 한 번).  ①②는 같은 테마·같은 종류 60분에 한 번만
-  const ALERT_IN = 1000, ALERT_GAP = 60;
+  // 12-08 사용자 OK: 12시 이후엔 돈이 덜 돌아서 유입 기준 500억, 2위 바뀜도 기록
+  const ALERT_IN = 1000, ALERT_IN_PM = 500, ALERT_GAP = 60;
   function alerts(file, W, nw, at) {
     const times = (file?.snaps || []).filter((x) => x.s?.length && x.t >= "09:05" && (!at || x.t <= at)).map((x) => x.t);
     const out = [], last = new Map();
-    let prevTop = null;
+    let prevTop = null, c2 = null, n2 = 0, rep2 = null, last2 = null;
     const upSeen = new Map();
     for (const t of times) {
       const R = build(file, W, nw, t);
@@ -248,8 +249,21 @@
       const top = R.themes[0];
       // 1위 바뀜은 2위보다 20%↑ 앞설 때만(엎치락뒤치락 알림 막기)
       if (top && prevTop && top.name !== prevTop && t >= "09:10" && (!R.themes[1] || top.sum >= R.themes[1].sum * 1.2)) fire(top.name, "top", `${top.name} 1위로 (테마 대금 ${Math.round(top.sum).toLocaleString()}억)`);
+      // 2위 바뀜(1위는 그대로): 새 2위가 3분 이어서 2위를 지킬 때만(엎치락뒤치락 알림 막기, 12:22·12:23 2차전지↔로봇)
+      const sec = R.themes[1];
+      if (sec && sec.name === c2) n2++; else { c2 = sec?.name || null; n2 = 1; }
+      const old2 = rep2 ? R.themes.find((x) => x.name === rep2) : null;
+      if (c2 && n2 >= 3 && rep2 && c2 !== rep2 && top && top.name !== rep2 && t >= "09:12" && (!old2 || sec.sum >= old2.sum * 1.03)
+        && !(last2 && toMin(t) - toMin(last2) < 30)) { // 3%↑ 앞서고, 2위 알림끼리 30분 간격
+        last2 = t; rep2 = c2;
+        fire(c2, "second", `${c2} 2위로${old2 && old2 !== top ? `, ${old2.name} 제침` : ""} (테마 대금 ${Math.round(sec.sum).toLocaleString()}억)`);
+      }
+      // 처음 정해질 때·예전 2위가 1위로 올라간 경우는 알림 없이 기준만 바꿈(1위 바뀜은 따로 알림)
+      if (c2 && n2 >= 3 && (!rep2 || (top && rep2 === top.name))) rep2 = c2;
+      const inMin = t >= "12:00" ? ALERT_IN_PM : ALERT_IN;
       for (const g of R.themes) {
-        if (g.inflow != null && g.inflow >= ALERT_IN && g.inflow >= g.sum * 0.2) fire(g.name, "in", `${g.name} 30분 새 ${Math.round(g.inflow).toLocaleString()}억 유입 · ${g.stocks[0].name} 선두`);
+        //  테마 대금 대비 비율도 오후엔 20% → 7%(이미 큰 테마에 더 붙는 돈도 보이게, 예: 보안 7,730억에 30분 622억)
+        if (g.inflow != null && g.inflow >= inMin && g.inflow >= g.sum * (t >= "12:00" ? 0.07 : 0.2)) fire(g.name, "in", `${g.name} 30분 새 ${Math.round(g.inflow).toLocaleString()}억 유입 · ${g.stocks[0].name} 선두`);
         // 테마 안에서 새로 상한가 간 종목: 그날 그 테마 두 번째부터 알림(종목마다 한 번)
         const seen = upSeen.get(g.name) || [];
         for (const x of g.stocks.filter((y) => y.upT && y.upT <= t).sort((a, b) => a.upT.localeCompare(b.upT))) {
