@@ -18,6 +18,39 @@
  * ============================================================ */
 
 window.PREMARKET = {
+  "2026-12-09": {
+    news: [
+      { theme: "증시·정책", title: "나스닥 0.8% 반등했지만…엔비디아 5일째 하락[월스트리트in]", url: "https://n.news.naver.com/article/018/0006422405" },
+      { theme: "반도체", title: "[단독] K메모리 주도권 승부수 … 삼전닉스, 호남에 '팹 4기 +α' 짓나", url: "https://www.mk.co.kr/news/business/12229140", src: "매일경제" },
+      { theme: "반도체", title: "[분석] 이재용·최태원, 내년 1월 7일 광주행… 한전 변전소 착공과 맞물려 '호남 반도체 클러스터' 본궤도", url: "https://www.greened.kr/news/articleView.html?idxno=356849", src: "녹색경제신문" },
+      { theme: "반도체", title: "코스텍시스, 글로벌 반도체 기업 10여곳과 NDA…초정밀 구리 필러 샘플 공급", url: "https://v.daum.net/v/20261208143203641" },
+      { theme: "통신장비", title: "엔비디아, 韓 6G통신 대규모 직접 지원 발표·AI-RAN 500개 이상 구축 목표, RFHIC·KMW 등 관심", url: "https://www.market-ink.co.kr/news/articleView.html?idxno=16612", src: "마켓잉크" },
+      { theme: "통신장비", title: "파미셀, 두산에 광모듈 CCL용 난연제 첫 공급…CPO 공급망 진입", url: "https://www.thelec.kr/news/articleView.html?idxno=66511", src: "디일렉" },
+      { theme: "양자·보안", title: "[단독] 8만6000명 털린 한투저축은행, 앱 2주째 '먹통'…재개 시점도 못 정했다", url: "https://n.news.naver.com/mnews/article/119/0003164018" },
+      { theme: "양자·보안", title: "한싹, PQC 적용한 VPN 신규 제품 출시", url: "https://www.thebell.co.kr/front/newsview.asp?code=0400&key=202612081558404960101865&sicode=01", src: "더벨" },
+      { theme: "양자·보안", title: "美NSA, AI 암호 연구에 '보안인가' 의무화 검토…\"90년대 이후 최강 규제\"", url: "https://n.news.naver.com/mnews/article/018/0006421677" },
+      { theme: "양자·보안", title: "벡트로보틱스, 美 슈퍼매틱스 기술 글로벌 연계…\"아이온큐·케이던스 등 협업 논의\"", url: "https://www.newsprime.co.kr/news/article/?no=758201", src: "뉴스프라임" },
+      { theme: "양자·보안", title: "아우토크립트, 차량용 양자내성암호(PQC) 기술로 피지컬 AI 보안 선점 나서", url: "https://www.etoday.co.kr/news/view/2658177", src: "이투데이" },
+      { theme: "양자·보안", title: "안랩 \"내년엔 AI도 공격 대상… AI 에이전트가 해킹 통로로\"", url: "https://biz.chosun.com/it-science/ict/2026/12/08/BSTX4CQBCBCMDOSSPDY755AM4Y/", src: "조선비즈" },
+      { theme: "양자·보안", title: "이글루, 앤트로픽 '미토스' 대응 정부사업 수주…국가 핵심 전산망 750개 웹서비스 점검", url: "https://www.datatooza.com/article/202612081420111020afd33d0cda_80", src: "데이터투자" },
+      { theme: "AI·데이터센터", title: "혜인, 부산에 AI 데이터센터 발전설비 서비스 거점 구축", url: "https://n.news.naver.com/mnews/article/018/0006422215?sid=101" },
+      { theme: "AI·데이터센터", title: "\"AI로 번 돈보다 35조 더 썼다\"…빅테크 4사, 투자가 현금 첫 추월 '빨간불'", url: "https://n.news.naver.com/mnews/article/014/0005615759" },
+      { theme: "AI·데이터센터", title: "구글, 제미나이 코딩 모델 API 가격 2배 인상…개발자 비용 부담 가중", url: "https://n.news.naver.com/mnews/article/092/0002448673" },
+      { theme: "AI·데이터센터", title: "에스와이, MS·아마존 이어 글로벌 빅테크 '추가 확보'…AI 데이터센터 18곳 '공식 채택'", url: "http://m.newsprime.co.kr/section_view.html?no=758236&menu=index", src: "뉴스프라임" },
+      { theme: "전력·에너지", title: "정부, 텍사스 가스발전에 76억달러 연내 추가 송금…원전 투자는 내년 이후", url: "https://www.hani.co.kr/arti/economy/economy_general/1291047.html", src: "한겨레" },
+      { theme: "2차전지·전기차", title: "LG엔솔-이랜텍, 2조원 규모 中체리차 배터리 팩 첫 공급", url: "https://www.thelec.kr/news/articleView.html?idxno=66517", src: "디일렉" },
+      { theme: "2차전지·전기차", title: "LG엔솔, 멈췄던 공장 재가동…이르면 9일 전면 정상화", url: "https://n.news.naver.com/mnews/article/015/0005363163" },
+      { theme: "2차전지·전기차", title: "액스비스, LG엔솔 美랜싱 테슬라 6조규모 ESS 공급망 진입··'핵심 레이저 장비' 납품확인", url: "https://www.datatooza.com/article/202612081038151304afd33d0cda_80", src: "데이터투자" },
+      { theme: "2차전지·전기차", title: "정의선 회장 \"전기차 구매 부담 덜겠다\"…국내생산세액공제 도입에 화답", url: "https://www.mk.co.kr/news/business/12228794", src: "매일경제" },
+      { theme: "로봇", title: "3분기 휴머노이드 로봇 1만6000대 출하…서비스 시장이 성장 견인", url: "https://m.etnews.com/20261207000248", src: "전자신문" },
+      { theme: "로봇", title: "빅웨이브로보틱스, 삼성중공업에 휴머노이드·개발 플랫폼 공급", url: "https://n.news.naver.com/mnews/article/018/0006421777?sid=105" },
+      { theme: "로봇", title: "아틀라스 관절 이어 '손'까지··현대모비스, 휴머노이드 로봇손 CES 데뷔", url: "https://www.datatooza.com/article/20261207172526672afd33d0cda_80", src: "데이터투자" },
+      { theme: "로봇", title: "미국, 엔비디아 로봇용 칩도 수출통제하나…중국 휴머노이드 산업 '비상'", url: "https://www.irobotnews.com/news/articleView.html?idxno=50003", src: "로봇신문" },
+      { theme: "우주항공", title: "로켓 발사 넘어 돈 버는 우주로···커지는 1400조 시장 주목", url: "https://n.news.naver.com/mnews/article/018/0006421715" },
+      { theme: "우주항공", title: "하나에어로, 스페이스X 스타십 발사 규모 18배 확대 추진…우주발사체 제작용 툴 공급 이력 주목", url: "https://www.financialpost.co.kr/news/articleView.html?idxno=305565", src: "파이낸셜포스트" },
+      { theme: "M&A", title: "[단독] '농슬라' 대동, M&A 매물로 나왔다 [시그널]", url: "https://signalm.sedaily.com/article/20124216?sicode=01", src: "서울경제 시그널" },
+    ],
+  },
   "2026-12-08": {
     news: [
       { theme: "증시·정책", title: "나스닥 1.5%↓…테슬라·스페이스X 합병 무산에 엔비디아 리스크까지", url: "https://www.news1.kr/world/international-economy/6379044", src: "뉴스1" },
