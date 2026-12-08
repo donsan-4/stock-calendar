@@ -57,7 +57,10 @@ async function saveToken(token, exp) {
   await writeFile(TOKEN_FILE, Buffer.concat([iv, c.getAuthTag(), enc]));
 }
 let TOKEN = null;
-async function token() {
+// 동시에 여러 작업자가 불러도 발급은 한 번만(12-09: 1분당 1회 제한 EGW00133으로 첫 묶음 일봉이 빠짐)
+let TOKEN_P = null;
+function token() { return (TOKEN_P ||= tokenOnce().catch((e) => { TOKEN_P = null; throw e; })); }
+async function tokenOnce() {
   if (TOKEN) return TOKEN;
   TOKEN = await cachedToken();
   if (TOKEN) { console.log("토큰: 캐시 사용"); return TOKEN; }
