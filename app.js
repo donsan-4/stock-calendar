@@ -1363,11 +1363,12 @@ function liftTitles(root) {
   const loadRdNews = () => fetch(`https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/intraday/radar-news-${todayStr}.json?t=` + Math.floor(Date.now() / 60e3), { cache: "no-store" })
     .then((r) => r.ok ? r.text() : null).then((t) => { if (!t || t === rdNewsTxt) return; const j = JSON.parse(t); if (j && typeof j === "object") { rdNewsTxt = t; RD_NEWS = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
   loadAuto(); loadRdNews();
+  window.addEventListener("rd-th", () => renderViewRank()); // 레이더가 오늘 돈 흐름으로 굳힌 테마(radar-live.js)
   const nameTheme = (nm) => (NAME_THEME.find(([re]) => re.test(nm)) || [])[1] || null;
   const flowTheme = (nm) => {
     // 사람이 머지 없이 넣은 테마(themes-auto.json fix:true, 12-08 사용자 "라벨링은 머지 없이")는 맨 앞
     const b = nm.replace(/\d?우[B-C]?$/, ""), fx = window.SECTOR_FIX || {};
-    let t = (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || fx[nm] || fx[b] || newsTheme(nm) || newsTheme(b) || flowMap.get(nm) || flowMap.get(b) || AUTO_TH[nm]?.th || secMap.get(nm) || secMap.get(b) || nameTheme(nm);
+    let t = (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || fx[nm] || fx[b] || window.RD_TH?.[nm] || newsTheme(nm) || newsTheme(b) || flowMap.get(nm) || flowMap.get(b) || AUTO_TH[nm]?.th || secMap.get(nm) || secMap.get(b) || nameTheme(nm);
     if (!t) return null;
     t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();
     const i = THEME_SAME.findIndex((re) => re.test(t));

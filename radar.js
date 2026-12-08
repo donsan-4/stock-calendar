@@ -83,8 +83,10 @@
     //  12-08 사용자 "오늘 특징주 뉴스 테마 > 장마감 기록 > 과거 표 > 업종 표": 피해·악재 제목이 아니면 오늘 뉴스 테마가 확정
     //  단 '왜 오르나'를 말하는 [특징주] 제목일 때만(일반 기사 'LG화학-한국머크 치료제 협력'이 바이오로 끌고 가지 않게), 피해·악재 제목은 후보에도 안 넣음
     const nt = nw?.[name]?.title || "", neg = /공격|피해|유출|침해|털고|악재|우려/.test(nt), why = /특징주/.test(nt);
-    if (newsTh && !neg && (why || (out.get(newsTh) || 0) >= 1.15 || !out.size)) return { lock: newsTh, list: [newsTh] };
-    if (newsTh && !neg) out.set(newsTh, 1.0);
+    //  12-08 사용자 "시장의 맥락을 봐야함"(에스피소프트 특징주 제목은 'AI'지만 오늘 돈은 보안에서 같이 움직임):
+    //  [특징주] 뉴스 테마는 확정이 아니라 첫 후보(1.35)로만 — 5%↑ 종목은 아래 '오늘 테마별 돈'으로 다시 굳혀서, 원래 테마에 돈이 크게 몰려 있으면 그쪽으로 감
+    if (newsTh && !neg && !out.size) return { lock: newsTh, list: [newsTh] };
+    if (newsTh && !neg) out.set(newsTh, why ? 1.35 : Math.max(out.get(newsTh) || 0, (out.get(newsTh) || 0) >= 1.15 ? 1.35 : 1.0));
     const list = [...out.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
     return { lock: list.length === 1 ? list[0] : null, list, w: out };
   }
