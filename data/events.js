@@ -17,7 +17,9 @@
  * 선택 항목
  *   hot: true      → 빨간색 핵심 일정 (상단 고정 + 강조)
  *   until: "날짜"  → 여러 날 이어지는 일정 (예: 공모청약)
- *   time: "22:30"  → 시간 표시
+ *   time: "22:30"  → 시간 표시 (한국 일정용)
+ *   et: "14:00"    → 미국 동부시각. 화면에 '한국 12.10(목) 04:00'으로 자동 변환(서머타임 자동)
+ *   et: "장전" / "장후" → 美 실적 개장 전·장마감 후 발표 (한국 시각 자동)
  *   mark: true     → 형광펜 강조 (월간 주요일정에 들어간 일정)
  * ============================================================ */
 
@@ -89,17 +91,17 @@ window.EVENTS = [
   { date: "2026-12-07", title: "美 D램 담합 집단소송, 답변서 제출 기한", cat: "issue" },
   { date: "2026-12-07", title: "중국 주하이 에어쇼", cat: "conf" },
   { date: "2026-12-07", title: "美) 3년물 국채 입찰", cat: "us" },
-  { date: "2026-12-08", title: "美) 10년물 국채 입찰", cat: "us" },
-  { date: "2026-12-08", title: "美) 에어로바이런먼트(드론) 실적발표", cat: "earn" },
+  { date: "2026-12-08", title: "美) 10년물 국채 입찰", et: "13:00", cat: "us" },
+  { date: "2026-12-08", title: "美) 에어로바이런먼트(드론) 실적발표", et: "장후", cat: "earn" },
   { date: "2026-12-08", title: "스페이스X 상장 후 180일 보호예수 해제", cat: "issue", hot: true },
   { date: "2026-12-08", title: "마이크로소프트 연례 주주총회", cat: "issue" },
   { date: "2026-12-08", title: "Q2B26 × 시카고 퀀텀 서밋(양자)", cat: "conf" },
   { date: "2026-12-08", title: "국제지상군방위산업전시회", cat: "conf" },
   { date: "2026-12-08", title: "SK하이닉스 중국 충칭공장 지분매각 관련 재공시 기한", cat: "issue" },
   { date: "2026-12-08", until: "2026-12-09", title: "마더스제약 공모청약 (완제의약품 제조)", cat: "ipo" },
-  { date: "2026-12-09", title: "美) FOMC 회의 발표", mark: true, cat: "fed" },
-  { date: "2026-12-09", title: "美) 브로드컴 실적발표", mark: true, cat: "earn" },
-  { date: "2026-12-09", title: "美) 어도비 실적발표", mark: true, cat: "earn" },
+  { date: "2026-12-09", title: "美) FOMC 회의 발표", et: "14:00", mark: true, cat: "fed" },
+  { date: "2026-12-09", title: "美) 브로드컴 실적발표", et: "장후", mark: true, cat: "earn" },
+  { date: "2026-12-09", title: "美) 어도비 실적발표", et: "장후", mark: true, cat: "earn" },
   { date: "2026-12-09", title: "바클레이스 글로벌 테크놀로지 컨퍼런스", until: "2026-12-10", cat: "conf" },
   { date: "2026-12-09", title: "2026 일본 세미콘 반도체 전시회", cat: "conf" },
   { date: "2026-12-09", title: "정부 제2우주센터 입지 의결", cat: "kr" },
@@ -109,10 +111,10 @@ window.EVENTS = [
   { date: "2026-12-09", until: "2026-12-10", title: "다비오 공모청약", cat: "ipo" },
   { date: "2026-12-10", title: "인터엑스 공모청약", cat: "ipo" },
   { date: "2026-12-10", title: "대만) TSMC 11월 매출", mark: true, cat: "earn" },
-  { date: "2026-12-10", title: "美) 11월 소비자물가지수(CPI)", mark: true, cat: "us" },
-  { date: "2026-12-10", title: "美) 시에나(광통신) 실적발표", cat: "earn" },
-  { date: "2026-12-10", title: "美) 코스트코 실적발표", cat: "earn" },
-  { date: "2026-12-10", title: "美) 30년물 국채 입찰", cat: "us" },
+  { date: "2026-12-10", title: "美) 11월 소비자물가지수(CPI)", et: "08:30", mark: true, cat: "us" },
+  { date: "2026-12-10", title: "美) 시에나(광통신) 실적발표", et: "장전", cat: "earn" },
+  { date: "2026-12-10", title: "美) 코스트코 실적발표", et: "장후", cat: "earn" },
+  { date: "2026-12-10", title: "美) 30년물 국채 입찰", et: "13:00", cat: "us" },
   { date: "2026-12-10", title: "삼성전자, 첫 AI 스마트안경 '인텔리전트 아이웨어' 출시", mark: true, cat: "issue" },
   { date: "2026-12-10", title: "선물·옵션 동시만기일", mark: true, cat: "index", hot: true },
   { date: "2026-12-10", title: "美 텍사스 전력망(ERCOT), 데이터센터 영향 검토 보고서 발표", cat: "issue" },
@@ -124,13 +126,13 @@ window.EVENTS = [
   { date: "2026-12-11", until: "2026-12-14", title: "데스틴파워 공모청약 (전력변환장치)", cat: "ipo" },
   { date: "2026-12-12", title: "미국 혈액학회(ASH 2026)", mark: true, cat: "conf" },
   { date: "2026-12-16", title: "IEEE 국제 로봇 및 생체모방 학회(ROBIO)", mark: true, cat: "conf" },
-  { date: "2026-12-17", title: "美) 마이크론테크놀로지 실적발표", mark: true, cat: "earn" },
-  { date: "2026-12-22", title: "美) 20년물 국채 입찰", cat: "us" },
+  { date: "2026-12-17", title: "美) 마이크론테크놀로지 실적발표", et: "장후", mark: true, cat: "earn" },
+  { date: "2026-12-22", title: "美) 20년물 국채 입찰", et: "13:00", cat: "us" },
   { date: "2026-12-28", title: "美) 2년물·5년물 국채 입찰", cat: "us" },
-  { date: "2026-12-23", title: "美) 11월 개인소득·개인소비지출(PCE)", mark: true, cat: "us" },
+  { date: "2026-12-23", title: "美) 11월 개인소득·개인소비지출(PCE)", et: "08:30", mark: true, cat: "us" },
   { date: "2026-12-29", title: "中, 로봇 핵심 부품·기술 수출통제", mark: true, cat: "issue" },
-  { date: "2026-12-29", title: "美) 7년물 국채 입찰", cat: "us" },
-  { date: "2026-12-30", title: "美) FOMC 의사록 공개", mark: true, cat: "fed" },
+  { date: "2026-12-29", title: "美) 7년물 국채 입찰", et: "13:00", cat: "us" },
+  { date: "2026-12-30", title: "美) FOMC 의사록 공개", et: "14:00", mark: true, cat: "fed" },
   { date: "2027-01-06", until: "2027-01-09", title: "CES 2027", mark: true, cat: "conf" },
   { date: "2027-01-11", until: "2027-01-14", title: "JP모건 헬스케어 컨퍼런스", mark: true, cat: "conf" },
 ];
