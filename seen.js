@@ -143,7 +143,15 @@
       var dow = (kst.getUTCDay() + 6) % 7, mon = new Date(kst.getTime() - dow * 864e5).toISOString().slice(0, 10), month = day.slice(0, 7);
       var v = JSON.parse(localStorage.getItem("ds-visit") || "null");
       if (v && v.d === day) return;
+      // 12-08: 'ds-visit'은 12-07 저녁에 생김 → 그 전 단골은 시작 화면 날짜 'sc:splash'(12-03~, index.html이 덮기 전 값을 __dsPrevDay에 남김)나 다른 sc: 설정으로 기존 기기로 잡는다
+      if (!v) {
+        var pd = window.__dsPrevDay, old = null;
+        if (pd && /^\d{4}-\d{2}-\d{2}$/.test(pd) && pd < day) old = { d: pd };
+        else { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("sc:") === 0 && k !== "sc:splash") { old = { d: null }; break; } } }
+        if (old) { v = old; send("visit-ret-legacy", "방문 · 기록 전부터 온 기기", 1); }
+      }
       if (!v) send("visit-new", "방문 · 이 기기 첫 방문", 1);
+      else if (!v.d) send("visit-ret", "방문 · 다시 온 기기", 1);
       else {
         var gap = Math.round((Date.parse(day) - Date.parse(v.d)) / 864e5);
         send("visit-ret", "방문 · 다시 온 기기", 1);
