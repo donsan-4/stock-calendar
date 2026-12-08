@@ -176,3 +176,14 @@ a.rd-why:hover { color: var(--text); }
 #rdLive .rl-time input::-moz-range-thumb { width: 18px; height: 18px; background: var(--brand); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
 .rl-t0 { flex: none; font-family: var(--rd-mono); font-size: 11.5px; font-weight: 700; color: var(--muted); }
 .rl-hint { margin: 0 8px 2px; font-size: 11.5px; color: var(--muted); }
+/* 12-08 관심은 많은데 돈은 작은 테마(조회순위 2종목↑·+5%↑, 레이더 카드 밖) */
+#rdLive .rl-watch { margin: 12px 0 0; padding: 10px 14px; }
+.rl-w-h { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--text); display: flex; align-items: baseline; gap: 8px; }
+.rl-w-h span { margin-left: auto; font-size: 11.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rl-watch ul { list-style: none; margin: 0; padding: 0; }
+.rl-watch li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.rl-watch li:first-child { border-top: 0; }
+.rl-watch li b { font-weight: 700; color: var(--text); }
+.rl-watch li .n { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.rl-watch li .top { margin-left: auto; color: var(--text-2); font-size: 12.5px; }
+.rl-watch li .top em { font-style: normal; font-weight: 700; color: var(--up, #e03131); font-variant-numeric: tabular-nums; }

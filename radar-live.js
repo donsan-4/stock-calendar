@@ -3,7 +3,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-24";
+  const V = "20261208-25";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -96,8 +96,25 @@
   let FILE = null, NEWS = null, atIdx = -1;
   const times = () => { const t = (FILE?.snaps || []).filter((x) => x.s?.length).map((x) => x.t), m = t.filter((x) => x >= "09:00"); return m.length ? m : t; }; // 막대는 장 시작 09:00부터
   const tLabel = (t) => `${+FILE.date.slice(5, 7)}.${+FILE.date.slice(8)} ${t}`;
+  // 관심은 많은데 돈은 작은 테마(12-08 사용자 "조회순위엔 화장품 5개인데 레이더엔 없다" → "그래 그렇게 하자")
+  //  조회순위(app.js VR_NOW)에 2종목↑ + 그중 하나 +5%↑인데 레이더 테마 카드엔 없는 테마. 되감기 중엔 안 보임(조회순위는 지금 것뿐)
+  function watch(R) {
+    const V = window.VR_NOW;
+    if (!V || !FILE || V.date !== FILE.date) return "";
+    const cn = (t) => { try { return window.Radar.canon(t) || t; } catch (e) { return t; } };
+    const has = new Set(R.themes.map((t) => cn(t.name)));
+    const g = new Map();
+    for (const x of V.rows) { if (!x.th) continue; const t = cn(x.th); if (has.has(t)) continue; if (!g.has(t)) g.set(t, []); g.get(t).push(x); }
+    const L = [...g.entries()].filter(([, a]) => a.length >= 2 && a.some((x) => x.rate >= 5))
+      .map(([t, a]) => ({ t, a, sum: a.reduce((s, x) => s + (x.amt > 0 ? x.amt : 0), 0), top: a.reduce((b, x) => ((x.rate ?? -99) > (b.rate ?? -99) ? x : b)) }))
+      .sort((p, q) => q.a.length - p.a.length || q.top.rate - p.top.rate).slice(0, 3);
+    if (!L.length) return "";
+    return `<div class="card rl-watch"><p class="rl-w-h">관심은 많은데 돈은 작은 테마<span>조회순위 ${esc(V.t)}</span></p><ul>`
+      + L.map((w) => `<li><b>${esc(w.t)}</b><span class="n">조회 ${w.a.length}종목</span>${w.sum ? `<span class="n">대금 ${money(w.sum)}</span>` : ""}<span class="top">${esc(w.top.name)} <em>+${(+w.top.rate).toFixed(1)}%</em></span></li>`).join("")
+      + `</ul></div>`;
+  }
   function body(R, at) {
-    return mix(R) + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15%</p>` + alertsHtml(FILE, NEWS, at);
+    return mix(R) + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15%</p>` + (at ? "" : watch(R)) + alertsHtml(FILE, NEWS, at);
   }
   // 되감기 안내(12-08 사용자 OK): 처음 한 번만, 한 번 만지면 다시 안 뜸
   const hintSeen = () => { try { return localStorage.getItem("sc:rlHint") === "1"; } catch (e) { return true; } };
@@ -144,6 +161,7 @@
   const lastT = (f) => f?.snaps?.at(-1)?.t || "";
   const newer = (a, b) => (!a ? b : !b ? a : (a.date + lastT(a)) >= (b.date + lastT(b)) ? a : b);
   window.addEventListener("kis-data", (e) => { const n = newer(KIS, e.detail); if (n !== KIS) { KIS = n; if (document.getElementById("rdLive")) render(); } });
+  window.addEventListener("vr-data", () => { if (FILE && atIdx < 0 && html) { html = compose(); paint(); } });
   window.renderRadarLive = render;
   setInterval(() => { if (document.getElementById("rdLive") && !document.hidden) render(); }, 60000);
 })();
