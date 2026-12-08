@@ -66,7 +66,12 @@ function pick(name, items, day, strict = false) {
   if (!ok.length) return null;
   const score = (it) => (/특징주/.test(it.title) ? 4 : 0) + (/상한가|급등|강세|껑충|들썩|↑|쑥|뛴|오름|상승/.test(it.title) ? 2 : 0) + (it.pub.slice(0, 10) === day ? 1 : 0);
   const best = ok.slice().sort((a, b) => score(b) - score(a) || b.pub.localeCompare(a.pub))[0];
-  const th = (THEME_KW.find(([re]) => re.test(best.title)) || [])[1] || null;
+  // 테마는 대표 제목 하나가 아니라 그날 제목 전체로 투표(12-08 사용자 "에스피소프트 뉴스를 보면 양자보안 관련 뉴스가 있거든" — 대표 제목은 'AI 테마')
+  const vote = new Map();
+  for (const it of ok) { const t = (THEME_KW.find(([re]) => re.test(it.title)) || [])[1]; if (t) vote.set(t, (vote.get(t) || 0) + score(it) + 1); }
+  const top = [...vote.entries()].sort((a, b) => b[1] - a[1])[0];
+  const th0 = (THEME_KW.find(([re]) => re.test(best.title)) || [])[1] || null;
+  const th = top && top[1] > (vote.get(th0) || 0) ? top[0] : th0;
   return { title: best.title.slice(0, 140), link: best.link, th, pub: best.pub.slice(0, 16) };
 }
 
@@ -84,9 +89,12 @@ async function main() {
     for (const r of sn.s || []) if (r[2] >= 2) best.set(r[1], Math.max(best.get(r[1]) || 0, r[3]));
     for (const r of sn.up || []) if (r[2] >= 5 && r[3] >= 300) best.set(r[1], Math.max(best.get(r[1]) || 0, r[3]));
   }
+  // 조회순위(한투 마지막 스냅샷 + 키움 latest)에서 3%↑ 오른 종목도 — 앱 조회순위 테마도 '오늘 특징주 뉴스 테마'를 먼저 쓰게(12-08 사용자)
+  const kw = DAY ? null : await ghRead("intraday/latest.json");
+  for (const f of [src, kw]) { const sn = (f?.date === day ? f.snaps || [] : []).filter((x) => x.view?.length).pop(); for (const r of sn?.view || []) if (r[2] >= 3 && !best.has(r[1])) best.set(r[1], 0); }
   const now = kHM(), mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const todo = [...best.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n)
-    .filter((n) => !ETF.test(n) && (!cache[n] || (!cache[n].title && (DAY || mins(now) - mins(cache[n].t || "00:00") >= 30)))).slice(0, MAX);
+    .filter((n) => !ETF.test(n) && (!cache[n] || (DAY ? !cache[n].title : mins(now) - mins(cache[n].t || "00:00") >= (cache[n].title ? 60 : 30)))).slice(0, MAX); // 찾은 것도 1시간마다 새 기사로 다시(테마 투표 갱신)
   console.log(`${day} 후보 ${best.size} · 새로 찾을 것 ${todo.length}: ${todo.join(", ")}`);
   if (!todo.length) return;
   let fails = 0;

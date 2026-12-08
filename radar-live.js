@@ -3,7 +3,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-29";
+  const V = "20261208-31";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -118,7 +118,7 @@
   }
   // 지난 날짜 되감기(12-08 스레드 독자 "과거 날짜들 시간대별로 확인은 힘들까요?" → 사용자 "이것도 되냐"):
   //  movers-data intraday에 날짜별 장중 파일(kis-날짜.json·날짜.json, 15:20 이후 저장)이 있는 날만. 12-03부터(12-05 없음)
-  let DAY = null, DAYS = null;
+  let DAY = null, DAYS = null, rdThKey = "";
   const dLabel = (d) => `${+d.slice(5, 7)}.${+d.slice(8)}`;
   function dayPick() {
     if (!DAYS || DAYS.length < 2) return "";
@@ -149,6 +149,14 @@
     const ts = times(), at = atIdx < 0 ? null : ts[atIdx];
     const R = window.Radar.build(FILE, window, NEWS, at);
     if (!R || !R.themes.length) return "";
+    // 앱 조회순위도 레이더가 오늘 돈 흐름으로 굳힌 테마를 먼저 씀(12-08 사용자 "시장의 맥락을 봐야함")
+    if (!at && !DAY) {
+      const m = {};
+      for (const t of [...R.themes, ...(R.minor || [])]) for (const x of t.stocks) m[x.name] = t.name;
+      for (const x of R.solo || []) if (x.th) m[x.name] = x.th;
+      const k = JSON.stringify(m);
+      if (k !== rdThKey) { rdThKey = k; window.RD_TH = m; setTimeout(() => window.dispatchEvent(new Event("rd-th")), 0); }
+    }
     return `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t rl-tt">${esc(R.t)}</span><span class="fl-live rl-dot"${atIdx < 0 && !DAY ? "" : " hidden"} title="1분마다 갱신"><i></i></span>${dayPick()}<a class="all" href="radar.html${DAY ? `?d=${DAY}` : ""}" aria-label="전체 보기">전체 ›</a></div>`
       + (hintSeen() ? "" : `<p class="rl-hint">◀ 밀어서 지난 흐름 보기</p>`)
       + `<div class="rd-time rl-time"><span class="rl-t0">${esc(ts[0] || "09:00")}</span><input type="range" class="rl-at" min="0" max="${ts.length - 1}" value="${atIdx < 0 ? ts.length - 1 : atIdx}" aria-label="시각" /></div>`

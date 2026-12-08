@@ -1324,10 +1324,10 @@ function liftTitles(root) {
   const FLOW_RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/intraday/latest.json";
   const FLOW_TOP = 5, FLOW_WIN = 30;
   let FLOW = null;
-  const flowMap = (() => {
+  // 테마 우선순위(12-08 사용자 "업종 말고 시장의 테마대로", "그래 이대로하자"):
+  //  사람 정정 > 오늘 특징주 뉴스 테마 > 최근 30일 장마감 기록 > 과거 테마 표(5년) > 뉴스 자동(미분류) > 업종 표(예비) > 이름 단서
+  const flowMap = (() => { // 장마감 기록·과거 표 (업종 표·사람 정정은 따로)
     const m = new Map();
-    for (const [sec, names] of Object.entries(window.SECTOR_MAP || {})) for (const n of names) if (!m.has(n)) m.set(n, sec);
-    // 과거 전체 종목→테마 표(키움 5년 치 급등·대금 상위 + 뉴스 [특징주], tools/themehist.mjs → data/themes-hist.js) — 업종 표보다 먼저, 최근 장마감 기록·사람 정정보다 뒤
     for (const [n, v] of Object.entries(window.THEME_HIST || {})) m.set(n, Array.isArray(v) ? v[0] : v);
     const since = ymd(addDays(parse(todayStr), -30));
     for (const d of leaderDates.filter((x) => x >= since)) { // 오래된 날 → 최근 날 순으로 덮어씀
@@ -1335,9 +1335,14 @@ function liftTitles(root) {
       for (const t of D.themes || []) for (const s of t.stocks || []) if (s?.name) m.set(s.name, t.name);
       for (const t of D.sectors || []) for (const s of t.stocks || []) if (s?.name) m.set(s.name, t.name);
     }
-    for (const [n, t] of Object.entries(window.SECTOR_FIX || {})) m.set(n, t); // 사람이 정한 것이 맨 마지막(우선)
     return m;
   })();
+  const secMap = new Map();
+  for (const [sec, names] of Object.entries(window.SECTOR_MAP || {})) for (const n of names) if (!secMap.has(n)) secMap.set(n, sec);
+  // 오늘 특징주 뉴스 테마(tools/radarnews.mjs → intraday/radar-news-날짜.json, 장중 3분마다). '사이버 공격 충격 털고'처럼 피해·악재 제목은 테마로 안 씀
+  let RD_NEWS = {}, rdNewsTxt = "";
+  const NEWS_NEG = /공격|피해|유출|침해|털고|악재|우려/;
+  const newsTheme = (nm) => { const x = RD_NEWS[nm]; return x?.th && /특징주/.test(x.title || "") && !NEWS_NEG.test(x.title) ? x.th : null; }; // '왜 오르나'를 말하는 [특징주] 제목만
   // '반도체 관련주'·'반도체'처럼 같은 테마가 둘로 갈리지 않게 '관련주'·'테마' 꼬리는 떼고 묶음
   // 날마다 이름이 조금씩 다른 같은 테마(양자암호/보안·양자·보안·정보 보안/양자컴 등)는 하나로 묶고, 가장 최근 장마감 기록의 이름을 씀 (첫 방문 점검 B, 2026-12-05)
   const THEME_SAME = [/양자|보안/, /초전도/, /로봇/, /2차전지|이차전지/, /원전|원자력|SMR/i, /핵융합/];
@@ -1355,11 +1360,15 @@ function liftTitles(root) {
   // 12-08 사용자 "조회순위는 계속 변하잖아, 라벨링은 머지 없이": 수집이 미분류를 매분 찾아 넣으니 화면도 조회순위 받을 때마다 다시 읽음(바뀐 때만 다시 그림)
   const loadAuto = () => fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/themes-auto.json?t=" + Math.floor(Date.now() / 60e3), { cache: "no-store" })
     .then((r) => r.ok ? r.text() : null).then((t) => { if (!t || t === autoTxt) return; const j = JSON.parse(t); if (j && typeof j === "object") { autoTxt = t; AUTO_TH = j; window.AUTO_TH = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
-  loadAuto();
+  const loadRdNews = () => fetch(`https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/intraday/radar-news-${todayStr}.json?t=` + Math.floor(Date.now() / 60e3), { cache: "no-store" })
+    .then((r) => r.ok ? r.text() : null).then((t) => { if (!t || t === rdNewsTxt) return; const j = JSON.parse(t); if (j && typeof j === "object") { rdNewsTxt = t; RD_NEWS = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
+  loadAuto(); loadRdNews();
+  window.addEventListener("rd-th", () => renderViewRank()); // 레이더가 오늘 돈 흐름으로 굳힌 테마(radar-live.js)
   const nameTheme = (nm) => (NAME_THEME.find(([re]) => re.test(nm)) || [])[1] || null;
   const flowTheme = (nm) => {
     // 사람이 머지 없이 넣은 테마(themes-auto.json fix:true, 12-08 사용자 "라벨링은 머지 없이")는 맨 앞
-    let t = (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || flowMap.get(nm) || flowMap.get(nm.replace(/\d?우[B-C]?$/, "")) || AUTO_TH[nm]?.th || nameTheme(nm);
+    const b = nm.replace(/\d?우[B-C]?$/, ""), fx = window.SECTOR_FIX || {};
+    let t = (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || fx[nm] || fx[b] || window.RD_TH?.[nm] || newsTheme(nm) || newsTheme(b) || flowMap.get(nm) || flowMap.get(b) || AUTO_TH[nm]?.th || secMap.get(nm) || secMap.get(b) || nameTheme(nm);
     if (!t) return null;
     t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();
     const i = THEME_SAME.findIndex((re) => re.test(t));
@@ -1606,7 +1615,7 @@ function liftTitles(root) {
       .then(([h, k, p]) => { VR_SRC[2] = h; VR_SRC[3] = k; VR_SRC[5] = p; renderViewRank(); });
   }
   loadView();
-  atSec(33, () => { if (document.visibilityState === "visible" && viewLive()) { loadView(); loadAuto(); } });
+  atSec(33, () => { if (document.visibilityState === "visible" && viewLive()) { loadView(); loadAuto(); loadRdNews(); } });
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && viewLive() && loadView());
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && viewLive() && loadView());
 
