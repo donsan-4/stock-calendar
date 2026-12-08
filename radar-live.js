@@ -3,7 +3,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-12";
+  const V = "20261208-16";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -58,6 +58,16 @@
     d.innerHTML = `<summary><span class="lbl">전일 ${esc(lbl)}</span>${sb ? `<span class="sb">${esc(sb)}</span>` : ""}</summary>`;
     d.append(...nodes); b.parentElement.append(d);
   }
+  // 테마 알림 기록(12-08 사용자 "괜찮다 바로 배포"): 최근 것 위로 5개, 나머지는 '더 보기'
+  const AL_SHOW = 5;
+  function alertsHtml(f, news, at) {
+    let AL = [];
+    try { AL = (window.Radar.alerts(f, window, news, at || undefined) || []).reverse(); } catch (e) { AL = []; }
+    if (!AL.length) return "";
+    const li = (a, i) => `<li class="k-${a.kind}${i >= AL_SHOW ? " fx" : ""}"><span class="t">${esc(a.t)}</span><span class="x">${esc(a.text)}</span></li>`;
+    return `<h3 class="sx-h rl-al-h">테마 알림 <span class="badge">${AL.length}건</span></h3><div class="card rl-al"><ol class="rd-al">${AL.map(li).join("")}</ol>`
+      + (AL.length > AL_SHOW ? `<details class="rl-more"><summary>+${AL.length - AL_SHOW}개 더보기</summary><ol class="rd-al">${AL.slice(AL_SHOW).map((a) => li(a, 0)).join("")}</ol></details>` : "") + `</div>`;
+  }
   // 돈 비중 막대(12-08 사용자 "이건 왜 없어졌나"): radar.html과 같은 막대+범례, 개별이슈는 회색
   function mix(R) {
     const solo = R.solo.reduce((a, x) => a + x.amt, 0), tot = R.themes.reduce((a, t) => a + t.sum, 0) + solo;
@@ -70,7 +80,7 @@
     const P = b.parentElement; if (!P) return;
     const nodes = [], box = P.querySelector(":scope > .ld-red");
     if (box) nodes.push(box);
-    for (const key of ["핫한 특징테마", "특징주", "신고가"]) {
+    for (const key of ["장 마감 한마디", "한마디", "핫한 특징테마", "특징주", "신고가"]) {
       const h = [...P.querySelectorAll(":scope > h3.sx-h")].find((x) => (x.firstChild?.textContent || "").replace("오늘의 ", "").trim() === key);
       if (!h) continue;
       nodes.push(h); const c = h.nextElementSibling; if (c && c.classList.contains("card")) nodes.push(c);
@@ -82,20 +92,46 @@
     d.innerHTML = `<summary><span class="lbl">전일 ${esc(lbl)}</span>${sb ? `<span class="sb">${esc(sb)}</span>` : ""}</summary>`;
     d.append(...nodes); P.append(d);
   }
+  // 시간 되감기 막대(12-08 사용자 "개쩌는데? 앱에도 넣자"): radar.html과 같은 막대, 끝 = 실시간
+  let FILE = null, NEWS = null, atIdx = -1;
+  const times = () => (FILE?.snaps || []).filter((x) => x.s?.length).map((x) => x.t);
+  const tLabel = (t) => `${+FILE.date.slice(5, 7)}.${+FILE.date.slice(8)} ${t}`;
+  function body(R, at) {
+    return mix(R) + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div>` + alertsHtml(FILE, NEWS, at);
+  }
+  function compose() {
+    if (!FILE) return "";
+    const ts = times(), at = atIdx < 0 ? null : ts[atIdx];
+    const R = window.Radar.build(FILE, window, NEWS, at);
+    if (!R || !R.themes.length) return "";
+    return `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><a class="all" href="radar.html">전체 보기 ›</a></div>`
+      + `<div class="rd-time rl-time"><input type="range" class="rl-at" min="0" max="${ts.length - 1}" value="${atIdx < 0 ? ts.length - 1 : atIdx}" aria-label="시각" /><span class="rl-tt">${esc(tLabel(R.t))}</span><span class="fl-live rl-dot"${atIdx < 0 ? "" : " hidden"} title="1분마다 갱신"><i></i></span></div>`
+      + `<div class="rl-body">${body(R, at)}</div>`;
+  }
+  document.addEventListener("input", (e) => {
+    const sl = e.target.closest?.("#rdLive .rl-at"); if (!sl || !FILE) return;
+    const v = +sl.value, ts = times(); atIdx = v >= +sl.max ? -1 : v;
+    const at = atIdx < 0 ? null : ts[atIdx], R = window.Radar.build(FILE, window, NEWS, at); if (!R) return;
+    const b = document.getElementById("rdLive");
+    b.querySelector(".rl-body").innerHTML = body(R, at);
+    b.querySelector(".rl-tt").textContent = tLabel(R.t);
+    b.querySelector(".rl-dot").hidden = atIdx >= 0;
+    html = compose();
+  });
   const paint = () => { const b = document.getElementById("rdLive"); if (!b) return; if (html) { if (b.innerHTML !== html) b.innerHTML = html; b.hidden = false; foldPrev(b); } else b.hidden = true; };
   async function render() {
     if (!document.getElementById("rdLive")) return;
     if (busy) { again = true; paint(); return; }
     if (!live() && !force) { html = ""; paint(); return; }
+    if (atIdx >= 0 && html) { paint(); return; } // 되감기 보는 중엔 화면 그대로(끝으로 밀면 다시 실시간)
     busy = true;
     try {
       await deps();
       // 12-08 사용자 "4분 늦음": raw 주소는 CDN이 몇 분 묵혀 줌 → 앱이 1분마다 API로 받은 최신 자료(kis-data 이벤트)를 먼저 씀
       const f = KIS && KIS.date === kDay() ? KIS : newer(KIS, await get("intraday/kis-latest.json"));
-      let R = null;
-      if (window.Radar && f && (force || f.date === kDay())) R = window.Radar.build(f, window, await get(`intraday/radar-news-${f.date}.json`));
-      html = R && R.themes.length ? `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t">${esc(R.t)}</span><a class="all" href="radar.html">전체 보기 ›</a></div>`
-        + mix(R) + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div>` : "";
+      if (window.Radar && f && (force || f.date === kDay())) { FILE = f; NEWS = await get(`intraday/radar-news-${f.date}.json`); }
+      else FILE = NEWS = null;
+      html = compose();
     } catch (e) { html = ""; } finally { busy = false; }
     paint();
     if (again) { again = false; render(); }

@@ -152,3 +152,14 @@ a.rd-why:hover { color: var(--text); }
 .rl-prev[open] > .card { margin: 0 6px 10px; }
 #rdLive .rl-h { box-sizing: border-box; min-height: 40px; padding: 5px 6px 5px 14px; border-radius: 12px; margin: 0 0 10px; }
 #rdLive .rd-mix { margin: 0 0 10px; padding: 12px 14px; }
+.rl-al .rd-al li.fx { display: none; }
+.rl-al-h { margin-top: 14px; }
+.rl-al { padding: 6px 14px; }
+.rl-more > summary { list-style: none; cursor: pointer; padding: 8px 0 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); text-align: right; }
+.rl-more > summary::-webkit-details-marker { display: none; }
+.rl-more[open] > summary { display: none; }
+.rl-more > .rd-al { border-top: 1px solid var(--line); }
+#rdLive .rl-time { margin: 0 4px 10px; }
+#rdLive .rl-time input { max-width: none; }
+.rd-card.solo1 .rd-h b { color: var(--text-2); }
+.rd-card.solo1 .rd-h .sum { background: var(--surface-2); border-color: var(--line); }
