@@ -296,7 +296,7 @@
         const d = (DAYS || []).find((x) => x < kDay());
         const p = d && ((await get(`intraday/kis-${d}.json`)) || (await get(`intraday/${d}.json`)));
         // 12-08 사용자 "장 끝나도 수급 버튼 상시로": 마지막 거래일 화면에서도 그날 수급(inv-날짜)을 불러 버튼을 둠
-        if (p?.date === d) { FILE = p; NEWS = await get(`intraday/radar-news-${d}.json`); await invGet(d); html = compose(); }
+        if (d && p?.date === d) { FILE = p; NEWS = await get(`intraday/radar-news-${d}.json`); await invGet(d); html = compose(); }
       }
     } catch (e) { html = ""; } finally { busy = false; }
     paint();

@@ -710,7 +710,8 @@ function liftTitles(root) {
 
     const leadNames = new Map();
     L.sectors.forEach((s) => s.stocks.forEach((x) => leadNames.set(x.name, s.name)));
-    const leadRank = new Map(leadOrder(L).map((x, i) => [x.name, i + 1]));
+    // 번호는 주도1·2만(카드·1분시황과 같게). 주도 테마의 나머지 종목은 번호 없이 '주도'(12-08 점검: 이글루가 없는 '주도3'으로 뜸)
+    const leadRank = new Map(leadOrder(L).slice(0, 2).map((x, i) => [x.name, i + 1]));
 
     // 주도섹터 카드
     // 2026-12-06 사용자 "1·2가 화면을 다 잡아먹는다" → 큰 번호·큰 이름·종목 박스 대신 한 카드 안에 테마마다 짧게 (1분시황 주도테마와 같은 문법)
@@ -1494,8 +1495,10 @@ function liftTitles(root) {
     return { ...a, snaps: [...(a.snaps || []), ...extra].sort((x, y) => x.t.localeCompare(y.t)) };
   }
   // GitHub API(1분 단위 최신)는 IP당 시간 60번 한도 → 지금 화면에 꼭 필요한 파일만 API, 나머지는 raw(최대 5분 늦음) (12-08 사용자 "08:27인데 08:22")
-  const flowGet = (api, raw, viaApi = true) => (viaApi ? fetch(api, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" }) : Promise.reject(0))
-    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+  //  12-08 점검: 한도에 걸리면(403·429) 풀릴 때까지 API는 건너뛰고 바로 raw(실패 요청을 매분 두 번씩 보내던 것)
+  let apiOff = 0;
+  const flowGet = (api, raw, viaApi = true) => (viaApi && Date.now() > apiOff ? fetch(api, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" }) : Promise.reject(0))
+    .then((r) => { if (r.status === 403 || r.status === 429) apiOff = (+r.headers.get("x-ratelimit-reset") || 0) * 1000 || Date.now() + 600000; return r.ok ? r.json() : Promise.reject(r.status); })
     .catch(() => fetch(`${raw}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))))
     .catch(() => null);
   // NXT 프리마켓(08:00~08:50): 넥스트레이드 거래대금 상위 10(12-07 사용자) — 테마로 묶어 보여 주기만, 조건식(1,500억+15%)은 안 씀
@@ -1658,7 +1661,6 @@ function liftTitles(root) {
   }
   loadView();
   atSec(33, () => { if (document.visibilityState === "visible" && viewLive()) { loadView(); loadAuto(); loadRdNews(); } });
-  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && viewLive() && loadView());
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && viewLive() && loadView());
 
 
