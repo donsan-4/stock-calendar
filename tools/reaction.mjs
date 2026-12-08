@@ -227,7 +227,9 @@ async function main() {
   const companiesOf = (title) => {
     const found = [];
     let rest = String(title).replace(/^\s*(\[[^\]]{1,12}\]\s*)+/, " ");
-    for (const n of matchNames) if (rest.includes(n)) { found.push(n); rest = rest.split(n).join(" "); }
+    // 다른 낱말 속 이름은 빼기(12-09: '하이닉스' 안의 '이닉스')
+    const alone = (n) => { for (let i = rest.indexOf(n); i >= 0; i = rest.indexOf(n, i + 1)) if (!/[가-힣A-Za-z0-9]/.test(rest[i - 1] || "")) return true; return false; };
+    for (const n of matchNames) if (rest.includes(n) && alone(n)) { found.push(n); rest = rest.split(n).join(" "); }
     return found.slice(0, 4);
   };
   console.log(`종목 사전 ${matchNames.length}개 (KRX ${Object.keys(KRX).length})`);
