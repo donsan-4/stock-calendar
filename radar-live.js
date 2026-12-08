@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-41";
+  const V = "20261208-42";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -30,6 +30,7 @@
   async function deps() {
     css();
     if (!window.THEME_HIST) await script("data/themes-hist.js?v=20261207-1");
+    if (!window.THEME_RECENT) await script("data/themes-recent.js?v=20261208-1");
     if (!window.Radar) await script(`radar.js?v=${V}`);
     if (!AUTO) { AUTO = (await get("themes-auto.json")) || {}; window.AUTO_TH = window.AUTO_TH || AUTO; }
   }

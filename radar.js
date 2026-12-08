@@ -51,7 +51,7 @@
   // 12-08 최적화: 사전은 build 때마다 새로 만들던 것 → 날짜·원본 표가 같으면 다시 씀(되감기·알림에서 수백 번 불림)
   let DICT_C = null;
   function dict(W, d) {
-    const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.THEME_HIST, W.AUTO_TH];
+    const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.THEME_HIST, W.AUTO_TH, W.THEME_RECENT];
     if (DICT_C && DICT_C.k.every((x, i) => x === k[i])) return DICT_C.v;
     const v = dict0(W, d);
     DICT_C = { k, v };
@@ -71,9 +71,16 @@
         lead.set(s.name, a);
       }
     }
+    // 9개월 특징테마 기록(data/themes-recent.js, 12-08): 그날 이전 것만, 최근 테마부터 대표 이름으로
+    const recent = new Map(), dd = d.slice(2).replace(/-/g, "");
+    for (const [n, arr] of Object.entries(W.THEME_RECENT || {})) {
+      const a = [];
+      for (const [x, t] of arr) { if (x >= dd) continue; const c = canon(t); if (c && !a.includes(c)) a.push(c); }
+      if (a.length) recent.set(n, a);
+    }
     const sec = new Map();
     for (const [t, names] of Object.entries(W.SECTOR_MAP || {})) for (const n of names) if (!sec.has(n)) sec.set(n, canon(t));
-    return { fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, sec };
+    return { fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec };
   }
 
   // 종목 하나의 테마 후보 [{th, w}] — w = 처음 기울기(같은 돈이면 어느 후보를 먼저 볼지)
@@ -86,6 +93,8 @@
     const add = (t, w) => { const c = canon(t); if (c) out.set(c, Math.max(out.get(c) || 0, w)); };
     const newsTh = nw?.[name]?.th ? canon(nw[name].th) : null;
     (D.lead.get(n) || []).forEach((t, i) => add(t, 1.3 - i * 0.1));
+    // 9개월 특징테마 기록: 30일 장마감 다음, 5년 표보다 앞(시장이 최근 그 종목을 산 테마)
+    (D.recent.get(n) || []).slice(0, 3).forEach((t, i) => add(t, 1.22 - i * 0.06));
     const h = D.hist[n];
     // 5년 표의 뒤쪽 테마는 옛 기사로 붙은 게 많아 앞 2개만
     (Array.isArray(h) ? h : h ? [h] : []).slice(0, 2).forEach((t, i) => add(t, 1.15 - i * 0.1));
