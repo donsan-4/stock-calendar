@@ -3,7 +3,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-21";
+  const V = "20261208-22";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -94,22 +94,26 @@
   }
   // 시간 되감기 막대(12-08 사용자 "개쩌는데? 앱에도 넣자"): radar.html과 같은 막대, 끝 = 실시간
   let FILE = null, NEWS = null, atIdx = -1;
-  const times = () => (FILE?.snaps || []).filter((x) => x.s?.length).map((x) => x.t);
+  const times = () => { const t = (FILE?.snaps || []).filter((x) => x.s?.length).map((x) => x.t), m = t.filter((x) => x >= "09:00"); return m.length ? m : t; }; // 막대는 장 시작 09:00부터
   const tLabel = (t) => `${+FILE.date.slice(5, 7)}.${+FILE.date.slice(8)} ${t}`;
   function body(R, at) {
     return mix(R) + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15%</p>` + alertsHtml(FILE, NEWS, at);
   }
+  // 되감기 안내(12-08 사용자 OK): 처음 한 번만, 한 번 만지면 다시 안 뜸
+  const hintSeen = () => { try { return localStorage.getItem("sc:rlHint") === "1"; } catch (e) { return true; } };
   function compose() {
     if (!FILE) return "";
     const ts = times(), at = atIdx < 0 ? null : ts[atIdx];
     const R = window.Radar.build(FILE, window, NEWS, at);
     if (!R || !R.themes.length) return "";
     return `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t rl-tt">${esc(R.t)}</span><span class="fl-live rl-dot"${atIdx < 0 ? "" : " hidden"} title="1분마다 갱신"><i></i></span><a class="all" href="radar.html">전체 보기 ›</a></div>`
-      + `<div class="rd-time rl-time"><input type="range" class="rl-at" min="0" max="${ts.length - 1}" value="${atIdx < 0 ? ts.length - 1 : atIdx}" aria-label="시각" /></div>`
+      + (hintSeen() ? "" : `<p class="rl-hint">◀ 밀어서 지난 흐름 보기</p>`)
+      + `<div class="rd-time rl-time"><span class="rl-t0">${esc(ts[0] || "09:00")}</span><input type="range" class="rl-at" min="0" max="${ts.length - 1}" value="${atIdx < 0 ? ts.length - 1 : atIdx}" aria-label="시각" /></div>`
       + `<div class="rl-body">${body(R, at)}</div>`;
   }
   document.addEventListener("input", (e) => {
     const sl = e.target.closest?.("#rdLive .rl-at"); if (!sl || !FILE) return;
+    if (!hintSeen()) { try { localStorage.setItem("sc:rlHint", "1"); } catch (err) {} document.querySelector("#rdLive .rl-hint")?.remove(); }
     const v = +sl.value, ts = times(); atIdx = v >= +sl.max ? -1 : v;
     const at = atIdx < 0 ? null : ts[atIdx], R = window.Radar.build(FILE, window, NEWS, at); if (!R) return;
     const b = document.getElementById("rdLive");
