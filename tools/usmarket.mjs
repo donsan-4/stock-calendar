@@ -23,6 +23,50 @@ const etParts = (t) => {
 };
 export const inUsSession = (t = Date.now()) => { const e = etParts(t); return !["Sat", "Sun"].includes(e.wd) && e.hm >= 930 && e.hm < 1610; };
 
+// 업종 한글(12-08 사용자 "뭐하는 종목인지 뭔 섹터인지"): 나스닥 스크리너 industry(영문) → 짧은 한글. 못 찾으면 sector 한글
+const IND_KO = [
+  [/biotech|biological products/i, "바이오"],
+  [/pharmaceutical|drug/i, "제약"],
+  [/medical\/dental|medical specialities|medical electronics|surgical|ophthalmic/i, "의료기기"],
+  [/hospital|medical\/nursing|health/i, "의료서비스"],
+  [/semiconductor/i, "반도체"],
+  [/software|EDP services|computer communications/i, "소프트웨어"],
+  [/computer manufacturing|computer peripheral|office equipment/i, "컴퓨터·하드웨어"],
+  [/electronic components|electrical products|electronics distribution|electronic|electric(al)? equip/i, "전자부품"],
+  [/radio and television|telecommunications equipment/i, "통신장비"],
+  [/telecommunications|cable/i, "통신"],
+  [/banks|savings institutions/i, "은행"],
+  [/investment bankers|brokers|finance\/investors|investment managers/i, "증권·투자"],
+  [/finance: consumer|finance companies|credit/i, "금융서비스"],
+  [/insurance/i, "보험"],
+  [/real estate|REIT/i, "부동산·리츠"],
+  [/oilfield|oil & gas production|integrated oil|oil refining|petroleum|natural gas(?! distribution)/i, "석유·가스"],
+  [/electric utilities|power generation|natural gas distribution|water supply/i, "전력·유틸리티"],
+  [/coal/i, "석탄"],
+  [/precious metals|gold|silver|mining|metal fabrications/i, "금속·광산"],
+  [/steel|aluminum|iron/i, "철강"],
+  [/chemical|plastic|agricultural chemicals/i, "화학"],
+  [/aerospace|military|ordnance|defense/i, "항공우주·방산"],
+  [/industrial machinery|machinery|tools|pollution control|engineering/i, "산업기계"],
+  [/auto|motor vehicles|automotive/i, "자동차·부품"],
+  [/homebuilding|construction|building/i, "건설"],
+  [/airlines/i, "항공사"],
+  [/trucking|railroads|marine|transportation|air freight|delivery/i, "운송·물류"],
+  [/restaurant/i, "외식"],
+  [/recreational games|toys|sporting goods/i, "게임·완구"],
+  [/movies|entertainment|amusement|broadcasting|publishing|advertising|newspapers/i, "미디어·엔터"],
+  [/hotels|resorts|casino/i, "호텔·카지노"],
+  [/food|beverage|meat|farming|packaged|tobacco|beer|wine/i, "식음료"],
+  [/retail|department|clothing|apparel|catalog|stores|shoe/i, "유통·패션"],
+  [/business services|commercial services|professional services|consulting/i, "비즈니스 서비스"],
+];
+const SEC_KO = { technology: "기술", telecommunications: "통신", "health care": "헬스케어", finance: "금융", "real estate": "부동산", "consumer discretionary": "경기소비재", "consumer staples": "필수소비재", industrials: "산업재", "basic materials": "소재", energy: "에너지", utilities: "유틸리티" };
+export function indKo(sym, industry, sector) {
+  const s = String(industry || "");
+  for (const [re, ko] of IND_KO) if (s && re.test(s)) return ko;
+  return SEC_KO[String(sector || "").toLowerCase()] || "";
+}
+
 async function getJson(url, headers = {}) {
   const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json", ...headers }, signal: AbortSignal.timeout(30000) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -52,7 +96,7 @@ async function fromYahoo() {
 async function fromNasdaq() {
   const j = await getJson("https://api.nasdaq.com/api/screener/stocks?tableonly=true&download=true", { Origin: "https://www.nasdaq.com", Referer: "https://www.nasdaq.com/" });
   const num = (x) => +String(x ?? "").replace(/[$,%\s]/g, "");
-  return (j?.data?.rows || []).map((r) => ({ s: r.symbol, n: cleanName(r.name), p: num(r.lastsale), pct: num(r.pctchange), v: num(r.volume), mc: num(r.marketCap) }));
+  return (j?.data?.rows || []).map((r) => ({ s: r.symbol, n: cleanName(r.name), p: num(r.lastsale), pct: num(r.pctchange), v: num(r.volume), mc: num(r.marketCap), ind: r.industry, sec: r.sector }));
 }
 
 // rows → 특징 종목 5개
@@ -64,7 +108,7 @@ export function pickStocks(rows) {
     .sort((a, b) => b.dv - a.dv)
     .slice(0, PICK.n);
   return ok.map((r) => ({
-    s: r.s, n: r.n, p: Math.round(r.p * 100) / 100, pct: Math.round(r.pct * 100) / 100,
+    s: r.s, n: r.n, ...(indKo(r.s, r.ind, r.sec) ? { k: indKo(r.s, r.ind, r.sec) } : {}), ...(r.ind ? { ie: String(r.ind).slice(0, 60) } : {}), p: Math.round(r.p * 100) / 100, pct: Math.round(r.pct * 100) / 100,
     dv: Math.round(r.dv / 1e6), // 백만달러
     ...(r.mc ? { mc: Math.round(r.mc / 1e6) } : {}),
     ...(r.av ? { vx: Math.round((r.v / r.av) * 10) / 10 } : {}), // 3개월 평균 거래량 대비 몇 배
