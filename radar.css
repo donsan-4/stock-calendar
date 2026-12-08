@@ -161,3 +161,5 @@ a.rd-why:hover { color: var(--text); }
 .rl-more > .rd-al { border-top: 1px solid var(--line); }
 #rdLive .rl-time { margin: 0 4px 10px; }
 #rdLive .rl-time input { max-width: none; }
+.rd-card.solo1 .rd-h b { color: var(--text-2); }
+.rd-card.solo1 .rd-h .sum { background: var(--surface-2); border-color: var(--line); }
