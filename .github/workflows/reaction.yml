@@ -68,6 +68,9 @@ jobs:
           git add -A
           git diff --cached --quiet || git commit -q -m "재료 반응 기록 $(TZ=Asia/Seoul date +%F\ %H:%M)"
           git push -q origin HEAD:reaction-log
+      - name: 뉴스 직후·그날 테마 반응 기록 걸기 (한투 분봉·일봉이라 kis.yml 에서 — tools/newsreact.mjs)
+        if: steps.wait.outputs.go == 'yes' && github.ref_name == 'main'
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/kis.yml/dispatches" -f ref=main -f "inputs[mode]=newsreact" && echo "뉴스 반응 기록 실행 걸림" || echo "뉴스 반응 기록 걸기 실패(다음 날 다시)"
       - name: 다음 실행 걸기 (이어달리기)
         if: ${{ !cancelled() && github.ref_name == 'main' }}
         run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/reaction.yml/dispatches" -f ref=main -f "inputs[now]=false" && echo "다음 실행 예약됨"

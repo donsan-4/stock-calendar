@@ -228,8 +228,8 @@ async function nasdaqFut() {
 
 // ── GitHub movers-data 브랜치 읽기·쓰기 (노트북 키움도 같은 브랜치에 올리므로 contents API로 파일 단위만) ──
 const ghH = () => ({ authorization: `Bearer ${GH}`, "x-github-api-version": "2022-11-28", "user-agent": "donsan-kis" });
-async function ghRead(path) {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${BRANCH}`, { headers: { ...ghH(), accept: "application/vnd.github.raw" } });
+async function ghRead(path, branch = BRANCH) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${branch}`, { headers: { ...ghH(), accept: "application/vnd.github.raw" } });
   if (!r.ok) return null;
   try { return JSON.parse(await r.text()); } catch { return null; }
 }
@@ -813,6 +813,58 @@ async function hshbars(fromArg = "20260201") {
   console.log(`끝: ${Object.keys(bars).length}종목, 실패 ${fail}, 못 찾음: ${miss.join(", ")}`);
 }
 
+// 뉴스 → 그날 테마·종목 반응 기록(12-09 사용자 "장전뉴스와 신연확 라벨이 장후 테마와 종목 주가등락에 어떤 영향을 미치는지가 핵심")
+//   계산은 tools/newsreact.mjs. 인자 없으면 오늘(장 마감 뒤), 'YYYY-MM-DD YYYY-MM-DD'면 그 사이 기록된 날 전부(지난날 채우기)
+//   → movers-data backtest/newsreact/날짜.json + backtest/newsreact-summary.json·.md (화면 X, 참고 통계)
+async function newsreact(arg = "") {
+  const NR = await import("./newsreact.mjs");
+  const TR = NR.loadThemeRecent(new URL("../data/themes-recent.js", import.meta.url));
+  const all = await master();
+  const codeMap = new Map(all.map((x) => [x.name, x.code]));
+  const rCache = new Map();
+  const io = {
+    reactionDay: (d) => { if (!rCache.has(d)) rCache.set(d, ghRead(`reaction/${d}.json`, "reaction-log")); return rCache.get(d); },
+    codeOf: (n) => codeMap.get(n) || null,
+    bars: (code, f, t) => dailyBars(code, f, t > ymd8(new Date(Date.parse(kDay() + "T00:00:00Z"))) ? ymd8(new Date(Date.parse(kDay() + "T00:00:00Z"))) : t),
+    minute: (code, day8, hhmmss) => minuteBars(code, day8, hhmmss),
+    index: async (f, t) => ({ KOSPI: await idxClose("0001", f, t), KOSDAQ: await idxClose("1001", f, t) }),
+  };
+  const [a, b] = String(arg).trim().split(/\s+/).filter(Boolean);
+  let days;
+  if (a) {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/reaction?ref=reaction-log`, { headers: ghH() });
+    const ls = r.ok ? await r.json() : [];
+    days = ls.map((x) => x.name.replace(/\.json$/, "")).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= a && d <= (b || a)).sort();
+    // reaction 파일은 당일뉴스 묶음 날짜 → 장후 기사는 다음 거래일 반응이라 하루 더
+    if (days.length) { const nx = new Date(Date.parse(days.at(-1) + "T00:00:00Z") + 864e5); while ([0, 6].includes(nx.getUTCDay())) nx.setUTCDate(nx.getUTCDate() + 1); const nd = nx.toISOString().slice(0, 10); if (nd <= kDay() && nd <= (b || a)) days.push(nd); }
+  } else {
+    if (kHM() < "15:45") { console.log("장 마감(15:45) 전이라 오늘 기록 안 함"); return; }
+    // 전 거래일도 다시(그날 '다음 날 테마 평균'이 오늘에야 채워짐)
+    const pv = new Date(Date.parse(kDay() + "T00:00:00Z") - 864e5); while ([0, 6].includes(pv.getUTCDay())) pv.setUTCDate(pv.getUTCDate() - 1);
+    days = [pv.toISOString().slice(0, 10), kDay()];
+  }
+  console.log(`뉴스 반응 기록: ${days.join(", ") || "(없음)"}`);
+  for (const d of days) {
+    const J = await NR.buildDay(d, io, TR, { pool: (xs, fn) => pool(xs, 12, fn) });
+    if (!J) { console.log(`${d}: 이날 반응하는 기사 없음(휴장일이거나 기록 전)`); continue; }
+    J.made = kstNow().toISOString().slice(0, 16);
+    await ghWrite(`backtest/newsreact/${d}.json`, JSON.stringify(J, null, 1), `뉴스 반응 기록 ${d}`);
+    const withTheme = J.news.filter((x) => x.themeOut).length, withReact = J.news.filter((x) => [...x.cos, ...x.lead].some((c) => c.react)).length;
+    console.log(`${d}: 기사 ${J.count} (장전 ${J.news.filter((x) => x.group === "장전").length}·장중 ${J.news.filter((x) => x.group === "장중").length}) · 테마 결과 ${withTheme} · 분봉 반응 ${withReact} · 시장 ${J.mkt.mood}`);
+  }
+  // 요약 다시 만들기(쌓인 날 전부)
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/backtest/newsreact?ref=${BRANCH}`, { headers: ghH() });
+  const files = r.ok ? (await r.json()).map((x) => x.name).filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort() : [];
+  const dayData = [];
+  for (const f of files) { const j = await ghRead(`backtest/newsreact/${f}`); if (j?.news) dayData.push(j); }
+  if (!dayData.length) return;
+  const S = NR.summarize(dayData);
+  await ghWrite("backtest/newsreact-summary.json", JSON.stringify(S, null, 1), `뉴스 반응 요약 ${dayData.length}일`);
+  const md = NR.summaryMd(S);
+  await ghWrite("backtest/newsreact-summary.md", md, `뉴스 반응 요약 ${dayData.length}일`);
+  console.log(md);
+}
+
 const cmd = process.argv[2] || "probe";
 try {
   if (cmd === "snap") await snap();
@@ -827,6 +879,7 @@ try {
   else if (cmd === "ohlc") { const a = (await amountRank()).slice(0, 5); const m = await ohlcMap(a.map((x) => x.code)); for (const x of a) console.log(x.name, x.ret, x.close, JSON.stringify(m.get(x.code))); }
   else if (cmd === "nwstest") { const d = process.argv[3] || kDay(); const f = await ghRead(`intraday/kis-${d}.json`); const last = (f?.snaps || []).filter((x) => x.s?.length).pop(); const rows = await newsRows(d, [...(last?.s || []), ...(last?.up || []), ...(last?.dn || [])].map((r) => r[0])); const d8 = d.replace(/-/g, ""); for (const r of rows) { try { const b = (await dailyBars(r[0], d8, d8)).find((x) => x[0] === d8); if (b) r[3] = b[5]; } catch {} } /* 밤엔 멀티시세 대금이 이상해서(시험용) 일봉 대금으로 */ console.log(`[특징주] 종목 ${rows.length}: ${rows.map((r) => `${r[1]} ${r[2]}% ${r[3]}억`).join(", ")}`); await ghWrite(`intraday/nws-test-${d}.json`, JSON.stringify({ t: kHM(), nws: rows }), `특징주 종목 시세 시험 ${d}`); }
   else if (cmd === "hshbars") await hshbars(process.argv[3]);
+  else if (cmd === "newsreact") await newsreact(process.argv.slice(3).join(" "));
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
   else await probe();
