@@ -641,7 +641,7 @@ function liftTitles(root) {
       const vr = document.createElement("section"); vr.className = "vr"; vr.id = "viewRank"; vr.hidden = true; vr.setAttribute("aria-label", "테마별 실시간 조회순위");
       el.detail.prepend(vr);
       if (typeof window.renderViewRank === "function") window.renderViewRank();
-      // 실시간 주도테마 BETA(12-08 사용자 "장중만 탭 맨 위에 베타로"): 조회순위보다 위, 장 끝나면 숨김(radar-live.js)
+      // 실시간 주도테마 BETA(12-08 사용자 "장중만 탭 맨 위에 베타로"): 늘 보임(12-08 사용자 "장 끝나도 그대로", 장 밖엔 마지막 거래일 화면)
       const rl = document.createElement("section"); rl.className = "rd-live"; rl.id = "rdLive"; rl.hidden = true; rl.setAttribute("aria-label", "실시간 주도테마 베타");
       el.detail.prepend(rl);
       if (typeof window.renderRadarLive === "function") window.renderRadarLive();

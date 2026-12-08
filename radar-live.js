@@ -1,9 +1,10 @@
 /* 주도테마 탭 맨 위 '실시간 주도테마 BETA' (12-08 사용자: 장중만 탭 맨 위에 베타로)
- * 장중(평일 09:00~15:30)에만 보이고, 장 끝나면 숨김 → 그 아래 하승훈 자료(장마감 주도테마) 그대로.
+ * 12-08 15:37 사용자 "장 끝나도 그대로 있어야지" → 늘 보임. 장중엔 1분마다 실시간, 장 끝나면 그날 마지막 화면,
+ * 장 전·주말엔 마지막 거래일 화면(제목 옆에 날짜). 아래 하승훈 자료는 그대로.
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-32";
+  const V = "20261208-33";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -79,6 +80,8 @@
   function foldPrev(b) {
     const P = b.parentElement; if (!P) return;
     const nodes = [], box = P.querySelector(":scope > .ld-red");
+    // 접는 건 '전일' 자료를 보여 줄 때만(오늘 장마감 기록이 아직 없어 앱이 'N.N(요일) 장마감'을 붙인 경우). 오늘 기록이 생기면 그대로 펼침
+    if (!/장마감/.test(box?.querySelector(".ld-red-h .sb")?.textContent || "")) return;
     if (box) nodes.push(box);
     for (const key of ["장 마감 한마디", "한마디", "핫한 특징테마", "특징주", "신고가"]) {
       const h = [...P.querySelectorAll(":scope > h3.sx-h")].find((x) => (x.firstChild?.textContent || "").replace("오늘의 ", "").trim() === key);
@@ -122,7 +125,7 @@
   const dLabel = (d) => `${+d.slice(5, 7)}.${+d.slice(8)}`;
   function dayPick() {
     if (!DAYS || DAYS.length < 2) return "";
-    return `<select class="rl-day" aria-label="날짜">${DAYS.map((d) => `<option value="${d}"${(DAY || kDay()) === d ? " selected" : ""}>${d === kDay() ? "오늘" : dLabel(d)}</option>`).join("")}</select>`;
+    return `<select class="rl-day" aria-label="날짜">${DAYS.map((d) => `<option value="${d}"${(DAY || FILE?.date || kDay()) === d ? " selected" : ""}>${d === kDay() ? "오늘" : dLabel(d)}</option>`).join("")}</select>`;
   }
   async function loadDays() {
     if (DAYS) return;
@@ -143,6 +146,9 @@
     } else { html = ""; render(); }
   });
   // 되감기 안내(12-08 사용자 OK): 처음 한 번만, 한 번 만지면 다시 안 뜸
+  // 실시간 점은 장중 오늘 자료를 끝(지금)에서 볼 때만. 오늘이 아닌 자료면 시각 앞에 날짜
+  const dotOn = () => atIdx < 0 && !DAY && live() && FILE?.date === kDay();
+  const ttl = (R) => (FILE && FILE.date !== kDay() && !DAY ? `${dLabel(FILE.date)} ${R.t}` : R.t);
   const hintSeen = () => { try { return localStorage.getItem("sc:rlHint") === "1"; } catch (e) { return true; } };
   function compose() {
     if (!FILE) return "";
@@ -150,14 +156,14 @@
     const R = window.Radar.build(FILE, window, NEWS, at);
     if (!R || !R.themes.length) return "";
     // 앱 조회순위도 레이더가 오늘 돈 흐름으로 굳힌 테마를 먼저 씀(12-08 사용자 "시장의 맥락을 봐야함")
-    if (!at && !DAY) {
+    if (!at && !DAY && FILE.date === kDay()) {
       const m = {};
       for (const t of [...R.themes, ...(R.minor || [])]) for (const x of t.stocks) m[x.name] = t.name;
       for (const x of R.solo || []) if (x.th) m[x.name] = x.th;
       const k = JSON.stringify(m);
       if (k !== rdThKey) { rdThKey = k; window.RD_TH = m; setTimeout(() => window.dispatchEvent(new Event("rd-th")), 0); }
     }
-    return `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t rl-tt">${esc(R.t)}</span><span class="fl-live rl-dot"${atIdx < 0 && !DAY ? "" : " hidden"} title="1분마다 갱신"><i></i></span>${dayPick()}<a class="all" href="radar.html${DAY ? `?d=${DAY}` : ""}" aria-label="전체 보기">전체 ›</a></div>`
+    return `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t rl-tt">${esc(ttl(R))}</span><span class="fl-live rl-dot"${dotOn() ? "" : " hidden"} title="1분마다 갱신"><i></i></span>${dayPick()}<a class="all" href="radar.html${DAY ? `?d=${DAY}` : ""}" aria-label="전체 보기">전체 ›</a></div>`
       + (hintSeen() ? "" : `<p class="rl-hint">◀ 밀어서 지난 흐름 보기</p>`)
       + `<div class="rd-time rl-time"><span class="rl-t0">${esc(ts[0] || "09:00")}</span><input type="range" class="rl-at" min="0" max="${ts.length - 1}" value="${atIdx < 0 ? ts.length - 1 : atIdx}" aria-label="시각" /></div>`
       + `<div class="rl-body">${body(R, at)}</div>`;
@@ -169,24 +175,29 @@
     const at = atIdx < 0 ? null : ts[atIdx], R = window.Radar.build(FILE, window, NEWS, at); if (!R) return;
     const b = document.getElementById("rdLive");
     b.querySelector(".rl-body").innerHTML = body(R, at);
-    b.querySelector(".rl-tt").textContent = R.t;
-    b.querySelector(".rl-dot").hidden = atIdx >= 0 || !!DAY;
+    b.querySelector(".rl-tt").textContent = ttl(R);
+    b.querySelector(".rl-dot").hidden = !dotOn();
     html = compose();
   });
   const paint = () => { const b = document.getElementById("rdLive"); if (!b) return; if (html) { if (b.innerHTML !== html) b.innerHTML = html; b.hidden = false; foldPrev(b); } else b.hidden = true; };
   async function render() {
     if (!document.getElementById("rdLive")) return;
     if (busy) { again = true; paint(); return; }
-    if (!live() && !force) { html = ""; paint(); return; }
     if ((atIdx >= 0 || DAY) && html) { paint(); return; } // 되감기·지난 날짜 보는 중엔 화면 그대로(끝으로 밀면·오늘 고르면 다시 실시간)
     busy = true;
     try {
       await deps(); await loadDays();
       // 12-08 사용자 "4분 늦음": raw 주소는 CDN이 몇 분 묵혀 줌 → 앱이 1분마다 API로 받은 최신 자료(kis-data 이벤트)를 먼저 씀
       const f = KIS && KIS.date === kDay() ? KIS : newer(KIS, await get("intraday/kis-latest.json"));
-      if (window.Radar && f && (force || f.date === kDay())) { FILE = f; NEWS = await get(`intraday/radar-news-${f.date}.json`); }
+      if (window.Radar && f) { FILE = f; NEWS = await get(`intraday/radar-news-${f.date}.json`); }
       else FILE = NEWS = null;
       html = compose();
+      // 장 전(07:30~09:00)엔 kis-latest가 오늘 프리마켓 자료라 카드가 안 생김 → 마지막 거래일 파일로
+      if (!html && !live()) {
+        const d = (DAYS || []).find((x) => x < kDay());
+        const p = d && ((await get(`intraday/kis-${d}.json`)) || (await get(`intraday/${d}.json`)));
+        if (p?.date === d) { FILE = p; NEWS = await get(`intraday/radar-news-${d}.json`); html = compose(); }
+      }
     } catch (e) { html = ""; } finally { busy = false; }
     paint();
     if (again) { again = false; render(); }
