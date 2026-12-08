@@ -192,7 +192,7 @@
     bigs.sort((a, b) => b.amt - a.amt);
     return { date: file.date, t: cur.t, past: past?.t || null, themes, solo, bigs, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
   }
-  const clean = (t) => String(t || "").replace(/^\s*[\[【(]\s*(특징주|특징|단독|속보)\s*[\]】)]\s*/, "").replace(/^\s*특징주\s*[:\-·]?\s*/, "").trim();
+  const clean = (t) => String(t || "").replace(/^(\s*[\[【(〈<][^\]】)〉>]{1,24}[\]】)〉>]\s*)+/, "").replace(/^\s*특징주\s*[:\-·]?\s*/, "").trim();
 
   // 하승훈 자료와 비교 (이름이 달라도 되게 '같이 묶였나'로 셈)
   //  - 짝 맞힘: 하승훈 같은 테마 두 종목이 레이더에서도 같은 카드면 맞음 (레이더에 둘 다 있을 때만)
