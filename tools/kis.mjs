@@ -767,7 +767,7 @@ try {
   else if (cmd === "vsnap") await vsnap();
   else if (cmd === "asnap") await asnap();
   else if (cmd === "invtest") await invtest();
-  else if (cmd === "inv") await inv(process.argv[3] || "est");
+  else if (cmd === "inv") await inv(process.argv[3] || (kHM() >= "15:40" ? "close" : "est")); // 인자 없으면 시각으로(수동 실행용)
   else if (cmd === "ohlc") { const a = (await amountRank()).slice(0, 5); const m = await ohlcMap(a.map((x) => x.code)); for (const x of a) console.log(x.name, x.ret, x.close, JSON.stringify(m.get(x.code))); }
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
