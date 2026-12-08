@@ -1,0 +1,82 @@
+/* 주도테마 탭 맨 위 '실시간 주도테마 BETA' (12-08 사용자: 장중만 탭 맨 위에 베타로)
+ * 장중(평일 09:00~15:30)에만 보이고, 장 끝나면 숨김 → 그 아래 하승훈 자료(장마감 주도테마) 그대로.
+ * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
+(() => {
+  const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
+  const V = "20261208-6";
+  const kst = () => new Date(Date.now() + 9 * 3600e3);
+  const kDay = () => kst().toISOString().slice(0, 10);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const get = (p) => fetch(`${RAW}${p}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const money = (v) => (v >= 10000 ? `${(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`);
+  const COLORS = ["#0EA5C6", "#5FA316", "#7C5CE0", "#E0A010", "#2F7FE0", "#C94FB0", "#13A383", "#E57A23"];
+  const CARDS = 4, ROWS = 3;
+  // ?rdlive=1 이면 장 밖에도 마지막 장중 자료로 보여 줌(확인용)
+  const force = /[?&]rdlive=1/.test(location.search);
+  const live = () => { const n = kst(), d = n.getUTCDay(), hm = n.toISOString().slice(11, 16); return d >= 1 && d <= 5 && hm >= "09:00" && hm < "15:31"; };
+
+  const loaded = new Map();
+  const script = (src) => loaded.get(src) || loaded.set(src, new Promise((res) => {
+    const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.head.append(s);
+  })).get(src);
+  function css() {
+    if (document.querySelector("link[data-rdlive]")) return;
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `radar.css?v=${V}`; l.dataset.rdlive = "1"; document.head.append(l);
+  }
+  let AUTO = null;
+  async function deps() {
+    css();
+    if (!window.THEME_HIST) await script("data/themes-hist.js?v=20261207-1");
+    if (!window.Radar) await script(`radar.js?v=${V}`);
+    if (!AUTO) { AUTO = (await get("themes-auto.json")) || {}; window.AUTO_TH = window.AUTO_TH || AUTO; }
+  }
+
+  // 가로 일봉 막대(radar.html과 같은 모양): 가운데 = 전일 종가, 몸통 = 시가→현재가, 가는 선 = 저가~고가, ±30%
+  const pos = (v) => Math.max(0, Math.min(100, 50 + (v / 30) * 50));
+  function dayBar(x) {
+    const cur = x.rate, o = x.open ?? 0, h = Math.max(x.high ?? cur, cur, o), l = Math.min(x.low ?? Math.min(o, cur), cur, o);
+    const a = pos(Math.min(o, cur)), b = pos(Math.max(o, cur));
+    return `<span class="db${cur < o ? " dn" : ""}"><i class="w" style="left:${pos(l)}%;width:${pos(h) - pos(l)}%"></i><i class="bd" style="left:${a}%;width:${Math.max(1.2, b - a)}%"></i><i class="z"></i></span>`;
+  }
+  const naver = (code) => `https://m.stock.naver.com/domestic/stock/${code}/total`;
+  function row(x) {
+    const ul = x.rate >= 29.5;
+    return `<li class="${ul ? "ul" : ""}"><a class="stk${x.am ? " am" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a><span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
+      + `<span class="p">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${money(x.amt)}</span>${dayBar(x)}</li>`;
+  }
+  function card(t, i) {
+    const why = t.why ? `<a class="rd-why" href="${esc(t.why.link || "radar.html")}" target="_blank" rel="noopener">${esc(t.why.title)}</a>` : "";
+    return `<article class="rd-card${i === 0 ? " top" : ""}" style="--tc:${COLORS[i]}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${money(t.sum)}</span></div>${why}<ol class="rd-ls">${t.stocks.slice(0, ROWS).map(row).join("")}</ol></article>`;
+  }
+
+  // 앱이 탭 화면을 다시 그리면 #rdLive가 새로 생김 → 끝날 때 다시 찾고, 도는 중에 또 부르면 끝난 뒤 한 번 더
+  let busy = false, again = false, html = "";
+  // 장중(레이더가 보일 때) 전일 주도테마·주도주 칸은 맨 아래 접힌 바 하나로(12-08 사용자 "맨 아래 접기로, 바 하나로")
+  function foldPrev(b) {
+    const box = b.parentElement?.querySelector(":scope > .ld-red");
+    if (!box || box.closest(".rl-prev")) return;
+    const d = document.createElement("details"); d.className = "rl-prev";
+    const lbl = box.querySelector(".ld-red-h .lbl")?.textContent || "주도테마·주도주", sb = box.querySelector(".ld-red-h .sb")?.textContent || "";
+    d.innerHTML = `<summary><span class="lbl">전일 ${esc(lbl)}</span><span class="sb">${esc(sb.split(" · ")[0])}</span></summary>`;
+    d.append(box); b.parentElement.append(d);
+  }
+  const paint = () => { const b = document.getElementById("rdLive"); if (!b) return; if (html) { if (b.innerHTML !== html) b.innerHTML = html; b.hidden = false; foldPrev(b); } else b.hidden = true; };
+  async function render() {
+    if (!document.getElementById("rdLive")) return;
+    if (busy) { again = true; paint(); return; }
+    if (!live() && !force) { html = ""; paint(); return; }
+    busy = true;
+    try {
+      await deps();
+      const f = await get("intraday/kis-latest.json");
+      let R = null;
+      if (window.Radar && f && (force || f.date === kDay())) R = window.Radar.build(f, window, await get(`intraday/radar-news-${f.date}.json`));
+      html = R && R.themes.length ? `<div class="rl-h"><span class="lbl">실시간 주도테마</span><span class="bt">BETA</span><span class="sb">거래대금 기준 · ${esc(R.t)}</span><a class="all" href="radar.html">전체 보기 ›</a></div>`
+        + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div>` : "";
+    } catch (e) { html = ""; } finally { busy = false; }
+    paint();
+    if (again) { again = false; render(); }
+  }
+  window.renderRadarLive = render;
+  setInterval(() => { if (document.getElementById("rdLive") && !document.hidden) render(); }, 60000);
+})();

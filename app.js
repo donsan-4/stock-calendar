@@ -639,6 +639,10 @@ function liftTitles(root) {
       const vr = document.createElement("section"); vr.className = "vr"; vr.id = "viewRank"; vr.hidden = true; vr.setAttribute("aria-label", "테마별 실시간 조회순위");
       el.detail.prepend(vr);
       if (typeof window.renderViewRank === "function") window.renderViewRank();
+      // 실시간 주도테마 BETA(12-08 사용자 "장중만 탭 맨 위에 베타로"): 조회순위보다 위, 장 끝나면 숨김(radar-live.js)
+      const rl = document.createElement("section"); rl.className = "rd-live"; rl.id = "rdLive"; rl.hidden = true; rl.setAttribute("aria-label", "실시간 주도테마 베타");
+      el.detail.prepend(rl);
+      if (typeof window.renderRadarLive === "function") window.renderRadarLive();
     }
     // 당일뉴스: 재료 성격(빨강) 줄을 날짜 줄 위로 — 1분시황처럼 '롤링 줄 → 빨강 포인트' 바로 이어지게 (2026-12-06 사용자 "레드가 딱 맞게")
     if (state.section === "news") {
