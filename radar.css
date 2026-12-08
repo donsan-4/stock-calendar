@@ -17,7 +17,7 @@
 .rd-empty { color: var(--text-2); padding: 30px 0; text-align: center; }
 
 /* 돈 비중 막대 */
-.rd-mix { display: flex; flex-direction: column; gap: 8px; }
+.rd-mix { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .mx-bar { display: flex; height: 6px; gap: 2px; border-radius: 3px; overflow: hidden; }
 .mx-bar i { display: block; min-width: 3px; background: var(--tc); }
 .mx-bar i.etc { background: var(--line-strong); }
