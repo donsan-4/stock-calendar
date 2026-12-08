@@ -26,11 +26,17 @@
     [/지주|지배구조|밸류업|자사주/, "지주사/밸류업"], [/증권|금융|은행|보험|캐피탈/, "증권·금융"], [/한한령|중국 소비|면세|여행|카지노/, "중국소비·여행"],
     [/SI|시스템통합/, "시스템통합(SI)"],
   ];
+  // 12-08 최적화: 같은 테마 이름을 수만 번 정규식에 돌리던 것 → 한 번 본 이름은 기억
+  const CANON_C = new Map();
   const canon = (t) => {
     if (!t) return null;
+    let v = CANON_C.get(t);
+    if (v !== undefined) return v;
     const s = String(t).replace(/\s*(관련주|테마|관련)$/, "").trim();
     const hit = CANON.find(([re]) => re.test(s));
-    return hit ? hit[1] : s;
+    v = hit ? hit[1] : s;
+    if (CANON_C.size < 5000) CANON_C.set(t, v);
+    return v;
   };
   // 회사 이름 단서 (표·기록 어디에도 없을 때만)
   const NAME_HINT = [[/전선/, "전선"], [/광통신/, "광통신"], [/로봇|로보틱스/, "로봇"], [/시큐|보안|양자/, "보안"], [/반도체/, "반도체"],
@@ -42,7 +48,16 @@
   const base = (n) => n.replace(/\d?우[B-C]?$/, "");
 
   // 테마 사전 만들기: d(그날) 이전 30일 장마감 기록만(그날 하승훈 자료가 답안이라 미리 보면 안 됨)
+  // 12-08 최적화: 사전은 build 때마다 새로 만들던 것 → 날짜·원본 표가 같으면 다시 씀(되감기·알림에서 수백 번 불림)
+  let DICT_C = null;
   function dict(W, d) {
+    const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.THEME_HIST, W.AUTO_TH];
+    if (DICT_C && DICT_C.k.every((x, i) => x === k[i])) return DICT_C.v;
+    const v = dict0(W, d);
+    DICT_C = { k, v };
+    return v;
+  }
+  function dict0(W, d) {
     const lead = new Map(); // 이름 → [최근 테마부터]
     const since = new Date(Date.parse(d) - 30 * 864e5).toISOString().slice(0, 10);
     const dates = Object.keys(W.LEADERS || {}).filter((x) => x >= since && x < d).sort().reverse();
@@ -92,6 +107,10 @@
   }
 
   // file = 장중 파일 {date, snaps:[{t, s:[[code,name,rate,억,high]], up:[...]}]}, W = window(표들), nw = 그날 레이더 뉴스, at = 'HH:MM'(그 시각까지 다시 보기)
+  // 12-08 최적화: 스냅샷마다 만드는 '종목→대금' 표·상한가 종목 목록을 스냅샷 하나당 한 번만(알림은 시각마다 build를 다시 부름)
+  const AMT_C = new WeakMap(), LIM_C = new WeakMap();
+  const amtMap = (sn) => { let m = AMT_C.get(sn); if (!m) { m = new Map([...(sn.s || []), ...(sn.up || [])].map((r) => [r[0], r[3]])); AMT_C.set(sn, m); } return m; };
+  const limits = (sn) => { let a = LIM_C.get(sn); if (!a) { a = [...(sn.s || []), ...(sn.up || [])].filter((r) => r[2] >= LIMIT).map((r) => r[0]); LIM_C.set(sn, a); } return a; };
   function build(file, W, nw, at) {
     const snaps = (file?.snaps || []).filter((x) => x.s?.length && (!at || x.t <= at));
     const cur = snaps[snaps.length - 1];
@@ -99,18 +118,18 @@
     const D = dict(W, file.date);
     // 상한가 도달 시각 · 12시 이전 1,500억+15% · 30분 전 대금
     const upT = new Map();
-    for (const sn of snaps) for (const r of [...(sn.s || []), ...(sn.up || [])]) if (r[2] >= LIMIT && !upT.has(r[0])) upT.set(r[0], sn.t);
+    for (const sn of snaps) for (const c of limits(sn)) if (!upT.has(c)) upT.set(c, sn.t);
     const noon = snaps.filter((x) => x.t <= "12:00").pop();
     const am = new Set(noon ? noon.s.filter((r) => r[3] >= 1500 && (r[4] ?? r[2]) >= 15).map((r) => r[0]) : []);
     const past = snaps.filter((x) => toMin(x.t) <= toMin(cur.t) - 28).pop() || null;
-    const pm = past ? new Map([...past.s, ...(past.up || [])].map((r) => [r[0], r[3]])) : null;
+    const pm = past ? amtMap(past) : null;
     const pmMin = past ? Math.min(...past.s.map((r) => r[3])) : 0;
     // 오후 유입(12-07 사용자 "오전장·오후장 돈 들어온 종목 나눠서, 오후장 000억 이상 유입",
     //  "8시~20시 장이니 반인 14시부터"): 14:00 대금과의 차이.
     //  14시에 대금 상위에 없던 종목은 그때 대금을 목록 맨 끝 값으로 봄(오후 유입을 부풀리지 않게)
     const half = snaps.filter((x) => x.t <= PM_T).pop();
     const isPm = !!half && cur.t > PM_T;
-    const nm = isPm ? new Map([...half.s, ...(half.up || [])].map((r) => [r[0], r[3]])) : null;
+    const nm = isPm ? amtMap(half) : null;
     const nmMin = isPm ? Math.min(...half.s.map((r) => r[3])) : 0;
     // 종목 고르기
     const pool = new Map();
@@ -176,14 +195,14 @@
     // 돈 흐름 선: 카드 종목들의 대금 합을 시각별로(10분 간격) — 들어오는 중인지 빠지는 중인지
     const marks = snaps.filter((x, i) => i === snaps.length - 1 || toMin(x.t) % 10 === 0);
     // 같은 시각 대금 찾기(대금 상위에 없던 시각은 0으로 보지 않고 다음 값까지 이어서)
-    const amtAt = marks.map((sn) => new Map([...sn.s, ...(sn.up || [])].map((r) => [r[0], r[3]])));
+    const amtAt = marks.map((sn) => amtMap(sn));
     for (const g of themes) {
       let last = new Map();
       g.spark = amtAt.map((m) => g.stocks.reduce((a, x) => { const v = m.get(x.code); if (v != null) last.set(x.code, v); return a + (last.get(x.code) || 0); }, 0));
       // 최근 30분 유입이 그 전 30분의 1/4도 안 되면 '돈 빠지는 중'(식는 중)
       const prev = past ? snaps.filter((x) => toMin(x.t) <= toMin(past.t) - 28).pop() : null;
       if (prev && g.inflow != null) {
-        const pm2 = new Map([...prev.s, ...(prev.up || [])].map((r) => [r[0], r[3]]));
+        const pm2 = amtMap(prev);
         const before = g.stocks.reduce((a, x) => a + Math.max(0, (pm?.get(x.code) ?? 0) - (pm2.get(x.code) ?? pm?.get(x.code) ?? 0)), 0);
         g.cooling = cur.t < "15:20" && before >= 500 && g.inflow < before / 4; // 15:20 뒤(동시호가·마감)엔 안 봄
       }

@@ -43,7 +43,13 @@
   const grams = (t) => { const c = core(t), s = new Set(); for (let i = 0; i < c.length - 1; i++) s.add(c.slice(i, i + 2)); return s; };
   const sim = (A, B) => { if (!A.size || !B.size) return 0; let n = 0; for (const g of A) if (B.has(g)) n++; return n / Math.min(A.size, B.size); };
   const SAME_STORY = 0.5;
-  const has = (title, w) => /^[A-Za-z0-9&]+$/.test(w) ? new RegExp(`(^|[^A-Za-z])${esc(w)}([^A-Za-z]|$)`).test(title) : title.includes(w);
+  // 12-08 최적화: 영문 키워드 정규식을 부를 때마다 새로 만들던 것 → 단어마다 한 번만
+  const HAS_RE = new Map();
+  const has = (title, w) => {
+    let re = HAS_RE.get(w);
+    if (re === undefined) { re = /^[A-Za-z0-9&]+$/.test(w) ? new RegExp(`(^|[^A-Za-z])${esc(w)}([^A-Za-z]|$)`) : null; HAS_RE.set(w, re); }
+    return re ? re.test(title) : title.includes(w);
+  };
 
   // 계약·투자 금액(억 원 단위로 환산). 달러는 1억달러 ≈ 1,400억 원으로 대충 환산
   function amountOf(title) {

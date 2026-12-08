@@ -298,6 +298,8 @@ async function snap() {
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
   await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);
+  // 12-08 앱 최적화: 앱이 매분 kis-latest 전체(약 800KB)를 받던 것 → 처음 한 번만 전체, 그다음은 최근 3분만 담은 kis-tail.json(수십 KB)을 붙임
+  try { await ghWrite("intraday/kis-tail.json", JSON.stringify({ ...data, snaps: data.snaps.slice(-3) }), `한투 장중 꼬리 ${day} ${hm}`); } catch (e) { console.log(`꼬리 업로드 실패: ${e.message}`); }
   if (hm >= "15:20") await ghWrite(`intraday/kis-${day}.json`, text, `한투 장중 ${day}`);
   console.log(`${hm} 상위 ${s.length}종목 (1위 ${s[0][1]} ${Math.round(s[0][3]).toLocaleString()}억) · 등락 상위 ${up.length} · 하위 ${dn.length} · 조회순위 ${view.length}${mkt ? ` · 코스피 ${mkt.KOSPI.toLocaleString()}억 코스닥 ${mkt.KOSDAQ.toLocaleString()}억` : ""}${inv ? ` · 코스피 개인 ${inv.KOSPI.p[2]} 외인 ${inv.KOSPI.f[2]} 기관 ${inv.KOSPI.o[2]}억` : ""}`);
 }

@@ -1119,7 +1119,9 @@ function liftTitles(root) {
   const MONEY_BASE_DAYS = 60; // 평소 = 최근 60거래일 평균 (2026-12-05 사용자와 정함. 120일은 5~6월 과열장이 기준을 끌어올려 거의 매일 '적음')
   const TG_SRC = "https://raw.githubusercontent.com/donsan-4/stock-calendar/disclosure-data/tgnews.json";
   let TG = null;
-  fetch(`${TG_SRC}?t=${Math.floor(Date.now() / 300000)}`, { cache: "no-cache" }).then((r) => r.ok ? r.json() : null)
+  // 12-08 최적화: 텔레 기록 전체(tgnews.json 약 1.1MB) 대신 심리 줄에 쓰는 칸만 담은 tgmood.json(수 KB). 아직 없으면 전체
+  const tgGet = (u) => fetch(`${u}?t=${Math.floor(Date.now() / 300000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+  tgGet(TG_SRC.replace("tgnews.json", "tgmood.json")).catch(() => tgGet(TG_SRC))
     .then((j) => { if (j) { TG = j; renderBrief(); } }).catch(() => {});
   window.addEventListener("market-data", () => renderBrief());
   function moneyOf(d) {
@@ -1586,9 +1588,26 @@ function liftTitles(root) {
     vrPick = vrPick === b.dataset.vrpick ? null : b.dataset.vrpick;
     renderViewRank();
   });
+  // 12-08 앱 최적화(사용자 "앱 구동 최적화 체크"): 한투 장중 파일(kis-latest, 약 800KB)을 매분 통째로 받던 것 →
+  //  처음·15분마다·끊겼을 때만 전체, 나머지는 최근 3분만 담은 kis-tail.json(수십 KB)을 받아 이어 붙임. 꼬리가 없거나 이어지지 않으면 전체
+  let KISF = null, KISF_AT = 0;
+  const kisLast = (f) => f?.snaps?.[f.snaps.length - 1]?.t || "";
+  async function kisGet(viaApi) {
+    const full = () => flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"), viaApi)
+      .then((f) => { if (f?.snaps) { KISF = f; KISF_AT = Date.now(); } return f; });
+    if (!KISF || Date.now() - KISF_AT > 15 * 60000) return full();
+    const t = await flowGet(FLOW_API.replace("latest.json", "kis-tail.json"), FLOW_RAW.replace("latest.json", "kis-tail.json"), viaApi);
+    if (!t?.snaps?.length || t.date !== KISF.date) return t?.date && t.date < KISF.date ? KISF : full();
+    if (kisLast(t) <= kisLast(KISF)) return KISF; // 새 것 없음 → 같은 객체(다시 계산 안 하게)
+    if (t.snaps[0].t > kisLast(KISF)) return full(); // 사이가 비었음(잠깐 껐다 켬 등)
+    const m = new Map(KISF.snaps.map((x) => [x.t, x]));
+    for (const x of t.snaps) m.set(x.t, x);
+    KISF = { ...t, snaps: [...m.values()].sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0)) };
+    return KISF;
+  }
   function loadFlow() {
     const pre0 = (() => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(); return m < 540; })(); // 09:00 전엔 장중 파일이 어제 것이라 raw로
-    Promise.all([flowGet(FLOW_API, FLOW_RAW, !pre0), flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"), !pre0)])
+    Promise.all([flowGet(FLOW_API, FLOW_RAW, !pre0), kisGet(!pre0)])
       .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); VR_SRC[0] = h; VR_SRC[1] = k; const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); renderViewRank(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
     // 장 시작 전(08:00~09:10)엔 NXT 프리마켓 파일도 읽음
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();

@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-36";
+  const V = "20261208-37";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -70,10 +70,12 @@
   }
   // 테마 알림 기록(12-08 사용자 "괜찮다 바로 배포"): 최근 것 위로 5개, 나머지는 '더 보기'
   const AL_SHOW = 5;
-  let ALC = { f: null, n: null, all: [] };
+  let ALC = { key: "", all: [] };
   function alertsHtml(f, news, at) {
     // 12-08 사용자 "시간 바 밀리는 느낌": 알림 계산이 한 번에 ~0.3초(스냅샷마다 레이더 다시 계산) → 자료당 한 번만 계산하고 되감기 땐 그 시각까지만 거름(결과 같음 확인)
-    if (ALC.f !== f || ALC.n !== news) { let all = []; try { all = window.Radar.alerts(f, window, news) || []; } catch (e) {} ALC = { f, n: news, all }; }
+    // 1분마다 같은 자료를 새로 받아도(장 끝난 뒤 등) 내용이 같으면 다시 계산 안 함
+    const key = `${f.date}|${lastT(f)}|${f.snaps?.length}|${news ? JSON.stringify(news).length : 0}|${window.AUTO_TH ? Object.keys(window.AUTO_TH).length : 0}`;
+    if (ALC.key !== key) { let all = []; try { all = window.Radar.alerts(f, window, news) || []; } catch (e) {} ALC = { key, all }; }
     const AL = (at ? ALC.all.filter((a) => a.t <= at) : ALC.all.slice()).reverse();
     if (!AL.length) return "";
     const li = (a, i) => `<li class="k-${a.kind}${i >= AL_SHOW ? " fx" : ""}"><span class="t">${esc(a.t)}</span><span class="x">${esc(a.text)}</span></li>`;
@@ -225,10 +227,12 @@
   async function render() {
     if (!document.getElementById("rdLive")) return;
     if (busy) { again = true; paint(); return; }
-    if ((atIdx >= 0 || DAY) && html) { paint(); return; } // 되감기·지난 날짜 보는 중엔 화면 그대로(끝으로 밀면·오늘 고르면 다시 실시간)
+    if ((atIdx >= 0 || DAY) && html) { paint(); return; }
+    // 장 밖(장후·밤·주말)엔 자료가 거의 안 바뀜 → 10분에 한 번만 새로 받음(12-08 최적화: 800KB 파일을 매분 받던 것)
+    if (!live() && html && Date.now() - lastFetch < 600000) { paint(); return; } // 되감기·지난 날짜 보는 중엔 화면 그대로(끝으로 밀면·오늘 고르면 다시 실시간)
     busy = true;
     try {
-      await deps(); await loadDays();
+      await deps(); await loadDays(); lastFetch = Date.now();
       // 12-08 사용자 "4분 늦음": raw 주소는 CDN이 몇 분 묵혀 줌 → 앱이 1분마다 API로 받은 최신 자료(kis-data 이벤트)를 먼저 씀
       const f = KIS && KIS.date === kDay() ? KIS : newer(KIS, await get("intraday/kis-latest.json"));
       if (window.Radar && f) { FILE = f; NEWS = await get(`intraday/radar-news-${f.date}.json`); }
@@ -244,7 +248,7 @@
     paint();
     if (again) { again = false; render(); }
   }
-  let KIS = null;
+  let KIS = null, lastFetch = 0;
   const lastT = (f) => f?.snaps?.at(-1)?.t || "";
   const newer = (a, b) => (!a ? b : !b ? a : (a.date + lastT(a)) >= (b.date + lastT(b)) ? a : b);
   window.addEventListener("kis-data", (e) => { const n = newer(KIS, e.detail); if (n !== KIS) { KIS = n; if (document.getElementById("rdLive")) render(); } });
