@@ -113,7 +113,7 @@ async function findTheme(n) {
 async function main() {
   if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) { console.log("NAVER 키 없음 — 건너뜀"); return; }
   if (TEST) {
-    for (const n of TEST) { const p = await findTheme(n); console.log(`시험 ${n} → ${p ? `${p.th} (${p.score}점) · ${p.title}` : "못 찾음"}`); await sleep(300); }
+    for (const n of TEST) { const it = await news(`${n} 특징주`); console.log(`  기사 ${it.length}개: ${it.slice(0, 3).map((x) => x.title).join(" | ")}`); const p = await findTheme(n); console.log(`시험 ${n} → ${p ? `${p.th} (${p.score}점) · ${p.title}` : "못 찾음"}`); await sleep(300); }
     return;
   }
   const known = knownNames();
