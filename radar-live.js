@@ -3,7 +3,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-16";
+  const V = "20261208-17";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -97,7 +97,7 @@
   const times = () => (FILE?.snaps || []).filter((x) => x.s?.length).map((x) => x.t);
   const tLabel = (t) => `${+FILE.date.slice(5, 7)}.${+FILE.date.slice(8)} ${t}`;
   function body(R, at) {
-    return mix(R) + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div>` + alertsHtml(FILE, NEWS, at);
+    return mix(R) + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15%</p>` + alertsHtml(FILE, NEWS, at);
   }
   function compose() {
     if (!FILE) return "";

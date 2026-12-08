@@ -41,7 +41,7 @@ a.rd-why:hover { color: var(--text); }
 .rd-ls li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 4px; padding: 7px 0; font-size: 13.5px; }
 .rd-ls li + li { border-top: 1px solid var(--line); }
 .rd-ls .stk { justify-self: start; max-width: 100%; color: var(--text); font-weight: 700; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rd-ls .stk.am::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 5px; background: var(--text); transform: rotate(45deg); vertical-align: 2px; }
+.rd-ls .stk.am::after { content: "★"; margin-left: 3px; font-size: 0.95em; color: #E8A400; vertical-align: 0; } /* 12-08 사용자 "점 말고 별처럼 직관적으로" */
 .rd-ls .r { font-family: var(--rd-mono); font-size: 13px; color: var(--up); font-weight: 700; text-align: right; }
 .rd-ls .r.ul { font-family: inherit; font-size: 11.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--up) 12%, transparent); }
 .rd-ls .t { display: none; align-items: center; gap: 6px; font-family: var(--rd-mono); font-size: 10.5px; color: var(--muted); line-height: 1; min-width: 0; }
@@ -163,3 +163,5 @@ a.rd-why:hover { color: var(--text); }
 #rdLive .rl-time input { max-width: none; }
 .rd-card.solo1 .rd-h b { color: var(--text-2); }
 .rd-card.solo1 .rd-h .sum { background: var(--surface-2); border-color: var(--line); }
+.rd-am-key::before { content: "★ "; color: #E8A400; }
+.rl-key { margin: 8px 4px 0; font-size: 11.5px; color: var(--muted); text-align: right; }

@@ -1509,7 +1509,7 @@ function liftTitles(root) {
     if (!cands.length) { box.hidden = true; return; }
     const kw = cands.find((c) => c.kw);
     // 키움 칸 파일이라도 source가 kis…(한투 임시 기록)면 키움으로 안 침(12-08 08:22 사용자 "왜 한 번씩 비어" — 한투 NXT 임시 기록이 kw-view에 섞여 키움 순위와 번갈아 보임)
-    const pick = kw && kw.date === cands[0].date && mins(cands[0]) - mins(kw) <= 5 ? kw : cands[0]; // 키움이 3분 넘게 멈추면 한투로(12-07 19:56 사용자 "왜 49분으로 돼 있어" — 노트북이 19:49에 멈춤)
+    const pick = kw && kw.date === cands[0].date && mins(cands[0]) - mins(kw) <= 2 ? kw : cands[0]; // 12-08 11:10 사용자 "11시5분, 너무 늦어" — 키움은 5분마다라 2분 넘게 뒤처지면 한투(1분)로 // 키움이 3분 넘게 멈추면 한투로(12-07 19:56 사용자 "왜 49분으로 돼 있어" — 노트북이 19:49에 멈춤)
     const { snap, date: vDate } = pick;
     // 거래대금: 키움 조회순위(ka00198)엔 대금이 없어서 같은 날 두 파일의 마지막 스냅샷(거래대금·등락률 순위, 한투 조회순위)에서 코드로 찾음
     const amtOf = new Map();
