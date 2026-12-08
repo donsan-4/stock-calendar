@@ -83,8 +83,8 @@ jobs:
               elif [ "$(hm)" -lt 0855 ]; then node tools/kis.mjs pre || echo "[$i] 프리마켓 실패"; node tools/kis.mjs vsnap || echo "[$i] 장전 조회순위 실패"   # 08:00부터 조회순위도(12-08 사용자 "왜 안 도나")
               elif [ "$(hm)" -lt 1550 ]; then node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"
               else node tools/kis.mjs vsnap || echo "[$i] 애프터마켓 조회순위 실패"; fi   # 15:50~20:00 조회순위만(12-07 사용자)
-              # 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 5분마다, 실패해도 수집은 계속
-              if [ "$(hm)" -ge 0900 ] && [ $(( i % 5 )) -eq 2 ]; then node tools/autotheme.mjs || true; fi
+              # 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 매분(12-08 사용자 "조회순위는 계속 변하잖아"), 새 미분류가 없으면 검색 안 함, 실패해도 수집은 계속
+              if [ "$(hm)" -ge 0800 ]; then node tools/autotheme.mjs || true; fi
               # 레이더 '오늘 왜 오르나' 뉴스(radar.html) — 3분마다, 15:40까지
               if [ "$(hm)" -ge 0903 ] && [ "$(hm)" -lt 1540 ] && [ $(( i % 3 )) -eq 1 ]; then node tools/radarnews.mjs || true; fi
               if [ "$(hm)" -ge 1545 ] && [ ! -f .kis/closed ]; then node tools/kis.mjs close && touch .kis/closed; fi

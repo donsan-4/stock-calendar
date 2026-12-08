@@ -24,7 +24,7 @@ export const THEME_KW = [
   [/로봇|휴머노이드/, "로봇"], [/HBM|반도체|파운드리|웨이퍼|칩/, "반도체"], [/유리기판/, "유리기판"],
   [/2차전지|이차전지|배터리|리튬|양극재|음극재|전고체/, "2차전지"], [/조선|LNG선|선박|수주.*척/, "조선"],
   [/방산|방위산업|K-방산|미사일|탄약/, "방산"], [/우주|위성|발사체|누리호/, "우주항공"],
-  [/신약|임상|바이오|치료제|항암|비만|GLP/, "바이오"], [/스테이블코인|가상자산|비트코인|코인|블록체인/, "가상자산"],
+  [/신약|임상|바이오|치료제|항암|비만|GLP|의료기기|체외진단|진단키트|헬스케어/, "바이오"], [/스테이블코인|가상자산|비트코인|코인|블록체인/, "가상자산"],
   [/자율주행|전기차|완성차/, "자동차"], [/게임|신작/, "인터넷·게임"], [/엔터|K팝|아이돌|콘서트|드라마/, "엔터·미디어"],
   [/화장품|K뷰티|뷰티/, "화장품·소비재"], [/재건|건설|SOC/, "건설"], [/희토류/, "희토류"], [/남북|대북|북한/, "남북경협"],
   [/수소|연료전지/, "수소"], [/태양광|풍력|신재생/, "신재생에너지"], [/데이터센터|AI|인공지능|GPU/, "AI·소프트웨어"],
@@ -102,39 +102,50 @@ function pickTheme(name, items) {
   return { th: best[0], score: best[1], title: it?.title || "", link: it?.link || "" };
 }
 
+// ① "종목명 특징주" → ② 못 찾으면 종목명만(따옴표)으로 한 번 더(특징주 기사가 없는 작은 종목, 예: KTcs·나노엔텍, 12-08)
+async function findTheme(n) {
+  const p = pickTheme(n, await news(`${n} 특징주`));
+  if (p) return p;
+  await sleep(300);
+  return pickTheme(n, await news(`"${n}"`));
+}
+
 async function main() {
   if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) { console.log("NAVER 키 없음 — 건너뜀"); return; }
   if (TEST) {
-    for (const n of TEST) { const p = pickTheme(n, await news(`${n} 특징주`)); console.log(`시험 ${n} → ${p ? `${p.th} (${p.score}점) · ${p.title}` : "못 찾음"}`); await sleep(300); }
+    for (const n of TEST) { const p = await findTheme(n); console.log(`시험 ${n} → ${p ? `${p.th} (${p.score}점) · ${p.title}` : "못 찾음"}`); await sleep(300); }
     return;
   }
   const known = knownNames();
-  const [kw, kis, cache0] = await Promise.all([ghRead("intraday/latest.json"), ghRead("intraday/kis-latest.json"), ghRead(OUT)]);
+  // 매분 돌아서 GitHub API 한도(시간당 1,000)를 아끼려고 시간대별로 필요한 파일만: 장전 kw-pre, 정규장 두 파일, 장후 kis-view·kw-view
+  const hm = new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16);
+  const files = hm < "09:00" ? ["intraday/kw-pre.json", "intraday/kis-latest.json"] : hm < "15:50" ? ["intraday/latest.json", "intraday/kis-latest.json"] : ["intraday/kis-view.json", "intraday/kw-view.json"];
+  const [cache0, ...srcs] = await Promise.all([ghRead(OUT), ...files.map(ghRead)]);
   const cache = cache0 && typeof cache0 === "object" ? cache0 : {};
-  for (const [n, v] of Object.entries(cache)) if (v.v !== 3) delete cache[n]; // 이름 경계 확인 전 기록은 다시 찾음
+  for (const [n, v] of Object.entries(cache)) if (v.v !== 3 && !v.fix) delete cache[n]; // 이름 경계 확인 전 기록은 다시 찾음(사람이 넣은 fix는 그대로)
   const today = kDay(), ago = (d, n) => (Date.parse(today) - Date.parse(d)) / 864e5 >= n;
   // 오늘 화면에 뜰 종목: 두 파일 마지막 스냅샷의 조회순위·거래대금 상위·등락률 상위
   const cand = [];
-  for (const f of [kw, kis]) {
+  for (const f of srcs) {
     if (f?.date !== today) continue;
     const s = (f.snaps || []).at(-1) || {};
     for (const r of [...(s.view || []), ...(s.s || []), ...(s.up || [])]) if (r?.[1] && !cand.includes(r[1])) cand.push(r[1]);
   }
   const todo = cand.filter((n) => !ETF.test(n) && !known.has(n) && !known.has(n.replace(/\d?우[B-C]?$/, ""))
-    && (!cache[n] || (cache[n].th ? ago(cache[n].at, 14) : ago(cache[n].at, 1)))).slice(0, 8);
+    && (!cache[n] || (!cache[n].fix && (cache[n].th ? ago(cache[n].at, 14) : (cache[n].ts ? Date.now() - cache[n].ts >= 60 * 60e3 : ago(cache[n].at, 1)))))).slice(0, 8);
+  // 못 찾은 종목은 1시간 뒤 다시(장중에 새 기사가 나오니까) — 12-08 사용자 "조회순위는 계속 변하잖아" → 수집 매분, 새 미분류만 검색
   console.log(`후보 ${cand.length} · 미분류 새로 찾을 것 ${todo.length}: ${todo.join(", ")}`);
   if (!todo.length) return;
   for (const n of todo) {
     try {
-      const items = await news(`${n} 특징주`);
-      const p = pickTheme(n, items);
-      cache[n] = p ? { th: p.th, v: 3, at: today, title: p.title.slice(0, 120), link: p.link } : { th: null, v: 3, at: today };
+      const p = await findTheme(n);
+      cache[n] = p ? { th: p.th, v: 3, at: today, title: p.title.slice(0, 120), link: p.link } : { th: null, v: 3, at: today, ts: Date.now() };
       console.log(`${n} → ${p ? `${p.th} (${p.score}점) · ${p.title}` : "못 찾음"}`);
     } catch (e) { console.log(`${n} 검색 실패: ${e.message}`); }
     await sleep(300);
   }
   // 60일 넘은 기록은 지움
-  for (const [n, v] of Object.entries(cache)) if (ago(v.at, 60)) delete cache[n];
+  for (const [n, v] of Object.entries(cache)) if (!v.fix && ago(v.at, 60)) delete cache[n];
   const text = JSON.stringify(cache);
   if (DRY || !GH) { console.log("(업로드 생략)"); return; }
   await ghWrite(OUT, text, `자동 테마 ${today}`);
