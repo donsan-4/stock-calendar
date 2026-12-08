@@ -559,6 +559,42 @@ async function vsnap() {
   console.log(`${hm} 장후 조회순위 ${view.length}종목 · 1위 ${view[0][1]} · 키움에만 있는 종목 대금 ${vamt.length}개`);
 }
 
+// ── 시험(12-08 사용자 "테마별 외인·기관 순매수 바"): 장중 잠정 수급 API 확인 → movers-data intraday/inv-test-날짜.json
+//    ① 외인·기관 매매종목 가집계 순위(FHPTJ04400000) ② 종목별 외인·기관 추정가집계(HHPTJ04160200) ③ 종목별 투자자(FHKST01010900) 오늘 줄
+async function invtest() {
+  const day = kDay(), out = { date: day, made: kstNow().toISOString().slice(0, 19), rank: {}, est: {}, daily: {} };
+  const keys = (o) => Object.keys(o || {}).join(",");
+  for (const [etc, nm] of [["1", "외인"], ["2", "기관"]]) for (const [srt, sn] of [["0", "순매수"], ["1", "순매도"]]) {
+    try {
+      const j = await get("/uapi/domestic-stock/v1/quotations/foreign-institution-total", "FHPTJ04400000", { FID_COND_MRKT_DIV_CODE: "V", FID_COND_SCR_DIV_CODE: "16449", FID_INPUT_ISCD: "0000", FID_DIV_CLS_CODE: "1", FID_RANK_SORT_CLS_CODE: srt, FID_ETC_CLS_CODE: etc });
+      const rows = j.output || [];
+      if (!out.rankKeys) { out.rankKeys = keys(rows[0]); console.log(`순위 필드: ${out.rankKeys}`); }
+      out.rank[`${nm}${sn}`] = rows;
+      console.log(`${nm}${sn} ${rows.length}개 · 예: ${JSON.stringify(rows[0] || {}).slice(0, 400)}`);
+    } catch (e) { console.log(`순위 ${nm}${sn} 실패: ${e.message}`); }
+  }
+  const base = await ghRead("intraday/kis-latest.json");
+  const last = base?.date === day ? base.snaps.filter((x) => x.s?.length).pop() : null;
+  const codes = (last?.s || []).slice(0, 60).map((r) => [r[0], r[1], r[7]]);
+  for (const [code, name, price] of codes) {
+    try {
+      const j = await get("/uapi/domestic-stock/v1/quotations/investor-trend-estimate", "HHPTJ04160200", { MKSC_SHRN_ISCD: code });
+      if (!out.estKeys) { out.estKeys = `${keys(j.output1)} | ${keys((j.output2 || [])[0])}`; console.log(`추정가집계 필드: ${out.estKeys}`); console.log(`예 ${name}: ${JSON.stringify(j).slice(0, 700)}`); }
+      out.est[code] = { name, price, o1: j.output1 || null, o2: j.output2 || [] };
+    } catch (e) { console.log(`추정 ${name} 실패: ${e.message}`); }
+  }
+  for (const [code, name] of codes.slice(0, 5)) {
+    try {
+      const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor", "FHKST01010900", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code });
+      const r = (j.output || [])[0];
+      out.daily[code] = { name, row: r };
+      console.log(`투자자 ${name} 첫 줄: ${JSON.stringify(r || {}).slice(0, 500)}`);
+    } catch (e) { console.log(`투자자 ${name} 실패: ${e.message}`); }
+  }
+  await ghWrite(`intraday/inv-test-${day}.json`, JSON.stringify(out), `수급 시험 ${day}`);
+  console.log(`끝: 순위 ${Object.keys(out.rank).length}묶음 · 추정 ${Object.keys(out.est).length}종목`);
+}
+
 // ── 접속 시험: 숫자 대신 건수·필드 이름 위주로 출력 ──
 async function probe() {
   await token();
@@ -685,6 +721,7 @@ try {
   else if (cmd === "closetest") await close(true);
   else if (cmd === "vsnap") await vsnap();
   else if (cmd === "asnap") await asnap();
+  else if (cmd === "invtest") await invtest();
   else if (cmd === "ohlc") { const a = (await amountRank()).slice(0, 5); const m = await ohlcMap(a.map((x) => x.code)); for (const x of a) console.log(x.name, x.ret, x.close, JSON.stringify(m.get(x.code))); }
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
