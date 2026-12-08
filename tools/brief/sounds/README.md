@@ -12,3 +12,9 @@
 | boom-hit-soft.flac | 첫 장면·정리 장면 붐 |
 | keyboard-typing-quick-short.flac | 첫 장면 제목 타자 |
 | notification-success-chime.flac | 마지막 장면 차임 |
+| swipe-medium-soft · swish-soft · whoosh-fast-soft | 장면 넘김(휙과 돌아가며) |
+| data-number-land | 숫자 오름 착지 |
+| data-decrease-short | 숫자 내림 |
+| pop-medium-bubble | 칩 팝(작은 팝과 돌아가며) |
+| tone-ding-low · tone-ding-high · notification-success-pluck · shimmer-short-soft | 결론 줄 띵(돌아가며) |
+| click-tap-soft | 일정 날짜 톡 |
