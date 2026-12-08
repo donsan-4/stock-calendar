@@ -44,6 +44,7 @@
     [/에어로스페이스|항공우주|위성/, "우주"], [/화장품|코스메|뷰티|콜마/, "화장품"], [/건설/, "건설"], [/조선/, "조선"], [/지주$/, "지주"]];
   const ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스|스팩/;
   const LIMIT = 29.5, PM_IN = 500, PM_T = "14:00";
+  const NEWS_MIN = 30; // [특징주] 기사 난 종목은 대금 30억↑(상한가는 대금 상관없이)면 레이더 목록에(보통은 등락률 상위 300억↑)
   const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const base = (n) => n.replace(/\d?우[B-C]?$/, "");
 
@@ -118,8 +119,8 @@
   // file = 장중 파일 {date, snaps:[{t, s:[[code,name,rate,억,high]], up:[...]}]}, W = window(표들), nw = 그날 레이더 뉴스, at = 'HH:MM'(그 시각까지 다시 보기)
   // 12-08 최적화: 스냅샷마다 만드는 '종목→대금' 표·상한가 종목 목록을 스냅샷 하나당 한 번만(알림은 시각마다 build를 다시 부름)
   const AMT_C = new WeakMap(), LIM_C = new WeakMap();
-  const amtMap = (sn) => { let m = AMT_C.get(sn); if (!m) { m = new Map([...(sn.s || []), ...(sn.up || [])].map((r) => [r[0], r[3]])); AMT_C.set(sn, m); } return m; };
-  const limits = (sn) => { let a = LIM_C.get(sn); if (!a) { a = [...(sn.s || []), ...(sn.up || [])].filter((r) => r[2] >= LIMIT).map((r) => r[0]); LIM_C.set(sn, a); } return a; };
+  const amtMap = (sn) => { let m = AMT_C.get(sn); if (!m) { m = new Map([...(sn.s || []), ...(sn.up || []), ...(sn.nws || [])].map((r) => [r[0], r[3]])); AMT_C.set(sn, m); } return m; };
+  const limits = (sn) => { let a = LIM_C.get(sn); if (!a) { a = [...(sn.s || []), ...(sn.up || []), ...(sn.nws || [])].filter((r) => r[2] >= LIMIT).map((r) => r[0]); LIM_C.set(sn, a); } return a; };
   function build(file, W, nw, at) {
     const snaps = (file?.snaps || []).filter((x) => x.s?.length && (!at || x.t <= at));
     const cur = snaps[snaps.length - 1];
@@ -144,6 +145,9 @@
     const pool = new Map();
     for (const r of cur.s) if (r[2] >= 2) pool.set(r[0], r); // 2% 미만은 '오르는 테마'라 보기 어려워 뺌
     for (const r of cur.up || []) if (!pool.has(r[0]) && r[2] >= 5 && r[3] >= 300) pool.set(r[0], r);
+    // 오늘 [특징주] 기사가 난 종목은 5%↑ + 대금 30억↑(상한가는 대금 상관없이, 코난테크 점상 2.5억처럼)면 넣음(12-08 사용자 "코난테크·솔트룩스·셀바스AI 얘넨 재료 이슈에도 있을텐데?")
+    //  kis.mjs snap이 radar-news의 sw 종목을 멀티시세로 붙인 줄(nws) + 등락률 상위 중 뉴스 있는 종목
+    for (const r of [...(cur.nws || []), ...(cur.up || [])]) if (!pool.has(r[0]) && r[2] >= 5 && (r[3] >= NEWS_MIN || r[2] >= LIMIT) && nw?.[r[1]]?.title) pool.set(r[0], r);
     const stocks = [];
     const bigMin = Math.max(1000, Math.min(3000, 3000 * (toMin(cur.t) - 540) / 300));
     for (const [code, name, rate, amt, high, open, low, price] of pool.values()) {

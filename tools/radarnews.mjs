@@ -75,6 +75,41 @@ function pick(name, items, day, strict = false) {
   return { title: best.title.slice(0, 140), link: best.link, th, pub: best.pub.slice(0, 16) };
 }
 
+// [특징주] 기사 전체 훑기(12-08 사용자 "코난테크·솔트룩스·셀바스AI 얘넨 재료 이슈에도 있을텐데?"):
+//  종목 이름으로만 찾으면 레이더 목록(대금 상위·등락률 상위 300억↑) 밖 종목은 뉴스가 있어도 못 끌어옴
+//  → 그날 '[특징주] 종목명, …' 제목을 통째로 훑어 종목 이름을 뽑고 sw:1로 저장 → kis.mjs snap이 멀티시세로 대금·등락률을 붙여 레이더 목록에 넣음(nws)
+const SW_SKIP = /^(코스피|코스닥|증시|국내|뉴욕|미국|외인|기관|개인|반도체|2차전지|조선|방산|원전|바이오|로봇|AI|양자|보안|관련주|테마|오늘|오전|오후|장중|상한가|급등주|신고가)$/;
+async function sweep(day, cache, now) {
+  const items = [];
+  for (const start of DAY ? [1, 101, 201, 301, 401, 501, 601, 701, 801, 901] : [1, 101]) {
+    const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent("[특징주]")}&display=100&start=${start}&sort=date&format=json`;
+    const r = await fetch(url, { headers: { "X-NCP-APIGW-API-KEY-ID": process.env.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": process.env.NAVER_CLIENT_SECRET } });
+    if (!r.ok) { console.log(`[특징주] 훑기 HTTP ${r.status}`); break; }
+    const got = ((await r.json()).items || []).map((x) => ({ title: strip(x.title), link: x.originallink || x.link, pub: x.pubDate ? new Date(Date.parse(x.pubDate) + 9 * 3600e3).toISOString() : "" }));
+    items.push(...got);
+    if (!got.length || got.at(-1).pub.slice(0, 10) < day) break; // 그날보다 앞선 기사까지 왔으면 그만
+    await sleep(250);
+  }
+  const by = new Map();
+  for (const it of items) {
+    if (it.pub.slice(0, 10) !== day) continue;
+    const m = it.title.match(/^\s*\[특징주\]\s*([^\s,·…'"‘’“”()\[\]!?]{2,20})/);
+    if (!m) continue;
+    const n = m[1]; // '솔트룩스가'처럼 조사가 붙은 건 kis.mjs가 종목 목록과 맞춰 볼 때 떼어 봄
+    if (SW_SKIP.test(n) || /[0-9]+%|억|원$/.test(n)) continue;
+    (by.get(n) || by.set(n, []).get(n)).push(it);
+  }
+  let add = 0;
+  for (const [n, its] of by) {
+    if (cache[n]?.title) continue;
+    const p = pick(n, its, day);
+    if (!p) continue;
+    cache[n] = { t: now, ...p, sw: 1 };
+    add++;
+  }
+  console.log(`[특징주] 훑기: 기사 ${items.length} · 그날 종목 ${by.size} · 새로 ${add}`);
+}
+
 async function main() {
   if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) { console.log("NAVER 키 없음 — 건너뜀"); return; }
   const day = DAY || kDay();
@@ -95,8 +130,9 @@ async function main() {
   const now = kHM(), mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const todo = [...best.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n)
     .filter((n) => !ETF.test(n) && (!cache[n] || (DAY ? !cache[n].title : mins(now) - mins(cache[n].t || "00:00") >= (cache[n].title ? 60 : 30)))).slice(0, MAX); // 찾은 것도 1시간마다 새 기사로 다시(테마 투표 갱신)
+  try { await sweep(day, cache, DAY ? "15:30" : now); } catch (e) { console.log(`[특징주] 훑기 실패: ${e.message}`); }
   console.log(`${day} 후보 ${best.size} · 새로 찾을 것 ${todo.length}: ${todo.join(", ")}`);
-  if (!todo.length) return;
+  if (!todo.length) { if (!DRY && GH) await ghWrite(OUT, JSON.stringify(cache), `레이더 뉴스 ${day} ${now}`); return; }
   let fails = 0;
   for (const n of todo) {
     try {

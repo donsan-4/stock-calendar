@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-42";
+  const V = "20261208-44";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -55,7 +55,8 @@
   // 테마 수급(12-08 사용자 "카드 밑 바, 순매수 빨강 순매도 파랑" → "한 화면(카드 안)에 하지 말고"): 카드 아래 따로 한 칸
   //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
   // 12-08 사용자 "수급 버튼을 비중 막대 칸 오른쪽 아래에 두고 누르면 아래에 보이게" — 펼침은 기억
-  let flowOpen = (() => { try { return localStorage.getItem("sc:rlFlow") === "1"; } catch (e) { return false; } })();
+  // 12-08 사용자 "수급탭 계속 냅두는걸로": 기본은 펼친 채, 사람이 직접 접은 경우만(sc:rlFlow "0") 접힘
+  let flowOpen = (() => { try { return localStorage.getItem("sc:rlFlow") !== "0"; } catch (e) { return true; } })();
   const invOk = () => !!(window.RD_INV?.by && window.RD_INV.date === FILE?.date && atIdx < 0);
   document.addEventListener("click", (e) => {
     if (!e.target.closest?.("#rdLive .rl-fbtn")) return;

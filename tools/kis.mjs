@@ -287,6 +287,8 @@ async function snap() {
     const miss = [...new Set(kv.map((r) => r[0]).filter((c) => c && !known.has(c)))].slice(0, 30);
     if (miss.length) vamt = (await multiPrice(miss.map((code) => ({ code })))).filter((x) => x.amt_eok > 0).map((x) => [x.code, x.amt_eok]);
   } catch (e) { console.log(`키움 조회순위 대금 실패: ${e.message}`); }
+  let nws = [];
+  try { nws = await newsRows(day, [...s, ...up, ...dn].map((r) => r[0])); } catch (e) { console.log(`[특징주] 종목 시세 실패: ${e.message}`); }
   let mkt = null, inv = null;
   try { mkt = await marketAmt(); } catch (e) { console.log(`시장 거래대금 실패: ${e.message}`); }
   try { inv = await investors(); } catch (e) { console.log(`투자자 수급 실패: ${e.message}`); }
@@ -297,7 +299,7 @@ async function snap() {
 
   const prev = await ghRead("intraday/kis-latest.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], snaps: [] };
-  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(vamt.length ? { vamt } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
+  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(vamt.length ? { vamt } : {}), ...(nws.length ? { nws } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
   await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);
@@ -305,6 +307,35 @@ async function snap() {
   try { await ghWrite("intraday/kis-tail.json", JSON.stringify({ ...data, snaps: data.snaps.slice(-3) }), `한투 장중 꼬리 ${day} ${hm}`); } catch (e) { console.log(`꼬리 업로드 실패: ${e.message}`); }
   if (hm >= "15:20") await ghWrite(`intraday/kis-${day}.json`, text, `한투 장중 ${day}`);
   console.log(`${hm} 상위 ${s.length}종목 (1위 ${s[0][1]} ${Math.round(s[0][3]).toLocaleString()}억) · 등락 상위 ${up.length} · 하위 ${dn.length} · 조회순위 ${view.length}${mkt ? ` · 코스피 ${mkt.KOSPI.toLocaleString()}억 코스닥 ${mkt.KOSDAQ.toLocaleString()}억` : ""}${inv ? ` · 코스피 개인 ${inv.KOSPI.p[2]} 외인 ${inv.KOSPI.f[2]} 기관 ${inv.KOSPI.o[2]}억` : ""}`);
+}
+
+// [특징주] 기사 전체에서 뽑은 종목(radarnews.mjs sw:1) 중 대금·등락률 순위 밖 종목 → 멀티시세로 행 [코드, 이름, 등락률, 대금억, 고가%]
+//  (12-08 사용자 "코난테크·솔트룩스·셀바스AI 얘넨 재료 이슈에도 있을텐데?" — 대금 300억 안 되는 재료 종목도 레이더가 테마 카드에 붙이게)
+//  종목 목록은 러너 안에서 하루 한 번만 받음(/tmp 캐시)
+async function masterCached() {
+  const { readFileSync, writeFileSync } = await import("node:fs");
+  const f = "/tmp/kis-master-cache.json";
+  try { const j = JSON.parse(readFileSync(f, "utf8")); if (j.day === kDay() && j.list?.length > 1000) return j.list; } catch {}
+  const list = await master();
+  try { writeFileSync(f, JSON.stringify({ day: kDay(), list })); } catch {}
+  return list;
+}
+async function newsRows(day, known) {
+  const nw = await ghRead(`intraday/radar-news-${day}.json`);
+  // sw(기사 전체 훑기로 찾은 종목) + 장중 종목별 검색으로 찾은 종목 중 지금 순위 밖으로 밀린 것(솔트룩스·인스피언처럼)
+  const sw = Object.entries(nw || {}).filter(([, v]) => v?.title && /특징주/.test(v.title)).map(([n]) => n);
+  if (!sw.length) return [];
+  const byName = new Map((await masterCached()).map((x) => [x.name, x.code]));
+  const have = new Set(known), want = new Map();
+  for (const n of sw) {
+    // '솔트룩스가'처럼 제목에서 조사가 붙어 뽑힌 이름은 꼬리를 떼고 맞춰 봄
+    const nm = byName.has(n) ? n : [n.replace(/(이|가|은|는|도|와|과|의)$/, "")].find((x) => byName.has(x));
+    const code = nm && byName.get(nm);
+    if (code && !have.has(code) && !want.has(code)) want.set(code, nm);
+  }
+  if (!want.size) return [];
+  const list = await multiPrice([...want].slice(0, 60).map(([code, name]) => ({ code, name })));
+  return list.filter((x) => x.ret > 0 && x.amt_eok > 0).map((x) => [x.code, x.name, x.ret, x.amt_eok, x.high_ret]);
 }
 
 // ── NXT 프리마켓 스냅샷 (KRX 정규장 파일과 섞지 않음) ──
@@ -794,6 +825,7 @@ try {
   else if (cmd === "invtest") await invtest();
   else if (cmd === "inv") await inv(process.argv[3] || (kHM() >= "15:40" ? "close" : "est")); // 인자 없으면 시각으로(수동 실행용)
   else if (cmd === "ohlc") { const a = (await amountRank()).slice(0, 5); const m = await ohlcMap(a.map((x) => x.code)); for (const x of a) console.log(x.name, x.ret, x.close, JSON.stringify(m.get(x.code))); }
+  else if (cmd === "nwstest") { const d = process.argv[3] || kDay(); const f = await ghRead(`intraday/kis-${d}.json`); const last = (f?.snaps || []).filter((x) => x.s?.length).pop(); const rows = await newsRows(d, [...(last?.s || []), ...(last?.up || []), ...(last?.dn || [])].map((r) => r[0])); const d8 = d.replace(/-/g, ""); for (const r of rows) { try { const b = (await dailyBars(r[0], d8, d8)).find((x) => x[0] === d8); if (b) r[3] = b[5]; } catch {} } /* 밤엔 멀티시세 대금이 이상해서(시험용) 일봉 대금으로 */ console.log(`[특징주] 종목 ${rows.length}: ${rows.map((r) => `${r[1]} ${r[2]}% ${r[3]}억`).join(", ")}`); await ghWrite(`intraday/nws-test-${d}.json`, JSON.stringify({ t: kHM(), nws: rows }), `특징주 종목 시세 시험 ${d}`); }
   else if (cmd === "hshbars") await hshbars(process.argv[3]);
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
