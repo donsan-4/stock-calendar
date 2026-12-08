@@ -3302,3 +3302,5 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 /* 다크에서도 '주도테마·주도주'는 빨강 줄 아닌 보통 제목 (라이트와 같게, 빨강 줄은 조회순위 하나) */
 :root[data-theme="dark"] #detail .ld-red-h { background: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #detail .ld-red-h { background: none; } }
+/* 조회순위 9자↑ 이름(이수스페셜티케미컬 등)은 잘리지 않게 한 단계 더 작게 (12-08 사용자) */
+.vr-list li[data-long="3"] .vr-stk { font-size: 11px; letter-spacing: -0.1em; padding-left: 3px; padding-right: 3px; }
