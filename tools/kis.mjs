@@ -606,6 +606,17 @@ async function inv(mode) {
 
 // ── 시험(12-08 사용자 "테마별 외인·기관 순매수 바"): 장중 잠정 수급 API 확인 → movers-data intraday/inv-test-날짜.json
 //    ① 외인·기관 매매종목 가집계 순위(FHPTJ04400000) ② 종목별 외인·기관 추정가집계(HHPTJ04160200) ③ 종목별 투자자(FHKST01010900) 오늘 줄
+async function ratetest() {
+  for (const prc of ["0", "1"]) for (const [mkt, iscd] of MKTS) {
+    const j = await get("/uapi/domestic-stock/v1/ranking/fluctuation", "FHPST01700000", {
+      fid_cond_mrkt_div_code: "J", fid_cond_scr_div_code: "20170", fid_input_iscd: iscd, fid_rank_sort_cls_code: "0",
+      fid_input_cnt_1: "0", fid_prc_cls_code: prc, fid_input_price_1: "", fid_input_price_2: "", fid_vol_cnt: "",
+      fid_trgt_cls_code: "0", fid_trgt_exls_cls_code: "0", fid_div_cls_code: "0", fid_rsfl_rate1: "", fid_rsfl_rate2: "",
+    });
+    console.log(`prc=${prc} ${mkt} ${(j.output || []).length}개: ` + (j.output || []).map((r) => `${String(r.hts_kor_isnm).trim()} ${r.prdy_ctrt}`).join(" | "));
+  }
+}
+
 async function invtest() {
   const day = kDay(), out = { date: day, made: kstNow().toISOString().slice(0, 19), rank: {}, est: {}, daily: {} };
   const keys = (o) => Object.keys(o || {}).join(",");
@@ -767,6 +778,7 @@ try {
   else if (cmd === "vsnap") await vsnap();
   else if (cmd === "asnap") await asnap();
   else if (cmd === "invtest") await invtest();
+  else if (cmd === "ratetest") await ratetest();
   else if (cmd === "inv") await inv(process.argv[3] || (kHM() >= "15:40" ? "close" : "est")); // 인자 없으면 시각으로(수동 실행용)
   else if (cmd === "ohlc") { const a = (await amountRank()).slice(0, 5); const m = await ohlcMap(a.map((x) => x.code)); for (const x of a) console.log(x.name, x.ret, x.close, JSON.stringify(m.get(x.code))); }
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
