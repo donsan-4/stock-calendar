@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-34";
+  const V = "20261208-35";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -54,7 +54,9 @@
     if (xs.length <= ROWS) return `<ol class="rd-ls">${xs.map(row).join("")}</ol>`;
     const pg = [];
     for (let i = 0; i < xs.length; i += ROWS) pg.push(`<ol class="rd-ls">${xs.slice(i, i + ROWS).map(row).join("")}</ol>`);
-    return `<div class="rl-pg">${pg.join("")}</div><div class="rl-dots">${pg.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</div>`;
+    // PC(마우스)는 밀 수 없으니 점·‹ › 버튼을 눌러 넘김(12-08 사용자 "PC에선 어떻게 스와이프해?")
+    return `<div class="rl-pw"><div class="rl-pg">${pg.join("")}</div><button type="button" class="rl-nv prev" aria-label="앞 종목" disabled>‹</button><button type="button" class="rl-nv next" aria-label="다음 종목">›</button></div>`
+      + `<div class="rl-dots">${pg.map((_, i) => `<button type="button" aria-label="${i + 1}번째 장"${i ? "" : ' class="on"'}></button>`).join("")}</div>`;
   }
 
   // 앱이 탭 화면을 다시 그리면 #rdLive가 새로 생김 → 끝날 때 다시 찾고, 도는 중에 또 부르면 끝난 뒤 한 번 더
@@ -200,9 +202,17 @@
     } else b.hidden = true;
   };
   function dots(pg) {
-    const i = Math.round(pg.scrollLeft / (pg.clientWidth || 1));
-    pg.nextElementSibling?.querySelectorAll("i").forEach((d, j) => d.classList.toggle("on", j === i));
+    const i = Math.round(pg.scrollLeft / (pg.clientWidth || 1)), w = pg.closest(".rl-pw"), n = pg.children.length;
+    w?.nextElementSibling?.querySelectorAll("button").forEach((d, j) => d.classList.toggle("on", j === i));
+    if (w) { w.querySelector(".prev").disabled = i <= 0; w.querySelector(".next").disabled = i >= n - 1; }
   }
+  const goPg = (pg, i) => pg && pg.scrollTo({ left: Math.max(0, Math.min(pg.children.length - 1, i)) * pg.clientWidth, behavior: "smooth" });
+  document.addEventListener("click", (e) => {
+    const nv = e.target.closest?.("#rdLive .rl-nv");
+    if (nv) { const pg = nv.parentElement.querySelector(".rl-pg"); goPg(pg, Math.round(pg.scrollLeft / pg.clientWidth) + (nv.classList.contains("next") ? 1 : -1)); return; }
+    const d = e.target.closest?.("#rdLive .rl-dots button");
+    if (d) goPg(d.parentElement.previousElementSibling?.querySelector(".rl-pg"), [...d.parentElement.children].indexOf(d));
+  });
   document.addEventListener("scroll", (e) => { if (e.target.classList?.contains("rl-pg")) dots(e.target); }, true);
   async function render() {
     if (!document.getElementById("rdLive")) return;
