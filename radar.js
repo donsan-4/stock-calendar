@@ -110,7 +110,7 @@
     for (const r of cur.up || []) if (!pool.has(r[0]) && r[2] >= 5 && r[3] >= 300) pool.set(r[0], r);
     const stocks = [];
     const bigMin = Math.max(1000, Math.min(3000, 3000 * (toMin(cur.t) - 540) / 300));
-    for (const [code, name, rate, amt, high] of pool.values()) {
+    for (const [code, name, rate, amt, high, open, low, price] of pool.values()) {
       if (ETF.test(name)) continue;
       const c = cands(name, D, nw);
       const aft = isPm ? Math.max(0, amt - (nm.has(code) ? nm.get(code) : Math.min(nmMin, amt))) : null;
@@ -118,7 +118,7 @@
       // 대형주(대금 3,000억↑인데 5% 미만): 지수 따라 움직인 돈이라 테마 카드·테마 끌어당김에서 빼고 '대형주' 칸으로
       //   (장 초반엔 대금이 덜 쌓였으니 기준을 시각에 맞춰 낮춤: 9시 30분 1,000억 → 오후 3,000억)
       const big = rate < 5 && amt >= bigMin;
-      stocks.push({ big, code, name, rate, amt, high: high ?? null, upT: upT.get(code) || null, am: am.has(code), inflow, aft, c, th: c.lock || c.list[0] || null, news: nw?.[name]?.title ? nw[name] : null });
+      stocks.push({ big, code, name, rate, amt, high: high ?? null, open: open ?? null, low: low ?? null, price: price || null, upT: upT.get(code) || null, am: am.has(code), inflow, aft, c, th: c.lock || c.list[0] || null, news: nw?.[name]?.title ? nw[name] : null });
     }
     // 여러 후보 종목: 오늘 테마별 돈(확정 종목 + 지금 배정)으로 되풀이해 굳힘
     for (let it = 0; it < 4; it++) {

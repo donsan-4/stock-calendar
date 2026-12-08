@@ -39,8 +39,8 @@ async function ghWrite(p, text, message) {
 }
 
 const strip = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'");
-async function news(q) {
-  const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(q)}&display=${DAY ? 100 : 30}&start=1&sort=date&format=json`;
+async function news(q, sort = "date") {
+  const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(q)}&display=${DAY ? 100 : 50}&start=1&sort=${sort}&format=json`;
   let r;
   for (let i = 0; i < 3; i++) { // 429(초당·하루 한도)는 조금 쉬었다 다시
     r = await fetch(url, { headers: { "X-NCP-APIGW-API-KEY-ID": process.env.NAVER_CLIENT_ID, "X-NCP-APIGW-API-KEY": process.env.NAVER_CLIENT_SECRET } });
@@ -88,7 +88,10 @@ async function main() {
   let fails = 0;
   for (const n of todo) {
     try {
-      const p = pick(n.replace(/\d?우[B-C]?$/, ""), await news(`${n} 특징주`), day);
+      const nm = n.replace(/\d?우[B-C]?$/, "");
+      // 12-08: '종목 특징주' 최신순은 다른 종목 특징주에 밀려 대부분 못 찾음 → 이름을 따옴표로 묶고, 없으면 이름만 최신순
+      let p = pick(nm, await news(`"${nm}" 특징주`), day);
+      if (!p) p = pick(nm, await news(`"${nm}"`), day);
       cache[n] = p ? { t: now, ...p } : { t: now };
       console.log(`${n} → ${p ? `${p.th || "-"} · ${p.title}` : "못 찾음"}`);
       fails = 0;

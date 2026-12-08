@@ -42,8 +42,20 @@
   function rate(x) {
     return x.rate >= 29.5 ? `<span class="r ul">상한가</span>` : `<span class="r">+${x.rate.toFixed(1)}%</span>`;
   }
-  // 아랫줄 = 상한가 시각 + 카드 안 최대 대금 대비 막대(돈 크기가 눈에 들어오게) + 대금
-  function row(x, max) { return `<li>${stk(x, x.am ? "am" : "")}${rate(x)}<span class="t">${x.upT && x.rate >= 29.5 ? x.upT : ""}<i class="bar" style="width:${Math.max(4, Math.round((x.amt / max) * 100))}%"></i></span><span class="a">${money(x.amt)}</span></li>`; }
+  // 종목 칸(12-08 사용자: 티마처럼 한눈에) = 1줄 이름·등락률 / 2줄 현재가·상한가 시각·대금 / 3줄 카드 폭 가득 가로 일봉 막대
+  //   막대: 가운데 세로선 = 전일 종가, 굵은 몸통 = 시가→현재가(오르면 빨강, 시가보다 밀리면 파랑), 가는 선 = 저가~고가. 눈금 ±30%
+  const pos = (v) => Math.max(0, Math.min(100, 50 + (v / 30) * 50));
+  function dayBar(x) {
+    const cur = x.rate, o = x.open ?? 0, h = Math.max(x.high ?? cur, cur, o), l = Math.min(x.low ?? Math.min(o, cur), cur, o);
+    const a = pos(Math.min(o, cur)), b = pos(Math.max(o, cur));
+    return `<span class="db${cur < o ? " dn" : ""}"><i class="w" style="left:${pos(l)}%;width:${pos(h) - pos(l)}%"></i><i class="bd" style="left:${a}%;width:${Math.max(1.2, b - a)}%"></i><i class="z"></i></span>`;
+  }
+  const won = (v) => (v ? Math.round(v).toLocaleString() : "");
+  function row(x) {
+    const ul = x.rate >= 29.5;
+    return `<li class="${ul ? "ul" : ""}">${stk(x, x.am ? "am" : "")}<span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
+      + `<span class="p">${won(x.price)}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${money(x.amt)}</span>${dayBar(x)}</li>`;
+  }
   // 돈 흐름 선(작은 영역 그래프): 오늘 테마 대금이 쌓인 모양
   function sparkSvg(v) {
     const W = 100, H = 22, mx = Math.max(...v) || 1, n = v.length - 1;
@@ -58,7 +70,7 @@
     const spark = !solo && t.spark?.length > 2 ? sparkSvg(t.spark) + `<span class="sp-st${t.cooling ? " cool" : ""}">${t.streak >= 2 ? `<b class="stk-d">${t.streak}일째</b>` : ""}${t.cooling ? "돈 빠지는 중" : t.inflow != null && t.inflow > 0 ? `30분 +${money(t.inflow)}` : ""}</span>` : "";
     const why = t.why ? (t.why.link ? `<a class="rd-why" href="${esc(t.why.link)}" target="_blank" rel="noopener" title="${esc(t.why.title)}">${esc(t.why.title)}</a>` : `<span class="rd-why">${esc(t.why.title)}</span>`) : "";
     const more = xs.length > SHOW ? `<button class="rd-more" data-more="${esc(k)}">${all ? "접기" : `+${xs.length - SHOW}종목`}</button>` : "";
-    return `<article class="rd-card${solo ? " solo" : ""}${!solo && i === 0 ? " top" : ""}" style="--tc:${c}"><div class="rd-h">${head}</div>${spark ? `<div class="rd-sp">${spark}</div>` : ""}${why}<ol class="rd-ls">${(all ? xs : xs.slice(0, SHOW)).map((x) => row(x, max)).join("")}</ol>${more}</article>`;
+    return `<article class="rd-card${solo ? " solo" : ""}${!solo && i === 0 ? " top" : ""}" style="--tc:${c}"><div class="rd-h">${head}</div>${spark ? `<div class="rd-sp">${spark}</div>` : ""}${why}<ol class="rd-ls">${(all ? xs : xs.slice(0, SHOW)).map((x) => row(x)).join("")}</ol>${more}</article>`;
   }
 
   function render() {
