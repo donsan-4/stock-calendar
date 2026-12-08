@@ -3,7 +3,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-26";
+  const V = "20261208-27";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -116,6 +116,32 @@
   function body(R, at) {
     return mix(R) + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15%</p>` + (at ? "" : watch(R)) + alertsHtml(FILE, NEWS, at);
   }
+  // 지난 날짜 되감기(12-08 스레드 독자 "과거 날짜들 시간대별로 확인은 힘들까요?" → 사용자 "이것도 되냐"):
+  //  movers-data intraday에 날짜별 장중 파일(kis-날짜.json·날짜.json, 15:20 이후 저장)이 있는 날만. 12-03부터(12-05 없음)
+  let DAY = null, DAYS = null;
+  const dLabel = (d) => `${+d.slice(5, 7)}.${+d.slice(8)}`;
+  function dayPick() {
+    if (!DAYS || DAYS.length < 2) return "";
+    return `<select class="rl-day" aria-label="날짜">${DAYS.map((d) => `<option value="${d}"${(DAY || kDay()) === d ? " selected" : ""}>${d === kDay() ? "오늘" : dLabel(d)}</option>`).join("")}</select>`;
+  }
+  async function loadDays() {
+    if (DAYS) return;
+    DAYS = [kDay()];
+    try {
+      const r = await fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data");
+      if (r.ok) for (const f of await r.json()) { const m = f.name.match(/^(?:kis-)?(\d{4}-\d{2}-\d{2})\.json$/); if (m && !DAYS.includes(m[1])) DAYS.push(m[1]); }
+    } catch (e) {}
+    DAYS.sort().reverse();
+  }
+  document.addEventListener("change", async (e) => {
+    const sel = e.target.closest?.("#rdLive .rl-day"); if (!sel) return;
+    DAY = sel.value === kDay() ? null : sel.value; atIdx = -1;
+    if (DAY) {
+      const f = (await get(`intraday/kis-${DAY}.json`)) || (await get(`intraday/${DAY}.json`));
+      FILE = f?.date === DAY ? f : null; NEWS = await get(`intraday/radar-news-${DAY}.json`);
+      html = compose(); paint();
+    } else { html = ""; render(); }
+  });
   // 되감기 안내(12-08 사용자 OK): 처음 한 번만, 한 번 만지면 다시 안 뜸
   const hintSeen = () => { try { return localStorage.getItem("sc:rlHint") === "1"; } catch (e) { return true; } };
   function compose() {
@@ -123,7 +149,7 @@
     const ts = times(), at = atIdx < 0 ? null : ts[atIdx];
     const R = window.Radar.build(FILE, window, NEWS, at);
     if (!R || !R.themes.length) return "";
-    return `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t rl-tt">${esc(R.t)}</span><span class="fl-live rl-dot"${atIdx < 0 ? "" : " hidden"} title="1분마다 갱신"><i></i></span><a class="all" href="radar.html">전체 보기 ›</a></div>`
+    return `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t rl-tt">${esc(R.t)}</span><span class="fl-live rl-dot"${atIdx < 0 && !DAY ? "" : " hidden"} title="1분마다 갱신"><i></i></span>${dayPick()}<a class="all" href="radar.html${DAY ? `?d=${DAY}` : ""}">전체 보기 ›</a></div>`
       + (hintSeen() ? "" : `<p class="rl-hint">◀ 밀어서 지난 흐름 보기</p>`)
       + `<div class="rd-time rl-time"><span class="rl-t0">${esc(ts[0] || "09:00")}</span><input type="range" class="rl-at" min="0" max="${ts.length - 1}" value="${atIdx < 0 ? ts.length - 1 : atIdx}" aria-label="시각" /></div>`
       + `<div class="rl-body">${body(R, at)}</div>`;
@@ -136,7 +162,7 @@
     const b = document.getElementById("rdLive");
     b.querySelector(".rl-body").innerHTML = body(R, at);
     b.querySelector(".rl-tt").textContent = R.t;
-    b.querySelector(".rl-dot").hidden = atIdx >= 0;
+    b.querySelector(".rl-dot").hidden = atIdx >= 0 || !!DAY;
     html = compose();
   });
   const paint = () => { const b = document.getElementById("rdLive"); if (!b) return; if (html) { if (b.innerHTML !== html) b.innerHTML = html; b.hidden = false; foldPrev(b); } else b.hidden = true; };
@@ -144,10 +170,10 @@
     if (!document.getElementById("rdLive")) return;
     if (busy) { again = true; paint(); return; }
     if (!live() && !force) { html = ""; paint(); return; }
-    if (atIdx >= 0 && html) { paint(); return; } // 되감기 보는 중엔 화면 그대로(끝으로 밀면 다시 실시간)
+    if ((atIdx >= 0 || DAY) && html) { paint(); return; } // 되감기·지난 날짜 보는 중엔 화면 그대로(끝으로 밀면·오늘 고르면 다시 실시간)
     busy = true;
     try {
-      await deps();
+      await deps(); await loadDays();
       // 12-08 사용자 "4분 늦음": raw 주소는 CDN이 몇 분 묵혀 줌 → 앱이 1분마다 API로 받은 최신 자료(kis-data 이벤트)를 먼저 씀
       const f = KIS && KIS.date === kDay() ? KIS : newer(KIS, await get("intraday/kis-latest.json"));
       if (window.Radar && f && (force || f.date === kDay())) { FILE = f; NEWS = await get(`intraday/radar-news-${f.date}.json`); }
@@ -161,7 +187,7 @@
   const lastT = (f) => f?.snaps?.at(-1)?.t || "";
   const newer = (a, b) => (!a ? b : !b ? a : (a.date + lastT(a)) >= (b.date + lastT(b)) ? a : b);
   window.addEventListener("kis-data", (e) => { const n = newer(KIS, e.detail); if (n !== KIS) { KIS = n; if (document.getElementById("rdLive")) render(); } });
-  window.addEventListener("vr-data", () => { if (FILE && atIdx < 0 && html) { html = compose(); paint(); } });
+  window.addEventListener("vr-data", () => { if (FILE && atIdx < 0 && !DAY && html) { html = compose(); paint(); } });
   window.renderRadarLive = render;
   setInterval(() => { if (document.getElementById("rdLive") && !document.hidden) render(); }, 60000);
 })();
