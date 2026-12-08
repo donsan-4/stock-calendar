@@ -151,6 +151,31 @@
     host.hidden = false;
   }
 
+  // 전일 미장 (매크로 한눈에 바로 위, 12-08 사용자·스레드 독자 요청): 강했던 섹터 3개 + 특징 종목 5개
+  //   특징 종목 = 대형주 위주 X, +7%↑ 오르며 거래대금(돈)이 크게 몰린 종목 (tools/usmarket.mjs). 빨강은 등락률에만
+  function renderUs() {
+    const host = document.getElementById("usmk");
+    if (!host) return;
+    const u = lastData?.us;
+    if (!u || (!u.sec?.length && !u.stk?.length)) { host.hidden = true; return; }
+    const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const W = ["일", "월", "화", "수", "목", "금", "토"];
+    const dt = u.d ? new Date(u.d + "T12:00:00Z") : null;
+    const dLabel = dt ? `${dt.getUTCMonth() + 1}.${dt.getUTCDate()}(${W[dt.getUTCDay()]}) 마감` : "";
+    const pct = (v) => `<b class="us-pct${v < 0 ? " dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(2)}%</b>`;
+    const fx = (lastData.items || []).find((x) => x.id === "usdkrw")?.price;
+    const amt = (m) => { // 백만달러 → 억원(환율 있으면), 없으면 달러
+      if (!fx) return m >= 1000 ? `$${(m / 1000).toFixed(1)}B` : `$${m}M`;
+      const eok = (m * 1e6 * fx) / 1e8;
+      return eok >= 10000 ? `${(eok / 10000).toFixed(1)}조` : `${Math.round(eok).toLocaleString("en-US")}억`;
+    };
+    const yh = (s, k) => `href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" data-goatcounter-click="out-us-${k}"`;
+    const sec = (u.sec || []).map((x) => `<a class="us-row" ${yh(x.s, "sec")} title="${esc(x.n)} (${esc(x.s)}) · Yahoo Finance에서 보기"><span class="us-nm">${esc(x.n)}</span><span class="us-tk">${esc(x.s)}</span>${pct(x.pct)}</a>`).join("");
+    const stk = (u.stk || []).map((x) => `<a class="us-row" ${yh(x.s, "stk")} title="${esc(x.n)}${x.ie ? ` (${esc(x.ie)})` : ""} · 거래대금 약 $${x.dv.toLocaleString("en-US")}M${x.vx ? ` · 평소 거래량의 ${x.vx}배` : ""} · Yahoo Finance에서 보기"><span class="us-nm"><b>${esc(x.s)}</b>${x.k ? ` <i class="us-ind">${esc(x.k)}</i>` : ""} <small>${esc(x.n)}</small></span><span class="us-amt">${amt(x.dv)}</span>${pct(x.pct)}</a>`).join("");
+    host.innerHTML = `<div class="mc-head"><h3>전일 미장</h3><span class="mc-time">${dLabel}</span></div><div class="us-body">${sec ? `<section class="us-grp"><h4 class="mc-gh">강한 섹터</h4>${sec}</section>` : ""}${stk ? `<section class="us-grp"><h4 class="mc-gh">특징 종목 <small>+7%↑ · 거래대금순</small></h4>${stk}</section>` : ""}</div>`;
+    host.hidden = false;
+  }
+
   document.getElementById("macro")?.addEventListener("click", (e) => { if (e.target.closest("[data-mcmore]")) { macroOpen = !macroOpen; renderMacro(); } });
   window.renderMacro = renderMacro;
 
@@ -185,6 +210,7 @@
     window.MARKET_DATA = data; // 1분 요약(돈의 양·심리)이 같이 씀
     window.dispatchEvent(new Event("market-data"));
     renderMacro();
+    renderUs();
     // 맨 위 지표 띠는 코스피·코스닥·나스닥선물만. 나머지는 1분요약 탭 '매크로 한눈에'에서 (중복 없이)
     const TOP = ["kospi", "kosdaq", "nqf"];
     const items = TOP.map((id) => (data.items || []).find((it) => it.id === id)).filter((it) => it && it.price != null);

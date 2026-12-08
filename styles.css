@@ -3306,3 +3306,20 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #detail .ld-red-h { background: none; } }
 /* 조회순위 9자↑ 이름(이수스페셜티케미컬 등)은 잘리지 않게 한 단계 더 작게 (12-08 사용자) */
 .vr-list li[data-long="3"] .vr-stk { font-size: 11px; letter-spacing: -0.1em; padding-left: 3px; padding-right: 3px; }
+
+/* 전일 미장 (매크로 한눈에 바로 위, 12-08): 카드 하나에 강한 섹터 | 특징 종목, 빨강은 등락률에만 */
+.usmk .us-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px 28px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.usmk .us-grp { min-width: 0; }
+.usmk .mc-gh small { margin-left: 4px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.usmk .us-row { display: flex; align-items: baseline; gap: 8px; padding: 5px 0; color: var(--text); text-decoration: none; font-size: 14px; }
+.usmk .us-row:hover .us-nm { text-decoration: underline; }
+.usmk .us-nm { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.usmk .us-nm b { font-weight: 700; }
+.usmk .us-nm small { font-size: 12px; color: var(--muted); }
+.usmk .us-ind { font-style: normal; font-size: 12px; font-weight: 600; color: var(--text-2); background: var(--surface-2); padding: 1px 6px; border-radius: 5px; margin-left: 2px; }
+.usmk .us-tk, .usmk .us-amt { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.usmk .us-pct { flex: none; min-width: 58px; text-align: right; font-weight: 700; color: var(--up); font-variant-numeric: tabular-nums; }
+.usmk .us-pct.dn { color: var(--down); }
+@media (max-width: 720px) {
+  .usmk .us-body { grid-template-columns: 1fr; gap: 14px; padding: 15px; border-radius: 14px; }
+}
