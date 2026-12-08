@@ -28,7 +28,7 @@
   <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261208-2" />
+  <link rel="stylesheet" href="styles.css?v=20261208-3" />
   <script>try{var sd=new Date(Date.now()+324e5).toISOString().slice(0,10);if(!/[?&]splash=1/.test(location.search)&&localStorage.getItem("sc:splash")===sd)document.documentElement.classList.add("no-splash");else localStorage.setItem("sc:splash",sd);}catch(e){document.documentElement.classList.add("no-splash");}</script>
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>
@@ -151,6 +151,8 @@
     <section class="brief" id="brief" aria-label="시황 디테일" hidden></section>
     <!-- 장중 1초 종목압축 (1분 요약 아래): 고가 +15%↑ & 거래대금 1,500억↑(15:20부터 2,000억↑) 종목만 테마로 묶음, 평일 장중 5분마다 -->
     <section class="flow" id="flow" aria-label="장중 1초 종목압축" hidden></section>
+    <!-- 전일 미장 (매크로 한눈에 바로 위, market.js 가 채움): 강한 섹터 3개 + 특징 종목 5개 -->
+    <section class="macro usmk" id="usmk" aria-label="전일 미장" hidden></section>
     <!-- 매크로 한눈에 (1분요약 탭 맨 아래, market.js 가 채움) -->
     <section class="macro" id="macro" aria-label="매크로 한눈에" hidden></section>
   </div>
@@ -261,7 +263,7 @@
   <script src="radar-live.js?v=20261208-21"></script>
   <script src="app.js?v=20261208-17"></script>
   <script src="data/nightfut.js?v=20261207-1"></script>
-  <script src="market.js?v=20261207-1"></script>
+  <script src="market.js?v=20261208-1"></script>
   <script src="seen.js?v=20261207-302"></script>
   <script src="invest.js?v=20261207-16"></script>
   <script src="lesson.js?v=20261207-1"></script>

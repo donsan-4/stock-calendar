@@ -3,6 +3,7 @@
 // 사용법: node market.mjs <출력 경로> [이전 market.json 경로]
 import { readFile, writeFile } from "node:fs/promises";
 import { stateOf, backtest } from "./riskfilter.mjs";
+import { usMarket } from "./usmarket.mjs";
 
 // sym: Yahoo Finance 심볼, inv: 클릭 시 열리는 인베스팅닷컴 페이지, kind: 표시 방식
 const ITEMS = [
@@ -260,5 +261,10 @@ try { filter = JSON.parse(await readFile(oldPath, "utf8")).filter || null; } cat
   if (Object.keys(now).length) filter = { at: fresh ? filter.at : Date.now(), base, now, bt };
 }
 
-await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}) }, null, 1) + "\n");
+// 전일 미장: 강했던 섹터 3개 + 특징 종목 5개 (tools/usmarket.mjs, 미국 장 마감 뒤 30분마다 다시 계산)
+let us = null;
+try { us = JSON.parse(await readFile(oldPath, "utf8")).us || null; } catch {}
+try { us = await usMarket(chart, us); } catch (e) { console.warn(`[실패] 전일 미장: ${e.message}`); }
+
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);

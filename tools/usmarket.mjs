@@ -1,0 +1,101 @@
+// 전일 미장(12-08 사용자·스레드 독자 요청): 강했던 섹터 3개 + 특징 종목 5개
+//  · 섹터: 미국 섹터·테마 ETF 일봉 등락률 상위 3개 (Yahoo Finance 차트, market.mjs 와 같은 소스)
+//  · 특징 종목: 대형주 위주 X, 그날 진짜 특징적으로 움직인 종목 = 크게 오르고(+7%↑) 돈(거래대금)이 많이 몰린 종목
+//      잡주 제외: 주가 $5↑ · 시총 $3억↑ · 거래대금 $1.5억↑ → 거래대금 큰 순 5개
+//      소스: 나스닥 공개 스크리너(미국 전 종목) → 안 되면 Yahoo 공개 스크리너(상승률·거래량 상위) → 둘 다 안 되면 이전 값
+//  미국 정규장(09:30~16:10 ET) 중엔 다시 계산하지 않고 전일 값 그대로(장중 값이 '전일 미장'으로 보이지 않게), 그 밖엔 30분에 한 번
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+
+// [심볼, 이름] — 국장 테마와 바로 이어 볼 수 있게 섹터 ETF + 테마 ETF 섞음
+export const US_SECTORS = [
+  ["XLK", "기술"], ["SMH", "반도체"], ["IGV", "소프트웨어"], ["XLC", "커뮤니케이션"], ["XLY", "경기소비재"],
+  ["XLF", "금융"], ["XLE", "에너지"], ["XLV", "헬스케어"], ["XBI", "바이오"], ["XLI", "산업재"],
+  ["ITA", "방산·항공"], ["XLB", "소재"], ["XLP", "필수소비재"], ["XLU", "유틸리티"], ["XLRE", "리츠"],
+  ["URA", "원전·우라늄"], ["TAN", "태양광"], ["LIT", "2차전지"], ["BOTZ", "로봇·AI"], ["QTUM", "양자"],
+  ["UFO", "우주"], ["IBIT", "비트코인"], ["XHB", "건설·주택"], ["JETS", "항공"],
+];
+export const PICK = { pct: 7, price: 5, mcap: 3e8, dv: 1.5e8, n: 5 };
+
+const etParts = (t) => {
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(t));
+  const g = (k) => p.find((x) => x.type === k)?.value;
+  return { wd: g("weekday"), d: `${g("year")}-${g("month")}-${g("day")}`, hm: +g("hour") % 24 * 100 + +g("minute") };
+};
+export const inUsSession = (t = Date.now()) => { const e = etParts(t); return !["Sat", "Sun"].includes(e.wd) && e.hm >= 930 && e.hm < 1610; };
+
+async function getJson(url, headers = {}) {
+  const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json", ...headers }, signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+// 이름 꼬리 정리: "Foo Inc. Common Stock" → "Foo"
+const cleanName = (s) => String(s || "").replace(/\s+(Class [A-C] )?(Common Stock|Ordinary Shares|American Depositary Shares|ADS|Common Shares|Shares).*$/i, "").replace(/,?\s+(Inc\.?|Corp\.?|Corporation|Holdings?,? Inc\.?|Ltd\.?|plc|N\.V\.|S\.A\.|Co\.)$/i, "").trim().slice(0, 40);
+
+async function fromYahoo() {
+  const out = new Map();
+  for (const id of ["day_gainers", "most_actives"]) {
+    for (const host of ["query1", "query2"]) {
+      try {
+        const j = await getJson(`https://${host}.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds=${id}&count=250&formatted=false&lang=en-US&region=US`);
+        for (const q of j?.finance?.result?.[0]?.quotes || []) {
+          if (q.quoteType && q.quoteType !== "EQUITY") continue;
+          out.set(q.symbol, { s: q.symbol, n: cleanName(q.shortName || q.longName), p: q.regularMarketPrice, pct: q.regularMarketChangePercent, v: q.regularMarketVolume, mc: q.marketCap, av: q.averageDailyVolume3Month, t: q.regularMarketTime ? q.regularMarketTime * 1000 : null });
+        }
+        break;
+      } catch (e) { console.warn(`[미장] Yahoo ${id} ${host}: ${e.message}`); }
+    }
+  }
+  return [...out.values()];
+}
+
+async function fromNasdaq() {
+  const j = await getJson("https://api.nasdaq.com/api/screener/stocks?tableonly=true&download=true", { Origin: "https://www.nasdaq.com", Referer: "https://www.nasdaq.com/" });
+  const num = (x) => +String(x ?? "").replace(/[$,%\s]/g, "");
+  return (j?.data?.rows || []).map((r) => ({ s: r.symbol, n: cleanName(r.name), p: num(r.lastsale), pct: num(r.pctchange), v: num(r.volume), mc: num(r.marketCap) }));
+}
+
+// rows → 특징 종목 5개
+export function pickStocks(rows) {
+  const ok = rows
+    .filter((r) => r.s && !/[\^.]/.test(r.s) && r.p >= PICK.price && r.pct >= PICK.pct && r.v > 0 && (r.mc == null || !r.mc || r.mc >= PICK.mcap))
+    .map((r) => ({ ...r, dv: r.p * r.v }))
+    .filter((r) => r.dv >= PICK.dv)
+    .sort((a, b) => b.dv - a.dv)
+    .slice(0, PICK.n);
+  return ok.map((r) => ({
+    s: r.s, n: r.n, p: Math.round(r.p * 100) / 100, pct: Math.round(r.pct * 100) / 100,
+    dv: Math.round(r.dv / 1e6), // 백만달러
+    ...(r.mc ? { mc: Math.round(r.mc / 1e6) } : {}),
+    ...(r.av ? { vx: Math.round((r.v / r.av) * 10) / 10 } : {}), // 3개월 평균 거래량 대비 몇 배
+  }));
+}
+
+// chart: market.mjs 의 Yahoo 차트 함수, prev: 이전 market.json 의 us
+export async function usMarket(chart, prev, now = Date.now()) {
+  if (prev?.at && (inUsSession(now) || now - prev.at < 30 * 60e3)) return prev;
+  const sec = [];
+  let d = null;
+  for (const [sym, name] of US_SECTORS) {
+    try {
+      const r = await chart(sym, "5d", "1d");
+      const ts = r.timestamp || [], cl = r.indicators?.quote?.[0]?.close || [];
+      const rows = ts.map((t, i) => [t, cl[i]]).filter((x) => x[1] != null);
+      if (rows.length < 2) continue;
+      const [t1, c1] = rows.at(-1), [, c0] = rows.at(-2);
+      const day = etParts(t1 * 1000).d;
+      if (!d || day > d) d = day;
+      sec.push({ s: sym, n: name, pct: Math.round((c1 / c0 - 1) * 1e4) / 100, day });
+    } catch (e) { console.warn(`[미장] 섹터 ${sym}: ${e.message}`); }
+  }
+  // 그날 거래된 ETF만(하루 밀린 값 섞이지 않게), 등락률 큰 순
+  const top = sec.filter((x) => x.day === d).sort((a, b) => b.pct - a.pct);
+  let stk = [], src = "";
+  // 나스닥 스크리너 = 미국 전 종목(중소형 포함) 우선. Yahoo 상승률 스크리너는 시총 $20억↑만 담겨 백업
+  try { stk = pickStocks(await fromNasdaq()); src = stk.length ? "nasdaq" : ""; } catch (e) { console.warn(`[미장] 나스닥 스크리너: ${e.message}`); }
+  if (!stk.length) { try { stk = pickStocks(await fromYahoo()); src = stk.length ? "yahoo" : ""; } catch (e) { console.warn(`[미장] Yahoo 스크리너: ${e.message}`); } }
+  if (!top.length && !stk.length) return prev ? { ...prev, stale: true } : null;
+  // 종목은 날짜를 같이 확인할 수 없어, 실패했으면 이전 값을 같은 날짜일 때만 유지
+  if (!stk.length && prev?.d === d && prev.stk?.length) { stk = prev.stk; src = prev.src || ""; }
+  return { at: now, d, sec: top.slice(0, 3).map(({ day, ...x }) => x), stk, src };
+}
