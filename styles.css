@@ -3119,6 +3119,7 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 
 /* ── 실시간 조회순위 (주도테마 탭 맨 위, 12-07) — 막대 한 줄 + 테마 색 옅은 음영 목록. 빨강 안 씀(탭의 빨강 포인트는 '주도테마·주도주' 하나) ── */
 #detail .vr { margin: 6px 0 var(--sec-gap); }
+#detail #viewRank:has(+ #rdLive:not([hidden])) { margin-bottom: 8px; } /* 12-08 사용자: 첫 화면 끝자락에 실시간 주도테마 빨간 바가 글자 안 잘리고 보이게 */
 #detail .vr-c { padding: 14px 12px 10px; }
 .vr-h { display: flex; align-items: baseline; gap: 7px; margin: 0 2px var(--title-gap); }
 .vr-h h3 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
@@ -3132,7 +3133,7 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .vr-lg i { width: 7px; height: 7px; border-radius: 50%; background: var(--vc); }
 .vr-lg button[aria-pressed="true"] { font-weight: 700; color: var(--text); }
 .vr-list { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(var(--vr-rows, 10), auto); gap: 0 21px; margin: 0; padding: 0; list-style: none; background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat; } /* 두 열 사이 넓게 + 가운데 옅은 세로줄(12-07 사용자 "사이가 너무 좁아") */
-.vr-list li { display: flex; align-items: center; gap: 4px; min-width: 0; height: clamp(32px, calc((100svh - 370px) / var(--vr-rows, 10)), 44px); padding: 0; } /* 한 화면을 거의 채우게 줄 높이를 화면 높이에 맞춤(12-07 사용자 "다닥다닥, 차라리 한 화면 거의 다 차지하게") */
+.vr-list li { display: flex; align-items: center; gap: 4px; min-width: 0; height: clamp(31px, calc((100svh - 386px) / var(--vr-rows, 10)), 44px); padding: 0; } /* 한 화면을 거의 채우게 줄 높이를 화면 높이에 맞춤(12-07 사용자 "다닥다닥, 차라리 한 화면 거의 다 차지하게") */
 /* 칸 없이 이름에만 형광펜(아래쪽 절반) — 12-07 사용자 "그냥 종목에다 하이라이트" */
 .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 45%, transparent); background: var(--hl); border-radius: 6px; padding: 1px 5px; margin-left: -1px; } /* 옅은 알약(12-07 사용자 시안 B) — 밑줄 형광펜은 "링크·맞춤법 밑줄 같아" 바꿈 */
 :root[data-theme="dark"] .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 36%, transparent); }

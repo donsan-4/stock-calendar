@@ -209,6 +209,13 @@ a.rd-why:hover { color: var(--text); }
 .rl-pg::-webkit-scrollbar { display: none; }
 .rl-pg > .rd-ls { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
 .rl-pg > .rd-ls + .rd-ls { margin-left: 12px; }
-.rl-dots { display: flex; justify-content: center; gap: 5px; margin-top: 4px; }
-.rl-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--line-strong); transition: background .15s, width .15s; }
-.rl-dots i.on { width: 12px; border-radius: 3px; background: var(--tc); }
+.rl-pw { position: relative; }
+.rl-dots { display: flex; justify-content: center; gap: 1px; margin-top: 0; }
+.rl-dots button { width: 17px; height: 13px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.rl-dots button::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--line-strong); transition: background .15s, width .15s; }
+.rl-dots button.on::before { width: 12px; border-radius: 3px; background: var(--tc); }
+/* ‹ › 버튼은 마우스 화면(PC)에서만, 카드에 올리면 보임 */
+.rl-nv { display: none; position: absolute; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--text); font-size: 17px; line-height: 1; box-shadow: var(--shadow-sm); cursor: pointer; z-index: 1; }
+.rl-nv.prev { left: -10px; } .rl-nv.next { right: -10px; }
+.rl-nv:disabled { display: none !important; }
+@media (hover: hover) and (pointer: fine) { .rd-card:hover .rl-nv { display: grid; place-items: center; } }
