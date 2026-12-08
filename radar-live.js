@@ -3,7 +3,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-17";
+  const V = "20261208-18";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -65,7 +65,7 @@
     try { AL = (window.Radar.alerts(f, window, news, at || undefined) || []).reverse(); } catch (e) { AL = []; }
     if (!AL.length) return "";
     const li = (a, i) => `<li class="k-${a.kind}${i >= AL_SHOW ? " fx" : ""}"><span class="t">${esc(a.t)}</span><span class="x">${esc(a.text)}</span></li>`;
-    return `<h3 class="sx-h rl-al-h">테마 알림 <span class="badge">${AL.length}건</span></h3><div class="card rl-al"><ol class="rd-al">${AL.map(li).join("")}</ol>`
+    return `<h3 class="sx-h rl-al-h">테마 히스토리 <span class="badge">${AL.length}건</span></h3><div class="card rl-al"><ol class="rd-al">${AL.map(li).join("")}</ol>`
       + (AL.length > AL_SHOW ? `<details class="rl-more"><summary>+${AL.length - AL_SHOW}개 더보기</summary><ol class="rd-al">${AL.slice(AL_SHOW).map((a) => li(a, 0)).join("")}</ol></details>` : "") + `</div>`;
   }
   // 돈 비중 막대(12-08 사용자 "이건 왜 없어졌나"): radar.html과 같은 막대+범례, 개별이슈는 회색
