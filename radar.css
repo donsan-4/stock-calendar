@@ -159,3 +159,5 @@ a.rd-why:hover { color: var(--text); }
 .rl-more > summary::-webkit-details-marker { display: none; }
 .rl-more[open] > summary { display: none; }
 .rl-more > .rd-al { border-top: 1px solid var(--line); }
+#rdLive .rl-time { margin: 0 4px 10px; }
+#rdLive .rl-time input { max-width: none; }
