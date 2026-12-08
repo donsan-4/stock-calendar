@@ -38,6 +38,13 @@
    "status": "published",
    "made": "2026-12-07T22:08:15.098Z",
    "published": "2026-12-07T22:11:27.267Z"
+  },
+  "2026-12-08-post": {
+   "date": "2026-12-08",
+   "mode": "post",
+   "rev": 1,
+   "status": "draft",
+   "made": "2026-12-08T07:00:01.250Z"
   }
  },
  "candidates": [
