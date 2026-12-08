@@ -23,8 +23,8 @@ export function sfxWav(events, total, file, fs) {
     else if (e.kind === "tap") stroke(e.t, 0.035, 0.5, 1200, 3200);
     else if (e.kind === "whoosh") stroke(e.t, 0.32, 0.35, 300, 1500);
   }
-  // 소리 크기 맞추기: 가장 큰 소리를 -6dB 정도로
-  let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v)); const k = pk ? 0.5 / pk : 1;
+  // 소리 크기 맞추기: 가장 큰 소리를 -16dB 정도로(12-08 사용자 "너무 시끄러워" → 작게)
+  let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v)); const k = pk ? 0.16 / pk : 1;
   const buf = Buffer.alloc(44 + N * 2);
   buf.write("RIFF", 0); buf.writeUInt32LE(36 + N * 2, 4); buf.write("WAVEfmt ", 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
   buf.writeUInt32LE(SR, 24); buf.writeUInt32LE(SR * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write("data", 36); buf.writeUInt32LE(N * 2, 40);
@@ -33,7 +33,11 @@ export function sfxWav(events, total, file, fs) {
 }
 
 // 장면 HTML 속 data-b/data-t 를 읽어 효과음 시점 목록을 만든다(같은 시점 겹치면 하나만)
+// 12-08 사용자 "철컥철컥 너무 시끄러워" → 강조 소리(슥슥·톡)는 빼고 장면 넘어갈 때만 작게(결정 카드 '장면 넘어갈 때만 작게')
 export function sfxEvents(scenes) {
+  return scenes.slice(1).map((s) => ({ t: s.start, kind: "whoosh" }));
+}
+export function sfxEventsAll(scenes) {
   const ev = [];
   scenes.forEach((s, i) => {
     if (i > 0) ev.push({ t: s.start, kind: "whoosh" });
