@@ -83,6 +83,25 @@
   // 늘 ★★★ 핵심인 일정 (2026-12-06 사용자): FOMC·TSMC(실적·월매출)·미국 CPI는 events.js에 hot을 안 적어도 자동으로 핵심. 빼려면 hot: false
   const CORE_RE = /FOMC|TSMC|CPI/i;
   EVENTS.forEach((e) => { if (e.hot !== false && CORE_RE.test(e.title || "")) e.hot = true; });
+  // 미국 일정 한국시간 (12-08 사용자 "매번 FOMC 한국시간 쳐본다"): events.js에 et(미국 동부시각 "14:00" · "장전" · "장후")만 적으면
+  // 서머타임까지 자동 계산해 '한국 12.10(목) 04:00'으로 보여줌. 날짜 칸은 그대로 미국 날짜
+  const etToKst = (date, hm) => {
+    const [y, mo, d] = date.split("-").map(Number), [h, mi] = hm.split(":").map(Number);
+    const guess = Date.UTC(y, mo - 1, d, h, mi);
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+    const off = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - guess; // 뉴욕 = UTC + off (-5h / 서머타임 -4h)
+    const k = new Date(guess - off + 9 * 3600e3); // 한국 = UTC+9
+    const pad = (n) => String(n).padStart(2, "0");
+    return { date: `${k.getUTCFullYear()}-${pad(k.getUTCMonth() + 1)}-${pad(k.getUTCDate())}`, md: `${k.getUTCMonth() + 1}.${k.getUTCDate()}(${"일월화수목금토"[k.getUTCDay()]})`, hm: `${pad(k.getUTCHours())}:${pad(k.getUTCMinutes())}` };
+  };
+  EVENTS.forEach((e) => {
+    if (!e.et) return;
+    try {
+      if (e.et === "장전") { const k = etToKst(e.date, "09:30"); e._kst = `한국 ${k.md} ${k.hm} 개장 전 발표`; e._ksort = "00:00"; }
+      else if (e.et === "장후") { const k = etToKst(e.date, "16:00"); e._kst = `한국 ${k.md} ${k.hm} 이후 (장마감 후)`; e._ksort = "99:99"; }
+      else { const k = etToKst(e.date, e.et); e._kst = `한국 ${k.md} ${k.hm}`; e._ksort = (k.date > e.date ? "24:" : "") + k.hm; }
+    } catch (_) { /* 시간 형식 오류는 표시만 생략 */ }
+  });
   EVENTS.forEach((e, i) => {
     const start = parse(e.date);
     const end = e.until ? parse(e.until) : start;
@@ -143,7 +162,7 @@
 
   const filtered = (ds) => (byDate[ds] || [])
     .filter((e) => !state.off.has(e.cat) && (!state.hotOnly || e.hot))
-    .sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0) || (a.time || "").localeCompare(b.time || "") || a._i - b._i);
+    .sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0) || (a.time || a._ksort || "").localeCompare(b.time || b._ksort || "") || a._i - b._i);
   const allOn = (ds) => (byDate[ds] || []).slice().sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0) || a._i - b._i);
 
   // ── DOM ──
@@ -577,7 +596,7 @@
     const dl = (d) => { const x = parse(d); return `${x.getMonth() + 1}.${x.getDate()}(${DOW[x.getDay()]})${d === todayStr ? ` <em>오늘</em>` : ""}`; };
     return head + strip + `<div class="agenda">${days.map(([d, evs]) => `<section class="ag-day${d === todayStr ? " today" : ""}"><h4>${dl(d)}</h4><ul>${evs.map((e) => {
       const c = catOf(e.cat), st = starOf(e);
-      return `<li class="ag-it${e.hot ? " hot" : ""}">${e.time ? `<span class="ag-tm">${esc(e.time)}</span>` : ""}<span class="ag-b">${starHtml(st)}<span class="ag-t">${tt(e)}</span><span class="ag-c" style="--c:${c.color}">${esc(c.label)}</span></span></li>`;
+      return `<li class="ag-it${e.hot ? " hot" : ""}">${e.time ? `<span class="ag-tm">${esc(e.time)}</span>` : ""}<span class="ag-b">${starHtml(st)}<span class="ag-t">${tt(e)}</span>${e._kst ? `<span class="ag-kst">${esc(e._kst)}</span>` : ""}<span class="ag-c" style="--c:${c.color}">${esc(c.label)}</span></span></li>`;
     }).join("")}</ul></section>`).join("")}</div><p class="ag-note">${fmtLong(ds)}부터 ${fmtLong(ymd(endD))}까지 · 별은 중요도(★★★ 핵심 일정 · ★★ 월간 주요일정)</p>`;
   }
 
@@ -1256,7 +1275,11 @@ function liftTitles(root) {
             const dk = down;
       const bt = F.bt?.m?.[down[0] || "kospi"], tb = (st) => bt?.table?.find((t) => t.state === st);
       const tip = tb("down") && tb("up") ? `지난 ${new Date().getFullYear() - +bt.from.slice(0, 4)}년 ${dname(down[0] || "kospi")}: 이 경보가 켜진 날 뒤 20거래일 안에 -7% 넘게 빠진 경우 ${tb("down").dd7}% (20일선 위일 땐 ${tb("up").dd7}%) · 일봉 종가 기준 참고용 통계` : "20일선 대비 거리 · 일봉 종가 기준 · 참고용";
-      const alert = dk.length ? `<b class="rk-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>${dk.map(dname).join("·")} 20일선 이탈</b><span class="rk-l rk-p">⭐돈산 원칙: 하락 구간 소극 매매 + <span class="rk-w">비중 조절<span>(시드의 1/5)</span></span></span>` : "";
+      // 12-08 사용자: 원칙 문구 '하락 구간' → '이평선 역배열 구간', '(시드의 1/5)' 뺌. 미장(나스닥·S&P)은 원칙 없이 '20일선 이탈 주의'만
+      const ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>`;
+      const kr = dk.filter((k) => k === "kospi" || k === "kosdaq"), us = dk.filter((k) => k === "ixic" || k === "spx");
+      const alert = (kr.length ? `<b class="rk-h">${ICON}${kr.map(dname).join("·")} 20일선 이탈</b><span class="rk-l rk-p">⭐돈산 원칙: 이평선 역배열 구간 소극 매매 + 비중 조절</span>` : "")
+        + (us.length ? `<b class="rk-h">${ICON}${us.map(dname).join("·")} 20일선 이탈 주의</b>` : "");
       return `<span class="rk${dk.length ? " rk-on" : ""}" title="${esc(tip)}">${line(["kospi", "kosdaq"])}${line(["ixic", "spx"])}${alert}</span>`;
     })();
     let money = "";
