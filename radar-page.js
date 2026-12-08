@@ -82,7 +82,7 @@
   function soloCard(x) {
     const t = x.news?.title ? Radar.clean(x.news.title) : "";
     const why = t ? (x.news.link ? `<a class="rd-why" href="${esc(x.news.link)}" target="_blank" rel="noopener" title="${esc(t)}">${esc(t)}</a>` : `<span class="rd-why">${esc(t)}</span>`) : "";
-    return `<article class="rd-card solo1" style="--tc:var(--muted)"><div class="rd-h"><b>개별이슈</b><span class="sum">${money(x.amt)}</span></div>${why}<ol class="rd-ls">${row(x)}</ol></article>`;
+    return `<article class="rd-card solo1" style="--tc:var(--muted)"><div class="rd-h"><b>${esc(x.th || "개별이슈")}</b><span class="sum">${money(x.amt)}</span></div>${why}<ol class="rd-ls">${row(x)}</ol></article>`;
   }
   function render() {
     if (!FILE) { $("rdGrid").innerHTML = ""; $("rdEmpty").hidden = false; $("rdEmpty").textContent = "이 날 장중 자료가 없어요."; $("rdBigSec").hidden = $("rdCmpSec").hidden = true; return; }
