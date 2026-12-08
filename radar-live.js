@@ -49,7 +49,18 @@
   }
   function card(t, i) {
     const why = t.why ? `<a class="rd-why" href="${esc(t.why.link || "radar.html")}" target="_blank" rel="noopener">${esc(t.why.title)}</a>` : "";
-    return `<article class="rd-card${i === 0 ? " top" : ""}" style="--tc:${COLORS[i]}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${money(t.sum)}</span></div>${why}${list(t.stocks)}</article>`;
+    return `<article class="rd-card${i === 0 ? " top" : ""}" style="--tc:${COLORS[i]}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${money(t.sum)}</span></div>${why}${list(t.stocks)}${flow(t)}</article>`;
+  }
+  // 테마 수급 막대(12-08 사용자 "주도테마 카드 밑에 바 형태로, 순매수 빨강 순매도 파랑"): 카드 종목들의 외인·기관·개인 순매수 합(억)
+  //  window.RD_INV = { t: "16:53", note: "잠정", scale: 억(막대 끝), by: { 종목코드: [개인, 외인, 기관] } }
+  function flow(t) {
+    const I = window.RD_INV; if (!I?.by) return "";
+    const sum = [0, 0, 0]; let n = 0;
+    for (const x of t.stocks) { const v = I.by[x.code]; if (!v) continue; n++; v.forEach((a, k) => { if (a != null) sum[k] += a; }); }
+    if (!n) return "";
+    const sc = I.scale || Math.max(...sum.map(Math.abs), 1);
+    const row = (lb, v) => { const w = Math.min(50, (Math.abs(v) / sc) * 50); return `<li><span class="k">${lb}</span><span class="bar"><i class="${v >= 0 ? "b" : "s"}" style="width:${w.toFixed(1)}%"></i></span><span class="v ${v >= 0 ? "b" : "s"}">${v > 0 ? "+" : ""}${Math.round(v).toLocaleString()}억</span></li>`; };
+    return `<ul class="rl-flow">${row("외인", sum[1])}${row("기관", sum[2])}${I.hasP ? row("개인", sum[0]) : ""}</ul>`;
   }
   function list(st) {
     const xs = st.slice(0, MAXS);
@@ -132,7 +143,8 @@
       + `</ul></div>`;
   }
   function body(R, at) {
-    return mix(R) + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15%</p>` + (at ? "" : watch(R)) + alertsHtml(FILE, NEWS, at);
+    return mix(R) + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15%</p>`
+      + (window.RD_INV?.by ? `<p class="rl-flow-h"><span>카드 아래 막대 = 카드 종목 순매수 합</span><span>${esc(window.RD_INV.t || "")} ${esc(window.RD_INV.note || "잠정")}</span></p>` : "") + (at ? "" : watch(R)) + alertsHtml(FILE, NEWS, at);
   }
   // 지난 날짜 되감기(12-08 스레드 독자 "과거 날짜들 시간대별로 확인은 힘들까요?" → 사용자 "이것도 되냐"):
   //  movers-data intraday에 날짜별 장중 파일(kis-날짜.json·날짜.json, 15:20 이후 저장)이 있는 날만. 12-03부터(12-05 없음)
