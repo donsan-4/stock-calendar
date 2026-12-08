@@ -35,7 +35,7 @@
 .rd-h b { font-size: 15px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .rd-h .sum { margin-left: auto; flex: none; font-family: var(--rd-mono); font-size: 13.5px; font-weight: 800; color: var(--text); background: color-mix(in srgb, var(--tc) 13%, var(--surface)); border: 1px solid color-mix(in srgb, var(--tc) 35%, transparent); padding: 2px 8px; border-radius: 999px; }
 .rd-card.top .rd-h b::after { content: "1위"; margin-left: 6px; font-size: 10.5px; font-weight: 800; color: #fff; background: var(--brand, #a8202f); padding: 2px 6px; border-radius: 999px; vertical-align: 2px; }
-.rd-why { display: block; margin: 8px 0 2px; padding: 6px 9px; border-radius: 8px; background: var(--surface-2); font-size: 12.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+.rd-why { display: block; margin: 8px 0 2px; padding: 6px 9px; border-radius: 8px; background: var(--surface-2); font-size: 12.5px; color: var(--text-2); line-height: 1.4; word-break: keep-all; text-decoration: none; }
 a.rd-why:hover { color: var(--text); }
 .rd-ls { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
 .rd-ls li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 4px; padding: 7px 0; font-size: 13.5px; }
@@ -133,13 +133,12 @@ a.rd-why:hover { color: var(--text); }
 .db.dn .bd, .db.dn .w { background: var(--down, #1f6fe0); }
 :root[data-theme="dark"] .rd-ls li.ul { background: color-mix(in srgb, #F5C518 16%, var(--surface)); }
 
-/* 앱 주도테마 탭 맨 위 '실시간 주도테마 BETA'(radar-live.js, 12-08) */
+/* 앱 주도테마 탭 맨 위 '실시간 주도테마 BETA'(radar-live.js, 12-08) — 머리는 다른 탭처럼 빨강 띠(.ld-red-h, 사용자 "빨간색 바로") */
 .rd-live { --rd-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace; margin: 0 0 14px; }
-.rl-h { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; margin: 0 2px 9px; }
-.rl-h .lbl { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
-.rl-h .bt { font-family: var(--rd-mono); font-size: 10px; font-weight: 800; letter-spacing: .08em; color: #fff; background: var(--brand, #a8202f); padding: 1px 6px; border-radius: 999px; }
-.rl-h .sb { font-family: var(--rd-mono); font-size: 11px; color: var(--muted); }
-.rl-h .all { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--text-2); text-decoration: none; }
+.rl-h { display: flex; gap: 8px; }
+.rl-h .bt { font-family: var(--rd-mono); font-size: 10px; font-weight: 800; letter-spacing: .08em; color: var(--brand, #a8202f); background: #fff; padding: 1px 6px; border-radius: 999px; }
+.rl-h .vr-t { font-family: var(--rd-mono); font-size: 12px; }
+.rl-h .all { margin-left: auto; padding-right: 8px; font-size: 12.5px; font-weight: 700; color: #fff; text-decoration: none; white-space: nowrap; }
 .rl-prev { margin: 14px 0 0; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-sm); }
 .rl-prev > summary { display: flex; align-items: center; gap: 8px; padding: 13px 14px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 800; }
 .rl-prev > summary::-webkit-details-marker { display: none; }
@@ -147,3 +146,6 @@ a.rd-why:hover { color: var(--text); }
 .rl-prev > summary::after { content: "펼치기 ▾"; margin-left: auto; font-size: 12px; font-weight: 600; color: var(--muted); }
 .rl-prev[open] > summary::after { content: "접기 ▴"; }
 .rl-prev[open] > .ld-red { padding: 0 6px 6px; }
+.rl-prev + .rl-prev { margin-top: 8px; }
+.rl-prev[open] > h3.sx-h { display: none; }
+.rl-prev[open] > .card { margin: 0; box-shadow: none; }
