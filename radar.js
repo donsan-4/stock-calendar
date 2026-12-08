@@ -65,6 +65,8 @@
   function cands(name, D, nw) {
     const n = D.fix[name] ? name : base(name);
     if (D.fix[n]) return { lock: canon(D.fix[n]), list: [canon(D.fix[n])] };
+    const af = D.auto[name]?.fix ? D.auto[name] : D.auto[n]?.fix ? D.auto[n] : null; // 머지 없이 넣은 사람 확인분(themes-auto fix:true)
+    if (af?.th) return { lock: canon(af.th), list: [canon(af.th)] };
     const out = new Map();
     const add = (t, w) => { const c = canon(t); if (c) out.set(c, Math.max(out.get(c) || 0, w)); };
     const newsTh = nw?.[name]?.th ? canon(nw[name].th) : null;
