@@ -67,7 +67,7 @@ jobs:
           if [ "$MODE" = radarnews ]; then node tools/radarnews.mjs $NAMES; exit 0; fi
           if [ "$MODE" = autotheme ]; then if [ -n "$NAMES" ]; then node tools/autotheme.mjs test "$NAMES"; else node tools/autotheme.mjs; fi; exit 0; fi
           if [ "$MODE" = closebet ]; then node tools/kis.mjs closebet $NAMES; exit $?; fi
-          case "$MODE" in probe|snap|pre|close|closetest|history|views|vsnap) node tools/kis.mjs "$MODE"; exit $? ;; esac
+          case "$MODE" in probe|ohlc|snap|pre|close|closetest|history|views|vsnap) node tools/kis.mjs "$MODE"; exit $? ;; esac
           # after: 장 끝난 뒤 조회순위만 20:00까지 1분마다 — 이어달리기가 쉬는 중일 때 수동으로 거는 용(12-07)
           if [ "$MODE" = after ]; then
             while [ "$(TZ=Asia/Seoul date +%H%M)" -lt 2000 ]; do node tools/kis.mjs vsnap || echo "조회순위 실패"; sleep $(( 60 - $(date +%s) % 60 + 40 )); done; exit 0

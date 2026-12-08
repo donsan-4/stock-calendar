@@ -143,6 +143,22 @@ async function rateRank(sort) {
   return out;
 }
 
+// 여러 종목 시가·고가·저가 등락률(기준가 대비 %) + 현재가 — 관심종목 멀티 시세(30개씩)
+async function ohlcMap(codes) {
+  const out = new Map();
+  for (let i = 0; i < codes.length; i += 30) {
+    const part = codes.slice(i, i + 30), q = {};
+    part.forEach((c, k) => { q[`FID_COND_MRKT_DIV_CODE_${k + 1}`] = "J"; q[`FID_INPUT_ISCD_${k + 1}`] = c; });
+    const j = await get("/uapi/domestic-stock/v1/quotations/intstock-multprice", "FHKST11300006", q);
+    for (const r of j.output || []) {
+      const code = String(r.inter_shrn_iscd || "").trim(), base = num(r.inter2_sdpr) || num(r.inter2_prdy_clpr);
+      const pc = (v) => (num(v) && base ? r2((num(v) / base - 1) * 100) : null);
+      if (code && base) out.set(code, { h: pc(r.inter2_hgpr), o: pc(r.inter2_oprc), l: pc(r.inter2_lwpr), p: num(r.inter2_prpr) });
+    }
+  }
+  return out;
+}
+
 // 종목 현재가 → 고가 등락률 (기준가 대비)
 async function highRate(code) {
   const j = await get("/uapi/domestic-stock/v1/quotations/inquire-price", "FHKST01010100", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code });
@@ -242,10 +258,15 @@ async function snap() {
   if (!(await tradingToday())) { console.log(`${day} 휴장일 — 수집 안 함`); return; }
   const rank = (await amountRank()).slice(0, TOP_N);
   if (!rank.length) throw new Error("거래대금 순위가 비어 있음");
+  // 행 = [코드, 이름, 등락률, 대금억, 고가%, 시가%, 저가%, 현재가] — 시가·저가·현재가는 레이더 가로 일봉 막대용(12-08 사용자)
+  let ohlc = new Map();
+  try { ohlc = await ohlcMap(rank.map((x) => x.code)); } catch (e) { console.log(`시가·고가·저가 실패: ${e.message}`); }
   const s = [];
   for (const x of rank) {
     const row = [x.code, x.name, x.ret, x.amt_eok];
-    if (x.amt_eok >= HIGH_MIN_AMT) { try { const h = await highRate(x.code); if (h != null) row.push(h); } catch (e) { console.log(`고가 실패 ${x.name}: ${e.message}`); } }
+    const o = ohlc.get(x.code);
+    if (o) row.push(o.h, o.o, o.l, x.close || o.p);
+    else if (x.amt_eok >= HIGH_MIN_AMT) { try { const h = await highRate(x.code); if (h != null) row.push(h); } catch (e) { console.log(`고가 실패 ${x.name}: ${e.message}`); } }
     s.push(row);
   }
   const mk = (x) => [x.code, x.name, x.ret, x.amt_eok];
@@ -272,7 +293,7 @@ async function snap() {
   try { nq = await nasdaqFut(); } catch (e) { console.log(`나스닥선물 실패: ${e.message}`); }
 
   const prev = await ghRead("intraday/kis-latest.json");
-  const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate"], snaps: [] };
+  const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], snaps: [] };
   data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(vamt.length ? { vamt } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
@@ -595,6 +616,7 @@ try {
   else if (cmd === "close") await close();
   else if (cmd === "closetest") await close(true);
   else if (cmd === "vsnap") await vsnap();
+  else if (cmd === "ohlc") { const a = (await amountRank()).slice(0, 5); const m = await ohlcMap(a.map((x) => x.code)); for (const x of a) console.log(x.name, x.ret, x.close, JSON.stringify(m.get(x.code))); }
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "views") { await token(); const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
   else await probe();
