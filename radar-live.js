@@ -3,7 +3,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-9";
+  const V = "20261208-10";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -58,21 +58,22 @@
     d.innerHTML = `<summary><span class="lbl">전일 ${esc(lbl)}</span>${sb ? `<span class="sb">${esc(sb)}</span>` : ""}</summary>`;
     d.append(...nodes); b.parentElement.append(d);
   }
+  // 12-08 사용자: '전일 주도테마·주도주' 바 하나만 누르면 주도테마·주도주 → 핫한 특징테마 → 특징주 → 신고가 순서로 쭉
   function foldPrev(b) {
     const P = b.parentElement; if (!P) return;
-    const box = P.querySelector(":scope > .ld-red");
-    let sb = "";
-    if (box) {
-      const lbl = box.querySelector(".ld-red-h .lbl")?.textContent || "주도테마·주도주";
-      sb = (box.querySelector(".ld-red-h .sb")?.textContent || "").split(" · ")[0];
-      wrap(b, [box], lbl, sb);
-    }
+    const nodes = [], box = P.querySelector(":scope > .ld-red");
+    if (box) nodes.push(box);
     for (const key of ["핫한 특징테마", "특징주", "신고가"]) {
       const h = [...P.querySelectorAll(":scope > h3.sx-h")].find((x) => (x.firstChild?.textContent || "").replace("오늘의 ", "").trim() === key);
       if (!h) continue;
-      const nodes = [h]; const c = h.nextElementSibling; if (c && c.classList.contains("card")) nodes.push(c);
-      wrap(b, nodes, key, sb);
+      nodes.push(h); const c = h.nextElementSibling; if (c && c.classList.contains("card")) nodes.push(c);
     }
+    if (!nodes.length) return;
+    const lbl = box?.querySelector(".ld-red-h .lbl")?.textContent || "주도테마·주도주";
+    const sb = (box?.querySelector(".ld-red-h .sb")?.textContent || "").split(" · ")[0];
+    const d = document.createElement("details"); d.className = "rl-prev";
+    d.innerHTML = `<summary><span class="lbl">전일 ${esc(lbl)}</span>${sb ? `<span class="sb">${esc(sb)}</span>` : ""}</summary>`;
+    d.append(...nodes); P.append(d);
   }
   const paint = () => { const b = document.getElementById("rdLive"); if (!b) return; if (html) { if (b.innerHTML !== html) b.innerHTML = html; b.hidden = false; foldPrev(b); } else b.hidden = true; };
   async function render() {

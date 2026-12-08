@@ -147,5 +147,6 @@ a.rd-why:hover { color: var(--text); }
 .rl-prev[open] > summary::after { content: "접기 ▴"; }
 .rl-prev[open] > .ld-red { padding: 0 6px 6px; }
 .rl-prev + .rl-prev { margin-top: 8px; }
-.rl-prev[open] > h3.sx-h { display: none; }
-.rl-prev[open] > .card { margin: 0; box-shadow: none; }
+.rl-prev[open] { padding-bottom: 6px; }
+.rl-prev[open] > h3.sx-h { margin: 18px 14px 8px; }
+.rl-prev[open] > .card { margin: 0 6px 10px; }
