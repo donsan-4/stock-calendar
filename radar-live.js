@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-35";
+  const V = "20261208-36";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -70,9 +70,11 @@
   }
   // 테마 알림 기록(12-08 사용자 "괜찮다 바로 배포"): 최근 것 위로 5개, 나머지는 '더 보기'
   const AL_SHOW = 5;
+  let ALC = { f: null, n: null, all: [] };
   function alertsHtml(f, news, at) {
-    let AL = [];
-    try { AL = (window.Radar.alerts(f, window, news, at || undefined) || []).reverse(); } catch (e) { AL = []; }
+    // 12-08 사용자 "시간 바 밀리는 느낌": 알림 계산이 한 번에 ~0.3초(스냅샷마다 레이더 다시 계산) → 자료당 한 번만 계산하고 되감기 땐 그 시각까지만 거름(결과 같음 확인)
+    if (ALC.f !== f || ALC.n !== news) { let all = []; try { all = window.Radar.alerts(f, window, news) || []; } catch (e) {} ALC = { f, n: news, all }; }
+    const AL = (at ? ALC.all.filter((a) => a.t <= at) : ALC.all.slice()).reverse();
     if (!AL.length) return "";
     const li = (a, i) => `<li class="k-${a.kind}${i >= AL_SHOW ? " fx" : ""}"><span class="t">${esc(a.t)}</span><span class="x">${esc(a.text)}</span></li>`;
     return `<h3 class="sx-h rl-al-h">테마 히스토리 <span class="badge">${AL.length}건</span></h3><div class="card rl-al"><ol class="rd-al">${AL.map(li).join("")}</ol>`
@@ -177,17 +179,23 @@
       + `<div class="rd-time rl-time"><span class="rl-t0">${esc(ts[0] || "09:00")}</span><input type="range" class="rl-at" min="0" max="${ts.length - 1}" value="${atIdx < 0 ? ts.length - 1 : atIdx}" aria-label="시각" /></div>`
       + `<div class="rl-body">${body(R, at)}</div>`;
   }
+  // 되감기: 손가락 따라 input이 연달아 와도 화면은 한 프레임에 한 번만 다시 그림
+  let slRaf = 0, slEl = null;
   document.addEventListener("input", (e) => {
     const sl = e.target.closest?.("#rdLive .rl-at"); if (!sl || !FILE) return;
     if (!hintSeen()) { try { localStorage.setItem("sc:rlHint", "1"); } catch (err) {} document.querySelector("#rdLive .rl-hint")?.remove(); }
+    slEl = sl; if (!slRaf) slRaf = requestAnimationFrame(seek);
+  });
+  function seek() {
+    slRaf = 0; const sl = slEl; if (!sl || !FILE) return;
     const v = +sl.value, ts = times(); atIdx = v >= +sl.max ? -1 : v;
     const at = atIdx < 0 ? null : ts[atIdx], R = window.Radar.build(FILE, window, NEWS, at); if (!R) return;
     const b = document.getElementById("rdLive");
     b.querySelector(".rl-body").innerHTML = body(R, at);
     b.querySelector(".rl-tt").textContent = ttl(R);
     b.querySelector(".rl-dot").hidden = !dotOn();
-    html = compose();
-  });
+    html = b.innerHTML; // 다시 계산(compose) 대신 지금 그린 화면을 그대로 기억
+  }
   // 1분 갱신으로 다시 그려도 넘겨 둔 장은 그대로(테마 이름으로 기억)
   const pgKey = (pg) => pg.closest(".rd-card")?.querySelector(".rd-h b")?.textContent || "";
   const paint = () => {
