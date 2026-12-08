@@ -43,8 +43,9 @@
    "date": "2026-12-08",
    "mode": "post",
    "rev": 1,
-   "status": "publishing",
-   "made": "2026-12-08T07:00:01.250Z"
+   "status": "published",
+   "made": "2026-12-08T07:00:01.250Z",
+   "published": "2026-12-08T11:12:53.713Z"
   }
  },
  "candidates": [
