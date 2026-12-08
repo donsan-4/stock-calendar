@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / after(장 끝난 뒤 조회순위만 20시까지) / themehist(과거 전체 종목→테마 표, names에 '시작 끝' 또는 'test 종목,종목') / radarnews(레이더 '왜 오르나' 뉴스, names에 날짜 또는 'dry') / closebet(종가베팅 백테스트 자료, names에 '시작일 종목수' 시험용)"
+        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / after(장 끝난 뒤 NXT 애프터 레이더·조회순위 20시까지) / asnap(NXT 애프터 한 번) / themehist(과거 전체 종목→테마 표, names에 '시작 끝' 또는 'test 종목,종목') / radarnews(레이더 '왜 오르나' 뉴스, names에 날짜 또는 'dry') / closebet(종가베팅 백테스트 자료, names에 '시작일 종목수' 시험용)"
         default: relay
       names:
         description: "autotheme 시험용 종목명(쉼표로) — 비우면 평소대로"
@@ -70,10 +70,10 @@ jobs:
           if [ "$MODE" = radarnews ]; then node tools/radarnews.mjs $NAMES; exit 0; fi
           if [ "$MODE" = autotheme ]; then if [ -n "$NAMES" ]; then node tools/autotheme.mjs test "$NAMES"; else node tools/autotheme.mjs; fi; exit 0; fi
           if [ "$MODE" = closebet ]; then node tools/kis.mjs closebet $NAMES; exit $?; fi
-          case "$MODE" in probe|ohlc|snap|pre|close|closetest|history|views|vsnap) node tools/kis.mjs "$MODE"; exit $? ;; esac
+          case "$MODE" in probe|ohlc|snap|pre|close|closetest|history|views|vsnap|asnap) node tools/kis.mjs "$MODE"; exit $? ;; esac
           # after: 장 끝난 뒤 조회순위만 20:00까지 1분마다 — 이어달리기가 쉬는 중일 때 수동으로 거는 용(12-07)
           if [ "$MODE" = after ]; then
-            while [ "$(TZ=Asia/Seoul date +%H%M)" -lt 2000 ]; do node tools/kis.mjs vsnap || echo "조회순위 실패"; sleep $(( 60 - $(date +%s) % 60 + 40 )); done; exit 0
+            while [ "$(TZ=Asia/Seoul date +%H%M)" -lt 2000 ]; do node tools/kis.mjs asnap || echo "애프터 실패"; node tools/kis.mjs vsnap || echo "조회순위 실패"; sleep $(( 60 - $(date +%s) % 60 + 40 )); done; exit 0
           fi
           hm() { TZ=Asia/Seoul date +%H%M; }
           dow=$(TZ=Asia/Seoul date +%u); now=$(hm)
@@ -81,8 +81,9 @@ jobs:
             for i in $(seq 1 30); do
               if [ "$(hm)" -lt 0800 ]; then node tools/kis.mjs vsnap || echo "[$i] 장전 조회순위 실패"   # 07:30~08:00 조회순위만(12-08 사용자 "장전에도 많이 봄")
               elif [ "$(hm)" -lt 0855 ]; then node tools/kis.mjs pre || echo "[$i] 프리마켓 실패"; node tools/kis.mjs vsnap || echo "[$i] 장전 조회순위 실패"   # 08:00부터 조회순위도(12-08 사용자 "왜 안 도나")
-              elif [ "$(hm)" -lt 1550 ]; then node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"
-              else node tools/kis.mjs vsnap || echo "[$i] 애프터마켓 조회순위 실패"; fi   # 15:50~20:00 조회순위만(12-07 사용자)
+              elif [ "$(hm)" -lt 1535 ]; then node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"
+              elif [ "$(hm)" -lt 1550 ]; then node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"; node tools/kis.mjs asnap || echo "[$i] NXT 애프터 실패"   # 15:35부터 NXT 애프터 레이더(12-08 사용자 "넥장도")
+              else node tools/kis.mjs asnap || echo "[$i] NXT 애프터 실패"; node tools/kis.mjs vsnap || echo "[$i] 애프터마켓 조회순위 실패"; fi   # 15:50~20:00 NXT 애프터 레이더 + 조회순위
               # 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 매분(12-08 사용자 "조회순위는 계속 변하잖아"), 새 미분류가 없으면 검색 안 함, 실패해도 수집은 계속
               if [ "$(hm)" -ge 0800 ]; then node tools/autotheme.mjs || true; fi
               # 레이더 '오늘 왜 오르나' 뉴스(radar.html) — 3분마다, 15:40까지

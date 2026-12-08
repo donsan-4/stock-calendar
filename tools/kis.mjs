@@ -3,6 +3,7 @@
 //
 //   node tools/kis.mjs probe   접속 시험: 토큰·API별 건수와 필드 이름만 출력 (키·토큰은 출력 안 함)
 //   node tools/kis.mjs snap    장중 스냅샷 → intraday/kis-latest.json (15:20 이후엔 intraday/kis-날짜.json 도)
+//   node tools/kis.mjs asnap   NXT 애프터마켓(15:35~20:00) 레이더 자료 → intraday/kis-after.json
 //   node tools/kis.mjs pre     NXT 프리마켓(08:00~08:50) 거래대금 순위 → intraday/kis-pre.json (KRX 정규장 값과 따로 보관)
 //   node tools/kis.mjs history 코스피·코스닥 전체 거래대금 일별(2021-10~) → movers/kis-market_amt.json + 60일 배수 분포 출력
 //   node tools/kis.mjs close   장마감 기록 → movers/kis-날짜.json (키움 movers/날짜.json 과 같은 형식, 빠진 날 대체용)
@@ -472,6 +473,50 @@ async function viewRank() {
   return codes.map((c) => px.get(c)).filter((x) => x?.name && !ETF.test(x.name)).map((x) => [x.code, x.name, x.ret, x.amt_eok]);
 }
 
+// ── NXT 애프터마켓(15:40~20:00) 레이더 자료 (12-08 사용자 "넥장도 해야지", "다 넥장 nxt krx 다 돌아야돼") → intraday/kis-after.json
+//    대금 = KRX 정규장 마감 대금(kis-latest 마지막 스냅샷) + 그 뒤 NXT에서 더 들어온 대금(NXT 누적 − 처음 본 값 base0)
+//    등락률·현재가 = NXT 현재(NXT에 없는 종목은 KRX 마감 값 그대로). 고가·시가·저가 막대는 정규장 값.
+//    kis-latest(종목압축·거래대금 줄)는 안 건드림. 앱 레이더는 kis-latest 뒤에 이 파일 스냅샷을 이어 붙여 씀
+async function asnap() {
+  const day = kDay(), hm = kHM();
+  const base = await ghRead("intraday/kis-latest.json");
+  if (!base || base.date !== day || !base.snaps?.length) { console.log(`${day} 오늘 정규장 자료 없음 — 애프터 수집 안 함`); return; }
+  const last = base.snaps.filter((x) => x.s?.length).pop();
+  const krx = new Map();
+  for (const r of [...(last.up || []), ...last.s]) krx.set(r[0], r); // s 값이 우선(같은 종목이면 덮어씀)
+  let nx = [];
+  try { nx = await nxtRank(); } catch (e) { console.log(`NXT 순위 실패: ${e.message}`); }
+  const names = new Map([...krx.values()].map((r) => [r[0], r[1]]));
+  for (const r of nx) if (!names.has(r[0])) names.set(r[0], r[1]);
+  const codes = [...names.keys()];
+  const nxp = new Map((await multiPrice(codes.map((code) => ({ code })), "NX")).map((x) => [x.code, x]));
+  // KRX 목록에 없던 종목(NXT 순위에서 새로 들어온 것)은 KRX 마감 대금·등락률을 따로 받음
+  const miss = codes.filter((c) => !krx.has(c));
+  const krp = new Map(miss.length ? (await multiPrice(miss.map((code) => ({ code })), "J")).map((x) => [x.code, x]) : []);
+  const prev = await ghRead("intraday/kis-after.json");
+  const data = prev && prev.date === day ? prev : { date: day, source: "kis NXT after (KRX 마감 + NXT 애프터)", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], base0: {}, snaps: [] };
+  const rows = [];
+  for (const code of codes) {
+    const k = krx.get(code), q = nxp.get(code), j = krp.get(code);
+    const nAmt = q?.amt_eok || 0;
+    if (q && !(code in data.base0)) data.base0[code] = nAmt;
+    const add = q ? Math.max(0, nAmt - data.base0[code]) : 0;
+    const kAmt = k ? k[3] : j?.amt_eok || 0;
+    const live = q && q.close > 0;
+    const rate = live ? q.ret : k ? k[2] : j?.ret ?? 0;
+    rows.push([code, names.get(code), rate, r1(kAmt + add), k?.[4] ?? j?.high_ret ?? null, k?.[5] ?? null, k?.[6] ?? null, live ? q.close : k?.[7] ?? j?.close ?? null]);
+  }
+  rows.sort((a, b) => b[3] - a[3]);
+  const s = rows.slice(0, 90);
+  const after = r1(rows.reduce((a, r) => a + Math.max(0, (nxp.get(r[0])?.amt_eok || 0) - (data.base0[r[0]] ?? 0)), 0));
+  // 애프터 스냅샷은 최근 30분만 1분, 그 전은 5분 간격
+  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, after }]).filter((x) => toM(hm) - toM(x.t) <= 30 || toM(x.t) % 5 === 0);
+  data.made = kstNow().toISOString().slice(0, 19);
+  await ghWrite("intraday/kis-after.json", JSON.stringify(data), `한투 NXT 애프터 ${day} ${hm}`);
+  try { await ghWrite("intraday/kis-after-tail.json", JSON.stringify({ ...data, base0: undefined, snaps: data.snaps.slice(-3) }), `한투 NXT 애프터 꼬리 ${day} ${hm}`); } catch (e) { console.log(`애프터 꼬리 실패: ${e.message}`); }
+  console.log(`${hm} NXT 애프터 ${s.length}종목 · NXT 순위 ${nx.length} · 애프터 유입 합 ${Math.round(after).toLocaleString()}억 · 1위 ${s[0]?.[1]} ${Math.round(s[0]?.[3] || 0).toLocaleString()}억`);
+}
+
 // ── 장 끝난 뒤 조회순위만 (15:50~20:00, 12-07 사용자 "종가베팅·시간외로 계속 보는데 안 돌면 어쩌냐") → intraday/kis-view.json
 //    장중 파일(kis-latest)은 건드리지 않음(종목압축·거래대금 줄은 정규장 마감 값 유지). 최근 60분만 1분 간격
 async function vsnap() {
@@ -639,6 +684,7 @@ try {
   else if (cmd === "close") await close();
   else if (cmd === "closetest") await close(true);
   else if (cmd === "vsnap") await vsnap();
+  else if (cmd === "asnap") await asnap();
   else if (cmd === "ohlc") { const a = (await amountRank()).slice(0, 5); const m = await ohlcMap(a.map((x) => x.code)); for (const x of a) console.log(x.name, x.ret, x.close, JSON.stringify(m.get(x.code))); }
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
