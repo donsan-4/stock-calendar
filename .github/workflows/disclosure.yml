@@ -71,7 +71,10 @@ jobs:
                   git init -q -b disclosure-data
                   git config user.name "github-actions[bot]"
                   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  # 앱은 심리 줄에 필요한 칸만 담은 작은 파일을 읽음(12-08 최적화: tgnews.json 약 1.1MB → 수 KB)
+                  jq -c '{date, prevDate, sent, prevSent, moods}' tgnews.json > tgmood.json || true
                   git add disclosure.json tgnews.json
+                  [ -s tgmood.json ] && git add tgmood.json
                   git commit -q -m "주요 공시 $(date -u +%FT%TZ)"
                   git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" disclosure-data ) && echo "업로드 완료"
               fi
