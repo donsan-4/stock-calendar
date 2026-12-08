@@ -169,3 +169,8 @@ a.rd-why:hover { color: var(--text); }
 /* 12-08 사용자 "들여쓰기로 행열 맞춰": 두 줄로 넘어가도 글 시작 위치(점 뒤)에 맞춤 */
 .rd-al .x { position: relative; padding-left: 13px; }
 .rd-al .x::before { position: absolute; left: 0; top: 0.55em; margin: 0; vertical-align: 0; }
+/* 12-08 사용자: 되감기 막대 길게(카드 폭), 손잡이는 누르고 싶은 브랜드 빨강 */
+#rdLive .rl-time { margin: 2px 6px 12px; }
+#rdLive .rl-time input { flex: 1; width: 100%; max-width: none; height: 4px; background: var(--line-strong); }
+#rdLive .rl-time input::-webkit-slider-thumb { width: 22px; height: 22px; background: var(--brand); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+#rdLive .rl-time input::-moz-range-thumb { width: 18px; height: 18px; background: var(--brand); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
