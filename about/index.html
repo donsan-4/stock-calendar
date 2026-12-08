@@ -16,6 +16,7 @@
   <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+  <link rel="manifest" href="../manifest.webmanifest" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <script>window.goatcounter = { path: "/about" };</script>
@@ -26,6 +27,7 @@
       --mute: #8b9197; --line: #e3e5e1; --up: #d1283a; --down: #2563c9; --radius: 22px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
     html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
     body { font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
       background: var(--bg); color: var(--ink); line-height: 1.6; letter-spacing: -0.02em; word-break: keep-all; overflow-x: clip; }
@@ -154,14 +156,23 @@
     .key { margin-top: 24px; }
 
     /* 설치 */
-    .install { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 40px; }
-    .os { background: #fff; border-radius: var(--radius); padding: 26px 24px; }
-    .os h3 { font-size: 19px; display: flex; align-items: center; gap: 8px; }
-    .os ol { margin-top: 14px; padding-left: 0; list-style: none; counter-reset: s; display: grid; gap: 10px; }
-    .os li { counter-increment: s; display: flex; gap: 10px; font-size: 15.5px; color: var(--sub); }
-    .os li::before { content: counter(s); flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: 13px; font-weight: 800; display: grid; place-items: center; margin-top: 1px; }
-    .os .tag { font-size: 12px; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 3px 9px; border-radius: 999px; }
-
+    .howto { display: grid; grid-template-columns: 280px 1fr; gap: 36px; margin-top: 40px; align-items: start; }
+    .howto-video video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 26px; background: #111; box-shadow: 0 24px 50px -22px rgba(20,20,30,.4); }
+    .howto-video p { margin-top: 10px; font-size: 13px; color: var(--mute); text-align: center; }
+    .install-now { width: 100%; margin-bottom: 14px; }
+    .warn { background: var(--brand-soft); border-radius: 18px; padding: 16px 18px; font-size: 15px; color: #5a2a30; line-height: 1.65; }
+    .warn > b:first-child { display: block; color: var(--brand); margin-bottom: 4px; font-size: 15.5px; }
+    kbd { font-family: inherit; font-weight: 800; background: #fff; border-radius: 6px; padding: 0 6px; box-shadow: inset 0 0 0 1px var(--line); }
+    .tabs { display: flex; gap: 6px; margin: 18px 0 12px; background: #e9eae6; padding: 4px; border-radius: 14px; }
+    .tabs button { flex: 1; border: 0; background: transparent; font: inherit; font-weight: 700; font-size: 14.5px; color: var(--sub); padding: 10px 6px; border-radius: 11px; cursor: pointer; }
+    .tabs button[aria-selected="true"] { background: var(--brand); color: #fff; }
+    .os-steps { list-style: none; counter-reset: s; display: grid; gap: 10px; }
+    .os-steps li { counter-increment: s; background: #fff; border-radius: 18px; padding: 16px 18px 16px 58px; position: relative; }
+    .os-steps li::before { content: counter(s); position: absolute; left: 16px; top: 15px; width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; }
+    .os-steps b { display: block; font-size: 16.5px; letter-spacing: -0.03em; }
+    .os-steps span { display: block; margin-top: 3px; font-size: 14.5px; color: var(--sub); }
+    .os-steps span b { display: inline; font-size: inherit; color: var(--ink); }
+    .howto-note { margin-top: 14px; font-size: 14px; color: var(--mute); }
     .stores { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
     .store { display: inline-flex; align-items: center; gap: 10px; background: var(--ink); color: #fff; border-radius: 14px; padding: 9px 18px 9px 14px; font-weight: 800; font-size: 16px; line-height: 1.15; text-align: left; }
     .store svg { width: 24px; height: 24px; fill: #fff; }
@@ -190,7 +201,9 @@
       .hero-visual { max-width: 290px; margin: 0 auto; }
       .sticker.s1 { left: -10%; } .sticker.s2 { right: -10%; }
       section { padding: 64px 0; }
-      .pains, .trio, .principles, .install { grid-template-columns: 1fr; }
+      .pains, .trio, .principles { grid-template-columns: 1fr; }
+      .howto { grid-template-columns: 1fr; gap: 28px; }
+      .howto-video { max-width: 240px; margin: 0 auto; }
       .money, .key { margin: 0 12px; border-radius: 26px; }
       .key-grid { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 36px -22px 0; padding: 0 22px 6px; scrollbar-width: none; }
       .key-grid::-webkit-scrollbar { display: none; }
@@ -403,16 +416,43 @@
             <span class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.9v18.2c0 .4.4.6.7.4l10.6-9.1c.2-.2.2-.6 0-.8L4.7 2.5c-.3-.2-.7 0-.7.4zM16.8 13.3l-2 1.7 2.9 2.5 3-1.7c.8-.5.8-1.6 0-2.1l-1.1-.6zM16.8 10.7l2.8-1.6-11-6.3 8.2 7.9zM8.6 21.2l11-6.3-2.8-1.6z"/></svg><span><small>Google Play</small>출시 예정</span></span>
             <span class="store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.3 1.2 9.7.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-3.8zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.2-.6 2.9-1.4z"/></svg><span><small>App Store</small>출시 예정</span></span>
           </div>
-          <p class="sec-lead">그 전까지는 홈 화면에 추가하면 지금 바로 앱처럼 쓸 수 있어요. 가입도, 결제도 없습니다.</p>
+          <p class="sec-lead">그 전까지는 웹 주소를 <b>홈 화면에 추가</b>하면 지금 바로 앱처럼 쓸 수 있어요. 가입도, 결제도 없고 1분이면 끝나요.</p>
         </div>
-        <div class="install">
-          <div class="os rv">
-            <h3>안드로이드 <span class="tag">크롬 · 삼성 인터넷</span></h3>
-            <ol><li>donsan.kr 접속</li><li>오른쪽 위 ‘앱 설치’ 또는 주소창 설치 아이콘</li><li>‘추가’를 누르면 홈 화면에 돈산 아이콘</li></ol>
+        <div class="howto">
+          <div class="howto-video rv">
+            <video src="img/install.mp4" poster="img/install-poster.webp" muted playsinline loop controls preload="none" width="540" height="960"></video>
+            <p>25초 영상으로 보기 · 안드로이드(삼성 인터넷)</p>
           </div>
-          <div class="os rv">
-            <h3>아이폰 <span class="tag">사파리</span></h3>
-            <ol><li>사파리로 donsan.kr 접속</li><li>아래 공유 버튼 누르기</li><li>‘홈 화면에 추가’ 선택</li></ol>
+          <div class="howto-steps">
+            <button type="button" class="btn btn-red install-now" id="installNow" hidden>이 폰에 바로 설치하기</button>
+            <div class="warn rv">
+              <b>먼저! 카톡·스레드·인스타에서 링크를 눌렀다면</b>
+              앱 안의 브라우저에서는 홈 화면 추가가 안 돼요. 오른쪽 위 <kbd>⋯</kbd> 또는 <kbd>⋮</kbd> 메뉴에서 <b>다른 브라우저로 열기</b>(아이폰은 <b>Safari로 열기</b>)를 먼저 눌러 주세요.
+            </div>
+            <div class="tabs rv" role="tablist">
+              <button type="button" role="tab" aria-selected="true" data-os="samsung">삼성 인터넷</button>
+              <button type="button" role="tab" aria-selected="false" data-os="chrome">크롬</button>
+              <button type="button" role="tab" aria-selected="false" data-os="ios">아이폰 Safari</button>
+            </div>
+            <ol class="os-steps rv" data-os="samsung">
+              <li><b>삼성 인터넷으로 donsan.kr 열기</b><span>주소창에 donsan.kr 을 입력하거나 링크를 눌러요.</span></li>
+              <li><b>주소창 오른쪽 설치 아이콘(↓) 누르기</b><span>안 보이면 아래쪽 메뉴 <kbd>≡</kbd> → <b>페이지 추가</b> → <b>홈 화면</b>을 골라요.</span></li>
+              <li><b>‘추가’ 누르기</b><span>설치 창이 뜨면 <b>추가</b>를 눌러요. 돈산 아이콘이 생겨요.</span></li>
+              <li><b>아이콘이 안 보이면</b><span>앱스 화면 맨 끝에 있어요. 아이콘을 꾹 눌러 홈 화면으로 끌어다 놓으면 끝.</span></li>
+            </ol>
+            <ol class="os-steps rv" data-os="chrome" hidden>
+              <li><b>크롬으로 donsan.kr 열기</b><span>주소창에 donsan.kr 을 입력하거나 링크를 눌러요.</span></li>
+              <li><b>오른쪽 위 <kbd>⋮</kbd> 메뉴 누르기</b><span>점 세 개 메뉴를 열어요.</span></li>
+              <li><b>‘홈 화면에 추가’ 또는 ‘앱 설치’ 누르기</b><span>휴대폰마다 이름이 조금 달라요. 둘 중 보이는 걸 누르면 돼요.</span></li>
+              <li><b>‘설치’ 누르기</b><span>홈 화면에 돈산 아이콘이 생겨요. PC 크롬은 주소창 오른쪽 설치 아이콘으로도 돼요.</span></li>
+            </ol>
+            <ol class="os-steps rv" data-os="ios" hidden>
+              <li><b>Safari로 donsan.kr 열기</b><span>꼭 Safari여야 해요. 카톡·스레드에서 열었다면 <b>Safari로 열기</b>부터.</span></li>
+              <li><b>공유 버튼(□↑) 누르기</b><span>화면 아래쪽(또는 위쪽)에 있어요. 아래쪽 <kbd>⋯</kbd> 안에 있을 때도 있어요.</span></li>
+              <li><b>‘홈 화면에 추가’ 누르기</b><span>목록을 아래로 내리면 보여요.</span></li>
+              <li><b>오른쪽 위 ‘추가’ 누르기</b><span>홈 화면에 돈산 아이콘이 생겨요.</span></li>
+            </ol>
+            <p class="howto-note rv">아이콘으로 열면 주소창 없이 앱처럼 꽉 찬 화면으로 열려요. 지우고 싶으면 일반 앱처럼 아이콘을 꾹 눌러 삭제하면 돼요.</p>
           </div>
         </div>
       </div>
@@ -443,6 +483,15 @@
     (function () {
       var nav = document.getElementById("nav");
       addEventListener("scroll", function () { nav.classList.toggle("scrolled", scrollY > 8); }, { passive: true });
+      var tabs = document.querySelectorAll(".tabs button"), lists = document.querySelectorAll(".os-steps");
+      function pick(os) { tabs.forEach(function (t) { t.setAttribute("aria-selected", t.dataset.os === os ? "true" : "false"); }); lists.forEach(function (l) { l.hidden = l.dataset.os !== os; }); }
+      tabs.forEach(function (t) { t.addEventListener("click", function () { pick(t.dataset.os); }); });
+      var ua = navigator.userAgent;
+      if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) pick("ios");
+      else if (/Android/i.test(ua) && !/SamsungBrowser/i.test(ua)) pick("chrome");
+      var evt = null, nowBtn = document.getElementById("installNow");
+      addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); evt = e; nowBtn.hidden = false; });
+      nowBtn.addEventListener("click", function () { if (!evt) return; evt.prompt(); evt = null; nowBtn.hidden = true; });
       var els = document.querySelectorAll(".rv");
       if (!("IntersectionObserver" in window)) { els.forEach(function (e) { e.classList.add("on"); }); return; }
       var io = new IntersectionObserver(function (es) {
