@@ -1,0 +1,14 @@
+# 1분 영상 효과음 원본
+
+출처: [SFX Kit by Wyzowl](https://github.com/wyzowl/sfx-kit) (npm `@fastmotion/sfx` 0.6.0)
+라이선스: **CC0 1.0** (저작권 없음, 상업 사용 가능, 출처 표시 의무 없음)
+
+| 파일 | 쓰는 곳 |
+|---|---|
+| whoosh-medium-soft.flac | 장면 넘김 휙 |
+| tone-ding-mid.flac | 장면마다 핵심 강조 1번 띵 |
+| money-register.flac | 돈의 양 장면 '차칭' |
+| pop-small-in.flac | 숫자·칩 팝(장면당 1번) |
+| boom-hit-soft.flac | 첫 장면·정리 장면 붐 |
+| keyboard-typing-quick-short.flac | 첫 장면 제목 타자 |
+| notification-success-chime.flac | 마지막 장면 차임 |
