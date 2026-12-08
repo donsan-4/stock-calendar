@@ -219,3 +219,5 @@ a.rd-why:hover { color: var(--text); }
 .rl-nv.prev { left: -10px; } .rl-nv.next { right: -10px; }
 .rl-nv:disabled { display: none !important; }
 @media (hover: hover) and (pointer: fine) { .rd-card:hover .rl-nv { display: grid; place-items: center; } }
+/* 좁은 폰(380px↓)에서 'NXT 16:48'처럼 시각이 길어지면 '전체 ›'가 밀려 나감 → BETA 표시만 숨김 */
+@media (max-width: 380px) { #rdLive .rl-h .bt { display: none; } }

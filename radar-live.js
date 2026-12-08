@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261208-37";
+  const V = "20261208-39";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -14,7 +14,9 @@
   const CARDS = 4, ROWS = 3, MAXS = 6; // 12-08 사용자 "옆으로 스와이프" "6개까진" → 3개씩 두 장
   // ?rdlive=1 이면 장 밖에도 마지막 장중 자료로 보여 줌(확인용)
   const force = /[?&]rdlive=1/.test(location.search);
-  const live = () => { const n = kst(), d = n.getUTCDay(), hm = n.toISOString().slice(11, 16); return d >= 1 && d <= 5 && hm >= "09:00" && hm < "15:31"; };
+  // 12-08 사용자 "다 넥장 nxt krx 다 돌아야돼": NXT 프리(08:00~09:00) · KRX 정규장 · NXT 애프터(~20:00) 모두 1분 갱신
+  const sess = () => { const n = kst(), d = n.getUTCDay(), hm = n.toISOString().slice(11, 16); if (d < 1 || d > 5) return ""; return hm >= "08:00" && hm < "09:00" ? "pre" : hm >= "09:00" && hm < "15:31" ? "krx" : hm >= "15:31" && hm < "20:05" ? "after" : ""; };
+  const live = () => !!sess();
 
   const loaded = new Map();
   const script = (src) => loaded.get(src) || loaded.set(src, new Promise((res) => {
@@ -161,7 +163,12 @@
   // 되감기 안내(12-08 사용자 OK): 처음 한 번만, 한 번 만지면 다시 안 뜸
   // 실시간 점은 장중 오늘 자료를 끝(지금)에서 볼 때만. 오늘이 아닌 자료면 시각 앞에 날짜
   const dotOn = () => atIdx < 0 && !DAY && live() && FILE?.date === kDay();
-  const ttl = (R) => (FILE && FILE.date !== kDay() && !DAY ? `${dLabel(FILE.date)} ${R.t}` : R.t);
+  const ttl = (R) => {
+    if (FILE && FILE.date !== kDay() && !DAY) return `${dLabel(FILE.date)} ${R.t}`;
+    if (FILE?.src === "pre") return `NXT ${R.t}`;
+    if (FILE?.src === "after" && R.t > "15:30") return `NXT ${R.t}`;
+    return R.t;
+  };
   const hintSeen = () => { try { return localStorage.getItem("sc:rlHint") === "1"; } catch (e) { return true; } };
   function compose() {
     if (!FILE) return "";
@@ -234,12 +241,25 @@
     try {
       await deps(); await loadDays(); lastFetch = Date.now();
       // 12-08 사용자 "4분 늦음": raw 주소는 CDN이 몇 분 묵혀 줌 → 앱이 1분마다 API로 받은 최신 자료(kis-data 이벤트)를 먼저 씀
-      const f = KIS && KIS.date === kDay() ? KIS : newer(KIS, await get("intraday/kis-latest.json"));
+      const ss = sess();
+      let f = null;
+      if (ss === "pre") {
+        // NXT 프리마켓: 오늘 자료로 새로 카운팅(NXT 거래대금 상위 30)
+        const p = await get("intraday/kis-pre.json");
+        if (p?.date === kDay() && p.snaps?.length) f = { ...p, src: "pre" };
+      } else {
+        f = KIS && KIS.date === kDay() ? KIS : await baseGet();
+        // NXT 애프터마켓: KRX 마감 뒤에 NXT 애프터 스냅샷을 이어 붙임(대금 = KRX 마감 + NXT 추가 유입, 등락률 = NXT 현재)
+        if (ss !== "krx" && kst().toISOString().slice(11, 16) >= "15:31" && f?.date === kDay()) { // 20시 넘어서도 애프터 마지막 화면 유지
+          const a = await tailGet("kis-after");
+          if (a?.date === f.date && a.snaps?.length) { const lt = lastT(f); f = { ...f, src: "after", snaps: [...f.snaps, ...a.snaps.filter((x) => x.t > lt && x.s?.length)] }; }
+        }
+      }
       if (window.Radar && f) { FILE = f; NEWS = await get(`intraday/radar-news-${f.date}.json`); }
       else FILE = NEWS = null;
       html = compose();
-      // 장 전(07:30~09:00)엔 kis-latest가 오늘 프리마켓 자료라 카드가 안 생김 → 마지막 거래일 파일로
-      if (!html && !live()) {
+      // 오늘 자료로 카드가 안 생기면(장 시작 전·휴장) → 마지막 거래일 파일로
+      if (!html) {
         const d = (DAYS || []).find((x) => x < kDay());
         const p = d && ((await get(`intraday/kis-${d}.json`)) || (await get(`intraday/${d}.json`)));
         if (p?.date === d) { FILE = p; NEWS = await get(`intraday/radar-news-${d}.json`); html = compose(); }
@@ -249,6 +269,29 @@
     if (again) { again = false; render(); }
   }
   let KIS = null, lastFetch = 0;
+  // 장후엔 kis-latest(약 800KB)가 안 바뀜 → 10분에 한 번만 다시 받음
+  let BASE = null, BASE_AT = 0;
+  async function baseGet() {
+    if (BASE?.date === kDay() && Date.now() - BASE_AT < 600000) return BASE;
+    const f = newer(BASE, await get("intraday/kis-latest.json"));
+    if (f) { BASE = f; BASE_AT = Date.now(); }
+    return f;
+  }
+  // 큰 파일은 처음·15분마다·끊겼을 때만 전체, 나머지는 최근 3분만 담은 -tail 파일을 이어 붙임(app.js kisGet과 같은 방식)
+  const TAILC = {};
+  async function tailGet(name) {
+    const c = TAILC[name] || (TAILC[name] = { f: null, at: 0 });
+    const full = async () => { const f = await get(`intraday/${name}.json`); if (f?.snaps) { c.f = f; c.at = Date.now(); } return c.f; };
+    if (!c.f || c.f.date !== kDay() || Date.now() - c.at > 15 * 60000) return full();
+    const t = await get(`intraday/${name}-tail.json`);
+    if (!t?.snaps?.length || t.date !== c.f.date) return full();
+    if (lastT(t) <= lastT(c.f)) return c.f;
+    if (t.snaps[0].t > lastT(c.f)) return full();
+    const m = new Map(c.f.snaps.map((x) => [x.t, x]));
+    for (const x of t.snaps) m.set(x.t, x);
+    c.f = { ...c.f, snaps: [...m.values()].sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0)) };
+    return c.f;
+  }
   const lastT = (f) => f?.snaps?.at(-1)?.t || "";
   const newer = (a, b) => (!a ? b : !b ? a : (a.date + lastT(a)) >= (b.date + lastT(b)) ? a : b);
   window.addEventListener("kis-data", (e) => { const n = newer(KIS, e.detail); if (n !== KIS) { KIS = n; if (document.getElementById("rdLive")) render(); } });
