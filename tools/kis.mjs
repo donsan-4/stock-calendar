@@ -758,6 +758,30 @@ async function closebet(arg = "") {
   console.log(`끝: 사건 ${events.length}건, 분봉 실패 ${fail}`);
 }
 
+// 하승훈 특징테마 9개월 분석용: tools/hsh-names.json 종목 일봉 + 지수 → movers-data backtest/hsh-bars.json (개인 분석, 화면 X)
+async function hshbars(fromArg = "20260201") {
+  const { readFileSync } = await import("node:fs");
+  const names = JSON.parse(readFileSync(new URL("./hsh-names.json", import.meta.url), "utf8"));
+  const to = ymd8(new Date(Date.parse(kDay() + "T00:00:00Z")));
+  const from = String(fromArg || "20260201").replace(/-/g, "");
+  const all = await master();
+  const norm = (x) => String(x).replace(/\s+/g, "").toUpperCase();
+  const by = new Map(all.map((x) => [norm(x.name), x]));
+  const hit = [], miss = [];
+  for (const n of names) { const x = by.get(norm(n)); x ? hit.push({ n, ...x }) : miss.push(n); }
+  console.log(`이름 ${names.length} · 찾음 ${hit.length} · 못 찾음 ${miss.length}`);
+  const idx = { KOSPI: await idxClose("0001", from, to), KOSDAQ: await idxClose("1001", from, to) };
+  const bars = {}; let k = 0, fail = 0;
+  await pool(hit, 12, async (x) => {
+    try { bars[x.n] = { code: x.code, mkt: x.market, b: (await dailyBars(x.code, from, to)).sort((a, b) => a[0].localeCompare(b[0])) }; }
+    catch (e) { fail++; if (fail < 5) console.log(`일봉 실패 ${x.n}: ${e.message}`); }
+    if (++k % 200 === 0) console.log(`일봉 ${k}/${hit.length} · ${kHM()}`);
+  });
+  const out = { made: kstNow().toISOString().slice(0, 19), from, to, note: "b = [날짜,시가,고가,저가,종가,대금억] (수정주가 X), idx = {날짜:[시,고,저,종]}", miss, idx, bars };
+  await ghWrite("backtest/hsh-bars.json", JSON.stringify(out), `하승훈 특징테마 종목 일봉 ${Object.keys(bars).length}종목`);
+  console.log(`끝: ${Object.keys(bars).length}종목, 실패 ${fail}, 못 찾음: ${miss.join(", ")}`);
+}
+
 const cmd = process.argv[2] || "probe";
 try {
   if (cmd === "snap") await snap();
@@ -770,6 +794,7 @@ try {
   else if (cmd === "invtest") await invtest();
   else if (cmd === "inv") await inv(process.argv[3] || (kHM() >= "15:40" ? "close" : "est")); // 인자 없으면 시각으로(수동 실행용)
   else if (cmd === "ohlc") { const a = (await amountRank()).slice(0, 5); const m = await ohlcMap(a.map((x) => x.code)); for (const x of a) console.log(x.name, x.ret, x.close, JSON.stringify(m.get(x.code))); }
+  else if (cmd === "hshbars") await hshbars(process.argv[3]);
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
   else await probe();
