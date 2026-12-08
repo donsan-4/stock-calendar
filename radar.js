@@ -77,7 +77,8 @@
     if (D.auto[n]?.th) add(D.auto[n].th, 1.0);
     if (!out.size) { const k = NAME_HINT.find(([re]) => re.test(n)); if (k) add(k[1], 0.9); }
     // 오늘 뉴스 제목이 말하는 테마가 후보에 있으면 그게 오늘 테마(확정), 후보가 없을 때도 씀
-    if (newsTh && (out.has(newsTh) || !out.size)) return { lock: newsTh, list: [newsTh] };
+    // 뉴스 테마는 원래 그 종목의 주 테마 후보(가중치 1.15↑)일 때만 확정 — 12-08 LG에너지솔루션 '사이버 공격 충격 털고'가 보안으로 묶인 일
+    if (newsTh && ((out.get(newsTh) || 0) >= 1.15 || !out.size)) return { lock: newsTh, list: [newsTh] };
     if (newsTh) out.set(newsTh, 1.0);
     const list = [...out.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
     return { lock: list.length === 1 ? list[0] : null, list, w: out };
