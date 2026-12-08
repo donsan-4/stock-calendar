@@ -1256,7 +1256,11 @@ function liftTitles(root) {
             const dk = down;
       const bt = F.bt?.m?.[down[0] || "kospi"], tb = (st) => bt?.table?.find((t) => t.state === st);
       const tip = tb("down") && tb("up") ? `지난 ${new Date().getFullYear() - +bt.from.slice(0, 4)}년 ${dname(down[0] || "kospi")}: 이 경보가 켜진 날 뒤 20거래일 안에 -7% 넘게 빠진 경우 ${tb("down").dd7}% (20일선 위일 땐 ${tb("up").dd7}%) · 일봉 종가 기준 참고용 통계` : "20일선 대비 거리 · 일봉 종가 기준 · 참고용";
-      const alert = dk.length ? `<b class="rk-h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>${dk.map(dname).join("·")} 20일선 이탈</b><span class="rk-l rk-p">⭐돈산 원칙: 하락 구간 소극 매매 + <span class="rk-w">비중 조절<span>(시드의 1/5)</span></span></span>` : "";
+      // 12-08 사용자: 원칙 문구 '하락 구간' → '이평선 역배열 구간', '(시드의 1/5)' 뺌. 미장(나스닥·S&P)은 원칙 없이 '20일선 이탈 주의'만
+      const ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Zm0 6v5m0 3v.5"/></svg>`;
+      const kr = dk.filter((k) => k === "kospi" || k === "kosdaq"), us = dk.filter((k) => k === "ixic" || k === "spx");
+      const alert = (kr.length ? `<b class="rk-h">${ICON}${kr.map(dname).join("·")} 20일선 이탈</b><span class="rk-l rk-p">⭐돈산 원칙: 이평선 역배열 구간 소극 매매 + 비중 조절</span>` : "")
+        + (us.length ? `<b class="rk-h">${ICON}${us.map(dname).join("·")} 20일선 이탈 주의</b>` : "");
       return `<span class="rk${dk.length ? " rk-on" : ""}" title="${esc(tip)}">${line(["kospi", "kosdaq"])}${line(["ixic", "spx"])}${alert}</span>`;
     })();
     let money = "";
