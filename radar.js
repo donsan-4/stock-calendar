@@ -17,7 +17,7 @@
   const CANON = [
     [/양자|보안|해킹|인증|PQC|시큐/i, "양자암호/보안"], [/광통신|광모듈|광트랜시버/, "광통신"], [/전선|전력|변압기|송전|배전/, "전선/전력설비"],
     [/원전|원자력|SMR/i, "원전"], [/핵융합/, "핵융합"], [/초전도/, "초전도"], [/로봇|휴머노이드|액추에이터/, "로봇"],
-    [/유리기판/, "유리기판"], [/HBM|반도체|파운드리|웨이퍼|후공정|전공정/i, "반도체"], [/2차전지|이차전지|배터리|리튬|양극재|음극재|전고체/, "2차전지"],
+    [/유리기판/, "유리기판"], [/소부장/, "반도체 소부장"], [/HBM|반도체|파운드리|웨이퍼|후공정|전공정/i, "반도체"], [/2차전지|이차전지|배터리|리튬|양극재|음극재|전고체/, "2차전지"],
     [/조선|LNG선|선박|해운/, "조선"], [/방산|방위|미사일|탄약/, "방산"], [/우주|위성|발사체|항공우주/, "우주항공"], [/항공주|항공사|LCC|저비용항공/, "항공"],
     [/바이오|제약|신약|임상|치료제|비만|GLP|헬스케어|의료/i, "바이오"], [/가상자산|스테이블|비트코인|코인|블록체인|STO/i, "가상자산"],
     [/자율주행|전기차|자동차|완성차|SDV/i, "자동차"], [/게임|인터넷|플랫폼/, "인터넷·게임"], [/엔터|K팝|미디어|드라마|콘텐츠/i, "엔터·미디어"],
@@ -148,17 +148,20 @@
       g.get(k).push(x);
     }
     const order = (a, b) => (a.upT && b.upT ? a.upT.localeCompare(b.upT) : a.upT ? -1 : b.upT ? 1 : 0) || b.amt - a.amt;
-    const themes = [], solo = [], bigs = stocks.filter((x) => x.big);
+    const themes = [], solo = [], minor = [], bigs = stocks.filter((x) => x.big);
     for (const [k, all] of g) {
       const xs = all.filter((x) => !x.big);
       if (!xs.length) continue;
       // 2종목 이상이고 그중 하나는 5%↑ 올라야 테마 카드(약하게 같이 오른 대형주 묶음 거르기)
-      if (!k || xs.length < 2 || !xs.some((x) => x.rate >= 5)) { solo.push(...xs); continue; }
+      if (!k || xs.length < 2) { solo.push(...xs); continue; }
       xs.sort(order);
       const why = xs.find((x) => x.news && canon(x.news.th) === k) || xs.find((x) => x.news) || null;
+      // 12-08 사용자 "개별이슈로 하나하나 말고 묶어": 5%↑ 없는 같은 테마 2종목↑은 '함께 오른 테마'(minor)로 — 주도 카드·알림·비교엔 안 씀
+      if (!xs.some((x) => x.rate >= 5)) { minor.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null }); continue; }
       themes.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null });
     }
     themes.sort((a, b) => b.sum - a.sum);
+    minor.sort((a, b) => b.sum - a.sum);
     // 종가 고가권(12-07 사용자: 종가베팅은 주도주에서, 종가=고가 좋아함): 상위 3개 테마 카드 안,
     //  5%↑ 오르고 지금가가 그날 고가에서 1%p 안쪽(상한가 제외). 고가는 대금 상위 목록에만 있음
     const nearHigh = themes.slice(0, 3).flatMap((g) => g.stocks.filter((x) => x.rate < LIMIT && x.rate >= 5 && x.high != null && x.high - x.rate <= 1).map((x) => ({ ...x, th: g.name })))
@@ -190,7 +193,7 @@
     const thOf = new Map(themes.flatMap((g) => g.stocks.map((x) => [x.code, g.name])));
     const pmIn = isPm ? stocks.filter((x) => !x.big && x.aft >= PM_IN).map((x) => ({ ...x, th: thOf.get(x.code) || "개별이슈" })).sort((a, b) => b.aft - a.aft) : [];
     bigs.sort((a, b) => b.amt - a.amt);
-    return { date: file.date, t: cur.t, past: past?.t || null, themes, solo, bigs, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
+    return { date: file.date, t: cur.t, past: past?.t || null, themes, minor, solo, bigs, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
   }
   const clean = (t) => String(t || "").replace(/^(\s*[\[【(〈<][^\]】)〉>]{1,24}[\]】)〉>]\s*)+/, "").replace(/^\s*특징주\s*[:\-·]?\s*/, "").trim();
 

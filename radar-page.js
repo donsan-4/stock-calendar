@@ -73,6 +73,11 @@
     return `<article class="rd-card${solo ? " solo" : ""}${!solo && i === 0 ? " top" : ""}" style="--tc:${c}"><div class="rd-h">${head}</div>${spark ? `<div class="rd-sp">${spark}</div>` : ""}${why}<ol class="rd-ls">${(all ? xs : xs.slice(0, SHOW)).map((x) => row(x)).join("")}</ol>${more}</article>`;
   }
 
+  // 함께 오른 테마(5%↑ 없는 2종목↑ 묶음, 12-08 사용자 "금융은 금융으로 묶어"): 테마 카드 모양, 회색 줄
+  function minorCard(t) {
+    const why = t.why ? (t.why.link ? `<a class="rd-why" href="${esc(t.why.link)}" target="_blank" rel="noopener" title="${esc(t.why.title)}">${esc(t.why.title)}</a>` : `<span class="rd-why">${esc(t.why.title)}</span>`) : "";
+    return `<article class="rd-card solo1 minor" style="--tc:var(--muted)"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${money(t.sum)}</span></div>${why}<ol class="rd-ls">${t.stocks.map((x) => row(x)).join("")}</ol></article>`;
+  }
   // 개별이슈(12-08 사용자 "카드로 해줘, 너무 휑하다"): 종목마다 흰 카드 한 장(머리 '개별이슈'+대금, 그 종목 재료 한 줄)
   function soloCard(x) {
     const t = x.news?.title ? Radar.clean(x.news.title) : "";
@@ -100,7 +105,7 @@
     $("rdMix").hidden = !tot;
     if (tot) $("rdMix").innerHTML = `<div class="mx-bar">${themes.map((t, i) => val(t) > 0 ? `<i style="flex:${val(t)};--tc:${COLORS[i] || "var(--line-strong)"}"></i>` : "").join("")}${sortBy === "sum" && R.solo.length ? `<i class="etc" style="flex:${R.solo.reduce((a, x) => a + x.amt, 0)}"></i>` : ""}</div>`
       + `<div class="mx-lg">${themes.slice(0, 5).map((t, i) => `<span style="--tc:${COLORS[i]}"><i></i>${esc(t.name)} <b>${Math.round((val(t) / tot) * 100)}%</b></span>`).join("")}</div>`;
-    $("rdGrid").innerHTML = themes.map((t, i) => card(t, i)).join("") + R.solo.map(soloCard).join("");
+    $("rdGrid").innerHTML = themes.map((t, i) => card(t, i)).join("") + (R.minor || []).map(minorCard).join("") + R.solo.map(soloCard).join("");
     $("rdBigSec").hidden = !R.bigs.length;
     $("rdBig").innerHTML = R.bigs.map((x) => `<span>${stk(x)}<span class="r">+${x.rate.toFixed(1)}%</span> <span class="a">${money(x.amt)}</span></span>`).join("");
     // 종가 고가권(14:30부터): 주도 테마 안에서 고가 근처에 머무는 종목
