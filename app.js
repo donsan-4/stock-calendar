@@ -1581,6 +1581,7 @@ function liftTitles(root) {
     const order = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
     // 테마마다 색(1종목 테마도, 12-07 사용자) — 많은 테마부터, 12개 넘으면 나머지 회색
     const color = new Map(order.slice(0, VR_COLORS.length).map(([t], i) => [t, VR_COLORS[i]]));
+    window.VR_TC = order.slice(0, VR_COLORS.length).map(([t]) => t); // 실시간 주도테마(radar-live.js)가 같은 테마에 같은 색 계열을 씀(12-09 사용자)
     const none = rows.filter((x) => !x.th).length;
     const today = vDate === todayStr;
     const live = today && (flowLive() || viewLive());
