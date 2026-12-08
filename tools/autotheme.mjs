@@ -87,12 +87,14 @@ function pickTheme(name, items) {
     // 종목명이 다른 이름의 일부일 때(DL → DL이앤씨)는 빼고, 이름 바로 뒤가 글자·숫자가 아닐 때만
     if (!new RegExp(`${esc(name)}(?![가-힣A-Za-z0-9])`).test(it.title)) continue;
     // 여러 종목을 묶은 제목('[오늘의 특징주] A·B·C 강세')은 어느 종목의 테마인지 몰라 뺌
-    if (/오늘의 특징주|특징주 모음|마감 특징주/.test(it.title) || new RegExp(`[·,]\\s*${esc(name)}|${esc(name)}\\s*·`).test(it.title)) continue;
-    const w = /특징주/.test(it.title) ? 2 : 1;
+    const bundle = /오늘의 특징주|특징주 모음|마감 특징주/.test(it.title) || new RegExp(`[·,]\\s*${esc(name)}|${esc(name)}\\s*·`).test(it.title);
     const hit = new Set();
     for (const [re, th] of THEME_KW) {
       if (re.test(it.title)) hit.add(th);
     }
+    //  단, 묶음 제목이라도 테마 단어가 하나뿐이면 모두 그 테마(12-08, 예: '화장품주 동반 강세… 코리아나·한국화장품')
+    if (bundle && hit.size !== 1) continue;
+    const w = /특징주/.test(it.title) ? 2 : 1;
     for (const th of hit) { score.set(th, (score.get(th) || 0) + w); if (!why.has(th) || w === 2) why.set(th, it); }
     for (const [re, th] of THEME_KW) if (!hit.has(th) && re.test(it.desc)) score.set(th, (score.get(th) || 0) + 0.5);
   }
@@ -113,7 +115,7 @@ async function findTheme(n) {
 async function main() {
   if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) { console.log("NAVER 키 없음 — 건너뜀"); return; }
   if (TEST) {
-    for (const n of TEST) { const it = await news(`${n} 특징주`); console.log(`  기사 ${it.length}개: ${it.slice(0, 3).map((x) => x.title).join(" | ")}`); const p = await findTheme(n); console.log(`시험 ${n} → ${p ? `${p.th} (${p.score}점) · ${p.title}` : "못 찾음"}`); await sleep(300); }
+    for (const n of TEST) { const it = await news(`${n} 특징주`); console.log(`  기사 ${it.length}개, 이름 든 제목: ${it.filter((x) => x.title.includes(n)).slice(0, 4).map((x) => x.title).join(" | ")}`); const p = await findTheme(n); console.log(`시험 ${n} → ${p ? `${p.th} (${p.score}점) · ${p.title}` : "못 찾음"}`); await sleep(300); }
     return;
   }
   const known = knownNames();
