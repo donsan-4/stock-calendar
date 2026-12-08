@@ -322,7 +322,8 @@ async function masterCached() {
 }
 async function newsRows(day, known) {
   const nw = await ghRead(`intraday/radar-news-${day}.json`);
-  const sw = Object.entries(nw || {}).filter(([, v]) => v?.sw && v.title).map(([n]) => n);
+  // sw(기사 전체 훑기로 찾은 종목) + 장중 종목별 검색으로 찾은 종목 중 지금 순위 밖으로 밀린 것(솔트룩스·인스피언처럼)
+  const sw = Object.entries(nw || {}).filter(([, v]) => v?.title && /특징주/.test(v.title)).map(([n]) => n);
   if (!sw.length) return [];
   const byName = new Map((await masterCached()).map((x) => [x.name, x.code]));
   const have = new Set(known), want = new Map();
