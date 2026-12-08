@@ -11,6 +11,7 @@
   const WHO = [["p", "개인"], ["f", "외국인"], ["o", "기관"]];
   const FUT = { K200F: "코스피200 선물", STKF: "주식선물" };
   let futK = "K200F";
+  let cpOpen = (() => { try { return localStorage.getItem("sc:ixCp") === "1"; } catch { return false; } })(); // 시각별 누적 접기(12-08 사용자 "너무 길면 접기") — 기본 접힘
   const pct = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}%`;
   // 커플링(12-07 사용자 "그날그날 어디랑 커플링되는지가 중요"): 오늘 지수(등락률) 흐름과 각 흐름이 얼마나 같이 움직였나 = 상관계수(−1~1)
   function corr(a, b) {
@@ -108,14 +109,19 @@
     const d30 = (k) => last.inv[k][2] - back.inv[k][2];
     const mins = last.m - back.m;
     // 시각별 누적 순매수 (12-07 사용자: 10시·13시·15시 30분(사용자 "마감 말고 시간으로")으로 나눠 추이 보기) — 장중엔 '지금' 줄이 끝에 붙음
-    const CPS = [[600, "10시"], [780, "13시"], [930, "15시 30분"]];
-    const cps = [];
-    for (const [cm, lb] of CPS) { if (last.m < cm) break; const r = rs.filter((x) => x.m <= cm).pop(); if (r) cps.push([lb, r]); }
-    if (last.m < 930) cps.push([`지금 ${last.t}`, last]);
-    const cpRows = cps.map(([lb, r], i) => `<div class="ix-r cp" role="row"><span>${lb}</span>${WHO.map(([k]) => {
-      const v = r.inv[k][2], d = i ? v - cps[i - 1][1].inv[k][2] : null;
-      return `<b class="${cls(v)}">${sgn(v)}${d != null ? `<small class="${cls(d)}">${d >= 0 ? "▲" : "▼"}${fmt(Math.abs(d))}</small>` : ""}</b>`;
-    }).join("")}</div>`).join("");
+    // 시각별 누적 줄 만들기 — 현물(15:30 마감)·선물(15:45 마감) 공통. 장중엔 '지금' 줄이 끝에 붙음
+    const cpBlock = (CPS, val, end) => {
+      const cps = [];
+      for (const [cm, lb] of CPS) { if (last.m < cm) break; const r = rs.filter((x) => x.m <= cm && val(x) != null).pop(); if (r) cps.push([lb, r]); }
+      if (last.m < end && val(last) != null) cps.push([`지금 ${last.t}`, last]);
+      if (!cps.length) return "";
+      const rows = cps.map(([lb, r], i) => `<div class="ix-r cp" role="row"><span>${lb}</span>${WHO.map(([k]) => {
+        const v = val(r, k), d = i ? v - val(cps[i - 1][1], k) : null;
+        return `<b class="${cls(v)}">${sgn(v)}${d != null ? `<small class="${cls(d)}">${d >= 0 ? "▲" : "▼"}${fmt(Math.abs(d))}</small>` : ""}</b>`;
+      }).join("")}</div>`).join("");
+      return `<button type="button" class="ix-r sub ix-cpt" data-ixcp aria-expanded="${cpOpen}"><span>시각별 누적</span><em>${cpOpen ? "접기" : `${cps.length}줄 펼치기`}</em></button>${cpOpen ? rows : ""}`;
+    };
+    const cpRows = cpBlock([[600, "10시"], [780, "13시"], [930, "15시 30분"]], (r, k = "p") => r.inv[k][2], 930);
     const idxCol = diff >= 0 ? "var(--up)" : "var(--down)";
     const nqLast = [...rs].reverse().find((r) => r.nq)?.nq || null;
     // 커플링 막대: 지수 등락률과 같이 움직인 정도
@@ -144,7 +150,8 @@
       + `<div class="ix-seg sm" role="group" aria-label="선물 선택">${Object.entries(FUT).map(([k, n]) => `<button data-ixf="${k}" aria-pressed="${k === futK}">${n}</button>`).join("")}</div>`
       + `<div class="ix-leg">${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}<span><i class="bgk"></i>${MK[mkt]}</span></div><div class="ix-plot" data-k="fut">${chart(rs, WHO.map(([k]) => ({ vals: rs.map((r) => (r.fut ? r.fut[futK][k][fi] : null)), color: COL[k] })), { h: 170, base: 0, baseLabel: "0", fmtV: sgn, bg: rs.map((r) => r.idx[0]) })}<div class="ix-tip" hidden></div></div>`
       + `<div class="ix-tb"><div class="ix-r hd"><span class="ix-unit">순매수</span>${WHO.map(([k, n]) => `<span><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`
-      + [fi, 1 - fi].map((j, q) => `<div class="ix-r${q ? "" : " net"}"><span>${j ? "억원" : "계약"}</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][j])}">${sgn(fl.fut[futK][k][j])}</b>`).join("")}</div>`).join("") + `</div></div>` : "";
+      + [fi, 1 - fi].map((j, q) => `<div class="ix-r${q ? "" : " net"}"><span>${j ? "억원" : "계약"}</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][j])}">${sgn(fl.fut[futK][k][j])}</b>`).join("")}</div>`).join("")
+      + cpBlock([[600, "10시"], [780, "13시"], [945, "15시 45분"]], (r, k = "p") => (r.fut ? r.fut[futK][k][fi] : null), 945) + `</div></div>` : "";
     box.innerHTML = dh(last.t)
       + `<div class="ix-card"><div class="ix-h"><h3>${MK[mkt]} 지수</h3><span class="ix-v">${v.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><span class="ix-c ${cls(diff)}">${diff > 0 ? "▲" : diff < 0 ? "▼" : ""}${Math.abs(diff).toFixed(2)} (${chg > 0 ? "+" : ""}${chg.toFixed(2)}%)</span></div>`
       + (nqLast ? `<div class="ix-sub">나스닥선물 <span class="${cls(nqLast[1])}">${pct(nqLast[1])}</span></div>` : "")
@@ -156,7 +163,7 @@
       + `<div class="ix-tb" role="table" aria-label="투자자별 매매 (억원)"><div class="ix-r hd" role="row"><span class="ix-unit">단위 억원</span>${WHO.map(([k, n]) => `<span role="columnheader"><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`
       + `<div class="ix-r net" role="row"><span>순매수</span>${WHO.map(([k]) => `<b class="${cls(last.inv[k][2])}">${sgn(last.inv[k][2])}</b>`).join("")}</div>`
       + (mins >= 10 ? `<div class="ix-r d30" role="row"><span>최근 ${mins}분</span>${WHO.map(([k]) => `<b class="${cls(d30(k))}">${sgn(d30(k))}</b>`).join("")}</div>` : "")
-      + (cpRows ? `<div class="ix-r sub" role="row"><span>시각별 누적</span></div>${cpRows}` : "")
+      + cpRows
       + `<div class="ix-r" role="row"><span>매수</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][1])}</b>`).join("")}</div>`
       + `<div class="ix-r" role="row"><span>매도</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][0])}</b>`).join("")}</div></div></div>`
       + futCard
@@ -198,6 +205,7 @@
   box.addEventListener("pointerdown", hover);
   box.addEventListener("pointerleave", unhover);
   box.addEventListener("click", (e) => {
+    if (e.target.closest("[data-ixcp]")) { cpOpen = !cpOpen; try { localStorage.setItem("sc:ixCp", cpOpen ? "1" : "0"); } catch {} render(); return; }
     const f = e.target.closest("[data-ixf]");
     if (f) { futK = f.dataset.ixf; render(); return; }
     const b = e.target.closest("[data-ixm]");
