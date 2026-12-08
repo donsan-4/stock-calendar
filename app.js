@@ -655,6 +655,9 @@ function liftTitles(root) {
     // 실시간 주도테마 BETA는 날짜 줄보다도 위(12-08 사용자 "실시간이 위로 가야 돼" — 날짜와 상관없는 '지금' 칸)
     const rl0 = el.detail.querySelector(":scope > #rdLive");
     if (rl0) el.detail.prepend(rl0);
+    // 테마별 실시간 조회순위는 그보다도 위, 탭 맨 위(12-08 사용자 "이거 맨 위로")
+    const vr0 = el.detail.querySelector(":scope > #viewRank");
+    if (vr0) el.detail.prepend(vr0);
     // 뉴스 급증 줄은 재료 성격(빨강) 아래로 — 맨 위에 두면 당일뉴스만 날짜·빨간 바가 한 줄 밀려 탭 넘길 때 덜컥 움직임 (12-07 밤 사용자)
     if (nh && state.section === "news") { const t = el.detail.querySelector(".pm-filter ~ h3.sx-h"); if (t) t.before(nh); }
   }
