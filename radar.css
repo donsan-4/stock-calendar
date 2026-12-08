@@ -200,3 +200,6 @@ a.rd-why:hover { color: var(--text); }
   #rdLive .rl-h h3 { font-size: 15px; }
   #rdLive .rl-day { margin-left: 2px; }
 }
+/* 12-08 사용자 "카드랑 제목이랑 찝힌다": #detail h3.sx-h 음수 아래 여백이 이겨서 제목이 카드 윗선에 붙던 것 → 더 구체적인 선택자로 */
+#detail .rl-prev[open] > h3.sx-h { margin: 22px 10px 10px; }
+#detail .rl-prev[open] > h3.sx-h + .card { margin-top: 0; }
