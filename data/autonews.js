@@ -3,8 +3,8 @@
  * 테마별 후보 전체·점수 기록은 news-log 브랜치 log/YYYY-MM-DD.json */
 window.AUTONEWS = {
   "2026-12-09": {
-    updated: "2026-12-09T07:00",
-    interest: {"증시·정책":1.02,"반도체":0.89,"기판·MLCC":0.38,"AI·데이터센터":1.19,"전력·에너지":1.16,"2차전지·전기차":1.93,"로봇":1.26,"바이오":1.17,"조선·방산":2.25,"우주항공":1.66,"양자·보안":2.2,"지정학·유가":0,"관세·통상":0.88,"가상자산":1.11},
+    updated: "2026-12-09T07:40",
+    interest: {"증시·정책":1.02,"반도체":0.9,"기판·MLCC":0.38,"AI·데이터센터":1.21,"전력·에너지":1.16,"2차전지·전기차":1.95,"로봇":1.26,"바이오":1.18,"조선·방산":2.25,"우주항공":1.67,"양자·보안":2.22,"지정학·유가":0,"관세·통상":0.89,"가상자산":1.11},
     news: [
       {"theme":"반도체","title":"[속보] 필라델피아 반도체 지수 4%↓…번스타인, 마이크론 투자의견 하...","url":"https://www.news1.kr/world/usa-canada/6379046","src":"뉴스1","date":"2026-12-08T06:10"},
       {"theme":"우주항공","title":"[美증시 특징주] 합병 무산 호재 스페이스X 급등…테슬라 투자의견 하향...","url":"https://www.mediapen.com/news/view/1143397","src":"미디어펜","date":"2026-12-09T05:00"},
@@ -26,10 +26,11 @@ window.AUTONEWS = {
       {"theme":"미분류","title":"성균관대, 센서에서 배경 지우고 움직임 골라내는 AI 시각 기술 개발","url":"https://www.asiatime.co.kr/article/20261208500365","src":"asiatime.co.kr","date":"2026-12-08T16:20"},
       {"theme":"바이오","title":"엘앤씨바이오 '리투오' 돌풍. 파마리서치 리쥬란 독주체제 흔들리나","url":"https://www.autodaily.co.kr/news/articleView.html?idxno=602861","src":"autodaily.co.kr","date":"2026-12-08T15:56"},
       {"theme":"양자·보안","title":"아우토크립트, 차량용 양자내성암호(PQC) 기술로 피지컬 AI 보안 선점 나...","url":"https://www.etoday.co.kr/news/view/2658177","src":"이투데이","date":"2026-12-08T11:06"},
+      {"theme":"2차전지·전기차","title":"포스코HY클린메탈, 영국 폐배터리 니켈·코발트 조달 추진…\"공급 소수...","url":"https://www.the-today.com/news/articleView.html?idxno=94817","src":"the-today.com","date":"2026-12-09T07:24"},
       {"theme":"관세·통상","title":"[오늘Who] 영원무역 아프리카 두 번째 승부수, 성기학 케냐 수직계열화...","url":"https://www.businesspost.co.kr/BP?command=article_view&num=453968","src":"비즈니스포스트","date":"2026-12-08T16:40"},
       {"theme":"AI·데이터센터","title":"LS머트리얼즈, 美 AI데이터센터용 울트라캐패시터 첫 출하…750억원 규모","url":"https://weeklytrade.co.kr/news/view.html?section=1&category=160&item=&no=102686","src":"weeklytrade.co.kr","date":"2026-12-09T01:20"},
-      {"theme":"미분류","title":"RAM 낮은 갤럭시도 빨라진다... 앱 최적화 기술 도입한 구글 안드로이드...","url":"https://www.betanews.net/article/view/beta202612080095","src":"betanews.net","date":"2026-12-08T18:20"},
       {"theme":"양자·보안","title":"BTQ 테크놀로지 “양자내성암호만으론 부족…암호 민첩성 갖춰야”","url":"https://www.sedaily.com/article/20123948?ref=naver","src":"서울경제","date":"2026-12-08T09:43"},
+      {"theme":"미분류","title":"RAM 낮은 갤럭시도 빨라진다... 앱 최적화 기술 도입한 구글 안드로이드...","url":"https://www.betanews.net/article/view/beta202612080095","src":"betanews.net","date":"2026-12-08T18:20"},
       {"theme":"미분류","title":"[단독] 1700억 묶인 놀유니버스, 옛 큐익스프레스 CB 인수·전환","url":"https://www.bloter.net/news/articleView.html?idxno=680705","src":"블로터","date":"2026-12-08T16:29"},
       {"theme":"금리·환율","title":"'WGBI 편입 후 KTB의 도약'…재경부·연합인포맥스, 오늘 국채 컨퍼런스","url":"https://news.einfomax.co.kr/news/articleView.html?idxno=4448485","src":"연합인포맥스","date":"2026-12-08T10:02"},
       {"theme":"우주항공","title":"스페이스X 쫓는 블루오리진, 첫 외부 돈줄 열자 발사대 복구가 시험대에...","url":"https://www.g-enews.com/view.php?ud=202612080746196013fda4f5ab74_1","src":"글로벌이코노믹","date":"2026-12-08T08:14"},
@@ -41,6 +42,7 @@ window.AUTONEWS = {
       {"theme":"양자·보안","title":"에스피소프트·하나에어로 손바뀜 활발…보안주 상위권","url":"http://www.kjdaily.com/article.php?aid=1796702946694799276","src":"kjdaily.com","date":"2026-12-08T13:10"},
       {"theme":"AI·데이터센터","title":"[미국 특징주] \"아마존, 영국 옛 제철소 부지에 데이터센터 건립 유력\"","url":"https://www.newspim.com/news/view/20261208000171","src":"뉴스핌","date":"2026-12-08T08:56"},
       {"theme":"반도체","title":"세레브라스, 주가 급락…엔비디아 공시 지연·오픈AI 성장 둔화에 투심...","url":"https://www.jemin.com/news/articleView.html?idxno=850757","src":"jemin.com","date":"2026-12-08T10:12"},
+      {"theme":"반도체","title":"엔비디아 주춤한 사이 사이버보안주 폭등랠리… 안랩·지니언스도 주목...","url":"https://www.pinpointnews.co.kr/news/articleView.html?idxno=512314","src":"핀포인트뉴스","date":"2026-12-09T07:16"},
       {"theme":"AI·데이터센터","title":"데이터센터 반대 여론에 백기 든 빅테크…메타도 '비밀계약' 폐지","url":"https://www.newsis.com/view/NISX20261208_0003900045","src":"뉴시스","date":"2026-12-08T14:18"},
       {"theme":"바이오","title":"3중 비만약 레타트루타이드, 젭바운드 넘어∙∙∙이상반응 중단은 2배","url":"https://www.biotimes.co.kr/news/articleView.html?idxno=36770","src":"biotimes.co.kr","date":"2026-12-08T11:22"},
       {"theme":"미분류","title":"추미애 \"'이대로 괜찮아' 자만심이 노동안전 위협\"…경기도 노동감독 첫...","url":"https://news.tf.co.kr/read/national/2398436.htm","src":"tf.co.kr","date":"2026-12-08T16:18"},
@@ -51,11 +53,9 @@ window.AUTONEWS = {
       {"theme":"반도체","title":"엔비디아 법무총괄 \"블랙웰 50개 사라져도 밀반출 감지 장담 못해\"","url":"https://news.einfomax.co.kr/news/articleView.html?idxno=4448417","src":"연합인포맥스","date":"2026-12-08T06:54"},
       {"theme":"로봇","title":"삼성 휴머노이드 참전에…로봇 협력사 쟁탈전 가열","url":"https://www.hankyung.com/article/2026120874641","src":"한국경제","date":"2026-12-08T18:04"},
       {"theme":"로봇","title":"고려대 배준범 교수팀 충돌 2.2ms 만에 스스로 반응하는 로봇 기술 개발...","url":"https://www.veritas-a.com/news/articleView.html?idxno=641656","src":"veritas-a.com","date":"2026-12-08T10:24"},
-      {"theme":"반도체","title":"미국, 엔비디아 로봇용 칩도 수출통제하나…중국 휴머노이드 산업 '비상...","url":"https://www.irobotnews.com/news/articleView.html?idxno=50003","src":"로봇신문","date":"2026-12-08T12:38"},
       {"theme":"바이오","title":"온코닉테라퓨틱스, 美 학회서 근육대사 신약 후보물질 비임상 결과 발표","url":"https://www.sedaily.com/article/20123911?ref=naver","src":"서울경제","date":"2026-12-08T08:50"},
       {"theme":"전력·에너지","title":"여수광양항만공사, '광양항 전력공급 긴급 복구'... 비상대응체계 즉시...","url":"https://www.newsworker.co.kr/news/articleView.html?idxno=518542","src":"newsworker.co.kr","date":"2026-12-08T16:26"},
       {"theme":"미분류","title":"지분은 신동국, 이사회는 송영숙…황상연 퇴진으로 드러난 경영권 구도","url":"https://www.peoplewatch.co.kr/article/view/ppw202612080004","src":"peoplewatch.co.kr","date":"2026-12-08T09:18"},
-      {"theme":"전력·에너지","title":"JP모건, GE버노바 '중립'으로 하향…\"전력 장비 수주 정점 도달\"","url":"https://news.einfomax.co.kr/news/articleView.html?idxno=4448434","src":"연합인포맥스","date":"2026-12-08T08:30"},
     ],
   },
   "2026-12-08": {
