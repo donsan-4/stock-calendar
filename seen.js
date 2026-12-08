@@ -134,6 +134,37 @@
     STAY.forEach(function (x) { if (s0 < x[0] && s1 >= x[0]) send("stay-" + b + "-" + x[1], "머문 시간 · " + (TAB[b] || b) + " · " + x[2] + "↑", 1); });
   }, 1000);
 
+  // 실시간 주도테마(#rdLive) 머문 시간(12-08 사용자 "주도테마 탭에서 실시간 주도테마에 엄청 많이 머물 거 같은데 알아보고 싶어"):
+  //  주도테마 탭 + 화면 켜짐 + 2분 안에 손댐 + 레이더 칸이 화면의 40%↑(칸이 작으면 칸의 60%↑)를 차지할 때만 셈 → stay-radar-10s…10m
+  //  같은 동안 주도테마 탭의 나머지 칸을 본 시간은 stay-leaders-other-…(둘을 비교)
+  //  읽는 법: stay-radar-60s ÷ seen-leaders-rdlive = 레이더를 본 사람 중 1분 넘게 머문 비율
+  var rdStay = 0, otStay = 0;
+  function rdOn() {
+    var el = document.getElementById("rdLive");
+    if (!el || el.hidden || !el.offsetHeight) return false;
+    var r = el.getBoundingClientRect(), vh = window.innerHeight || 1, vis = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+    return vis >= Math.min(vh * 0.4, r.height * 0.6);
+  }
+  setInterval(function () {
+    if (document.visibilityState !== "visible" || Date.now() - lastAct > 120000 || document.body.dataset.tab !== "leaders") return;
+    var on = rdOn(), s0 = on ? rdStay : otStay, s1 = s0 + 1;
+    if (on) rdStay = s1; else otStay = s1;
+    STAY.forEach(function (x) {
+      if (s0 < x[0] && s1 >= x[0]) {
+        if (on) send("stay-radar-" + x[1], "머문 시간 · 실시간 주도테마 · " + x[2] + "↑", 1);
+        else send("stay-leaders-other-" + x[1], "머문 시간 · 주도테마 탭 나머지 칸 · " + x[2] + "↑", 1);
+      }
+    });
+  }, 1000);
+  // 실시간 주도테마 안에서 손댄 것(방문당 한 번): 카드 종목 넘기기(밀기·‹›·점), 테마 수급 버튼, 날짜 알약
+  document.addEventListener("scroll", function (e) { if (e.target.closest && e.target.closest("#rdLive .rl-pg") && e.target.scrollLeft > 0) send("rdlive-swipe", "실시간 주도테마 · 카드 종목 넘김"); }, true);
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target : e.target.parentNode;
+    if (t.closest("#rdLive .rl-nv, #rdLive .rl-dots button")) send("rdlive-swipe", "실시간 주도테마 · 카드 종목 넘김");
+    else if (t.closest("#rdLive .rl-fbtn")) send("rdlive-flow", "실시간 주도테마 · 수급 버튼 누름");
+    else if (t.closest("#rdLive .rl-day, #rdLive [data-rlday]")) send("rdlive-day", "실시간 주도테마 · 지난 날짜 누름");
+  }, true);
+
   // 재방문·주간/월간 사용자(지원서 지표, 12-07): 기기에 익명 날짜만 남긴다(localStorage 'ds-visit', 이름·ID 없음). 하루 첫 방문에만 보냄
   //   visit-new = 이 기기 첫 방문(누적 합 = 누적 사용자 기기 수) · visit-ret = 다시 온 기기 · visit-ret-1d/7d/30d = 마지막 방문이 1일/7일/30일 안
   //   visit-week = 이번 주(월~일) 첫 방문 → 한 주 합 = 주간 사용자(WAU) · visit-month = 이번 달 첫 방문 → 한 달 합 = 월간 사용자(MAU)
