@@ -143,7 +143,10 @@
     const nmMin = isPm ? Math.min(...half.s.map((r) => r[3])) : 0;
     // 종목 고르기
     const pool = new Map();
-    for (const r of cur.s) if (r[2] >= 2) pool.set(r[0], r); // 2% 미만은 '오르는 테마'라 보기 어려워 뺌
+    // NXT 프리마켓(08:00~09:00)은 등락폭·대금이 작아서 기준을 낮춤(12-09 사용자 "프리마켓은 기준 낮춰주라"): 편입 1%↑, 카드 대장 3%↑
+    const PRE = file.src === "pre" || /프리마켓/.test(file.market || "");
+    const UP_MIN = PRE ? 1 : 2, HOT = PRE ? 3 : 5;
+    for (const r of cur.s) if (r[2] >= UP_MIN) pool.set(r[0], r); // 2% 미만은 '오르는 테마'라 보기 어려워 뺌
     for (const r of cur.up || []) if (!pool.has(r[0]) && r[2] >= 5 && r[3] >= 300) pool.set(r[0], r);
     // 오늘 [특징주] 기사가 난 종목은 5%↑ + 대금 30억↑(상한가는 대금 상관없이, 코난테크 점상 2.5억처럼)면 넣음(12-08 사용자 "코난테크·솔트룩스·셀바스AI 얘넨 재료 이슈에도 있을텐데?")
     //  kis.mjs snap이 radar-news의 sw 종목을 멀티시세로 붙인 줄(nws) + 등락률 상위 중 뉴스 있는 종목
@@ -168,7 +171,7 @@
       for (const x of stocks) {
         if (x.big || x.c.lock || x.c.list.length < 2) continue;
         // 5% 미만으로 조금 오른 종목은 뜨거운 테마에 끌려가지 않게 첫 후보 그대로(예: LG에너지솔루션 +2%가 보안 카드로 가는 것)
-        if (x.rate < 5) continue;
+        if (x.rate < HOT) continue;
         // 자기 돈은 빼고 비교(혼자 큰 종목이 제 테마를 끌고 가지 않게), 같은 돈이면 기울기 큰 후보
         //  첫 후보에서 다른 후보로 옮기려면: 그 테마에 오늘 1,000억↑ + 첫 후보 테마 돈의 2배↑가 몰려 있어야 함(옛 기사로 붙은 곁가지 후보에 쉽게 안 끌려가게)
         const mo = (t) => (money.get(t) || 0) - (t === x.th ? x.amt : 0);
@@ -196,7 +199,7 @@
       xs.sort(order);
       const why = xs.find((x) => x.news && canon(x.news.th) === k) || xs.find((x) => x.news) || null;
       // 12-08 사용자 "개별이슈로 하나하나 말고 묶어": 5%↑ 없는 같은 테마 2종목↑은 '함께 오른 테마'(minor)로 — 주도 카드·알림·비교엔 안 씀
-      if (!xs.some((x) => x.rate >= 5)) { minor.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null }); continue; }
+      if (!xs.some((x) => x.rate >= HOT)) { minor.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null }); continue; }
       themes.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null });
     }
     themes.sort((a, b) => b.sum - a.sum);
