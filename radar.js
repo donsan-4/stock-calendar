@@ -74,14 +74,17 @@
     const h = D.hist[n];
     // 5년 표의 뒤쪽 테마는 옛 기사로 붙은 게 많아 앞 2개만
     (Array.isArray(h) ? h : h ? [h] : []).slice(0, 2).forEach((t, i) => add(t, 1.15 - i * 0.1));
-    // 업종 표(대형주·단골)는 사람이 만든 표라 5년 자동 표보다 먼저
-    if (D.sec.has(n)) add(D.sec.get(n), 1.25);
+    // 업종 표는 맨 뒤 예비(12-08 사용자 "현대차라고 그냥 자동차로 하면 안되지, 시장의 테마대로")
+    if (D.sec.has(n)) add(D.sec.get(n), 0.95);
     if (D.auto[n]?.th) add(D.auto[n].th, 1.0);
     if (!out.size) { const k = NAME_HINT.find(([re]) => re.test(n)); if (k) add(k[1], 0.9); }
     // 오늘 뉴스 제목이 말하는 테마가 후보에 있으면 그게 오늘 테마(확정), 후보가 없을 때도 씀
     // 뉴스 테마는 원래 그 종목의 주 테마 후보(가중치 1.15↑)일 때만 확정 — 12-08 LG에너지솔루션 '사이버 공격 충격 털고'가 보안으로 묶인 일
-    if (newsTh && ((out.get(newsTh) || 0) >= 1.15 || !out.size)) return { lock: newsTh, list: [newsTh] };
-    if (newsTh) out.set(newsTh, 1.0);
+    //  12-08 사용자 "오늘 특징주 뉴스 테마 > 장마감 기록 > 과거 표 > 업종 표": 피해·악재 제목이 아니면 오늘 뉴스 테마가 확정
+    //  단 '왜 오르나'를 말하는 [특징주] 제목일 때만(일반 기사 'LG화학-한국머크 치료제 협력'이 바이오로 끌고 가지 않게), 피해·악재 제목은 후보에도 안 넣음
+    const nt = nw?.[name]?.title || "", neg = /공격|피해|유출|침해|털고|악재|우려/.test(nt), why = /특징주/.test(nt);
+    if (newsTh && !neg && (why || (out.get(newsTh) || 0) >= 1.15 || !out.size)) return { lock: newsTh, list: [newsTh] };
+    if (newsTh && !neg) out.set(newsTh, 1.0);
     const list = [...out.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
     return { lock: list.length === 1 ? list[0] : null, list, w: out };
   }

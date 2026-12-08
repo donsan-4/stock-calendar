@@ -84,6 +84,9 @@ async function main() {
     for (const r of sn.s || []) if (r[2] >= 2) best.set(r[1], Math.max(best.get(r[1]) || 0, r[3]));
     for (const r of sn.up || []) if (r[2] >= 5 && r[3] >= 300) best.set(r[1], Math.max(best.get(r[1]) || 0, r[3]));
   }
+  // 조회순위(한투 마지막 스냅샷 + 키움 latest)에서 3%↑ 오른 종목도 — 앱 조회순위 테마도 '오늘 특징주 뉴스 테마'를 먼저 쓰게(12-08 사용자)
+  const kw = DAY ? null : await ghRead("intraday/latest.json");
+  for (const f of [src, kw]) { const sn = (f?.date === day ? f.snaps || [] : []).filter((x) => x.view?.length).pop(); for (const r of sn?.view || []) if (r[2] >= 3 && !best.has(r[1])) best.set(r[1], 0); }
   const now = kHM(), mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const todo = [...best.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n)
     .filter((n) => !ETF.test(n) && (!cache[n] || (!cache[n].title && (DAY || mins(now) - mins(cache[n].t || "00:00") >= 30)))).slice(0, MAX);
