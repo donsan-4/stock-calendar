@@ -59,6 +59,9 @@ jobs:
             if true; then
               node tools/tgnews.mjs --live /tmp/out/tgnews.json /tmp/oldtg.json || cp /tmp/oldtg.json /tmp/out/tgnews.json
             fi
+            # 재료 판정 장부: 방금 모은 기사를 가격 보기 전에 판정해 ledger-data 브랜치에 덧붙임(고치지 않음, 해시 사슬).
+            #   수집·전송과 따로 놂 — 실패하거나 늦어도 위 동작엔 영향 없음 (tools/ledger.mjs)
+            timeout 90 node tools/ledger.mjs --sync /tmp/out/tgnews.json /tmp/ledger || true
             # 21시대(한국 시각)에 한 번: 내일 ★★★ 핵심 일정 알림 (tools/tgsite.mjs, 보낸 날은 tgnews.json evSent)
             if [ "$h" = "21" ]; then
               git fetch -q origin main 2>/dev/null && git show FETCH_HEAD:data/events.js > /tmp/events.js 2>/dev/null || cp data/events.js /tmp/events.js
