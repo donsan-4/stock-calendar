@@ -118,12 +118,43 @@ async function publish(slot) {
     dir: `https://cdn.jsdelivr.net/gh/${REPO}@${sha}/content/${slot}/`, cards: meta.cards, video: "video.mp4", poster: "poster.webp", videoLen: meta.videoLen, alts: meta.alts };
   fs.writeFileSync(CF, JSON.stringify([entry, ...list.filter((c) => c.slot !== slot)], null, 1));
   s.status = "published"; s.published = new Date().toISOString(); push(`1분 시황 공개 ${slot}`);
-  // jsDelivr가 새 커밋을 받아 둘 시간을 조금 줌
-  await fetch(entry.dir + "01.webp").catch(() => {}); await fetch(entry.dir + "video.mp4", { method: "HEAD" }).catch(() => {});
+  // 12-09 사용자: 카드뉴스·영상이 사이트에 실제로 보인 뒤에 텔방 알림 → 여기선 표시만 하고, announce() 가 확인되면 보냄(1분마다 다시 확인)
+  s.announce = "wait"; s.dir = entry.dir; s.cards = entry.cards; save(); push(`1분 시황 알림 대기 ${slot}`);
+  await announce(slot);
+}
+
+// ── 공개 확인 뒤 텔방 알림: ① 카드 전부·표지·영상이 jsDelivr에서 받아지고 ② 사이트가 읽는 content.json(중계 서버 최신 번호 → 고정 주소)에 이 회차가 있을 때만
+async function siteReady(slot, s) {
+  const files = [...Array.from({ length: s.cards || 0 }, (_, i) => `${String(i + 1).padStart(2, "0")}.webp`), "poster.webp", "video.mp4"];
+  for (const f of files) {
+    const r = await fetch(s.dir + f, { signal: AbortSignal.timeout(30000) }).catch(() => null);
+    if (!r || !r.ok) { log("아직 안 보임", slot, f, r?.status); return false; }
+    await r.arrayBuffer().catch(() => {}); // 끝까지 받아서 CDN에 데워 둠
+  }
+  let sha = "";
+  try { const j = await (await fetch("https://donsan-relay.donsan.workers.dev/v1/head", { cache: "no-store", signal: AbortSignal.timeout(5000) })).json(); sha = j?.b?.["brief-data"] || ""; } catch (e) {}
+  const url = /^[0-9a-f]{40}$/.test(sha) ? `https://raw.githubusercontent.com/${REPO}/${sha}/content.json` : `https://raw.githubusercontent.com/${REPO}/brief-data/content.json`;
+  try { const list = await (await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10000) })).json(); if (!list.some((c) => c.slot === slot)) { log("content.json 에 아직 없음", slot); return false; } }
+  catch (e) { log("content.json 확인 실패", e.message); return false; }
+  return true;
+}
+async function announce(slot) {
+  const s = state.slots[slot];
+  if (s?.announce !== "wait") return;
+  const waited = (Date.now() - new Date(s.published).getTime()) / 60e3;
+  if (!(await siteReady(slot, s))) {
+    if (waited >= 20 && !s.announceWarned) { s.announceWarned = true; save(); await tellOwner(`⚠️ 공개 20분이 지나도 사이트에 카드·영상이 안 보여서 텔방 알림을 아직 안 보냈어요 · ${h(s.label || slot)}\n보이는 대로 바로 보낼게요.`).catch(() => {}); }
+    if (waited >= 120) { s.announce = "gaveup"; save(); log("텔방 알림 포기", slot); }
+    return;
+  }
+  s.announce = "sent"; s.announced = new Date().toISOString(); save();
+  const label = `${dl(s.date)} ${s.mode === "pre" ? (new Date(s.date + "T00:00:00Z").getUTCDay() === 6 ? "주말 시황" : "장전") : "장후"}`;
+  const title = JSON.parse(fs.readFileSync(path.join(BD, "drafts", slot, "script.json"), "utf8")).title || "";
   const quiet = hm >= 2200 || hm < 700;
-  if (TOKEN) await tg("sendMessage", { chat_id: CHANNEL, text: `📮 <b>1분 시황 올라왔어요</b> · ${h(entry.label)}\n${h(entry.title || "")}\n\n카드뉴스·1분 영상 👉 https://donsan.kr/?ref=tg`, parse_mode: "HTML", disable_notification: quiet || undefined });
-  await tellOwner(`✅ 공개했어요 · ${h(entry.label)}\nhttps://donsan.kr/`);
-  try { await sendReels(slot, entry.label); } catch (e) { log("세로판 보내기 실패", e.message); await tellOwner("세로판(릴스·틱톡) 파일 보내기에 실패했어요. 다음 회차에 다시 시도해요."); }
+  if (TOKEN) await tg("sendMessage", { chat_id: CHANNEL, text: `📮 <b>1분 시황 올라왔어요</b> · ${h(label)}\n${h(title)}\n\n카드뉴스·1분 영상 👉 https://donsan.kr/?ref=tg`, parse_mode: "HTML", disable_notification: quiet || undefined });
+  await tellOwner(`✅ 공개했어요 · 사이트에 카드·영상 확인 후 텔방 알림 보냄 · ${h(label)}\nhttps://donsan.kr/`);
+  push(`1분 시황 텔방 알림 ${slot}`);
+  try { await sendReels(slot, label); } catch (e) { log("세로판 보내기 실패", e.message); await tellOwner("세로판(릴스·틱톡) 파일 보내기에 실패했어요. 다음 회차에 다시 시도해요."); }
 }
 
 // 손으로: node run.mjs --publish 2026-12-07-pre (텔레 답장 대신)
@@ -152,6 +183,9 @@ if (TOKEN) {
   }
   save();
 }
+
+// ── 공개됐는데 텔방 알림 못 보낸 회차: 사이트에 보이는지 다시 확인
+for (const [slot, s] of Object.entries(state.slots)) if (s.announce === "wait") { try { await announce(slot); } catch (e) { log("알림 확인 실패", slot, e.message); } }
 
 // ── ③ 기한 지난 초안은 넘김
 for (const [slot, s] of Object.entries(state.slots)) {
