@@ -163,7 +163,6 @@
   // 시간 되감기 막대(12-08 사용자 "개쩌는데? 앱에도 넣자"): radar.html과 같은 막대, 끝 = 실시간
   let FILE = null, NEWS = null, atIdx = -1;
   const times = () => { const t = (FILE?.snaps || []).filter((x) => x.s?.length).map((x) => x.t), m = t.filter((x) => x >= "09:00"); return m.length ? m : t; }; // 막대는 장 시작 09:00부터
-  const tLabel = (t) => `${+FILE.date.slice(5, 7)}.${+FILE.date.slice(8)} ${t}`;
   // 관심은 많은데 돈은 작은 테마(12-08 사용자 "조회순위엔 화장품 5개인데 레이더엔 없다" → "그래 그렇게 하자")
   //  조회순위(app.js VR_NOW)에 2종목↑ + 그중 하나 +5%↑인데 레이더 테마 카드엔 없는 테마. 되감기 중엔 안 보임(조회순위는 지금 것뿐)
   function watch(R) {

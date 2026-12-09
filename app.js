@@ -546,15 +546,6 @@
       <p class="pm-note">기사 제목과 원문 링크만 모았고, 저작권은 각 언론사에 있습니다.</p></div>`;
   }
 
-  function eventsCard(ds, title = "이날 주요일정") {
-    const evs = allOn(ds);
-    if (!evs.length) return `<div class="card"><h3>${title}</h3><p class="muted">등록된 일정이 없습니다.</p></div>`;
-    return `<div class="card"><h3>${title} <span class="badge">${evs.length}건</span></h3><ul class="day-events">${evs.map((e) => {
-      const c = catOf(e.cat);
-      return `<li class="${e.hot ? "hot" : ""}" style="--c:${e.hot ? "var(--hot)" : c.color}"><span class="dot"></span><span><span class="t">${tt(e)}</span><span class="c" style="--c:${c.color}">${esc(c.label)}</span></span></li>`;
-    }).join("")}</ul></div>`;
-  }
-
   // 일정이슈 탭: 달력 칸 대신 날짜별 목록 (SAVE 앱 캘린더처럼). 고른 날부터 2주, 별 = 중요도(★★★ 핵심 hot · ★★ 월간 주요 mark · ★ 나머지)
   const starOf = (e) => e.hot ? 3 : e.mark ? 2 : 1;
   const starHtml = (n) => `<span class="ag-st" aria-label="중요도 ${n}">${"★".repeat(n)}<i>${"★".repeat(3 - n)}</i></span>`;
@@ -1752,23 +1743,6 @@ function liftTitles(root) {
   function syncTop() { totop.hidden = window.scrollY < window.innerHeight * 1.1; }
   window.addEventListener("scroll", () => requestAnimationFrame(syncTop), { passive: true });
   totop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-
-  // 장 상태 한 줄: 한국(KRX·NXT) · 미국 지금 어느 장인지 (휴일은 따로 안 봄 → 평일 기준)
-  function marketStatus() {
-    const now = new Date();
-    const part = (tz) => {
-      const f = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now);
-      const g = (k) => f.find((x) => x.type === k)?.value || "0";
-      return { off: g("weekday") === "Sat" || g("weekday") === "Sun", m: (+g("hour") % 24) * 60 + +g("minute") };
-    };
-    const k = part("Asia/Seoul"), u = part("America/New_York");
-    const kr = k.off ? ["휴장", "off"] : k.m < 480 ? ["개장 전", "off"] : k.m < 530 ? ["NXT 프리마켓", "pre"] : k.m < 540 ? ["개장 직전", "pre"] : k.m < 930 ? ["장중", "live"] : k.m < 940 ? ["장마감", "off"] : k.m < 1200 ? ["NXT 애프터마켓", "pre"] : ["장마감", "off"];
-    const us = u.off ? ["휴장", "off"] : u.m < 240 ? ["마감", "off"] : u.m < 570 ? ["프리마켓", "pre"] : u.m < 960 ? ["장중", "live"] : u.m < 1200 ? ["애프터마켓", "pre"] : ["마감", "off"];
-    const box = $("mktStatus");
-    box.innerHTML = `<span class="ms ${kr[1]}"><i></i>한국 ${kr[0]}</span><span class="ms ${us[1]}"><i></i>미국 ${us[0]}</span>`;
-    box.hidden = false;
-  }
-  // 장 상태 줄은 첫 화면 정리로 숨김(12-06 사용자 "다 깔끔하게"). 지표 카드의 '마감' 표시로 대신
 
   // 한 줄 롤링(SAVE '인기 TOP' 자리): 국장 거래대금 TOP10 (개별 종목만, ETF·ETN·스팩·리츠 제외, 2026-12-05 사용자 요청)
   //   장중 = 1초 종목압축과 같은 수집(한투 우선·키움 백업) 최신값, 장 끝나면 종가, 장 전·주말엔 직전 거래일 마감값

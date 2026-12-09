@@ -33,19 +33,6 @@
     return `<svg class="mk-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${base}<polyline points="${pts}"/></svg>`;
   };
 
-  // CNN 공포·탐욕 지수: 숫자+단계만 작게, 누르면 CNN 페이지(새 창)
-  const FNG_KO = { "extreme fear": "극단적 공포", fear: "공포", neutral: "중립", greed: "탐욕", "extreme greed": "극단적 탐욕" };
-  function fngChip(f) {
-    const ico = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h9v9M18 6 6 18"/></svg>`;
-    const attrs = `class="mk-map mk-fng" href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener" data-goatcounter-click="out-cnn-fng"`;
-    if (!f || typeof f.score !== "number") return `<a ${attrs} title="CNN 공포·탐욕 지수 (새 창)">공포탐욕${ico}</a>`;
-    const key = String(f.rating || "").toLowerCase();
-    const lv = f.score < 25 ? "xf" : f.score < 45 ? "f" : f.score <= 55 ? "n" : f.score <= 75 ? "g" : "xg";
-    const ko = FNG_KO[key] || { xf: "극단적 공포", f: "공포", n: "중립", g: "탐욕", xg: "극단적 탐욕" }[lv];
-    const prev = typeof f.prev === "number" ? ` · 전일 ${f.prev}` : "";
-    return `<a ${attrs} data-lv="${lv}" title="CNN 공포·탐욕 지수 ${f.score} (${ko})${prev} · 출처 CNN, 새 창">미국<span class="mk-lg"> 공포탐욕</span> <b>${f.score}</b> <em>${ko}</em>${ico}</a>`;
-  }
-
   // 1분요약 탭 맨 아래 '매크로 한눈에': 지표 띠와 같은 market.json에서 골라 한 번에
   const FNG_EN = { xf: "EXTREME FEAR", f: "FEAR", n: "NEUTRAL", g: "GREED", xg: "EXTREME GREED" };
   const fngLv = (sc) => sc < 25 ? "xf" : sc < 45 ? "f" : sc <= 55 ? "n" : sc <= 75 ? "g" : "xg";
