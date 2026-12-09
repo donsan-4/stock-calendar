@@ -57,11 +57,12 @@
     return `<li class="${ul ? "ul" : ""}">${stk(x, x.am ? "am" : "")}<span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
       + `<span class="p">${won(x.price)}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${money(x.amt)}</span>${dayBar(x)}</li>`;
   }
-  // 돈 흐름 선(작은 영역 그래프): 오늘 테마 대금이 쌓인 모양
+  // 돈 유입 막대(12-09 사용자 "누적 선은 오른 애들만 보여줘서 의미 없음" → 15분 막대): 15분마다 새로 들어온 대금, 최근 30분(마지막 2개)만 진하게
+  //  높이는 장 시작 첫 막대(시초 몰림)를 빼고 맞춤 — 첫 막대가 너무 커서 나머지가 다 납작해지는 것 막음(첫 막대는 꼭대기에서 잘림)
   function sparkSvg(v) {
-    const W = 100, H = 22, mx = Math.max(...v) || 1, n = v.length - 1;
-    const pts = v.map((y, i) => `${((i / n) * W).toFixed(1)},${(H - (y / mx) * (H - 2) - 1).toFixed(1)}`);
-    return `<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0,${H} L${pts.join(" L")} L${W},${H}Z"/><path class="l" d="M${pts.join(" L")}"/></svg>`;
+    const d = v.slice(1).map((y, i) => Math.max(0, y - v[i])), n = d.length, W = 100, H = 22, bw = W / n;
+    const mx = Math.max(...(n > 2 ? d.slice(1) : d)) || 1;
+    return `<svg class="sp sb" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${d.map((y, i) => { const h = Math.min(H, Math.max(y > 0 ? 1.2 : 0.4, (y / mx) * (H - 1))); return `<rect x="${(i * bw + bw * 0.15).toFixed(2)}" y="${(H - h).toFixed(2)}" width="${(bw * 0.7).toFixed(2)}" height="${h.toFixed(2)}" fill="var(--tc)" opacity="${i >= n - 2 ? 1 : 0.38}"/>`; }).join("")}</svg>`;
   }
   function card(t, i, solo) {
     const xs = t.stocks, k = solo ? "_solo" : t.name, all = open.has(k);
