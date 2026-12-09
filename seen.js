@@ -178,7 +178,8 @@
       if (!v) {
         var pd = window.__dsPrevDay, old = null;
         if (pd && /^\d{4}-\d{2}-\d{2}$/.test(pd) && pd < day) old = { d: pd };
-        else { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("sc:") === 0 && k !== "sc:splash") { old = { d: null }; break; } } }
+        // 12-09: app.js가 먼저 sc: 설정을 써서 처음 온 기기도 기존으로 잡히던 문제 → 페이지 맨 앞(index.html)에서 미리 본 값만 씀
+        else if (window.__dsHadSc) old = { d: null };
         if (old) { v = old; send("visit-ret-legacy", "방문 · 기록 전부터 온 기기", 1); }
       }
       if (!v) send("visit-new", "방문 · 이 기기 첫 방문", 1);
