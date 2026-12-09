@@ -95,7 +95,7 @@ jobs:
               if [ "$(hm)" -ge 0903 ] && [ "$(hm)" -lt 1540 ] && [ $(( i % 3 )) -eq 1 ]; then node tools/radarnews.mjs || true; fi
               if [ "$(hm)" -ge 1545 ] && [ ! -f .kis/closed ]; then node tools/kis.mjs close && touch .kis/closed; fi
               [ "$(hm)" -ge 2000 ] && break
-              [ "$i" -lt 30 ] && sleep $(( 60 - $(date +%s) % 60 + 20 ))   # 1분마다(12-07 사용자), 분 경계 + 20초에 맞춤
+              [ "$i" -lt 30 ] && sleep $(( 60 - $(date +%s) % 60 + 20 )) || true   # 1분마다(12-07 사용자), 분 경계 + 20초에 맞춤
             done
           else
             # 장 밖: 다음 평일 07:30까지 기다림 (최대 5시간씩 끊어서)
