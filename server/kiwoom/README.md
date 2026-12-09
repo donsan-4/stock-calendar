@@ -1,0 +1,29 @@
+# 키움 수집 서버 (AWS Lightsail 서울)
+
+노트북에서 돌던 키움 REST 수집(조회순위·거래대금 상위 `donsan_intraday`, 장마감 상위 `donsan_movers` → 테마 `donsan_themes`)을
+고정 IP 서버로 옮긴 것. 키움은 등록한 IP에서만 되므로 서버 IP를 openapi.kiwoom.com에 등록해 둔다. 한투(GitHub Actions) 백업은 그대로.
+
+| 파일 | 하는 일 |
+|---|---|
+| `src/*.py` | 노트북 스크립트 원본 그대로(12-09). 고칠 땐 여기서 고치고 PR 머지 → 10분 안에 서버 반영 |
+| `kwrun.py` | 실행 입구. 토큰을 `kiwoom_data/intraday/token_cache.json` 한 파일로 같이 씀(파일 잠금) → 작업끼리 토큰을 서로 무효(8005)로 만들지 않음 |
+| `run.sh` | cron이 부르는 한 번 실행. `PAUSED` 있으면 안 돎, 같은 작업 겹치면 건너뜀, 시간 제한 |
+| `crontab.txt` | 평일 07:25~23:59 매분 intraday, 15:50·17:50·21:50 movers. `update.sh`가 이대로 덮어씀 |
+| `update.sh` | 10분마다 저장소 받기 → 스크립트 복사 → crontab 갱신 |
+| `setup.sh` | 처음 한 번 설치(KST, 파이썬 venv, 스왑 1GB, cron). `PAUSED` 상태로 끝남 |
+
+서버 안 위치: `/opt/donsan/kiwoom` (= 노트북 `키움데이터` 폴더 모양: 스크립트 + `keys.txt` + `kiwoom_data/`).
+`keys.txt`(APPKEY·SECRETKEY·GITHUB_TOKEN)는 저장소에 절대 넣지 않음 — 노트북에서 scp로만 옮김.
+
+## 같은 키는 한 곳에서만
+
+노트북과 서버가 같은 키로 동시에 돌면 서로 토큰을 무효로 만든다. 전환 순서:
+
+1. 서버 설치 후 `PAUSED` 상태에서 `keys.txt`·자료 옮기기
+2. 노트북 예약 작업 `donsan_intraday`·`donsan_movers` **사용 안 함**
+3. 서버 `rm /opt/donsan/PAUSED; touch /opt/donsan/STARTED` → 1~2분 뒤 `kiwoom_data/intraday/intraday_cron.txt` 확인
+4. 되돌릴 땐 반대로: 서버 `touch /opt/donsan/PAUSED` → 노트북 작업 다시 사용
+
+## 접속
+
+노트북 `%USERPROFILE%\.ssh\donsan_server` 키로 `ssh -i ... ubuntu@<서버 IP>`.
