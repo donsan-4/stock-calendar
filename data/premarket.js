@@ -20,6 +20,16 @@
 window.PREMARKET = {
   "2026-12-09": {
     news: [
+      { theme: "금리·환율", title: "美 국채금리 소폭 상승…연준 올해 마지막 금리 결정 앞두고 관망세", url: "https://www.news1.kr/world/usa-canada/6380427", src: "뉴스1" },
+      { theme: "금리·환율", title: "세계 부채 372조달러 사상 최대…각국 정부·AI 기업 자금 확보 경쟁", url: "https://www.news1.kr/world/international-economy/6380439", src: "뉴스1" },
+      { theme: "지정학·유가", title: "美정부 항공기 사흘새 두 번 모스크바행…고위급 방러 가능성(종합)", url: "https://www.news1.kr/world/europe/6380407", src: "뉴스1" },
+      { theme: "반도체", title: "젠슨 황 감싼 트럼프…\"상원의원들, 혁신기업 엔비디아에 피해\"", url: "https://www.news1.kr/world/usa-canada/6380404", src: "뉴스1" },
+      { theme: "반도체", title: "中, 美 막히자 유럽서 엔비디아 칩 '우회 수혈'", url: "https://www.newsis.com/view/NISX20261208_0003900692", src: "뉴시스" },
+      { theme: "반도체", title: "\"메가스피드, 엔비디아 칩 '유출창구'\"…美 법무부, 中 사업가 추가 기소", url: "https://www.mt.co.kr/world/2026/12/09/2026120905533417257", src: "머니투데이" },
+      { theme: "반도체", title: "\"엔비디아 분기보고서 추가 연기 검토\"", url: "https://biz.sbs.co.kr/article/20000351574", src: "SBS Biz" },
+      { theme: "양자·보안", title: "양자컴퓨터 보안 위협에 은행권도 비상…양자내성암호 도입 준비", url: "https://www.yna.co.kr/view/AKR20261208171000002", src: "연합뉴스" },
+      { theme: "양자·보안", title: "\"1년내 암호체계 싹 바꿔야\"… AI 해독에 美기업 패닉", url: "https://www.mk.co.kr/news/world/12229121", src: "매일경제" },
+      { theme: "증시·정책", title: "주가누르기 방지법 국회통과…지주사들, 일제히 양봉으로 화답", url: "https://www.mk.co.kr/news/stock/12229304", src: "매일경제" },
       { theme: "증시·정책", title: "나스닥 0.8% 반등했지만…엔비디아 5일째 하락[월스트리트in]", url: "https://n.news.naver.com/article/018/0006422405" },
       { theme: "반도체", title: "[단독] K메모리 주도권 승부수 … 삼전닉스, 호남에 '팹 4기 +α' 짓나", url: "https://www.mk.co.kr/news/business/12229140", src: "매일경제" },
       { theme: "반도체", title: "[분석] 이재용·최태원, 내년 1월 7일 광주행… 한전 변전소 착공과 맞물려 '호남 반도체 클러스터' 본궤도", url: "https://www.greened.kr/news/articleView.html?idxno=356849", src: "녹색경제신문" },
