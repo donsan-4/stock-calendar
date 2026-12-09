@@ -129,7 +129,7 @@ async function main() {
   for (const f of [src, kw]) { const sn = (f?.date === day ? f.snaps || [] : []).filter((x) => x.view?.length).pop(); for (const r of sn?.view || []) if (r[2] >= 3 && !best.has(r[1])) best.set(r[1], 0); }
   const now = kHM(), mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const todo = [...best.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n)
-    .filter((n) => !ETF.test(n) && (!cache[n] || (DAY ? !cache[n].title : mins(now) - mins(cache[n].t || "00:00") >= (cache[n].title ? 60 : 30)))).slice(0, MAX); // 찾은 것도 1시간마다 새 기사로 다시(테마 투표 갱신)
+    .filter((n) => !ETF.test(n) && !cache[n]?.fix && (!cache[n] || (DAY ? !cache[n].title : mins(now) - mins(cache[n].t || "00:00") >= (cache[n].title ? 60 : 30)))).slice(0, MAX); // 찾은 것도 1시간마다 새 기사로 다시(테마 투표 갱신)
   try { await sweep(day, cache, DAY ? "15:30" : now); } catch (e) { console.log(`[특징주] 훑기 실패: ${e.message}`); }
   console.log(`${day} 후보 ${best.size} · 새로 찾을 것 ${todo.length}: ${todo.join(", ")}`);
   if (!todo.length) { if (!DRY && GH) await ghWrite(OUT, JSON.stringify(cache), `레이더 뉴스 ${day} ${now}`); return; }
