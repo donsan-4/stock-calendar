@@ -163,7 +163,7 @@ async function fillContract(x) {
 }
 
 // --- 돈산 텔레그램 채널로 보내기 (TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT 이 있을 때만) ---
-// 보내는 것: 매출 대비 10% 미만 수주·자회사 공시는 빼고, 하루 최대 TG_DAILY_MAX 건. 종목 추천 표현 없이 사실만.
+// 보내는 것: 매출 대비 10% 미만 수주·자회사 공시·잡주(아래 junkReason)는 빼고, 하루 최대 TG_DAILY_MAX 건. 종목 추천 표현 없이 사실만.
 const TG_DAILY_MAX = 20, TG_RATIO_MIN = 10;
 const TG_SITE = "https://donsan.kr/disclosure.html?ref=telegram";
 const h = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -187,13 +187,52 @@ export function tgText(x) {
   lines.push(x.url ? `<a href="${h(x.url)}">관련 기사</a> · <a href="${TG_SITE}">돈산 주요공시</a>` : `<a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${x.no}">공시 원문</a> · <a href="${TG_SITE}">돈산 주요공시</a>`);
   return lines.join("\n");
 }
+
+// ── 잡주 거르기(12-09 사용자 "에쎈테크 상장폐지우려, 더코디 이런 이상한 잡주들 텔레에 공시 안가게") ──
+// 텔레방에만 적용, 공시 페이지엔 그대로 다 보임. 기준 = 돈(최근 20거래일 평균 거래대금, 네이버 일봉)
+//  1. 거래정지·위험(상장적격성·상폐·불성실공시·관리종목·회생·횡령 등) 공시: 평균 거래대금 RISK_TV_MIN 억 이상인 종목만
+//  2. 최근 10일 안에 거래정지·위험 공시가 나온 회사는 다른 공시(수주·경보 등)도 같은 기준(RISK_TV_MIN)
+//  3. 나머지 공시: 평균 거래대금 JUNK_TV_MIN 억 미만이거나 주가 JUNK_PRICE_MIN 원 미만(동전주)이면 안 보냄
+//  시세를 못 받으면: 1·2는 안 보냄, 3은 보냄(좋은 공시를 놓치지 않게)
+const RISK_TV_MIN = 300, JUNK_TV_MIN = 30, JUNK_PRICE_MIN = 1000;
+const liqCache = new Map();
+export async function liquidity(code) {
+  if (!/^[0-9A-Z]{6}$/.test(code || "")) return null;
+  if (liqCache.has(code)) return liqCache.get(code);
+  let out = null;
+  try {
+    const res = await fetch(`https://fchart.stock.naver.com/sise.nhn?symbol=${code}&timeframe=day&count=20&requestType=0`, { signal: AbortSignal.timeout(10000) });
+    const rows = [...(await res.text()).matchAll(/data="(\d{8})\|([\d.]+)\|([\d.]+)\|([\d.]+)\|([\d.]+)\|([\d.]+)"/g)]
+      .map((m) => ({ h: +m[3], l: +m[4], c: +m[5], v: +m[6] })).filter((r) => r.c > 0);
+    if (rows.length) {
+      const tv = rows.reduce((a, r) => a + (r.v * (r.h + r.l + r.c)) / 3, 0) / rows.length / 1e8;
+      out = { tv: Math.round(tv * 10) / 10, price: rows[rows.length - 1].c };
+    }
+  } catch (e) { console.log("시세 실패", code, e.message); }
+  liqCache.set(code, out);
+  return out;
+}
+export function junkReason(x, liq, risky) {
+  if (x.cat === "거래정지·위험" || risky) {
+    if (!liq) return "위험 공시·시세 없음";
+    if (liq.tv < RISK_TV_MIN) return `위험 공시 회사·평균 거래대금 ${liq.tv}억`;
+    return null;
+  }
+  if (!liq) return null;
+  if (liq.tv < JUNK_TV_MIN) return `평균 거래대금 ${liq.tv}억`;
+  if (liq.price < JUNK_PRICE_MIN) return `동전주 ${liq.price}원`;
+  return null;
+}
 async function sendTelegram(added, oldItems) {
   const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT;
   if (!token || !chat) return;
   const today = ymd(Date.now());
   let sent = oldItems.filter((x) => x.tg && x.d === today).length;
+  const riskCorp = new Set([...oldItems, ...added].filter((x) => x.cat === "거래정지·위험").map((x) => x.corp));
   for (const x of added) {
     if (!tgWorthy(x) || sent >= TG_DAILY_MAX) continue;
+    const why = junkReason(x, await liquidity(x.code), riskCorp.has(x.corp));
+    if (why) { x.tgSkip = why; console.log("텔레그램 거름(잡주)", x.corp, x.title, why); continue; }
     try {
       const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: "POST", headers: { "content-type": "application/json" },
