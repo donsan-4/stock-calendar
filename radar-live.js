@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261209-3";
+  const V = "20261209-4";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -60,9 +60,10 @@
     return `<li class="${ul ? "ul" : ""}"><a class="stk${x.am ? " am" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a><span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
       + `<span class="p">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${money(x.amt)}</span>${dayBar(x)}</li>`;
   }
+  // 카드는 늘 세 칸(머리·재료·종목): 나란히 놓인 두 카드의 칸 높이를 맞춤(12-09 사용자 "두 칸 높이 맞춰라", radar.css subgrid)
   function card(t, i) {
-    const why = t.why ? `<a class="rd-why" href="${esc(t.why.link || "radar.html")}" target="_blank" rel="noopener">${esc(t.why.title)}</a>` : "";
-    return `<article class="rd-card${i === 0 ? " top" : ""}" style="--tc:${tc(t.name)}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${money(t.sum)}</span></div>${why}${list(t.stocks)}</article>`;
+    const why = t.why ? `<a class="rd-why" href="${esc(t.why.link || "radar.html")}" target="_blank" rel="noopener">${esc(t.why.title)}</a>` : `<span class="rd-why rd-why0"></span>`;
+    return `<article class="rd-card${i === 0 ? " top" : ""}" style="--tc:${tc(t.name)}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${money(t.sum)}</span></div>${why}<div class="rd-bd">${list(t.stocks)}</div></article>`;
   }
   // 테마 수급(12-08 사용자 "카드 밑 바, 순매수 빨강 순매도 파랑" → "한 화면(카드 안)에 하지 말고"): 카드 아래 따로 한 칸
   //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
