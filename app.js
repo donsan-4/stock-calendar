@@ -607,15 +607,23 @@
     return `<div class="d-nav"><button class="icon-btn" data-step="-1" aria-label="이전 날"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="icon-btn" data-step="1" aria-label="다음 날"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
   }
 
-  // 주도1·주도2…: rank 를 직접 넣은 종목이 먼저(사람 지정), 그다음 노란 표시 조건(거래대금·등락률)을 모두 채운 주도주가 먼저, 그다음은 거래대금 큰 순
+  // 주도1·주도2…(테마별 대장 1개씩, 아래 12-09 규칙): rank 를 직접 넣은 종목이 먼저(사람 지정), 그다음 노란 표시 조건(거래대금·등락률)을 모두 채운 주도주가 먼저, 그다음은 거래대금 큰 순
   // 12-09 사용자 "거래대금 2000억 + 15%고가 충족 안된애는 주도로 넣지마 아예": 대금 2,000억↑ + 고가(high, 없으면 등락률) +15%↑ 못 채우면 사람 지정(rank)이어도 주도 번호 X
   const isLead = (x) => x.amount != null && x.amount >= AMT_HL_MIN && (x.high ?? x.rate ?? -99) >= RATE_HL_MIN;
   function leadOrder(L) {
     const pool = [...(L.features || []), ...(L.highs || [])];
     const info = (x) => { const f = pool.find((r) => r.name === x.name) || {}; return { ...x, amount: x.amount ?? f.amount, rate: x.rate ?? f.rate }; };
     const seen = new Set();
-    return (L.sectors || []).flatMap((s) => (s.stocks || []).map((x) => ({ ...x, sector: s.name }))).filter((x) => !seen.has(x.name) && seen.add(x.name)).map(info).filter(isLead)
-      .sort((a, b) => ((a.rank ?? 99) - (b.rank ?? 99)) || (isAmtHl(b) - isAmtHl(a)) || ((b.amount ?? -1) - (a.amount ?? -1)));
+    const all = (L.sectors || []).flatMap((s) => (s.stocks || []).map((x) => ({ ...x, sector: s.name }))).filter((x) => !seen.has(x.name) && seen.add(x.name)).map(info).filter(isLead);
+    // 12-09 사용자 "섹터 대장주가 주도주": 문턱 넘은 종목 중 테마마다 대장 1개만. 대장 = 대금 순위 + 등락률 순위 합이 가장 작은 종목(같으면 대금 큰 쪽)
+    const bySec = new Map();
+    all.forEach((x) => { if (!bySec.has(x.sector)) bySec.set(x.sector, []); bySec.get(x.sector).push(x); });
+    const heads = [...bySec.values()].map((g) => {
+      const rk = (k) => new Map([...g].sort((a, b) => (b[k] ?? -99) - (a[k] ?? -99)).map((x, i) => [x.name, i]));
+      const ra = rk("amount"), rr = rk("rate");
+      return g.sort((a, b) => (ra.get(a.name) + rr.get(a.name)) - (ra.get(b.name) + rr.get(b.name)) || ((b.amount ?? -1) - (a.amount ?? -1)))[0];
+    });
+    return heads.sort((a, b) => ((a.rank ?? 99) - (b.rank ?? 99)) || (isAmtHl(b) - isAmtHl(a)) || ((b.amount ?? -1) - (a.amount ?? -1)));
   }
 
   // 섹션 제목은 카드 밖 바탕 위로 (1분시황과 같은 규칙, 2026-12-06 사용자): 카드 첫 h3를 카드 앞으로 옮김
