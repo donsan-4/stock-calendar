@@ -9,14 +9,19 @@
   const ord = (c) => c.ord || 1;
   const merge = (auto) => [...(window.CONTENT || []), ...auto.filter((a) => !(window.CONTENT || []).some((c) => c.date === a.date && ord(c) === ord(a)))]
     .filter((c) => c.date <= k).sort((a, b) => b.date.localeCompare(a.date) || ord(b) - ord(a));
-  let past = merge([]);
+  // 12-09 속도: 지난번 받은 자동 회차를 기억해 두었다가 바로 그림(다시 온 사람은 카드가 곧장 뜸, 새 자료 오면 바꿈)
+  let cached = [];
+  try { cached = JSON.parse(localStorage.getItem("sc:briefCache") || "[]"); if (!Array.isArray(cached)) cached = []; } catch (e) {}
+  let past = merge(cached);
   // 12-09: 브랜치 raw 주소는 GitHub가 최대 5분 묵혀서 텔방 알림보다 늦게 보였음 → relay.js(중계 서버 최신 번호 → 고정 주소)로 바로 받음
-  (window.dsFile ? window.dsFile("brief-data", "content.json")
-    : fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/brief-data/content.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])))
+  // index.html 이 app.js 전에 먼저 받기 시작한 것(window.__briefP)이 있으면 그걸 씀
+  (window.__briefP || (window.dsFile ? window.dsFile("brief-data", "content.json")
+    : fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/brief-data/content.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : []))))
     .then((auto) => {
       if (!Array.isArray(auto) || !auto.length) return;
+      try { localStorage.setItem("sc:briefCache", JSON.stringify(auto.slice(0, 20))); } catch (e) {}
       const next = merge(auto);
-      if (next.length === past.length) return;
+      if (next.length === past.length && JSON.stringify(next[0]) === JSON.stringify(past[0])) return;
       past = next; render(past[0]);
     }).catch(() => {});
   const isPc = () => matchMedia("(min-width: 901px)").matches;
@@ -34,7 +39,7 @@
   const latest = C === past[0];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const n = C.cards || 0, pad = (i) => String(i).padStart(2, "0");
-  const cards = Array.from({ length: n }, (_, i) => `<li class="ls-card"><img src="${C.dir}${pad(i + 1)}.webp" width="1080" height="1350" alt="${esc((C.alts || [])[i] || `${C.label} ${i + 1}번째 카드`)}" ${i > 1 ? 'loading="lazy"' : ""} decoding="async"></li>`).join("");
+  const cards = Array.from({ length: n }, (_, i) => `<li class="ls-card"><img src="${C.dir}${pad(i + 1)}.webp" width="1080" height="1350" alt="${esc((C.alts || [])[i] || `${C.label} ${i + 1}번째 카드`)}" ${i > 1 ? 'loading="lazy" decoding="async"' : i === 0 ? 'fetchpriority="high"' : 'decoding="async"'}></li>`).join("");
   const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   // 처음 온 사람에게 이 앱이 뭔지 한 줄 (첫 방문 점검 2, 2026-12-06 사용자 확정 문구). ✕ 누르면 다시 안 보임
   let introOff = true; try { introOff = localStorage.getItem("sc:introOff") === "1"; } catch (e) {}
