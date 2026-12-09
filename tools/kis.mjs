@@ -875,6 +875,101 @@ async function newsreact(arg = "") {
   console.log(md);
 }
 
+// ── 내일 투자경고 지정 후보(12-09 사용자: 종베 전에 텔방으로, 15:10 현재가 + 19:50 확정 종가 둘 다) — 계산은 tools/warnpred.mjs ──
+//   warnbars: 전 종목 최근 약 40거래일 종가 + 지수 → movers-data warn/bars.json (19:40 무렵 하루 1번, 다음 날 15:10이 씀)
+//   warnpred live|final|test YYYYMMDD
+const WARN_BARS = "warn/bars.json";
+async function warnbars() {
+  const to = ymd8(new Date(Date.parse(kDay() + "T00:00:00Z"))), from = ymd8(new Date(Date.now() - 62 * 864e5));
+  const all = await masterCached();
+  const s = {}; let fail = 0;
+  await pool(all, 8, async (x) => {
+    try { const b = await dailyBars(x.code, from, to); if (b.length) s[x.code] = [x.name, x.market, b.map((r) => [r[0], r[4]])]; } catch { fail++; }
+  });
+  const idx = { KOSPI: await idxClose("0001", from, to), KOSDAQ: await idxClose("1001", from, to) };
+  for (const m in idx) for (const d in idx[m]) idx[m][d] = idx[m][d][3];
+  const asOf = Object.values(s).reduce((m, v) => (v[2].at(-1)?.[0] > m ? v[2].at(-1)[0] : m), "");
+  await ghWrite(WARN_BARS, JSON.stringify({ made: kstNow().toISOString().slice(0, 16), asOf, idx, s }), `투경 후보용 종가 ${Object.keys(s).length}종목 (${asOf})`);
+  console.log(`투경 후보용 종가 ${Object.keys(s).length}종목, 실패 ${fail}, 마지막 날 ${asOf}`);
+  return { asOf, idx, s };
+}
+async function idxNow() {
+  const out = {};
+  for (const [mkt, iscd] of MKTS) {
+    const j = await get("/uapi/domestic-stock/v1/quotations/inquire-index-price", "FHPUP02100000", { FID_COND_MRKT_DIV_CODE: "U", FID_INPUT_ISCD: iscd });
+    out[mkt] = num(j.output?.bstp_nmix_prpr) || null;
+  }
+  return out;
+}
+async function warnpred(mode = "live", testDay = "") {
+  const W = await import("./warnpred.mjs");
+  const today = testDay || kDay().replace(/-/g, "");
+  if (!testDay && !(await tradingToday())) { console.log("휴장일 — 투경 후보 안 함"); return; }
+  const state = (await ghRead(`warn/sent-${today}.json`)) || {};
+  if (!testDay && state[mode]) { console.log(`투경 후보 ${mode} 이미 보냄`); return; }
+  let B = await ghRead(WARN_BARS);
+  if (mode === "final" && B?.asOf !== today) B = await warnbars();
+  if (testDay && !B) B = await warnbars();
+  if (!B?.s) { console.log("종가 자료(warn/bars.json) 없음"); return; }
+  const live = mode === "live";
+  // 15:10: 어제까지 종가 + 지금 가격 / 19:50·시험: 그날 종가까지
+  const series = [];
+  for (const [code, [name, mkt, rows]] of Object.entries(B.s)) {
+    const past = rows.filter((r) => (live ? r[0] < today : r[0] <= today));
+    if (past.length < 6) continue;
+    if (live) { if (!W.maybe(past.map((r) => r[1]))) continue; }
+    else if (past.at(-1)[0] !== today) continue;
+    series.push({ code, name, mkt, past });
+  }
+  if (live) {
+    const px = new Map((await multiPrice(series.map((x) => ({ code: x.code, name: x.name, market: x.mkt })))).map((x) => [x.code, x.close]));
+    const I = await idxNow();
+    for (const x of series) { x.p = px.get(x.code); x.ip = I[x.mkt]; }
+  }
+  // 시험: 그날 15:10 가격(분봉)으로도 계산
+  if (testDay) for (const x of series) {
+    if (!W.maybe(x.past.slice(0, -1).map((r) => r[1]))) continue;
+    try { const m = (await minuteBars(x.code, today, "151000")).sort((a, b) => a.t.localeCompare(b.t)); x.p1510 = m.at(-1)?.p || null; } catch {}
+  }
+  const calc = (x, lastP, lastI) => {
+    const rows = live ? x.past : x.past.slice(0, -1);
+    const S = [...rows.map((r) => r[1]), lastP];
+    const I = [...rows.map((r) => B.idx[x.mkt]?.[r[0]] ?? null), lastI];
+    return W.warnToday(S, I.every((v) => v) ? I : null);
+  };
+  const out = [];
+  for (const x of series) {
+    const fin = x.past.at(-1);
+    const lastP = live ? x.p : fin[1], lastI = live ? x.ip : B.idx[x.mkt]?.[today];
+    if (!lastP) continue;
+    const w = calc(x, lastP, lastI);
+    const w1510 = testDay && x.p1510 ? calc(x, x.p1510, lastI) : null;
+    if (w || w1510) out.push({ code: x.code, name: x.name, mkt: x.mkt, ...(w || {}), hit: !!w, ...(testDay ? { at1510: w1510 ? w1510.why : null } : {}) });
+  }
+  // 이미 투자경고·위험인 종목은 뺌(현재가 조회의 시장경고 코드: 02 경고, 03 위험)
+  for (const x of out) {
+    try { const o = (await get("/uapi/domestic-stock/v1/quotations/inquire-price", "FHKST01010100", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: x.code })).output || {}; x.warnCode = o.mrkt_warn_cls_code ?? null; } catch {}
+  }
+  const list = out.filter((x) => !["02", "03"].includes(String(x.warnCode)));
+  console.log(`투경 후보 ${mode} ${today}: ${out.map((x) => `${x.name}(${x.why || "-"}${testDay ? ` / 15:10 ${x.at1510 || "아님"}` : ""}, 경고코드 ${x.warnCode})`).join(", ") || "없음"}`);
+  if (testDay) { await ghWrite(`warn/test-${today}.json`, JSON.stringify(out), `투경 후보 시험 ${today}`); return; }
+  const send = list.filter((x) => x.hit);
+  if (send.length) {
+    const strict = send.filter((x) => x.strict), loose = send.filter((x) => !x.strict);
+    const line = (x, k) => `${k + 1}. <b>${x.name}</b> ${x.mkt === "KOSPI" ? "코스피" : "코스닥"} · ${x.why}`;
+    const msg = [`⚠️ <b>투자경고 지정 가능 종목</b> (${live ? `${kHM()} 현재가` : "오늘 종가"} 기준)`, ...strict.map(line)];
+    if (loose.length) msg.push("", "불건전 거래 요건이 붙으면 지정 가능", ...loose.map(line));
+    msg.push("", live ? "종가가 이대로 15일 최고가로 끝나면 거래소 요건에 닿아요. 종가베팅 전에 확인하세요." : "거래소 요건을 오늘 종가로 계산했어요.", "<i>거래소 발표가 아닌 요건 계산 참고 자료</i>");
+    const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT;
+    if (token && chat) {
+      const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, text: msg.join("\n"), parse_mode: "HTML", disable_web_page_preview: true }) });
+      const j = await r.json().catch(() => ({}));
+      console.log(j.ok ? "텔레그램 보냄" : `텔레그램 실패 ${j.description || r.status}`);
+    } else console.log(msg.join("\n"));
+  }
+  await ghWrite(`warn/sent-${today}.json`, JSON.stringify({ ...state, [mode]: kHM(), [`${mode}List`]: list }), `투경 후보 ${mode} ${today}`);
+}
+
 const cmd = process.argv[2] || "probe";
 try {
   if (cmd === "snap") await snap();
@@ -891,6 +986,8 @@ try {
   else if (cmd === "hshbars") await hshbars(process.argv[3]);
   else if (cmd === "newsreact") await newsreact(process.argv.slice(3).join(" "));
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
+  else if (cmd === "warnbars") await warnbars();
+  else if (cmd === "warnpred") { const a = process.argv[3] || "live"; await (a === "test" ? warnpred("final", process.argv[4]) : warnpred(a)); }
   else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
   else await probe();
 } catch (e) {
