@@ -292,50 +292,6 @@ async function warnNews(now, oldItems) {
   return out;
 }
 
-// ── 거래소 지정 목록(네이버 금융 '투자경고·투자위험 종목' 표)에서 새로 들어온 종목 ──
-// 12-09 사용자 "에이엘로봇 투경 걸렸는데 왜 텔레에 안 나오냐": 종목별 기사('OO, 투자경고종목 지정')가 안 나오는 종목은
-// 뉴스 방식으로 못 잡음(그날 에이엘로봇 단독 기사 0건, '[공시] A·B '투자경고' 등 56건' 같은 묶음 기사에만 나옴)
-// → 지정된 종목 표를 직접 보고, 지난번 목록에 없던 종목을 새 지정으로 봄. 첫 실행은 목록만 저장(몰아서 안 보냄)
-const ALERT_PAGES = [["warning", "투자경고"], ["risk", "투자위험"]];
-export function parseAlertPage(html) {
-  const out = [];
-  for (const m of html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)) {
-    const a = /code=(\d{6})[^>]*>([^<]+)<\/a>/.exec(m[1]);
-    if (!a) continue;
-    const d = /(\d{2,4})[.\/-](\d{2})[.\/-](\d{2})/.exec(m[1].replace(/<[^>]+>/g, " "));
-    out.push({ code: a[1], corp: a[2].trim(), since: d ? `${d[1].length === 2 ? "20" + d[1] : d[1]}${d[2]}${d[3]}` : null });
-  }
-  return out;
-}
-async function alertList(now, old) {
-  const lists = {}, out = [];
-  for (const [type, warn] of ALERT_PAGES) {
-    try {
-      const res = await fetch(`https://finance.naver.com/sise/investment_alert.naver?type=${type}`, { headers: { "user-agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(15000) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const rows = parseAlertPage(new TextDecoder("euc-kr").decode(Buffer.from(await res.arrayBuffer())));
-      console.log(`지정 목록 ${warn} ${rows.length}종목`);
-      if (!rows.length) throw new Error("표를 못 읽음(0종목)"); // 빈 목록을 저장하면 다음에 전부 새 지정으로 보일 수 있음
-      lists[warn] = rows.map((r) => r.code);
-      const prev = old.alerts?.[warn];
-      if (!prev) continue; // 첫 실행: 목록만 저장
-      const d = ymd(now);
-      for (const r of rows) {
-        if (prev.includes(r.code)) continue;
-        if (r.since && r.since < ymd(now - 3 * 86400e3)) continue; // 오래전 지정인데 목록에서 잠깐 빠졌다 돌아온 경우
-        console.log("새 지정", warn, r.corp, r.code, r.since);
-        out.push({
-          no: `A${d}${String(now).slice(-6)}${out.length}`, d, seen: new Date(now).toISOString(), corp: r.corp, code: r.code, mkt: "",
-          title: `${warn}종목 지정${r.since ? ` (${+r.since.slice(4, 6)}.${+r.since.slice(6)}부터)` : ""}`,
-          cat: "시장경보", tone: "down", rm: "", warn, key: `${d}|${r.corp}|${warn}|지정`,
-          url: `https://finance.naver.com/sise/investment_alert.naver?type=${type}`,
-        });
-      }
-    } catch (e) { console.log("지정 목록 실패", warn, e.message); if (old.alerts?.[warn]) lists[warn] = old.alerts[warn]; }
-  }
-  return { lists, out };
-}
-
 async function run(outPath, oldPath) {
   const now = Date.now();
   let old = { items: [], lastNo: null };
@@ -359,14 +315,6 @@ async function run(outPath, oldPath) {
     added.push(item);
   }
   try { added.push(...(await warnNews(now, old.items || []))); } catch (e) { console.log("시장경보 뉴스 실패", e.message); }
-  let alerts = old.alerts || null;
-  try {
-    const r = await alertList(now, old);
-    if (Object.keys(r.lists).length) alerts = { ...(old.alerts || {}), ...r.lists };
-    // 같은 날 뉴스로 이미 잡힌 지정(예고·지정)은 다시 안 보냄
-    const told = new Set([...(old.items || []), ...added].filter((x) => x.cat === "시장경보" && x.d >= ymd(now - 2 * 86400e3)).map((x) => `${x.corp}|${x.warn}`));
-    for (const x of r.out) if (!told.has(`${x.corp}|${x.warn}`)) added.push(x);
-  } catch (e) { console.log("지정 목록 실패", e.message); }
   // 공시 직후엔 DART 원문(document.xml)이 아직 없어서(status 014) 금액·매출 대비·상대가 비는 일이 많음(2026-12-03 수주 6건 모두 빈칸)
   // → 다음 실행(1분 뒤)부터 최대 DETAIL_TRIES 번 다시 읽음. 그동안 텔레그램은 금액이 채워질 때까지 기다림
   const retried = [];
@@ -375,7 +323,7 @@ async function run(outPath, oldPath) {
   const lastNo = [old.lastNo, ...fresh.map((x) => x.rcept_no)].filter(Boolean).sort().pop() || null;
   const cut = ymd(now - KEEP_DAYS * 86400e3);
   const items = [...(old.items || []), ...added].filter((x) => x.d >= cut).sort((a, b) => (a.no < b.no ? 1 : -1));
-  await writeFile(outPath, JSON.stringify({ updated: seenAt, lastNo, items, ...(alerts ? { alerts } : {}) }));
+  await writeFile(outPath, JSON.stringify({ updated: seenAt, lastNo, items }));
   console.log(`새 공시 ${fresh.length}건 중 주요 ${added.length}건 추가 (보관 ${items.length}건)`);
   for (const x of added) console.log(" ·", x.cat, x.corp, x.title, x.ratio != null ? `매출대비 ${x.ratio}%` : "");
   return added.length;

@@ -72,6 +72,7 @@ jobs:
           if [ "$MODE" = radarnews ]; then node tools/radarnews.mjs $NAMES; exit 0; fi
           if [ "$MODE" = autotheme ]; then if [ -n "$NAMES" ]; then node tools/autotheme.mjs test "$NAMES"; else node tools/autotheme.mjs; fi; exit 0; fi
           if [ "$MODE" = warnpred ]; then node tools/kis.mjs warnpred $NAMES; exit $?; fi   # names 비우면 지금 가격, 'final' 오늘 종가, 'test 20261209' 그날 거꾸로 확인(안 보냄)
+          if [ "$MODE" = warnstate ]; then node tools/kis.mjs warnstate; exit $?; fi
           if [ "$MODE" = tgwarn ]; then node tools/kis.mjs tgwarn $NAMES; exit $?; fi   # 수동 시장경보 한 건: names에 '종목명 [투자경고|투자위험]'
           if [ "$MODE" = warnbars ]; then node tools/kis.mjs warnbars; exit $?; fi
           if [ "$MODE" = closebet ]; then node tools/kis.mjs closebet $NAMES; exit $?; fi
@@ -98,6 +99,8 @@ jobs:
               if [ "$(hm)" -ge 0800 ]; then node tools/autotheme.mjs || true; fi
               # 레이더 '오늘 왜 오르나' 뉴스(radar.html) — 3분마다, 15:40까지
               if [ "$(hm)" -ge 0903 ] && [ "$(hm)" -lt 1540 ] && [ $(( i % 3 )) -eq 1 ]; then node tools/radarnews.mjs || true; fi
+              # 오늘부터 투자경고·위험 종목(한투 시장경고 코드) → 텔방(12-09 사용자: 아침 07:50, 기사 판단 X)
+              if [ "$(hm)" -ge 0745 ] && [ "$(hm)" -lt 0830 ] && [ ! -f .kis/warnstate ]; then node tools/kis.mjs warnstate && touch .kis/warnstate; fi
               # 내일 투자경고 지정 후보 → 텔방(12-09 사용자: 종베 전 15:10 + 확정 종가 19:50 둘 다, 투경만)
               if [ "$(hm)" -ge 1510 ] && [ "$(hm)" -lt 1525 ] && [ ! -f .kis/warnlive ]; then node tools/kis.mjs warnpred live && touch .kis/warnlive; fi
               if [ "$(hm)" -ge 1945 ] && [ ! -f .kis/warnfinal ]; then node tools/kis.mjs warnpred final && touch .kis/warnfinal; fi

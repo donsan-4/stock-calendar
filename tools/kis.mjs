@@ -970,6 +970,44 @@ async function warnpred(mode = "live", testDay = "") {
   await ghWrite(`warn/sent-${today}.json`, JSON.stringify({ ...state, [mode]: kHM(), [`${mode}List`]: list }), `투경 후보 ${mode} ${today}`);
 }
 
+// ── 투자경고·위험 지정 확정(12-09 사용자: 아침 07:50 한투로 확인, 기사 판단 X) ──
+//   한투 현재가의 시장경고 코드(mrkt_warn_cls_code 00 없음·01 주의·02 경고·03 위험)는 지정 효력일부터 바뀜
+//   → 07:45 무렵 전 종목(약 2,600개, 약 3분) 확인, 어제 기록(movers-data warn/state.json)에 없던 02·03만 텔방. 첫 실행은 기록만
+async function warnstate() {
+  if (!(await tradingTodayOrPre())) { console.log("휴장일 — 투경 확인 안 함"); return; }
+  const day = kDay(), prev = await ghRead("warn/state.json");
+  if (prev?.d === day) { console.log("오늘 이미 확인함"); return; }
+  const all = await masterCached();
+  const codes = {}; let fail = 0;
+  for (const x of all) {
+    try { const o = (await get("/uapi/domestic-stock/v1/quotations/inquire-price", "FHKST01010100", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: x.code })).output || {}; const c = String(o.mrkt_warn_cls_code ?? ""); if (c === "02" || c === "03") codes[x.code] = c; } catch { fail++; }
+  }
+  if (fail > all.length / 10) { console.log(`조회 실패가 많음(${fail}) — 이번엔 안 보냄`); return; }
+  const fresh = prev?.codes ? Object.entries(codes).filter(([c, v]) => prev.codes[c] !== v) : [];
+  console.log(`투경·투위 ${Object.keys(codes).length}종목, 새로 ${fresh.length} (실패 ${fail})${prev?.codes ? "" : " — 첫 실행: 기록만"}`);
+  const by = new Map(all.map((x) => [x.code, x]));
+  for (const [code, v] of fresh) {
+    const x = by.get(code), warn = v === "03" ? "투자위험" : "투자경고";
+    const h = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    const text = `⚠️ <b>[${warn}] ${h(x.name)}</b> <i>${x.market === "KOSPI" ? "코스피" : "코스닥"}</i>\n오늘부터 ${warn}종목\n<a href="https://donsan.kr/disclosure.html?ref=telegram">돈산 주요공시</a>`;
+    const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT;
+    if (!token || !chat) { console.log(text); continue; }
+    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }) });
+    const j = await r.json().catch(() => ({}));
+    console.log(j.ok ? `텔레그램 보냄: ${x.name} ${warn}` : `텔레그램 실패 ${j.description || r.status}`);
+  }
+  await ghWrite("warn/state.json", JSON.stringify({ d: day, t: kHM(), codes }), `투경·투위 상태 ${day}`);
+}
+// 장 열기 전(07:45)엔 오늘 일봉이 아직 없어 tradingToday가 거짓 → 평일이면서 어제가 아닌 날인지만 봄(휴장일은 KIS 휴장일 조회)
+async function tradingTodayOrPre() {
+  try {
+    const d8 = kDay().replace(/-/g, "");
+    const j = await get("/uapi/domestic-stock/v1/quotations/chk-holiday", "CTCA0903R", { BASS_DT: d8, CTX_AREA_NK: "", CTX_AREA_FK: "" });
+    const row = (j.output || []).find((r) => r.bass_dt === d8);
+    return row ? row.opnd_yn === "Y" : true;
+  } catch { return true; }
+}
+
 // 수동 시장경보 한 건 → 텔방(12-09 사용자 "지금도 에리얼 보내줘"): names에 '종목명' (공시 알림과 같은 모양)
 async function tgwarn(name, warn = "투자경고") {
   const x = (await masterCached()).find((m) => m.name === name);
@@ -1000,6 +1038,7 @@ try {
   else if (cmd === "newsreact") await newsreact(process.argv.slice(3).join(" "));
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "warnbars") await warnbars();
+  else if (cmd === "warnstate") await warnstate();
   else if (cmd === "tgwarn") await tgwarn(process.argv[3], process.argv[4]);
   else if (cmd === "warnpred") { const a = process.argv[3] || "live"; await (a === "test" ? warnpred("final", process.argv[4]) : warnpred(a)); }
   else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
