@@ -208,8 +208,8 @@
     //  5%↑ 오르고 지금가가 그날 고가에서 1%p 안쪽(상한가 제외). 고가는 대금 상위 목록에만 있음
     const nearHigh = themes.slice(0, 3).flatMap((g) => g.stocks.filter((x) => x.rate < LIMIT && x.rate >= 5 && x.high != null && x.high - x.rate <= 1).map((x) => ({ ...x, th: g.name })))
       .sort((a, b) => b.amt - a.amt);
-    // 돈 흐름 선: 카드 종목들의 대금 합을 시각별로(10분 간격) — 들어오는 중인지 빠지는 중인지
-    const marks = snaps.filter((x, i) => i === snaps.length - 1 || toMin(x.t) % 10 === 0);
+    // 돈 흐름: 카드 종목들의 대금 합을 15분 간격으로(화면은 차이 = 15분마다 새로 들어온 돈 막대, 12-09 사용자 "누적 선은 의미 없음" → 15분 막대 선택)
+    const marks = snaps.filter((x, i) => i === snaps.length - 1 || toMin(x.t) % 15 === 0);
     // 같은 시각 대금 찾기(대금 상위에 없던 시각은 0으로 보지 않고 다음 값까지 이어서)
     const amtAt = marks.map((sn) => amtMap(sn));
     for (const g of themes) {
