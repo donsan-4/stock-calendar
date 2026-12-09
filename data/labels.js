@@ -93,6 +93,8 @@ window.NEWS_LABELS = {
   "https://www.edaily.co.kr/News/Read?newsId=03286566645676880&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article": { f: 0, c: 0, p: 0, note: "12-10 장전 판단: 시장 기사라 세 질문 대상 아님" },
   "https://www.newsis.com/view/NISX20261209_0003901445": { f: 0, c: 0, p: 0, note: "12-10 장전 판단: 美국무 회견 예고: 내용 나오기 전이라 대상 아님" },
   "https://www.etoday.co.kr/news/view/2658617": { f: 0, c: 3, p: 3, note: "12-10 장전 판단: 삼성 19조 공조 현지화: 모덱서스 인수 얘기라 신선하진 않은데, 계속 회자될 법하고 공조·냉각 관련 뉴스가 더 나올 법함" },
-  "https://www.sentv.co.kr/article/view/sentv202612090041": { f: 0, c: 0, p: 0, note: "12-10 장전 판단: 과천 예산: 주식 재료 아님" },
-  "https://biz.chosun.com/stock/stock_general/2026/12/09/TRESFK3KKJAI3EQJH2T5WEIWUM/?utm_source=naver&utm_medium=original&utm_campaign=biz": { f: 0, c: 0, p: 0, note: "12-10 장전 판단: 국민성장펀드 손실: 종목 재료 아님" },
+  "https://www.sentv.co.kr/article/view/sentv202612090041": { hide: true, note: "12-10 장전 판단: 과천 예산: 주식 재료 아님 — 화면에서 뺌(12-10 사용자)" },
+  "https://biz.chosun.com/stock/stock_general/2026/12/09/TRESFK3KKJAI3EQJH2T5WEIWUM/?utm_source=naver&utm_medium=original&utm_campaign=biz": { hide: true, note: "12-10 장전 판단: 국민성장펀드 손실: 종목 재료 아님 — 화면에서 뺌(12-10 사용자)" },
+  "https://www.thepublic.kr/news/articleView.html?idxno=330695": { f: 0, c: 0, p: 0, note: "12-10 장전 판단: 로봇 부품 확보 경쟁 해설: 업황 기사라 대상 아님" },
+  "https://zdnet.co.kr/view/?no=20261208162823": { f: 0, c: 3, p: 0, note: "12-10 장전 판단: 빅웨이브로보틱스: 12-08에 나와 신선하진 않은데, 손바뀜 활발해서 계속 회자될 법함" },
 };
