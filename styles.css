@@ -3334,3 +3334,17 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
   .vr-h h3 { font-size: 15px; }
   .vr-h .vr-seg button { padding: 4px 7px; }
 }
+
+/* iOS 26·27 홈 화면 앱: 상태바 아래 시스템 흐림(스크롤 엣지 블러)이 헤더를 덮는 문제.
+   WebKit은 화면 맨 위 가운데(4px 아래)에 폭 넓은 fixed 요소가 있으면 흐림 대신 그 배경색으로 칠한다.
+   보이지 않는 얇은 띠(background-clip:text로 칠은 안 함)를 두어 흐림을 끈다. black-translucent 메타도 뺌. */
+.ios-edge { display: none; }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    .ios-edge {
+      display: block; position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 10000;
+      pointer-events: none; background-color: var(--bg);
+      -webkit-background-clip: text; background-clip: text;
+    }
+  }
+}
