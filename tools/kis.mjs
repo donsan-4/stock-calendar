@@ -970,6 +970,19 @@ async function warnpred(mode = "live", testDay = "") {
   await ghWrite(`warn/sent-${today}.json`, JSON.stringify({ ...state, [mode]: kHM(), [`${mode}List`]: list }), `투경 후보 ${mode} ${today}`);
 }
 
+// 수동 시장경보 한 건 → 텔방(12-09 사용자 "지금도 에리얼 보내줘"): names에 '종목명' (공시 알림과 같은 모양)
+async function tgwarn(name, warn = "투자경고") {
+  const x = (await masterCached()).find((m) => m.name === name);
+  if (!x) { console.log(`종목 못 찾음: ${name}`); return; }
+  const h = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  const text = `⚠️ <b>[${h(warn)}] ${h(x.name)}</b> <i>${x.market === "KOSPI" ? "코스피" : "코스닥"}</i>\n${h(warn)}종목 지정\n<a href="https://donsan.kr/disclosure.html?ref=telegram">돈산 주요공시</a>`;
+  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT;
+  if (!token || !chat) { console.log(text); return; }
+  const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }) });
+  const j = await r.json().catch(() => ({}));
+  console.log(j.ok ? `텔레그램 보냄: ${x.name}` : `텔레그램 실패 ${j.description || r.status}`);
+}
+
 const cmd = process.argv[2] || "probe";
 try {
   if (cmd === "snap") await snap();
@@ -987,6 +1000,7 @@ try {
   else if (cmd === "newsreact") await newsreact(process.argv.slice(3).join(" "));
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "warnbars") await warnbars();
+  else if (cmd === "tgwarn") await tgwarn(process.argv[3], process.argv[4]);
   else if (cmd === "warnpred") { const a = process.argv[3] || "live"; await (a === "test" ? warnpred("final", process.argv[4]) : warnpred(a)); }
   else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
   else await probe();
