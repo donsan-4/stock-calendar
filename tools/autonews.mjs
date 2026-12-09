@@ -261,7 +261,7 @@ const AUTO_FILE = path.join(ROOT, "data/autonews.js");
 function writeAuto(all) {
   const dates = Object.keys(all).sort().reverse().slice(0, KEEP_DAYS);
   const q = JSON.stringify;
-  const body = dates.map((d) => `  ${q(d)}: {\n    updated: ${q(all[d].updated)},\n${all[d].interest ? `    interest: ${q(all[d].interest)},\n` : ""}    news: [\n${all[d].news.map((n) => `      ${q(n)},`).join("\n")}\n    ],\n  },`).join("\n");
+  const body = dates.map((d) => `  ${q(d)}: {\n    updated: ${q(all[d].updated)},\n${all[d].big ? "    big: true,\n" : ""}${all[d].interest ? `    interest: ${q(all[d].interest)},\n` : ""}    news: [\n${all[d].news.map((n) => `      ${q(n)},`).join("\n")}\n    ],\n  },`).join("\n");
   fs.writeFileSync(AUTO_FILE, `/* 당일뉴스 자동 초안 — tools/autonews.mjs 가 평일 아침 자동으로 만듭니다. 직접 고치지 마세요(다음 실행 때 덮어씀).
  * 사람이 고른 기사는 data/premarket.js 에 넣으면 화면에서 그 기사가 테마 맨 위로 가고, 같은 소식의 자동 기사는 숨겨집니다.
  * 테마별 후보 전체·점수 기록은 news-log 브랜치 log/YYYY-MM-DD.json */
@@ -340,7 +340,7 @@ async function main() {
   const top = pickTop({ themes: logThemes }, { total: AUTO_TOTAL, perTheme: 3, marketMax: 3 });
   const topUrls = new Set(top.map((c) => c.url));
   for (const t of logThemes) for (const c of t.candidates) c.picked = topUrls.has(c.url);
-  let livePool = null;
+  let livePool = null, bigDay = false;
   let shown = top.map((c) => ({ theme: c.theme, title: c.title.replace(/^(단독|속보)\]/, "[$1]"), url: c.url, ...(OUTLETS[outletOf(c.url).host] ? { src: OUTLETS[outletOf(c.url).host] } : {}), date: c.t, outlets: c.outlets, ...(c.exclusive ? { exclusive: true } : {}) }));
   // 실시간 속보 기록(disclosure-data 브랜치 tgnews.json)이 충분하면 그걸로 채움 — 전날 낮 기사·언론사 한 곳만 쓴 회사 소식까지 잡힘
   try {
@@ -348,15 +348,15 @@ async function main() {
     // 사람이 고른 기사(premarket.js)로 배운 점수로 순서를 정함(tools/curator.mjs). 배울 자료가 모자라면 규칙 점수만
     listed(st.listed);   // 상장사 이름(DART) — 트레이더 눈 점수가 '종목에 꽂히는 기사'를 가릴 때 씀
     const rank = curatorFor(logDir, date, st);
-    const f = liveFill(st, now, { total: 50, perSector: 7, rank, lead: leadWords(date), interest });
+    const f = liveFill(st, now, { rank, lead: leadWords(date), interest });   // 기본 30(시장 10+재료 20), 큰 이슈 날 40
     if (rank) console.log(`사람 눈 점수: 고른 기사 ${rank.size.pos}건 · 안 고른 기사 ${rank.size.neg}건으로 배움`);
     // 나중에 '매니저 목록 vs 자동' 겹침을 다시 잴 수 있게 그날 후보 전체(제목·주소·점수만)를 기록에 남김 — tools/newsrecall.mjs
     livePool = f.ranked.map((x) => ({ t: x.t, title: x.title, url: x.url, src: x.src, why: x.why, sector: x.sector, s: x.s, r: x.r }));
-    console.log(`실시간 기록: ${f.from} 이후 ${f.pool}건 → ${f.news.length}건`);
-    if (f.news.length >= 10) shown = f.news;
+    console.log(`실시간 기록: ${f.from} 이후 ${f.pool}건 → ${f.news.length}건 · 큰 이야기 ${f.narrative.word} ${f.narrative.n}건${f.big ? " (큰 이슈 날 40건)" : ""}`);
+    if (f.news.length >= 10) { shown = f.news; bigDay = f.big; }
   } catch (e) { console.log("실시간 기록 못 읽음 — 테마 묶음 수집분으로 채움", e.message); }
   const all = loadWin(AUTO_FILE).AUTONEWS || {};
-  all[date] = { updated: kstIso(now), ...(Object.keys(interest).length ? { interest } : {}), news: shown };
+  all[date] = { updated: kstIso(now), ...(bigDay ? { big: true } : {}), ...(Object.keys(interest).length ? { interest } : {}), news: shown };
   writeAuto(all);
 
   fs.mkdirSync(path.join(logDir, "log"), { recursive: true });
