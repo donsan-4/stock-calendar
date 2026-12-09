@@ -979,9 +979,9 @@ async function warnstate() {
   if (prev?.d === day) { console.log("오늘 이미 확인함"); return; }
   const all = await masterCached();
   const codes = {}; let fail = 0;
-  for (const x of all) {
+  await pool(all, 8, async (x) => { // 한 줄로 부르면 미국 서버↔한투 왕복 때문에 10분 넘게 걸림
     try { const o = (await get("/uapi/domestic-stock/v1/quotations/inquire-price", "FHKST01010100", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: x.code })).output || {}; const c = String(o.mrkt_warn_cls_code ?? ""); if (c === "02" || c === "03") codes[x.code] = c; } catch { fail++; }
-  }
+  });
   if (fail > all.length / 10) { console.log(`조회 실패가 많음(${fail}) — 이번엔 안 보냄`); return; }
   const fresh = prev?.codes ? Object.entries(codes).filter(([c, v]) => prev.codes[c] !== v) : [];
   console.log(`투경·투위 ${Object.keys(codes).length}종목, 새로 ${fresh.length} (실패 ${fail})${prev?.codes ? "" : " — 첫 실행: 기록만"}`);
