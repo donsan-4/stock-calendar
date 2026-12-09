@@ -10,7 +10,8 @@
   // 사람이 고른 기사(premarket.js)가 늘 테마 맨 위, 같은 소식의 자동 기사는 숨김.
   const SHOW_AUTONEWS = true;
   // 2026-12-07: 사람이 고른 기사가 28건인 날 자동 기사가 12건만 붙어 '삼성전자 냉각업체 인수'(자동 31번째)가 빠짐 → 사람 기사 + 자동 최대 50건(테마마다 2건만 보이고 나머지는 접힘)
-  const NEWS_MAX = 30;
+  // 2026-12-09 사용자: 기본 30건, 큰 이슈가 있는 날(autonews big: true)만 40건까지
+  const NEWS_MAX = 30, NEWS_MAX_BIG = 40;
   const PREMARKET = SHOW_AUTONEWS ? mergeAutoNews(window.PREMARKET || {}, window.AUTONEWS || {}) : (window.PREMARKET || {});
   const NEWS_DATES = window.NEWS_DATES || {};
   // 당일뉴스 = 사람이 고른 기사(data/premarket.js) + 아침 자동 수집 기사(data/autonews.js, auto: true).
@@ -25,7 +26,7 @@
       const mg = mine.map((n) => grams(n.title));
       // 하루 합계 NEWS_MAX 건까지만 자동 기사로 채움(사람이 고른 기사가 많은 날은 자동 기사를 적게·안 붙임)
       const extra = (A.news || []).filter((n) => { if ((window.NEWS_LABELS || {})[n.url]?.hide) return false; const g = grams(n.title); return !mine.some((m, i) => m.url === n.url || sim(mg[i], g) >= 0.6); })
-        .slice(0, Math.max(0, NEWS_MAX - mine.length)).map((n) => ({ ...n, auto: true }));
+        .slice(0, Math.max(0, (A.big ? NEWS_MAX_BIG : NEWS_MAX) - mine.length)).map((n) => ({ ...n, auto: true }));
       if (mine.length || extra.length) out[d] = { ...(manual[d] || {}), news: [...mine, ...extra] };
     }
     return out;
