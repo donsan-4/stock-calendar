@@ -731,7 +731,7 @@ function liftTitles(root) {
         <div class="ld2-h"><span class="ld2-th"><i></i>${esc(s.name)}</span><span class="ld2-tag">주도${i + 1}</span></div>
         <ul class="ld2-st">${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
         ${s.reason ? `<p class="ld2-r">${esc(s.reason)}</p>` : ""}
-      </section>`).join("")}</div><p class="krx-note">주도주는 등락률이 아니라 거래대금(돈) 기준 · 시세는 KRX 정규장 종가 기준 · NXT 애프터마켓 미반영</p>`;
+      </section>`).join("")}</div><p class="krx-note">주도주 기준: 거래대금 2,000억 이상, 고가 +15% 이상인 종목 중 테마마다 대금과 등락률이 함께 가장 앞선 1등주 하나<br>시세는 KRX 정규장 종가 기준, NXT 애프터마켓 미반영</p>`;
 
     // 코멘트 안의 '---' 한 줄 = 여기까지 보이고 나머지는 '더 보기'로 접기
     if (L.comment) {
@@ -763,7 +763,7 @@ function liftTitles(root) {
         <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount, hlAmt && isAmtHl(r))}</td><td class="rs">${esc(r.reason)}</td></tr>`;
     }).join("")}</tbody></table></div>`;
 
-    if (L.features?.length) html += `<div class="card fold${foldOpen.has(ds + "|ft") ? " open" : ""}"><h3>${ds === todayStr ? "오늘의 " : ""}특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true, true)}${foldBtn(ds + "|ft", L.features.length - FOLD_ROWS)}<p class="tbl-note">KRX 정규장 종가 기준(NXT 미반영). 거래대금 ${AMT_HL_MIN.toLocaleString()}억 이상이면서 +${RATE_HL_MIN}% 이상은 <span class="amt-hl">노란 표시</span></p></div>`;
+    if (L.features?.length) html += `<div class="card fold${foldOpen.has(ds + "|ft") ? " open" : ""}"><h3>${ds === todayStr ? "오늘의 " : ""}특징주 <span class="badge">${L.features.length}종목</span></h3>${table(L.features, true, true)}${foldBtn(ds + "|ft", L.features.length - FOLD_ROWS)}<p class="tbl-note">KRX 정규장 종가 기준(NXT 미반영). 거래대금 ${AMT_HL_MIN.toLocaleString()}억 이상이면서 +${RATE_HL_MIN}% 이상은 <span class="amt-hl">노란 표시</span><br>주도 배지는 그중 테마마다 대금과 등락률이 함께 가장 앞선 1등주 하나</p></div>`;
 
     html += L.highs?.length
       ? `<div class="card fold${foldOpen.has(ds + "|hi") ? " open" : ""}"><h3>${ds === todayStr ? "오늘의 " : ""}신고가 <span class="badge">거래대금 500억 & +3% 이상</span></h3>${table(L.highs, false)}${foldBtn(ds + "|hi", L.highs.length - FOLD_ROWS)}</div>`
