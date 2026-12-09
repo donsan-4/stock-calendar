@@ -1,0 +1,8 @@
+# 돈산 중계 서버 (Cloudflare Workers) — 배포는 .github/workflows/relay.yml 이 자동으로 함
+name = "donsan-relay"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# 나중에 api.donsan.kr 로 옮길 때(donsan.kr 이 Cloudflare DNS 에 있을 때만) 아래 주석을 풀면 됨
+# routes = [{ pattern = "api.donsan.kr", custom_domain = true }]

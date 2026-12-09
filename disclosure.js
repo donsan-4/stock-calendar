@@ -106,8 +106,9 @@
   // raw.githubusercontent.com 은 주소 꼬리표(?t=)를 무시하고 지역별로 최대 5분 캐시함 → 폰에서 옛 공시가 보임(2026-12-03).
   // GitHub API(캐시 1분, 같은 내용이면 304라 횟수 제한에도 안 걸림)로 먼저 읽고, 안 되면 raw 로.
   const API = "https://api.github.com/repos/donsan-4/stock-calendar/contents/disclosure.json?ref=disclosure-data";
-  const load = () => (DEMO ? Promise.reject(0) : fetch(API, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" }))
-    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+  // 12-09: 중계 서버(relay.js)가 있으면 그걸로 최신 번호 → 고정 주소(한도 없음, 받자마자 최신)
+  const load = () => (DEMO ? Promise.reject(0) : window.dsFile ? window.dsFile("disclosure-data", "disclosure.json")
+    : fetch(API, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))))
     .catch(() => fetch(`${SRC}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))));
   load()
     .then((j) => {
