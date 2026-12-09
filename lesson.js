@@ -10,8 +10,10 @@
   const merge = (auto) => [...(window.CONTENT || []), ...auto.filter((a) => !(window.CONTENT || []).some((c) => c.date === a.date && ord(c) === ord(a)))]
     .filter((c) => c.date <= k).sort((a, b) => b.date.localeCompare(a.date) || ord(b) - ord(a));
   let past = merge([]);
-  fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/brief-data/content.json", { cache: "no-cache" })
-    .then((r) => (r.ok ? r.json() : [])).then((auto) => {
+  // 12-09: 브랜치 raw 주소는 GitHub가 최대 5분 묵혀서 텔방 알림보다 늦게 보였음 → relay.js(중계 서버 최신 번호 → 고정 주소)로 바로 받음
+  (window.dsFile ? window.dsFile("brief-data", "content.json")
+    : fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/brief-data/content.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])))
+    .then((auto) => {
       if (!Array.isArray(auto) || !auto.length) return;
       const next = merge(auto);
       if (next.length === past.length) return;
