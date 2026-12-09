@@ -36,6 +36,10 @@
   const REPORT = /목표\s*(주)?가[^…]{0,8}(상향|올려|올린|↑|\d+%)|커버리지\s*개시|투자의견[^…]{0,6}상향|증권사\s*(호평|극찬)|강력\s*매수|탑픽|최선호주/;
   // 단발로 끝나지 않고 이어지기 쉬운 재료 (연속성)
   const CHAIN = /수주|납품|공급\s*계약|공급사|공급망|선정|채택|퀄\s*테스트|협력|파트너|MOU|증설|양산|착공|합병|인수|기술수출|임상|승인|법안|정책|추가 |2차|3차/;
+  // 재료 낱말(라벨을 붙일 만한 기사인지): 이어지는 재료·강한 재료·실적·레포트 + 개발·출시·허가 같은 회사 단위 사건
+  const MATERIAL = /수주|납품|공급|계약|선정|채택|퀄|협력|파트너|MOU|증설|양산|착공|합병|인수|M&A|지분|기술수출|기술이전|임상|승인|허가|인증|특허|개발(?!자)|출시|상용화|국산화|탑재|진입|최초|흑자|실적|영업익|영업이익|매출|목표\s*(주)?가|투자의견|유치|투자|샘플|NDA|패스트트랙|매물|최대주주/;
+  // 기자 추측(좋은 재료가 아님 — 사용자 원칙 '보는 순간 기대감이 드는 사실 ≠ 기자의 기대·수혜 추측')
+  const SPEC = /기대감?|수혜|가능성|전망|\?|주목받|관심 ?집중|들썩|뜯어보니|이유는/;
   const STRONG_TYPES = /수주|납품|공급\s*계약|공급사|단독 공급|낙찰|선정|채택|퀄\s*테스트|퀄 통과|최종 승인|인수|합병|M&A|기술수출|FDA[^…]{0,6}(승인|허가)|세계 최초|독점/;
 
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -109,13 +113,15 @@
     if (subj && !companies.some((x) => subj.includes(x) || x.includes(subj))) { companies.unshift(subj); keys.add(subj); }
 
     // 이전 기사 중 같은 소식 / 같은 키워드
-    const sameDays = new Set(), keyDays = new Set();
+    const sameDays = new Set(), keyDays = new Set(), coDays = new Set();
     for (const h of ctx.history || []) {
       if (h.url === n.url || h.day >= ctx.day) continue;
       if (sim(g, h.g || (h.g = grams(h.title))) >= SAME_STORY) { sameDays.add(h.day); continue; }
       const hk = h.k || (h.k = keysOf(h.title, names));
       const specific = [...keys].filter((k) => !TERMS.includes(k) || companies.length === 0);
       if (specific.some((k) => hk.has(k))) keyDays.add(h.day);
+      // 연속성용: 같은 회사(종목·제목 주어)가 전에도 나왔나 — 테마 낱말(로봇·보안 등)만 같은 건 안 셈(2026-12-09 사용자)
+      if (companies.some((k) => hk.has(k) || (h.title || "").includes(k))) coDays.add(h.day);
     }
 
     // 신선함
@@ -133,11 +139,11 @@
     let c = 0;
     if (material && (CHAIN.test(title) || EARN.test(title) || REPORT.test(title))) { c += 1; why.c.push("이어지기 쉬운 재료 유형"); }
     if (material && big0.length && (companies.length || STRONG_TYPES.test(title))) { c += 1; why.c.push(`빅네임 ${big0.slice(0, 2).join("·")}`); }
-    const ir = ctx.interest?.[n.theme];
+    // 2026-12-09 사용자 "아무 뉴스에나 신연확 라벨 쓰면 안 됨", "테마가 연속적이라서 연속이냐?" → 테마 뉴스 관심도·테마 낱말 며칠째는 연속성에서 뺌.
+    // 연속 = 이 기사의 재료(같은 회사·같은 소식)가 이어질 때만
     if ((n.outlets || 0) >= 8) { c += 1; why.c.push(`같은 날 언론사 ${n.outlets}곳`); }
-    else if (ir != null && ir >= 1.3) { c += 1; why.c.push(`테마 뉴스 관심도 ${ir}배`); }
-    const days = new Set([...sameDays, ...keyDays]).size;
-    if (days >= 2) { c += 1; why.c.push(`관련 기사 ${days}일째 이어짐`); }
+    const days = new Set([...sameDays, ...coDays]).size;
+    if (days >= 2) { c += 1; why.c.push(`같은 회사 소식 ${days}일째 이어짐`); }
     else if (CONTINUE.test(title)) { c += 1; why.c.push("추가·연속 재료"); }
     // 기록 확인: 며칠 뒤 같은 종목·키워드 후속 기사가 실제로 나왔으면
     const laterDays = new Set();
@@ -182,8 +188,11 @@
     // 가장 높은 항목 (같으면 확장 > 연속 > 신선)
     const main = p >= c && p >= f ? "p" : c >= f ? "c" : "f";
     // 화면 라벨: 2점 이상인 항목. 단 '신선'은 종목·재료가 있는 기사만 (정치·사건 기사가 '처음 나온 소식'이라고 다 붙지 않게)
-    const tags = market ? [] : ["f", "c", "p"].filter((k) => (L?.[k] != null ? +L[k] >= 2 : k === "f" ? f >= 2 && (p >= 1 || companies.length > 0) : (k === "c" ? c : p) >= 2));
-    return { f, c, p, total, pick, top, main, tags, market, manual, note: L?.note || "", why, react, companies };
+    // 라벨은 '진짜 재료'에만(2026-12-09 사용자): 종목(또는 빅네임+수주·공급 같은 강한 재료)이 있고, 재료 낱말이 있고, 기자 추측(수혜·기대·가능성·?)이 아닐 때.
+    // 업황 통계·시장 기사·정책·사건 기사엔 안 붙임. 사람이 labels.js 에 적은 값은 그대로
+    const isMaterial = !market && (companies.length > 0 || (big0.length > 0 && STRONG_TYPES.test(title))) && MATERIAL.test(title) && !SPEC.test(title);
+    const tags = (market || (!isMaterial && !manual)) ? [] : ["f", "c", "p"].filter((k) => (L?.[k] != null ? +L[k] >= 2 : k === "f" ? f >= 2 && (p >= 1 || companies.length > 0) : (k === "c" ? c : p) >= 2));
+    return { f, c, p, total, pick, top, main, tags, market, material: isMaterial, manual, note: L?.note || "", why, react, companies };
   }
   const sign = (r) => (r > 0 ? "+" : "") + (+r).toFixed(1);
   const fmtAmt = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조 원` : `${Math.round(v).toLocaleString("ko-KR")}억 원`;
