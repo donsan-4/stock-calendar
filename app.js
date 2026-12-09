@@ -713,7 +713,7 @@ function liftTitles(root) {
 
     const leadNames = new Map();
     L.sectors.forEach((s) => s.stocks.forEach((x) => leadNames.set(x.name, s.name)));
-    // 번호는 주도1·2만(카드·1분시황과 같게). 주도 테마의 나머지 종목은 번호 없이 '주도'(12-08 점검: 이글루가 없는 '주도3'으로 뜸)
+    // 번호는 주도1·2만(카드·1분시황과 같게). 주도 테마의 나머지 종목엔 배지 없음(12-09 사용자)
     const leadRank = new Map(leadOrder(L).slice(0, 2).map((x, i) => [x.name, i + 1]));
 
     // 주도섹터 카드
@@ -743,14 +743,15 @@ function liftTitles(root) {
         const c = ls ? sectorColor(ls) : "var(--accent)";
         return `<div class="theme ${ls ? "is-lead" : ""}${ti >= FOLD_THEMES ? " fx" : ""}" style="--c:${c}">
           <div class="theme-h"><strong>${esc(t.name)}${ls ? `<span class="lead-flag">주도</span>` : ""}</strong>${t.reason ? `<p>${esc(t.reason)}</p>` : ""}</div>
-          <ul>${t.stocks.map((x) => `<li class="${leadNames.has(x.name) ? "lead-stock" : ""}">${stockA(x, "nm")}${rateHtml(x.rate)}</li>`).join("")}</ul>
+          <ul>${t.stocks.map((x) => `<li class="${leadRank.has(x.name) ? "lead-stock" : ""}">${stockA(x, "nm")}${rateHtml(x.rate)}</li>`).join("")}</ul>
         </div>`;
       }).join("")}</div>${foldBtn(ds + "|th", L.themes.length - FOLD_THEMES)}</div>`;
     }
 
     const table = (rows, numbered, hlAmt) => `<div class="tbl-wrap"><table><thead><tr>${numbered ? "<th></th>" : ""}<th>종목</th><th class="num">등락률</th><th class="num">거래대금</th><th>상승 재료</th></tr></thead><tbody>${rows.map((r, i) => {
-      const ls = leadNames.get(r.name);
-      return `<tr${i >= FOLD_ROWS ? ' class="fx"' : ""}>${numbered ? `<td class="rk">${i + 1}</td>` : ""}<td class="nm">${stockA(r)}${ls ? `<span class="tag lead">주도${leadRank.get(r.name) ?? ""}</span>` : ""}${r.ath ? `<span class="tag" style="--c:var(--hot)">사상최고</span>` : ""}</td>
+      // 12-09 사용자 "주도 너무 많은데? 섹터 대장주가 주도주지": 주도 테마의 나머지 종목엔 배지 X, 기준(대금 2,000억↑+고가 15%↑) 통과한 주도1·2만
+      const lr = leadRank.get(r.name);
+      return `<tr${i >= FOLD_ROWS ? ' class="fx"' : ""}>${numbered ? `<td class="rk">${i + 1}</td>` : ""}<td class="nm">${stockA(r)}${lr ? `<span class="tag lead">주도${lr}</span>` : ""}${r.ath ? `<span class="tag" style="--c:var(--hot)">사상최고</span>` : ""}</td>
         <td class="num">${rateHtml(r.rate)}</td><td class="num">${amtHtml(r.amount, hlAmt && isAmtHl(r))}</td><td class="rs">${esc(r.reason)}</td></tr>`;
     }).join("")}</tbody></table></div>`;
 
