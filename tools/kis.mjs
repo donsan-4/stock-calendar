@@ -908,7 +908,7 @@ async function warnpred(mode = "live", testDay = "") {
   const state = (await ghRead(`warn/sent-${today}.json`)) || {};
   if (!testDay && state[mode]) { console.log(`투경 후보 ${mode} 이미 보냄`); return; }
   let B = await ghRead(WARN_BARS);
-  if (mode === "final" && B?.asOf !== today) B = await warnbars();
+  if (!testDay && mode === "final" && B?.asOf !== today) B = await warnbars();
   if (testDay && !B) B = await warnbars();
   if (!B?.s) { console.log("종가 자료(warn/bars.json) 없음"); return; }
   const live = mode === "live";
