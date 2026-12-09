@@ -216,8 +216,8 @@
   const dotOn = () => atIdx < 0 && !DAY && live() && FILE?.date === kDay();
   const ttl = (R) => {
     if (FILE && FILE.date !== kDay() && !DAY) return `${dLabel(FILE.date)} ${R.t}`;
-    if (FILE?.src === "pre") return `NXT ${R.t}`;
-    if (FILE?.src === "after" && R.t > "15:30") return `NXT ${R.t}`;
+    if (FILE?.src === "pre") return `<b>NXT</b>${R.t}`;
+    if (FILE?.src === "after" && R.t > "15:30") return `<b>NXT</b>${R.t}`;
     return R.t;
   };
   const hintSeen = () => { try { return localStorage.getItem("sc:rlHint") === "1"; } catch (e) { return true; } };
@@ -235,7 +235,7 @@
       const k = JSON.stringify(m);
       if (k !== rdThKey) { rdThKey = k; window.RD_TH = m; setTimeout(() => window.dispatchEvent(new Event("rd-th")), 0); }
     }
-    return `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t rl-tt">${esc(ttl(R))}</span><span class="fl-live rl-dot"${dotOn() ? "" : " hidden"} title="1분마다 갱신"><i></i></span>${dayPick()}<a class="all" href="radar.html${DAY ? `?d=${DAY}` : ""}" aria-label="전체 보기">전체 ›</a></div>`
+    return `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t rl-tt">${ttl(R)}</span><span class="fl-live rl-dot"${dotOn() ? "" : " hidden"} title="1분마다 갱신"><i></i></span>${dayPick()}<a class="all" href="radar.html${DAY ? `?d=${DAY}` : ""}" aria-label="전체 보기">전체 ›</a></div>`
       + (hintSeen() ? "" : `<p class="rl-hint">◀ 밀어서 지난 흐름 보기</p>`)
       + `<div class="rd-time rl-time"><span class="rl-t0">${esc(ts[0] || "09:00")}</span><input type="range" class="rl-at" min="0" max="${ts.length - 1}" value="${atIdx < 0 ? ts.length - 1 : atIdx}" aria-label="시각" /></div>`
       + `<div class="rl-body">${body(R, at)}</div>`;
@@ -253,7 +253,7 @@
     const at = atIdx < 0 ? null : ts[atIdx], R = window.Radar.build(FILE, window, NEWS, at); if (!R) return;
     const b = document.getElementById("rdLive");
     b.querySelector(".rl-body").innerHTML = body(R, at);
-    b.querySelector(".rl-tt").textContent = ttl(R);
+    b.querySelector(".rl-tt").innerHTML = ttl(R); // NXT는 시각 위 작은 글씨(12-09)
     b.querySelector(".rl-dot").hidden = !dotOn();
     html = b.innerHTML; // 다시 계산(compose) 대신 지금 그린 화면을 그대로 기억
   }
