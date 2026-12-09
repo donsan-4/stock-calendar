@@ -18,6 +18,40 @@
  * ============================================================ */
 
 window.PREMARKET = {
+  "2026-12-10": {
+    news: [
+      { theme: "반도체", title: "[미국 특징주] 엔비디아, 지연 분기보고서 제출…\"SEC·법무부 등 조사 중\" 공식화", url: "https://www.newspim.com/news/view/20261210000035", src: "뉴스핌" },
+      { theme: "반도체", title: "브로드컴 4분기 실적, 월가 예상 웃돌아… AI 반도체 매출 245% 급증", url: "https://v.daum.net/v/20261210064232360" },
+      { theme: "반도체", title: "메모리 반도체 ‘슈퍼사이클’에 먹구름⋯AI 투자 둔화 우려 확산", url: "https://www.etoday.co.kr/news/view/2658958?trc=main_newsflash", src: "이투데이" },
+      { theme: "반도체", title: "[단독] 삼성전자, 차세대 HBM ‘4단+4단’으로 쌓는다···수율 확보 포석", url: "https://www.sisajournal-e.com/news/articleView.html?idxno=425655", src: "시사저널e" },
+      { theme: "증시·정책", title: "연방정부 셧다운 D-2…하원 예산안 통과, 상원 타결 불투명", url: "https://www.radiokorea.com/news/article.php?uid=512149", src: "라디오코리아" },
+      { theme: "증시·정책", title: "대신증권 \"'주가 누르기 방지법'에 저PBR 기업 주주환원 경쟁 불가피\"", url: "https://m.etoday.co.kr/news/view/2658510", src: "이투데이" },
+      { theme: "AI·데이터센터", title: "[속보] 삼성전자, 美 데이터센터 냉각업체 모덱서스 인수", url: "https://www.ajunews.com/view/20261209080303218", src: "아주경제" },
+      { theme: "AI·데이터센터", title: "삼성 품은 모덱서스 23%↑…냉각주 동반 강세", url: "https://www.yna.co.kr/view/AKR20261210020300009?sicode=01", src: "연합뉴스" },
+      { theme: "AI·데이터센터", title: "박효대 에스넷그룹 회장 \"올해 AI 수주 1600억\"…내년 '풀스택 AI' 본격화", url: "https://zdnet.co.kr/view/?no=20261209154446", src: "지디넷코리아" },
+      { theme: "로봇", title: "삼성 로봇, 엔비디아와 휴머노이드 표준 만든다", url: "https://n.news.naver.com/mnews/article/029/0003063731" },
+      { theme: "로봇", title: "美·中 ‘휴머노이드 패권전’… 美 ‘엔비디아 칩 봉쇄’, 中 ‘부품 공급망’ 맞불", url: "https://www.g-enews.com/article/World/2026/12/202612082211249490c8c1c064d_1", src: "글로벌이코노믹" },
+      { theme: "로봇", title: "티로보틱스, 반도체 전용 자율주행로봇 국내외 성능 검증 완료…中 로봇 대체 겨냥 美 현지 생산 논의", url: "https://www.financialpost.co.kr/news/articleView.html?idxno=305735", src: "파이낸셜포스트" },
+      { theme: "로봇", title: "파버나인, 삼성전자 납품 로봇기업에 부품 공급…로봇 신사업 본격화", url: "https://www.edaily.co.kr/news/read?newsId=02568246645676880", src: "이데일리" },
+      { theme: "로봇", title: "LG 베어로보틱스, 엔비디아와 그리는 휴머노이드 생태계…실제 고객사 현장서 PoC", url: "https://www.datatooza.com/article/20261209140041100afd33d0cda_80", src: "데이터투자" },
+      { theme: "로봇", title: "[단독] 기어 강자의 공격적 투자…네오오토, 로봇 감속기 양산라인 구축", url: "https://www.hankyung.com/article/202612099133i", src: "한국경제" },
+      { theme: "양자·보안", title: "트럼프 AI 태스크포스, 월가 CEO 소집…사이버보안 논의", url: "https://kbthink.com/news-list/view.html?newsId=20261209082036709", src: "KB의 생각" },
+      { theme: "양자·보안", title: "호주도 AI 해킹 대란…최대 유통업체 온라인쇼핑 이틀째 마비", url: "https://www.yna.co.kr/view/AKR20261209100100084?input=1195m", src: "연합뉴스" },
+      { theme: "양자·보안", title: "과기정통부, 핵심 산업 양자내성암호 전환 지원…\"정부-민간 원팀 협력\"", url: "https://www.mt.co.kr/tech/2026/12/09/2026120909390741029", src: "머니투데이" },
+      { theme: "양자·보안", title: "한컴위드, 내년 상반기까지 전 제품군에 양자내성암호 적용", url: "https://www.cstimes.com/news/articleView.html?idxno=731200", src: "컨슈머타임스" },
+      { theme: "양자·보안", title: "파수AI, 문서 보안에 양자내성암호 적용", url: "https://view.asiae.co.kr/article/2026120909163628668", src: "아시아경제" },
+      { theme: "양자·보안", title: "AI 에이전트가 정찰·공격·검증까지…에스투더블유, 자율형 모의해킹 플랫폼 ‘아트라’ 출시", url: "https://www.aitimes.kr/news/articleView.html?idxno=43103", src: "인공지능신문" },
+      { theme: "통신장비", title: "LG유플러스, LG전자·엔비디아와 6G 시대 준비…피지컬 AI 구현 나서", url: "https://www.thefirstmedia.net/news/articleView.html?idxno=215968", src: "더퍼스트미디어" },
+      { theme: "통신장비", title: "삼성전자, 산업 현장에 AI RAN 쫙 깔았다…로봇에 ‘초저지연’ 날개", url: "https://n.news.naver.com/mnews/article/011/0004690925?sid=101" },
+      { theme: "우주항공", title: "스타링크가 바꾸는 통신시장…인텔리안테크·AP위성 수혜 '촉각'", url: "https://www.pinpointnews.co.kr/news/articleView.html?idxno=512292", src: "핀포인트뉴스" },
+      { theme: "우주항공", title: "AP위성, LIG D&A와 천리안위성 5호 전력 공급·지원장비 계약", url: "https://www.newsis.com/view/NISX20261209_0003901162", src: "뉴시스" },
+      { theme: "조선·방산", title: "한화오션, 3.2조원 '통 큰 수주'…LNG선 10척 확보", url: "https://www.etoday.co.kr/news/view/2658639", src: "이투데이" },
+      { theme: "조선·방산", title: "[단독] 한·미·일·호주 등 8개국, 군용 배터리 공통 표준 만든다…방산시장 진출 발판", url: "https://www.theguru.co.kr/news/article.html?no=11078", src: "더구루" },
+      { theme: "전력·에너지", title: "1.5조 나주 인공태양 연구시설 '본궤도'…내년 국비 1631억 확보", url: "https://n.news.naver.com/mnews/article/008/0005452853?sid=102" },
+      { theme: "바이오", title: "에이비엘바이오, 릴리 AI 신약 개발 플랫폼 튠랩 합류", url: "https://www.ablbio.com/kr/company/news_view/1098", src: "에이비엘바이오" },
+      { theme: "바이오", title: "현대약품, ‘미프진’ 국내 품목승인…독점 판권 확보로 수입·판매 개시 본격화", url: "https://www.datatooza.com/article/202612091110533044197fd7ab08_80", src: "데이터투자" },
+    ],
+  },
   "2026-12-09": {
     news: [
       { theme: "금리·환율", title: "美 국채금리 소폭 상승…연준 올해 마지막 금리 결정 앞두고 관망세", url: "https://www.news1.kr/world/usa-canada/6380427", src: "뉴스1" },
