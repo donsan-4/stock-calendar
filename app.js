@@ -1579,13 +1579,22 @@ function liftTitles(root) {
     if (rows.length < 20) {
       const seen = new Set(rows.map((x) => x.code));
       const same = VR_SRC.find((f) => f && f.date === vDate && (f.snaps || []).includes(snap));
-      const pools = [...(same ? same.snaps.filter((x) => x !== snap && x.view?.length && x.t <= snap.t).reverse().map((x) => x.view) : []),
+      // 같은 파일 직전 스냅샷은 15분 안쪽만(12-09 16:04 사용자 "이거 왜 비어" — kis-view에 남은 아침 08시대 장전 순위(등락률 빈칸)가 오후에 채움으로 들어옴)
+      const near = (x) => mins({ snap }) - mins({ snap: x }) <= 15;
+      const pools = [...(same ? same.snaps.filter((x) => x !== snap && x.view?.length && x.t <= snap.t && near(x)).reverse().map((x) => x.view) : []),
         ...cands.filter((c) => c.date === vDate && c.snap !== snap).map((c) => c.snap.view)];
       for (const v of pools) for (const [code, name, rate, a] of v) {
         if (rows.length >= 20) break;
         if (seen.has(code) || VR_ETF.test(name)) continue;
-        seen.add(code); rows.push({ code, name, rate, amt: amtOf.get(code) ?? (a > 0 ? a : undefined) });
+        seen.add(code); rows.push({ code, name, rate, fill: 1, amt: amtOf.get(code) ?? (a > 0 ? a : undefined) });
       }
+    }
+    // 등락률이 빈 종목(채움으로 들어온 종목 등)은 같은 날 가장 최근 스냅샷(거래대금·등락률 순위, 조회순위)의 등락률로 — 장전은 아래 예상체결 규칙을 따름
+    if (snap.t >= "09:00") {
+      const rateOf = new Map();
+      VR_SRC.filter((f) => f && f.date === vDate).flatMap((f) => (f.snaps || []).filter((x) => x.t <= snap.t && x.t >= "09:00").slice(-3)).sort((x, y) => y.t.localeCompare(x.t))
+        .forEach((sn) => ["s", "up", "dn", "view"].forEach((k) => (sn[k] || []).forEach((r) => { if (r[2] != null && !rateOf.has(r[0])) rateOf.set(r[0], r[2]); })));
+      rows.forEach((x) => { if ((x.rate == null || x.fill) && rateOf.has(x.code)) x.rate = rateOf.get(x.code); }); // 채움 종목은 옛 순위의 등락률보다 최신 값
     }
     // 장전(09:00 전): 키움이 0.0, 한투 NXT가 빈칸인 종목(NXT 미거래)은 KRX 예상체결 등락률(vexp, 08:30~)로, 그것도 없으면 '–' (12-08 사용자 "왜 0.0%")
     if (snap.t < "09:00") {
