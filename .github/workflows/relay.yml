@@ -1,0 +1,83 @@
+# 돈산 중계 서버(Cloudflare Workers, relay/ 폴더) 자동 배포
+# · main 에 relay/ 가 바뀌어 머지되면, 또는 Actions 탭 → "중계 서버 배포" → Run workflow 로 배포
+# · 배포 뒤 /v1/head 가 제대로 답하는지 확인하고, 그 주소를 data/relay-config.js 에 적어 main 에 올림(앱이 그 주소를 씀)
+#   점검에 실패하면 주소를 비워 둠 → 앱은 예전 방식(GitHub API)으로 자동 폴백
+# · PR 에선 실제 배포 없이 문법만 확인(--dry-run)
+# 시크릿: CLOUDFLARE_API_TOKEN(템플릿 'Edit Cloudflare Workers'), CLOUDFLARE_ACCOUNT_ID. 선택: GH_TOKEN 은 Cloudflare 쪽 Worker 시크릿(지금은 없어도 됨)
+name: 중계 서버 배포
+on:
+  push:
+    branches: [main]
+    paths: ["relay/**", ".github/workflows/relay.yml"]
+  pull_request:
+    paths: ["relay/**", ".github/workflows/relay.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: relay-${{ github.event_name }}
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: 문법 확인(배포 X)
+        working-directory: relay
+        run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/relay-dist
+  deploy:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: 시크릿 확인
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$T" ] || [ -z "$A" ]; then echo "::error::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID 시크릿이 없습니다"; exit 1; fi
+      - name: 배포
+        working-directory: relay
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy
+      - name: 주소 찾기·점검
+        id: url
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # 사용자 지정 주소(api.donsan.kr)를 쓰면 RELAY_URL 변수(Settings → Variables)에 적어 두면 그걸 우선
+          URL="${{ vars.RELAY_URL }}"
+          if [ -z "$URL" ]; then
+            SUB=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).result.subdomain||"")}catch{}})')
+            [ -n "$SUB" ] && URL="https://donsan-relay.$SUB.workers.dev"
+          fi
+          echo "주소: ${URL:-없음}"
+          OK=""
+          if [ -n "$URL" ]; then
+            for i in 1 2 3 4 5 6; do
+              if curl -fsS "$URL/v1/head" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(!/^[0-9a-f]{40}$/.test(j.b["movers-data"]))process.exit(1);console.log(s)})'; then OK=1; break; fi
+              sleep 10   # 새 workers.dev 주소는 처음 몇십 초 늦게 뜸
+            done
+          fi
+          if [ -z "$OK" ]; then echo "::warning::중계 서버 점검 실패 → 주소를 비워 둠(앱은 예전 방식)"; URL=""; fi
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+      - name: 앱에 주소 적기(바뀐 때만)
+        env:
+          URL: ${{ steps.url.outputs.url }}
+        run: |
+          printf '%s\n%s\n' '// 중계 서버 주소 — .github/workflows/relay.yml 이 배포·점검 뒤 자동으로 씀(손으로 고치지 말 것). 비어 있으면 relay.js 는 예전 방식(GitHub API)으로 받음.' "window.DS_RELAY = \"$URL\";" > data/relay-config.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/relay-config.js
+          if git diff --cached --quiet; then echo "그대로"; exit 0; fi
+          git commit -m "중계 서버 주소 자동 갱신"
+          git pull --rebase origin main
+          git push

@@ -1386,20 +1386,23 @@ function liftTitles(root) {
   //  → 1분에 한 번 movers-data 최신 커밋 번호(sha)만 API로 받고(40자, 모든 파일 공용) 파일은 raw/<sha>/… 고정 주소로 받음 = 올라오자마자 최신
   //  API 한도(IP당 시간 60번)에 걸리면 풀릴 때까지 예전처럼 브랜치 raw
   const MD_RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  let SHA = null, SHA_AT = 0, SHA_P = null, shaOff = 0;
-  window.dsMoversSha = () => {
-    if (SHA && Date.now() - SHA_AT < 25000) return Promise.resolve(SHA);
-    if (Date.now() < shaOff) return Promise.resolve(null);
-    return SHA_P || (SHA_P = fetch("https://api.github.com/repos/donsan-4/stock-calendar/commits/movers-data", { headers: { Accept: "application/vnd.github.sha" }, cache: "no-cache" })
-      .then((r) => { if (r.status === 403 || r.status === 429) shaOff = (+r.headers.get("x-ratelimit-reset") || 0) * 1000 || Date.now() + 600000; return r.ok ? r.text() : null; })
-      .then((t) => { t = (t || "").trim(); if (/^[0-9a-f]{40}$/.test(t)) { SHA = t; SHA_AT = Date.now(); return t; } return null; })
-      .catch(() => null).finally(() => { SHA_P = null; }));
-  };
-  // movers-data 파일 받기(경로는 movers-data 안 경로): 최신 sha 고정 주소 → 안 되면 브랜치 raw
-  window.dsMovers = (path, asText) => window.dsMoversSha().then((s) => (s ? fetch(`https://raw.githubusercontent.com/donsan-4/stock-calendar/${s}/${path}`) : Promise.reject(0)))
-    .then((r) => (r.ok ? r : Promise.reject(r.status)))
-    .catch(() => fetch(`${MD_RAW}${path}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r : Promise.reject(r.status))))
-    .then((r) => (asText ? r.text() : r.json()));
+  // 12-09 중계 서버: 받는 순서는 relay.js(중계 서버 → GitHub API → 브랜치 raw). relay.js 가 안 불렸을 때만 아래 예전 방식
+  if (!window.dsMovers) {
+    let SHA = null, SHA_AT = 0, SHA_P = null, shaOff = 0;
+    window.dsMoversSha = () => {
+      if (SHA && Date.now() - SHA_AT < 25000) return Promise.resolve(SHA);
+      if (Date.now() < shaOff) return Promise.resolve(null);
+      return SHA_P || (SHA_P = fetch("https://api.github.com/repos/donsan-4/stock-calendar/commits/movers-data", { headers: { Accept: "application/vnd.github.sha" }, cache: "no-cache" })
+        .then((r) => { if (r.status === 403 || r.status === 429) shaOff = (+r.headers.get("x-ratelimit-reset") || 0) * 1000 || Date.now() + 600000; return r.ok ? r.text() : null; })
+        .then((t) => { t = (t || "").trim(); if (/^[0-9a-f]{40}$/.test(t)) { SHA = t; SHA_AT = Date.now(); return t; } return null; })
+        .catch(() => null).finally(() => { SHA_P = null; }));
+    };
+    // movers-data 파일 받기(경로는 movers-data 안 경로): 최신 sha 고정 주소 → 안 되면 브랜치 raw
+    window.dsMovers = (path, asText) => window.dsMoversSha().then((s) => (s ? fetch(`https://raw.githubusercontent.com/donsan-4/stock-calendar/${s}/${path}`) : Promise.reject(0)))
+      .then((r) => (r.ok ? r : Promise.reject(r.status)))
+      .catch(() => fetch(`${MD_RAW}${path}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r : Promise.reject(r.status))))
+      .then((r) => (asText ? r.text() : r.json()));
+  }
   // 뉴스 [특징주] 제목으로 찾은 자동 테마(tools/autotheme.mjs, movers-data themes-auto.json) — 표·기록 다음, 이름 단서 앞
   let AUTO_TH = {}, autoTxt = "";
   // 12-08 사용자 "조회순위는 계속 변하잖아, 라벨링은 머지 없이": 수집이 미분류를 매분 찾아 넣으니 화면도 조회순위 받을 때마다 다시 읽음(바뀐 때만 다시 그림)
@@ -1868,7 +1871,7 @@ function liftTitles(root) {
   }
   function loadQuick() {
     const raw = (u, m) => fetch(`${u}?t=${Math.floor(Date.now() / m)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null));
-    fetch(DC_API, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    (window.dsFile ? window.dsFile("disclosure-data", "disclosure.json") : fetch(DC_API, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))))
       .catch(() => raw(DC_RAW, 60000)).then((j) => { if (j?.items) { QK.dc = j; renderQuick(); } }).catch(() => {});
     raw(TR_RAW, 300000).then((j) => { if (j?.keywords) { QK.tr = j; renderQuick(); } }).catch(() => {});
   }

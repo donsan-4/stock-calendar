@@ -4,7 +4,8 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
   const kDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-  const get = (p) => fetch(`${RAW}${p}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  // 12-09: 중계 서버(relay.js)가 있으면 최신 번호 고정 주소로(브랜치 raw는 5분 묵힘)
+  const get = (p) => (window.dsMovers ? window.dsMovers(p) : fetch(`${RAW}${p}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null))).catch(() => null);
   const money = (v) => (v >= 10000 ? `${(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`);
   const naver = (code) => `https://m.stock.naver.com/domestic/stock/${code}/total`;
   const stk = (x, cls = "") => `<a class="stk ${cls}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a>`;
