@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261209-1";
+  const V = "20261209-3";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -68,7 +68,6 @@
   //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
   // 12-08 사용자 "수급 버튼을 비중 막대 칸 오른쪽 아래에 두고 누르면 아래에 보이게" — 펼침은 기억
   let flowOpen = (() => { try { return localStorage.getItem("sc:rlFlow") === "1"; } catch (e) { return false; } })();
-  const invOk = () => !!(window.RD_INV?.by && window.RD_INV.date === FILE?.date && atIdx < 0);
   document.addEventListener("click", (e) => {
     if (!e.target.closest?.("#rdLive .rl-fbtn")) return;
     flowOpen = !flowOpen; try { localStorage.setItem("sc:rlFlow", flowOpen ? "1" : "0"); } catch (err) {}
@@ -78,7 +77,10 @@
   });
   function flows(R, at) {
     const I = window.RD_INV;
-    if (!I?.by || at || I.date !== FILE?.date) return "";
+    // 12-09 사용자 "수급탭 지금 안 보인다": 버튼은 늘 두고, 자료가 없거나 되감기 중이면 이유 한 줄
+    const note = (t) => `<div class="card rl-flow"><p class="rf-tt">테마 수급</p><p class="rf-ft">${t}</p></div>`;
+    if (at) return note("수급은 지금 기준 숫자라 되감기 중엔 숨겨요 · 막대를 맨 끝으로 밀면 다시 보여요");
+    if (!I?.by || I.date !== FILE?.date) return note(FILE?.date === kDay() && kst().toISOString().slice(11, 16) < "09:45" ? "오늘 수급 추정치는 09:40쯤 첫 자료가 나와요" : "수급 자료를 불러오는 중이에요");
     const L = R.themes.slice(0, CARDS).map((t, i) => {
       const sum = [0, 0, 0]; let n = 0;
       for (const x of t.stocks) { const v = I.by[x.code]; if (!v) continue; n++; v.forEach((a, k) => { if (a != null) sum[k] += a; }); }
@@ -133,7 +135,7 @@
     if (!tot) return "";
     return `<div class="rd-mix card"><div class="mx-bar">${R.themes.map((t, i) => `<i style="flex:${t.sum};--tc:${tc(t.name)}"></i>`).join("")}${solo ? `<i class="etc" style="flex:${solo}"></i>` : ""}</div>`
       + `<div class="mx-lg">${R.themes.slice(0, 5).map((t, i) => `<span style="--tc:${tc(t.name)}"><i></i>${esc(t.name)} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
-      + (invOk() ? `<button type="button" class="rl-fbtn${flowOpen ? " on" : ""}" aria-expanded="${flowOpen}">수급<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>` : "") + `</div>`;
+      + (FILE ? `<button type="button" class="rl-fbtn${flowOpen ? " on" : ""}" aria-expanded="${flowOpen}">수급<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>` : "") + `</div>`;
   }
   // 12-08 사용자: '전일 주도테마·주도주' 바 하나만 누르면 주도테마·주도주 → 핫한 특징테마 → 특징주 → 신고가 순서로 쭉
   function foldPrev(b) {
