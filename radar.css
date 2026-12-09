@@ -251,3 +251,12 @@ a.rd-why:hover { color: var(--text); }
 .rf-tt span { margin-left: 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
 #rdLive .rd-mix:has(.rl-fbtn) .mx-lg { padding-right: 58px; }
 .rl-flow.p3 .rf-r .th { font-size: 12px; letter-spacing: -0.03em; white-space: normal; word-break: keep-all; line-height: 1.25; }
+
+/* 앱 실시간 주도테마: 나란히 놓인 두 카드 높이·칸 맞춤(12-09 사용자 "두 칸 높이 맞춰라") — 머리·재료·종목 세 줄을 subgrid로 같은 높이에 */
+#rdLive .rd-grid { align-items: stretch; }
+#rdLive .rd-why0 { padding: 0; margin: 0; background: none; }
+@supports (grid-template-rows: subgrid) {
+  #rdLive .rd-card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+  #rdLive .rd-card > .rd-why:not(.rd-why0) { align-self: stretch; }
+  #rdLive .rd-card > .rd-bd { align-self: start; min-width: 0; }
+}
