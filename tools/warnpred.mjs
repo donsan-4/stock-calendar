@@ -34,7 +34,8 @@ export function warnToday(S, I) {
   if (!isTop15(S, i)) return null;
   // 예고 상태: 지난 10거래일(i-10 ~ i-1) 중 예고 사유가 생긴 날이 있으면
   let yego = null;
-  for (let j = Math.max(1, i - 10); j < i; j++) { const y = yegoAt(S, j); if (y) yego = { ...y, j }; }
+  // 불건전 사유(45%·75%)는 공개 자료로 확인이 안 돼 예고 상태 판단엔 안 씀(12-03 되짚기: 넣으면 큐리언트처럼 하루 일찍 예고로 잡혀 오탐)
+  for (let j = Math.max(1, i - 10); j < i; j++) { const y = yegoAt(S, j); if (y?.strict) yego = { ...y, j }; }
   // 오늘 예고 사유가 생기면 오늘 '예고'(지정은 그 뒤) → 지정 후보는 이미 예고 중인 종목만
   if (!yego) return null;
   const ir = (k) => (I && i >= k && I[i - k] ? pct(I[i], I[i - k]) : null);
