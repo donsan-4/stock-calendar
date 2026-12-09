@@ -1,0 +1,15 @@
+#!/bin/bash
+# 키움 수집 한 번 실행: run.sh intraday | movers | themes
+# · /opt/donsan/PAUSED 가 있으면 아무것도 안 함(노트북과 동시 실행 방지)
+# · 같은 작업이 아직 돌고 있으면 건너뜀(flock), 토큰은 kwrun.py가 한 파일로 같이 씀
+H=/opt/donsan; W=$H/kiwoom; job=$1; shift
+[ -f $H/PAUSED ] && exit 0
+[ -f $W/keys.txt ] || exit 0
+case "$job" in
+  intraday) py=donsan_intraday; lim=170; log=intraday/intraday_cron.txt ;;
+  movers)   py=donsan_movers;   lim=3600; log=movers_cron.txt ;;
+  themes)   py=donsan_themes;   lim=1200; log=themes_cron.txt ;;
+  *) echo "모르는 작업: $job"; exit 1 ;;
+esac
+mkdir -p $W/kiwoom_data/intraday
+cd $W && exec flock -n /tmp/donsan-$job.lock timeout $lim $H/venv/bin/python -u kwrun.py $py "$@" >> $W/kiwoom_data/$log 2>&1

@@ -1,0 +1,12 @@
+# 돈산 키움 수집 (server/kiwoom/update.sh 가 이 파일로 ubuntu 사용자 crontab을 덮어씀 — 직접 고치지 말고 저장소에서 고칠 것)
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+CRON_TZ=Asia/Seoul
+R=/opt/donsan/repo/server/kiwoom
+# 장중·장전·장후 조회순위/거래대금 상위 — 평일 07:25~23:59 1분마다 (노트북 예약 작업과 같음, 할 일은 스크립트가 시각 보고 정함)
+25-59 7 * * 1-5 $R/run.sh intraday
+* 8-23 * * 1-5  $R/run.sh intraday
+# 장마감 상위 종목(movers, 끝에 테마도) — 평일 15:50 + 빠진 날 채우기 17:50·21:50 (이미 있으면 몇 초 만에 끝남)
+50 15,17,21 * * 1-5 $R/run.sh movers
+# 저장소 코드 받아 오기 (PR 머지 → 10분 안에 서버 반영)
+*/10 * * * * $R/update.sh >> /opt/donsan/update_log.txt 2>&1
