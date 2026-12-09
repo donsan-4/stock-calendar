@@ -1382,13 +1382,29 @@ function liftTitles(root) {
   const NAME_THEME = [[/전선/, "전선/전력설비"], [/광통신/, "광통신"], [/로봇|로보틱스/, "로봇"], [/시큐|보안|양자/, "보안"], [/반도체/, "반도체"],
     [/바이오|제약|헬스케어|파마/, "바이오"], [/증권|금융지주|은행|캐피탈/, "증권·금융"], [/엔터|미디어/, "엔터·미디어"], [/게임/, "인터넷·게임"],
     [/에어로스페이스|항공우주|위성/, "우주항공"], [/화장품|코스메|뷰티|콜마/, "화장품·소비재"], [/건설/, "건설"], [/조선/, "조선"], [/지주$/, "지주·대형"]];
+  // 12-09 사용자 "왜케 텀이 기냐"(12:15에 12:10): raw 브랜치 주소(…/movers-data/…)는 GitHub가 5분 단위로 묵혀 줌(?t= 붙여도 그대로, 12-09 확인)
+  //  → 1분에 한 번 movers-data 최신 커밋 번호(sha)만 API로 받고(40자, 모든 파일 공용) 파일은 raw/<sha>/… 고정 주소로 받음 = 올라오자마자 최신
+  //  API 한도(IP당 시간 60번)에 걸리면 풀릴 때까지 예전처럼 브랜치 raw
+  const MD_RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
+  let SHA = null, SHA_AT = 0, SHA_P = null, shaOff = 0;
+  window.dsMoversSha = () => {
+    if (SHA && Date.now() - SHA_AT < 25000) return Promise.resolve(SHA);
+    if (Date.now() < shaOff) return Promise.resolve(null);
+    return SHA_P || (SHA_P = fetch("https://api.github.com/repos/donsan-4/stock-calendar/commits/movers-data", { headers: { Accept: "application/vnd.github.sha" }, cache: "no-cache" })
+      .then((r) => { if (r.status === 403 || r.status === 429) shaOff = (+r.headers.get("x-ratelimit-reset") || 0) * 1000 || Date.now() + 600000; return r.ok ? r.text() : null; })
+      .then((t) => { t = (t || "").trim(); if (/^[0-9a-f]{40}$/.test(t)) { SHA = t; SHA_AT = Date.now(); return t; } return null; })
+      .catch(() => null).finally(() => { SHA_P = null; }));
+  };
+  // movers-data 파일 받기(경로는 movers-data 안 경로): 최신 sha 고정 주소 → 안 되면 브랜치 raw
+  window.dsMovers = (path, asText) => window.dsMoversSha().then((s) => (s ? fetch(`https://raw.githubusercontent.com/donsan-4/stock-calendar/${s}/${path}`) : Promise.reject(0)))
+    .then((r) => (r.ok ? r : Promise.reject(r.status)))
+    .catch(() => fetch(`${MD_RAW}${path}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r : Promise.reject(r.status))))
+    .then((r) => (asText ? r.text() : r.json()));
   // 뉴스 [특징주] 제목으로 찾은 자동 테마(tools/autotheme.mjs, movers-data themes-auto.json) — 표·기록 다음, 이름 단서 앞
   let AUTO_TH = {}, autoTxt = "";
   // 12-08 사용자 "조회순위는 계속 변하잖아, 라벨링은 머지 없이": 수집이 미분류를 매분 찾아 넣으니 화면도 조회순위 받을 때마다 다시 읽음(바뀐 때만 다시 그림)
-  const loadAuto = () => fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/themes-auto.json?t=" + Math.floor(Date.now() / 60e3), { cache: "no-store" })
-    .then((r) => r.ok ? r.text() : null).then((t) => { if (!t || t === autoTxt) return; const j = JSON.parse(t); if (j && typeof j === "object") { autoTxt = t; AUTO_TH = j; window.AUTO_TH = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
-  const loadRdNews = () => fetch(`https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/intraday/radar-news-${todayStr}.json?t=` + Math.floor(Date.now() / 60e3), { cache: "no-store" })
-    .then((r) => r.ok ? r.text() : null).then((t) => { if (!t || t === rdNewsTxt) return; const j = JSON.parse(t); if (j && typeof j === "object") { rdNewsTxt = t; RD_NEWS = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
+  const loadAuto = () => window.dsMovers("themes-auto.json", true).then((t) => { if (!t || t === autoTxt) return; const j = JSON.parse(t); if (j && typeof j === "object") { autoTxt = t; AUTO_TH = j; window.AUTO_TH = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
+  const loadRdNews = () => window.dsMovers(`intraday/radar-news-${todayStr}.json`, true).then((t) => { if (!t || t === rdNewsTxt) return; const j = JSON.parse(t); if (j && typeof j === "object") { rdNewsTxt = t; RD_NEWS = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
   loadAuto(); loadRdNews();
   window.addEventListener("rd-th", () => renderViewRank()); // 레이더가 오늘 돈 흐름으로 굳힌 테마(radar-live.js)
   const nameTheme = (nm) => (NAME_THEME.find(([re]) => re.test(nm)) || [])[1] || null;
@@ -1497,11 +1513,8 @@ function liftTitles(root) {
   }
   // GitHub API(1분 단위 최신)는 IP당 시간 60번 한도 → 지금 화면에 꼭 필요한 파일만 API, 나머지는 raw(최대 5분 늦음) (12-08 사용자 "08:27인데 08:22")
   //  12-08 점검: 한도에 걸리면(403·429) 풀릴 때까지 API는 건너뛰고 바로 raw(실패 요청을 매분 두 번씩 보내던 것)
-  let apiOff = 0;
-  const flowGet = (api, raw, viaApi = true) => (viaApi && Date.now() > apiOff ? fetch(api, { headers: { Accept: "application/vnd.github.raw" }, cache: "no-cache" }) : Promise.reject(0))
-    .then((r) => { if (r.status === 403 || r.status === 429) apiOff = (+r.headers.get("x-ratelimit-reset") || 0) * 1000 || Date.now() + 600000; return r.ok ? r.json() : Promise.reject(r.status); })
-    .catch(() => fetch(`${raw}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))))
-    .catch(() => null);
+  //  12-09: 파일마다 API로 받던 것(분당 2~3번 → 30분이면 한도) → 최신 sha 한 번 + raw 고정 주소(window.dsMovers). api·viaApi 인자는 예전 호출 모양 유지용
+  const flowGet = (api, raw) => window.dsMovers(raw.slice(MD_RAW.length)).catch(() => null);
   // NXT 프리마켓(08:00~08:50): 넥스트레이드 거래대금 상위 10(12-07 사용자) — 테마로 묶어 보여 주기만, 조건식(1,500억+15%)은 안 씀
   let PRE = null;
   const PRE_TOP = 10;
