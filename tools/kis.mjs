@@ -609,6 +609,13 @@ async function inv(mode) {
   for (const r of last.s) rows.set(r[0], r);
   for (const r of last.up || []) if (!rows.has(r[0]) && r[2] >= 5 && r[3] >= 300) rows.set(r[0], r);
   const close = mode === "close";
+  // 12-09 사용자 "잠정수급 안 나온다": 정해진 '그 1분'에만 받으면 이어달리기 사이 빈 1분(09:40 등)에 걸려 통째로 건너뜀
+  // → 매분 불러도 되게: 지금 시각 기준 마지막 받을 시각(MARK)을 이미 받았으면 바로 끝(파일 하나만 읽음)
+  const MARKS = close ? ["15:50", "16:20", "16:50", "17:20", "17:50", "18:20", "18:50"] : ["09:40", "10:10", "11:30", "13:30", "14:40", "15:00"];
+  const mark = MARKS.filter((m) => m <= hm).pop();
+  if (!mark) { console.log(`${hm} 수급 받을 시각 아님`); return; }
+  const prev = await ghRead("intraday/inv-latest.json");
+  if (prev?.date === day && prev.kind === (close ? "close" : "est") && prev.t >= mark) return;
   const by = {};
   let slot = 0, got = 0;
   for (const [code, r] of rows) {

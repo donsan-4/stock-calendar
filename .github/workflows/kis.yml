@@ -88,7 +88,7 @@ jobs:
               elif [ "$(hm)" -lt 1550 ]; then node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"; node tools/kis.mjs asnap || echo "[$i] NXT 애프터 실패"   # 15:35부터 NXT 애프터 레이더(12-08 사용자 "넥장도")
               else node tools/kis.mjs asnap || echo "[$i] NXT 애프터 실패"; node tools/kis.mjs vsnap || echo "[$i] 애프터마켓 조회순위 실패"; fi   # 15:50~20:00 NXT 애프터 레이더 + 조회순위
               # 종목별 수급(12-08 사용자): 장중 추정가집계는 하루 5번(09:30·10:00·11:20·13:20·14:30 무렵, 10분쯤 늦을 수 있음) → 그 뒤 몇 분에 받음, 마감 잠정은 15:50부터 30분마다 19:00까지
-              case "$(hm)" in 0940|1010|1130|1330|1440|1500) node tools/kis.mjs inv est || echo "[$i] 수급 추정 실패" ;; 1550|1620|1650|1720|1750|1820|1850) node tools/kis.mjs inv close || echo "[$i] 수급 마감 실패" ;; esac
+              if [ "$(hm)" -ge 0940 ] && [ "$(hm)" -lt 1535 ]; then node tools/kis.mjs inv est || echo "[$i] 수급 추정 실패"; elif [ "$(hm)" -ge 1550 ] && [ "$(hm)" -lt 1900 ]; then node tools/kis.mjs inv close || echo "[$i] 수급 마감 실패"; fi   # 매분 불러도 kis.mjs가 이미 받은 시각이면 바로 끝(12-09: 09:40이 이어달리기 틈에 빠졌던 것)
               # 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 매분(12-08 사용자 "조회순위는 계속 변하잖아"), 새 미분류가 없으면 검색 안 함, 실패해도 수집은 계속
               if [ "$(hm)" -ge 0800 ]; then node tools/autotheme.mjs || true; fi
               # 레이더 '오늘 왜 오르나' 뉴스(radar.html) — 3분마다, 15:40까지
