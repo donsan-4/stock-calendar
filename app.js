@@ -1383,14 +1383,14 @@ function liftTitles(root) {
     [/바이오|제약|헬스케어|파마/, "바이오"], [/증권|금융지주|은행|캐피탈/, "증권·금융"], [/엔터|미디어/, "엔터·미디어"], [/게임/, "인터넷·게임"],
     [/에어로스페이스|항공우주|위성/, "우주항공"], [/화장품|코스메|뷰티|콜마/, "화장품·소비재"], [/건설/, "건설"], [/조선/, "조선"], [/지주$/, "지주·대형"]];
   // 12-09 사용자 "왜케 텀이 기냐"(12:15에 12:10): raw 브랜치 주소(…/movers-data/…)는 GitHub가 5분 단위로 묵혀 줌(?t= 붙여도 그대로, 12-09 확인)
-  //  → 1분에 한 번 movers-data 최신 커밋 번호(sha)만 API로 받고(40자, 모든 파일 공용) 파일은 raw/<sha>/… 고정 주소로 받음 = 올라오자마자 최신
+  //  → 1분에 한 번 movers-data 최신 커밋 번호(sha)만 API로 받고(40자, 모든 파일 공용, 8초만 재사용 — 25초였을 땐 레이더가 :20초에 받은 번호를 :32초 갱신이 다시 써서 1분 늦음) 파일은 raw/<sha>/… 고정 주소로 받음 = 올라오자마자 최신
   //  API 한도(IP당 시간 60번)에 걸리면 풀릴 때까지 예전처럼 브랜치 raw
   const MD_RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
   // 12-09 중계 서버: 받는 순서는 relay.js(중계 서버 → GitHub API → 브랜치 raw). relay.js 가 안 불렸을 때만 아래 예전 방식
   if (!window.dsMovers) {
     let SHA = null, SHA_AT = 0, SHA_P = null, shaOff = 0;
     window.dsMoversSha = () => {
-      if (SHA && Date.now() - SHA_AT < 25000) return Promise.resolve(SHA);
+      if (SHA && Date.now() - SHA_AT < 8000) return Promise.resolve(SHA);
       if (Date.now() < shaOff) return Promise.resolve(null);
       return SHA_P || (SHA_P = fetch("https://api.github.com/repos/donsan-4/stock-calendar/commits/movers-data", { headers: { Accept: "application/vnd.github.sha" }, cache: "no-cache" })
         .then((r) => { if (r.status === 403 || r.status === 429) shaOff = (+r.headers.get("x-ratelimit-reset") || 0) * 1000 || Date.now() + 600000; return r.ok ? r.text() : null; })

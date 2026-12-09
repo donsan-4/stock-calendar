@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261209-5";
+  const V = "20261209-6";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -81,14 +81,16 @@
     const I = window.RD_INV;
     // 12-09 사용자 "수급탭 지금 안 보인다": 버튼은 늘 두고, 자료가 없거나 되감기 중이면 이유 한 줄
     const note = (t) => `<div class="card rl-flow"><p class="rf-tt">테마 수급</p><p class="rf-ft">${t}</p></div>`;
-    if (at) return note("수급은 지금 기준 숫자라 되감기 중엔 숨겨요 · 막대를 맨 끝으로 밀면 다시 보여요");
-    if (!I?.by || I.date !== FILE?.date) return note(FILE?.date === kDay() && kst().toISOString().slice(11, 16) < "09:45" ? "오늘 수급 추정치는 09:40쯤 첫 자료가 나와요" : "수급 자료를 불러오는 중이에요");
+    // 12-09 사용자 "수급탭 자꾸 없어지네": 카드를 옆으로 밀다 되감기 막대를 건드리면 '되감기 중엔 숨겨요'로, 카드 종목에 자료가 없으면 아예 빈칸으로 바뀌던 것
+    //  → 되감기 중에도 지금 기준 수급을 그대로 보여 주고(밑줄에 '지금 기준'), 카드 종목 자료가 없으면 다음 추정 시각 한 줄
+    const hm = kst().toISOString().slice(11, 16), nextM = ["09:40", "10:10", "11:30", "13:30", "14:40", "15:00", "15:50"].find((m) => m > hm);
+    if (!I?.by || I.date !== FILE?.date) return note(FILE?.date === kDay() && hm < "09:45" ? "오늘 수급 추정치는 09:40쯤 첫 자료가 나와요" : "수급 자료를 불러오는 중이에요");
     const L = R.themes.slice(0, CARDS).map((t, i) => {
       const sum = [0, 0, 0]; let n = 0;
       for (const x of t.stocks) { const v = I.by[x.code]; if (!v) continue; n++; v.forEach((a, k) => { if (a != null) sum[k] += a; }); }
       return { t, i, sum, n };
     }).filter((x) => x.n);
-    if (!L.length) return "";
+    if (!L.length) return note(`지금 카드 종목은 수급 자료가 아직 없어요${FILE?.date === kDay() && nextM ? ` · 다음 추정 ${nextM}쯤` : ""}`);
     const cols = I.hasP ? [1, 2, 0] : [1, 2];
     const sc = Math.max(1, ...L.flatMap((x) => cols.map((k) => Math.abs(x.sum[k]))));
     const cell = (v) => { const w = Math.min(50, (Math.abs(v) / sc) * 50); return `<span class="c"><span class="bar"><i class="${v >= 0 ? "b" : "s"}" style="width:${w.toFixed(1)}%"></i></span><b class="${v >= 0 ? "b" : "s"}">${v > 0 ? "+" : ""}${Math.round(v).toLocaleString()}</b></span>`; };
@@ -96,7 +98,7 @@
     return `<div class="card rl-flow${I.hasP ? " p3" : ""}"><p class="rf-tt">테마 수급 <span>${esc(I.note || "")} ${esc(I.t || "")}</span></p>`
       + `<div class="rf-r rf-hd"><span></span>${cols.map((k) => `<span>${name[k]}</span>`).join("")}</div>`
       + L.map((x) => `<div class="rf-r"><span class="th" style="--tc:${tc(x.t.name)}"><i></i>${esc(x.t.name)}</span>${cols.map((k) => cell(x.sum[k])).join("")}</div>`).join("")
-      + `<p class="rf-ft">카드에 든 종목(최대 6개) 순매수 합, 억 · ${I.kind === "close" ? "장 마감 잠정(저녁까지 조금 바뀔 수 있음)" : "장중 추정치(외인·기관만, 하루 5번, 마감과 차이 큼)"}</p></div>`;
+      + `<p class="rf-ft">${at ? "되감기와 상관없이 지금 기준 · " : ""}카드에 든 종목(최대 6개) 순매수 합, 억 · ${I.kind === "close" ? "장 마감 잠정(저녁까지 조금 바뀔 수 있음)" : "장중 추정치(외인·기관만, 하루 5번, 마감과 차이 큼)"}</p></div>`;
   }
   function list(st) {
     const xs = st.slice(0, MAXS);
