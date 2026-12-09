@@ -608,11 +608,13 @@
   }
 
   // 주도1·주도2…: rank 를 직접 넣은 종목이 먼저(사람 지정), 그다음 노란 표시 조건(거래대금·등락률)을 모두 채운 주도주가 먼저, 그다음은 거래대금 큰 순
+  // 12-09 사용자 "거래대금 2000억 + 15%고가 충족 안된애는 주도로 넣지마 아예": 대금 2,000억↑ + 고가(high, 없으면 등락률) +15%↑ 못 채우면 사람 지정(rank)이어도 주도 번호 X
+  const isLead = (x) => x.amount != null && x.amount >= AMT_HL_MIN && (x.high ?? x.rate ?? -99) >= RATE_HL_MIN;
   function leadOrder(L) {
     const pool = [...(L.features || []), ...(L.highs || [])];
     const info = (x) => { const f = pool.find((r) => r.name === x.name) || {}; return { ...x, amount: x.amount ?? f.amount, rate: x.rate ?? f.rate }; };
     const seen = new Set();
-    return (L.sectors || []).flatMap((s) => (s.stocks || []).map((x) => ({ ...x, sector: s.name }))).filter((x) => !seen.has(x.name) && seen.add(x.name)).map(info)
+    return (L.sectors || []).flatMap((s) => (s.stocks || []).map((x) => ({ ...x, sector: s.name }))).filter((x) => !seen.has(x.name) && seen.add(x.name)).map(info).filter(isLead)
       .sort((a, b) => ((a.rank ?? 99) - (b.rank ?? 99)) || (isAmtHl(b) - isAmtHl(a)) || ((b.amount ?? -1) - (a.amount ?? -1)));
   }
 
