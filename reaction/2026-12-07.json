@@ -1,6 +1,6 @@
 {
  "date": "2026-12-07",
- "made": "2026-12-09T07:43",
+ "made": "2026-12-09T16:10",
  "note": "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억). inertia = 재료 전 가격 대비 D+1·2·3·5 종가 누적 %(c1~c5)·D0~D5 최고 고가(max5)·D5 종가/D0 종가(hold5)·거래대금 흐름(tv, tvKeep=D1~D3 평균÷D0). mkt0 = 반응일 코스피·코스닥 %와 상승장/보합/하락장, mkt5 = D0~D5 지수 누적 %",
  "count": 76,
  "withCompany": 22,
@@ -58,9 +58,11 @@
      "inertia": {
       "tv": [
        28368,
-       20246
+       20246,
+       20386
       ],
-      "c1": -2.5
+      "c1": -2.5,
+      "c2": -4.6
      }
     }
    ]
@@ -82,17 +84,15 @@
    "url": "https://n.news.naver.com/mnews/article/215/0001275198?rc=N&ntype=RANKING&sid=001",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -146,19 +146,15 @@
    "url": "https://www.mediapen.com/news/view/1142607",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 1,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 1,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -181,23 +177,15 @@
    "url": "https://www.mt.co.kr/world/2026/12/06/2026120210203250738",
    "label0": {
     "f": 2,
-    "c": 3,
+    "c": 2,
     "p": 2,
-    "tags": [
-     "f",
-     "c",
-     "p"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 3,
     "p": 2,
-    "tags": [
-     "f",
-     "c",
-     "p"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -251,13 +239,13 @@
    "url": "https://n.news.naver.com/mnews/article/005/0001889516?sid=101",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -315,9 +303,11 @@
      "inertia": {
       "tv": [
        7,
-       15
+       15,
+       5
       ],
-      "c1": 4.6
+      "c1": 4.6,
+      "c2": 4.6
      }
     }
    ]
@@ -341,17 +331,13 @@
     "f": 2,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -377,10 +363,13 @@
       "tv": [
        503,
        299,
-       171
+       171,
+       146
       ],
       "c1": -13.2,
-      "c2": -12.9
+      "c2": -12.9,
+      "c3": -11.3,
+      "tvKeep": 0.41
      }
     }
    ]
@@ -402,13 +391,13 @@
    "url": "https://www.medicopharma.co.kr/news/articleView.html?idxno=70796",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -436,10 +425,13 @@
       "tv": [
        276,
        481,
-       614
+       614,
+       311
       ],
       "c1": -9.7,
-      "c2": -10.5
+      "c2": -10.5,
+      "c3": -4.8,
+      "tvKeep": 1.7
      }
     }
    ]
@@ -463,17 +455,13 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -536,10 +524,13 @@
       "tv": [
        21,
        8,
-       5
+       5,
+       10
       ],
       "c1": -14,
-      "c2": -13.4
+      "c2": -13.4,
+      "c3": -13.9,
+      "tvKeep": 0.37
      }
     }
    ]
@@ -561,17 +552,15 @@
    "url": "https://n.news.naver.com/article/366/0001209288",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -596,19 +585,13 @@
     "f": 2,
     "c": 2,
     "p": 1,
-    "tags": [
-     "f",
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 3,
     "p": 1,
-    "tags": [
-     "f",
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -632,10 +615,13 @@
       "tv": [
        50238,
        28368,
-       20246
+       20246,
+       20386
       ],
       "c1": -7,
-      "c2": -6.9
+      "c2": -6.9,
+      "c3": -8.9,
+      "tvKeep": 0.46
      }
     }
    ]
@@ -694,9 +680,11 @@
      "inertia": {
       "tv": [
        800,
-       732
+       732,
+       575
       ],
-      "c1": 13.8
+      "c1": 13.8,
+      "c2": 13.9
      }
     }
    ]
@@ -749,13 +737,13 @@
    "url": "https://www.reuters.com/legal/litigation/trump-signs-energy-infrastructure-permitting-bill-into-law-2026-12-03/",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -782,17 +770,13 @@
     "f": 3,
     "c": 0,
     "p": 1,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 1,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -815,17 +799,15 @@
    "url": "https://www.newspim.com/news/view/20261203001174",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -850,17 +832,13 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -886,10 +864,13 @@
       "tv": [
        38,
        13,
-       12
+       12,
+       10
       ],
       "c1": -2.8,
-      "c2": 0.9
+      "c2": 0.9,
+      "c3": -3.2,
+      "tvKeep": 0.31
      }
     }
    ]
@@ -911,13 +892,13 @@
    "url": "https://www.theguru.co.kr/news/article.html?no=110616",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -1042,10 +1023,13 @@
       "tv": [
        74073,
        37123,
-       38306
+       38306,
+       25304
       ],
       "c1": -7.9,
-      "c2": -5.3
+      "c2": -5.3,
+      "c3": -7.4,
+      "tvKeep": 0.45
      }
     }
    ]
@@ -1166,10 +1150,13 @@
       "tv": [
        789,
        2856,
-       3543
+       3543,
+       938
       ],
       "c1": 65.8,
-      "c2": 67.1
+      "c2": 67.1,
+      "c3": 51.5,
+      "tvKeep": 3.1
      }
     }
    ]
@@ -1193,19 +1180,13 @@
     "f": 2,
     "c": 2,
     "p": 1,
-    "tags": [
-     "f",
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 2,
     "p": 1,
-    "tags": [
-     "f",
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1263,17 +1244,15 @@
    "url": "https://www.hankyung.com/article/2026120512396",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1420,7 +1399,7 @@
    "url": "https://www.newspim.com/news/view/20261203001266",
    "label0": {
     "f": 2,
-    "c": 3,
+    "c": 2,
     "p": 2,
     "tags": [
      "f",
@@ -1492,17 +1471,13 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1525,17 +1500,15 @@
    "url": "https://www.mt.co.kr/tech/2026/12/06/2026120613241866905",
    "label0": {
     "f": 1,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 1,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1560,17 +1533,13 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1593,9 +1562,11 @@
      "inertia": {
       "tv": [
        1001,
-       1296
+       1296,
+       1078
       ],
-      "c1": 3.7
+      "c1": 3.7,
+      "c2": 6.2
      }
     }
    ]
@@ -1619,17 +1590,13 @@
     "f": 3,
     "c": 0,
     "p": 1,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 1,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1652,17 +1619,15 @@
    "url": "https://view.asiae.co.kr/article/2026120317373883037",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1715,16 +1680,18 @@
      "d1": {
       "open": -6.8,
       "high": 7.3,
-      "close": -11.9,
+      "close": -12,
       "tv": 58,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        26,
-       58
+       58,
+       120
       ],
-      "c1": 14.4
+      "c1": 14.4,
+      "c2": 24.6
      }
     }
    ]
@@ -1746,13 +1713,13 @@
    "url": "https://www.mt.co.kr/world/2026/12/07/2026120619222374558",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -1816,9 +1783,11 @@
      "inertia": {
       "tv": [
        459,
-       402
+       402,
+       318
       ],
-      "c1": -0.2
+      "c1": -0.2,
+      "c2": -2.1
      }
     },
     {
@@ -1839,9 +1808,11 @@
      "inertia": {
       "tv": [
        7284,
-       6448
+       6448,
+       3433
       ],
-      "c1": -1.7
+      "c1": -1.7,
+      "c2": -3.7
      }
     }
    ]
@@ -1863,13 +1834,13 @@
    "url": "https://www.joongang.co.kr/article/25484921",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -1896,17 +1867,13 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1931,9 +1898,11 @@
      "inertia": {
       "tv": [
        0,
+       0,
        0
       ],
-      "c1": 1.9
+      "c1": 1.9,
+      "c2": 0.8
      }
     }
    ]
@@ -1985,16 +1954,18 @@
      "d1": {
       "open": -2.9,
       "high": 5.1,
-      "close": 1.8,
+      "close": 2.2,
       "tv": 1,
       "tvEst": true
      },
      "inertia": {
       "tv": [
        1,
+       1,
        1
       ],
-      "c1": 3.7
+      "c1": 4.1,
+      "c2": 2.2
      }
     }
    ]
@@ -2016,13 +1987,13 @@
    "url": "https://www.hankookilbo.com/news/article/A2026120322240004607?did=NA",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -2080,19 +2051,13 @@
     "f": 3,
     "c": 2,
     "p": 0,
-    "tags": [
-     "f",
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 2,
     "p": 0,
-    "tags": [
-     "f",
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2117,9 +2082,11 @@
      "inertia": {
       "tv": [
        112,
-       76
+       76,
+       156
       ],
-      "c1": 5.3
+      "c1": 5.3,
+      "c2": 11.2
      }
     }
    ]
@@ -2273,17 +2240,13 @@
     "f": 3,
     "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2306,13 +2269,13 @@
    "url": "https://www.sedaily.com/article/20123236?ref=naver",
    "label0": {
     "f": 1,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 1,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -2337,19 +2300,15 @@
    "url": "https://biz.chosun.com/industry/company/2026/12/07/2GQACCD26JDSZKLGFGAH7QL6N4/?utm_source=naver&utm_medium=original&utm_campaign=biz",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 1,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 1,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2374,17 +2333,13 @@
     "f": 2,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2408,9 +2363,11 @@
      "inertia": {
       "tv": [
        300,
-       693
+       693,
+       800
       ],
-      "c1": 9.8
+      "c1": 9.8,
+      "c2": 15
      }
     }
    ]
@@ -2468,9 +2425,11 @@
      "inertia": {
       "tv": [
        37123,
-       38306
+       38306,
+       25304
       ],
-      "c1": -0.6
+      "c1": -0.6,
+      "c2": -2.7
      }
     }
    ]
@@ -2494,17 +2453,13 @@
     "f": 3,
     "c": 0,
     "p": 1,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 1,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2529,17 +2484,13 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2593,17 +2544,15 @@
    "url": "https://www.kmib.co.kr/article/20261206501284",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2667,9 +2616,11 @@
      "inertia": {
       "tv": [
        481,
-       233
+       233,
+       155
       ],
-      "c1": 3.5
+      "c1": 3.5,
+      "c2": 2.2
      }
     }
    ]
@@ -2693,18 +2644,13 @@
     "f": 2,
     "c": 1,
     "p": 1,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 2,
     "p": 1,
-    "tags": [
-     "f",
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2729,9 +2675,11 @@
      "inertia": {
       "tv": [
        501,
-       698
+       698,
+       863
       ],
-      "c1": -4.4
+      "c1": -4.4,
+      "c2": -6.2
      }
     }
    ]
@@ -2753,17 +2701,15 @@
    "url": "https://www.fnnews.com/news/202612061809546260",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2848,17 +2794,15 @@
    "url": "https://weekly.khan.co.kr/article/202612062357001",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2912,13 +2856,13 @@
    "url": "https://www.joongang.co.kr/article/25485128",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -2945,19 +2889,13 @@
     "f": 2,
     "c": 2,
     "p": 1,
-    "tags": [
-     "f",
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 3,
     "p": 1,
-    "tags": [
-     "f",
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2982,17 +2920,13 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -3017,9 +2951,11 @@
      "inertia": {
       "tv": [
        97,
-       123
+       123,
+       169
       ],
-      "c1": -2.2
+      "c1": -2.2,
+      "c2": -1.4
      }
     }
    ]
@@ -3043,17 +2979,13 @@
     "f": 3,
     "c": 0,
     "p": 1,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 1,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -3144,9 +3076,11 @@
      "inertia": {
       "tv": [
        224,
-       207
+       207,
+       364
       ],
-      "c1": 1.9
+      "c1": 1.9,
+      "c2": 5
      }
     }
    ]

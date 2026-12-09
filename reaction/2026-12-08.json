@@ -1,6 +1,6 @@
 {
  "date": "2026-12-08",
- "made": "2026-12-09T07:43",
+ "made": "2026-12-09T16:10",
  "note": "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억). inertia = 재료 전 가격 대비 D+1·2·3·5 종가 누적 %(c1~c5)·D0~D5 최고 고가(max5)·D5 종가/D0 종가(hold5)·거래대금 흐름(tv, tvKeep=D1~D3 평균÷D0). mkt0 = 반응일 코스피·코스닥 %와 상승장/보합/하락장, mkt5 = D0~D5 지수 누적 %",
  "count": 79,
  "withCompany": 28,
@@ -10,7 +10,7 @@
    "t": "2026-12-08T06:00",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -23,7 +23,7 @@
    "url": "https://www.news1.kr/world/international-economy/6379044",
    "label0": {
     "f": 2,
-    "c": 3,
+    "c": 2,
     "p": 2,
     "tags": [
      "f",
@@ -49,7 +49,7 @@
    "t": "2026-12-08T06:53",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -62,17 +62,15 @@
    "url": "https://www.news1.kr/world/international-economy/6379057",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -82,7 +80,7 @@
    "t": "2026-12-08T05:51",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -113,7 +111,7 @@
    "t": "2026-12-08T05:29",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -126,19 +124,15 @@
    "url": "https://www.news1.kr/world/usa-canada/6379040",
    "label0": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -161,19 +155,15 @@
    "url": "https://biz.chosun.com/stock/stock_general/2026/12/07/2RUNHJZWTRC4TFO4YZF55Y3KWM",
    "label0": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -183,7 +173,7 @@
    "t": "2026-12-07T17:43",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -196,13 +186,13 @@
    "url": "https://www.sedaily.com/article/20123769",
    "label0": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -214,7 +204,7 @@
    "t": "2026-12-07T16:58",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -227,19 +217,15 @@
    "url": "https://www.techm.kr/news/articleView.html?idxno=158137",
    "label0": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -249,7 +235,7 @@
    "t": "2026-12-07T17:47",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -262,13 +248,13 @@
    "url": "https://www.hankyung.com/article/2026120749011",
    "label0": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -280,7 +266,7 @@
    "t": "2026-12-07T22:00",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -311,7 +297,7 @@
    "t": "2026-12-08T07:21",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -346,7 +332,7 @@
    "t": "2026-12-08T06:30",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -377,7 +363,7 @@
    "t": "2026-12-08T05:52",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -417,11 +403,19 @@
       "close": 0.1,
       "tv": 20246
      },
-     "d1": null,
+     "d1": {
+      "open": -1.8,
+      "high": -1.1,
+      "close": -2.1,
+      "tv": 20386,
+      "tvEst": true
+     },
      "inertia": {
       "tv": [
-       20246
-      ]
+       20246,
+       20386
+      ],
+      "c1": -2.1
      }
     }
    ]
@@ -430,7 +424,7 @@
    "t": "2026-12-07T18:46",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -443,13 +437,13 @@
    "url": "https://www.hankyung.com/article/2026120750467",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -461,7 +455,7 @@
    "t": "2026-12-07T21:03",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -492,7 +486,7 @@
    "t": null,
    "timing": "시각모름",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -523,7 +517,7 @@
    "t": "2026-12-07T16:04",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -554,7 +548,7 @@
    "t": "2026-12-08T07:07",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -598,13 +592,13 @@
    "url": "https://n.news.naver.com/mnews/article/028/0002835715",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -631,17 +625,13 @@
     "f": 3,
     "c": 1,
     "p": 1,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 1,
     "p": 1,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -666,9 +656,11 @@
      "inertia": {
       "tv": [
        10,
-       9
+       9,
+       15
       ],
-      "c1": 7
+      "c1": 7,
+      "c2": 8.3
      }
     }
    ]
@@ -692,17 +684,13 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -727,17 +715,13 @@
     "f": 2,
     "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -762,9 +746,11 @@
      "inertia": {
       "tv": [
        97,
-       123
+       123,
+       169
       ],
-      "c1": -2.2
+      "c1": -2.2,
+      "c2": -1.4
      }
     }
    ]
@@ -788,17 +774,13 @@
     "f": 2,
     "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -808,7 +790,7 @@
    "t": null,
    "timing": "시각모름",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -821,19 +803,15 @@
    "url": "https://www.newsprime.co.kr/news/article/?no=757980",
    "label0": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -848,11 +826,19 @@
       "tv": 202,
       "tvEst": true
      },
-     "d1": null,
+     "d1": {
+      "open": -0.3,
+      "high": 2.3,
+      "close": -4.5,
+      "tv": 56,
+      "tvEst": true
+     },
      "inertia": {
       "tv": [
-       202
-      ]
+       202,
+       56
+      ],
+      "c1": -6.6
      }
     }
    ]
@@ -876,18 +862,13 @@
     "f": 2,
     "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 2,
     "p": 0,
-    "tags": [
-     "f",
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -910,9 +891,11 @@
      "inertia": {
       "tv": [
        28368,
-       20246
+       20246,
+       20386
       ],
-      "c1": -2.5
+      "c1": -2.5,
+      "c2": -4.6
      }
     }
    ]
@@ -970,9 +953,11 @@
      "inertia": {
       "tv": [
        412,
-       512
+       512,
+       385
       ],
-      "c1": 11.9
+      "c1": 11.9,
+      "c2": 7.2
      }
     }
    ]
@@ -994,13 +979,13 @@
    "url": "https://n.news.naver.com/mnews/article/421/0009330159?sid=101",
    "label0": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -1025,19 +1010,15 @@
    "url": "https://www.edaily.co.kr/News/Read?newsId=02013926645676224&mediaCodeNo=257",
    "label0": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1060,7 +1041,7 @@
    "url": "https://www.financialpost.co.kr/news/articleView.html?idxno=305352",
    "label0": {
     "f": 3,
-    "c": 3,
+    "c": 2,
     "p": 0,
     "tags": [
      "f",
@@ -1069,7 +1050,7 @@
    },
    "label": {
     "f": 3,
-    "c": 3,
+    "c": 2,
     "p": 0,
     "tags": [
      "f",
@@ -1099,9 +1080,11 @@
      "inertia": {
       "tv": [
        198,
-       41
+       41,
+       15
       ],
-      "c1": -3.2
+      "c1": -3.2,
+      "c2": -4.8
      }
     }
    ]
@@ -1110,7 +1093,7 @@
    "t": null,
    "timing": "시각모름",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -1123,7 +1106,7 @@
    "url": "https://www.newsprime.co.kr/news/article/?no=758028&sec_no=56",
    "label0": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [
      "f"
@@ -1131,7 +1114,7 @@
    },
    "label": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [
      "f"
@@ -1150,11 +1133,19 @@
       "tv": 658,
       "tvEst": true
      },
-     "d1": null,
+     "d1": {
+      "open": 1.9,
+      "high": 17,
+      "close": -3.8,
+      "tv": 1333,
+      "tvEst": true
+     },
      "inertia": {
       "tv": [
-       658
-      ]
+       658,
+       1333
+      ],
+      "c1": -13.4
      }
     }
    ]
@@ -1163,7 +1154,7 @@
    "t": null,
    "timing": "시각모름",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -1176,7 +1167,7 @@
    "url": "https://www.news2day.co.kr/article/20261207500149",
    "label0": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [
      "f"
@@ -1184,7 +1175,7 @@
    },
    "label": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [
      "f"
@@ -1211,17 +1202,15 @@
    "url": "http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612070009&t=NN",
    "label0": {
     "f": 1,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 1,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1244,21 +1233,15 @@
    "url": "https://www.newspim.com/news/view/20261207000780",
    "label0": {
     "f": 2,
-    "c": 3,
+    "c": 2,
     "p": 1,
-    "tags": [
-     "f",
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 3,
     "p": 1,
-    "tags": [
-     "f",
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1268,7 +1251,7 @@
    "t": "2026-12-08T05:24",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -1281,13 +1264,13 @@
    "url": "https://www.mediapen.com/news/view/1143086",
    "label0": {
     "f": 1,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 1,
-    "c": 2,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -1299,7 +1282,7 @@
    "t": "2026-12-08T06:08",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -1312,17 +1295,15 @@
    "url": "https://www.mediapen.com/news/view/1143090",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1347,17 +1328,13 @@
     "f": 2,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 0,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1381,9 +1358,11 @@
      "inertia": {
       "tv": [
        286,
-       237
+       237,
+       72
       ],
-      "c1": 12.1
+      "c1": 12.1,
+      "c2": 9.1
      }
     },
     {
@@ -1406,9 +1385,11 @@
      "inertia": {
       "tv": [
        29,
-       31
+       31,
+       9
       ],
-      "c1": 4.6
+      "c1": 4.6,
+      "c2": 2.3
      }
     }
    ]
@@ -1417,7 +1398,7 @@
    "t": "2026-12-07T15:46",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -1492,7 +1473,7 @@
    "url": "https://www.newspim.com/news/view/20261203001266",
    "label0": {
     "f": 2,
-    "c": 3,
+    "c": 2,
     "p": 2,
     "tags": [
      "f",
@@ -1518,7 +1499,7 @@
    "t": "2026-12-08T06:08",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -1531,19 +1512,15 @@
    "url": "https://www.newspim.com/news/view/20261208000026",
    "label0": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1553,7 +1530,7 @@
    "t": "2026-12-08T06:58",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -1566,19 +1543,15 @@
    "url": "https://www.etoday.co.kr/news/view/2657946",
    "label0": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1634,9 +1607,11 @@
      "inertia": {
       "tv": [
        14,
-       8
+       8,
+       16
       ],
-      "c1": 3.3
+      "c1": 3.3,
+      "c2": 1.3
      }
     }
    ]
@@ -1658,21 +1633,15 @@
    "url": "http://www.paxetv.com/news/articleView.html?idxno=288754",
    "label0": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "f",
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 3,
+    "c": 2,
     "p": 1,
-    "tags": [
-     "f",
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1697,9 +1666,11 @@
      "inertia": {
       "tv": [
        636,
-       1669
+       1669,
+       656
       ],
-      "c1": -6.9
+      "c1": -6.9,
+      "c2": -5.1
      }
     }
    ]
@@ -1721,21 +1692,15 @@
    "url": "http://www.newsprime.co.kr/news/article.html?no=757945",
    "label0": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 1,
-    "tags": [
-     "f",
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 1,
-    "tags": [
-     "f",
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1760,9 +1725,11 @@
      "inertia": {
       "tv": [
        501,
-       698
+       698,
+       863
       ],
-      "c1": -4.4
+      "c1": -4.4,
+      "c2": -6.2
      }
     }
    ]
@@ -1820,9 +1787,11 @@
      "inertia": {
       "tv": [
        232,
-       484
+       484,
+       408
       ],
-      "c1": 7.8
+      "c1": 7.8,
+      "c2": 8.2
      }
     }
    ]
@@ -1844,13 +1813,13 @@
    "url": "https://www.financialpost.co.kr/news/articleView.html?idxno=305256",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -1877,9 +1846,11 @@
      "inertia": {
       "tv": [
        344,
-       273
+       273,
+       171
       ],
-      "c1": 0.5
+      "c1": 0.5,
+      "c2": 0.1
      }
     }
    ]
@@ -1888,7 +1859,7 @@
    "t": "2026-12-07T16:22",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -1903,17 +1874,13 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -1928,11 +1895,19 @@
       "tv": 266,
       "tvEst": true
      },
-     "d1": null,
+     "d1": {
+      "open": -2.6,
+      "high": 0.4,
+      "close": -2.1,
+      "tv": 136,
+      "tvEst": true
+     },
      "inertia": {
       "tv": [
-       266
-      ]
+       266,
+       136
+      ],
+      "c1": -2.3
      }
     }
    ]
@@ -1941,7 +1916,7 @@
    "t": "2026-12-08T04:13",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -1954,17 +1929,15 @@
    "url": "https://www.fnnews.com/news/202612080352098190",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2024,17 +1997,13 @@
     "f": 2,
     "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2057,9 +2026,11 @@
      "inertia": {
       "tv": [
        37123,
-       38306
+       38306,
+       25304
       ],
-      "c1": -0.6
+      "c1": -0.6,
+      "c2": -2.7
      }
     }
    ]
@@ -2068,7 +2039,7 @@
    "t": "2026-12-08T06:02",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -2081,13 +2052,13 @@
    "url": "https://www.news2day.co.kr/article/20261207500284",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -2099,7 +2070,7 @@
    "t": "2026-12-08T06:02",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -2112,13 +2083,13 @@
    "url": "https://www.theguru.co.kr/news/article.html?no=110714",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -2180,9 +2151,11 @@
      "inertia": {
       "tv": [
        1001,
-       1296
+       1296,
+       1078
       ],
-      "c1": 3.7
+      "c1": 3.7,
+      "c2": 6.2
      }
     }
    ]
@@ -2204,7 +2177,7 @@
    "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612031031288280109086",
    "label0": {
     "f": 2,
-    "c": 3,
+    "c": 2,
     "p": 2,
     "tags": [
      "f",
@@ -2214,7 +2187,7 @@
    },
    "label": {
     "f": 2,
-    "c": 3,
+    "c": 2,
     "p": 2,
     "tags": [
      "f",
@@ -2245,18 +2218,13 @@
     "f": 2,
     "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 2,
     "p": 0,
-    "tags": [
-     "f",
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2279,9 +2247,11 @@
      "inertia": {
       "tv": [
        28368,
-       20246
+       20246,
+       20386
       ],
-      "c1": -2.5
+      "c1": -2.5,
+      "c2": -4.6
      }
     }
    ]
@@ -2290,7 +2260,7 @@
    "t": "2026-12-07T15:55",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -2305,17 +2275,13 @@
     "f": 2,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 0,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2329,11 +2295,19 @@
       "close": 0.1,
       "tv": 820
      },
-     "d1": null,
+     "d1": {
+      "open": -0.3,
+      "high": 11.6,
+      "close": 9.1,
+      "tv": 2607,
+      "tvEst": true
+     },
      "inertia": {
       "tv": [
-       820
-      ]
+       820,
+       2607
+      ],
+      "c1": 9.3
      }
     }
    ]
@@ -2392,9 +2366,11 @@
      "inertia": {
       "tv": [
        0,
-       0
+       0,
+       22
       ],
-      "c1": 3.7
+      "c1": 3.7,
+      "c2": 10.3
      }
     }
    ]
@@ -2416,19 +2392,15 @@
    "url": "https://www.ajunews.com/view/20261207092245472",
    "label0": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2438,7 +2410,7 @@
    "t": "2026-12-07T16:22",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -2469,7 +2441,7 @@
    "t": "2026-12-07T16:30",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -2504,11 +2476,19 @@
       "close": 0.8,
       "tv": 3543
      },
-     "d1": null,
+     "d1": {
+      "open": -3.9,
+      "high": 7.7,
+      "close": -9.3,
+      "tv": 938,
+      "tvEst": true
+     },
      "inertia": {
       "tv": [
-       3543
-      ]
+       3543,
+       938
+      ],
+      "c1": -8.6
      }
     },
     {
@@ -2520,11 +2500,19 @@
       "close": -4.1,
       "tv": 1327
      },
-     "d1": null,
+     "d1": {
+      "open": -4.9,
+      "high": 3.8,
+      "close": -12.7,
+      "tv": 896,
+      "tvEst": true
+     },
      "inertia": {
       "tv": [
-       1327
-      ]
+       1327,
+       896
+      ],
+      "c1": -16.3
      }
     },
     {
@@ -2536,11 +2524,19 @@
       "close": -4.5,
       "tv": 2734
      },
-     "d1": null,
+     "d1": {
+      "open": 1.9,
+      "high": 6.5,
+      "close": -0.4,
+      "tv": 3010,
+      "tvEst": true
+     },
      "inertia": {
       "tv": [
-       2734
-      ]
+       2734,
+       3010
+      ],
+      "c1": -5
      }
     },
     {
@@ -2552,11 +2548,19 @@
       "close": 3.3,
       "tv": 1349
      },
-     "d1": null,
+     "d1": {
+      "open": 1,
+      "high": 4.8,
+      "close": -2.9,
+      "tv": 809,
+      "tvEst": true
+     },
      "inertia": {
       "tv": [
-       1349
-      ]
+       1349,
+       809
+      ],
+      "c1": 0.3
      }
     }
    ]
@@ -2565,7 +2569,7 @@
    "t": "2026-12-07T16:03",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -2578,7 +2582,7 @@
    "url": "https://biz.chosun.com/it-science/ict/2026/12/07/EALVIONUHZC7PLQ6LPBMXFH734/?utm_source=naver&utm_medium=original&utm_campaign=biz",
    "label0": {
     "f": 2,
-    "c": 3,
+    "c": 2,
     "p": 1,
     "tags": [
      "f",
@@ -2587,7 +2591,7 @@
    },
    "label": {
     "f": 2,
-    "c": 3,
+    "c": 2,
     "p": 1,
     "tags": [
      "f",
@@ -2602,7 +2606,7 @@
    "t": "2026-12-08T07:02",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -2617,17 +2621,13 @@
     "f": 2,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2642,11 +2642,19 @@
       "tv": 74,
       "tvEst": true
      },
-     "d1": null,
+     "d1": {
+      "open": -1.5,
+      "high": 1.7,
+      "close": -3.6,
+      "tv": 20,
+      "tvEst": true
+     },
      "inertia": {
       "tv": [
-       74
-      ]
+       74,
+       20
+      ],
+      "c1": -1.9
      }
     }
    ]
@@ -2668,13 +2676,13 @@
    "url": "https://www.namdonews.com/news/articleView.html?idxno=931502",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -2699,19 +2707,15 @@
    "url": "https://www.news1.kr/world/usa-canada/6378258",
    "label0": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 3,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2734,19 +2738,15 @@
    "url": "https://www.pinpointnews.co.kr/news/articleView.html?idxno=511694",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2769,9 +2769,11 @@
      "inertia": {
       "tv": [
        2856,
-       3543
+       3543,
+       938
       ],
-      "c1": 31
+      "c1": 31,
+      "c2": 18.8
      }
     },
     {
@@ -2793,9 +2795,11 @@
      "inertia": {
       "tv": [
        2417,
-       658
+       658,
+       1333
       ],
-      "c1": 21.2
+      "c1": 21.2,
+      "c2": 16.6
      }
     },
     {
@@ -2816,9 +2820,11 @@
      "inertia": {
       "tv": [
        2370,
-       1255
+       1255,
+       2054
       ],
-      "c1": 28.7
+      "c1": 28.7,
+      "c2": 28.9
      }
     }
    ]
@@ -2840,19 +2846,15 @@
    "url": "https://www.jnilbo.com/news/articleView.html?idxno=90000090703",
    "label0": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2912,17 +2914,13 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 1,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2945,19 +2943,15 @@
    "url": "https://www.digitaltoday.co.kr/news/articleView.html?idxno=720994",
    "label0": {
     "f": 2,
-    "c": 2,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "c"
-    ]
+    "tags": []
    },
    "label": {
     "f": 2,
-    "c": 3,
+    "c": 1,
     "p": 0,
-    "tags": [
-     "c"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -2982,17 +2976,13 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -3017,9 +3007,11 @@
      "inertia": {
       "tv": [
        35,
-       35
+       35,
+       19
       ],
-      "c1": -3
+      "c1": -3,
+      "c2": -6.4
      }
     }
    ]
@@ -3041,13 +3033,13 @@
    "url": "https://www.mediapen.com/news/view/1142758",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -3074,17 +3066,13 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -3107,13 +3095,13 @@
    "url": "https://it.chosun.com/news/articleView.html?idxno=3000000002710",
    "label0": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 2,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -3138,19 +3126,15 @@
    "url": "https://www.koreaittimes.com/news/articleView.html?idxno=159816",
    "label0": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -3175,9 +3159,11 @@
      "inertia": {
       "tv": [
        313,
-       238
+       238,
+       431
       ],
-      "c1": 2.9
+      "c1": 2.9,
+      "c2": 4.4
      }
     }
    ]
@@ -3217,7 +3203,7 @@
    "t": "2026-12-08T00:34",
    "timing": "장전",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -3256,11 +3242,19 @@
       "close": 0.9,
       "tv": 753
      },
-     "d1": null,
+     "d1": {
+      "open": -1.1,
+      "high": 1.6,
+      "close": 0.9,
+      "tv": 707,
+      "tvEst": true
+     },
      "inertia": {
       "tv": [
-       753
-      ]
+       753,
+       707
+      ],
+      "c1": 1.8
      }
     }
    ]
@@ -3269,7 +3263,7 @@
    "t": "2026-12-07T15:46",
    "timing": "장후",
    "base": "2026-12-08",
-   "next": null,
+   "next": "2026-12-09",
    "mkt0": {
     "kospi": 2,
     "kosdaq": 3.1,
@@ -3282,13 +3276,13 @@
    "url": "https://www.hani.co.kr/arti/economy/marketing/1290867.html",
    "label0": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
     "f": 3,
-    "c": 1,
+    "c": 0,
     "p": 0,
     "tags": [],
     "manual": false
@@ -3315,17 +3309,13 @@
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -3350,9 +3340,11 @@
      "inertia": {
       "tv": [
        113,
-       129
+       129,
+       92
       ],
-      "c1": 1.2
+      "c1": 1.2,
+      "c2": -1.3
      }
     }
    ]
@@ -3376,17 +3368,13 @@
     "f": 3,
     "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 1,
     "p": 0,
-    "tags": [
-     "f"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -3411,19 +3399,13 @@
     "f": 3,
     "c": 0,
     "p": 3,
-    "tags": [
-     "f",
-     "p"
-    ]
+    "tags": []
    },
    "label": {
     "f": 3,
     "c": 0,
     "p": 3,
-    "tags": [
-     "f",
-     "p"
-    ],
+    "tags": [],
     "manual": false
    },
    "market": false,
@@ -3448,9 +3430,11 @@
      "inertia": {
       "tv": [
        234,
-       165
+       165,
+       275
       ],
-      "c1": 1.2
+      "c1": 1.2,
+      "c2": -2.5
      }
     }
    ]
