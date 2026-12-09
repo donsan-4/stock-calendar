@@ -3348,3 +3348,6 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
     }
   }
 }
+/* 12-09 사용자 "바가 답답해": NXT는 시각 위 작은 글씨로(바 폭 안 늘림) */
+.vr-h .vr-t:has(b) { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+.vr-h .vr-t b { font-size: 8.5px; font-weight: 700; letter-spacing: .04em; opacity: .85; }
