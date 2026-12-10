@@ -260,7 +260,7 @@
   let usDay = null;
   function renderEvents() {
     if (!window.dsAgenda) return `<p class="usn-empty">일정을 불러오는 중이에요.</p>`;
-    return `<div class="usn-ag">${window.dsAgenda(usDay)}<p class="usn-note">미국 일정만 모았어요. 날짜는 미국 기준, 시각은 한국 시각으로 바꿔 보여 줘요(서머타임 자동).</p></div>`;
+    return `<div class="usn-ag">${window.dsAgenda(usDay)}<p class="usn-note">미국 일정만 모았어요. 날짜는 미국 기준, 시각은 한국 시각으로 바꿔 보여 줘요(서머타임 자동). 지표 값은 예상·이전 포렉스팩토리, 실제는 FRED(세인트루이스 연은) 기준이라 발표 뒤 조금 늦게 붙어요.</p></div>`;
   }
 
   const PANELS = { index: renderEtf, news: renderNews, leaders: renderSector, events: renderEvents };

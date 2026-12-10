@@ -1,7 +1,7 @@
 // 미장노트 일정이슈 美 경제지표 실제·예상·이전 값(12-11 사용자 "세이브처럼 지표 같은 거")
 //  자료: 포렉스팩토리 공개 주간 캘린더 JSON(nfs.faireconomy.media) → 미국(USD)·중요도 높음/중간만
 //  market.json econ = { at, list: [{ d: 미국 날짜, t: 미국 동부 "HH:MM"|null, n: 영어 이름, i: "H"|"M", a: 실제, f: 예상, p: 이전 }] }
-//  3주 치 보관(지난 발표 실제 값 유지). 평소 2시간마다, 발표 직후(1시간 안 실제 값 없음)엔 10분마다
+//  3주 치 보관(지난 발표 실제 값 유지). 캘린더는 2시간마다, 실제 값(FRED)은 10분마다
 //  숫자만(지표 이름·값), 기사 본문 없음
 const URL = (w) => `https://nfs.faireconomy.media/ff_calendar_${w}.json`;
 const KEEP_DAYS = 21;
@@ -34,13 +34,57 @@ function pick(rows) {
   return out;
 }
 
+
+// 실제 값: 포렉스팩토리 공개 JSON엔 actual이 없음(12-11 첫 실행 확인) → 발표 기관 자료가 모이는 FRED(세인트루이스 연은)에서 계산
+//  발표일 d 기준 자료(realtime d)와 전날 기준 자료의 마지막 관측월이 다르면 = 그날 새로 발표된 값
+//  [지표 이름, 시리즈, 계산] mm=전월비 %, yy=전년비 %(원계열), lv=그대로 %, dk=전월 대비 증감(천 명), k=천 단위
+const FR = [["CPI m/m", "CPIAUCSL", "mm"], ["CPI y/y", "CPIAUCNS", "yy"], ["Core CPI m/m", "CPILFESL", "mm"], ["Core CPI y/y", "CPILFENS", "yy"],
+  ["PPI m/m", "PPIFIS", "mm"], ["Non-Farm Employment Change", "PAYEMS", "dk"], ["Unemployment Rate", "UNRATE", "lv"], ["Average Hourly Earnings m/m", "CES0500000003", "mm"],
+  ["Unemployment Claims", "ICSA", "k"], ["PCE Price Index m/m", "PCEPI", "mm"], ["PCE Price Index y/y", "PCEPI", "yy"], ["Core PCE Price Index m/m", "PCEPILFE", "mm"], ["Core PCE Price Index y/y", "PCEPILFE", "yy"],
+  ["Personal Income m/m", "PI", "mm"], ["Personal Spending m/m", "PCE", "mm"], ["Retail Sales m/m", "RSAFS", "mm"], ["JOLTS Job Openings", "JTSJOL", "m"]];
+async function asOf(id, d, key) {
+  const u = `https://api.stlouisfed.org/fred/series/observations?series_id=${id}&api_key=${key}&file_type=json&realtime_start=${d}&realtime_end=${d}&sort_order=desc&limit=14`;
+  const r = await fetch(u, { signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`FRED ${id} ${r.status}`);
+  return ((await r.json()).observations || []).filter((o) => o.value !== ".").map((o) => [o.date, +o.value]);
+}
+const dayBefore = (d) => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
+async function fredActual(x, key) {
+  const f = FR.find((r) => r[0] === x.n);
+  if (!f) return null;
+  const [now, before] = [await asOf(f[1], x.d, key), await asOf(f[1], dayBefore(x.d), key)];
+  if (!now.length || now[0][0] === before[0]?.[0]) return null; // 그날 새 값 아직 없음
+  const v = now[0][1], dec = /PAYEMS|ICSA|JTSJOL/.test(f[1]) ? 0 : 1;
+  if (f[2] === "mm") return now[1] ? `${((v / now[1][1] - 1) * 100).toFixed(1)}%` : null;
+  if (f[2] === "yy") { const y = now.find((o) => o[0].slice(0, 4) === String(+now[0][0].slice(0, 4) - 1) && o[0].slice(5) === now[0][0].slice(5)); return y ? `${((v / y[1] - 1) * 100).toFixed(1)}%` : null; }
+  if (f[2] === "lv") return `${v.toFixed(dec)}%`;
+  if (f[2] === "dk") return now[1] ? `${Math.round(v - now[1][1])}K` : null;
+  if (f[2] === "k") return `${Math.round(v / 1000)}K`;
+  if (f[2] === "m") return `${(v / 1000).toFixed(2)}M`;
+  return null;
+}
+async function fillActual(list, now, key) {
+  if (!key) return 0;
+  const t = etParts(now), cut = dayBefore(dayBefore(dayBefore(t.d)));
+  let n = 0;
+  for (const x of list) {
+    if (x.a || !FR.some((r) => r[0] === x.n) || x.d < cut || x.d > t.d || (x.d === t.d && (!x.t || x.t > t.hm))) continue;
+    try { const a = await fredActual(x, key); if (a) { x.a = a; x.as = "fred"; n++; } } catch (e) { console.warn(`[美 지표] ${x.n}: ${e.message}`); }
+  }
+  return n;
+}
+
 export async function econCal(prev, now = Date.now()) {
   const list = prev?.list || [];
   const today = etParts(now).d;
-  // 발표 뒤 1시간 안인데 실제 값이 없는 중요 지표가 있으면 10분마다, 아니면 2시간마다
-  const fresh = list.some((x) => x.t && !x.a && x.d === today && (() => { const [h, m] = x.t.split(":").map(Number), [nh, nm] = etParts(now).hm.split(":").map(Number); const g = nh * 60 + nm - (h * 60 + m); return g >= 0 && g <= 60; })());
-  const gap = fresh ? 10 * 60e3 : 2 * 3600e3;
-  if (prev?.at && now - prev.at < gap) return prev;
+  const gap = 2 * 3600e3; // 예상·이전은 자주 안 바뀜
+  // 실제 값 채우기는 10분마다 따로(발표 뒤 3일 안, 실제 값 빈 것만)
+  if (prev?.at && now - prev.at < gap) {
+    if (prev.fa && now - prev.fa < 10 * 60e3) return prev;
+    const L = prev.list.map((x) => ({ ...x })), n = await fillActual(L, now, process.env.FRED_API_KEY);
+    if (n) console.log(`[美 지표] 실제 값 ${n}건 채움(FRED)`);
+    return { ...prev, fa: now, list: n ? L : prev.list };
+  }
   let rows = [], keys = new Set();
   for (const w of ["thisweek", "nextweek"]) {
     try { const j = await getWeek(w); j.slice(0, 3).forEach((x) => Object.keys(x || {}).forEach((k) => keys.add(k))); rows.push(...pick(j)); }
@@ -48,9 +92,10 @@ export async function econCal(prev, now = Date.now()) {
   }
   if (!rows.length) return prev ? { ...prev, at: now } : null;
   const m = new Map(list.map((x) => [`${x.d}|${x.n}`, x]));
-  for (const x of rows) { const o = m.get(`${x.d}|${x.n}`); m.set(`${x.d}|${x.n}`, { ...x, a: x.a ?? o?.a ?? null }); }
+  for (const x of rows) { const o = m.get(`${x.d}|${x.n}`); m.set(`${x.d}|${x.n}`, { ...x, a: x.a ?? o?.a ?? null, ...(o?.as && !x.a ? { as: o.as } : {}) }); }
   const cut = new Date(Date.parse(today) - KEEP_DAYS * 864e5).toISOString().slice(0, 10);
   const out = [...m.values()].filter((x) => x.d >= cut).sort((a, b) => (a.d + (a.t || "")).localeCompare(b.d + (b.t || "")));
-  console.log(`[美 지표] ${rows.length}건 받음(필드: ${[...keys].join(",")}), 보관 ${out.length}건, 실제 값 ${out.filter((x) => x.a).length}건`);
-  return { at: now, list: out };
+  const nf = await fillActual(out, now, process.env.FRED_API_KEY);
+  console.log(`[美 지표] ${rows.length}건 받음(필드: ${[...keys].join(",")}), 보관 ${out.length}건, 실제 값 ${out.filter((x) => x.a).length}건(FRED로 ${nf}건)`);
+  return { at: now, fa: now, list: out };
 }
