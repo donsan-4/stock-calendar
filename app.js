@@ -991,9 +991,10 @@ function liftTitles(root) {
   $("themeBtn").addEventListener("click", () => {
     const next = isDark() ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    store.set("theme", next);
+    store.set(document.documentElement.dataset.note === "us" ? "themeUs" : "theme", next); // 미장노트는 밝기를 따로 기억(기본 다크)
     syncThemeBtn();
   });
+  window.addEventListener("note-change", () => { window.dsTheme?.(); syncThemeBtn(); });
   mq.addEventListener?.("change", syncThemeBtn);
   syncThemeBtn();
 
