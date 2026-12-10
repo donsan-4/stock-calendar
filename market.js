@@ -164,7 +164,7 @@
   }
 
   // ── 미장노트 (12-10 사용자 "낮에는 트레이딩, 밤에는 인베스팅"): 국장 1분시황 틀 그대로 미국판 ──
-  //   상태 줄(프리마켓/정규장/마감, 한국 시각) → 미장 지표 4칸(나스닥선물·원달러·미국채10년·달러인덱스) → 돈의 흐름(양 방향 심리) → 섹터와 특징 종목
+  //   상태 줄(프리마켓/정규장/마감, 한국 시각) → 미장 지표 4칸(나스닥·S&P500·원달러·미국채10년) → 돈의 흐름(양 방향 심리) → 섹터와 특징 종목
   //   지연 시세(야후 공개 자료). 미국 정규장 중엔 10분마다 장중 섹터와 종목(us.live), 그 밖엔 전일 마감(us)
   const etNow = (t = Date.now()) => {
     const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(t));
@@ -195,8 +195,8 @@
     const all = [...(data.items || []), ...(data.extra || [])], by = (id) => all.find((x) => x.id === id && x.price != null);
     const now = kst(data.updated);
     // 1) 미장 지표 4칸 (국장 '시장 지표'와 같은 카드)
-    // 12-10 사용자 "ETF투자 미국 지수랑 겹치지 않냐, 환율도 필요": 지수(나스닥·S&P·SOX)는 ETF투자 탭에만 → 여긴 선물·환율·금리·달러
-    const cards = [["nqf"], ["usdkrw", "원/달러"], ["us10y", "미국채 10년"], ["dxy", "달러인덱스"]].map(([id, nm]) => {
+    // 12-10 사용자 "ETF투자 미국 지수랑 겹치지 않냐, 환율도 필요" → "나스닥 S&P500 환율 미국채10년"
+    const cards = [["ixic"], ["spx"], ["usdkrw", "원/달러"], ["us10y", "미국채 10년"]].map(([id, nm]) => {
       const it = by(id); if (!it) return "";
       const dir = it.pct > 0 ? "up" : it.pct < 0 ? "down" : "flat", ar = dir === "up" ? "▲" : dir === "down" ? "▼" : "";
       const closed = ["ixic", "spx", "sox"].includes(id) && (!it.time || data.updated - it.time > 40 * 60e3);
