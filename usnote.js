@@ -15,7 +15,7 @@
   const isLive = (U) => { const L = U?.live; return L?.at && Date.now() - L.at < 20 * 60e3 ? L : null; };
   const head = (title, right = "") => `<div class="mc-head"><h3>${title}</h3><span class="mc-time">${right}</span></div>`;
 
-  // ── ETF투자: 지수 차트 4개 + 대표 ETF 고점 대비·1년 적립식 ──
+  // ── ETF투자(12-10 사용자 "이렇게까지 클 필요 있니" → 지수는 한 줄씩: 이름·값 | 작은 차트 | 20일선·고점): 지수 차트 4개 + 대표 ETF 고점 대비·1년 적립식 ──
   let ixRange = 126;
   function chart(c, n) {
     const v = c.slice(-n), ma = c.map((_, i) => (i >= 19 ? c.slice(i - 19, i + 1).reduce((a, b) => a + b, 0) / 20 : null)).slice(-n);
@@ -34,9 +34,9 @@
       const hi = Math.max(...c), dd = (last / hi - 1) * 100, ma20 = c.slice(-20).reduce((a, b) => a + b, 0) / 20, gap = (last / ma20 - 1) * 100;
       const n = Math.min(ixRange, c.length), chg = (last / c[c.length - n] - 1) * 100;
       return `<a class="usx-card" href="https://kr.investing.com/${esc(it?.inv || "")}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-ix-${k}">
-        <span class="usx-top"><b>${NM[k]}</b><span class="usx-p">${last.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span><i class="${cls(pct)}">${sg(pct, 2)}</i></span>
+        <span class="usx-l"><b>${NM[k]}</b><span class="usx-p">${last.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span><i class="${cls(pct)}">${sg(pct, 2)}</i></span>
         ${chart(c, n)}
-        <span class="usx-sub"><span>기간 <b class="${cls(chg)}">${sg(chg)}</b></span><span>20일선 <b class="${cls(gap)}">${sg(gap)}</b></span><span>고점 대비 <b class="${dd <= -10 ? "dn" : ""}">${sg(dd)}</b></span></span>
+        <span class="usx-sub"><span>20일선 <b class="${cls(gap)}">${sg(gap)}</b></span><span>고점 <b class="${dd <= -10 ? "dn" : ""}">${sg(dd)}</b></span></span>
       </a>`;
     }).join("");
     const rg = `<span class="usn-seg" role="group" aria-label="차트 기간">${[[21, "1개월"], [63, "3개월"], [126, "6개월"]].map(([n, l]) => `<button type="button" data-ixr="${n}" aria-pressed="${ixRange === n}">${l}</button>`).join("")}</span>`;
