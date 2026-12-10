@@ -3276,3 +3276,9 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .ug-bar { margin: 2px 0 0; }
 .ug-lg { margin: 7px 0 6px; }
 .ug-row.dim, .uv-row.dim { opacity: .3; }
+/* 미장노트 카드 제목을 카드 밖으로 (12-10 사용자 "타이틀 밖으로 빼줘야지 국장처럼") — 국장 h3.sx-h 와 같은 크기 */
+.usn-out > .mc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 4px 9px; }
+.usn-out:first-child > .mc-head, .usn-st + .usn-out > .mc-head { margin-top: 4px; }
+.usn-out > .mc-head h3 { font-size: 18px; font-weight: 800; letter-spacing: -0.035em; color: var(--text); }
+.usn-card { margin-top: 0; }
+.usn-card > .us-body { padding: 0; border: 0; background: none; border-radius: 0; }

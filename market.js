@@ -239,8 +239,23 @@
     const lists = sec || stk ? `<section class="macro usmk usn-box"><div class="mc-head"><h3>${L ? "지금 미장" : "전일 미장"}</h3><span class="mc-time">${when}</span></div><div class="us-body">${sec ? `<section class="us-grp"><h4 class="mc-gh">강한 섹터</h4>${sec}${wk ? `<h4 class="mc-gh usn-wk">약한 섹터</h4>${wk}` : ""}</section>` : ""}${stk ? `<section class="us-grp"><h4 class="mc-gh">특징 종목 <small>+7% 이상, 거래대금순</small></h4>${stk}</section>` : ""}</div></section>` : "";
     const foot = `<p class="usn-foot">지연 시세이며 참고용이고 투자 권유가 아닙니다.</p><button type="button" class="usn-back" data-note-to="kr">국장노트로 가기</button>`;
     host.innerHTML = head + mk + flow + lists + foot;
+    usnOut(host);
   }
   window.renderUsNote = renderUsNote;
+  // 제목을 카드 밖으로(12-10 사용자 "타이틀 밖으로 빼줘야지 국장처럼"): .usn-box 의 제목 줄은 밖에 두고 나머지만 흰 카드로 감쌈
+  function usnOut(root) {
+    root.querySelectorAll(".usn-box").forEach((sec) => {
+      const h = sec.querySelector(":scope > .mc-head");
+      if (!h || sec.classList.contains("usn-out")) return;
+      const card = document.createElement("div");
+      card.className = "macro usn-card";
+      while (h.nextSibling) card.appendChild(h.nextSibling);
+      sec.appendChild(card);
+      sec.classList.remove("macro");
+      sec.classList.add("usn-out");
+    });
+  }
+  window.usnOut = usnOut;
   // 헤더 '국장노트/미장노트' 누르면 전환 (고른 건 6시간 기억, 그 뒤엔 다시 시간 기준)
   function setNote(v) {
     document.documentElement.dataset.note = v;
