@@ -282,6 +282,47 @@ async function indOnly(prev, want, now = Date.now()) {
   try { const rows = await fromNasdaq(); return { ...prev, ind: indMap(rows, want, prev.ind), indAt: now }; } catch (e) { console.warn(`[미장] 섹터 표: ${e.message}`); return { ...prev, indAt: now }; }
 }
 
+// ETF투자 '바이더딥'(12-10 사용자 카드 선택): 지수가 사상 최고 종가 대비 몇 % 빠진 날 샀다면 1년(252거래일) 뒤 수익률이 어땠나 — 구간별 중앙값·오른 비율·평균
+//  1985년부터(그 전 고점도 최고점 계산엔 포함). 하루 한 번(미국 날짜 d가 바뀔 때만) 다시 계산. 지난 기록 통계, 참고용
+export const DIP_IX = [["ixic", "^IXIC", "나스닥"], ["spx", "^GSPC", "S&P500"]];
+export const DIP_B = [[0, -5], [-5, -10], [-10, -20], [-20, -30], [-30, -100]];
+export function dipStats(rows, from = "1985-01-01") {
+  // rows: [[날짜, 종가]] 오래된 순
+  if (rows.length < 600) return null;
+  let mx = -Infinity, mxD = "";
+  const dd = rows.map(([d, c]) => { if (c > mx) { mx = c; mxD = d; } return [d, c, (c / mx - 1) * 100, mx, mxD]; });
+  const H = 252, B = DIP_B.map(([hi, lo]) => ({ hi, lo, r: [] }));
+  for (let i = 0; i + H < dd.length; i++) {
+    if (dd[i][0] < from) continue;
+    const b = B.find((x) => dd[i][2] <= x.hi && dd[i][2] > x.lo);
+    if (b) b.r.push((dd[i + H][1] / dd[i][1] - 1) * 100);
+  }
+  const r1 = (x) => Math.round(x * 10) / 10;
+  const last = dd.at(-1);
+  return {
+    d: last[0], p: Math.round(last[1] * 100) / 100, hi: Math.round(last[3] * 100) / 100, hiD: last[4], dd: r1(last[2]), from: from.slice(0, 4),
+    b: B.map(({ hi, lo, r }) => {
+      if (!r.length) return { hi, lo, n: 0 };
+      const s = [...r].sort((a, b) => a - b);
+      return { hi, lo, n: r.length, med: r1(s[Math.floor(s.length / 2)]), up: Math.round((r.filter((x) => x > 0).length / r.length) * 100), avg: r1(r.reduce((a, b) => a + b, 0) / r.length), p10: r1(s[Math.floor(s.length * 0.1)]) };
+    }),
+  };
+}
+async function dipAll(chart, prev, d) {
+  if (prev?.length && prev[0].d === d) return prev;
+  const out = [];
+  for (const [id, sym, nm] of DIP_IX) {
+    try {
+      const r = await chart(sym, "max", "1d");
+      const ts = r.timestamp || [], q = r.indicators?.quote?.[0]?.close || [];
+      const rows = ts.map((t, i) => [etParts(t * 1000).d, q[i]]).filter((x) => x[1] != null && x[1] > 0);
+      const st = dipStats(rows);
+      if (st) out.push({ id, nm, ...st });
+    } catch (e) { console.warn(`[미장] 바이더딥 ${sym}: ${e.message}`); }
+  }
+  return out.length ? out : prev || [];
+}
+
 export async function usMarket(chart, prev, now = Date.now(), want = []) {
   // 키움 순위에 섹터 없는 새 티커가 3개↑면 10분·30분 주기를 기다리지 않고 바로 스크리너를 다시 봄(섹터 표만 갱신)
   const miss = want.filter((t) => !(prev?.ind || {})[t]).length;
@@ -307,7 +348,8 @@ export async function usMarket(chart, prev, now = Date.now(), want = []) {
   if (etf.length < US_ETF.length / 2 && prev?.etf?.length) etf = prev.etf;
   let lev = await levAll(chart);
   if (!lev.length && prev?.lev?.length) lev = prev.lev;
+  const dip = await dipAll(chart, prev?.dip, d);
   // 장중 값(live)은 그날 마감 뒤엔 뺌(전일 값이 같은 날로 바뀌었으니)
   const live = prev?.live && prev.live.d && prev.live.d > d ? prev.live : undefined;
-  return { at: now, d, sec: top.slice(0, 3), wk: top.slice(-2).reverse(), all: top, stk, src, mv, gn, ind, ...(vol ? { vol } : {}), ...(hist ? { hist } : {}), ...(etf.length ? { etf } : {}), ...(lev.length ? { lev } : {}), ...(live ? { live } : {}) };
+  return { at: now, d, sec: top.slice(0, 3), wk: top.slice(-2).reverse(), all: top, stk, src, mv, gn, ind, ...(vol ? { vol } : {}), ...(hist ? { hist } : {}), ...(etf.length ? { etf } : {}), ...(lev.length ? { lev } : {}), ...(dip.length ? { dip } : {}), ...(live ? { live } : {}) };
 }

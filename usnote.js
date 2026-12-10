@@ -40,7 +40,9 @@
       </a>`;
     }).join("");
     const rg = `<span class="usn-seg" role="group" aria-label="차트 기간">${[[21, "1개월"], [63, "3개월"], [126, "6개월"]].map(([n, l]) => `<button type="button" data-ixr="${n}" aria-pressed="${ixRange === n}">${l}</button>`).join("")}</span>`;
-    const ixBox = ix ? `<section class="macro usn-box">${head("미국 지수", rg)}<div class="usx-grid">${ix}</div><p class="usn-note">일봉 종가, 점선은 20일선. 고점 대비는 최근 6개월 종가 고점 기준이에요.</p></section>` : "";
+    // 12-10 사용자 카드 '바이더딥 칸으로 바꾸기'(1분미장 지표와 겹친다는 지적): 지수 칸 → 고점 대비 위치 + 과거 같은 구간에서 샀을 때 1년 뒤 수익률. 자료 오기 전엔 옛 지수 칸
+    const dipBox = renderDip(U.dip, items);
+    const ixBox = dipBox ? dipBox : ix ? `<section class="macro usn-box">${head("미국 지수", rg)}<div class="usx-grid">${ix}</div><p class="usn-note">일봉 종가, 점선은 20일선. 고점 대비는 최근 6개월 종가 고점 기준이에요.</p></section>` : "";
     // 12-10 사용자 "지수추종·배당·금·원자재·채권·커버드콜로 나눠서 좌우 스와이프" + "대표 분류 더 덧붙여": 분류 칩 + 좌우로 밀면 다음 분류
     const ALL = U.etf || [];
     const have = ETF_G.filter(([k]) => ALL.some((e) => gOf(e) === k));
@@ -55,6 +57,21 @@
       </a>`).join("") : `<p class="usn-empty">ETF 자료를 모으는 중이에요. 미국 장 마감 뒤에 채워져요.</p>`;
     const etfBox = `<section class="macro usn-box">${head("대표 ETF", E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}${gChips}<div class="usx-etfs" data-swipe="etf">${etf}</div><p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
     return ixBox + etfBox;
+  }
+
+  function renderDip(DP, items) {
+    if (!DP?.length) return "";
+    const bl = (b) => (b.hi === 0 ? "고점~-5%" : b.lo <= -100 ? `${b.hi}% 이하` : `${b.hi}%~${b.lo}%`);
+    const cards = DP.map((x) => {
+      const it = items.find((y) => y.id === x.id && y.price != null);
+      const p = it?.price ?? x.p, hi = Math.max(x.hi, p), dd = (p / hi - 1) * 100;
+      const cur = x.b.find((b) => dd <= b.hi && dd > b.lo) || x.b[0];
+      const rows = x.b.filter((b) => b.n).map((b) => `<div class="dp-r${b === cur ? " on" : ""}"><span class="dp-b">${b === cur ? "<i>지금</i>" : ""}${bl(b)}</span><span class="dp-m ${cls(b.med)}">${sg(b.med)}</span><span class="dp-u">${b.up}%</span></div>`).join("");
+      return `<div class="dp-card"><div class="dp-h"><b>${esc(x.nm)}</b><span>고점 대비 <b class="dp-dd ${dd <= -10 ? "dn" : ""}">${dd > -0.05 ? "신고가 근처" : sg(dd)}</b></span></div>
+        <p class="dp-sub">사상 최고 종가 ${hi.toLocaleString("en-US", { maximumFractionDigits: 0 })}${hi === x.hi && x.hiD ? ` (${x.hiD.slice(0, 4)}.${+x.hiD.slice(5, 7)}.${+x.hiD.slice(8)})` : ""}</p>
+        <div class="dp-t"><div class="dp-r dp-th"><span>고점 대비</span><span>1년 뒤 중앙값</span><span>오른 비율</span></div>${rows}</div></div>`;
+    }).join("");
+    return `<section class="macro usn-box">${head("바이더딥", "고점 대비 위치")}<div class="dp-list">${cards}</div><p class="usn-note">${DP[0].from}년부터 매일, 지수가 사상 최고 종가 대비 그만큼 빠져 있던 날 샀다면 1년(252거래일) 뒤 수익률이에요. 중앙값은 가운데 값, 오른 비율은 1년 뒤 플러스였던 날의 비율. 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
   }
 
   // ── 주요뉴스: 밤사이 미장 기사 (제목·출처·링크만) ──

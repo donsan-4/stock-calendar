@@ -3375,3 +3375,19 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .un-kc button[aria-pressed="true"] small{color:inherit;opacity:.65}
 /* 미장 주도섹터 접기(12-10) */
 .usn-more{display:block;width:100%;margin-top:6px;padding:9px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--text-2);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+/* ETF투자 바이더딥(12-10) */
+.dp-list{display:grid;gap:14px}
+@media (min-width:760px){.dp-list{grid-template-columns:1fr 1fr}}
+.dp-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.dp-h>b{font-size:16px}
+.dp-h>span{color:var(--text-2);font-size:13.5px}
+.dp-dd{font-size:17px;color:var(--text)}
+.dp-dd.dn{color:var(--down)}
+.dp-sub{margin:2px 0 8px;color:var(--muted);font-size:12px}
+.dp-t{display:grid;gap:2px}
+.dp-r{display:grid;grid-template-columns:1.3fr 1fr .8fr;align-items:center;padding:6px 8px;border-radius:8px;font-size:13.5px}
+.dp-r>span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.dp-th{color:var(--muted);font-size:11.5px;padding-top:0;padding-bottom:2px}
+.dp-r.on{background:color-mix(in srgb,var(--brand) 12%,transparent);font-weight:700}
+.dp-b i{font-style:normal;font-size:10.5px;font-weight:700;color:#fff;background:var(--brand);border-radius:4px;padding:1px 5px;margin-right:6px;vertical-align:1px}
+.dp-m.up{color:var(--up)}.dp-m.dn{color:var(--down)}
