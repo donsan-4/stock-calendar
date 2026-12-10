@@ -41,13 +41,19 @@
     }).join("");
     const rg = `<span class="usn-seg" role="group" aria-label="차트 기간">${[[21, "1개월"], [63, "3개월"], [126, "6개월"]].map(([n, l]) => `<button type="button" data-ixr="${n}" aria-pressed="${ixRange === n}">${l}</button>`).join("")}</span>`;
     const ixBox = ix ? `<section class="macro usn-box">${head("미국 지수", rg)}<div class="usx-grid">${ix}</div><p class="usn-note">일봉 종가, 점선은 20일선. 고점 대비는 최근 6개월 종가 고점 기준이에요.</p></section>` : "";
-    const E = U.etf || [];
+    // 12-10 사용자 "지수추종·배당·금·원자재·채권·커버드콜로 나눠서 좌우 스와이프" + "대표 분류 더 덧붙여": 분류 칩 + 좌우로 밀면 다음 분류
+    const ALL = U.etf || [];
+    const have = ETF_G.filter(([k]) => ALL.some((e) => gOf(e) === k));
+    if (have.length && !have.some(([k]) => k === etfG)) etfG = have[0][0];
+    const G = ETF_G.find(([k]) => k === etfG);
+    const E = ALL.filter((e) => gOf(e) === etfG);
+    const gChips = have.length > 1 ? `<div class="usn-chips ue-chips" role="tablist">${have.map(([k, l]) => `<button type="button" role="tab" data-eg="${k}" aria-pressed="${etfG === k}">${l}</button>`).join("")}</div>${G?.[2] ? `<p class="ue-gd">${G[2]}</p>` : ""}` : "";
     const etf = E.length ? E.map((e) => `<a class="usx-etf" href="https://finance.yahoo.com/quote/${encodeURIComponent(e.s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-etf-${esc(e.s)}">
         <span class="ue-l"><b>${esc(e.s)}</b><small>${esc(typeof e.n === "string" ? e.n : ETF_KO[e.s] || "")}</small></span>
         <span class="ue-m"><span>1년 <b class="${cls(e.y1)}">${sg(e.y1)}</b></span><span>고점 대비 <b class="${e.dd <= -10 ? "dn" : ""}">${sg(e.dd)}</b></span>${e.dca != null ? `<span class="ue-dca">매달 적립 <b class="${cls(e.dca)}">${sg(e.dca)}</b></span>` : ""}</span>
         <span class="ue-r"><span>$${e.p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><i class="${cls(e.pct)}">${sg(e.pct, 2)}</i></span>
       </a>`).join("") : `<p class="usn-empty">ETF 자료를 모으는 중이에요. 미국 장 마감 뒤에 채워져요.</p>`;
-    const etfBox = `<section class="macro usn-box">${head("대표 ETF", E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}<div class="usx-etfs">${etf}</div><p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
+    const etfBox = `<section class="macro usn-box">${head("대표 ETF", E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}${gChips}<div class="usx-etfs" data-swipe="etf">${etf}</div><p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
     return ixBox + etfBox;
   }
 
@@ -81,7 +87,7 @@
     const by = {};
     for (const [s, n, k, pct, dv] of V.mv || []) (by[k] ||= { k, dv: 0, st: [] }).dv += dv, by[k].st.push({ s, n, pct, dv });
     const grp = Object.values(by).sort((a, b) => b.dv - a.dv).slice(0, 8);
-    const cards = grp.map((g, i) => `<div class="um-card"><div class="um-h"><b>${i + 1}. ${esc(g.k)}</b><span>${g.st.length}종목 <b>${amt(g.dv)}</b></span></div><div class="um-st">${g.st.slice(0, 5).map((x) => `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(x.s)}" target="_blank" rel="noopener" title="${esc(x.n)}" data-goatcounter-click="out-usn-mv"><b>${esc(x.s)}</b> <i class="${cls(x.pct)}">${sg(x.pct)}</i></a>`).join("")}</div></div>`).join("");
+    const cards = grp.map((g, i) => `<div class="um-card"><div class="um-h"><b>${i + 1}. ${esc(g.k)}</b><span>${g.st.length}종목 <b>${amt(g.dv)}</b></span></div><div class="um-st">${g.st.slice(0, 5).map((x) => `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(x.s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-mv" data-usd="${esc(x.s)}" data-usn="${esc(x.n)}"><b>${esc(x.s)}</b> <i class="${cls(x.pct)}">${sg(x.pct)}</i></a>`).join("")}</div></div>`).join("");
     const mvBox = `<section class="macro usn-box">${head("돈 몰린 업종", when)}${cards ? `<div class="um-list">${cards}</div>` : `<p class="usn-empty">미국 장 마감 뒤에 채워져요.</p>`}<p class="usn-note">+5% 이상 오른 종목(주가 $5 이상, 시총 $3억 이상)의 거래대금을 업종별로 더한 순서예요.</p></section>`;
     // 등락률 순위 (12-10 사용자 "미장에서도 단타"): 등락률 큰 순 20 (나스닥 공개 스크리너, 장중 10분마다)
     // 12-10 사용자 "한글 좀 넣어줄까, 옆에라도": 키움 usa20910(1분, 한글 이름) 우선, 15분 넘게 끊기면 나스닥 자료로
@@ -103,7 +109,7 @@
     const gBar = order.length ? `<div class="vr-bar ug-bar" aria-hidden="true">${order.filter(([k]) => SC.has(k)).map(([k, n]) => `<i style="flex:${n};background:${SC.get(k)}"></i>`).join("")}${etcN ? `<i class="etc" style="flex:${etcN}"></i>` : ""}</div><div class="vr-lg ug-lg">${order.filter(([k]) => SC.has(k)).map(([k, n]) => `<button type="button" data-uspick="${esc(k)}" aria-pressed="${usPick === k}" style="--vc:${SC.get(k)}"><i></i>${esc(k)} ${n}</button>`).join("")}</div>` : "";
     // 12-10 사용자 "거래대금이 눈에 잘 안 들어온다": 거래대금은 오른쪽 등락률 아래 굵게. 12-10 사용자 "너무 다 글씨가 잘려": 두 줄로. 윗줄 = 한글 이름(크게) + 티커, 아랫줄 = 섹터 알약 · 가격 · 거래대금. 한글 이름이 없으면(나스닥 자료) 티커가 크게
     const hasKo = (t) => /[가-힣]/.test(t || "");
-    const gRows = gn.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" title="${esc(n)}" data-goatcounter-click="out-usn-gain"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><span class="ug-l1">${hasKo(n) ? `<b>${esc(n)}</b><small>${esc(s)}</small>` : `<b>${esc(s)}</b><small>${esc(n)}</small>`}</span><span class="ug-l2">${k ? `<em class="us-ind"${SC.has(k) ? ` style="--vc:${SC.get(k)}"` : ""}>${esc(k)}</em>` : ""}<span>$${p}</span></span></span><span class="ug-r"><i class="${cls(pct)}">${sg(pct)}</i>${dvm != null ? `<b class="ug-amt">${amt(dvm)}</b>` : ""}</span></a>`).join("");
+    const gRows = gn.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-gain" data-usd="${esc(s)}" data-usn="${esc(n)}"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><span class="ug-l1">${hasKo(n) ? `<b>${esc(n)}</b><small>${esc(s)}</small>` : `<b>${esc(s)}</b><small>${esc(n)}</small>`}</span><span class="ug-l2">${k ? `<em class="us-ind"${SC.has(k) ? ` style="--vc:${SC.get(k)}"` : ""}>${esc(k)}</em>` : ""}<span>$${p}</span></span></span><span class="ug-r"><i class="${cls(pct)}">${sg(pct)}</i>${dvm != null ? `<b class="ug-amt">${amt(dvm)}</b>` : ""}</span></a>`).join("");
     const gWhen = KG ? `<span class="usn-live">실시간</span> ${kHm(KG.at)} 기준 <small class="usn-int">1분마다</small>` : when;
     const gNote = KG ? "키움증권 미국주식 전일대비 등락률 상위(1분)예요. 주가 $1 이상, 거래대금 $300만 이상, ETF 제외. 프리장·애프터장에 20개가 안 차면 $50만 이상까지 넓혀요." : "많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 미국 정규장(한국 23:30~06:00, 서머타임엔 22:30~05:00) 중 10분마다 바뀌고, 장 밖엔 전날 마감 기준이에요.";
     const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", gWhen)}${gBar}<div class="ug-list">${gRows}</div><p class="usn-note">${gNote} 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
@@ -114,6 +120,22 @@
   let VIEW = null, GAIN = null, viewAt = 0;
   // 조회순위 이름 줄이기(12-10 "글씨가 잘려"): '미국 ' 앞말, ETF 운용사 이름 빼기 (SOXL 미국 반도체 3배 디렉시온 ETF → 반도체 3배 ETF)
   const short = (t) => String(t || "").replace(/^미국\s+/, "").replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " ").replace(/\s*\(ADR\)/, "").replace(/\s+(테크놀로지스?|코퍼레이션|인코퍼레이티드|홀딩스)$/, "").replace(/인버스\s*(\d)배/, "숏$1배").replace(/레버리지\s*(\d)배/, "$1배").replace(/(\d배)\s*ETF$/, "$1").replace(/\s+/g, " ").trim();
+  // ETF 분류(탭 순서): [키, 칩 이름, 한 줄 설명]. 티커 목록은 tools/usmarket.mjs US_ETF 세 번째 칸
+  const ETF_G = [
+    ["ix", "지수추종", "시장 전체를 그대로 따라가는 ETF예요. 적립식의 기본."],
+    ["div", "배당", "배당을 꾸준히 주거나 늘려 온 회사들을 담아요."],
+    ["gold", "금", "금 현물을 담거나 금 캐는 회사(GDX)를 담아요."],
+    ["cmd", "원자재", "은, 원유, 구리 같은 원자재 가격을 따라가요. 선물형은 오래 들면 비용이 생겨요."],
+    ["bond", "채권", "만기가 길수록 금리 변화에 크게 움직여요(TLT·TMF). 짧은 건(SGOV·SHY) 현금처럼 써요."],
+    ["cc", "커버드콜", "콜옵션을 팔아 월배당을 주는 대신 크게 오를 땐 덜 올라요."],
+    ["sec", "섹터", "한 업종만 골라 담아요."],
+    ["glob", "해외", "미국 밖 나라와 지역에 투자해요."],
+    ["lev", "레버리지", "하루 등락의 3배를 따라가요. 오래 들면 원래 지수와 크게 달라질 수 있어요."],
+    ["coin", "코인", "비트코인, 이더리움 현물을 담은 ETF예요."],
+  ];
+  const OLD_G = { SPY: "ix", VOO: "ix", QQQ: "ix", QQQM: "ix", SCHD: "div", SOXX: "sec", TQQQ: "lev", JEPI: "cc", TLT: "bond" }; // 분류 없던 옛 자료
+  const gOf = (e) => e.g || OLD_G[e.s] || "ix";
+  let etfG = "ix";
   const ETF_KO = { SPY: "S&P500", VOO: "S&P500", QQQ: "나스닥100", QQQM: "나스닥100", SCHD: "미국 배당", SOXX: "반도체", TQQQ: "나스닥100 3배", JEPI: "월배당 커버드콜", TLT: "미국채 20년+" }; // 옛 자료는 n이 숫자(적립 횟수)로 덮여 있음
   // 미장 테마 정정(국장 SECTOR_FIX와 같은 자리): 티커 → 섹터. 업종 표보다 먼저
   const US_FIX = { LAES: "보안", IONQ: "양자", RGTI: "양자", QBTS: "양자", QUBT: "양자", SPCX: "우주항공", RKLB: "우주항공", ASTS: "우주항공", ANT: "AI소프트웨어", SNDK: "반도체" };
@@ -132,7 +154,7 @@
     const V = VIEW;
     if (!V) return "";
     const old = Date.now() - V.at > 30 * 60e3;
-    const rows = V.rows.slice(0, 20).map(([rk, tk, nm, , rate]) => { const k = IND[tk]; return `<a class="uv-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-view"><span class="uv-rk">${rk}</span><span class="uv-nm"><b${SC.has(k) ? ` class="uv-hl" style="--vc:${SC.get(k)}"` : ""}${k ? ` title="${esc(k)}"` : ""}${short(nm || tk).length >= 6 ? ` data-long="${short(nm || tk).length >= 7 ? 2 : 1}"` : ""}>${esc(short(nm || tk))}</b><small>${esc(tk)}${k ? ` · ${esc(k)}` : ""}</small></span>${rate != null ? `<i class="${cls(rate)}">${sg(rate)}</i>` : ""}</a>`; }).join("");
+    const rows = V.rows.slice(0, 20).map(([rk, tk, nm, , rate]) => { const k = IND[tk]; return `<a class="uv-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-view"${etfInd(tk, nm) ? "" : ` data-usd="${esc(tk)}" data-usn="${esc(nm)}"`}><span class="uv-rk">${rk}</span><span class="uv-nm"><b${SC.has(k) ? ` class="uv-hl" style="--vc:${SC.get(k)}"` : ""}${k ? ` title="${esc(k)}"` : ""}${short(nm || tk).length >= 6 ? ` data-long="${short(nm || tk).length >= 7 ? 2 : 1}"` : ""}>${esc(short(nm || tk))}</b><small>${esc(tk)}${k ? ` · ${esc(k)}` : ""}</small></span>${rate != null ? `<i class="${cls(rate)}">${sg(rate)}</i>` : ""}</a>`; }).join("");
     return `<section class="macro usn-box">${head("실시간 조회순위", `${old ? "" : `<span class="usn-live">실시간</span> `}${kHm(V.at)} 기준`)}<div class="uv-grid">${rows}</div><p class="usn-note">키움증권 미국주식 실시간 조회 순위(1분)예요. 많이 찾아본 종목 순서이며 매수 추천이 아닙니다.</p></section>`;
   }
 
@@ -155,6 +177,22 @@
       if (el) { el.innerHTML = fn(D); window.usnOut?.(el); }
     }
   }
+  // 대표 ETF 좌우로 밀면 다음/이전 분류(12-10 사용자 "스와이프 우측으로")
+  function showEg() { document.querySelector('#usnote [data-eg][aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }
+  let sw = null;
+  $("usnote")?.addEventListener("touchstart", (e) => { const t = e.touches[0]; sw = e.target.closest('[data-swipe="etf"]') && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+  $("usnote")?.addEventListener("touchend", (e) => {
+    if (!sw) return;
+    const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+    sw = null;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const ks = [...document.querySelectorAll("#usnote [data-eg]")].map((b) => b.dataset.eg), i = ks.indexOf(etfG);
+    const j = i + (dx < 0 ? 1 : -1);
+    if (i < 0 || j < 0 || j >= ks.length) return;
+    etfG = ks[j]; render(); showEg();
+    const box = document.querySelector('#usnote [data-swipe="etf"]');
+    box?.animate?.([{ transform: `translateX(${dx < 0 ? 24 : -24}px)`, opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 180, easing: "ease-out" });
+  }, { passive: true });
   window.renderUsTabs = render;
   window.addEventListener("market-data", render);
   window.addEventListener("tab-change", () => { loadView(); render(); });
@@ -164,6 +202,8 @@
     const r = e.target.closest("[data-ixr]"), g = e.target.closest("[data-ng]");
     if (r) { ixRange = +r.dataset.ixr; render(); }
     if (g) { newsG = g.dataset.ng; render(); }
+    const eg = e.target.closest("[data-eg]");
+    if (eg) { etfG = eg.dataset.eg; render(); showEg(); }
     const up = e.target.closest("[data-uspick]");
     if (up) { usPick = usPick === up.dataset.uspick ? null : up.dataset.uspick; render(); }
     if (e.target.closest(".usn-ag")) {
@@ -176,6 +216,79 @@
       render();
     }
   });
+
+  // ── 회사 소개 말풍선(12-10 사용자 "잡주는 티커도 뭔 기업인지도 모르니, 이름을 누르거나 갖다 대면 짧고 굵게 요약해서 말풍선") ──
+  //  자료: market-data us-desc.json (tools/usdesc.mjs, 나스닥 회사 정보 + Claude 한 줄 요약). 폰은 누르면, PC는 마우스를 올리면 뜸
+  let DESC = null, descAt = 0, pop = null, popFor = null, hoverT = 0;
+  const canHover = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  function loadDesc() {
+    if (Date.now() - descAt < 10 * 60e3 || !window.dsFile) return Promise.resolve(DESC);
+    descAt = Date.now();
+    return window.dsFile("market-data", "us-desc.json").then((j) => (DESC = j?.d || DESC)).catch(() => DESC);
+  }
+  const mcap = (m) => {
+    const fx = (window.MARKET_DATA?.items || []).find((x) => x.id === "usdkrw")?.price;
+    if (!fx) return m >= 1000 ? `$${(m / 1000).toFixed(1)}B` : `$${m}M`;
+    const eok = (m * 1e6 * fx) / 1e8;
+    return eok >= 10000 ? `${(eok / 10000).toFixed(eok >= 100000 ? 0 : 1)}조원` : `${Math.round(eok).toLocaleString("en-US")}억원`;
+  };
+  function popHtml(tk, nm) {
+    const d = DESC?.[tk];
+    const name = /[가-힣]/.test(nm || "") ? nm : d?.n || nm || tk;
+    const body = d?.ko ? `<p class="usd-ko">${esc(d.ko)}</p>` : d?.en ? `<p class="usd-en" lang="en">${esc(d.en)}</p>` : `<p class="usd-en">${DESC ? "아직 소개를 못 모은 회사예요. 몇 분 뒤 다시 눌러 보세요." : "소개를 불러오는 중이에요."}</p>`;
+    const meta = [d?.c, US_FIX[tk] || IND[tk] || d?.k, d?.mc ? `시총 ${mcap(d.mc)}` : ""].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
+    return `<div class="usd-h"><b>${esc(name)}</b><small>${esc(tk)}</small><button type="button" class="usd-x" aria-label="닫기">×</button></div>${body}${meta ? `<div class="usd-m">${meta}</div>` : ""}<a class="usd-go" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-desc">야후 파이낸스에서 보기 ↗</a>`;
+  }
+  function place(a) {
+    const r = a.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, w = Math.min(300, vw - 24);
+    pop.style.width = `${w}px`;
+    pop.style.left = `${Math.max(12, Math.min(r.left, vw - w - 12))}px`;
+    const h = pop.offsetHeight, below = r.bottom + 6 + h < vh - 8 || r.top < h + 14;
+    pop.style.top = `${below ? r.bottom + 6 : r.top - h - 6}px`;
+  }
+  function showPop(a) {
+    const tk = a.dataset.usd, nm = a.dataset.usn;
+    if (!pop) {
+      pop = document.createElement("div");
+      pop.className = "usd-pop";
+      pop.setAttribute("role", "dialog");
+      document.body.appendChild(pop);
+      pop.addEventListener("click", (e) => { if (e.target.closest(".usd-x")) hidePop(); });
+      pop.addEventListener("mouseenter", () => clearTimeout(hoverT));
+      pop.addEventListener("mouseleave", () => { if (canHover) hoverT = setTimeout(hidePop, 200); });
+    }
+    popFor = a;
+    pop.innerHTML = popHtml(tk, nm);
+    pop.hidden = false;
+    place(a);
+    loadDesc().then(() => { if (popFor === a && !pop.hidden) { pop.innerHTML = popHtml(tk, nm); place(a); } });
+    window.goatcounter?.count?.({ path: "usn-desc-open", event: true });
+  }
+  function hidePop() { if (pop) pop.hidden = true; popFor = null; }
+  // 폰: 누르면 말풍선(다시 누르면 닫힘), 이동은 말풍선 안 링크로. PC: 올리면 말풍선, 누르면 원래대로 야후
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("#usnote [data-usd]");
+    if (a && !canHover) { e.preventDefault(); if (popFor === a && !pop.hidden) hidePop(); else showPop(a); return; }
+    if (pop && !pop.hidden && !e.target.closest(".usd-pop")) hidePop();
+  }, true);
+  if (canHover) {
+    document.addEventListener("mouseover", (e) => {
+      const a = e.target.closest?.("#usnote [data-usd]");
+      if (!a) return;
+      clearTimeout(hoverT);
+      if (popFor !== a) hoverT = setTimeout(() => showPop(a), 250);
+    });
+    document.addEventListener("mouseout", (e) => {
+      const a = e.target.closest?.("#usnote [data-usd]");
+      if (a && !a.contains(e.relatedTarget) && !e.relatedTarget?.closest?.(".usd-pop")) { clearTimeout(hoverT); hoverT = setTimeout(hidePop, 200); }
+    });
+  }
+  addEventListener("scroll", () => pop && !pop.hidden && hidePop(), { passive: true, capture: true });
+  addEventListener("keydown", (e) => e.key === "Escape" && hidePop());
+  window.addEventListener("note-change", hidePop);
+  window.addEventListener("tab-change", hidePop);
+  if (root.dataset.note === "us") loadDesc();
+
   render();
   loadView();
 })();

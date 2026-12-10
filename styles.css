@@ -3326,3 +3326,41 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .lv-tag { flex: none; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
 .lv-tag.up { color: var(--up); background: color-mix(in srgb, var(--up) 14%, transparent); }
 .lv-tag.dn { color: var(--down); background: color-mix(in srgb, var(--down) 14%, transparent); }
+
+/* 미장 시장 필터(12-10 사용자 "다 빨강이라 미감 별로"): 20일선 아래 숫자는 하락색(파랑), 빨강은 경고 문구 하나만 */
+.usn-mx .rk-i.neg b { color: var(--down); }
+.usn-mx .rk-h .rk-nm { color: var(--text-2); font-weight: 400; }
+
+/* 1분미장 돈의 흐름 카드 밑 오른쪽 '용어 설명'(12-10 사용자) */
+.usn-help { margin-top: 6px; text-align: right; }
+.usn-help summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; font-size: 12.5px; color: var(--muted); padding: 2px 2px; }
+.usn-help summary::-webkit-details-marker { display: none; }
+.usn-help summary::before { content: "?"; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid currentColor; font-size: 10.5px; font-weight: 700; line-height: 1; }
+.usn-help[open] summary { color: var(--text-2); }
+.usn-help dl { margin: 6px 0 0; padding: 12px 14px; text-align: left; border-radius: 12px; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); font-size: 13px; line-height: 1.55; color: var(--text-2); }
+.usn-help dt { font-weight: 700; color: var(--text); margin-top: 8px; }
+.usn-help dt:first-child { margin-top: 0; }
+.usn-help dd { margin: 1px 0 0; }
+.lv-d { width: 100%; margin: -2px 0 4px calc(3.6em + 8px); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) { .lv-d { margin-left: 0; } }
+
+/* 미장 회사 소개 말풍선(12-10) */
+.usd-pop{position:fixed;z-index:80;background:var(--surface);color:var(--text);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--sh-3);padding:11px 13px 10px;font-size:13.5px;line-height:1.5}
+.usd-pop[hidden]{display:none}
+.usd-h{display:flex;align-items:baseline;gap:6px;padding-right:22px;position:relative}
+.usd-h b{font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.usd-h small{color:var(--muted);font-size:12px;flex:none}
+.usd-x{position:absolute;right:-6px;top:-5px;width:28px;height:28px;border:0;background:none;color:var(--muted);font-size:19px;line-height:1;cursor:pointer}
+.usd-ko{margin:6px 0 0;font-weight:600}
+.usd-en{margin:6px 0 0;color:var(--text-2);font-size:12.5px}
+.usd-m{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:7px;color:var(--muted);font-size:12px}
+.usd-go{display:inline-block;margin-top:8px;font-size:12.5px;color:var(--text-2);text-decoration:none}
+.usd-go:hover{text-decoration:underline}
+@media (hover:hover) and (pointer:fine){#usnote [data-usd]{cursor:help}}
+
+/* ETF투자 대표 ETF 분류 칩(12-10): 한 줄 가로 스크롤 + 좌우로 밀어 분류 바꾸기 */
+.ue-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px 4px;padding:0 2px 2px}
+.ue-chips::-webkit-scrollbar{display:none}
+.ue-chips button{flex:none}
+.ue-gd{margin:2px 0 6px;color:var(--muted);font-size:12.5px;line-height:1.45}
+[data-swipe="etf"]{touch-action:pan-y}
