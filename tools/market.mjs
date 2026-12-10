@@ -74,7 +74,7 @@ function toItem(def, r) {
   };
 }
 
-const [out = "market.json", oldPath] = process.argv.slice(2);
+const [out = "market.json", oldPath, kisPath] = process.argv.slice(2);
 let old = {};
 if (oldPath) {
   try { for (const it of JSON.parse(await readFile(oldPath, "utf8")).items || []) old[it.id] = it; } catch {}
@@ -92,6 +92,30 @@ for (const def of ITEMS) {
   }
 }
 if (!ok) { console.error("모든 지표 수집 실패"); process.exit(1); }
+
+// 코스피·코스닥은 한투 지수(movers-data intraday/kis-tail.json, 1분마다)로 덮음 (12-10)
+//  야후 한국 지수는 20분 늦고, 12-08·09 일봉이 빠져 전일 종가를 12-07 값으로 씀 → 12-10 장전 코스닥이 +2.45%로 틀렸음(실제 12-09 -0.67%)
+//  한투는 장 시작 전(08:55~)엔 전일 종가에 0%만 줌 → 그땐 직전에 한투로 받은 어제 마감 값을 그대로 둠
+if (kisPath) {
+  try {
+    const k = JSON.parse(await readFile(kisPath, "utf8"));
+    const snap = (k.snaps || []).filter((s) => s.idx).at(-1);
+    const tMs = snap && Date.parse(`${k.date}T${snap.t}:00+09:00`);
+    for (const [id, mk] of snap && tMs ? [["kospi", "KOSPI"], ["kosdaq", "KOSDAQ"]] : []) {
+      const v = snap.idx[mk];
+      const it = items.find((x) => x.id === id);
+      if (!it || !v?.[0]) continue;
+      const [price, pct, diff] = v;
+      let next = null;
+      if (diff || pct) next = { price, prev: r4(price - diff), chg: diff, pct, time: tMs };
+      else if (old[id]?.src === "kis" && Math.abs(old[id].price - price) < 0.01) next = { price, prev: old[id].prev, chg: old[id].chg, pct: old[id].pct, time: old[id].time };
+      if (!next) continue;
+      if (!it.stale && it.time && it.time - next.time > 30 * 60e3) continue; // 한투 수집이 30분 넘게 멈췄으면 야후 그대로
+      Object.assign(it, next, { src: "kis" });
+      delete it.stale;
+    }
+  } catch (e) { console.warn(`[실패] 한투 지수 덮기: ${e.message}`); }
+}
 
 const extra = [];
 let oldExtra = {};

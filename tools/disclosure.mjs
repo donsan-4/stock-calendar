@@ -68,21 +68,25 @@ async function getJSON(path, params) {
   return res.json();
 }
 
-// 오늘(한국 시간) 공시를 최신순으로 받아, 지난번 본 접수번호(lastNo)까지 내려가면 멈춤
-async function fetchNew(lastNo, now) {
+// 오늘(한국 시간) 공시 중 아직 안 본 것만 받음
+//  12-10 고침: 예전엔 "지난번 본 접수번호(lastNo)까지 내려가면 멈춤"이었는데, 접수번호는 계열이 섞임
+//  (거래소 시장안내 …90xxxx, 회사 거래소 공시 …80xxxx, 금감원 보고서 …00xxxx) → 아침에 90 계열이 한 번 들어오면
+//  그날 낮에 들어온 80 계열(단일판매·공급계약 수주 등)이 전부 lastNo보다 작아 보여 통째로 빠졌음(12-03~12-09 장중 수주 0건)
+//  → 본 번호 목록(seen)을 두고, DART가 주는 전체 건수(total_count)와 본 건수 차이만큼 새 공시를 찾을 때까지 넘김
+//    (새 게 없으면 1번 호출로 끝, 순서와 상관없음)
+async function fetchNew(lastNo, now, seen) {
   const out = [];
   const today = ymd(now);
   const bgn = lastNo && lastNo.slice(0, 8) < today ? lastNo.slice(0, 8) : today;
+  const have = [...seen].filter((n) => n.slice(0, 8) >= bgn).length;
+  let need = Infinity;
   for (let page = 1; page <= 30; page++) {
     const j = await getJSON("list.json", { bgn_de: bgn, end_de: today, page_no: page, page_count: 100, sort: "date", sort_mth: "desc" });
     if (j.status === "013") break; // 조회된 데이터 없음
     if (j.status !== "000") throw new Error(`list.json status ${j.status} ${j.message}`);
-    let reached = false;
-    for (const it of j.list || []) {
-      if (lastNo && it.rcept_no <= lastNo) { reached = true; continue; }
-      out.push(it);
-    }
-    if (reached || page >= (j.total_page || 1)) break;
+    if (page === 1) need = (+j.total_count || 0) - have;
+    for (const it of j.list || []) if (!seen.has(it.rcept_no)) out.push(it);
+    if (out.length >= need || page >= (j.total_page || 1)) break;
   }
   return out;
 }
@@ -296,7 +300,13 @@ async function run(outPath, oldPath) {
   const now = Date.now();
   let old = { items: [], lastNo: null };
   try { old = JSON.parse(await readFile(oldPath, "utf8")); } catch {}
-  const fresh = await fetchNew(old.lastNo, now);
+  // 본 접수번호 목록이 아직 없으면(이 방식 첫 실행) 오늘 것 전부를 본 것으로 넣되, 알림은 예전 기준(lastNo보다 큰 것)만 → 몰아서 보내지 않음
+  // 본 번호 목록은 화면이 읽는 disclosure.json 을 키우지 않게 옆 파일(disclosure-seen.json)에 따로 둠
+  const seenOld = await readFile(oldPath.replace(/[^/]*$/, "old-seen.json"), "utf8").then((t) => JSON.parse(t).seen).catch(() => null);
+  const seen = new Set(seenOld || []);
+  let fresh = await fetchNew(old.lastNo, now, seen);
+  if (!seenOld && old.lastNo) { fresh.forEach((x) => seen.add(x.rcept_no)); fresh = fresh.filter((x) => x.rcept_no > old.lastNo); }
+  fresh.forEach((x) => seen.add(x.rcept_no));
   const seenAt = new Date(now).toISOString();
   const known = new Set((old.items || []).map((x) => x.no));
   const added = [];
@@ -323,7 +333,9 @@ async function run(outPath, oldPath) {
   const lastNo = [old.lastNo, ...fresh.map((x) => x.rcept_no)].filter(Boolean).sort().pop() || null;
   const cut = ymd(now - KEEP_DAYS * 86400e3);
   const items = [...(old.items || []), ...added].filter((x) => x.d >= cut).sort((a, b) => (a.no < b.no ? 1 : -1));
+  const seenKeep = [...seen].filter((n) => n.slice(0, 8) >= ymd(now - 3 * 86400e3)).sort();
   await writeFile(outPath, JSON.stringify({ updated: seenAt, lastNo, items }));
+  await writeFile(outPath.replace(/[^/]*$/, "disclosure-seen.json"), JSON.stringify({ updated: seenAt, seen: seenKeep }));
   console.log(`새 공시 ${fresh.length}건 중 주요 ${added.length}건 추가 (보관 ${items.length}건)`);
   for (const x of added) console.log(" ·", x.cat, x.corp, x.title, x.ratio != null ? `매출대비 ${x.ratio}%` : "");
   return added.length;
