@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261210-1";
+  const V = "20261210-5";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -58,7 +58,7 @@
   const naver = (code) => `https://m.stock.naver.com/domestic/stock/${code}/total`;
   function row(x) {
     const ul = x.rate >= 29.5;
-    return `<li class="${ul ? "ul" : ""}"><a class="stk${x.am ? " am" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a><span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
+    return `<li class="${ul ? "ul" : ""}"><a class="stk${x.am ? " am" : ""}${x.e930 ? " e930" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a><span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
       + `<span class="p">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${money(x.amt)}</span>${dayBar(x)}</li>`;
   }
   // 카드는 늘 세 칸(머리·재료·종목): 나란히 놓인 두 카드의 칸 높이를 맞춤(12-09 사용자 "두 칸 높이 맞춰라", radar.css subgrid)
@@ -181,7 +181,7 @@
       + `</ul></div>`;
   }
   function body(R, at) {
-    return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15%</p>`
+    return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15% <span class="rd-e9-key">밑줄</span> 9:15 전 800억+15%</p>`
  + (at ? "" : watch(R)) + alertsHtml(FILE, NEWS, at);
   }
   // 지난 날짜 되감기(12-08 스레드 독자 "과거 날짜들 시간대별로 확인은 힘들까요?" → 사용자 "이것도 되냐"):

@@ -54,7 +54,7 @@
   const won = (v) => (v ? Math.round(v).toLocaleString() : "");
   function row(x) {
     const ul = x.rate >= 29.5;
-    return `<li class="${ul ? "ul" : ""}">${stk(x, x.am ? "am" : "")}<span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
+    return `<li class="${ul ? "ul" : ""}">${stk(x, `${x.am ? "am" : ""}${x.e930 ? " e930" : ""}`)}<span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
       + `<span class="p">${won(x.price)}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${money(x.amt)}</span>${dayBar(x)}</li>`;
   }
   // 돈 유입 막대(12-09 사용자 "누적 선은 오른 애들만 보여줘서 의미 없음" → 15분 막대): 15분마다 새로 들어온 대금, 최근 30분(마지막 2개)만 진하게
