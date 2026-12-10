@@ -60,17 +60,22 @@
   // ── 주요뉴스: 밤사이 미장 기사 (제목·출처·링크만) ──
   let newsG = "all";
   function renderNews(D) {
-    const N = D.usnews, L = N?.list || [];
-    const G = [["all", "전체"], ["mkt", "시장"], ["fed", "연준·금리"], ["stk", "종목·산업"]];
+    const N = D.usnews, EN = N?.src === "en", L = N?.list || [];
+    // 12-10 사용자 "해외 개별주, 섹터 뉴스로, 아예 번역본으로": 야후 파이낸스 영어 기사 제목 + 한글 번역(제목·출처·링크만)
+    const G = EN ? [["all", "전체"], ["mkt", "시장"], ["stk", "종목"], ["sec", "섹터"]] : [["all", "전체"], ["mkt", "시장"], ["fed", "연준·금리"], ["stk", "종목·산업"]];
     const chips = `<div class="usn-chips">${G.map(([k, l]) => `<button type="button" data-ng="${k}" aria-pressed="${newsG === k}">${l}${k !== "all" ? ` <small>${L.filter((x) => x.g === k).length}</small>` : ""}</button>`).join("")}</div>`;
+    if (!G.some(([k]) => k === newsG)) newsG = "all";
     const rows = L.filter((x) => newsG === "all" || x.g === newsG);
     let lastDay = "";
     const list = rows.map((x) => {
       const d = kDay(x.t), sep = d !== lastDay ? `<div class="un-day">${dLb(d)}</div>` : "";
       lastDay = d;
-      return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${esc(x.title)}<small>${esc(x.src)}${x.k > 1 ? ` <b class="un-k">기사 ${x.k}건</b>` : ""}</small></span></a>`;
+      if (!EN) return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${esc(x.title)}<small>${esc(x.src)}${x.k > 1 ? ` <b class="un-k">기사 ${x.k}건</b>` : ""}</small></span></a>`;
+      const tag = x.tk || x.tn ? `<b class="un-tk">${esc(x.tn || x.tk)}${x.tn && x.tk && x.g === "stk" ? ` <i>${esc(x.tk)}</i>` : ""}</b>` : "";
+      return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${esc(x.ko || x.en)}${x.ko ? `<span class="un-en" lang="en">${esc(x.en)}</span>` : ""}<small>${tag}${esc(x.src)}</small></span></a>`;
     }).join("");
-    return `<section class="macro usn-box">${head("밤사이 미장 뉴스", N?.at ? `${kHm(N.at)} 기준` : "")}${chips}<div class="un-list">${list || `<p class="usn-empty">${L.length ? "이 칸엔 기사가 없어요." : "미장 뉴스를 모으는 중이에요. 15분마다 채워져요."}</p>`}</div><p class="usn-note">최근 20시간, 같은 소식은 하나로 묶었어요. 기사 수가 많을수록 많이 다룬 소식이에요.</p></section>`;
+    const note = EN ? "야후 파이낸스에 올라온 미국 기사 제목을 한글로 옮겼어요(최근 24시간, 15분마다). 누르면 원문으로 가요. 번역은 자동이라 어색할 수 있어요." : "최근 20시간, 같은 소식은 하나로 묶었어요.";
+    return `<section class="macro usn-box">${head(EN ? "해외 주요뉴스" : "밤사이 미장 뉴스", N?.at ? `${kHm(N.at)} 기준` : "")}${chips}<div class="un-list">${list || `<p class="usn-empty">${L.length ? "이 칸엔 기사가 없어요." : "해외 기사를 모으는 중이에요. 15분마다 채워져요."}</p>`}</div><p class="usn-note">${note}</p></section>`;
   }
 
   // ── 주도섹터: 섹터 ETF 24개 등락 + 돈 몰린 업종(+5% 이상 종목 거래대금 합) ──
