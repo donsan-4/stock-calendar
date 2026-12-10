@@ -1726,6 +1726,8 @@ function liftTitles(root) {
       if (o.day) state.selected = o.day;
       // 일정은 앞으로 볼 것 → 일정이슈 탭은 지난 날짜 말고 오늘부터 (링크로 날짜를 정해 들어온 때는 그대로)
       if (t === "events" && !o.day && !hashOn && state.selected < todayStr) { state.selected = todayStr; goSection(t); }
+      // 당일뉴스 탭은 늘 가장 최근 뉴스 날짜로 (주도테마 날짜(어제 장마감)가 남아 어제 뉴스가 뜨던 문제, 12-10)
+      else if (t === "news" && !o.day && !hashOn && state.selected !== latestNews) { state.selected = latestNews; goSection(t); }
       else if (state.section !== t || o.day) goSection(t);
     }
     markTabSeen(t);
