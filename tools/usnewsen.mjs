@@ -10,7 +10,7 @@ export const MKT = ["^GSPC", "^IXIC", "^DJI"]; // 시장 전체 기사(지수 RS
 export const SECT = [["SOXX", "반도체"], ["XLK", "기술"], ["XLE", "에너지"], ["XLV", "헬스케어"], ["XLF", "금융"], ["ITA", "방산·항공"], ["XLI", "산업재"]];
 const MAX_TK = 24, PER_TK = 4, MAX_LIST = 80; // 화면엔 점수 40↑만(usnote.js), 후보는 넉넉히
 
-const dec = (s) => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&#8217;/g, "'").replace(/&#8216;/g, "'").replace(/&#822[01];/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const dec = (s) => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&#8217;/g, "'").replace(/&#8216;/g, "'").replace(/&#822[01];/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/\s+/g, " ").trim();
 const tag = (x, k) => dec((x.match(new RegExp(`<${k}[^>]*>([\\s\\S]*?)</${k}>`)) || [])[1]);
 function parseRss(xml) {
   return [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, x]) => ({ title: tag(x, "title"), url: tag(x, "link"), t: Date.parse(tag(x, "pubDate")), src: tag(x, "source") })).filter((x) => x.title && /^https?:/.test(x.url) && Number.isFinite(x.t));
@@ -31,7 +31,7 @@ const TOP = /reuters|bloomberg|wall street journal|wsj|cnbc|barron|marketwatch|f
 const JUNK = /motley fool|fool\.com|zacks|investorplace|gurufocus|simply wall|24\/7 wall|insider monkey|benzinga|seeking alpha|tipranks|marketbeat|stocktwits|accesswire|globenewswire|business wire|pr newswire|newsfile/i;
 const srcRank = (s) => (TOP.test(s) ? 2 : JUNK.test(s) ? -1 : 1);
 // 주요 외신 시장 기사 RSS(공개 피드). 안 되면 조용히 건너뜀
-const WIRE = [["https://www.cnbc.com/id/100003114/device/rss/rss.html", "CNBC"], ["https://www.cnbc.com/id/10000664/device/rss/rss.html", "CNBC"], ["https://www.cnbc.com/id/19854910/device/rss/rss.html", "CNBC"], ["https://feeds.content.dowjones.io/public/rss/mw_topstories", "MarketWatch"], ["https://feeds.content.dowjones.io/public/rss/mw_marketpulse", "MarketWatch"]];
+const WIRE = [["https://www.cnbc.com/id/100003114/device/rss/rss.html", "CNBC"], ["https://www.cnbc.com/id/10000664/device/rss/rss.html", "CNBC"], ["https://www.cnbc.com/id/19854910/device/rss/rss.html", "CNBC"], ["https://feeds.content.dowjones.io/public/rss/mw_marketpulse", "MarketWatch"]];
 const words = (t) => new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3));
 function same(a, b) { const A = words(a), B = words(b); if (!A.size || !B.size) return false; let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.min(A.size, B.size) >= 0.7; }
 const NOISE = /\b(podcast|webinar|sponsored|press release:|ETF Daily|top \d+ stocks to buy|should you buy|is it time to buy|millionaire|retire)\b/i;

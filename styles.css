@@ -3370,3 +3370,8 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .un-tk{display:inline-block;margin-right:6px;padding:0 6px;border-radius:5px;background:var(--surface-2);color:var(--text-2);font-weight:600;font-size:11.5px}
 .un-tk i{font-style:normal;color:var(--muted);font-weight:500}
 .un-snp{margin-right:6px;vertical-align:1px}
+.un-kc button{font-size:12px;padding:4px 10px;font-weight:500}
+.un-kc button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.un-kc button[aria-pressed="true"] small{color:inherit;opacity:.65}
+/* 미장 주도섹터 접기(12-10) */
+.usn-more{display:block;width:100%;margin-top:6px;padding:9px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--text-2);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
