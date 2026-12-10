@@ -142,13 +142,22 @@ async function sectorPct(chart, live = false) {
   return { d, all };
 }
 
-async function pickAll() {
+// 섹터 표(12-10 사용자 "국장 테마별처럼 미장은 섹터별로"): 키움 등락률·조회순위에 나온 티커의 한글 섹터 → us.ind {티커: 섹터}
+//  나스닥 스크리너 industry로 정하고, 지난 값에 이어 붙여 최근 800개만 유지 (키움엔 섹터가 없음)
+export function indMap(rows, want, prev = {}) {
+  const w = new Set(want || []), out = { ...(prev || {}) };
+  for (const r of rows || []) if (w.has(r.s)) { const k = indKo(r.s, r.ind, r.sec); if (k) { delete out[r.s]; out[r.s] = k; } }
+  const ks = Object.keys(out);
+  return ks.length > 800 ? Object.fromEntries(ks.slice(-800).map((k) => [k, out[k]])) : out;
+}
+
+async function pickAll(want = [], prevInd = {}) {
   let stk = [], src = "";
   // 나스닥 스크리너 = 미국 전 종목(중소형 포함) 우선. Yahoo 상승률 스크리너는 시총 $20억↑만 담겨 백업
-  let mv = [], gn = [];
-  try { const rows = await fromNasdaq(); stk = pickStocks(rows); mv = pickMovers(rows); gn = pickGainers(rows); src = stk.length ? "nasdaq" : ""; } catch (e) { console.warn(`[미장] 나스닥 스크리너: ${e.message}`); }
+  let mv = [], gn = [], ind = prevInd || {};
+  try { const rows = await fromNasdaq(); stk = pickStocks(rows); mv = pickMovers(rows); gn = pickGainers(rows); ind = indMap(rows, [...want, ...gn.map((g) => g[0])], prevInd); src = stk.length ? "nasdaq" : ""; } catch (e) { console.warn(`[미장] 나스닥 스크리너: ${e.message}`); }
   if (!stk.length) { try { const rows = await fromYahoo(); stk = pickStocks(rows); if (!mv.length) mv = pickMovers(rows); if (!gn.length) gn = pickGainers(rows); src = stk.length ? "yahoo" : ""; } catch (e) { console.warn(`[미장] Yahoo 스크리너: ${e.message}`); } }
-  return { stk, src, mv, gn };
+  return { stk, src, mv, gn, ind };
 }
 
 // 미장노트(12-10): 지수 6개월 일봉(지수 탭 차트) + '돈의 양' = 나스닥·S&P500 거래량 / 직전 60거래일 평균 (국장과 같은 기준 1.2배↑ 많음, 0.8배↓ 적음)
@@ -232,17 +241,23 @@ export function pickGainers(rows) {
 // chart: market.mjs 의 Yahoo 차트 함수, prev: 이전 market.json 의 us
 //  us = 전일(마지막으로 마감한 날) 값: 장 마감 뒤 30분마다 다시 계산, 정규장 중엔 그대로
 //  us.live = 미장노트(12-10)용 장중 값: 미국 정규장 중 10분마다 섹터 등락·특징 종목 다시 계산 (지연 시세)
-export async function usMarket(chart, prev, now = Date.now()) {
+async function indOnly(prev, want, now = Date.now()) {
+  try { const rows = await fromNasdaq(); return { ...prev, ind: indMap(rows, want, prev.ind), indAt: now }; } catch (e) { console.warn(`[미장] 섹터 표: ${e.message}`); return { ...prev, indAt: now }; }
+}
+
+export async function usMarket(chart, prev, now = Date.now(), want = []) {
+  // 키움 순위에 섹터 없는 새 티커가 3개↑면 10분·30분 주기를 기다리지 않고 바로 스크리너를 다시 봄(섹터 표만 갱신)
+  const miss = want.filter((t) => !(prev?.ind || {})[t]).length;
   if (prev?.at && inUsSession(now)) {
-    if (prev.live?.at && now - prev.live.at < 10 * 60e3) return prev;
+    if (prev.live?.at && now - prev.live.at < 10 * 60e3) return miss >= 3 && (!prev.indAt || now - prev.indAt > 5 * 60e3) ? await indOnly(prev, want, now) : prev;
     const { d, all } = await sectorPct(chart, true);
-    const { stk, src, mv, gn } = await pickAll();
+    const { stk, src, mv, gn, ind } = await pickAll(want, prev.ind);
     if (!all.length && !stk.length) return prev;
-    return { ...prev, live: { at: now, d, sec: all.slice(0, 3), wk: all.slice(-2).reverse(), all, stk, src, mv, gn } };
+    return { ...prev, ind, live: { at: now, d, sec: all.slice(0, 3), wk: all.slice(-2).reverse(), all, stk, src, mv, gn } };
   }
-  if (prev?.at && now - prev.at < 30 * 60e3) return prev;
+  if (prev?.at && now - prev.at < 30 * 60e3) return miss >= 3 && (!prev.indAt || now - prev.indAt > 5 * 60e3) ? await indOnly(prev, want, now) : prev;
   const { d, all: top } = await sectorPct(chart);
-  let { stk, src, mv, gn } = await pickAll();
+  let { stk, src, mv, gn, ind } = await pickAll(want, prev?.ind);
   if (!top.length && !stk.length) return prev ? { ...prev, stale: true } : null;
   // 종목은 날짜를 같이 확인할 수 없어, 실패했으면 이전 값을 같은 날짜일 때만 유지
   if (!stk.length && prev?.d === d && prev.stk?.length) { stk = prev.stk; src = prev.src || ""; }
@@ -254,5 +269,5 @@ export async function usMarket(chart, prev, now = Date.now()) {
   if (etf.length < US_ETF.length / 2 && prev?.etf?.length) etf = prev.etf;
   // 장중 값(live)은 그날 마감 뒤엔 뺌(전일 값이 같은 날로 바뀌었으니)
   const live = prev?.live && prev.live.d && prev.live.d > d ? prev.live : undefined;
-  return { at: now, d, sec: top.slice(0, 3), wk: top.slice(-2).reverse(), all: top, stk, src, mv, gn, ...(vol ? { vol } : {}), ...(hist ? { hist } : {}), ...(etf.length ? { etf } : {}), ...(live ? { live } : {}) };
+  return { at: now, d, sec: top.slice(0, 3), wk: top.slice(-2).reverse(), all: top, stk, src, mv, gn, ind, ...(vol ? { vol } : {}), ...(hist ? { hist } : {}), ...(etf.length ? { etf } : {}), ...(live ? { live } : {}) };
 }
