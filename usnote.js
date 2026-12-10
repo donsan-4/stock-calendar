@@ -58,19 +58,31 @@
   }
 
   // ── 주요뉴스: 밤사이 미장 기사 (제목·출처·링크만) ──
-  let newsG = "all";
+  let newsG = "all", newsSort = "imp";
   function renderNews(D) {
-    const N = D.usnews, L = N?.list || [];
-    const G = [["all", "전체"], ["mkt", "시장"], ["fed", "연준·금리"], ["stk", "종목·산업"]];
-    const chips = `<div class="usn-chips">${G.map(([k, l]) => `<button type="button" data-ng="${k}" aria-pressed="${newsG === k}">${l}${k !== "all" ? ` <small>${L.filter((x) => x.g === k).length}</small>` : ""}</button>`).join("")}</div>`;
-    const rows = L.filter((x) => newsG === "all" || x.g === newsG);
+    const N = D.usnews, EN = N?.src === "en", L = N?.list || [];
+    // 12-10 사용자 "해외 개별주, 섹터 뉴스로, 아예 번역본으로": 야후 파이낸스 영어 기사 제목 + 한글 번역(제목·출처·링크만)
+    const G = EN ? [["all", "전체"], ["mkt", "시장"], ["stk", "종목"], ["sec", "섹터"]] : [["all", "전체"], ["mkt", "시장"], ["fed", "연준·금리"], ["stk", "종목·산업"]];
+    if (!G.some(([k]) => k === newsG)) newsG = "all";
+    // 12-10 사용자 "시장에 핏한, 지금 내러티브·센티에 영향 주는 중요한 것만" + 카드 '라벨만, 점수는 정렬에': 점수 40 아래는 숨기고, 기본은 중요순(점수 높은 순)
+    const judged = EN && L.some((x) => x.s != null);
+    const imp = judged && newsSort === "imp";
+    const VL = L.filter((x) => !(judged && x.s != null && x.s < 40));
+    const chips = `<div class="usn-chips">${G.map(([k, l]) => `<button type="button" data-ng="${k}" aria-pressed="${newsG === k}">${l}${k !== "all" ? ` <small>${VL.filter((x) => x.g === k).length}</small>` : ""}</button>`).join("")}</div>`;
+    const rows = VL.filter((x) => newsG === "all" || x.g === newsG)
+      .sort((a, b) => (imp ? (b.s ?? 0) - (a.s ?? 0) : 0) || b.t - a.t);
     let lastDay = "";
     const list = rows.map((x) => {
-      const d = kDay(x.t), sep = d !== lastDay ? `<div class="un-day">${dLb(d)}</div>` : "";
+      const d = kDay(x.t), sep = !imp && d !== lastDay ? `<div class="un-day">${dLb(d)}</div>` : "";
       lastDay = d;
-      return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${esc(x.title)}<small>${esc(x.src)}${x.k > 1 ? ` <b class="un-k">기사 ${x.k}건</b>` : ""}</small></span></a>`;
+      if (!EN) return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${esc(x.title)}<small>${esc(x.src)}${x.k > 1 ? ` <b class="un-k">기사 ${x.k}건</b>` : ""}</small></span></a>`;
+      const tag = x.tk || x.tn || x.k ? `<b class="un-tk">${esc(x.tn || x.tk || x.k)}${x.tn && x.tk && x.g === "stk" ? ` <i>${esc(x.tk)}</i>` : ""}</b>` : "";
+      const lb = x.l?.length ? `<span class="snp un-snp">${x.l.map((k) => `<em class="snp-${k}">${{ f: "신선", c: "연속", p: "확장" }[k]}</em>`).join("")}</span>` : "";
+      return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${esc(x.ko || x.en)}${x.ko ? `<span class="un-en" lang="en">${esc(x.en)}</span>` : ""}<small>${lb}${tag}${esc(x.src)}</small></span></a>`;
     }).join("");
-    return `<section class="macro usn-box">${head("밤사이 미장 뉴스", N?.at ? `${kHm(N.at)} 기준` : "")}${chips}<div class="un-list">${list || `<p class="usn-empty">${L.length ? "이 칸엔 기사가 없어요." : "미장 뉴스를 모으는 중이에요. 15분마다 채워져요."}</p>`}</div><p class="usn-note">최근 20시간, 같은 소식은 하나로 묶었어요. 기사 수가 많을수록 많이 다룬 소식이에요.</p></section>`;
+    const note = EN ? `로이터, 블룸버그, CNBC, 마켓워치 등 주요 외신 먼저, 홍보성 매체는 빼고 미국 기사 제목을 한글로 옮겼어요(최근 24시간, 15분마다${N?.at ? `, ${kHm(N.at)} 기준` : ""}). 지금 시장 이야기와 심리에 영향이 큰 기사만 남기고, 라벨은 신선(새 사실), 연속(같은 소식이 이어짐), 확장(다른 종목, 테마로 번질 재료)이에요. 자동 판정이라 참고용이며 매수 추천이 아닙니다.` : "최근 20시간, 같은 소식은 하나로 묶었어요.";
+    const seg = judged ? `<span class="usn-seg" role="group" aria-label="기사 순서">${[["imp", "중요순"], ["new", "최신순"]].map(([k, l]) => `<button type="button" data-ns="${k}" aria-pressed="${newsSort === k}">${l}</button>`).join("")}</span>` : N?.at ? `${kHm(N.at)} 기준` : "";
+    return `<section class="macro usn-box">${head(EN ? "해외 주요뉴스" : "밤사이 미장 뉴스", seg)}${chips}<div class="un-list">${list || `<p class="usn-empty">${L.length ? "이 칸엔 기사가 없어요." : "해외 기사를 모으는 중이에요. 15분마다 채워져요."}</p>`}</div><p class="usn-note">${note}</p></section>`;
   }
 
   // ── 주도섹터: 섹터 ETF 24개 등락 + 돈 몰린 업종(+5% 이상 종목 거래대금 합) ──
@@ -202,6 +214,8 @@
     const r = e.target.closest("[data-ixr]"), g = e.target.closest("[data-ng]");
     if (r) { ixRange = +r.dataset.ixr; render(); }
     if (g) { newsG = g.dataset.ng; render(); }
+    const ns = e.target.closest("[data-ns]");
+    if (ns) { newsSort = ns.dataset.ns; render(); }
     const eg = e.target.closest("[data-eg]");
     if (eg) { etfG = eg.dataset.eg; render(); showEg(); }
     const up = e.target.closest("[data-uspick]");
