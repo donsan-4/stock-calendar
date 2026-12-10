@@ -3102,3 +3102,46 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 
 /* 화면 밀림 막기(12-09): 스크립트가 다 돌기 전엔 본문 칸을 자리만 두고 안 보이게 (index.html ds-boot) */
 html.ds-boot .doors-band, html.ds-boot #ix, html.ds-boot .topnav, html.ds-boot .news-hot, html.ds-boot .controls, html.ds-boot main.wrap, html.ds-boot .foot { visibility: hidden; }
+
+/* ── 미장노트 (12-10): 헤더 '국장노트'를 눌러 전환, 밤 22시~아침 7시엔 먼저 열림 ── */
+.n-us { display: none; }
+:root[data-note="us"] .n-kr { display: none; }
+:root[data-note="us"] .n-us { display: inline; }
+.note-sw { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.note-sw .ns-ic { width: 15px; height: 15px; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; position: relative; top: 1px; }
+.note-sw:hover .bt-sub, .note-sw:hover .ns-ic { color: var(--text); stroke: var(--text); }
+#usnote { display: none; }
+:root[data-note="us"] #usnote { display: flex; }
+:root[data-note="us"] .tabbar,
+:root[data-note="us"] .doors-band,
+:root[data-note="us"] #ix,
+:root[data-note="us"] .topnav,
+:root[data-note="us"] #newsHot,
+:root[data-note="us"] .controls,
+:root[data-note="us"] main.wrap,
+:root[data-note="us"] #ticker { display: none !important; }
+:root[data-note="us"] .masthead { padding-bottom: 6px; }
+:root[data-note="us"] body { padding-bottom: 0 !important; }
+.usn { flex-direction: column; gap: 14px; width: calc(100% - 32px); max-width: 760px; margin: 12px auto 28px; }
+.usn-st { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 13px; color: var(--text-2); }
+.usn-st b { font-weight: 800; color: var(--text); }
+.usn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.usn-st.live .usn-dot { background: var(--brand); animation: usnPulse 1.6s ease-in-out infinite; }
+.usn-st.pre .usn-dot, .usn-st.post .usn-dot { background: #e5a100; }
+@keyframes usnPulse { 50% { opacity: .35; } }
+.usn .market { margin-top: 0; }
+.usn .mk-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.usn-box { margin-top: 0; }
+.usn .usn-mx { padding: 0; border: 0; background: none; }
+.usn-tm i { background: var(--brand); }
+.usn-tk { font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+.usn-k { display: block; width: 100%; font-size: 11px; color: var(--muted); }
+.usn-live { display: inline-block; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 800; color: var(--brand); border: 1px solid currentColor; margin-right: 2px; }
+.usn .usn-wk { margin-top: 14px; }
+.usn-empty { color: var(--muted); font-size: 13px; text-align: center; padding: 24px 0; }
+.usn-foot { margin: 2px 4px 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.usn-back { align-self: center; padding: 9px 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font: inherit; font-size: 13px; font-weight: 700; color: var(--text-2); cursor: pointer; }
+.usn-back:hover { color: var(--text); border-color: var(--line-strong); }
+@media (max-width: 520px) { .usn .mk-row { gap: 6px; } }
+:root[data-note="us"] #updated,
+:root[data-note="us"] .mast-links .trend-link:not(.tg) { display: none !important; }

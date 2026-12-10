@@ -29,10 +29,12 @@
   <link rel="preconnect" href="https://donsan-relay.donsan.workers.dev" crossorigin />
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261210-c1" />
+  <link rel="stylesheet" href="styles.css?v=20261210-us1" />
   <script>try{var sd=new Date(Date.now()+324e5).toISOString().slice(0,10);window.__dsPrevDay=localStorage.getItem("sc:splash");window.__dsHadSc=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("sc:")===0&&k!=="sc:splash"){window.__dsHadSc=true;break}}if(!/[?&]splash=1/.test(location.search)&&localStorage.getItem("sc:splash")===sd)document.documentElement.classList.add("no-splash");else localStorage.setItem("sc:splash",sd);}catch(e){document.documentElement.classList.add("no-splash");}</script>
   <script>document.documentElement.classList.add("ds-boot");setTimeout(function(){document.documentElement.classList.remove("ds-boot")},4000);</script>
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <script>/* 국장노트/미장노트 (12-10): 고른 지 6시간 안이면 그대로, 아니면 시간으로 (한국 22:00~07:00 = 미장노트). ?note=us|kr 로 강제 */
+  try{var nq=(location.search.match(/[?&]note=(us|kr)/)||[])[1],nn=JSON.parse(localStorage.getItem("sc:note")||"null"),kh=new Date(Date.now()+324e5).getUTCHours(),nv=nq||(nn&&Date.now()-nn.at<216e5?nn.v:(kh>=22||kh<7?"us":"kr"));if(nq)localStorage.setItem("sc:note",JSON.stringify({v:nq,at:Date.now()}));document.documentElement.dataset.note=nv;}catch(e){document.documentElement.dataset.note="kr";}</script>
   <script>
   /* 방문 출처를 채널 이름으로 정리해 GoatCounter '출처(Referrers)'에 남긴다. 개인정보는 더 모으지 않는다.
      1) 주소의 ?ref= 꼬리표 우선 (?ref=kakao, x, threads, insta, telegram, naver, community 등)
@@ -96,7 +98,7 @@
     <div class="splash-in">
       <span class="splash-tag">트레이딩 루틴은?</span>
       <span class="brand-mark splash-mark"><svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /><path class="won" d="M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8" /><path class="won" d="M40.8 43.4H50.8" /></svg></span>
-      <span class="splash-name"><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><span class="bt-sub">국장노트</span></span>
+      <span class="splash-name"><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><span class="bt-sub n-kr">국장노트</span><span class="bt-sub n-us">미장노트</span></span>
     </div>
   </div>
   <script>(function(){var e=document.getElementById("splash");if(!e||document.documentElement.classList.contains("no-splash"))return;setTimeout(function(){e.classList.add("out");setTimeout(function(){e.remove();},400);},1100);e.addEventListener("click",function(){e.classList.add("out");setTimeout(function(){e.remove();},400);});})();</script>
@@ -108,8 +110,8 @@
             <svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /><path class="won" d="M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8" /><path class="won" d="M40.8 43.4H50.8" /></svg>
           </span>
           <div class="brand-text">
-            <span class="eyebrow">Donsan · K-Market Note</span>
-            <h1><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><span class="bt-sub">국장노트</span></h1>
+            <span class="eyebrow"><span class="n-kr">Donsan · K-Market Note</span><span class="n-us">Donsan · US-Market Note</span></span>
+            <h1><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><button type="button" class="note-sw" id="noteSw" title="국장노트 ↔ 미장노트 바꾸기" aria-label="국장노트와 미장노트 바꾸기" data-goatcounter-click="note-switch"><span class="bt-sub n-kr">국장노트</span><span class="bt-sub n-us">미장노트</span><svg class="ns-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3.5 7.5 7 11M3.5 7.5h13M17 13l3.5 3.5L17 20M20.5 16.5h-13"/></svg></button></h1>
           </div>
         </div>
         <div class="mast-tools">
@@ -140,6 +142,8 @@
     <button data-tab="leaders" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="f2" x="3" y="13" width="5" height="8" rx="2"/><rect class="f" x="9.5" y="9" width="5" height="12" rx="2"/><rect class="f" x="16" y="4.5" width="5" height="16.5" rx="2"/></svg><span>주도테마</span></button>
     <button data-tab="events" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="f" x="2.5" y="4.5" width="19" height="17" rx="4"/><rect class="f" x="6.5" y="2" width="2.6" height="5" rx="1.3"/><rect class="f" x="14.9" y="2" width="2.6" height="5" rx="1.3"/><path class="w" d="M2.5 9.5h19"/><path class="w" d="M8.5 15l2.4 2.4L15.5 13"/></svg><span>일정이슈</span></button>
   </nav>
+  <!-- 미장노트 (12-10, 헤더 '국장노트'를 누르면 전환, 밤 22시~아침 7시엔 먼저 열림): 미장 1분시황. market.js 가 market.json 으로 채움 -->
+  <section class="usn" id="usnote" aria-label="미장노트 1분시황"></section>
   <!-- 요약 카드 = 탭: 카드를 누르면 바로 아래 캘린더가 그 내용으로 바뀜 -->
   <div class="doors-band">
     <div class="doors" id="doors" role="tablist" aria-label="캘린더 선택"></div>
@@ -233,7 +237,7 @@
   <button class="totop" id="totop" aria-label="맨 위로" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button>
 
   <footer class="foot">
-    <div class="foot-brand"><span class="brand-mark sm" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /><path class="won" d="M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8" /><path class="won" d="M40.8 43.4H50.8" /></svg></span><span class="ft-t"><span class="bt-main">돈산</span><span class="bt-sep">:</span><span class="bt-sub">국장노트</span></span></div>
+    <div class="foot-brand"><span class="brand-mark sm" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /><path class="won" d="M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8" /><path class="won" d="M40.8 43.4H50.8" /></svg></span><span class="ft-t"><span class="bt-main">돈산</span><span class="bt-sep">:</span><span class="bt-sub n-kr">국장노트</span><span class="bt-sub n-us">미장노트</span></span></div>
     <a href="#" class="foot-app" id="appSignupLink" hidden>안드로이드 앱 출시 알림 받기 ›</a>
     <p class="muted">개인 공부용 기록이며 투자 권유가 아닙니다 · 자료: 하승훈의 주식투자TV(KRX 장마감)·Yahoo Finance(지연 시세)·각 언론사 · <a href="trend.html">테마 뉴스 관심도</a></p>
   </footer>
@@ -270,7 +274,7 @@
   <script src="radar-live.js?v=20261210-c11"></script>
   <script src="app.js?v=20261210-c2"></script>
   <script src="data/nightfut.js?v=20261207-1"></script>
-  <script src="market.js?v=20261210-c1"></script>
+  <script src="market.js?v=20261210-us1"></script>
   <script src="seen.js?v=20261209-1"></script>
   <script src="invest.js?v=20261207-16"></script>
   <script src="lesson.js?v=20261209-p1"></script>
