@@ -3329,4 +3329,4 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 
 /* 미장 시장 필터(12-10 사용자 "다 빨강이라 미감 별로"): 20일선 아래 숫자는 하락색(파랑), 빨강은 경고 문구 하나만 */
 .usn-mx .rk-i.neg b { color: var(--down); }
-.usn-mx .rk-h .rk-nm { color: var(--text-2); }
+.usn-mx .rk-h .rk-nm { color: var(--text-2); font-weight: 400; }
