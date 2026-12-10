@@ -1085,7 +1085,7 @@ async function flowRaw(m, sec) {
 }
 function flowMsg(cols, hm, day) {
   const fmt = (v) => (v == null ? "-" : v.toLocaleString("en-US"));
-  const W = 8, pad = (t) => String(t).padStart(W);
+  const W = 8, pad = (t) => " ".repeat(Math.max(0, W - [...String(t)].reduce((a, ch) => a + (/[가-힣]/.test(ch) ? 2 : 1), 0))) + t; // 한글은 두 칸으로 셈(머리줄 맞춤)
   const has = (k) => cols.some((c) => c.o[k + "_ntby_tr_pbmn"] != null);
   const rows = FLOW_ROWS.filter(([, k]) => has(k)).map(([name, k]) => cols.map((c) => pad(fmt(c.o[k + "_ntby_tr_pbmn"] == null ? null : Math.round(num(c.o[k + "_ntby_tr_pbmn"]) / INV_DIV)))).join("") + "  " + name);
   const head = cols.map((c) => pad(c.name)).join("");
