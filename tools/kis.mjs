@@ -1073,6 +1073,69 @@ async function tgwarn(name, warn = "투자경고") {
   console.log(j.ok ? `텔레그램 보냄: ${x.name}` : `텔레그램 실패 ${j.description || r.status}`);
 }
 
+// ── 시간대별 투자자 수급표 → 텔방(12-10 사용자 "10시 12시 14시 16시 18시 20시 텔방에 수급표") ──
+//   HTS 화면을 퍼오지 않고 한투 FHPTJ04030000(시장별 투자자 매매동향) 값으로 표를 새로 만듦. 단위 억원(대금 백만원 ÷ 100)
+//   코스피·코스닥 현물 + 코스피200 선물. 행: 개인·외인·기관 + 기관 세부(금투·투신·연기금)
+//   보낸 시각은 movers-data tgflow/sent-날짜.json 에 적어 같은 시각 두 번 안 보냄. 각 시각 15분 안에만 보냄(늦게 깨어나 몰아 보내지 않게)
+const FLOW_MARKS = ["10:00", "12:00", "14:00", "16:00", "18:00", "20:00"];
+const FLOW_ROWS = [["개인", "prsn"], ["외인", "frgn"], ["기관", "orgn"], ["금투", "scrt"], ["투신", "ivtr"], ["연기금", "fund"]];
+async function flowRaw(m, sec) {
+  const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market", "FHPTJ04030000", { FID_INPUT_ISCD: m, FID_INPUT_ISCD_2: sec });
+  return (Array.isArray(j.output) ? j.output[0] : j.output) || {};
+}
+function flowMsg(cols, hm, day) {
+  const fmt = (v) => (v == null ? "-" : v.toLocaleString("en-US"));
+  const W = 8, pad = (t) => " ".repeat(Math.max(0, W - [...String(t)].reduce((a, ch) => a + (/[가-힣]/.test(ch) ? 2 : 1), 0))) + t; // 한글은 두 칸으로 셈(머리줄 맞춤)
+  const has = (k) => cols.some((c) => c.o[k + "_ntby_tr_pbmn"] != null);
+  const rows = FLOW_ROWS.filter(([, k]) => has(k)).map(([name, k]) => cols.map((c) => pad(fmt(c.o[k + "_ntby_tr_pbmn"] == null ? null : Math.round(num(c.o[k + "_ntby_tr_pbmn"]) / INV_DIV)))).join("") + "  " + name);
+  const head = cols.map((c) => pad(c.name)).join("");
+  const dt = new Date(day + "T00:00:00Z"), wd = "일월화수목금토"[dt.getUTCDay()];
+  const tag = hm >= "18:00" ? "시간외 포함" : hm >= "16:00" ? "KRX 마감" : "장중 잠정";
+  const h = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  return [`📊 <b>투자자 수급</b> ${+day.slice(5, 7)}.${+day.slice(8, 10)}(${wd}) ${hm}`, `<i>순매수 억원, ${tag}</i>`, `<pre>${h([head, ...rows].join("\n"))}</pre>`, `<a href="https://donsan.kr/?ref=telegram">돈산 국장노트 지수 수급 탭</a>`].join("\n");
+}
+async function tgflow(test = false) {
+  const day = kDay(), hm = kHM();
+  const mark = test ? hm : FLOW_MARKS.find((m) => toM(hm) >= toM(m) && toM(hm) < toM(m) + 15);
+  if (!mark) return;
+  const state = test ? {} : (await ghRead(`tgflow/sent-${day}.json`)) || {};
+  if (state[mark]) return;
+  if (!test && !(await tradingTodayOrPre())) { console.log("휴장일 — 수급표 안 보냄"); return; }
+  const cols = [];
+  for (const [name, m, sec] of [["코스피", "KSP", "0001"], ["코스닥", "KSQ", "1001"], ["선물", "K2I", "F001"]]) {
+    const o = await flowRaw(m, sec);
+    if (test) console.log(`${name} 필드: ${Object.entries(o).filter(([k]) => /ntby_tr_pbmn/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`);
+    cols.push({ name, o });
+  }
+  if (!cols[0].o.prsn_ntby_tr_pbmn || num(cols[0].o.prsn_seln_tr_pbmn) === 0) { console.log("수급 값이 아직 0 — 안 보냄"); return; }
+  const text = flowMsg(cols, mark, day);
+  // 이미지(12-10 사용자 "이쁘게 이미지로, 아주 잘 보이게") — 실패하면 글 표로 대신 보냄
+  const tag = mark >= "18:00" ? "시간외 포함" : mark >= "16:00" ? "KRX 마감" : "장중 잠정";
+  let png = null;
+  try {
+    const { flowPng } = await import("./flowimg.mjs");
+    png = await flowPng({ day, hm: mark, tag, cols: cols.map((c) => ({ name: c.name, v: Object.fromEntries(FLOW_ROWS.map(([n, k]) => [n, c.o[k + "_ntby_tr_pbmn"] == null ? null : Math.round(num(c.o[k + "_ntby_tr_pbmn"]) / INV_DIV)])) })) });
+  } catch (e) { console.log(`수급표 이미지 실패(글로 보냄): ${e.message}`); }
+  const caption = `📊 <b>투자자 수급</b> ${mark} ${tag}\n<a href="https://donsan.kr/?ref=telegram">돈산 국장노트에서 지수 수급 흐름 보기</a>`;
+  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT;
+  if (test) {
+    console.log(png ? `이미지 ${png.length}바이트\n${caption}` : text);
+    if (png) await ghWrite(`tgflow/test-${day}.png.b64`, png.toString("base64"), `수급표 이미지 시험 ${day} ${hm}`);
+    return;
+  }
+  if (!token || !chat) { console.log(text); return; }
+  let r;
+  if (png) {
+    const fd = new FormData();
+    fd.append("chat_id", chat); fd.append("caption", caption); fd.append("parse_mode", "HTML");
+    fd.append("photo", new Blob([png], { type: "image/png" }), `flow-${day}-${mark.replace(":", "")}.png`);
+    r = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: "POST", body: fd });
+  } else r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }) });
+  const j = await r.json().catch(() => ({}));
+  console.log(j.ok ? `텔레그램 보냄: 수급표 ${mark}` : `텔레그램 실패 ${j.description || r.status}`);
+  if (j.ok) await ghWrite(`tgflow/sent-${day}.json`, JSON.stringify({ ...state, [mark]: hm, [`v${mark}`]: cols.map((c) => [c.name, ...FLOW_ROWS.map(([, k]) => c.o[k + "_ntby_tr_pbmn"] ?? null)]) }), `수급표 텔방 ${day} ${mark}`);
+}
+
 const cmd = process.argv[2] || "probe";
 try {
   if (cmd === "snap") await snap();
@@ -1092,6 +1155,8 @@ try {
   else if (cmd === "open930") await open930(process.argv.slice(3).join(" "));
   else if (cmd === "warnbars") await warnbars();
   else if (cmd === "warnstate") await warnstate();
+  else if (cmd === "tgflow") await tgflow();
+  else if (cmd === "tgflowtest") await tgflow(true);
   else if (cmd === "tgwarn") await tgwarn(process.argv[3], process.argv[4]);
   else if (cmd === "warnpred") { const a = process.argv[3] || "live"; await (a === "test" ? warnpred("final", process.argv[4]) : warnpred(a)); }
   else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
