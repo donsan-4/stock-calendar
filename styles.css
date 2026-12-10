@@ -3419,5 +3419,6 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .usb-fold[open] > summary { margin-bottom: 10px; }
 .usb-fold > .us-body { padding: 0; border: 0; background: none; border-radius: 0; }
 .dc-rg { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--text-2); }
-.dc-rg label { display: inline-flex; align-items: center; gap: 6px; }
-.dc-rg input { width: 9.5em; font: inherit; color: var(--text); background: var(--bg, transparent); border: 1px solid var(--line-strong); border-radius: 8px; padding: 5px 8px; color-scheme: light dark; }
+.dc-rg .dc-rl { color: var(--muted); min-width: 2.2em; }
+.dc-rp { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dc-rg select { font: inherit; color: var(--text); background: var(--bg, transparent); border: 1px solid var(--line-strong); border-radius: 8px; padding: 5px 8px; color-scheme: light dark; }

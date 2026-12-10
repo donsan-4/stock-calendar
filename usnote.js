@@ -102,7 +102,10 @@
     const amt = `<label class="dc-amt">매달 <input type="number" inputmode="numeric" min="1" max="10000" step="1" value="${dcaAmt}" data-dcamt aria-label="매달 적립 금액(만 원)"> 만 원</label><span class="dc-q">${[10, 30, 50, 100].map((v) => `<button type="button" data-dcq="${v}" aria-pressed="${dcaAmt === v}">${v}만</button>`).join("")}</span>`;
     const yr = `<span class="usn-seg dc-y" role="group" aria-label="기간">${ys.map((y) => `<button type="button" data-dcy="${y}" aria-pressed="${dcaY !== 0 && R.y === y}">${y}년</button>`).join("")}<button type="button" data-dcy="0" aria-pressed="${dcaY === 0}">직접</button></span>`;
     const lo = R.E.m[0][0], hi = R.E.m.at(-1)[0];
-    const pick = dcaY === 0 ? `<div class="dc-in dc-rg"><label>시작 <input type="month" min="${lo}" max="${hi}" value="${dcaFrom}" data-dcfrom></label><span>~</span><label>끝 <input type="month" min="${lo}" max="${hi}" value="${dcaTo}" data-dcto></label></div>` : "";
+    // 12-10 사용자 "January 말고 1월처럼 한글로": 기본 달력(폰 언어 따라감) 대신 연·월 고르기
+    const y0 = +lo.slice(0, 4), y1 = +hi.slice(0, 4);
+    const sel = (k, v) => `<select data-dc${k}y aria-label="${k === "f" ? "시작" : "끝"} 연도">${Array.from({ length: y1 - y0 + 1 }, (_, i) => y1 - i).map((y) => `<option value="${y}"${+v.slice(0, 4) === y ? " selected" : ""}>${y}년</option>`).join("")}</select><select data-dc${k}m aria-label="${k === "f" ? "시작" : "끝"} 월">${Array.from({ length: 12 }, (_, i) => i + 1).map((m) => `<option value="${m}"${+v.slice(5, 7) === m ? " selected" : ""}>${m}월</option>`).join("")}</select>`;
+    const pick = dcaY === 0 ? `<div class="dc-in dc-rg"><span class="dc-rp"><span class="dc-rl">시작</span>${sel("f", dcaFrom)}</span><span class="dc-rp"><span class="dc-rl">끝</span>${sel("t", dcaTo)}</span></div>` : "";
     return `<section class="macro usn-box">${head("적립식 계산기", R.E.d ? `${dLb(R.E.d)} 기준` : "")}${etf}<div class="dc-in">${amt}</div><div class="dc-in">${yr}</div>${pick}<div id="usnDcaOut">${dcaOut()}</div><p class="usn-note">매달 첫 거래일에 같은 금액을 샀다고 가정한 계산이에요(분배금 재투자, 환율 변동과 세금, 수수료 제외). 지난 기록으로 계산한 참고용이며 투자 권유가 아닙니다.</p></section>`;
   }
 
@@ -278,9 +281,11 @@
     document.querySelectorAll("#usnote [data-dcq]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.dcq === dcaAmt)));
   });
   $("usnote")?.addEventListener("change", (e) => {
-    const t = e.target.closest("[data-dcfrom],[data-dcto]");
-    if (!t || !DCA || !/^\d{4}-\d{2}$/.test(t.value)) return;
-    if (t.dataset.dcfrom != null) dcaFrom = t.value; else dcaTo = t.value;
+    const t = e.target.closest("[data-dcfy],[data-dcfm],[data-dcty],[data-dctm]");
+    if (!t || !DCA) return;
+    const box = t.closest(".dc-rg"), v = (k) => box.querySelector(`[data-dc${k}]`).value;
+    const ym = (y, m) => `${y}-${String(m).padStart(2, "0")}`;
+    if (t.matches("[data-dcfy],[data-dcfm]")) dcaFrom = ym(v("fy"), v("fm")); else dcaTo = ym(v("ty"), v("tm"));
     render();
   });
   window.renderUsTabs = render;
