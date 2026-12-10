@@ -131,10 +131,10 @@
     for (const sn of snaps) for (const c of limits(sn)) if (!upT.has(c)) upT.set(c, sn.t);
     const noon = snaps.filter((x) => x.t <= "12:00").pop();
     const am = new Set(noon ? noon.s.filter((r) => r[3] >= 1500 && (r[4] ?? r[2]) >= 15).map((r) => r[0]) : []);
-    // 초반 돈 몰림(12-10 사용자 "그날그날 강한 거, 당일매매하는 사람한테 중요", 밑줄): 10시까지 누적 대금 1,000억↑ + 고가 +15%↑ — 걸리는 순간부터 그날 계속 표시
-    //  (대금은 쌓이기만 하고 고가도 내려가지 않으니 10시 전엔 지금 값, 10시 뒤엔 10시 값으로 판단 = '10시 전 아무 때나 넘으면'과 같음). 프리마켓 파일은 안 봄
-    const e10s = file.src === "pre" ? null : snaps.filter((x) => x.t >= "09:00" && x.t <= "10:00").pop();
-    const e930 = new Set(e10s ? [...(e10s.s || []), ...(e10s.up || []), ...(e10s.nws || [])].filter((r) => r[3] >= 1000 && (r[4] ?? r[2]) >= 15).map((r) => r[0]) : []);
+    // 초반 돈 몰림(12-10 사용자 "그날그날 강한 거, 당일매매하는 사람한테 중요", 밑줄): 9:30까지 누적 대금 800억↑ + 고가 +15%↑ — 걸리는 순간부터 그날 계속 표시(12-04~09 그날 주도 2,000억+15% 5개 맞힘·헛방 0)
+    //  (대금은 쌓이기만 하고 고가도 내려가지 않으니 9:30 전엔 지금 값, 그 뒤엔 9:30 값으로 판단 = '9:30 전 아무 때나 넘으면'과 같음). 프리마켓 파일은 안 봄
+    const e10s = file.src === "pre" ? null : snaps.filter((x) => x.t >= "09:00" && x.t <= "09:30").pop();
+    const e930 = new Set(e10s ? [...(e10s.s || []), ...(e10s.up || []), ...(e10s.nws || [])].filter((r) => r[3] >= 800 && (r[4] ?? r[2]) >= 15).map((r) => r[0]) : []);
     const past = snaps.filter((x) => toMin(x.t) <= toMin(cur.t) - 28).pop() || null;
     const pm = past ? amtMap(past) : null;
     const pmMin = past ? Math.min(...past.s.map((r) => r[3])) : 0;
