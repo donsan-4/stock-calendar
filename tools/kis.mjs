@@ -810,6 +810,48 @@ async function open930(arg = "") {
   await ghWrite(HRMIN === 15 ? "backtest/open930.json" : `backtest/open930-${HRMIN}.json.gz`, HRMIN === 15 ? JSON.stringify(out) : (await import("node:zlib")).gzipSync(JSON.stringify(out)), `9:30 초반 돈 몰림 백테스트 ${events.length}건`);
   console.log(`끝: 후보 ${events.length}건, 분봉 실패 ${fail}`);
 }
+// ── 12시 이전 1,500억+고가 15% 종목 목록(12-10 사용자 "최근 3개월 일자별로 엑셀", "3일 안에 기준봉 고가 돌파") ──
+//   후보 = 그날 KRX 일봉 고가 +15%↑ & 대금 1,500억↑ → 그날 분봉 09:00~12:00(KRX)로 12:00 누적대금·고가 확인
+//   nx = 다음 3거래일 [날짜, 시가, 고가, 저가, 종가, 대금억]. 결과 movers-data backtest/am1500.json (엑셀은 따로)
+async function am1500(arg = "") {
+  const [fromArg, limArg] = String(arg).split(/\s+/);
+  const to = ymd8(new Date(Date.parse(kDay() + "T00:00:00Z")));
+  const from = fromArg && fromArg !== "-" ? fromArg.replace(/-/g, "") : ymd8(new Date(Date.now() - 95 * 864e5));
+  const all = await master();
+  const list = limArg && limArg !== "-" ? all.slice(0, +limArg) : all;
+  const from0 = ymd8(new Date(Date.parse(dash(from) + "T00:00:00Z") - 12 * 864e5)); // 전일 종가용
+  console.log(`종목 ${list.length}개 · ${from}~${to}`);
+  const events = [];
+  let n = 0;
+  await pool(list, 12, async (x) => {
+    let b;
+    try { b = await dailyBars(x.code, from0, to); } catch (e) { console.log(`일봉 실패 ${x.name}: ${e.message}`); return; }
+    for (let i = 1; i < b.length; i++) {
+      const [d, o, h, l, c, amt] = b[i], pc = b[i - 1][4];
+      if (d < from) continue;
+      const hr = (h / pc - 1) * 100;
+      if (hr < 15 || amt < 1500) continue;
+      events.push({ d, code: x.code, name: x.name, mkt: x.market, pc, open: o, high: h, close: c, rate: r2((c / pc - 1) * 100), hr: r2(hr), amt, gap: r2((o / pc - 1) * 100), nx: b.slice(i + 1, i + 4) });
+    }
+    if (++n % 300 === 0) console.log(`일봉 ${n}/${list.length} · 후보 ${events.length} · ${kHM()}`);
+  });
+  let k = 0, fail = 0;
+  await pool(events, 12, async (e) => {
+    try {
+      const raw = [...(await minuteBars(e.code, e.d, "100000")), ...(await minuteBars(e.code, e.d, "120000"))];
+      const m = [...new Map(raw.map((x) => [x.t, x])).values()].sort((a, b) => a.t.localeCompare(b.t)).filter((x) => x.t >= "090000" && x.t <= "120000");
+      if (!m.length) { e.m = null; return; }
+      const cum = m.every((x, i) => i === 0 || x.a >= m[i - 1].a);
+      let acc = 0, hi = 0;
+      e.m = m.map((x) => { acc = cum ? x.a : acc + x.a; hi = Math.max(hi, x.h); return [x.t.slice(0, 4), r1(acc / 1e8), r2((hi / e.pc - 1) * 100), r2((x.p / e.pc - 1) * 100)]; });
+      e.cum = cum;
+    } catch (err) { fail++; e.m = null; if (fail < 5) console.log(`분봉 실패 ${e.name} ${e.d}: ${err.message}`); }
+    if (++k % 100 === 0) console.log(`분봉 ${k}/${events.length} (실패 ${fail}) · ${kHM()}`);
+  });
+  const out = { made: kstNow().toISOString().slice(0, 19), from, to, note: "후보 = 그날 KRX 고가 +15%↑·대금 1,500억↑, m = 09:00~12:00 분마다 [HHMM, 누적대금억, 그때까지 고가%, 그때 %], nx = 다음 3거래일 일봉", events };
+  await ghWrite("backtest/am1500.json", JSON.stringify(out), `12시 이전 1,500억+15% 목록 ${events.length}건`);
+  console.log(`끝: 후보 ${events.length}건, 분봉 실패 ${fail}`);
+}
 async function closebet(arg = "") {
   const [fromArg, limArg] = String(arg).split(/\s+/);
   const to = ymd8(new Date(Date.parse(kDay() + "T00:00:00Z")));
@@ -1158,6 +1200,7 @@ try {
   else if (cmd === "hshbars") await hshbars(process.argv[3]);
   else if (cmd === "newsreact") await newsreact(process.argv.slice(3).join(" "));
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
+  else if (cmd === "am1500") await am1500(process.argv.slice(3).join(" "));
   else if (cmd === "open930") await open930(process.argv.slice(3).join(" "));
   else if (cmd === "warnbars") await warnbars();
   else if (cmd === "warnstate") await warnstate();
