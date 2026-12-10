@@ -200,6 +200,9 @@
       const why = xs.find((x) => x.news && canon(x.news.th) === k) || xs.find((x) => x.news) || null;
       // 12-08 사용자 "개별이슈로 하나하나 말고 묶어": 5%↑ 없는 같은 테마 2종목↑은 '함께 오른 테마'(minor)로 — 주도 카드·알림·비교엔 안 씀
       if (!xs.some((x) => x.rate >= HOT)) { minor.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null }); continue; }
+      // 12-10 사용자 "삼성전자·하이닉스 둘 다 넣을 거면 둘 다 넣지": 5% 미만 대형주(대금 3,000억↑)도 자기 테마 카드가 서 있으면 그 카드에 넣음(대형주 칸엔 카드 없는 것만)
+      const bg = all.filter((x) => x.big);
+      if (bg.length) { xs.push(...bg); xs.sort(order); for (const x of bg) bigs.splice(bigs.indexOf(x), 1); }
       themes.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null });
     }
     themes.sort((a, b) => b.sum - a.sum);
