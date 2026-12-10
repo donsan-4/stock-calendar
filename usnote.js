@@ -120,7 +120,7 @@
     const judged = EN && L.some((x) => x.s != null);
     const imp = judged && newsSort === "imp";
     // 12-10 사용자 "기사 너무 많다, 어차피 다 안 봄" → 판정된 날엔 점수 높은 20건만(번역된 기사만)
-    const VL = judged ? L.filter((x) => x.s != null && x.s >= 50 && x.ko).sort((a, b) => b.s - a.s).slice(0, 20) : L;
+    const VL = judged ? L.filter((x) => x.s != null && x.s >= 40 && x.ko).sort((a, b) => b.s - a.s).slice(0, 30) : L; // 12-10 "10개 정도 더" → 30건
     const chips = `<div class="usn-chips">${G.map(([k, l]) => `<button type="button" data-ng="${k}" aria-pressed="${newsG === k}">${l}${k !== "all" ? ` <small>${VL.filter((x) => x.g === k).length}</small>` : ""}</button>`).join("")}</div>`;
     // 12-10 사용자 "섹터별 산업별 분류도 되냐": 기사마다 붙은 섹터(k) 칩, 많은 순. 누르면 그 섹터만, 다시 누르면 해제
     const kc = new Map();
@@ -138,7 +138,7 @@
       const lb = x.l?.length ? `<span class="snp un-snp">${x.l.map((k) => `<em class="snp-${k}">${{ f: "신선", c: "연속", p: "확장" }[k]}</em>`).join("")}</span>` : "";
       return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${esc(x.ko || x.en)}${x.ko ? `<span class="un-en" lang="en">${esc(x.en)}</span>` : ""}<small>${lb}${tag}${esc(x.src)}</small></span></a>`;
     }).join("");
-    const note = EN ? `로이터, 블룸버그, CNBC, 마켓워치 등 주요 외신 먼저, 홍보성 매체는 빼고 미국 기사 제목을 한글로 옮겼어요(최근 24시간, 15분마다${N?.at ? `, ${kHm(N.at)} 기준` : ""}). 지금 시장 이야기와 심리에 영향이 큰 기사 20건만 남기고, 라벨은 신선(새 사실), 연속(같은 소식이 이어짐), 확장(다른 종목, 테마로 번질 재료)이에요. 자동 판정이라 참고용이며 매수 추천이 아닙니다.` : "최근 20시간, 같은 소식은 하나로 묶었어요.";
+    const note = EN ? `로이터, 블룸버그, CNBC, 마켓워치 등 주요 외신 먼저, 홍보성 매체는 빼고 미국 기사 제목을 한글로 옮겼어요(최근 24시간, 15분마다${N?.at ? `, ${kHm(N.at)} 기준` : ""}). 지금 시장 이야기와 심리에 영향이 큰 기사 30건만 남기고, 라벨은 신선(새 사실), 연속(같은 소식이 이어짐), 확장(다른 종목, 테마로 번질 재료)이에요. 자동 판정이라 참고용이며 매수 추천이 아닙니다.` : "최근 20시간, 같은 소식은 하나로 묶었어요.";
     const seg = judged ? `<span class="usn-seg" role="group" aria-label="기사 순서">${[["imp", "중요순"], ["new", "최신순"]].map(([k, l]) => `<button type="button" data-ns="${k}" aria-pressed="${newsSort === k}">${l}</button>`).join("")}</span>` : N?.at ? `${kHm(N.at)} 기준` : "";
     // 12-10 사용자 "번역 위에 돈산's Summary로 요약 보라고, 사람들 시간 아끼게": market.json usnsum(Claude가 점수 높은 기사 제목만 보고 3줄)
     const SM = EN && D.usnsum?.lines?.length ? D.usnsum : null;

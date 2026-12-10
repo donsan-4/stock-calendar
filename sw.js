@@ -1,5 +1,5 @@
 /* 홈 화면 앱용 서비스워커: 항상 최신 데이터를 먼저 받고(network-first), 오프라인일 때만 저장본을 보여줍니다. */
-const CACHE = "donsan-v335";
+const CACHE = "donsan-v336";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())

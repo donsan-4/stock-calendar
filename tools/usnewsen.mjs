@@ -46,7 +46,7 @@ async function judge(items, recent) {
   const src = Object.fromEntries(items.map((x, i) => [String(i), `${x.tk ? `[${x.tk}${x.tn ? ` ${x.tn}` : ""}] ` : ""}${x.en}`]));
   const j = (await askJson("미장 해외뉴스", [
         "너는 미국 주식을 매매하는 한국 트레이더다. 기사 제목마다 아래를 판정한다.",
-        "ko: s가 50 이상인 기사만 쓴다(50 미만이면 ko를 빼서 비용 절약). 한국 개인 투자자가 바로 알아보는 자연스러운 한국어 기사 제목. 뜻을 더하거나 빼지 않는다. 회사 이름은 한국에서 흔히 쓰는 이름. 가운뎃점(·)을 쓰지 않는다.",
+        "ko: s가 40 이상인 기사만 쓴다(40 미만이면 ko를 빼서 비용 절약). 한국 개인 투자자가 바로 알아보는 자연스러운 한국어 기사 제목. 뜻을 더하거나 빼지 않는다. 회사 이름은 한국에서 흔히 쓰는 이름. 가운뎃점(·)을 쓰지 않는다.",
         `k: 지금 시장이 그 종목을 사고파는 테마 기준 섹터 하나(업종 이름보다 시장 테마). 가능하면 다음 중에서: ${SECTORS}.`,
         "l: 신연확 라벨 배열. 'f'=신선(기존에 없던 새 사실: 첫 계약, 첫 승인, 첫 공개), 'c'=연속(아래 최근 기사 목록에 같은 회사의 같은 소식이 이미 있고 이어지는 경우만, 테마가 자주 나온다는 이유로는 붙이지 않음), 'p'=확장(다른 종목이나 테마로 번지거나 후속 뉴스가 나올 재료). 확신이 없으면 빈 배열. 시장 전체, 업황, 지수, 금리, 추측, 의견, 목표주가 기사에는 라벨을 붙이지 않는다.",
         "s: 0~100 점수 = 지금 미국 시장의 내러티브(시장이 믿고 사고파는 이야기: AI 투자, 금리 인하, 관세 등)와 센티(투자 심리)에 영향을 주는 크기 + 해당 종목 주가를 움직일 크기. 시총과 매출 대비 재료 크기를 따진다(대형주의 흔한 규모 소식은 낮게, 작은 회사의 큰 첫 계약은 높게). 시장에 안 맞는 잡다한 기사, 이미 알려진 소식의 반복, 추측, 의견, 목표주가, 홍보, 개인 재테크 기사는 30 아래.",
@@ -99,14 +99,14 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
   }
   // 판정: 예전에 판정한 주소는 그대로, 새것만. 연속 판단용으로 최근 3일 제목 기록(hist) 같이 넘김
   const old = new Map((prev?.list || []).filter((x) => x.s != null).map((x) => [x.url, x]));
-  for (const x of list) { const o = old.get(x.url); if (o) for (const k of ["ko", "k", "l", "s"]) if (o[k] != null) x[k] = o[k]; }
+  for (const x of list) { const o = old.get(x.url); if (o) for (const k of ["ko", "k", "l", "s", "r2"]) if (o[k] != null) x[k] = o[k]; }
   const hist = [...(prev?.hist || []), ...(prev?.list || []).map((x) => [x.t, x.tk || "", x.en])].filter((h) => h[0] >= now - 72 * 3600e3);
   const hs = new Set(), hist2 = hist.filter((h) => !hs.has(h[2]) && hs.add(h[2])).slice(-300);
-  const need = list.filter((x) => x.s == null); // 점수 매긴 건 다시 안 보냄(낮은 점수는 번역도 안 함)
+  const need = list.filter((x) => x.s == null || (x.s >= 40 && !x.ko && !x.r2)); // 40~49점은 예전에 번역을 안 했으니 한 번만 다시 // 점수 매긴 건 다시 안 보냄(낮은 점수는 번역도 안 함)
   for (let i = 0; i < need.length; i += 30) {
     const part = need.slice(i, i + 30);
     const r = await judge(part, hist2.filter((h) => !part.some((x) => x.en === h[2])).map((h) => `${h[1] ? `[${h[1]}] ` : ""}${h[2]}`).reverse());
-    for (const x of part) if (r[x.url]) Object.assign(x, r[x.url]);
+    for (const x of part) { if (x.s != null) x.r2 = 1; if (r[x.url]) Object.assign(x, r[x.url]); }
   }
   return { at: now, src: "en", list, hist: hist2.map((h) => [h[0], h[1], String(h[2]).slice(0, 160)]) };
 }
