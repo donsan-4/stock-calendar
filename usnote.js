@@ -93,6 +93,10 @@
     for (const g of gn) if (g[2]) cnt.set(g[2], (cnt.get(g[2]) || 0) + 1);
     const order = [...cnt].sort((a, b) => b[1] - a[1]);
     SC = new Map(order.slice(0, US_COLORS.length).map(([k], i) => [k, US_COLORS[i]]));
+    // 사람 정정(12-10 사용자 "실SQ 보안 아니냐"): 업종이 아니라 시장이 사고파는 테마로 덮음 → US_FIX
+    Object.assign(indOf, US_FIX);
+    // 12-10 사용자 "반도체 3배롱도 숏도 반도체지": ETF는 업종 표에 없음 → 이름으로 기초 섹터를 붙임(롱·숏·배수 상관없이 같은 색)
+    for (const r of VIEW?.rows || []) if (!indOf[r[1]]) { const k = etfInd(r[1], r[2]); if (k) indOf[r[1]] = k; }
     for (const r of VIEW?.rows || []) { const k = indOf[r[1]]; if (k && !SC.has(k) && SC.size < US_COLORS.length) SC.set(k, US_COLORS[SC.size]); }
     IND = indOf;
     const etcN = gn.length - order.filter(([k]) => SC.has(k)).reduce((a, [, n]) => a + n, 0);
@@ -111,6 +115,11 @@
   // 조회순위 이름 줄이기(12-10 "글씨가 잘려"): '미국 ' 앞말, ETF 운용사 이름 빼기 (SOXL 미국 반도체 3배 디렉시온 ETF → 반도체 3배 ETF)
   const short = (t) => String(t || "").replace(/^미국\s+/, "").replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " ").replace(/\s*\(ADR\)/, "").replace(/\s+/g, " ").trim();
   const ETF_KO = { SPY: "S&P500", VOO: "S&P500", QQQ: "나스닥100", QQQM: "나스닥100", SCHD: "미국 배당", SOXX: "반도체", TQQQ: "나스닥100 3배", JEPI: "월배당 커버드콜", TLT: "미국채 20년+" }; // 옛 자료는 n이 숫자(적립 횟수)로 덮여 있음
+  // 미장 테마 정정(국장 SECTOR_FIX와 같은 자리): 티커 → 섹터. 업종 표보다 먼저
+  const US_FIX = { LAES: "보안", IONQ: "양자", RGTI: "양자", QBTS: "양자", QUBT: "양자", SPCX: "항공우주·방산", SNDK: "반도체" };
+  const ETF_IND = [[/반도체|SOX|SMH/i, "반도체"], [/QQQ|나스닥|S&P|SPX|다우|러셀|NDX|500/i, "지수"], [/비트코인|이더리움|BTC|ETH|코인|가상/i, "코인"], [/채권|국채|TLT|TMF/i, "채권"], [/골드|실버|금 |원유|천연가스/, "원자재"], [/바이오|헬스/, "바이오"], [/금융|은행|FAS/, "금융"], [/에너지|ERX/, "에너지"]];
+  const ETF_TK = { SOXL: "반도체", SOXS: "반도체", SOXX: "반도체", SMH: "반도체", USD: "반도체", SSG: "반도체", QQQ: "지수", QQQM: "지수", TQQQ: "지수", SQQQ: "지수", SPY: "지수", VOO: "지수", IVV: "지수", UPRO: "지수", SPXL: "지수", SPXS: "지수", SPXU: "지수", SDS: "지수", SSO: "지수", QLD: "지수", PSQ: "지수", DIA: "지수", IWM: "지수", TNA: "지수", TZA: "지수", TLT: "채권", TMF: "채권", GLD: "원자재", SLV: "원자재", USO: "원자재" };
+  const etfInd = (tk, nm) => { if (ETF_TK[tk]) return ETF_TK[tk]; if (!/ETF|ETN/i.test(nm || "")) return ""; const t = String(nm).replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " "); for (const [re, k] of ETF_IND) if (re.test(t)) return k; return "ETF"; };
   const US_COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6", "#5DBCC0", "#8798E3", "#D08BD6", "#A8B16A"]; // 국장 조회순위 VR_COLORS와 같은 순서
   let SC = new Map(), IND = {}, usPick = null;
   function loadView() {
