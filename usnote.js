@@ -70,7 +70,8 @@
   // ── 주도섹터: 섹터 ETF 24개 등락 + 돈 몰린 업종(+5% 이상 종목 거래대금 합) ──
   function renderSector(D) {
     const U = D.us || {}, L = isLive(U), V = L || U;
-    const when = L ? `<span class="usn-live">장중</span> ${kHm(L.at)} 기준` : U.d ? `${dLb(U.d)} 마감` : "";
+    // 12-10 사용자 "시간도 안 들어가 있어, 몇 분 기준인지": 기준 시각 + 바뀌는 간격을 같이
+    const when = L ? `<span class="usn-live">장중</span> ${kHm(L.at)} 기준 <small class="usn-int">10분마다</small>` : U.d ? `${dLb(U.d)} 마감 기준 <small class="usn-int">장중 10분마다</small>` : "";
     const all = V.all || [];
     const mx = Math.max(1, ...all.map((x) => Math.abs(x.pct)));
     const bars = all.map((x, i) => `<a class="us-bar" href="https://finance.yahoo.com/quote/${encodeURIComponent(x.s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-sec"><span class="ub-n">${i < 3 && x.pct > 0 ? `<i class="ub-top">${i + 1}</i>` : ""}${esc(x.n)} <small>${esc(x.s)}</small></span><span class="ub-t"><span class="ub-f ${cls(x.pct)}" style="width:${((Math.abs(x.pct) / mx) * 100).toFixed(1)}%"></span></span><b class="${cls(x.pct)}">${sg(x.pct, 2)}</b></a>`).join("");
@@ -85,7 +86,7 @@
     // 등락률 순위 (12-10 사용자 "미장에서도 단타"): 등락률 큰 순 20 (나스닥 공개 스크리너, 장중 10분마다)
     const gn = V.gn || [];
     const gRows = gn.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" title="${esc(n)}" data-goatcounter-click="out-usn-gain"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><b>${esc(s)}</b>${k ? ` <em class="us-ind">${esc(k)}</em>` : ""} <small>${esc(n)}</small></span><span class="ug-p">$${p}</span><span class="ug-dv">${amt(dvm)}</span><i class="${cls(pct)}">${sg(pct)}</i></a>`).join("");
-    const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", when)}<div class="ug-list">${gRows}</div><p class="usn-note">많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
+    const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", when)}<div class="ug-list">${gRows}</div><p class="usn-note">많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 미국 정규장(한국 23:30~06:00, 서머타임엔 22:30~05:00) 중 10분마다 바뀌고, 장 밖엔 전날 마감 기준이에요. 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
     return viewBox() + gnBox + mvBox + secBox;
   }
 
