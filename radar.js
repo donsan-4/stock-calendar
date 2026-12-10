@@ -131,6 +131,9 @@
     for (const sn of snaps) for (const c of limits(sn)) if (!upT.has(c)) upT.set(c, sn.t);
     const noon = snaps.filter((x) => x.t <= "12:00").pop();
     const am = new Set(noon ? noon.s.filter((r) => r[3] >= 1500 && (r[4] ?? r[2]) >= 15).map((r) => r[0]) : []);
+    // 초반 돈 몰림(12-10 사용자 "오전 9시30분에 1000억 거래대금 터진 애도 표시, 밑줄"): KRX 09:30 시점 누적 대금 1,000억↑ — 그날 계속 표시(프리마켓 파일은 안 봄)
+    const e930s = file.src === "pre" ? null : snaps.filter((x) => x.t >= "09:00" && x.t <= "09:30").pop();
+    const e930 = new Set(e930s ? [...amtMap(e930s)].filter(([, a]) => a >= 1000).map(([c]) => c) : []);
     const past = snaps.filter((x) => toMin(x.t) <= toMin(cur.t) - 28).pop() || null;
     const pm = past ? amtMap(past) : null;
     const pmMin = past ? Math.min(...past.s.map((r) => r[3])) : 0;
@@ -161,7 +164,7 @@
       // 대형주(대금 3,000억↑인데 5% 미만): 지수 따라 움직인 돈이라 테마 카드·테마 끌어당김에서 빼고 '대형주' 칸으로
       //   (장 초반엔 대금이 덜 쌓였으니 기준을 시각에 맞춰 낮춤: 9시 30분 1,000억 → 오후 3,000억)
       const big = rate < 5 && amt >= bigMin;
-      stocks.push({ big, code, name, rate, amt, high: high ?? null, open: open ?? null, low: low ?? null, price: price || null, upT: upT.get(code) || null, am: am.has(code), inflow, aft, c, th: c.lock || c.list[0] || null, news: nw?.[name]?.title ? nw[name] : null });
+      stocks.push({ big, code, name, rate, amt, high: high ?? null, open: open ?? null, low: low ?? null, price: price || null, upT: upT.get(code) || null, am: am.has(code), e930: e930.has(code), inflow, aft, c, th: c.lock || c.list[0] || null, news: nw?.[name]?.title ? nw[name] : null });
     }
     // 여러 후보 종목: 오늘 테마별 돈(확정 종목 + 지금 배정)으로 되풀이해 굳힘
     for (let it = 0; it < 4; it++) {

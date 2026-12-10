@@ -260,3 +260,7 @@ a.rd-why:hover { color: var(--text); }
   #rdLive .rd-card > .rd-why:not(.rd-why0) { align-self: stretch; }
   #rdLive .rd-card > .rd-bd { align-self: start; min-width: 0; }
 }
+
+/* 초반 돈 몰림(12-10 사용자 "09:30에 1,000억 터진 애도 표시, 형광펜 or 밑줄" → 밑줄): 이름 밑 브랜드 빨강 얇은 줄 */
+.rd-ls .stk.e930, .rd-e9-key { text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
+.rd-e9-key { margin-left: 8px; font-weight: 700; }
