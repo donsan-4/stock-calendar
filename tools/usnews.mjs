@@ -28,9 +28,11 @@ function similar(a, b) { const A = grams(a), B = grams(b); if (!A.size || !B.siz
 
 const QUERIES = ["뉴욕증시", "미국 증시", "나스닥", "월가", "연준", "뉴욕 마감"];
 const strip = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
-const NOISE = /\[(포토|사진|영상|화보|인사|부고|게시판|알림|광고|AD|카드뉴스|그래픽)\]|오늘의 운세|주요뉴스|주요 뉴스|헤드라인|뉴스 브리핑|조간|칼럼|사설|오피니언|\[기고\]|\[시론\]|코인|가상자산 시세/;
-const KR_ONLY = /코스피|코스닥|국내 ?증시|유가증권시장|특징주\]|외국인 순매|기관 순매/;
-const US = /뉴욕|미국|美|미 증시|나스닥|S&P|다우|월가|연준|Fed|FOMC|파월|국채|달러|엔비디아|테슬라|애플|마이크로소프트|아마존|알파벳|구글|메타|브로드컴|AMD|마이크론|팔란티어|오라클|\b[A-Z]{2,5}\b/;
+const NOISE = /\[(포토|사진|영상|화보|인사|부고|게시판|알림|광고|AD|카드뉴스|그래픽|셀럽[^\]]*)\]|오늘의 운세|주요뉴스|주요 뉴스|헤드라인|뉴스 브리핑|조간|칼럼|사설|오피니언|\[기고\]|\[시론\]|이벤트|퀴즈|AAA|아이돌|리액션|ISA/;
+// 12-10 첫 수집에서 낮 시간엔 '美 금리에 코스피…' 같은 국장 기사가 대부분 → 국장·환율·한은 기사는 뺌
+const KR_ONLY = /코스피|코스닥|국내 ?증시|삼전|삼성전자|하이닉스|하닉|한은|한국은행|원[·/.-]?달러|환율|국고채|한미 금리차|LG|현대차|\[마감시황\]|\[특징주\]|도쿄|日 |증권가/;
+// 미국 시장 기사로 볼 단어(이 중 하나는 있어야 함)
+const US = /뉴욕|미 ?증시|美 ?증시|미국 ?증시|나스닥|S&P|다우|월가|연준|Fed|FOMC|파월|워시|빅테크|필라델피아|美 ?국채|미 ?국채|美 ?반도체주|엔비디아|브로드컴|테슬라|애플|마이크로소프트|아마존|알파벳|구글|메타|마이크론|AMD|팔란티어|오라클|앤스로픽|오픈AI|서학개미|시간외|프리마켓|CPI|PCE|고용보고서/;
 export const GROUPS = [
   ["mkt", "시장", /뉴욕증시|뉴욕 ?증시|미 ?증시|미국 ?증시|나스닥|S&P|다우|월가|마감|선물|지수|랠리|급락|급등|매도세|투자심리|VIX|공포/],
   ["fed", "연준·금리", /연준|Fed|FOMC|파월|금리|국채|물가|CPI|PCE|고용|실업|달러|인플레/],
@@ -48,7 +50,7 @@ async function naver(query) {
 // raw = [{t, title, url}] → 화면용 목록 (최신순, 같은 소식은 하나, 최대 45건)
 export function pick(raw, now = Date.now()) {
   const since = now - 20 * 3600e3;
-  const items = raw.filter((x) => x.t >= since && x.t <= now + 600e3 && x.title && !NOISE.test(x.title) && !(KR_ONLY.test(x.title) && !/뉴욕|미국|美|나스닥/.test(x.title)) && US.test(x.title))
+  const items = raw.filter((x) => x.t >= since && x.t <= now + 600e3 && x.title && !NOISE.test(x.title) && !KR_ONLY.test(x.title) && US.test(x.title))
     .sort((a, b) => b.t - a.t);
   const out = [];
   for (const x of items) {
@@ -86,7 +88,9 @@ if (process.argv[2] === "--test") {
     { t: now - 3600e3, title: "뉴욕증시, 마이크론 급등에 나스닥 상승 마감", url: "https://www.yna.co.kr/a" },
     { t: now - 3500e3, title: "뉴욕증시 마이크론 급등에 나스닥 상승 마감…", url: "https://www.news1.kr/b" },
     { t: now - 3000e3, title: "파월 \"금리 인하 서두르지 않아\"", url: "https://www.hankyung.com/c" },
-    { t: now - 2000e3, title: "코스피 2% 상승 마감", url: "https://www.mk.co.kr/d" },
+    { t: now - 2000e3, title: "코스피, 美 반도체 강세에 1.7% 반등 마감", url: "https://www.mk.co.kr/d" },
+    { t: now - 1900e3, title: "'AAA2026' 투모로우바이투게더 리액션 모음", url: "https://x.kr/g" },
+    { t: now - 1800e3, title: "FOMC 여파에…원·달러, 1.3원 오른 1321.2원 마감", url: "https://x.kr/h" },
     { t: now - 1000e3, title: "엔비디아, 新 AI 칩 공개", url: "https://zdnet.co.kr/e" },
     { t: now - 30 * 3600e3, title: "뉴욕증시 옛날 기사", url: "https://x.com/f" },
   ], now);
