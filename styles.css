@@ -3234,3 +3234,10 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .uv-nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .uv-nm small { font-size: 11.5px; color: var(--muted); }
 .uv-row i { flex: none; font-style: normal; font-weight: 700; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+/* 미국 등락률 순위 */
+.ug-row { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 13.5px; }
+.ug-nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ug-nm small { font-size: 11.5px; color: var(--muted); }
+.ug-nm em { font-style: normal; font-size: 11px; padding: 0 5px; border-radius: 4px; background: var(--surface-3); color: var(--text-2); }
+.ug-p, .ug-dv { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ug-row i { flex: none; min-width: 58px; text-align: right; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
