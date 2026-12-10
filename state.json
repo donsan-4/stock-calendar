@@ -94,7 +94,10 @@
    "rev": 3,
    "status": "published",
    "made": "2026-12-10T21:36:57.699Z",
-   "published": "2026-12-10T21:54:13.263Z"
+   "published": "2026-12-10T21:54:13.263Z",
+   "announce": "wait",
+   "dir": "https://cdn.jsdelivr.net/gh/donsan-4/stock-calendar@95dba5de7ad23f4a76375f872f56645b91adb780/content/2026-12-11-pre/",
+   "cards": 12
   }
  },
  "candidates": [
