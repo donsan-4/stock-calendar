@@ -9,8 +9,57 @@ const IDS = [["ixic", "나스닥"], ["spx", "S&P500"], ["dji", "다우"], ["sox"
 const kstHour = (t) => new Date(t + 9 * 36e5).toISOString().slice(0, 13);
 const r2 = (v) => Math.round(v * 100) / 100;
 
-export async function usFlash(prev, { items = [], us, usnews, now = Date.now() } = {}) {
-  const list = (prev?.list || []).filter((x) => now - x.at < 36 * 36e5);
+// 처음 켰을 때 한 건뿐이라 비어 보임(12-11 사용자 "너무 비어 있는데?") → 지난 14시간을 한 번만 거슬러 채움
+//  자료: usnews.hist(영어 제목 [t, 티커, 제목]) + 나스닥·S&P 1시간봉(그 시각까지의 당일 등락률). 번역·점수가 없는 제목이라 홍보성은 Claude가 거름
+async function backfill(list, { usnews, chart, now }) {
+  const oldest = list.length ? Math.min(...list.map((x) => x.at)) : now;
+  const H = 36e5, top = Math.floor(oldest / H) * H; // 가장 오래된 브리핑이 쓰인 시각의 정시 = 그 브리핑이 다룬 시간대의 끝
+  const hourPct = async (sym) => {
+    try { const r = await chart(sym, "5d", "60m"), ts = r.timestamp || [], c = r.indicators?.quote?.[0]?.close || [], dayOf = (t) => new Date((t - 5 * 3600) * 1000).toISOString().slice(0, 10);
+      const rows = ts.map((t, i) => ({ t: t * 1000, c: c[i], d: dayOf(t) })).filter((x) => x.c != null), lastOf = {};
+      for (const x of rows) lastOf[x.d] = x.c;
+      const days = Object.keys(lastOf).sort();
+      return (end) => { const b = rows.filter((x) => x.t < end && end - x.t <= 2 * H).pop(); if (!b) return null; const pd = days[days.indexOf(b.d) - 1]; return pd ? r2((b.c / lastOf[pd] - 1) * 100) : null; };
+    } catch { return () => null; }
+  };
+  const [nq, sp] = [await hourPct("^IXIC"), await hourPct("^GSPC")];
+  const buckets = [];
+  for (let end = top; end > now - 14 * H && buckets.length < 7; end -= H) {
+    const seen = new Set(), titles = (usnews?.hist || []).filter((x) => x[0] >= end - H && x[0] < end && x[2] && !seen.has(x[2]) && seen.add(x[2])).slice(0, 25).map((x) => x[2]);
+    if (titles.length < 3) continue;
+    const k = new Date(end - H + 9 * H);
+    buckets.push({ i: buckets.length, end, kst: `${k.getUTCMonth() + 1}.${k.getUTCDate()} ${k.getUTCHours()}시대`, nasdaqDayPct: nq(end), spxDayPct: sp(end), titles });
+  }
+  console.log(`[미장 브리핑] 채울 시간대 ${buckets.length}개: ${buckets.map((b) => `${b.kst}(${b.titles.length}건, 나스닥 ${b.nasdaqDayPct})`).join(", ")}`);
+  if (!buckets.length) return [];
+  const sys = [
+    "너는 한국 개인투자자용 미국 증시 앱 '돈산 미장노트'의 속보 브리핑 담당이다. 지난 밤 시간대별로 미국 시장에서 무슨 일이 있었는지 시간대마다 브리핑 하나씩 쓴다.",
+    "입력 buckets: 시간대(kst, 한국 시각)마다 그 시간에 나온 미국 기사 영어 제목들과 그 시각까지의 나스닥·S&P500 당일 등락률(nasdaqDayPct, spxDayPct, 없으면 null).",
+    "시장 전체, 금리, 연준, 지표, 대형주, 섹터에 영향 있는 소식만 골라라. 종목 추천, 전망, 'Prediction', '살 만한 주식' 같은 홍보성 제목은 무시. 쓸 소식이 없는 시간대는 건너뛰어라.",
+    "t: 가장 중요한 한 가지를 담은 제목, 26자 이내, 명사형으로 끝냄. 시간대끼리 같은 제목 반복 금지.",
+    "body: 2~3문장, 200자 이내, 기사체 평서문(~했다, ~다). 숫자는 입력(제목과 등락률)에 있는 것만. 제목에 없는 원인, 전망, 세부 수치를 지어내지 마라. 제목을 그대로 베끼지 말고 사실만 풀어 써라.",
+    "가운뎃점(·) 금지. 매수, 매도, 추천, 유망, 주목 같은 투자 권유 표현 금지. 이모지 금지.",
+    '답은 JSON 하나만: {"list":[{"i":0,"t":"...","body":"..."}]}',
+  ].join("\n");
+  const r = await askJson("미장 브리핑 채우기", sys, JSON.stringify({ buckets: buckets.map(({ end, ...b }) => b) }), 4000);
+  const out = [];
+  for (const x of Array.isArray(r?.list) ? r.list : []) {
+    const b = buckets[x?.i], t = String(x?.t || "").replace(/·/g, ", ").trim(), body = String(x?.body || "").replace(/·/g, ", ").replace(/\s+/g, " ").trim();
+    if (b && t.length >= 4 && body.length >= 30 && !out.some((o) => o.at === b.end + 60e3)) out.push({ at: b.end + 60e3, t: t.slice(0, 40), body: body.slice(0, 300), bf: 1, src: [] });
+  }
+  return out;
+}
+
+export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.now() } = {}) {
+  let list = (prev?.list || []).filter((x) => now - x.at < 36 * 36e5);
+  if (!prev?.bf && list.length && list.length < 5 && chart && process.env.ANTHROPIC_API_KEY) {
+    let add = [];
+    try { add = await backfill(list, { usnews, chart, now }); } catch (e) { console.warn(`[미장 브리핑] 거슬러 채우기 실패: ${e.message}`); return prev; } // 실패하면 다음 실행 때 다시
+    console.log(`[미장 브리핑] 지난 시간대 ${add.length}건 채움`);
+    if (!add.length) return prev; // 못 썼으면 다음 실행 때 다시
+    list = [...list, ...add].sort((a, b) => b.at - a.at).slice(0, 30);
+    return { bf: 1, list };
+  }
   const last = list[0];
   if (last && kstHour(last.at) === kstHour(now)) return prev;
   if (!process.env.ANTHROPIC_API_KEY) return prev || null;
@@ -49,5 +98,5 @@ export async function usFlash(prev, { items = [], us, usnews, now = Date.now() }
   const t = String(r?.t || "").replace(/·/g, ", ").trim(), body = String(r?.body || "").replace(/·/g, ", ").replace(/\s+/g, " ").trim();
   if (t.length < 4 || body.length < 40) return prev || null;
   const src = (Array.isArray(r.use) ? r.use : []).map((i) => news[i]).filter(Boolean).slice(0, 4).map((x) => ({ ko: x.ko, url: x.url, s: x.src }));
-  return { list: [{ at: now, t: t.slice(0, 40), body: body.slice(0, 320), mode, px, src }, ...list].slice(0, 30) };
+  return { ...(prev?.bf ? { bf: 1 } : {}), list: [{ at: now, t: t.slice(0, 40), body: body.slice(0, 320), mode, px, src }, ...list].slice(0, 30) };
 }
