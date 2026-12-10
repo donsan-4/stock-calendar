@@ -3343,3 +3343,17 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .usn-help dd { margin: 1px 0 0; }
 .lv-d { width: 100%; margin: -2px 0 4px calc(3.6em + 8px); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (max-width: 720px) { .lv-d { margin-left: 0; } }
+
+/* 미장 회사 소개 말풍선(12-10) */
+.usd-pop{position:fixed;z-index:80;background:var(--surface);color:var(--text);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--sh-3);padding:11px 13px 10px;font-size:13.5px;line-height:1.5}
+.usd-pop[hidden]{display:none}
+.usd-h{display:flex;align-items:baseline;gap:6px;padding-right:22px;position:relative}
+.usd-h b{font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.usd-h small{color:var(--muted);font-size:12px;flex:none}
+.usd-x{position:absolute;right:-6px;top:-5px;width:28px;height:28px;border:0;background:none;color:var(--muted);font-size:19px;line-height:1;cursor:pointer}
+.usd-ko{margin:6px 0 0;font-weight:600}
+.usd-en{margin:6px 0 0;color:var(--text-2);font-size:12.5px}
+.usd-m{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:7px;color:var(--muted);font-size:12px}
+.usd-go{display:inline-block;margin-top:8px;font-size:12.5px;color:var(--text-2);text-decoration:none}
+.usd-go:hover{text-decoration:underline}
+@media (hover:hover) and (pointer:fine){#usnote [data-usd]{cursor:help}}
