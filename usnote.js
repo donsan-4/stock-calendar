@@ -113,7 +113,7 @@
   // 미국 실시간 조회순위 (키움 usa01980, AWS 서버 1분마다 → movers-data intraday/us-view.json). 테마 분류 없이 순위만
   let VIEW = null, GAIN = null, viewAt = 0;
   // 조회순위 이름 줄이기(12-10 "글씨가 잘려"): '미국 ' 앞말, ETF 운용사 이름 빼기 (SOXL 미국 반도체 3배 디렉시온 ETF → 반도체 3배 ETF)
-  const short = (t) => String(t || "").replace(/^미국\s+/, "").replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " ").replace(/\s*\(ADR\)/, "").replace(/\s+/g, " ").trim();
+  const short = (t) => String(t || "").replace(/^미국\s+/, "").replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " ").replace(/\s*\(ADR\)/, "").replace(/\s+(테크놀로지스?|코퍼레이션|인코퍼레이티드|홀딩스)$/, "").replace(/인버스\s*(\d)배/, "숏$1배").replace(/레버리지\s*(\d)배/, "$1배").replace(/(\d배)\s*ETF$/, "$1").replace(/\s+/g, " ").trim();
   const ETF_KO = { SPY: "S&P500", VOO: "S&P500", QQQ: "나스닥100", QQQM: "나스닥100", SCHD: "미국 배당", SOXX: "반도체", TQQQ: "나스닥100 3배", JEPI: "월배당 커버드콜", TLT: "미국채 20년+" }; // 옛 자료는 n이 숫자(적립 횟수)로 덮여 있음
   // 미장 테마 정정(국장 SECTOR_FIX와 같은 자리): 티커 → 섹터. 업종 표보다 먼저
   const US_FIX = { LAES: "보안", IONQ: "양자", RGTI: "양자", QBTS: "양자", QUBT: "양자", SPCX: "우주항공", RKLB: "우주항공", ASTS: "우주항공", ANT: "AI소프트웨어", SNDK: "반도체" };
