@@ -3373,3 +3373,5 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .un-kc button{font-size:12px;padding:4px 10px;font-weight:500}
 .un-kc button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
 .un-kc button[aria-pressed="true"] small{color:inherit;opacity:.65}
+/* 미장 주도섹터 접기(12-10) */
+.usn-more{display:block;width:100%;margin-top:6px;padding:9px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--text-2);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
