@@ -43,7 +43,7 @@
     const ixBox = ix ? `<section class="macro usn-box">${head("미국 지수", rg)}<div class="usx-grid">${ix}</div><p class="usn-note">일봉 종가, 점선은 20일선. 고점 대비는 최근 6개월 종가 고점 기준이에요.</p></section>` : "";
     const E = U.etf || [];
     const etf = E.length ? E.map((e) => `<a class="usx-etf" href="https://finance.yahoo.com/quote/${encodeURIComponent(e.s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-etf-${esc(e.s)}">
-        <span class="ue-l"><b>${esc(e.s)}</b><small>${esc(e.n)}</small></span>
+        <span class="ue-l"><b>${esc(e.s)}</b><small>${esc(typeof e.n === "string" ? e.n : ETF_KO[e.s] || "")}</small></span>
         <span class="ue-m"><span>1년 <b class="${cls(e.y1)}">${sg(e.y1)}</b></span><span>고점 대비 <b class="${e.dd <= -10 ? "dn" : ""}">${sg(e.dd)}</b></span>${e.dca != null ? `<span class="ue-dca">매달 적립 <b class="${cls(e.dca)}">${sg(e.dca)}</b></span>` : ""}</span>
         <span class="ue-r"><span>$${e.p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><i class="${cls(e.pct)}">${sg(e.pct, 2)}</i></span>
       </a>`).join("") : `<p class="usn-empty">ETF 자료를 모으는 중이에요. 미국 장 마감 뒤에 채워져요.</p>`;
@@ -106,6 +106,7 @@
 
   // 미국 실시간 조회순위 (키움 usa01980, AWS 서버 1분마다 → movers-data intraday/us-view.json). 테마 분류 없이 순위만
   let VIEW = null, GAIN = null, viewAt = 0;
+  const ETF_KO = { SPY: "S&P500", VOO: "S&P500", QQQ: "나스닥100", QQQM: "나스닥100", SCHD: "미국 배당", SOXX: "반도체", TQQQ: "나스닥100 3배", JEPI: "월배당 커버드콜", TLT: "미국채 20년+" }; // 옛 자료는 n이 숫자(적립 횟수)로 덮여 있음
   const US_COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6", "#5DBCC0", "#8798E3", "#D08BD6", "#A8B16A"]; // 국장 조회순위 VR_COLORS와 같은 순서
   let SC = new Map(), IND = {}, usPick = null;
   function loadView() {
@@ -138,7 +139,7 @@
     const D = window.MARKET_DATA || {};
     for (const [k, fn] of Object.entries(PANELS)) {
       const el = document.querySelector(`#usnote [data-p="${k}"]`);
-      if (el) el.innerHTML = fn(D);
+      if (el) { el.innerHTML = fn(D); window.usnOut?.(el); }
     }
   }
   window.renderUsTabs = render;

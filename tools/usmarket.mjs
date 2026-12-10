@@ -215,7 +215,7 @@ export function etfStats(r) {
   return {
     d: last[0], p: Math.round(last[1] * 100) / 100,
     pct: r2(last[2] / rows.at(-2)[2] - 1), m1: r2(last[2] / back(21)[2] - 1), y1: r2(last[2] / rows[0][2] - 1),
-    dd: r2(last[1] / hi - 1), dca: buys.length >= 6 ? r2((units * last[2]) / buys.length - 1) : null, n: buys.length,
+    dd: r2(last[1] / hi - 1), dca: buys.length >= 6 ? r2((units * last[2]) / buys.length - 1) : null, nb: buys.length, // n(이름)을 덮지 않게 nb (12-10 "SPY 12"로 보이던 것)
   };
 }
 async function etfAll(chart) {
