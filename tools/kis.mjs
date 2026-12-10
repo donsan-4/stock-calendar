@@ -1109,9 +1109,28 @@ async function tgflow(test = false) {
   }
   if (!cols[0].o.prsn_ntby_tr_pbmn || num(cols[0].o.prsn_seln_tr_pbmn) === 0) { console.log("수급 값이 아직 0 — 안 보냄"); return; }
   const text = flowMsg(cols, mark, day);
+  // 이미지(12-10 사용자 "이쁘게 이미지로, 아주 잘 보이게") — 실패하면 글 표로 대신 보냄
+  const tag = mark >= "18:00" ? "시간외 포함" : mark >= "16:00" ? "KRX 마감" : "장중 잠정";
+  let png = null;
+  try {
+    const { flowPng } = await import("./flowimg.mjs");
+    png = await flowPng({ day, hm: mark, tag, cols: cols.map((c) => ({ name: c.name, v: Object.fromEntries(FLOW_ROWS.map(([n, k]) => [n, c.o[k + "_ntby_tr_pbmn"] == null ? null : Math.round(num(c.o[k + "_ntby_tr_pbmn"]) / INV_DIV)])) })) });
+  } catch (e) { console.log(`수급표 이미지 실패(글로 보냄): ${e.message}`); }
+  const caption = `📊 <b>투자자 수급</b> ${mark} ${tag}\n<a href="https://donsan.kr/?ref=telegram">돈산 국장노트에서 지수 수급 흐름 보기</a>`;
   const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT;
-  if (test || !token || !chat) { console.log(text); return; }
-  const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }) });
+  if (test) {
+    console.log(png ? `이미지 ${png.length}바이트\n${caption}` : text);
+    if (png) await ghWrite(`tgflow/test-${day}.png.b64`, png.toString("base64"), `수급표 이미지 시험 ${day} ${hm}`);
+    return;
+  }
+  if (!token || !chat) { console.log(text); return; }
+  let r;
+  if (png) {
+    const fd = new FormData();
+    fd.append("chat_id", chat); fd.append("caption", caption); fd.append("parse_mode", "HTML");
+    fd.append("photo", new Blob([png], { type: "image/png" }), `flow-${day}-${mark.replace(":", "")}.png`);
+    r = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: "POST", body: fd });
+  } else r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }) });
   const j = await r.json().catch(() => ({}));
   console.log(j.ok ? `텔레그램 보냄: 수급표 ${mark}` : `텔레그램 실패 ${j.description || r.status}`);
   if (j.ok) await ghWrite(`tgflow/sent-${day}.json`, JSON.stringify({ ...state, [mark]: hm, [`v${mark}`]: cols.map((c) => [c.name, ...FLOW_ROWS.map(([, k]) => c.o[k + "_ntby_tr_pbmn"] ?? null)]) }), `수급표 텔방 ${day} ${mark}`);

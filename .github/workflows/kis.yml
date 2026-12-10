@@ -47,6 +47,10 @@ jobs:
           path: .kis/token.bin
           key: kis-token-none
           restore-keys: kis-token-
+      # 수급표 이미지(tools/flowimg.mjs)용 playwright-core·글꼴 — 브라우저는 러너에 있는 크롬 사용
+      - name: 이미지 도구 설치
+        run: npm ci --no-audit --no-fund || echo "설치 실패 — 수급표는 글로 보냄"
+        working-directory: tools
       - name: 수집
         id: run
         env:
@@ -56,6 +60,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           MODE: ${{ inputs.mode || 'relay' }}
+          CHROME_PATH: /usr/bin/google-chrome
           KIS_DEBUG: ${{ inputs.mode == 'closetest' && '1' || '' }}
           NAMES: ${{ inputs.names || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
