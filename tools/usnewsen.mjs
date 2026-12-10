@@ -50,7 +50,8 @@ async function judge(items, recent) {
         `k: 지금 시장이 그 종목을 사고파는 테마 기준 섹터 하나(업종 이름보다 시장 테마). 가능하면 다음 중에서: ${SECTORS}.`,
         "l: 신연확 라벨 배열. 'f'=신선(기존에 없던 새 사실: 첫 계약, 첫 승인, 첫 공개), 'c'=연속(아래 최근 기사 목록에 같은 회사의 같은 소식이 이미 있고 이어지는 경우만, 테마가 자주 나온다는 이유로는 붙이지 않음), 'p'=확장(다른 종목이나 테마로 번지거나 후속 뉴스가 나올 재료). 확신이 없으면 빈 배열. 시장 전체, 업황, 지수, 금리, 추측, 의견, 목표주가 기사에는 라벨을 붙이지 않는다.",
         "s: 0~100 점수 = 지금 미국 시장의 내러티브(시장이 믿고 사고파는 이야기: AI 투자, 금리 인하, 관세 등)와 센티(투자 심리)에 영향을 주는 크기 + 해당 종목 주가를 움직일 크기. 시총과 매출 대비 재료 크기를 따진다(대형주의 흔한 규모 소식은 낮게, 작은 회사의 큰 첫 계약은 높게). 시장에 안 맞는 잡다한 기사, 이미 알려진 소식의 반복, 추측, 의견, 목표주가, 홍보, 개인 재테크 기사는 30 아래.",
-        "결과는 JSON 객체 하나만: {\"번호\": {\"ko\": \"...\", \"k\": \"...\", \"l\": [\"f\"], \"s\": 70}}.",
+        "b: 속보면 1, 아니면 빼기. 속보 = 미국 시장 전체를 바로 움직이는 새 발표나 사건(연준 금리 결정, 연준 의장과 이사 발언, CPI, PCE, 고용, GDP 같은 주요 지표 발표 결과, 관세와 정부 정책 발표, 지정학 큰 사건, 초대형 기업의 깜짝 발표). 시황 정리, 전망, 의견 기사는 속보 아님.",
+        "결과는 JSON 객체 하나만: {\"번호\": {\"ko\": \"...\", \"k\": \"...\", \"l\": [\"f\"], \"s\": 70, \"b\": 1}}.",
       ].join("\n"), `최근 3일 이미 나온 기사 제목(연속 판단용):\n${recent.slice(0, 150).join("\n") || "(없음)"}\n\n판정할 기사:\n${JSON.stringify(src)}`, 12000)) || {};
     const out = {};
   items.forEach((x, i) => {
@@ -61,6 +62,7 @@ async function judge(items, recent) {
       ...(typeof r.k === "string" && r.k.trim() ? { k: r.k.trim().slice(0, 12) } : {}),
       ...(Array.isArray(r.l) && r.l.filter((v) => ["f", "c", "p"].includes(v)).length ? { l: [...new Set(r.l.filter((v) => ["f", "c", "p"].includes(v)))] } : {}),
       s: Math.max(0, Math.min(100, Math.round(+r.s || 0))),
+      ...(+r.b === 1 ? { b: 1 } : {}),
     };
   });
   return out;
@@ -68,7 +70,7 @@ async function judge(items, recent) {
 
 // prev: 지난 usnews.en, want: [[티커, 한글 이름]] 화면에 뜬 종목(조회순위·등락률·특징 종목) 순서대로
 export async function usNewsEn(prev, want = [], now = Date.now()) {
-  if (prev?.at && now - prev.at < 15 * 60e3) return prev;
+  if (prev?.at && now - prev.at < 5 * 60e3) return prev; // 12-10 사용자 "속보처럼": 15분 → 5분
   const tks = new Map();
   for (const s of BIG) tks.set(s, BIG_KO[s]);
   for (const [s, n] of want) if (s && /^[A-Z][A-Z.]{0,5}$/.test(s) && !tks.has(s) && tks.size < MAX_TK) tks.set(s, n || "");
@@ -99,7 +101,7 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
   }
   // 판정: 예전에 판정한 주소는 그대로, 새것만. 연속 판단용으로 최근 3일 제목 기록(hist) 같이 넘김
   const old = new Map((prev?.list || []).filter((x) => x.s != null).map((x) => [x.url, x]));
-  for (const x of list) { const o = old.get(x.url); if (o) for (const k of ["ko", "k", "l", "s", "r2"]) if (o[k] != null) x[k] = o[k]; }
+  for (const x of list) { const o = old.get(x.url); if (o) for (const k of ["ko", "k", "l", "s", "r2", "b"]) if (o[k] != null) x[k] = o[k]; }
   const hist = [...(prev?.hist || []), ...(prev?.list || []).map((x) => [x.t, x.tk || "", x.en])].filter((h) => h[0] >= now - 72 * 3600e3);
   const hs = new Set(), hist2 = hist.filter((h) => !hs.has(h[2]) && hs.add(h[2])).slice(-300);
   const need = list.filter((x) => x.s == null || (x.s >= 40 && !x.ko && !x.r2)); // 40~49점은 예전에 번역을 안 했으니 한 번만 다시 // 점수 매긴 건 다시 안 보냄(낮은 점수는 번역도 안 함)

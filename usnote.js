@@ -131,24 +131,26 @@
     for (const x of VL) if (x.k && x.k !== "시장" && (newsG === "all" || x.g === newsG)) kc.set(x.k, (kc.get(x.k) || 0) + 1);
     if (newsK && !kc.has(newsK)) newsK = null;
     const kChips = kc.size > 1 ? `<div class="usn-chips ue-chips un-kc">${[...kc].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button type="button" data-nk="${esc(k)}" aria-pressed="${newsK === k}">${esc(k)} <small>${n}</small></button>`).join("")}</div>` : "";
-    const rows = VL.filter((x) => (newsG === "all" || x.g === newsG) && (!newsK || x.k === newsK))
+    // 12-10 사용자 "SAVE 속보처럼": 3시간 안 속보(b)는 전체 보기에서 맨 위 고정, 빨간 '속보'
+    const BRK = newsG === "all" && !newsK ? VL.filter((x) => x.b && Date.now() - x.t < 3 * 36e5).sort((a, b) => b.t - a.t) : [];
+    const rows = VL.filter((x) => !BRK.includes(x) && (newsG === "all" || x.g === newsG) && (!newsK || x.k === newsK))
       .sort((a, b) => (imp ? (b.s ?? 0) - (a.s ?? 0) : 0) || b.t - a.t);
     let lastDay = "";
-    const list = rows.map((x) => {
+    const list = [...BRK, ...rows].map((x) => {
       const d = kDay(x.t), sep = !imp && d !== lastDay ? `<div class="un-day">${dLb(d)}</div>` : "";
       lastDay = d;
       if (!EN) return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${esc(x.title)}<small>${esc(x.src)}${x.k > 1 ? ` <b class="un-k">기사 ${x.k}건</b>` : ""}</small></span></a>`;
       const tag = x.tk || x.tn || x.k ? `<b class="un-tk">${esc(x.tn || x.tk || x.k)}${x.tn && x.tk && x.g === "stk" ? ` <i>${esc(x.tk)}</i>` : ""}</b>` : "";
       const lb = x.l?.length ? `<span class="snp un-snp">${x.l.map((k) => `<em class="snp-${k}">${{ f: "신선", c: "연속", p: "확장" }[k]}</em>`).join("")}</span>` : "";
-      return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${esc(x.ko || x.en)}${x.ko ? `<span class="un-en" lang="en">${esc(x.en)}</span>` : ""}<small>${lb}${tag}${esc(x.src)}</small></span></a>`;
+      return `${BRK.includes(x) ? "" : sep}<a class="un-row${BRK.includes(x) ? " un-brk" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${BRK.includes(x) ? `<b class="un-bk">속보</b>` : ""}${esc(x.ko || x.en)}${x.ko ? `<span class="un-en" lang="en">${esc(x.en)}</span>` : ""}<small>${lb}${tag}${esc(x.src)}</small></span></a>`;
     }).join("");
-    const note = EN ? `로이터, 블룸버그, CNBC, 마켓워치 등 주요 외신 먼저, 홍보성 매체는 빼고 미국 기사 제목을 한글로 옮겼어요(최근 24시간, 15분마다${N?.at ? `, ${kHm(N.at)} 기준` : ""}). 지금 시장 이야기와 심리에 영향이 큰 기사 30건만 남기고, 라벨은 신선(새 사실), 연속(같은 소식이 이어짐), 확장(다른 종목, 테마로 번질 재료)이에요. 자동 판정이라 참고용이며 매수 추천이 아닙니다.` : "최근 20시간, 같은 소식은 하나로 묶었어요.";
+    const note = EN ? `로이터, 블룸버그, CNBC, 마켓워치 등 주요 외신 먼저, 홍보성 매체는 빼고 미국 기사 제목을 한글로 옮겼어요(최근 24시간, 5분마다${N?.at ? `, ${kHm(N.at)} 기준` : ""}). 지금 시장 이야기와 심리에 영향이 큰 기사 30건만 남기고, 라벨은 신선(새 사실), 연속(같은 소식이 이어짐), 확장(다른 종목, 테마로 번질 재료)이에요. 자동 판정이라 참고용이며 매수 추천이 아닙니다.` : "최근 20시간, 같은 소식은 하나로 묶었어요.";
     const seg = judged ? `<span class="usn-seg" role="group" aria-label="기사 순서">${[["imp", "중요순"], ["new", "최신순"]].map(([k, l]) => `<button type="button" data-ns="${k}" aria-pressed="${newsSort === k}">${l}</button>`).join("")}</span>` : N?.at ? `${kHm(N.at)} 기준` : "";
     // 12-10 사용자 "번역 위에 돈산's Summary로 요약 보라고, 사람들 시간 아끼게": market.json usnsum(Claude가 점수 높은 기사 제목만 보고 3줄)
     const SM = EN && D.usnsum?.lines?.length ? D.usnsum : null;
     const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
     const sum = SM ? `<section class="usn-box usb un-sum">${head("돈산's Summary", `${kHm(SM.at)} 정리`)}<ol class="usb-l">${SM.lines.map((x) => `<li>${md(x)}</li>`).join("")}</ol><p class="usn-note usn-after">중요 기사 ${SM.n}개 제목을 자동으로 묶은 요약이에요. 참고용이며 투자 권유가 아닙니다.</p></section>` : "";
-    return `${sum}<section class="macro usn-box">${head(EN ? "해외 주요뉴스" : "밤사이 미장 뉴스", seg)}${chips}${kChips}<div class="un-list">${list || `<p class="usn-empty">${L.length ? "이 칸엔 기사가 없어요." : "해외 기사를 모으는 중이에요. 15분마다 채워져요."}</p>`}</div><p class="usn-note">${note}</p></section>`;
+    return `${sum}<section class="macro usn-box">${head(EN ? "해외 주요뉴스" : "밤사이 미장 뉴스", seg)}${chips}${kChips}<div class="un-list">${list || `<p class="usn-empty">${L.length ? "이 칸엔 기사가 없어요." : "해외 기사를 모으는 중이에요. 5분마다 채워져요."}</p>`}</div><p class="usn-note">${note}</p></section>`;
   }
 
   let gOpen = false, mvOpen = false;
