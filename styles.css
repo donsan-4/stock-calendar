@@ -3424,12 +3424,14 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .dc-rg select { font: inherit; color: var(--text); background: var(--bg, transparent); border: 1px solid var(--line-strong); border-radius: 8px; padding: 5px 8px; color-scheme: light dark; }
 .un-bk { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 5px; background: var(--brand); color: #fff; font-size: 11.5px; font-weight: 700; vertical-align: 2px; }
 .un-brk .un-t { color: var(--brand); font-weight: 700; }
-/* 일정이슈 美 지표 실제·예상·이전(12-11): 머리 한 번 + 표 */
-.ag-ec { flex-basis: 100%; display: grid; grid-template-columns: auto repeat(3, minmax(52px, 1fr)); gap: 4px 12px; margin-top: 6px; font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; }
-.ec-h, .ec-r { display: contents; }
-.ec-h > span { font-size: 11.5px; color: var(--text-2); text-align: right; }
+/* 일정이슈 美 지표 실제·예상·이전(12-11): 옅은 상자 표(사용자 시안 A) */
+.ag-ec { flex-basis: 100%; display: block; margin-top: 8px; background: var(--line); border-radius: 14px; padding: 2px 14px; font-size: 13.5px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.ec-h, .ec-r { display: grid; grid-template-columns: 1fr 60px 60px 60px; align-items: center; padding: 8px 0; }
+.ec-h { font-size: 11.5px; color: var(--text-2); padding: 8px 0 6px; }
+.ec-r { border-top: 1px solid var(--line-strong); }
+.ec-h > span, .ec-c { text-align: right; }
 .ec-n { color: var(--text); font-weight: 600; }
-.ec-c { text-align: right; color: var(--text-2); }
-.ec-c.ec-a { color: var(--text); font-weight: 700; }
+.ec-c { color: var(--text-2); }
+.ec-c.ec-a { color: var(--text); font-weight: 800; }
 .ec-c.up { color: var(--up); }
 .ec-c.dn { color: var(--down); }

@@ -165,13 +165,15 @@ async function pickAll(want = [], prevInd = {}, chart = null) {
   let stk = [], src = "";
   // 나스닥 스크리너 = 미국 전 종목(중소형 포함) 우선. Yahoo 상승률 스크리너는 시총 $20억↑만 담겨 백업
   let mv = [], gn = [], ind = prevInd || {};
+  let meta = new Map(); // 나스닥 값이 지난 것이어도 업종(industry·sector)은 그대로 쓸 수 있음 → Yahoo 종목에 붙임
   try {
     const rows = await fromNasdaq();
+    meta = new Map(rows.map((r) => [r.s, r]));
     ind = indMap(rows, [...want, ...pickGainers(rows).map((g) => g[0])], prevInd);
     if (await isFresh(rows, chart)) { stk = pickStocks(rows); mv = pickMovers(rows); gn = pickGainers(rows); src = stk.length ? "nasdaq" : ""; }
     else console.warn("[미장] 나스닥 스크리너가 지난 값(현재가 불일치) → Yahoo 스크리너로");
   } catch (e) { console.warn(`[미장] 나스닥 스크리너: ${e.message}`); }
-  if (!stk.length) { try { const rows = await fromYahoo(); stk = pickStocks(rows); if (!mv.length) mv = pickMovers(rows); if (!gn.length) gn = pickGainers(rows); src = stk.length ? "yahoo" : ""; } catch (e) { console.warn(`[미장] Yahoo 스크리너: ${e.message}`); } }
+  if (!stk.length) { try { const rows = (await fromYahoo()).map((r) => ({ ...r, ind: r.ind || meta.get(r.s)?.ind, sec: r.sec || meta.get(r.s)?.sec })); stk = pickStocks(rows); if (!mv.length) mv = pickMovers(rows); if (!gn.length) gn = pickGainers(rows); src = stk.length ? "yahoo" : ""; } catch (e) { console.warn(`[미장] Yahoo 스크리너: ${e.message}`); } }
   return { stk, src, mv, gn, ind };
 }
 
