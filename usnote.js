@@ -97,7 +97,9 @@
     IND = indOf;
     const etcN = gn.length - order.filter(([k]) => SC.has(k)).reduce((a, [, n]) => a + n, 0);
     const gBar = order.length ? `<div class="vr-bar ug-bar" aria-hidden="true">${order.filter(([k]) => SC.has(k)).map(([k, n]) => `<i style="flex:${n};background:${SC.get(k)}"></i>`).join("")}${etcN ? `<i class="etc" style="flex:${etcN}"></i>` : ""}</div><div class="vr-lg ug-lg">${order.filter(([k]) => SC.has(k)).map(([k, n]) => `<button type="button" data-uspick="${esc(k)}" aria-pressed="${usPick === k}" style="--vc:${SC.get(k)}"><i></i>${esc(k)} ${n}</button>`).join("")}</div>` : "";
-    const gRows = gn.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" title="${esc(n)}" data-goatcounter-click="out-usn-gain"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><b>${esc(s)}</b>${k ? ` <em class="us-ind"${SC.has(k) ? ` style="--vc:${SC.get(k)}"` : ""}>${esc(k)}</em>` : ""} <small>${esc(n)}</small></span><span class="ug-p">$${p}</span><span class="ug-dv">${dvm != null ? amt(dvm) : ""}</span><i class="${cls(pct)}">${sg(pct)}</i></a>`).join("");
+    // 12-10 사용자 "너무 다 글씨가 잘려": 두 줄로. 윗줄 = 한글 이름(크게) + 티커, 아랫줄 = 섹터 알약 · 가격 · 거래대금. 한글 이름이 없으면(나스닥 자료) 티커가 크게
+    const hasKo = (t) => /[가-힣]/.test(t || "");
+    const gRows = gn.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" title="${esc(n)}" data-goatcounter-click="out-usn-gain"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><span class="ug-l1">${hasKo(n) ? `<b>${esc(n)}</b><small>${esc(s)}</small>` : `<b>${esc(s)}</b><small>${esc(n)}</small>`}</span><span class="ug-l2">${k ? `<em class="us-ind"${SC.has(k) ? ` style="--vc:${SC.get(k)}"` : ""}>${esc(k)}</em>` : ""}<span>$${p}</span>${dvm != null ? `<span>${amt(dvm)}</span>` : ""}</span></span><i class="${cls(pct)}">${sg(pct)}</i></a>`).join("");
     const gWhen = KG ? `<span class="usn-live">실시간</span> ${kHm(KG.at)} 기준 <small class="usn-int">1분마다</small>` : when;
     const gNote = KG ? "키움증권 미국주식 전일대비 등락률 상위(1분)예요. 주가 $1 이상, 거래대금 $300만 이상, ETF 제외. 프리장·애프터장에도 움직여요." : "많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 미국 정규장(한국 23:30~06:00, 서머타임엔 22:30~05:00) 중 10분마다 바뀌고, 장 밖엔 전날 마감 기준이에요.";
     const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", gWhen)}${gBar}<div class="ug-list">${gRows}</div><p class="usn-note">${gNote} 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
@@ -106,6 +108,8 @@
 
   // 미국 실시간 조회순위 (키움 usa01980, AWS 서버 1분마다 → movers-data intraday/us-view.json). 테마 분류 없이 순위만
   let VIEW = null, GAIN = null, viewAt = 0;
+  // 조회순위 이름 줄이기(12-10 "글씨가 잘려"): '미국 ' 앞말, ETF 운용사 이름 빼기 (SOXL 미국 반도체 3배 디렉시온 ETF → 반도체 3배 ETF)
+  const short = (t) => String(t || "").replace(/^미국\s+/, "").replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " ").replace(/\s*\(ADR\)/, "").replace(/\s+/g, " ").trim();
   const ETF_KO = { SPY: "S&P500", VOO: "S&P500", QQQ: "나스닥100", QQQM: "나스닥100", SCHD: "미국 배당", SOXX: "반도체", TQQQ: "나스닥100 3배", JEPI: "월배당 커버드콜", TLT: "미국채 20년+" }; // 옛 자료는 n이 숫자(적립 횟수)로 덮여 있음
   const US_COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6", "#5DBCC0", "#8798E3", "#D08BD6", "#A8B16A"]; // 국장 조회순위 VR_COLORS와 같은 순서
   let SC = new Map(), IND = {}, usPick = null;
@@ -119,7 +123,7 @@
     const V = VIEW;
     if (!V) return "";
     const old = Date.now() - V.at > 30 * 60e3;
-    const rows = V.rows.slice(0, 20).map(([rk, tk, nm, , rate]) => { const k = IND[tk]; return `<a class="uv-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-view"><span class="uv-rk">${rk}</span><span class="uv-nm"><b${SC.has(k) ? ` class="uv-hl" style="--vc:${SC.get(k)}"` : ""}${k ? ` title="${esc(k)}"` : ""}>${esc(tk)}</b> <small>${esc(nm)}</small></span>${rate != null ? `<i class="${cls(rate)}">${sg(rate)}</i>` : ""}</a>`; }).join("");
+    const rows = V.rows.slice(0, 20).map(([rk, tk, nm, , rate]) => { const k = IND[tk]; return `<a class="uv-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-view"><span class="uv-rk">${rk}</span><span class="uv-nm"><b${SC.has(k) ? ` class="uv-hl" style="--vc:${SC.get(k)}"` : ""}${k ? ` title="${esc(k)}"` : ""}${short(nm || tk).length >= 6 ? ` data-long="${short(nm || tk).length >= 7 ? 2 : 1}"` : ""}>${esc(short(nm || tk))}</b><small>${esc(tk)}${k ? ` · ${esc(k)}` : ""}</small></span>${rate != null ? `<i class="${cls(rate)}">${sg(rate)}</i>` : ""}</a>`; }).join("");
     return `<section class="macro usn-box">${head("실시간 조회순위", `${old ? "" : `<span class="usn-live">실시간</span> `}${kHm(V.at)} 기준`)}<div class="uv-grid">${rows}</div><p class="usn-note">키움증권 미국주식 실시간 조회 순위(1분)예요. 많이 찾아본 종목 순서이며 매수 추천이 아닙니다.</p></section>`;
   }
 

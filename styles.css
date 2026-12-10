@@ -3282,3 +3282,17 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .usn-out > .mc-head h3 { font-size: 18px; font-weight: 800; letter-spacing: -0.035em; color: var(--text); }
 .usn-card { margin-top: 0; }
 .usn-card > .us-body { padding: 0; border: 0; background: none; border-radius: 0; }
+/* 두 줄 배치 (12-10 사용자 "너무 다 글씨가 잘려"): 한글 이름이 먼저, 티커·섹터는 아랫줄 */
+.uv-row { align-items: center; }
+.uv-nm { display: flex; flex-direction: column; gap: 1px; }
+.uv-nm b { align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; letter-spacing: -0.03em; }
+.uv-nm small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; letter-spacing: 0; }
+.ug-row { align-items: center; }
+.ug-nm { display: flex; flex-direction: column; gap: 3px; }
+.ug-l1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ug-l1 b { font-size: 14.5px; font-weight: 700; letter-spacing: -0.03em; }
+.ug-l1 small { margin-left: 5px; font-size: 11.5px; color: var(--muted); }
+.ug-l2 { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.ug-l2 em { font-style: normal; font-size: 11px; padding: 0 5px; border-radius: 4px; background: var(--surface-3); color: var(--text-2); }
+.uv-nm b[data-long="1"] { font-size: 12.5px; letter-spacing: -0.05em; }
+.uv-nm b[data-long="2"] { font-size: 11.5px; letter-spacing: -0.06em; }
