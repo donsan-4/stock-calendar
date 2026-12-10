@@ -282,13 +282,18 @@ async function snap() {
   let view = [];
   try { view = await viewRank(); } catch (e) { console.log(`조회순위 실패: ${e.message}`); }
   // 키움 조회순위(ka00198)엔 거래대금이 없음 → 위 순위들에 없는 키움 조회순위 종목만 멀티시세로 대금 채움(12-07 사용자 "이스트소프트는 왜 대금 안 나오냐")
-  let vamt = [];
+  let vamt = [], vw = [];
   try {
     const kw = await ghRead("intraday/latest.json");
     const kv = kw && kw.date === day ? ((kw.snaps || []).filter((x) => x.view?.length).pop()?.view || []) : [];
     const known = new Set([...s, ...up, ...dn, ...view].map((r) => r[0]));
     const miss = [...new Set(kv.map((r) => r[0]).filter((c) => c && !known.has(c)))].slice(0, 30);
-    if (miss.length) vamt = (await multiPrice(miss.map((code) => ({ code })))).filter((x) => x.amt_eok > 0).map((x) => [x.code, x.amt_eok]);
+    if (miss.length) {
+      const mp = (await multiPrice(miss.map((code) => ({ code })))).filter((x) => x.amt_eok > 0);
+      vamt = mp.map((x) => [x.code, x.amt_eok]);
+      // 레이더용 전체 줄(12-10 사용자 "뭉터기로 움직이는 애들은 테마카드에"): [코드, 이름, 등락률, 대금, 고가%]
+      vw = mp.filter((x) => x.name && x.ret != null).map((x) => [x.code, x.name, x.ret, x.amt_eok, ...(x.high_ret != null ? [x.high_ret] : [])]);
+    }
   } catch (e) { console.log(`키움 조회순위 대금 실패: ${e.message}`); }
   let nws = [];
   try { nws = await newsRows(day, [...s, ...up, ...dn].map((r) => r[0])); } catch (e) { console.log(`[특징주] 종목 시세 실패: ${e.message}`); }
@@ -302,7 +307,7 @@ async function snap() {
 
   const prev = await ghRead("intraday/kis-latest.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], snaps: [] };
-  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(vamt.length ? { vamt } : {}), ...(nws.length ? { nws } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
+  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(vamt.length ? { vamt } : {}), ...(vw.length ? { vw } : {}), ...(nws.length ? { nws } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
   await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);

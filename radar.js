@@ -44,6 +44,7 @@
     [/에어로스페이스|항공우주|위성/, "우주"], [/화장품|코스메|뷰티|콜마/, "화장품"], [/건설/, "건설"], [/조선/, "조선"], [/지주$/, "지주"]];
   const ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스|스팩/;
   const LIMIT = 29.5, PM_IN = 500, PM_T = "14:00";
+  const TINY = 100; // 카드 안에서 대금 100억 미만은 맨 뒤(12-10 사용자)
   const NEWS_MIN = 30; // [특징주] 기사 난 종목은 대금 30억↑(상한가는 대금 상관없이)면 레이더 목록에(보통은 등락률 상위 300억↑)
   const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const base = (n) => n.replace(/\d?우[B-C]?$/, "");
@@ -119,8 +120,8 @@
   // file = 장중 파일 {date, snaps:[{t, s:[[code,name,rate,억,high]], up:[...]}]}, W = window(표들), nw = 그날 레이더 뉴스, at = 'HH:MM'(그 시각까지 다시 보기)
   // 12-08 최적화: 스냅샷마다 만드는 '종목→대금' 표·상한가 종목 목록을 스냅샷 하나당 한 번만(알림은 시각마다 build를 다시 부름)
   const AMT_C = new WeakMap(), LIM_C = new WeakMap();
-  const amtMap = (sn) => { let m = AMT_C.get(sn); if (!m) { m = new Map([...(sn.s || []), ...(sn.up || []), ...(sn.nws || [])].map((r) => [r[0], r[3]])); AMT_C.set(sn, m); } return m; };
-  const limits = (sn) => { let a = LIM_C.get(sn); if (!a) { a = [...(sn.s || []), ...(sn.up || []), ...(sn.nws || [])].filter((r) => r[2] >= LIMIT).map((r) => r[0]); LIM_C.set(sn, a); } return a; };
+  const amtMap = (sn) => { let m = AMT_C.get(sn); if (!m) { m = new Map([...(sn.vw || []), ...(sn.view || []), ...(sn.s || []), ...(sn.up || []), ...(sn.nws || [])].map((r) => [r[0], r[3]])); AMT_C.set(sn, m); } return m; };
+  const limits = (sn) => { let a = LIM_C.get(sn); if (!a) { a = [...(sn.s || []), ...(sn.up || []), ...(sn.nws || []), ...(sn.view || []), ...(sn.vw || [])].filter((r) => r[2] >= LIMIT).map((r) => r[0]); LIM_C.set(sn, a); } return a; };
   function build(file, W, nw, at) {
     const snaps = (file?.snaps || []).filter((x) => x.s?.length && (!at || x.t <= at));
     const cur = snaps[snaps.length - 1];
@@ -155,6 +156,10 @@
     // 오늘 [특징주] 기사가 난 종목은 5%↑ + 대금 30억↑(상한가는 대금 상관없이, 코난테크 점상 2.5억처럼)면 넣음(12-08 사용자 "코난테크·솔트룩스·셀바스AI 얘넨 재료 이슈에도 있을텐데?")
     //  kis.mjs snap이 radar-news의 sw 종목을 멀티시세로 붙인 줄(nws) + 등락률 상위 중 뉴스 있는 종목
     for (const r of [...(cur.nws || []), ...(cur.up || [])]) if (!pool.has(r[0]) && r[2] >= 5 && (r[3] >= NEWS_MIN || r[2] >= LIMIT) && nw?.[r[1]]?.title) pool.set(r[0], r);
+    // 조회순위 종목(12-10 사용자 "뭉터기로 한번에 다 움직이는 애들은 유의미하니까 테마카드에 넣어버려", 키움 조회순위 우주항공 4개):
+    //  한투 조회순위(view) + 키움에만 있는 조회순위(vw, kis.mjs가 멀티시세로 붙임) 중 2%↑·대금 30억↑. 같은 테마로 묶일 때만 의미 → 혼자면 개별이슈에 안 띄움
+    const VW = new Set();
+    for (const r of [...(cur.view || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && r[1] && r[2] >= UP_MIN && r[3] >= NEWS_MIN) { pool.set(r[0], r); VW.add(r[0]); }
     const stocks = [];
     const bigMin = Math.max(1000, Math.min(3000, 3000 * (toMin(cur.t) - 540) / 300));
     for (const [code, name, rate, amt, high, open, low, price] of pool.values()) {
@@ -193,20 +198,30 @@
       if (!g.has(k)) g.set(k, []);
       g.get(k).push(x);
     }
+    const rankSort = (xs) => {
+      const ra = new Map([...xs].sort((a, b) => b.amt - a.amt).map((x, i) => [x, i]));
+      const rr = new Map([...xs].sort((a, b) => b.rate - a.rate).map((x, i) => [x, i]));
+      // 대금 100억 미만(상한가여도 잡주, 12-10 사용자 "상한가 간 놈들이 쓸데없이 잡주인데 한 화면 차지")은 그 뒤
+      const tiny = (x) => (x.amt < TINY ? 1 : 0);
+      xs.sort((a, b) => (a.big - b.big) || (tiny(a) - tiny(b)) || (ra.get(a) + rr.get(a)) - (ra.get(b) + rr.get(b)) || b.amt - a.amt);
+    };
     const order = (a, b) => (a.upT && b.upT ? a.upT.localeCompare(b.upT) : a.upT ? -1 : b.upT ? 1 : 0) || b.amt - a.amt;
     const themes = [], solo = [], minor = [], bigs = stocks.filter((x) => x.big);
     for (const [k, all] of g) {
       const xs = all.filter((x) => !x.big);
       if (!xs.length) continue;
       // 2종목 이상이고 그중 하나는 5%↑ 올라야 테마 카드(약하게 같이 오른 대형주 묶음 거르기)
-      if (!k || xs.length < 2) { solo.push(...xs); continue; }
-      xs.sort(order);
+      if (!k || xs.length < 2) { solo.push(...xs.filter((x) => !VW.has(x.code))); continue; }
+      rankSort(xs);
       const why = xs.find((x) => x.news && canon(x.news.th) === k) || xs.find((x) => x.news) || null;
       // 12-08 사용자 "개별이슈로 하나하나 말고 묶어": 5%↑ 없는 같은 테마 2종목↑은 '함께 오른 테마'(minor)로 — 주도 카드·알림·비교엔 안 씀
       if (!xs.some((x) => x.rate >= HOT)) { minor.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null }); continue; }
       // 12-10 사용자 "삼성전자·하이닉스 둘 다 넣을 거면 둘 다 넣지": 5% 미만 대형주(대금 3,000억↑)도 자기 테마 카드가 서 있으면 그 카드에 넣음(대형주 칸엔 카드 없는 것만)
       const bg = all.filter((x) => x.big);
-      if (bg.length) { xs.push(...bg); xs.sort(order); for (const x of bg) bigs.splice(bigs.indexOf(x), 1); }
+      if (bg.length) { xs.push(...bg); for (const x of bg) bigs.splice(bigs.indexOf(x), 1); }
+      // 카드 안 순서 = 대장 순(12-10 사용자 "대금 기준이라 한라캐스트 +18.7%가 밀리고 현대모비스 +2%가 잡힘", "누가 1등인지 되게 중요"):
+      //  12-09 사용자 주도주 기준과 같게 '대금 순위 + 등락률 순위' 합이 작은 순(같으면 대금 큰 순). 대형주(5% 미만 3,000억↑)는 맨 뒤
+      rankSort(xs);
       themes.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null });
     }
     themes.sort((a, b) => b.sum - a.sum);
