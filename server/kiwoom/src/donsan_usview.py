@@ -67,7 +67,7 @@ def num(x):
         return None
 
 
-def gain_rows(d):
+def gain_rows(d, cap=30):
     """[rank, tk, 한글명, 영문명, 가격, 등락률, 거래량, 거래대금(백만 USD), 거래소] — $1 이상만, 30개"""
     out = []
     for r in (d.get("result_list") or []):
@@ -80,7 +80,7 @@ def gain_rows(d):
         p = abs(p)
         dv = round(p * q / 1e6, 1) if q else None
         out.append([len(out) + 1, tk, (r.get("stk_nm") or "").strip(), (r.get("stk_enm") or "").strip(), round(p, 2), round(rt, 2), int(q or 0), dv, r.get("stex_tp") or ""])
-        if len(out) >= 30:
+        if len(out) >= cap:
             break
     return out
 
@@ -105,6 +105,21 @@ def main():
     try:
         g, _, _ = k.post(URL, GTR, GBODY)
         grows = gain_rows(g) if isinstance(g, dict) else []
+        # 12-10 사용자 "왜 9위까지만": 프리장·애프터장엔 $300만 넘는 상승 종목이 20개도 안 됨 → 거래대금 조건 없이 한 번 더 받아
+        # $50만 이상만 보태고 등락률 순으로 다시 줄 세움 (정규장엔 첫 요청만으로 30개가 차서 그대로)
+        if len(grows) < 20:
+            try:
+                g2, _, _ = k.post(URL, GTR, {**GBODY, "trde_prica_cnd": "0"})
+                have = {r[1] for r in grows}
+                more = [r for r in (gain_rows(g2, 60) if isinstance(g2, dict) else []) if r[1] not in have and (r[7] or 0) >= 0.5]
+                if more:
+                    grows = sorted(grows + more, key=lambda r: -r[5])[:30]
+                    for i, r in enumerate(grows):
+                        r[0] = i + 1
+                if force:
+                    log(f"등락률 보충: {len(more)}줄 (return_code={g2.get('return_code') if isinstance(g2, dict) else '?'})")
+            except Exception as e:  # noqa: BLE001
+                log(f"등락률 보충 실패: {e}")
         if grows:
             gsnap = {"at": snap["at"], "source": "kiwoom usa20910 (1분)",
                      "fields": ["rank", "tk", "name", "ename", "price", "rate", "qty", "dvM", "ex"], "rows": grows}
