@@ -731,7 +731,7 @@ async function minuteBars(code, d8, hhmmss) {
   const j = await get("/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice", "FHKST03010230", {
     FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hhmmss, FID_INPUT_DATE_1: d8, FID_PW_DATA_INCU_YN: "N", FID_FAKE_TICK_INCU_YN: "",
   });
-  return (j.output2 || []).filter((r) => r.stck_bsop_date === d8).map((r) => ({ t: r.stck_cntg_hour, p: num(r.stck_prpr), h: num(r.stck_hgpr), v: num(r.cntg_vol), a: num(r.acml_tr_pbmn) }));
+  return (j.output2 || []).filter((r) => r.stck_bsop_date === d8).map((r) => ({ t: r.stck_cntg_hour, p: num(r.stck_prpr), h: num(r.stck_hgpr), l: num(r.stck_lwpr), v: num(r.cntg_vol), a: num(r.acml_tr_pbmn) }));
 }
 async function idxClose(iscd, from, to) {
   const rows = {};
@@ -751,6 +751,51 @@ async function idxClose(iscd, from, to) {
 async function pool(items, n, fn) {
   let i = 0;
   await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; await fn(items[k], k); } }));
+}
+// ── 9:30 초반 돈 몰림 백테스트(12-10 사용자 "9시30분에 얼마가 터졌어야 주도주인지", "1년치") ──
+//   1) 전 종목 일봉 1년 → 그날 고가 +15%↑ & 대금 300억↑ 종목(9:30에 15% 찍을 수 있는 후보 전부, 마감에 밀린 종목 포함)
+//   2) 그날 분봉 08:01~10:00 한 번 → 09:00~10:00 분마다 [시각, 누적대금억, 그때까지 고가%, 현재%]
+//   3) 정답 = 그날 마감 대금 2,000억↑ & 고가 +15%↑. 결과 movers-data backtest/open930.json(분석은 따로)
+async function open930(arg = "") {
+  const [fromArg, limArg] = String(arg).split(/\s+/);
+  const to = ymd8(new Date(Date.parse(kDay() + "T00:00:00Z")));
+  const from = fromArg ? fromArg.replace(/-/g, "") : ymd8(new Date(Date.now() - 372 * 864e5));
+  const all = await master();
+  const list = limArg ? all.slice(0, +limArg) : all;
+  console.log(`종목 ${list.length}개 · ${from}~${to}`);
+  const events = [];
+  let n = 0;
+  await pool(list, 12, async (x) => {
+    let b;
+    try { b = await dailyBars(x.code, from, to); } catch (e) { console.log(`일봉 실패 ${x.name}: ${e.message}`); return; }
+    for (let i = 1; i < b.length; i++) {
+      const [d, o, h, l, c, amt] = b[i], pc = b[i - 1][4];
+      const hr = (h / pc - 1) * 100;
+      if (hr < 15 || amt < 300) continue;
+      const nx = b[i + 1];
+      events.push({ d, code: x.code, name: x.name, mkt: x.market, pc, rate: r2((c / pc - 1) * 100), hr: r2(hr), amt, gap: r2((o / pc - 1) * 100),
+        nx: nx ? [r2((nx[1] / c - 1) * 100), r2((nx[2] / c - 1) * 100), r2((nx[3] / c - 1) * 100), r2((nx[4] / c - 1) * 100), nx[5]] : null });
+    }
+    if (++n % 200 === 0) console.log(`일봉 ${n}/${list.length} · 후보 ${events.length} · ${kHM()}`);
+  });
+  let k = 0, fail = 0;
+  await pool(events, 12, async (e) => {
+    try {
+      const m = (await minuteBars(e.code, e.d, "100000")).sort((a, b) => a.t.localeCompare(b.t)).filter((x) => x.t >= "090000" && x.t <= "100000");
+      if (!m.length) { e.m = null; return; }
+      const cum = m.every((x, i) => i === 0 || x.a >= m[i - 1].a);
+      let acc = 0, hi = 0;
+      e.m = m.map((x) => { acc = cum ? x.a : acc + x.a; hi = Math.max(hi, x.h); return [x.t.slice(0, 4), r1(acc / 1e8), r2((hi / e.pc - 1) * 100), r2((x.p / e.pc - 1) * 100)]; });
+      e.cum = cum;
+      // 그 뒤 시세(12-10 사용자 "9:30 기준 주가보다 10:30·11:30 얼마나 수익·손실"): 10:01~12:00 분봉 → [HHMM, 그때 %, 그 구간 고가%, 저가%]
+      const m2 = (await minuteBars(e.code, e.d, "120000")).sort((a, b) => a.t.localeCompare(b.t)).filter((x) => x.t > "100000" && x.t <= "120000");
+      e.m2 = m2.map((x) => [x.t.slice(0, 4), r2((x.p / e.pc - 1) * 100), r2((x.h / e.pc - 1) * 100), r2(((x.l ?? x.p) / e.pc - 1) * 100)]);
+    } catch (err) { fail++; e.m = null; if (fail < 5) console.log(`분봉 실패 ${e.name} ${e.d}: ${err.message}`); }
+    if (++k % 500 === 0) console.log(`분봉 ${k}/${events.length} (실패 ${fail}) · ${kHM()}`);
+  });
+  const out = { made: kstNow().toISOString().slice(0, 19), from, to, note: "후보 = 그날 고가 +15%↑·대금 300억↑(KRX), m = 09:00~10:00 분마다 [HHMM, 누적대금억, 그때까지 고가%, 그때 %], m2 = 10:01~12:00 분마다 [HHMM, 그때 %, 고가%, 저가%], rate = 그날 종가 %, nx = 다음 날 [시가,고가,저가,종가 %(종가 대비), 대금억]", events };
+  await ghWrite("backtest/open930.json", JSON.stringify(out), `9:30 초반 돈 몰림 백테스트 ${events.length}건`);
+  console.log(`끝: 후보 ${events.length}건, 분봉 실패 ${fail}`);
 }
 async function closebet(arg = "") {
   const [fromArg, limArg] = String(arg).split(/\s+/);
@@ -1037,6 +1082,7 @@ try {
   else if (cmd === "hshbars") await hshbars(process.argv[3]);
   else if (cmd === "newsreact") await newsreact(process.argv.slice(3).join(" "));
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
+  else if (cmd === "open930") await open930(process.argv.slice(3).join(" "));
   else if (cmd === "warnbars") await warnbars();
   else if (cmd === "warnstate") await warnstate();
   else if (cmd === "tgwarn") await tgwarn(process.argv[3], process.argv[4]);
