@@ -594,11 +594,14 @@
     ["신규 실업수당 청구", /Unemployment Claims/, /실업수당/], ["소매판매", /Retail Sales/, /소매판매/], ["GDP", /GDP/, /GDP|국내총생산/], ["ISM 제조업", /ISM Manufacturing/, /ISM.*제조업/], ["ISM 서비스업", /ISM Services/, /ISM.*(서비스|비제조)/],
     ["FOMC", /FOMC|Federal Funds Rate/, /FOMC|기준금리/, 1], ["JOLTS", /JOLTS/, /JOLTS|구인/], ["미시간대 소비자심리", /UoM/, /미시간/]];
   const ecNum = (s) => { const m = String(s || "").replace(/,/g, "").match(/-?\d+(\.\d+)?/); if (!m) return null; let v = +m[0]; if (/K$/i.test(s)) v *= 1e3; else if (/M$/i.test(s)) v *= 1e6; else if (/B$/i.test(s)) v *= 1e9; return v; };
+  // 12-11 사용자 "근원 CPI 전월비, CPI 전월비 중복, 깔끔하게": 표 한 개(머리 실제·예상·이전 한 번), 줄 이름에서 일정 제목에 있는 지표 이름(CPI 등)은 뺌
   function ecRows(L) {
-    return `<span class="ag-ec">${L.map((x) => {
-      const a = ecNum(x.a), f = ecNum(x.f), dir = a != null && f != null && a !== f ? (a > f ? "up" : "dn") : "";
-      const v = [x.a ? `실제 <b class="${dir}">${esc(x.a)}</b>` : "", x.f ? `예상 ${esc(x.f)}` : "", x.p ? `이전 ${esc(x.p)}` : ""].filter(Boolean).join(" &nbsp;");
-      return `<span class="ec-r"><span class="ec-n">${esc(EC_KO[x.n] || x.n)}</span>${v ? `<span class="ec-v">${v}</span>` : ""}</span>`;
+    const fam = EC_FAM.find((f) => L.every((x) => f[1].test(x.n)));
+    const lab = (x) => { const k = EC_KO[x.n] || x.n, t = fam ? k.replace(fam[0], "").replace(/\s+/g, " ").trim() : k; return t || k; };
+    const cell = (v, cls = "") => `<span class="ec-c${cls}">${v ? esc(v) : "–"}</span>`;
+    return `<span class="ag-ec"><span class="ec-h"><span></span><span>실제</span><span>예상</span><span>이전</span></span>${L.slice().sort((a, b) => /^Core/.test(a.n) - /^Core/.test(b.n)).map((x) => {
+      const a = ecNum(x.a), f = ecNum(x.f), dir = a != null && f != null && a !== f ? (a > f ? " up" : " dn") : "";
+      return `<span class="ec-r"><span class="ec-n">${esc(lab(x))}</span>${cell(x.a, ` ec-a${dir}`)}${cell(x.f)}${cell(x.p)}</span>`;
     }).join("")}</span>`;
   }
   function ecMerge(d, base) {
