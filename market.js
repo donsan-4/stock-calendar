@@ -227,8 +227,11 @@
     const rk = N ? [gp("ixic", "나스닥"), gp("spx", "S&amp;P500")].filter(Boolean).join(`<i class="rk-c">,</i> `) : "";
     const down = N && ["ixic", "spx"].filter((k) => N[k]?.state === "down");
     const risk = rk ? `<span class="rk${down.length ? " rk-on" : ""}"><span class="rk-l">${rk}</span>${down.length ? `<b class="rk-h">${down.map((k) => ({ ixic: "나스닥", spx: "S&amp;P500" })[k]).join(", ")} 20일선 이탈 주의</b>` : ""}</span>` : "";
+    // 레버리지 쏠림(12-10): 3배 롱·숏 ETF 거래대금 중 롱 비중, 평소(20일 평균)보다 8%p 넘게 벗어나면 쏠림 표시
+    const LEV = (L?.lev?.length ? L.lev : U.lev) || [];
+    const levRow = LEV.length ? LEV.map((x) => { const g = x.r - x.avg, tag = g >= 8 ? `<b class="lv-tag up">롱 쏠림</b>` : g <= -8 ? `<b class="lv-tag dn">숏 쏠림</b>` : ""; return `<span class="lv-p" title="${esc(x.l)}(롱 3배) 거래대금 $${x.lv}백만, ${esc(x.s)}(숏 3배) $${x.sv}백만. 평소 = 직전 20거래일 평균 롱 비중"><span class="lv-k">${esc(x.k)}</span><span class="lv-bar"><i style="width:${x.r}%"></i><u style="left:${x.avg}%"></u></span><span class="lv-n">롱 <b>${x.r}%</b> <small>평소 ${x.avg}%</small></span>${tag}</span>`; }).join("") : "";
     const when = L ? `<span class="usn-live">장중</span> ${kst(L.at).hm} 기준` : U.d ? `${dLb(U.d)} 마감` : "";
-    const flow = `<section class="macro usn-box"><div class="mc-head"><h3>돈의 흐름</h3><span class="mc-time">${when}</span></div><div class="mx usn-mx"><div class="mx-rows">${risk ? row("rf", "시장 필터 <small class=\"rk-k\">20일선 대비</small>", risk) : ""}${row("q", "돈의 양", qty)}${row("w", "돈의 방향", way)}${feel ? row("f", "돈의 심리", feel) : ""}</div></div></section>`;
+    const flow = `<section class="macro usn-box"><div class="mc-head"><h3>돈의 흐름</h3><span class="mc-time">${when}</span></div><div class="mx usn-mx"><div class="mx-rows">${risk ? row("rf", "시장 필터 <small class=\"rk-k\">20일선 대비</small>", risk) : ""}${row("q", "돈의 양", qty)}${row("w", "돈의 방향", way)}${feel ? row("f", "돈의 심리", feel) : ""}${levRow ? row("lev", "레버리지 <small class=\"rk-k\">3배 롱·숏 대금</small>", levRow) : ""}</div></div></section>`;
     // 3) 섹터 + 특징 종목 (국장 '전일 미장'과 같은 줄)
     const fx = by("usdkrw")?.price;
     const amt = (m) => { if (!fx) return m >= 1000 ? `$${(m / 1000).toFixed(1)}B` : `$${m}M`; const eok = (m * 1e6 * fx) / 1e8; return eok >= 10000 ? `${(eok / 10000).toFixed(1)}조` : `${Math.round(eok).toLocaleString("en-US")}억`; };

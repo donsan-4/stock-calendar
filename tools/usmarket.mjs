@@ -238,6 +238,30 @@ export function pickGainers(rows) {
     .map((r) => [r.s, r.n, indKo(r.s, r.ind, r.sec) || "", Math.round(r.pct * 10) / 10, Math.round(r.dv / 1e5) / 10, Math.round(r.p * 100) / 100]);
 }
 
+// 레버리지 롱숏 쏠림(12-10 사용자 "내러티브·센티를 뭘로 보나" → 센티 첫 번째): 3배 롱·숏 ETF 거래대금 중 롱 비중
+//  r = 오늘(마지막 봉) 롱 비중 %, avg = 직전 20거래일 평균 % → 평소보다 롱/숏 어느 쪽으로 몰렸나
+export const US_LEV = [["반도체", "SOXL", "SOXS"], ["나스닥", "TQQQ", "SQQQ"]];
+export function levShare(L, S) {
+  const m = new Map(S.map((x) => [x[0], x[1]]));
+  const rows = L.filter((x) => m.has(x[0]) && x[1] > 0 && m.get(x[0]) > 0).map((x) => [x[0], x[1], m.get(x[0])]);
+  if (rows.length < 6) return null;
+  const sh = rows.map((x) => (x[1] / (x[1] + x[2])) * 100), last = rows.at(-1), base = sh.slice(-21, -1);
+  return { d: last[0], lv: Math.round(last[1] / 1e5) / 10, sv: Math.round(last[2] / 1e5) / 10, r: Math.round(sh.at(-1)), avg: Math.round(base.reduce((a, b) => a + b, 0) / base.length) };
+}
+async function levAll(chart) {
+  const dv = async (sym) => {
+    const r = await chart(sym, "3mo", "1d");
+    const ts = r.timestamp || [], q = r.indicators?.quote?.[0] || {};
+    return ts.map((t, i) => [etParts(t * 1000).d, (q.close?.[i] || 0) * (q.volume?.[i] || 0)]).filter((x) => x[1] > 0);
+  };
+  const out = [];
+  for (const [k, l, s] of US_LEV) {
+    try { const x = levShare(await dv(l), await dv(s)); if (x) out.push({ k, l, s, ...x }); }
+    catch (e) { console.warn(`[미장] 레버리지 ${l}/${s}: ${e.message}`); }
+  }
+  return out;
+}
+
 // chart: market.mjs 의 Yahoo 차트 함수, prev: 이전 market.json 의 us
 //  us = 전일(마지막으로 마감한 날) 값: 장 마감 뒤 30분마다 다시 계산, 정규장 중엔 그대로
 //  us.live = 미장노트(12-10)용 장중 값: 미국 정규장 중 10분마다 섹터 등락·특징 종목 다시 계산 (지연 시세)
@@ -253,7 +277,8 @@ export async function usMarket(chart, prev, now = Date.now(), want = []) {
     const { d, all } = await sectorPct(chart, true);
     const { stk, src, mv, gn, ind } = await pickAll(want, prev.ind);
     if (!all.length && !stk.length) return prev;
-    return { ...prev, ind, live: { at: now, d, sec: all.slice(0, 3), wk: all.slice(-2).reverse(), all, stk, src, mv, gn } };
+    const lev = await levAll(chart);
+    return { ...prev, ind, live: { at: now, d, sec: all.slice(0, 3), wk: all.slice(-2).reverse(), all, stk, src, mv, gn, ...(lev.length ? { lev } : {}) } };
   }
   if (prev?.at && now - prev.at < 30 * 60e3) return miss >= 3 && (!prev.indAt || now - prev.indAt > 5 * 60e3) ? await indOnly(prev, want, now) : prev;
   const { d, all: top } = await sectorPct(chart);
@@ -267,7 +292,9 @@ export async function usMarket(chart, prev, now = Date.now(), want = []) {
   if (!gn.length && prev?.d === d && prev.gn?.length) gn = prev.gn;
   let etf = await etfAll(chart);
   if (etf.length < US_ETF.length / 2 && prev?.etf?.length) etf = prev.etf;
+  let lev = await levAll(chart);
+  if (!lev.length && prev?.lev?.length) lev = prev.lev;
   // 장중 값(live)은 그날 마감 뒤엔 뺌(전일 값이 같은 날로 바뀌었으니)
   const live = prev?.live && prev.live.d && prev.live.d > d ? prev.live : undefined;
-  return { at: now, d, sec: top.slice(0, 3), wk: top.slice(-2).reverse(), all: top, stk, src, mv, gn, ind, ...(vol ? { vol } : {}), ...(hist ? { hist } : {}), ...(etf.length ? { etf } : {}), ...(live ? { live } : {}) };
+  return { at: now, d, sec: top.slice(0, 3), wk: top.slice(-2).reverse(), all: top, stk, src, mv, gn, ind, ...(vol ? { vol } : {}), ...(hist ? { hist } : {}), ...(etf.length ? { etf } : {}), ...(lev.length ? { lev } : {}), ...(live ? { live } : {}) };
 }
