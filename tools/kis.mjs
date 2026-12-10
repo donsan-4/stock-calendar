@@ -796,7 +796,7 @@ async function open930(arg = "") {
     if (++k % 500 === 0) console.log(`분봉 ${k}/${events.length} (실패 ${fail}) · ${kHM()}`);
   });
   const out = { made: kstNow().toISOString().slice(0, 19), from, to, note: "후보 = 그날 고가 +15%↑·대금 300억↑(KRX), m = 09:00~10:00 분마다 [HHMM, 누적대금억, 그때까지 고가%, 그때 %], m2 = 10:01~12:00 분마다 [HHMM, 그때 %, 고가%, 저가%], rate = 그날 종가 %, nx = 다음 날 [시가,고가,저가,종가 %(종가 대비), 대금억]", events };
-  await ghWrite(HRMIN === 15 ? "backtest/open930.json" : `backtest/open930-${HRMIN}.json`, JSON.stringify(out), `9:30 초반 돈 몰림 백테스트 ${events.length}건`);
+  await ghWrite(HRMIN === 15 ? "backtest/open930.json" : `backtest/open930-${HRMIN}.json.gz`, HRMIN === 15 ? JSON.stringify(out) : (await import("node:zlib")).gzipSync(JSON.stringify(out)), `9:30 초반 돈 몰림 백테스트 ${events.length}건`);
   console.log(`끝: 후보 ${events.length}건, 분봉 실패 ${fail}`);
 }
 async function closebet(arg = "") {
