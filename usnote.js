@@ -116,7 +116,7 @@
   const short = (t) => String(t || "").replace(/^미국\s+/, "").replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " ").replace(/\s*\(ADR\)/, "").replace(/\s+/g, " ").trim();
   const ETF_KO = { SPY: "S&P500", VOO: "S&P500", QQQ: "나스닥100", QQQM: "나스닥100", SCHD: "미국 배당", SOXX: "반도체", TQQQ: "나스닥100 3배", JEPI: "월배당 커버드콜", TLT: "미국채 20년+" }; // 옛 자료는 n이 숫자(적립 횟수)로 덮여 있음
   // 미장 테마 정정(국장 SECTOR_FIX와 같은 자리): 티커 → 섹터. 업종 표보다 먼저
-  const US_FIX = { LAES: "보안", IONQ: "양자", RGTI: "양자", QBTS: "양자", QUBT: "양자", SPCX: "우주항공", RKLB: "우주항공", ASTS: "우주항공", ANT: "AI", SNDK: "반도체" };
+  const US_FIX = { LAES: "보안", IONQ: "양자", RGTI: "양자", QBTS: "양자", QUBT: "양자", SPCX: "우주항공", RKLB: "우주항공", ASTS: "우주항공", ANT: "AI소프트웨어", SNDK: "반도체" };
   const ETF_IND = [[/반도체|SOX|SMH/i, "반도체"], [/QQQ|나스닥|S&P|SPX|다우|러셀|NDX|500/i, "지수"], [/비트코인|이더리움|BTC|ETH|코인|가상/i, "코인"], [/채권|국채|TLT|TMF/i, "채권"], [/골드|실버|금 |원유|천연가스/, "원자재"], [/바이오|헬스/, "바이오"], [/금융|은행|FAS/, "금융"], [/에너지|ERX/, "에너지"]];
   const ETF_TK = { SOXL: "반도체", SOXS: "반도체", SOXX: "반도체", SMH: "반도체", USD: "반도체", SSG: "반도체", QQQ: "지수", QQQM: "지수", TQQQ: "지수", SQQQ: "지수", SPY: "지수", VOO: "지수", IVV: "지수", UPRO: "지수", SPXL: "지수", SPXS: "지수", SPXU: "지수", SDS: "지수", SSO: "지수", QLD: "지수", PSQ: "지수", DIA: "지수", IWM: "지수", TNA: "지수", TZA: "지수", TLT: "채권", TMF: "채권", GLD: "원자재", SLV: "원자재", USO: "원자재" };
   const etfInd = (tk, nm) => { if (ETF_TK[tk]) return ETF_TK[tk]; if (!/ETF|ETN/i.test(nm || "")) return ""; const t = String(nm).replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " "); for (const [re, k] of ETF_IND) if (re.test(t)) return k; return "ETF"; };
