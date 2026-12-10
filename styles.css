@@ -3435,3 +3435,19 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .ec-c.ec-a { color: var(--text); font-weight: 800; }
 .ec-c.up { color: var(--up); }
 .ec-c.dn { color: var(--down); }
+/* 주요뉴스 시간대별 브리핑(12-11) */
+.fl-swrow { display: flex; justify-content: flex-end; margin: 0 2px 8px; }
+.fl-day { font-size: 13px; font-weight: 700; color: var(--text); margin: 14px 0 2px; display: flex; align-items: center; gap: 10px; }
+.fl-day::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.fl-list > .fl-day:first-child { margin-top: 2px; }
+.fl-it { padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.fl-it:last-child { border-bottom: 0; }
+.fl-tm { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; }
+.fl-tm b { color: var(--brand); font-weight: 700; }
+.fl-tm span { color: var(--text-2); }
+.fl-it h4 { margin: 5px 0 5px; font-size: 17px; line-height: 1.35; font-weight: 800; color: var(--text); letter-spacing: -0.01em; }
+.fl-b { margin: 0; font-size: 14px; line-height: 1.6; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fl-it.open .fl-b { display: block; color: var(--text); }
+.fl-src { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.fl-src a { font-size: 12.5px; line-height: 1.4; color: var(--text-2); text-decoration: none; padding-left: 10px; border-left: 2px solid var(--line-strong); }
+.fl-src a small { opacity: .75; }
