@@ -310,8 +310,11 @@ export async function usMarket(chart, prev, now = Date.now(), want = []) {
   if (prev?.at && inUsSession(now)) {
     if (prev.live?.at && now - prev.live.at < 10 * 60e3) return miss >= 3 && (!prev.indAt || now - prev.indAt > 5 * 60e3) ? await indOnly(prev, want, now) : prev;
     const { d, all } = await sectorPct(chart, true);
-    const { stk, src, mv, gn, ind } = await pickAll(want, prev.ind);
+    let { stk, src, mv, gn, ind } = await pickAll(want, prev.ind);
     if (!all.length && !stk.length) return prev;
+    // 장 막 열린 직후 스크리너가 아직 전일 값을 줌(12-10 23:33 MU +11% 그대로) → 전일과 똑같으면 장중 특징 종목은 비움
+    const key = (a) => (a || []).map((x) => `${x.s}${x.pct}`).join();
+    if (stk.length && key(stk) === key(prev.stk)) stk = [];
     const lev = await levAll(chart);
     return { ...prev, ind, live: { at: now, d, sec: all.slice(0, 3), wk: all.slice(-2).reverse(), all, stk, src, mv, gn, ...(lev.length ? { lev } : {}) } };
   }
