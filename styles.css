@@ -3455,3 +3455,6 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .fl-src { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .fl-src a { font-size: 12.5px; line-height: 1.4; color: var(--text-2); text-decoration: none; padding-left: 10px; border-left: 2px solid var(--line-strong); }
 .fl-src a small { opacity: .75; }
+/* 국장노트 '전일 미장' 아래 미장노트로 가기(12-11) */
+.usmk-go { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin-top: 10px; padding: 10px 0 2px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.usmk-go svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

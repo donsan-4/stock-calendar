@@ -310,7 +310,7 @@ let usbrief = null;
 try { usbrief = JSON.parse(await readFile(oldPath, "utf8")).usbrief || null; } catch {}
 let usnsum = null;
 try { usnsum = JSON.parse(await readFile(oldPath, "utf8")).usnsum || null; } catch {}
-try { usnsum = await usNewsSum(usnsum, usnews); } catch (e) { console.warn(`[실패] 뉴스 요약: ${e.message}`); }
+usnsum = null; // 12-11 사용자 "돈산's Summary 빼자" → 만들지 않음(Claude 호출도 없음)
 // 일정이슈 美 지표 실제·예상·이전(12-11, econcal.mjs)
 let econ = null;
 try { econ = JSON.parse(await readFile(oldPath, "utf8")).econ || null; } catch {}
