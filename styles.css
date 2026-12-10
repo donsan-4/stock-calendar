@@ -3112,16 +3112,16 @@ html.ds-boot .doors-band, html.ds-boot #ix, html.ds-boot .topnav, html.ds-boot .
 .note-sw:hover .bt-sub, .note-sw:hover .ns-ic { color: var(--text); stroke: var(--text); }
 #usnote { display: none; }
 :root[data-note="us"] #usnote { display: flex; }
-:root[data-note="us"] .tabbar,
 :root[data-note="us"] .doors-band,
 :root[data-note="us"] #ix,
 :root[data-note="us"] .topnav,
 :root[data-note="us"] #newsHot,
 :root[data-note="us"] .controls,
 :root[data-note="us"] main.wrap,
-:root[data-note="us"] #ticker { display: none !important; }
+:root[data-note="us"] #ticker,
+:root[data-note="us"] #flow,
+:root[data-note="us"] #lesson { display: none !important; }
 :root[data-note="us"] .masthead { padding-bottom: 6px; }
-:root[data-note="us"] body { padding-bottom: 0 !important; }
 .usn { flex-direction: column; gap: 14px; width: calc(100% - 32px); max-width: 760px; margin: 12px auto 28px; }
 .usn-st { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 13px; color: var(--text-2); }
 .usn-st b { font-weight: 800; color: var(--text); }
@@ -3145,3 +3145,85 @@ html.ds-boot .doors-band, html.ds-boot #ix, html.ds-boot .topnav, html.ds-boot .
 @media (max-width: 520px) { .usn .mk-row { gap: 6px; } }
 :root[data-note="us"] #updated,
 :root[data-note="us"] .mast-links .trend-link:not(.tg) { display: none !important; }
+
+/* 미장노트 탭 패널: 국장과 같은 탭 id, 고른 탭만 */
+.usn-p { display: none; flex-direction: column; gap: 14px; }
+body[data-tab="brief"] .usn-p[data-p="brief"], body[data-tab="index"] .usn-p[data-p="index"], body[data-tab="news"] .usn-p[data-p="news"],
+body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-p[data-p="events"] { display: flex; }
+.usn-note { margin: 10px 2px 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+.usn-seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--surface-3); }
+.usn-seg button { border: 0; background: none; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 3px 9px; border-radius: 999px; cursor: pointer; }
+.usn-seg button[aria-pressed="true"] { background: var(--brand); color: #fff; }
+.usn .up { color: var(--up); } .usn .dn { color: var(--down); }
+/* 지수 카드 */
+.usx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.usx-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); text-decoration: none; min-width: 0; }
+.usx-card:hover { border-color: var(--line-strong); }
+.usx-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; font-size: 13px; }
+.usx-top b { font-weight: 700; color: var(--text-2); width: 100%; font-size: 12.5px; }
+.usx-p { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.usx-top i { font-style: normal; font-weight: 700; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.usx-ch { width: 100%; height: 64px; display: block; }
+.usx-ch polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.usx-ch .ln { stroke-width: 1.8; stroke: var(--up); }
+.usx-ch.dn .ln { stroke: var(--down); }
+.usx-ch .ma { stroke-width: 1.2; stroke: var(--muted); stroke-dasharray: 3 3; opacity: .7; }
+.usx-sub { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11.5px; color: var(--muted); }
+.usx-sub b { font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.usx-sub b.up { color: var(--up); } .usx-sub b.dn { color: var(--down); }
+/* ETF 줄 */
+.usx-etfs { display: flex; flex-direction: column; }
+.usx-etf { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "l r" "m m"; gap: 4px 10px; padding: 10px 2px; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.usx-etf:first-child { border-top: 0; }
+.ue-l { grid-area: l; display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.ue-l b { font-size: 15px; font-weight: 800; }
+.ue-l small { font-size: 12.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ue-r { grid-area: r; display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.ue-r i { font-style: normal; font-weight: 700; min-width: 54px; text-align: right; }
+.ue-m { grid-area: m; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.ue-m b { font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ue-m b.up { color: var(--up); } .ue-m b.dn { color: var(--down); }
+.ue-dca { padding: 0 7px; border-radius: 999px; background: var(--surface-3); }
+/* 뉴스 */
+.usn-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.usn-chips button { border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text-2); padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+.usn-chips button small { color: var(--muted); font-weight: 500; }
+.usn-chips button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.usn-chips button[aria-pressed="true"] small { color: rgba(255,255,255,.75); }
+.un-day { margin: 10px 0 2px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.un-row { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.un-t { flex: none; width: 38px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.un-h { min-width: 0; font-size: 14px; line-height: 1.45; font-weight: 600; letter-spacing: -0.01em; }
+.un-h small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.un-k { font-weight: 700; color: var(--text-2); }
+.un-row:hover .un-h { text-decoration: underline; }
+/* 섹터 막대 */
+.ub-list { display: flex; flex-direction: column; gap: 2px; }
+.us-bar { display: grid; grid-template-columns: 118px 1fr 62px; align-items: center; gap: 8px; padding: 4px 0; color: var(--text); text-decoration: none; font-size: 13px; }
+.ub-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.ub-n small { font-size: 10.5px; font-weight: 500; color: var(--muted); }
+.ub-top { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-right: 4px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 10px; font-style: normal; font-weight: 800; vertical-align: 1px; }
+.ub-t { height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.ub-f { display: block; height: 100%; border-radius: 999px; background: var(--muted); }
+.ub-f.up { background: var(--up); } .ub-f.dn { background: var(--down); }
+.us-bar > b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+/* 돈 몰린 업종 */
+.um-list { display: flex; flex-direction: column; gap: 8px; }
+.um-card { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.um-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.um-h > span { font-size: 12px; color: var(--muted); }
+.um-h > span b { color: var(--text); font-size: 13px; }
+.um-st { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.um-st a { padding: 3px 8px; border-radius: 8px; background: var(--surface-3); color: var(--text); text-decoration: none; font-size: 12.5px; }
+.um-st i { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* 미국 일정 */
+.ue-day { margin: 12px 0 4px; font-size: 13.5px; font-weight: 800; color: var(--text); }
+.ue-day:first-child { margin-top: 0; }
+.ue-day small { font-size: 11px; font-weight: 500; color: var(--muted); }
+.ue-day.today { color: var(--brand); }
+.ue-row { display: flex; gap: 9px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.ue-row > i { flex: none; width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: var(--c); }
+.ue-tt { font-size: 14px; line-height: 1.45; color: var(--text); }
+.ue-tt small { display: block; font-size: 11.5px; color: var(--muted); }
+.ue-star { font-size: 11px; color: var(--brand); font-weight: 700; }
+@media (min-width: 720px) { .usx-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

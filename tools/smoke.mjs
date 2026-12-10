@@ -56,6 +56,12 @@ for (const [name, vp] of [["모바일", { width: 390, height: 844 }], ["PC", { w
   await page.waitForTimeout(400);
   const us = await page.evaluate(() => ({ note: document.documentElement.dataset.note, shown: !!document.getElementById("usnote")?.offsetParent }));
   if (us.note !== "us" || !us.shown) fail(`${name}: 미장노트로 안 바뀜`);
+  for (const t of tabs) {
+    await page.click(`#tabbar button[data-tab="${t}"]`, { timeout: 5000 }).catch((e) => fail(`${name}: 미장노트 '${t}' 탭 클릭 실패 ${e.message.split("\n")[0]}`));
+    await page.waitForTimeout(300);
+    const vis = await page.$eval(`#usnote [data-p="${t}"]`, (el) => !!el.offsetParent && el.innerText.trim().length > 0).catch(() => false);
+    if (!vis) fail(`${name}: 미장노트 '${t}' 탭 화면이 비어 있음`);
+  }
   for (const e of errs) fail(`${name}: JS 오류 ${e}`);
   await page.close();
 }

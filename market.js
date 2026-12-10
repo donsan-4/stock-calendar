@@ -183,7 +183,7 @@
     return { st: "off", lb: wk || e.wd === "Sun" ? "장 마감" : "주말 휴장", txt: `다음 본장은 한국 ${k(570)} 개장` };
   };
   function renderUsNote() {
-    const host = document.getElementById("usnote");
+    const host = document.getElementById("usnBrief");
     if (!host || document.documentElement.dataset.note !== "us") return;
     const data = lastData;
     const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -237,7 +237,7 @@
     const sec = (V.sec || []).map(secRow).join(""), wk = (V.wk || []).map(secRow).join("");
     const stk = (V.stk || []).map((x) => `<a class="us-row" ${yh(x.s, "stk")} title="${esc(x.n)}${x.ie ? ` (${esc(x.ie)})` : ""}, 거래대금 약 $${x.dv.toLocaleString("en-US")}M${x.vx ? `, 평소 거래량의 ${x.vx}배` : ""}"><span class="us-nm"><b>${esc(x.s)}</b>${x.k ? ` <i class="us-ind">${esc(x.k)}</i>` : ""} <small>${esc(x.n)}</small></span><span class="us-amt">${amt(x.dv)}</span>${pct(x.pct)}</a>`).join("");
     const lists = sec || stk ? `<section class="macro usmk usn-box"><div class="mc-head"><h3>${L ? "지금 미장" : "전일 미장"}</h3><span class="mc-time">${when}</span></div><div class="us-body">${sec ? `<section class="us-grp"><h4 class="mc-gh">강한 섹터</h4>${sec}${wk ? `<h4 class="mc-gh usn-wk">약한 섹터</h4>${wk}` : ""}</section>` : ""}${stk ? `<section class="us-grp"><h4 class="mc-gh">특징 종목 <small>+7% 이상, 거래대금순</small></h4>${stk}</section>` : ""}</div></section>` : "";
-    const foot = `<p class="usn-foot">미장 주도테마와 실시간 조회순위는 준비 중이에요. 지연 시세이며 참고용이고 투자 권유가 아닙니다.</p><button type="button" class="usn-back" data-note-to="kr">국장노트로 가기</button>`;
+    const foot = `<p class="usn-foot">지연 시세이며 참고용이고 투자 권유가 아닙니다.</p><button type="button" class="usn-back" data-note-to="kr">국장노트로 가기</button>`;
     host.innerHTML = head + mk + flow + lists + foot;
   }
   window.renderUsNote = renderUsNote;
