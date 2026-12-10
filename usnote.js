@@ -82,7 +82,11 @@
     const grp = Object.values(by).sort((a, b) => b.dv - a.dv).slice(0, 8);
     const cards = grp.map((g, i) => `<div class="um-card"><div class="um-h"><b>${i + 1}. ${esc(g.k)}</b><span>${g.st.length}종목 <b>${amt(g.dv)}</b></span></div><div class="um-st">${g.st.slice(0, 5).map((x) => `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(x.s)}" target="_blank" rel="noopener" title="${esc(x.n)}" data-goatcounter-click="out-usn-mv"><b>${esc(x.s)}</b> <i class="${cls(x.pct)}">${sg(x.pct)}</i></a>`).join("")}</div></div>`).join("");
     const mvBox = `<section class="macro usn-box">${head("돈 몰린 업종", when)}${cards ? `<div class="um-list">${cards}</div>` : `<p class="usn-empty">미국 장 마감 뒤에 채워져요.</p>`}<p class="usn-note">+5% 이상 오른 종목(주가 $5 이상, 시총 $3억 이상)의 거래대금을 업종별로 더한 순서예요.</p></section>`;
-    return viewBox() + mvBox + secBox;
+    // 등락률 순위 (12-10 사용자 "미장에서도 단타"): 등락률 큰 순 20 (나스닥 공개 스크리너, 장중 10분마다)
+    const gn = V.gn || [];
+    const gRows = gn.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" title="${esc(n)}" data-goatcounter-click="out-usn-gain"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><b>${esc(s)}</b>${k ? ` <em class="us-ind">${esc(k)}</em>` : ""} <small>${esc(n)}</small></span><span class="ug-p">$${p}</span><span class="ug-dv">${amt(dvm)}</span><i class="${cls(pct)}">${sg(pct)}</i></a>`).join("");
+    const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", when)}<div class="ug-list">${gRows}</div><p class="usn-note">많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
+    return viewBox() + gnBox + mvBox + secBox;
   }
 
   // 미국 실시간 조회순위 (키움 usa01980, AWS 서버 1분마다 → movers-data intraday/us-view.json). 테마 분류 없이 순위만
