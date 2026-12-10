@@ -196,9 +196,18 @@ export function pickMovers(rows) {
 
 // 미장노트 지수·ETF 탭(12-10 사용자 "ETF 지수 적립식 니즈 엄청 큼"): 대표 ETF 1년 일봉 → 고점 대비, 1개월·1년 수익률, 1년 매달 적립식 수익률
 //  수익률·적립식은 수정종가(adjclose, 분배금 재투자 가정), 가격·고점은 종가. 참고용 과거 통계
+// ETF투자 대표 ETF(12-10 사용자 "지수추종·배당·금·원자재·채권·커버드콜로 나눠서 좌우로"): [티커, 한글 이름, 분류]. 분류 순서 = 화면 탭 순서(usnote.js ETF_G)
 export const US_ETF = [
-  ["SPY", "S&P500"], ["VOO", "S&P500"], ["QQQ", "나스닥100"], ["QQQM", "나스닥100"], ["SCHD", "미국 배당"],
-  ["SOXX", "반도체"], ["TQQQ", "나스닥100 3배"], ["JEPI", "월배당 커버드콜"], ["TLT", "미국채 20년+"],
+  ["SPY", "S&P500", "ix"], ["VOO", "S&P500", "ix"], ["QQQ", "나스닥100", "ix"], ["QQQM", "나스닥100", "ix"], ["DIA", "다우30", "ix"], ["IWM", "러셀2000 중소형", "ix"],
+  ["SCHD", "미국 배당성장", "div"], ["VYM", "고배당", "div"], ["DGRO", "배당성장", "div"], ["SPYD", "S&P500 고배당", "div"],
+  ["GLD", "금 현물", "gold"], ["IAU", "금 현물", "gold"], ["GLDM", "금 현물 저보수", "gold"], ["GDX", "금광 기업", "gold"],
+  ["SLV", "은 현물", "cmd"], ["USO", "원유(WTI 선물)", "cmd"], ["CPER", "구리 선물", "cmd"], ["DBC", "원자재 종합", "cmd"],
+  ["TLT", "미국채 20년+", "bond"], ["IEF", "미국채 7~10년", "bond"], ["SHY", "미국채 1~3년", "bond"], ["SGOV", "미국채 0~3개월", "bond"], ["BND", "미국 채권 종합", "bond"], ["TMF", "미국채 20년+ 3배", "bond"],
+  ["JEPI", "S&P500 커버드콜 월배당", "cc"], ["JEPQ", "나스닥100 커버드콜 월배당", "cc"], ["QYLD", "나스닥100 커버드콜", "cc"], ["XYLD", "S&P500 커버드콜", "cc"],
+  ["SOXX", "반도체", "sec"], ["SMH", "반도체", "sec"], ["XLK", "기술", "sec"], ["XLV", "헬스케어", "sec"], ["XLF", "금융", "sec"], ["XLE", "에너지", "sec"],
+  ["TQQQ", "나스닥100 3배", "lev"], ["UPRO", "S&P500 3배", "lev"], ["SOXL", "반도체 3배", "lev"], ["SQQQ", "나스닥100 하락 3배", "lev"], ["SOXS", "반도체 하락 3배", "lev"],
+  ["IBIT", "비트코인 현물", "coin"], ["FBTC", "비트코인 현물", "coin"], ["ETHA", "이더리움 현물", "coin"],
+  ["VEA", "선진국(미국 제외)", "glob"], ["VWO", "신흥국", "glob"], ["EWY", "한국", "glob"], ["EWJ", "일본", "glob"], ["INDA", "인도", "glob"], ["FXI", "중국 대형주", "glob"],
 ];
 export function etfStats(r) {
   const ts = r.timestamp || [], cl = r.indicators?.quote?.[0]?.close || [], ac = r.indicators?.adjclose?.[0]?.adjclose || cl;
@@ -218,11 +227,15 @@ export function etfStats(r) {
     dd: r2(last[1] / hi - 1), dca: buys.length >= 6 ? r2((units * last[2]) / buys.length - 1) : null, nb: buys.length, // n(이름)을 덮지 않게 nb (12-10 "SPY 12"로 보이던 것)
   };
 }
-async function etfAll(chart) {
+// ETF가 33개라 매번 다 받지 않음: 같은 미국 날짜(d)로 이미 받은 건 그대로 쓰고, 없거나 지난 것만 새로 받음
+async function etfAll(chart, prev = [], d = "") {
+  const old = new Map((prev || []).map((e) => [e.s, e]));
   const out = [];
-  for (const [sym, name] of US_ETF) {
-    try { const st = etfStats(await chart(sym, "1y", "1d")); if (st) out.push({ s: sym, n: name, ...st }); }
-    catch (e) { console.warn(`[미장] ETF ${sym}: ${e.message}`); }
+  for (const [sym, name, g] of US_ETF) {
+    const o = old.get(sym);
+    if (o && d && o.d === d) { out.push({ ...o, n: name, g }); continue; }
+    try { const st = etfStats(await chart(sym, "1y", "1d")); if (st) out.push({ s: sym, n: name, g, ...st }); else if (o) out.push({ ...o, n: name, g }); }
+    catch (e) { console.warn(`[미장] ETF ${sym}: ${e.message}`); if (o) out.push({ ...o, n: name, g }); }
   }
   return out;
 }
@@ -290,7 +303,7 @@ export async function usMarket(chart, prev, now = Date.now(), want = []) {
   const vol = H.vol || (prev?.d === d ? prev.vol : null), hist = H.hist || prev?.hist || null;
   if (!mv.length && prev?.d === d && prev.mv?.length) mv = prev.mv;
   if (!gn.length && prev?.d === d && prev.gn?.length) gn = prev.gn;
-  let etf = await etfAll(chart);
+  let etf = await etfAll(chart, prev?.etf, d);
   if (etf.length < US_ETF.length / 2 && prev?.etf?.length) etf = prev.etf;
   let lev = await levAll(chart);
   if (!lev.length && prev?.lev?.length) lev = prev.lev;

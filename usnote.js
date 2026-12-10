@@ -41,13 +41,19 @@
     }).join("");
     const rg = `<span class="usn-seg" role="group" aria-label="차트 기간">${[[21, "1개월"], [63, "3개월"], [126, "6개월"]].map(([n, l]) => `<button type="button" data-ixr="${n}" aria-pressed="${ixRange === n}">${l}</button>`).join("")}</span>`;
     const ixBox = ix ? `<section class="macro usn-box">${head("미국 지수", rg)}<div class="usx-grid">${ix}</div><p class="usn-note">일봉 종가, 점선은 20일선. 고점 대비는 최근 6개월 종가 고점 기준이에요.</p></section>` : "";
-    const E = U.etf || [];
+    // 12-10 사용자 "지수추종·배당·금·원자재·채권·커버드콜로 나눠서 좌우 스와이프" + "대표 분류 더 덧붙여": 분류 칩 + 좌우로 밀면 다음 분류
+    const ALL = U.etf || [];
+    const have = ETF_G.filter(([k]) => ALL.some((e) => gOf(e) === k));
+    if (have.length && !have.some(([k]) => k === etfG)) etfG = have[0][0];
+    const G = ETF_G.find(([k]) => k === etfG);
+    const E = ALL.filter((e) => gOf(e) === etfG);
+    const gChips = have.length > 1 ? `<div class="usn-chips ue-chips" role="tablist">${have.map(([k, l]) => `<button type="button" role="tab" data-eg="${k}" aria-pressed="${etfG === k}">${l}</button>`).join("")}</div>${G?.[2] ? `<p class="ue-gd">${G[2]}</p>` : ""}` : "";
     const etf = E.length ? E.map((e) => `<a class="usx-etf" href="https://finance.yahoo.com/quote/${encodeURIComponent(e.s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-etf-${esc(e.s)}">
         <span class="ue-l"><b>${esc(e.s)}</b><small>${esc(typeof e.n === "string" ? e.n : ETF_KO[e.s] || "")}</small></span>
         <span class="ue-m"><span>1년 <b class="${cls(e.y1)}">${sg(e.y1)}</b></span><span>고점 대비 <b class="${e.dd <= -10 ? "dn" : ""}">${sg(e.dd)}</b></span>${e.dca != null ? `<span class="ue-dca">매달 적립 <b class="${cls(e.dca)}">${sg(e.dca)}</b></span>` : ""}</span>
         <span class="ue-r"><span>$${e.p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><i class="${cls(e.pct)}">${sg(e.pct, 2)}</i></span>
       </a>`).join("") : `<p class="usn-empty">ETF 자료를 모으는 중이에요. 미국 장 마감 뒤에 채워져요.</p>`;
-    const etfBox = `<section class="macro usn-box">${head("대표 ETF", E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}<div class="usx-etfs">${etf}</div><p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
+    const etfBox = `<section class="macro usn-box">${head("대표 ETF", E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}${gChips}<div class="usx-etfs" data-swipe="etf">${etf}</div><p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
     return ixBox + etfBox;
   }
 
@@ -114,6 +120,22 @@
   let VIEW = null, GAIN = null, viewAt = 0;
   // 조회순위 이름 줄이기(12-10 "글씨가 잘려"): '미국 ' 앞말, ETF 운용사 이름 빼기 (SOXL 미국 반도체 3배 디렉시온 ETF → 반도체 3배 ETF)
   const short = (t) => String(t || "").replace(/^미국\s+/, "").replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " ").replace(/\s*\(ADR\)/, "").replace(/\s+(테크놀로지스?|코퍼레이션|인코퍼레이티드|홀딩스)$/, "").replace(/인버스\s*(\d)배/, "숏$1배").replace(/레버리지\s*(\d)배/, "$1배").replace(/(\d배)\s*ETF$/, "$1").replace(/\s+/g, " ").trim();
+  // ETF 분류(탭 순서): [키, 칩 이름, 한 줄 설명]. 티커 목록은 tools/usmarket.mjs US_ETF 세 번째 칸
+  const ETF_G = [
+    ["ix", "지수추종", "시장 전체를 그대로 따라가는 ETF예요. 적립식의 기본."],
+    ["div", "배당", "배당을 꾸준히 주거나 늘려 온 회사들을 담아요."],
+    ["gold", "금", "금 현물을 담거나 금 캐는 회사(GDX)를 담아요."],
+    ["cmd", "원자재", "은, 원유, 구리 같은 원자재 가격을 따라가요. 선물형은 오래 들면 비용이 생겨요."],
+    ["bond", "채권", "만기가 길수록 금리 변화에 크게 움직여요(TLT·TMF). 짧은 건(SGOV·SHY) 현금처럼 써요."],
+    ["cc", "커버드콜", "콜옵션을 팔아 월배당을 주는 대신 크게 오를 땐 덜 올라요."],
+    ["sec", "섹터", "한 업종만 골라 담아요."],
+    ["glob", "해외", "미국 밖 나라와 지역에 투자해요."],
+    ["lev", "레버리지", "하루 등락의 3배를 따라가요. 오래 들면 원래 지수와 크게 달라질 수 있어요."],
+    ["coin", "코인", "비트코인, 이더리움 현물을 담은 ETF예요."],
+  ];
+  const OLD_G = { SPY: "ix", VOO: "ix", QQQ: "ix", QQQM: "ix", SCHD: "div", SOXX: "sec", TQQQ: "lev", JEPI: "cc", TLT: "bond" }; // 분류 없던 옛 자료
+  const gOf = (e) => e.g || OLD_G[e.s] || "ix";
+  let etfG = "ix";
   const ETF_KO = { SPY: "S&P500", VOO: "S&P500", QQQ: "나스닥100", QQQM: "나스닥100", SCHD: "미국 배당", SOXX: "반도체", TQQQ: "나스닥100 3배", JEPI: "월배당 커버드콜", TLT: "미국채 20년+" }; // 옛 자료는 n이 숫자(적립 횟수)로 덮여 있음
   // 미장 테마 정정(국장 SECTOR_FIX와 같은 자리): 티커 → 섹터. 업종 표보다 먼저
   const US_FIX = { LAES: "보안", IONQ: "양자", RGTI: "양자", QBTS: "양자", QUBT: "양자", SPCX: "우주항공", RKLB: "우주항공", ASTS: "우주항공", ANT: "AI소프트웨어", SNDK: "반도체" };
@@ -155,6 +177,22 @@
       if (el) { el.innerHTML = fn(D); window.usnOut?.(el); }
     }
   }
+  // 대표 ETF 좌우로 밀면 다음/이전 분류(12-10 사용자 "스와이프 우측으로")
+  function showEg() { document.querySelector('#usnote [data-eg][aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }
+  let sw = null;
+  $("usnote")?.addEventListener("touchstart", (e) => { const t = e.touches[0]; sw = e.target.closest('[data-swipe="etf"]') && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+  $("usnote")?.addEventListener("touchend", (e) => {
+    if (!sw) return;
+    const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+    sw = null;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const ks = [...document.querySelectorAll("#usnote [data-eg]")].map((b) => b.dataset.eg), i = ks.indexOf(etfG);
+    const j = i + (dx < 0 ? 1 : -1);
+    if (i < 0 || j < 0 || j >= ks.length) return;
+    etfG = ks[j]; render(); showEg();
+    const box = document.querySelector('#usnote [data-swipe="etf"]');
+    box?.animate?.([{ transform: `translateX(${dx < 0 ? 24 : -24}px)`, opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 180, easing: "ease-out" });
+  }, { passive: true });
   window.renderUsTabs = render;
   window.addEventListener("market-data", render);
   window.addEventListener("tab-change", () => { loadView(); render(); });
@@ -164,6 +202,8 @@
     const r = e.target.closest("[data-ixr]"), g = e.target.closest("[data-ng]");
     if (r) { ixRange = +r.dataset.ixr; render(); }
     if (g) { newsG = g.dataset.ng; render(); }
+    const eg = e.target.closest("[data-eg]");
+    if (eg) { etfG = eg.dataset.eg; render(); showEg(); }
     const up = e.target.closest("[data-uspick]");
     if (up) { usPick = usPick === up.dataset.uspick ? null : up.dataset.uspick; render(); }
     if (e.target.closest(".usn-ag")) {
