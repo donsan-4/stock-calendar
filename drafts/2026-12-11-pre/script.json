@@ -1,15 +1,16 @@
 {
- "rev": 1,
+ "rev": 2,
  "label": "1분 시황 · 12.11",
  "title": "앤트로픽 데이터센터 공사가 멈췄다",
- "text": "앤트로픽이 쓸 데이터센터\n공사가 멈췄습니다\n미국장 전 업종이 빠졌네요\n\n나스닥 -3.03%\nS&P -2.91%, 다우 -3.13%\n반도체지수는 -4.69%\n\n엔스케일이 웨스트버지니아\n데이터센터 공사를 멈췄습니다\n앤트로픽이 최대 450억달러를\n쓰기로 한 곳인데\n돈을 못 구했다는 거죠\n자금은 내년 1분기 목표입니다\n\n하루 전 엔비디아 분기보고서에도\n파트너들 자금 조달이\n늦어진다는 내용이 있었습니다\n엔비디아 -5%, AMD -6%\n네비우스 -7%, 코어위브 -3%\n\n금리도 짐이었습니다\n11월 CPI 3.7%로 예상 그대로인데\n연준이 어제 올린 데 이어\n1월 추가 인상 베팅이 늘었네요\n달러인덱스 105.7, 2년 만에 최고\nVIX 26, 하루에 27% 뛰었습니다\n\n브로드컴만 실적 덕에 올랐고\n비트코인 -6%, 금도 -2%\n숨을 곳 없이 다 팔았습니다\n\nEWY(한국 ETF) -5.28%\n야간선물 -2.92%\n미국 상장 하이닉스도 5%대 하락\n\n어제 국장은 돈이 다시 들어왔습니다\n코스피 19.9조, 코스닥 9.3조\n코스닥은 평소의 1.6배였죠\n보안, 로봇, 광통신에\n대금이 붙었습니다\n\n오늘 볼 건 세 가지\n1. 삼전닉스가 얼마나 받는지\n2. 보안, 로봇 대금이 버티는지\n3. 외국인 매도가 이어지는지\n\n오늘 코스피200 정기변경이라\n장 막판 물량도 감안합니다\n다음 주 목요일 마이크론 실적\n\n제 기준, 지수 빠지는 날엔\n대금 남는 곳만 봅니다\n2~3천억 안 되면 안 봅니다\n\n오늘도 돈 남는 곳만 봅시다",
+ "text": "앤트로픽이 쓸 데이터센터\n공사가 멈췄습니다\n미국장 전 업종이 빠졌네요\n\n나스닥 -3.03%\nS&P -2.91%, 다우 -3.13%\n반도체지수는 -4.69%\n\n엔스케일이 웨스트버지니아\n데이터센터 공사를 멈췄습니다\n앤트로픽이 최대 450억달러를\n쓰기로 한 곳인데\n돈을 못 구했다는 거죠\n자금은 내년 1분기 목표입니다\n\n하루 전 엔비디아 분기보고서에도\n파트너들 자금 조달이\n늦어진다는 내용이 있었습니다\n엔비디아 -5%, AMD -6%\n네비우스 -7%, 코어위브 -3%\n\n금리도 짐이었습니다\n11월 CPI 3.7%로 예상 그대로인데\n연준이 어제 올린 데 이어\n1월 추가 인상 베팅이 늘었네요\n달러인덱스 105.7, 2년 만에 최고\nVIX 26, 하루에 27% 뛰었습니다\n\n브로드컴만 실적 덕에 올랐고\n비트코인 -6%, 금도 -2%\n숨을 곳 없이 다 팔았습니다\n\nEWY(한국 ETF) -5.28%\n야간선물 -2.92%\n미국 상장 하이닉스도 5%대 하락\n마이크론도 전날 +11%를 두고\n-4.5% 뒤로 밀렸습니다\n\n어제 국장은 돈이 다시 들어왔습니다\n코스피 19.9조, 코스닥 9.3조\n코스닥은 평소의 1.6배였죠\n보안, 로봇, 광통신에\n대금이 붙었습니다\n\n오늘 볼 건 세 가지\n1. 삼전닉스가 얼마나 받는지\n2. 보안, 로봇 대금이 버티는지\n3. 외국인 매도가 이어지는지\n\n오늘 코스피200 정기변경이라\n장 막판 물량도 감안합니다\n다음 주 목요일 마이크론 실적\n\n제 기준, 지수 빠지는 날엔\n대금 남는 곳만 봅니다\n2~3천억 안 되면 안 봅니다\n\n오늘도 돈 남는 곳만 봅시다",
  "sources": [
   "https://www.blockmedia.co.kr/archives/1177682",
   "https://techcrunch.com/2026/12/10/nscales-anthropic-data-center-on-hold-as-nvidias-austerity-bites/",
   "https://finance.yahoo.com/markets/live/stock-market-today-cpi-report-weighs-on-dow-nasdaq-sinks-with-jensen-huangs-congressional-hearing-in-focus-161819073.html",
   "https://gvwire.com/2026/12/10/wall-street-tumbles-almost-3-as-ai-fears-jolt-tech-more-rate-hikes-seen/",
   "https://piqmarkets.com/story/dow-falls-1-071-points-as-november-cpi-holds-at-3-7",
-  "https://tickerspark.ai/market/sk-hynix-inc-skhy-drops-5-2-as-chip-rally-fades-1796925992579"
+  "https://tickerspark.ai/market/sk-hynix-inc-skhy-drops-5-2-as-chip-rally-fades-1796925992579",
+  "https://247wallst.com/investing/2026/12/10/sandisk-slides-5-as-a-report-says-chinas-ymtc-plans-4-new-factories-adding-to-fears-that-a-wave-of-new-memory-supply-could-cool-prices/"
  ],
  "scenes": [
   {
@@ -156,10 +157,14 @@
   {
    "eyebrow": "국장 꼭 볼 것",
    "title": "삼전닉스\n[[직격]]",
-   "alt": "AI 데이터센터 자금 우려는 메모리 수요 걱정으로 이어져 미국 상장 하이닉스도 5%대 빠졌다",
+   "alt": "AI 데이터센터 자금 우려에 마이크론 4.5%, 미국 상장 하이닉스 5%대 빠졌다",
    "blocks": [
     {
      "rows": [
+      [
+       "마이크론",
+       "-4.5%"
+      ],
       [
        "미국 상장 하이닉스",
        "5%대 하락"
@@ -174,7 +179,10 @@
      "cap": "데이터센터가 늦어지면\n**메모리 수요 걱정**으로 번집니다"
     },
     {
-     "more": "하이닉스 미국 상장주는 마감 1시간 전 기준"
+     "tag": "보도"
+    },
+    {
+     "more": "중국 YMTC 낸드 공장 4곳 증설 보도도 부담"
     }
    ]
   },
