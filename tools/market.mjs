@@ -5,6 +5,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { stateOf, backtest } from "./riskfilter.mjs";
 import { usMarket } from "./usmarket.mjs";
 import { usNewsEn } from "./usnewsen.mjs";
+import { usBrief, usNewsSum } from "./usbrief.mjs";
 
 // sym: Yahoo Finance 심볼, inv: 클릭 시 열리는 인베스팅닷컴 페이지, kind: 표시 방식
 const ITEMS = [
@@ -302,6 +303,13 @@ const newsWant = [];
 for (const p of usRankPaths) { try { for (const r of (JSON.parse(await readFile(p, "utf8")).rows || []).slice(0, 12)) if (r[1] && !/ETF|ETN/i.test(`${r[2] || ""} ${r[3] || ""}`)) newsWant.push([String(r[1]), /[가-힣]/.test(r[2] || "") ? String(r[2]).replace(/\s*\(ADR\)/, "") : ""]); } catch {} }
 for (const x of us?.stk || []) newsWant.push([x.s, ""]);
 try { usnews = await usNewsEn(usnews, newsWant); } catch (e) { console.warn(`[실패] 미장 해외뉴스: ${e.message}`); }
+// 1분미장 맨 위 시황 카드(12-10, usbrief.mjs): 30분마다, 시간대(장전·장중·마감)가 바뀌면 바로
+let usbrief = null;
+try { usbrief = JSON.parse(await readFile(oldPath, "utf8")).usbrief || null; } catch {}
+let usnsum = null;
+try { usnsum = JSON.parse(await readFile(oldPath, "utf8")).usnsum || null; } catch {}
+try { usnsum = await usNewsSum(usnsum, usnews); } catch (e) { console.warn(`[실패] 뉴스 요약: ${e.message}`); }
+try { usbrief = await usBrief(usbrief, { items: [...items, ...extra], us, fng, filter, usnews }); } catch (e) { console.warn(`[실패] 1분미장 시황: ${e.message}`); }
 
-await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews } : {}) }, null, 1) + "\n");
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews } : {}), ...(usbrief ? { usbrief } : {}), ...(usnsum ? { usnsum } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);
