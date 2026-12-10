@@ -1631,7 +1631,7 @@ function liftTitles(root) {
       + `<div class="vr-foot"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div></div></div>`; // 12-07 사용자: 색 막대·범례는 목록 아래로, 범례는 잘리지 않게 줄바꿈 // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;
     // 실시간 주도테마의 '관심은 많은데 돈은 작은 테마' 줄이 같은 순위·테마를 씀(12-08 사용자 "조회순위엔 화장품 5개인데 레이더엔 없다")
-    window.VR_NOW = { date: vDate, t: snap.t, rows: rows.map((x) => ({ name: x.name, rate: x.rate, amt: x.amt, th: x.th })) };
+    window.VR_NOW = { date: vDate, t: snap.t, rows: rows.map((x) => ({ code: x.code, name: x.name, rate: x.rate, amt: x.amt, th: x.th })) };
     window.dispatchEvent(new Event("vr-data"));
   }
   window.renderViewRank = renderViewRank;

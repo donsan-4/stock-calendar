@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261210-10";
+  const V = "20261211-1";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -59,12 +59,12 @@
   function row(x) {
     const ul = x.rate >= 29.5;
     return `<li class="${ul ? "ul" : ""}"><a class="stk${x.am ? " am" : ""}${x.e930 ? " e930" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a><span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
-      + `<span class="p">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${money(x.amt)}</span>${dayBar(x)}</li>`;
+      + `<span class="p">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${x.amt > 0 ? money(x.amt) : ""}</span>${dayBar(x)}</li>`;
   }
   // 카드는 늘 세 칸(머리·재료·종목): 나란히 놓인 두 카드의 칸 높이를 맞춤(12-09 사용자 "두 칸 높이 맞춰라", radar.css subgrid)
   function card(t, i) {
-    const why = t.why ? `<a class="rd-why" href="${esc(t.why.link || "radar.html")}" target="_blank" rel="noopener">${esc(t.why.title)}</a>` : `<span class="rd-why rd-why0"></span>`;
-    return `<article class="rd-card${i === 0 ? " top" : ""}" style="--tc:${tc(t.name)}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${money(t.sum)}</span></div>${why}<div class="rd-bd">${list(t.stocks)}</div></article>`;
+    const why = t.why ? (t.why.link === "" ? `<span class="rd-why">${esc(t.why.title)}</span>` : `<a class="rd-why" href="${esc(t.why.link || "radar.html")}" target="_blank" rel="noopener">${esc(t.why.title)}</a>`) : `<span class="rd-why rd-why0"></span>`;
+    return `<article class="rd-card${i === 0 ? " top" : ""}" style="--tc:${tc(t.name)}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks)}</div></article>`;
   }
   // 테마 수급(12-08 사용자 "카드 밑 바, 순매수 빨강 순매도 파랑" → "한 화면(카드 안)에 하지 말고"): 카드 아래 따로 한 칸
   //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
@@ -165,11 +165,30 @@
   const times = () => { const t = (FILE?.snaps || []).filter((x) => x.s?.length).map((x) => x.t), m = t.filter((x) => x >= "09:00"); return m.length ? m : t; }; // 막대는 장 시작 09:00부터
   // 관심은 많은데 돈은 작은 테마(12-08 사용자 "조회순위엔 화장품 5개인데 레이더엔 없다" → "그래 그렇게 하자")
   //  조회순위(app.js VR_NOW)에 2종목↑ + 그중 하나 +5%↑인데 레이더 테마 카드엔 없는 테마. 되감기 중엔 안 보임(조회순위는 지금 것뿐)
-  function watch(R) {
+  // 카드는 늘 4칸 채움(12-11 사용자 "AI소프트웨어 하나밖에 못 잡고 있잖아, 그래도 4갠 채우는 게 기본값"):
+  //  주도 카드 → 함께 오른 테마(5%↑ 없는 묶음) → 조회순위 테마(관심은 많은데 돈은 작은) → 혼자 오른 종목 순으로 빈칸을 채움
+  function fillCards(R) {
+    const cn = (t) => { try { return window.Radar.canon(t) || t; } catch (e) { return t; } };
+    const out = R.themes.slice(0, CARDS), has = new Set(out.map((t) => cn(t.name)));
+    const add = (t) => { if (out.length < CARDS && t.stocks.length && !has.has(cn(t.name))) { out.push(t); has.add(cn(t.name)); } };
+    (R.minor || []).forEach(add);
+    const V = window.VR_NOW;
+    if (out.length < CARDS && V && FILE && V.date === FILE.date) {
+      const g = new Map();
+      for (const x of V.rows) { if (!x.th || !x.code || x.rate == null) continue; const t = cn(x.th); if (!g.has(t)) g.set(t, []); g.get(t).push(x); }
+      [...g.entries()].filter(([, a]) => a.some((x) => x.rate > 0)).sort((p, q) => q[1].length - p[1].length || Math.max(...q[1].map((x) => x.rate)) - Math.max(...p[1].map((x) => x.rate)))
+        .forEach(([t, a]) => add({ name: t, sum: a.reduce((s, x) => s + (x.amt > 0 ? x.amt : 0), 0), stocks: [...a].sort((p, q) => q.rate - p.rate).map((x) => ({ ...x, amt: x.amt > 0 ? x.amt : 0 })), why: { title: `조회순위 ${a.length}종목 · 관심은 많은데 돈은 작은 테마`, link: "" } }));
+    }
+    const sg = new Map();
+    for (const x of R.solo || []) { const t = x.th || x.name; if (!sg.has(t)) sg.set(t, []); sg.get(t).push(x); }
+    [...sg.entries()].sort((p, q) => q[1].reduce((s, x) => s + x.amt, 0) - p[1].reduce((s, x) => s + x.amt, 0)).forEach(([t, a]) => add({ name: t, sum: a.reduce((s, x) => s + x.amt, 0), stocks: a, why: a[0].news ? { title: a[0].news.title, link: a[0].news.link } : null }));
+    return out;
+  }
+  function watch(R, shown) {
     const V = window.VR_NOW;
     if (!V || !FILE || V.date !== FILE.date) return "";
     const cn = (t) => { try { return window.Radar.canon(t) || t; } catch (e) { return t; } };
-    const has = new Set(R.themes.map((t) => cn(t.name)));
+    const has = new Set((shown || R.themes).map((t) => cn(t.name)));
     const g = new Map();
     for (const x of V.rows) { if (!x.th) continue; const t = cn(x.th); if (has.has(t)) continue; if (!g.has(t)) g.set(t, []); g.get(t).push(x); }
     const L = [...g.entries()].filter(([, a]) => a.length >= 2 && a.some((x) => x.rate >= 5))
@@ -181,8 +200,9 @@
       + `</ul></div>`;
   }
   function body(R, at) {
-    return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${R.themes.slice(0, CARDS).map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15% <span class="rd-e9-key">밑줄</span> 9:15 이전 800억+15%</p>`
- + (at ? "" : watch(R)) + alertsHtml(FILE, NEWS, at);
+    const cards = at ? R.themes.slice(0, CARDS) : fillCards(R);
+    return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${cards.map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15% <span class="rd-e9-key">밑줄</span> 9:15 이전 800억+15%</p>`
+ + (at ? "" : watch(R, cards)) + alertsHtml(FILE, NEWS, at);
   }
   // 지난 날짜 되감기(12-08 스레드 독자 "과거 날짜들 시간대별로 확인은 힘들까요?" → 사용자 "이것도 되냐"):
   //  movers-data intraday에 날짜별 장중 파일(kis-날짜.json·날짜.json, 15:20 이후 저장)이 있는 날만. 12-03부터(12-05 없음)
