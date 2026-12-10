@@ -119,8 +119,8 @@
   // file = 장중 파일 {date, snaps:[{t, s:[[code,name,rate,억,high]], up:[...]}]}, W = window(표들), nw = 그날 레이더 뉴스, at = 'HH:MM'(그 시각까지 다시 보기)
   // 12-08 최적화: 스냅샷마다 만드는 '종목→대금' 표·상한가 종목 목록을 스냅샷 하나당 한 번만(알림은 시각마다 build를 다시 부름)
   const AMT_C = new WeakMap(), LIM_C = new WeakMap();
-  const amtMap = (sn) => { let m = AMT_C.get(sn); if (!m) { m = new Map([...(sn.s || []), ...(sn.up || []), ...(sn.nws || [])].map((r) => [r[0], r[3]])); AMT_C.set(sn, m); } return m; };
-  const limits = (sn) => { let a = LIM_C.get(sn); if (!a) { a = [...(sn.s || []), ...(sn.up || []), ...(sn.nws || [])].filter((r) => r[2] >= LIMIT).map((r) => r[0]); LIM_C.set(sn, a); } return a; };
+  const amtMap = (sn) => { let m = AMT_C.get(sn); if (!m) { m = new Map([...(sn.vw || []), ...(sn.view || []), ...(sn.s || []), ...(sn.up || []), ...(sn.nws || [])].map((r) => [r[0], r[3]])); AMT_C.set(sn, m); } return m; };
+  const limits = (sn) => { let a = LIM_C.get(sn); if (!a) { a = [...(sn.s || []), ...(sn.up || []), ...(sn.nws || []), ...(sn.view || []), ...(sn.vw || [])].filter((r) => r[2] >= LIMIT).map((r) => r[0]); LIM_C.set(sn, a); } return a; };
   function build(file, W, nw, at) {
     const snaps = (file?.snaps || []).filter((x) => x.s?.length && (!at || x.t <= at));
     const cur = snaps[snaps.length - 1];
@@ -155,6 +155,10 @@
     // 오늘 [특징주] 기사가 난 종목은 5%↑ + 대금 30억↑(상한가는 대금 상관없이, 코난테크 점상 2.5억처럼)면 넣음(12-08 사용자 "코난테크·솔트룩스·셀바스AI 얘넨 재료 이슈에도 있을텐데?")
     //  kis.mjs snap이 radar-news의 sw 종목을 멀티시세로 붙인 줄(nws) + 등락률 상위 중 뉴스 있는 종목
     for (const r of [...(cur.nws || []), ...(cur.up || [])]) if (!pool.has(r[0]) && r[2] >= 5 && (r[3] >= NEWS_MIN || r[2] >= LIMIT) && nw?.[r[1]]?.title) pool.set(r[0], r);
+    // 조회순위 종목(12-10 사용자 "뭉터기로 한번에 다 움직이는 애들은 유의미하니까 테마카드에 넣어버려", 키움 조회순위 우주항공 4개):
+    //  한투 조회순위(view) + 키움에만 있는 조회순위(vw, kis.mjs가 멀티시세로 붙임) 중 2%↑·대금 30억↑. 같은 테마로 묶일 때만 의미 → 혼자면 개별이슈에 안 띄움
+    const VW = new Set();
+    for (const r of [...(cur.view || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && r[1] && r[2] >= UP_MIN && r[3] >= NEWS_MIN) { pool.set(r[0], r); VW.add(r[0]); }
     const stocks = [];
     const bigMin = Math.max(1000, Math.min(3000, 3000 * (toMin(cur.t) - 540) / 300));
     for (const [code, name, rate, amt, high, open, low, price] of pool.values()) {
@@ -199,7 +203,7 @@
       const xs = all.filter((x) => !x.big);
       if (!xs.length) continue;
       // 2종목 이상이고 그중 하나는 5%↑ 올라야 테마 카드(약하게 같이 오른 대형주 묶음 거르기)
-      if (!k || xs.length < 2) { solo.push(...xs); continue; }
+      if (!k || xs.length < 2) { solo.push(...xs.filter((x) => !VW.has(x.code))); continue; }
       xs.sort(order);
       const why = xs.find((x) => x.news && canon(x.news.th) === k) || xs.find((x) => x.news) || null;
       // 12-08 사용자 "개별이슈로 하나하나 말고 묶어": 5%↑ 없는 같은 테마 2종목↑은 '함께 오른 테마'(minor)로 — 주도 카드·알림·비교엔 안 씀
