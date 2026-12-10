@@ -1,14 +1,14 @@
 // 미장노트 '주요뉴스' 해외 기사(12-10 사용자 "해외 개별주, 섹터 뉴스로 넣고 번역본"): 제목·출처·링크만 (본문 복사 X)
 //  사용자 "그냥 아예 번역본으로, 해외기사를" → 한국 기사(usnews.mjs 네이버)는 안 씀
 //  야후 파이낸스 RSS(없으면 나스닥 RSS) → 지수(시장 칸) + 화면에 뜬 종목·빅테크(종목 칸) + 섹터 ETF(섹터 칸), 최근 24시간
-//  ko: ANTHROPIC_API_KEY 있으면 Claude 로 제목만 한글 번역(한 번 번역한 주소는 다시 안 함). 없으면 영어 제목만
+//  ANTHROPIC_API_KEY 있으면 Claude 가 제목 번역(ko)·섹터(k)·신연확(l)·점수(s) 판정(한 번 한 주소는 다시 안 함). 없으면 영어 제목만
 //  15분에 한 번만 다시 받음. 결과는 market.json usnews = { at, src: "en", list: [{ t, en, ko?, url, src, tk?, tn?, g: "mkt"|"stk"|"sec" }] }
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const BIG = ["NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "AVGO"];
 const BIG_KO = { NVDA: "엔비디아", AAPL: "애플", MSFT: "마이크로소프트", GOOGL: "알파벳", AMZN: "아마존", META: "메타", TSLA: "테슬라", AVGO: "브로드컴" };
 export const MKT = ["^GSPC", "^IXIC", "^DJI"]; // 시장 전체 기사(지수 RSS)
 export const SECT = [["SOXX", "반도체"], ["XLK", "기술"], ["XLE", "에너지"], ["XLV", "헬스케어"], ["XLF", "금융"], ["ITA", "방산·항공"], ["XLI", "산업재"]];
-const MAX_TK = 24, PER_TK = 3, MAX_LIST = 70;
+const MAX_TK = 24, PER_TK = 4, MAX_LIST = 80; // 화면엔 점수 40↑만(usnote.js), 후보는 넉넉히
 
 const dec = (s) => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&#8217;/g, "'").replace(/&#8216;/g, "'").replace(/&#822[01];/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 const tag = (x, k) => dec((x.match(new RegExp(`<${k}[^>]*>([\\s\\S]*?)</${k}>`)) || [])[1]);
@@ -36,30 +36,49 @@ const words = (t) => new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]/g, " ")
 function same(a, b) { const A = words(a), B = words(b); if (!A.size || !B.size) return false; let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.min(A.size, B.size) >= 0.7; }
 const NOISE = /\b(podcast|webinar|sponsored|press release:|ETF Daily|top \d+ stocks to buy|should you buy|is it time to buy|millionaire|retire)\b/i;
 
-// Claude 제목 번역: { 번호: 영어 } → { 번호: 한글 }
-async function translate(items) {
+// Claude 판정(12-10 사용자 "신선·연속·확장 라벨링, 중요한 건 분류·라벨링·스코어링"): 기사마다 한글 제목 + 섹터 + 신연확 + 점수
+//  신선 = 기존에 없던 새 사실 / 연속 = 같은 회사·같은 소식이 최근 기사에 이어짐(테마가 자주 나온다는 이유로는 X) / 확장 = 다른 종목·테마로 번질 재료
+//  라벨은 확신 있을 때만, 시장·업황·지수·추측 기사엔 없음. 점수 = 그 종목 주가를 움직일 크기(시총·매출 대비 재료 크기, 이미 알려진 반복이면 낮게)
+const SECTORS = "반도체, AI소프트웨어, 소프트웨어, 빅테크, 전기차, 우주항공, 방산, 양자, 보안, 바이오, 헬스케어, 에너지, 원전, 전력설비, 금융, 증권, 코인, 소비재, 유통, 통신, 산업재, 원자재, 부동산, 시장";
+async function judge(items, recent) {
   if (!process.env.ANTHROPIC_API_KEY || !items.length) return {};
   let Anthropic;
   try { const m = await import(process.env.ANTHROPIC_SDK || "@anthropic-ai/sdk"); Anthropic = m.default?.default || m.default || m.Anthropic; }
   catch (e) { console.warn(`[미장 해외뉴스] SDK 없음: ${e.message}`); return {}; }
-  const src = Object.fromEntries(items.map((x, i) => [String(i), x.en]));
+  const src = Object.fromEntries(items.map((x, i) => [String(i), `${x.tk ? `[${x.tk}${x.tn ? ` ${x.tn}` : ""}] ` : ""}${x.en}`]));
   try {
     const res = await new Anthropic().beta.messages.create({
       model: "claude-opus-5-5",
-      max_tokens: 6000,
+      max_tokens: 12000,
       output_config: { effort: "low" },
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      system: "미국 증시 기사 제목을 한국 개인 투자자가 바로 알아보게 자연스러운 한국어 기사 제목으로 옮긴다. 뜻을 더하거나 빼지 않는다. 회사 이름은 한국에서 흔히 쓰는 이름(엔비디아, 애플 등), 처음 보는 회사는 영어 그대로. 가운뎃점(·)을 쓰지 않는다. 결과는 JSON 객체 하나만: {\"번호\": \"한국어 제목\"}.",
-      messages: [{ role: "user", content: JSON.stringify(src) }],
+      system: [
+        "너는 미국 주식을 매매하는 한국 트레이더다. 기사 제목마다 아래를 판정한다.",
+        "ko: 한국 개인 투자자가 바로 알아보는 자연스러운 한국어 기사 제목. 뜻을 더하거나 빼지 않는다. 회사 이름은 한국에서 흔히 쓰는 이름. 가운뎃점(·)을 쓰지 않는다.",
+        `k: 지금 시장이 그 종목을 사고파는 테마 기준 섹터 하나(업종 이름보다 시장 테마). 가능하면 다음 중에서: ${SECTORS}.`,
+        "l: 신연확 라벨 배열. 'f'=신선(기존에 없던 새 사실: 첫 계약, 첫 승인, 첫 공개), 'c'=연속(아래 최근 기사 목록에 같은 회사의 같은 소식이 이미 있고 이어지는 경우만, 테마가 자주 나온다는 이유로는 붙이지 않음), 'p'=확장(다른 종목이나 테마로 번지거나 후속 뉴스가 나올 재료). 확신이 없으면 빈 배열. 시장 전체, 업황, 지수, 금리, 추측, 의견, 목표주가 기사에는 라벨을 붙이지 않는다.",
+        "s: 0~100 점수 = 지금 미국 시장의 내러티브(시장이 믿고 사고파는 이야기: AI 투자, 금리 인하, 관세 등)와 센티(투자 심리)에 영향을 주는 크기 + 해당 종목 주가를 움직일 크기. 시총과 매출 대비 재료 크기를 따진다(대형주의 흔한 규모 소식은 낮게, 작은 회사의 큰 첫 계약은 높게). 시장에 안 맞는 잡다한 기사, 이미 알려진 소식의 반복, 추측, 의견, 목표주가, 홍보, 개인 재테크 기사는 30 아래.",
+        "결과는 JSON 객체 하나만: {\"번호\": {\"ko\": \"...\", \"k\": \"...\", \"l\": [\"f\"], \"s\": 70}}.",
+      ].join("\n"),
+      messages: [{ role: "user", content: `최근 3일 이미 나온 기사 제목(연속 판단용):\n${recent.slice(0, 150).join("\n") || "(없음)"}\n\n판정할 기사:\n${JSON.stringify(src)}` }],
     });
-    if (res.stop_reason === "refusal") { console.warn("[미장 해외뉴스] 번역 거절"); return {}; }
+    if (res.stop_reason === "refusal") { console.warn("[미장 해외뉴스] 판정 거절"); return {}; }
     const text = res.content.filter((b) => b.type === "text").map((b) => b.text).join("");
     const m = text.match(/\{[\s\S]*\}/), j = m ? JSON.parse(m[0]) : {};
     const out = {};
-    items.forEach((x, i) => { const k = typeof j[String(i)] === "string" ? j[String(i)].replace(/\s+/g, " ").trim() : ""; if (k) out[x.url] = k.slice(0, 140); });
+    items.forEach((x, i) => {
+      const r = j[String(i)];
+      if (!r || typeof r.ko !== "string" || !r.ko.trim()) return;
+      out[x.url] = {
+        ko: r.ko.replace(/\s+/g, " ").trim().slice(0, 140),
+        ...(typeof r.k === "string" && r.k.trim() ? { k: r.k.trim().slice(0, 12) } : {}),
+        ...(Array.isArray(r.l) && r.l.filter((v) => ["f", "c", "p"].includes(v)).length ? { l: [...new Set(r.l.filter((v) => ["f", "c", "p"].includes(v)))] } : {}),
+        s: Math.max(0, Math.min(100, Math.round(+r.s || 0))),
+      };
+    });
     return out;
-  } catch (e) { console.warn(`[미장 해외뉴스] 번역 실패: ${e.message}`); return {}; }
+  } catch (e) { console.warn(`[미장 해외뉴스] 판정 실패: ${e.message}`); return {}; }
 }
 
 // prev: 지난 usnews.en, want: [[티커, 한글 이름]] 화면에 뜬 종목(조회순위·등락률·특징 종목) 순서대로
@@ -86,22 +105,25 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
   for (const s of MKT) await take(s, { g: "mkt" });
   if (!raw.length) return prev ? { ...prev, stale: true } : null;
   raw.sort((a, b) => b.t - a.t);
-  const list = [], CAP = { stk: 36, sec: 14, mkt: 20 }, cnt = {};
+  const list = [], CAP = { stk: 44, sec: 16, mkt: 20 }, cnt = {};
   for (const x of raw) {
     if (list.some((y) => y.url === x.url || same(y.en, x.title))) continue;
     if ((cnt[x.g] = (cnt[x.g] || 0) + 1) > CAP[x.g]) continue; // 같은 기사가 여러 종목에 걸리면 먼저 온(종목) 것 하나만
     list.push({ t: x.t, en: x.title.slice(0, 200), url: x.url, src: x.src.slice(0, 40), g: x.g, ...(x.tk ? { tk: x.tk } : {}), ...(x.tn ? { tn: x.tn } : {}) });
     if (list.length >= MAX_LIST) break;
   }
-  // 번역: 예전에 번역한 주소는 그대로, 새것만
-  const old = new Map((prev?.list || []).filter((x) => x.ko).map((x) => [x.url, x.ko]));
-  for (const x of list) if (old.has(x.url)) x.ko = old.get(x.url);
+  // 판정: 예전에 판정한 주소는 그대로, 새것만. 연속 판단용으로 최근 3일 제목 기록(hist) 같이 넘김
+  const old = new Map((prev?.list || []).filter((x) => x.ko).map((x) => [x.url, x]));
+  for (const x of list) { const o = old.get(x.url); if (o) for (const k of ["ko", "k", "l", "s"]) if (o[k] != null) x[k] = o[k]; }
+  const hist = [...(prev?.hist || []), ...(prev?.list || []).map((x) => [x.t, x.tk || "", x.en])].filter((h) => h[0] >= now - 72 * 3600e3);
+  const hs = new Set(), hist2 = hist.filter((h) => !hs.has(h[2]) && hs.add(h[2])).slice(-300);
   const need = list.filter((x) => !x.ko);
-  for (let i = 0; i < need.length; i += 40) {
-    const ko = await translate(need.slice(i, i + 40));
-    for (const x of need) if (ko[x.url]) x.ko = ko[x.url];
+  for (let i = 0; i < need.length; i += 30) {
+    const part = need.slice(i, i + 30);
+    const r = await judge(part, hist2.filter((h) => !part.some((x) => x.en === h[2])).map((h) => `${h[1] ? `[${h[1]}] ` : ""}${h[2]}`).reverse());
+    for (const x of part) if (r[x.url]) Object.assign(x, r[x.url]);
   }
-  return { at: now, src: "en", list };
+  return { at: now, src: "en", list, hist: hist2.map((h) => [h[0], h[1], String(h[2]).slice(0, 160)]) };
 }
 
 if (process.argv[2] === "--test") {
