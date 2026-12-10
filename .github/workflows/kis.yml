@@ -80,6 +80,7 @@ jobs:
           if [ "$MODE" = warnstate ]; then node tools/kis.mjs warnstate; exit $?; fi
           if [ "$MODE" = tgwarn ]; then node tools/kis.mjs tgwarn $NAMES; exit $?; fi   # 수동 시장경보 한 건: names에 '종목명 [투자경고|투자위험]'
           if [ "$MODE" = warnbars ]; then node tools/kis.mjs warnbars; exit $?; fi
+          if [ "$MODE" = am1500b ]; then node tools/kis.mjs am1500b; exit $?; fi
           if [ "$MODE" = am1500 ]; then node tools/kis.mjs am1500 $NAMES; exit $?; fi   # 12시 이전 1,500억+15% 종목 목록(names에 '시작일 종목수')
           if [ "$MODE" = open930 ]; then node tools/kis.mjs open930 $NAMES; exit $?; fi   # 9:30 초반 돈 몰림 백테스트(names에 '시작일 종목수' 시험용)
           if [ "$MODE" = closebet ]; then node tools/kis.mjs closebet $NAMES; exit $?; fi

@@ -852,6 +852,26 @@ async function am1500(arg = "") {
   await ghWrite("backtest/am1500.json", JSON.stringify(out), `12시 이전 1,500억+15% 목록 ${events.length}건`);
   console.log(`끝: 후보 ${events.length}건, 분봉 실패 ${fail}`);
 }
+// 12시 이전 1,500억+15% 종목의 하루 1분봉(12-10 사용자 "데드포인트 흐름, 4번 고점 1분봉상") → backtest/am1500-bars.json
+async function am1500b() {
+  const src = await ghRead("backtest/am1500.json");
+  const ev = (src?.events || []).filter((e) => e.m?.length && e.m.at(-1)[1] >= 1500 && e.m.at(-1)[2] >= 15);
+  console.log(`대상 ${ev.length}건`);
+  const out = [];
+  let fail = 0;
+  await pool(ev, 8, async (e) => {
+    try {
+      const raw = [];
+      for (const hh of ["100000", "120000", "140000", "153000"]) raw.push(...(await minuteBars(e.code, e.d, hh)));
+      const m = [...new Map(raw.map((x) => [x.t, x])).values()].sort((a, b) => a.t.localeCompare(b.t)).filter((x) => x.t >= "090000" && x.t <= "153000");
+      const cum = m.every((x, i) => i === 0 || x.a >= m[i - 1].a);
+      let acc = 0;
+      out.push({ d: e.d, code: e.code, name: e.name, pc: e.pc, b: m.map((x) => { acc = cum ? x.a : acc + x.a; return [x.t.slice(0, 4), x.h, x.l, x.p, r1(acc / 1e8)]; }) });
+    } catch (err) { fail++; console.log(`분봉 실패 ${e.name} ${e.d}: ${err.message}`); }
+  });
+  await ghWrite("backtest/am1500-bars.json", JSON.stringify({ made: kstNow().toISOString().slice(0, 19), note: "b = [HHMM, 고가, 저가, 종가, 누적대금억] KRX 1분봉 09:00~15:30", events: out }), `12시 이전 1,500억+15% 1분봉 ${out.length}건`);
+  console.log(`끝: ${out.length}건, 실패 ${fail}`);
+}
 async function closebet(arg = "") {
   const [fromArg, limArg] = String(arg).split(/\s+/);
   const to = ymd8(new Date(Date.parse(kDay() + "T00:00:00Z")));
@@ -1200,6 +1220,7 @@ try {
   else if (cmd === "hshbars") await hshbars(process.argv[3]);
   else if (cmd === "newsreact") await newsreact(process.argv.slice(3).join(" "));
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
+  else if (cmd === "am1500b") await am1500b();
   else if (cmd === "am1500") await am1500(process.argv.slice(3).join(" "));
   else if (cmd === "open930") await open930(process.argv.slice(3).join(" "));
   else if (cmd === "warnbars") await warnbars();
