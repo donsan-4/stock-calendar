@@ -197,6 +197,11 @@
       if (!g.has(k)) g.set(k, []);
       g.get(k).push(x);
     }
+    const rankSort = (xs) => {
+      const ra = new Map([...xs].sort((a, b) => b.amt - a.amt).map((x, i) => [x, i]));
+      const rr = new Map([...xs].sort((a, b) => b.rate - a.rate).map((x, i) => [x, i]));
+      xs.sort((a, b) => (a.big - b.big) || (ra.get(a) + rr.get(a)) - (ra.get(b) + rr.get(b)) || b.amt - a.amt);
+    };
     const order = (a, b) => (a.upT && b.upT ? a.upT.localeCompare(b.upT) : a.upT ? -1 : b.upT ? 1 : 0) || b.amt - a.amt;
     const themes = [], solo = [], minor = [], bigs = stocks.filter((x) => x.big);
     for (const [k, all] of g) {
@@ -204,13 +209,16 @@
       if (!xs.length) continue;
       // 2종목 이상이고 그중 하나는 5%↑ 올라야 테마 카드(약하게 같이 오른 대형주 묶음 거르기)
       if (!k || xs.length < 2) { solo.push(...xs.filter((x) => !VW.has(x.code))); continue; }
-      xs.sort(order);
+      rankSort(xs);
       const why = xs.find((x) => x.news && canon(x.news.th) === k) || xs.find((x) => x.news) || null;
       // 12-08 사용자 "개별이슈로 하나하나 말고 묶어": 5%↑ 없는 같은 테마 2종목↑은 '함께 오른 테마'(minor)로 — 주도 카드·알림·비교엔 안 씀
       if (!xs.some((x) => x.rate >= HOT)) { minor.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null }); continue; }
       // 12-10 사용자 "삼성전자·하이닉스 둘 다 넣을 거면 둘 다 넣지": 5% 미만 대형주(대금 3,000억↑)도 자기 테마 카드가 서 있으면 그 카드에 넣음(대형주 칸엔 카드 없는 것만)
       const bg = all.filter((x) => x.big);
-      if (bg.length) { xs.push(...bg); xs.sort(order); for (const x of bg) bigs.splice(bigs.indexOf(x), 1); }
+      if (bg.length) { xs.push(...bg); for (const x of bg) bigs.splice(bigs.indexOf(x), 1); }
+      // 카드 안 순서 = 대장 순(12-10 사용자 "대금 기준이라 한라캐스트 +18.7%가 밀리고 현대모비스 +2%가 잡힘", "누가 1등인지 되게 중요"):
+      //  12-09 사용자 주도주 기준과 같게 '대금 순위 + 등락률 순위' 합이 작은 순(같으면 대금 큰 순). 대형주(5% 미만 3,000억↑)는 맨 뒤
+      rankSort(xs);
       themes.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null });
     }
     themes.sort((a, b) => b.sum - a.sum);
