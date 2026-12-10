@@ -151,11 +151,26 @@ export function indMap(rows, want, prev = {}) {
   return ks.length > 800 ? Object.fromEntries(ks.slice(-800).map((k) => [k, out[k]])) : out;
 }
 
-async function pickAll(want = [], prevInd = {}) {
+// 12-11 사고: 나스닥 스크리너(download)가 장 마감 뒤에도 몇 시간 전일 값 그대로(12-10 마감인데 MU +11.1% = 12-09 값, 실제 -4.5%) → 화면이 하락장에 전부 플러스
+//  거래대금 큰 종목 4개의 현재가를 차트(야후)와 맞춰 보고, 절반 이상이 1% 넘게 다르면 지난 자료로 보고 안 씀
+async function isFresh(rows, chart) {
+  if (!chart) return true;
+  const top = rows.filter((r) => r.s && !/[\^.]/.test(r.s) && r.p >= 5 && r.v > 0).map((r) => ({ ...r, dv: r.p * r.v })).sort((a, b) => b.dv - a.dv).slice(0, 4);
+  let ok = 0, bad = 0;
+  await Promise.all(top.map(async (r) => { try { const m = (await chart(r.s, "1d", "5m")).meta, p = m.regularMarketPrice; if (!p) return; Math.abs(r.p / p - 1) <= 0.01 ? ok++ : bad++; } catch {} }));
+  if (ok + bad === 0) return true; // 확인 못 하면 그대로 씀
+  return bad < (ok + bad) / 2;
+}
+async function pickAll(want = [], prevInd = {}, chart = null) {
   let stk = [], src = "";
   // 나스닥 스크리너 = 미국 전 종목(중소형 포함) 우선. Yahoo 상승률 스크리너는 시총 $20억↑만 담겨 백업
   let mv = [], gn = [], ind = prevInd || {};
-  try { const rows = await fromNasdaq(); stk = pickStocks(rows); mv = pickMovers(rows); gn = pickGainers(rows); ind = indMap(rows, [...want, ...gn.map((g) => g[0])], prevInd); src = stk.length ? "nasdaq" : ""; } catch (e) { console.warn(`[미장] 나스닥 스크리너: ${e.message}`); }
+  try {
+    const rows = await fromNasdaq();
+    ind = indMap(rows, [...want, ...pickGainers(rows).map((g) => g[0])], prevInd);
+    if (await isFresh(rows, chart)) { stk = pickStocks(rows); mv = pickMovers(rows); gn = pickGainers(rows); src = stk.length ? "nasdaq" : ""; }
+    else console.warn("[미장] 나스닥 스크리너가 지난 값(현재가 불일치) → Yahoo 스크리너로");
+  } catch (e) { console.warn(`[미장] 나스닥 스크리너: ${e.message}`); }
   if (!stk.length) { try { const rows = await fromYahoo(); stk = pickStocks(rows); if (!mv.length) mv = pickMovers(rows); if (!gn.length) gn = pickGainers(rows); src = stk.length ? "yahoo" : ""; } catch (e) { console.warn(`[미장] Yahoo 스크리너: ${e.message}`); } }
   return { stk, src, mv, gn, ind };
 }
@@ -320,7 +335,7 @@ export async function usMarket(chart, prev, now = Date.now(), want = []) {
   if (prev?.at && inUsSession(now)) {
     if (prev.live?.at && now - prev.live.at < 10 * 60e3) return miss >= 3 && (!prev.indAt || now - prev.indAt > 5 * 60e3) ? await indOnly(prev, want, now) : prev;
     const { d, all } = await sectorPct(chart, true);
-    let { stk, src, mv, gn, ind } = await pickAll(want, prev.ind);
+    let { stk, src, mv, gn, ind } = await pickAll(want, prev.ind, chart);
     if (!all.length && !stk.length) return prev;
     // 장 막 열린 직후 스크리너가 아직 전일 값을 줌(12-10 23:33 MU +11% 그대로) → 전일과 똑같으면 장중 특징 종목은 비움
     const key = (a) => (a || []).map((x) => `${x.s}${x.pct}`).join();
@@ -331,14 +346,14 @@ export async function usMarket(chart, prev, now = Date.now(), want = []) {
   }
   if (prev?.at && now - prev.at < 30 * 60e3) return miss >= 3 && (!prev.indAt || now - prev.indAt > 5 * 60e3) ? await indOnly(prev, want, now) : prev;
   const { d, all: top } = await sectorPct(chart);
-  let { stk, src, mv, gn, ind } = await pickAll(want, prev?.ind);
+  let { stk, src, mv, gn, ind } = await pickAll(want, prev?.ind, chart);
   if (!top.length && !stk.length) return prev ? { ...prev, stale: true } : null;
   // 종목은 날짜를 같이 확인할 수 없어, 실패했으면 이전 값을 같은 날짜일 때만 유지
-  if (!stk.length && prev?.d === d && prev.stk?.length) { stk = prev.stk; src = prev.src || ""; }
+  if (!stk.length && prev?.d === d && prev.chk && prev.stk?.length) { stk = prev.stk; src = prev.src || ""; }
   const H = await ixHist(chart);
   const vol = H.vol || (prev?.d === d ? prev.vol : null), hist = H.hist || prev?.hist || null;
-  if (!mv.length && prev?.d === d && prev.mv?.length) mv = prev.mv;
-  if (!gn.length && prev?.d === d && prev.gn?.length) gn = prev.gn;
+  if (!mv.length && prev?.d === d && prev.chk && prev.mv?.length) mv = prev.mv;
+  if (!gn.length && prev?.d === d && prev.chk && prev.gn?.length) gn = prev.gn;
   let etf = await etfAll(chart, prev?.etf, d);
   if (etf.length < US_ETF.length / 2 && prev?.etf?.length) etf = prev.etf;
   let lev = await levAll(chart);
@@ -346,5 +361,5 @@ export async function usMarket(chart, prev, now = Date.now(), want = []) {
   const dca = await dcaAll(chart, prev?.dca, d);
   // 장중 값(live)은 그날 마감 뒤엔 뺌(전일 값이 같은 날로 바뀌었으니)
   const live = prev?.live && prev.live.d && prev.live.d > d ? prev.live : undefined;
-  return { at: now, d, sec: top.slice(0, 3), wk: top.slice(-2).reverse(), all: top, stk, src, mv, gn, ind, ...(vol ? { vol } : {}), ...(hist ? { hist } : {}), ...(etf.length ? { etf } : {}), ...(lev.length ? { lev } : {}), ...(dca.length ? { dca } : {}), ...(live ? { live } : {}) };
+  return { at: now, d, chk: 1, sec: top.slice(0, 3), wk: top.slice(-2).reverse(), all: top, stk, src, mv, gn, ind, ...(vol ? { vol } : {}), ...(hist ? { hist } : {}), ...(etf.length ? { etf } : {}), ...(lev.length ? { lev } : {}), ...(dca.length ? { dca } : {}), ...(live ? { live } : {}) };
 }
