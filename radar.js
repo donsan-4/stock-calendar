@@ -159,7 +159,11 @@
     // 조회순위 종목(12-10 사용자 "뭉터기로 한번에 다 움직이는 애들은 유의미하니까 테마카드에 넣어버려", 키움 조회순위 우주항공 4개):
     //  한투 조회순위(view) + 키움에만 있는 조회순위(vw, kis.mjs가 멀티시세로 붙임) 중 2%↑·대금 30억↑. 같은 테마로 묶일 때만 의미 → 혼자면 개별이슈에 안 띄움
     const VW = new Set();
-    for (const r of [...(cur.view || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && r[1] && r[2] >= UP_MIN && r[3] >= NEWS_MIN) { pool.set(r[0], r); VW.add(r[0]); }
+    const pName = () => new Set([...pool.values()].map((r) => r[1]));
+    for (const r of [...(cur.view || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && !pName().has(r[1]) && r[1] && r[2] >= UP_MIN && r[3] >= NEWS_MIN) { pool.set(r[0], r); VW.add(r[0]); }
+    // 작은 종목 묶음(12-10 하승훈 비교에서 우주항공·광통신 통째로 놓침 → 사용자 "셋 다 하자", "돈 작아도 같이 움직이는 게 힌트가 되기도 해"):
+    //  등락률 상위(up·5~10% up2)·키움 상위(vw) 중 5%↑·대금 30억↑도 넣음. 같은 테마 2종목↑으로 묶일 때만 보이고 혼자면 안 띄움(300억↑은 개별이슈로)
+    for (const r of [...(cur.up || []), ...(cur.up2 || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && !pName().has(r[1]) && r[1] && r[2] >= HOT && r[3] >= NEWS_MIN) { pool.set(r[0], r); VW.add(r[0]); }
     const stocks = [];
     const bigMin = Math.max(1000, Math.min(3000, 3000 * (toMin(cur.t) - 540) / 300));
     for (const [code, name, rate, amt, high, open, low, price] of pool.values()) {
@@ -211,7 +215,7 @@
       const xs = all.filter((x) => !x.big);
       if (!xs.length) continue;
       // 2종목 이상이고 그중 하나는 5%↑ 올라야 테마 카드(약하게 같이 오른 대형주 묶음 거르기)
-      if (!k || xs.length < 2) { solo.push(...xs.filter((x) => !VW.has(x.code))); continue; }
+      if (!k || xs.length < 2) { solo.push(...xs.filter((x) => !VW.has(x.code) || x.amt >= 300)); continue; }
       rankSort(xs);
       const why = xs.find((x) => x.news && canon(x.news.th) === k) || xs.find((x) => x.news) || null;
       // 12-08 사용자 "개별이슈로 하나하나 말고 묶어": 5%↑ 없는 같은 테마 2종목↑은 '함께 오른 테마'(minor)로 — 주도 카드·알림·비교엔 안 씀
@@ -222,7 +226,8 @@
       // 카드 안 순서 = 대장 순(12-10 사용자 "대금 기준이라 한라캐스트 +18.7%가 밀리고 현대모비스 +2%가 잡힘", "누가 1등인지 되게 중요"):
       //  12-09 사용자 주도주 기준과 같게 '대금 순위 + 등락률 순위' 합이 작은 순(같으면 대금 큰 순). 대형주(5% 미만 3,000억↑)는 맨 뒤
       rankSort(xs);
-      themes.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null });
+      themes.push({ name: k, sum: xs.reduce((t, x) => t + (x.big ? 0 : x.amt), 0), // 순위·합계는 대형주 빼고(12-10: 작은 반도체 묶음이 서자 삼성전자·하이닉스 대금으로 반도체가 10조 1위가 됨)
+         inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: clean(why.news.title), link: why.news.link, from: why.name } : null });
     }
     themes.sort((a, b) => b.sum - a.sum);
     minor.sort((a, b) => b.sum - a.sum);

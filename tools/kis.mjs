@@ -131,13 +131,13 @@ async function nxtRank() {
 
 // 등락률 순위 — fid_prc_cls_code "1" = 전일 종가 대비(12-08 확인: "0"은 저가 대비라 갭 상승·상한가 직행 종목(코난테크·솔트룩스·인스피언 등)이 빠졌음)
 // sort "0" 상승률순, "1" 하락률순 (한 글자, 0000은 OPSQ2002 오류) (시장별 30개)
-async function rateRank(sort) {
+async function rateRank(sort, lo = "", hi = "") {
   const out = [];
   for (const [mkt, iscd] of MKTS) {
     const j = await get("/uapi/domestic-stock/v1/ranking/fluctuation", "FHPST01700000", {
       fid_cond_mrkt_div_code: "J", fid_cond_scr_div_code: "20170", fid_input_iscd: iscd, fid_rank_sort_cls_code: sort,
       fid_input_cnt_1: "0", fid_prc_cls_code: "1", fid_input_price_1: "", fid_input_price_2: "", fid_vol_cnt: "",
-      fid_trgt_cls_code: "0", fid_trgt_exls_cls_code: "0", fid_div_cls_code: "0", fid_rsfl_rate1: "", fid_rsfl_rate2: "",
+      fid_trgt_cls_code: "0", fid_trgt_exls_cls_code: "0", fid_div_cls_code: "0", fid_rsfl_rate1: lo, fid_rsfl_rate2: hi,
     });
     for (const r of j.output || []) {
       const code = String(r.stck_shrn_iscd || r.mksc_shrn_iscd || "").trim(), name = String(r.hts_kor_isnm || "").trim();
@@ -278,6 +278,9 @@ async function snap() {
   const mk = (x) => [x.code, x.name, x.ret, x.amt_eok];
   let up = [], dn = [];
   try { up = (await rateRank("0")).filter((x) => x.ret > 0 && x.amt_eok >= 30).sort((a, b) => b.ret - a.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 상위 실패: ${e.message}`); }
+  // 등락률 상위는 시장마다 30개뿐이라 +5~10%대 작은 종목이 빠짐(12-10 하승훈 비교: 우주항공·광통신 통째로 놓침) → 5~10% 구간을 한 번 더 받아 up2
+  let up2 = [];
+  try { const seen = new Set(up.map((r) => r[0])); up2 = (await rateRank("0", "7", "10")).concat(await rateRank("0", "5", "7")).filter((x) => x.ret >= 5 && x.amt_eok >= 30 && !seen.has(x.code)).filter((x, i, a) => a.findIndex((y) => y.code === x.code) === i).sort((a, b) => b.ret - a.ret).slice(0, 60).map(mk); } catch (e) { console.log(`등락률 5~10% 실패: ${e.message}`); }
   try { dn = (await rateRank("1")).filter((x) => x.ret < 0 && x.amt_eok >= 30).sort((a, b) => a.ret - b.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 하위 실패: ${e.message}`); }
   let view = [];
   try { view = await viewRank(); } catch (e) { console.log(`조회순위 실패: ${e.message}`); }
@@ -286,8 +289,11 @@ async function snap() {
   try {
     const kw = await ghRead("intraday/latest.json");
     const kv = kw && kw.date === day ? ((kw.snaps || []).filter((x) => x.view?.length).pop()?.view || []) : [];
-    const known = new Set([...s, ...up, ...dn, ...view].map((r) => r[0]));
-    const miss = [...new Set(kv.map((r) => r[0]).filter((c) => c && !known.has(c)))].slice(0, 30);
+    // 키움 대금·등락률 상위에만 있는 종목도(한투 순위는 950 외국기업 등을 빼서 12-10 코오롱티슈진 상한가 1,480억이 하루 종일 빠짐)
+    const ks = kw && kw.date === day ? (kw.snaps || []).at(-1) : null;
+    const kx = ks ? [...(ks.s || []), ...(ks.up || [])].filter((r) => r[2] >= 2) : [];
+    const known = new Set([...s, ...up, ...up2, ...dn, ...view].map((r) => r[0]));
+    const miss = [...new Set([...kv, ...kx].map((r) => r[0]).filter((c) => c && !known.has(c)))].slice(0, 60);
     if (miss.length) {
       const mp = (await multiPrice(miss.map((code) => ({ code })))).filter((x) => x.amt_eok > 0);
       vamt = mp.map((x) => [x.code, x.amt_eok]);
@@ -307,7 +313,7 @@ async function snap() {
 
   const prev = await ghRead("intraday/kis-latest.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], snaps: [] };
-  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(vamt.length ? { vamt } : {}), ...(vw.length ? { vw } : {}), ...(nws.length ? { nws } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
+  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(up2.length ? { up2 } : {}), ...(vamt.length ? { vamt } : {}), ...(vw.length ? { vw } : {}), ...(nws.length ? { nws } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
   await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);
