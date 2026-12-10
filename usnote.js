@@ -60,16 +60,24 @@
   }
 
   // ── 적립식 계산기: 매달 첫 거래일에 같은 금액(분배금 재투자). 계산은 여기서, 자료는 market.json us.dca(m = [월, 그달 첫 거래일 수정가], now = 지금 수정가) ──
-  let DCA = null, dcaS = "SPY", dcaAmt = 30, dcaY = 10;
+  let DCA = null, dcaS = "SPY", dcaAmt = 30, dcaY = 10, dcaFrom = "", dcaTo = ""; // dcaY 0 = 직접 설정(12-10 사용자 "언제부터 언제까지 직접 설정")
   const won = (v) => (v >= 1e8 ? `${(v / 1e8).toFixed(v >= 1e9 ? 1 : 2).replace(/\.?0+$/, "")}억 원` : `${Math.round(v / 1e4).toLocaleString("ko-KR")}만 원`);
   function dcaCalc() {
     const E = DCA.find((x) => x.s === dcaS) || DCA[0], m = E.m, amt = Math.max(0, dcaAmt) * 1e4;
-    const maxY = Math.floor(m.length / 12), y = Math.min(dcaY, maxY), n = y * 12;
-    if (!n || !amt) return { E, y, maxY };
-    const buy = m.slice(-n);
+    const maxY = Math.floor(m.length / 12);
+    let y = Math.min(dcaY, maxY), n = y * 12, buy = m.slice(-n), end = E.now;
+    if (dcaY === 0) { // 직접: 시작 달~끝 달 매달 사고, 끝 달 다음 달 첫 거래일 가격(끝 달이 이번 달이면 지금 가격)으로 평가
+      const lo = m[0][0], hi = m.at(-1)[0];
+      if (!dcaFrom || dcaFrom < lo || dcaFrom > hi) dcaFrom = m[Math.max(0, m.length - 120)][0];
+      if (!dcaTo || dcaTo > hi || dcaTo < lo) dcaTo = hi;
+      if (dcaTo < dcaFrom) [dcaFrom, dcaTo] = [dcaTo, dcaFrom];
+      const i0 = m.findIndex((x) => x[0] >= dcaFrom), i1 = m.findLastIndex((x) => x[0] <= dcaTo);
+      buy = m.slice(i0, i1 + 1); n = buy.length; y = n / 12; end = m[i1 + 1]?.[1] ?? E.now;
+    }
+    if (!n || !amt) return { E, y, maxY, n: 0 };
     let u = 0;
-    const path = buy.map(([, p], i) => { u += amt / p; return [(i + 1) * amt, u * (buy[i + 1]?.[1] ?? E.now)]; });
-    const val = u * E.now, put = amt * n;
+    const path = buy.map(([, p], i) => { u += amt / p; return [(i + 1) * amt, u * (buy[i + 1]?.[1] ?? end)]; });
+    const val = u * end, put = amt * n;
     const all = [];
     for (let i = 0; i + n < m.length; i++) { let k = 0; for (let j = i; j < i + n; j++) k += 1 / m[j][1]; all.push([m[i][0], (k * m[i + n][1]) / n - 1]); }
     const lo = all.length ? all.reduce((a, b) => (b[1] < a[1] ? b : a)) : null, hi = all.length ? all.reduce((a, b) => (b[1] > a[1] ? b : a)) : null;
@@ -81,19 +89,24 @@
     const g = (R.val / R.put - 1) * 100, mx = Math.max(...R.path.map((x) => Math.max(x[0], x[1]))), W = 300, H = 80;
     const pt = (k) => R.path.map((x, i) => `${((i / Math.max(1, R.path.length - 1)) * W).toFixed(1)},${(H - 3 - (x[k] / mx) * (H - 6)).toFixed(1)}`).join(" ");
     const ym = (s) => `${s.slice(0, 4)}.${+s.slice(5, 7)}`;
-    return `<div class="dc-res"><div class="dc-big"><span>지금 가치</span><b class="${cls(g)}">${won(R.val)}</b><i class="${cls(g)}">${sg(g)}</i></div>
+    return `<div class="dc-res"><div class="dc-big"><span>${dcaY === 0 && dcaTo < R.E.m.at(-1)[0] ? `${ym(dcaTo)} 말 가치` : "지금 가치"}</span><b class="${cls(g)}">${won(R.val)}</b><i class="${cls(g)}">${sg(g)}</i></div>
       <div class="dc-sub"><span>넣은 돈 <b>${won(R.put)}</b></span><span>수익 <b class="${cls(g)}">${R.val >= R.put ? "+" : "-"}${won(Math.abs(R.val - R.put))}</b></span></div>
       <svg class="dc-ch" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline class="put" points="${pt(0)}"/><polyline class="val ${g >= 0 ? "up" : "dn"}" points="${pt(1)}"/></svg>
-      <p class="dc-leg"><i class="val"></i>평가금액 <i class="put"></i>넣은 돈, ${ym(R.E.m.at(-R.n)[0])}부터 ${R.y}년</p>
-      ${R.cnt ? `<div class="dc-hist"><span>${R.since}년 이후 ${R.y}년씩 적립한 모든 경우(${R.cnt}번)</span><div><span>최악 <b class="${cls(R.lo[1])}">${sg(R.lo[1] * 100)}</b> <small>${ym(R.lo[0])} 시작</small></span><span>최고 <b class="${cls(R.hi[1])}">${sg(R.hi[1] * 100)}</b> <small>${ym(R.hi[0])} 시작</small></span><span>플러스로 끝난 비율 <b>${R.up}%</b></span></div></div>` : ""}</div>`;
+      <p class="dc-leg"><i class="val"></i>평가금액 <i class="put"></i>넣은 돈, ${dcaY === 0 ? `${ym(dcaFrom)}부터 ${ym(dcaTo)}까지 ${R.n}개월` : `${ym(R.E.m.at(-R.n)[0])}부터 ${R.y}년`}</p>
+      ${R.cnt ? `<div class="dc-hist"><span>${R.since}년 이후 ${dcaY === 0 ? `${R.n}개월` : `${R.y}년`}씩 적립한 모든 경우(${R.cnt}번)</span><div><span>최악 <b class="${cls(R.lo[1])}">${sg(R.lo[1] * 100)}</b> <small>${ym(R.lo[0])} 시작</small></span><span>최고 <b class="${cls(R.hi[1])}">${sg(R.hi[1] * 100)}</b> <small>${ym(R.hi[0])} 시작</small></span><span>플러스로 끝난 비율 <b>${R.up}%</b></span></div></div>` : ""}</div>`;
   }
   function dcaBox() {
     const R = dcaCalc();
     const ys = [1, 3, 5, 10, 20].filter((y) => y <= R.maxY);
     const etf = `<div class="usn-chips dc-etf">${DCA.map((e) => `<button type="button" data-dcs="${esc(e.s)}" aria-pressed="${e.s === R.E.s}">${esc(e.s)} <small>${esc(e.n)}</small></button>`).join("")}</div>`;
     const amt = `<label class="dc-amt">매달 <input type="number" inputmode="numeric" min="1" max="10000" step="1" value="${dcaAmt}" data-dcamt aria-label="매달 적립 금액(만 원)"> 만 원</label><span class="dc-q">${[10, 30, 50, 100].map((v) => `<button type="button" data-dcq="${v}" aria-pressed="${dcaAmt === v}">${v}만</button>`).join("")}</span>`;
-    const yr = `<span class="usn-seg dc-y" role="group" aria-label="기간">${ys.map((y) => `<button type="button" data-dcy="${y}" aria-pressed="${R.y === y}">${y}년</button>`).join("")}</span>`;
-    return `<section class="macro usn-box">${head("적립식 계산기", R.E.d ? `${dLb(R.E.d)} 기준` : "")}${etf}<div class="dc-in">${amt}</div><div class="dc-in">${yr}</div><div id="usnDcaOut">${dcaOut()}</div><p class="usn-note">매달 첫 거래일에 같은 금액을 샀다고 가정한 계산이에요(분배금 재투자, 환율 변동과 세금, 수수료 제외). 지난 기록으로 계산한 참고용이며 투자 권유가 아닙니다.</p></section>`;
+    const yr = `<span class="usn-seg dc-y" role="group" aria-label="기간">${ys.map((y) => `<button type="button" data-dcy="${y}" aria-pressed="${dcaY !== 0 && R.y === y}">${y}년</button>`).join("")}<button type="button" data-dcy="0" aria-pressed="${dcaY === 0}">직접</button></span>`;
+    const lo = R.E.m[0][0], hi = R.E.m.at(-1)[0];
+    // 12-10 사용자 "January 말고 1월처럼 한글로": 기본 달력(폰 언어 따라감) 대신 연·월 고르기
+    const y0 = +lo.slice(0, 4), y1 = +hi.slice(0, 4);
+    const sel = (k, v) => `<select data-dc${k}y aria-label="${k === "f" ? "시작" : "끝"} 연도">${Array.from({ length: y1 - y0 + 1 }, (_, i) => y1 - i).map((y) => `<option value="${y}"${+v.slice(0, 4) === y ? " selected" : ""}>${y}년</option>`).join("")}</select><select data-dc${k}m aria-label="${k === "f" ? "시작" : "끝"} 월">${Array.from({ length: 12 }, (_, i) => i + 1).map((m) => `<option value="${m}"${+v.slice(5, 7) === m ? " selected" : ""}>${m}월</option>`).join("")}</select>`;
+    const pick = dcaY === 0 ? `<div class="dc-in dc-rg"><span class="dc-rp"><span class="dc-rl">시작</span>${sel("f", dcaFrom)}</span><span class="dc-rp"><span class="dc-rl">끝</span>${sel("t", dcaTo)}</span></div>` : "";
+    return `<section class="macro usn-box">${head("적립식 계산기", R.E.d ? `${dLb(R.E.d)} 기준` : "")}${etf}<div class="dc-in">${amt}</div><div class="dc-in">${yr}</div>${pick}<div id="usnDcaOut">${dcaOut()}</div><p class="usn-note">매달 첫 거래일에 같은 금액을 샀다고 가정한 계산이에요(분배금 재투자, 환율 변동과 세금, 수수료 제외). 지난 기록으로 계산한 참고용이며 투자 권유가 아닙니다.</p></section>`;
   }
 
   // ── 주요뉴스: 밤사이 미장 기사 (제목·출처·링크만) ──
@@ -266,6 +279,14 @@
     dcaAmt = Math.min(10000, Math.max(0, Math.round(+t.value || 0)));
     const o = $("usnDcaOut"); if (o) o.innerHTML = dcaOut();
     document.querySelectorAll("#usnote [data-dcq]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.dcq === dcaAmt)));
+  });
+  $("usnote")?.addEventListener("change", (e) => {
+    const t = e.target.closest("[data-dcfy],[data-dcfm],[data-dcty],[data-dctm]");
+    if (!t || !DCA) return;
+    const box = t.closest(".dc-rg"), v = (k) => box.querySelector(`[data-dc${k}]`).value;
+    const ym = (y, m) => `${y}-${String(m).padStart(2, "0")}`;
+    if (t.matches("[data-dcfy],[data-dcfm]")) dcaFrom = ym(v("fy"), v("fm")); else dcaTo = ym(v("ty"), v("tm"));
+    render();
   });
   window.renderUsTabs = render;
   window.addEventListener("market-data", render);
