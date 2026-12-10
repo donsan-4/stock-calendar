@@ -3313,3 +3313,16 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .usx-card .usx-ch { height: 34px; }
 .usx-card .usx-sub { flex-direction: column; align-items: flex-end; gap: 1px; font-size: 11.5px; white-space: nowrap; }
 @media (min-width: 720px) { .usx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; } .usx-card:nth-child(2) { border-top: 0; } }
+
+/* 1분미장 레버리지 쏠림(12-10): 3배 롱·숏 거래대금 중 롱 비중 막대(빨강=롱, 파랑=숏), 세로 눈금 = 평소(20일 평균) */
+.lv-p { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; }
+.lv-k { flex: none; width: 3.6em; font-weight: 700; color: var(--text); }
+.lv-bar { position: relative; flex: none; width: clamp(64px, 22vw, 160px); height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--down) 55%, transparent); overflow: visible; }
+.lv-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px 0 0 4px; background: var(--up); }
+.lv-bar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); border-radius: 1px; }
+.lv-n { flex: none; font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lv-n b { color: var(--text); }
+.lv-n small { color: var(--muted); font-size: 11.5px; }
+.lv-tag { flex: none; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+.lv-tag.up { color: var(--up); background: color-mix(in srgb, var(--up) 14%, transparent); }
+.lv-tag.dn { color: var(--down); background: color-mix(in srgb, var(--down) 14%, transparent); }
