@@ -85,18 +85,29 @@
     const mvBox = `<section class="macro usn-box">${head("돈 몰린 업종", when)}${cards ? `<div class="um-list">${cards}</div>` : `<p class="usn-empty">미국 장 마감 뒤에 채워져요.</p>`}<p class="usn-note">+5% 이상 오른 종목(주가 $5 이상, 시총 $3억 이상)의 거래대금을 업종별로 더한 순서예요.</p></section>`;
     // 등락률 순위 (12-10 사용자 "미장에서도 단타"): 등락률 큰 순 20 (나스닥 공개 스크리너, 장중 10분마다)
     // 12-10 사용자 "한글 좀 넣어줄까, 옆에라도": 키움 usa20910(1분, 한글 이름) 우선, 15분 넘게 끊기면 나스닥 자료로
-    const indOf = Object.fromEntries((V.gn || []).map((g) => [g[0], g[2]]));
+    const indOf = { ...(U.ind || {}), ...Object.fromEntries((V.gn || []).filter((g) => g[2]).map((g) => [g[0], g[2]])) };
     const KG = GAIN && Date.now() - GAIN.at < 15 * 60e3 ? GAIN : null;
     const gn = KG ? KG.rows.slice(0, 20).map(([, tk, nm, en, p, rt, , dv]) => [tk, nm && nm !== tk ? nm : en, indOf[tk] || "", rt, dv, p]) : V.gn || [];
-    const gRows = gn.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" title="${esc(n)}" data-goatcounter-click="out-usn-gain"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><b>${esc(s)}</b>${k ? ` <em class="us-ind">${esc(k)}</em>` : ""} <small>${esc(n)}</small></span><span class="ug-p">$${p}</span><span class="ug-dv">${dvm != null ? amt(dvm) : ""}</span><i class="${cls(pct)}">${sg(pct)}</i></a>`).join("");
+    // 섹터 색(12-10 사용자 "국장 테마별처럼 미장은 섹터별로"): 등락률 순위에 많은 섹터부터 국장 조회순위와 같은 파스텔 12색, 막대·범례 누르면 그 섹터만
+    const cnt = new Map();
+    for (const g of gn) if (g[2]) cnt.set(g[2], (cnt.get(g[2]) || 0) + 1);
+    const order = [...cnt].sort((a, b) => b[1] - a[1]);
+    SC = new Map(order.slice(0, US_COLORS.length).map(([k], i) => [k, US_COLORS[i]]));
+    for (const r of VIEW?.rows || []) { const k = indOf[r[1]]; if (k && !SC.has(k) && SC.size < US_COLORS.length) SC.set(k, US_COLORS[SC.size]); }
+    IND = indOf;
+    const etcN = gn.length - order.filter(([k]) => SC.has(k)).reduce((a, [, n]) => a + n, 0);
+    const gBar = order.length ? `<div class="vr-bar ug-bar" aria-hidden="true">${order.filter(([k]) => SC.has(k)).map(([k, n]) => `<i style="flex:${n};background:${SC.get(k)}"></i>`).join("")}${etcN ? `<i class="etc" style="flex:${etcN}"></i>` : ""}</div><div class="vr-lg ug-lg">${order.filter(([k]) => SC.has(k)).map(([k, n]) => `<button type="button" data-uspick="${esc(k)}" aria-pressed="${usPick === k}" style="--vc:${SC.get(k)}"><i></i>${esc(k)} ${n}</button>`).join("")}</div>` : "";
+    const gRows = gn.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" title="${esc(n)}" data-goatcounter-click="out-usn-gain"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><b>${esc(s)}</b>${k ? ` <em class="us-ind"${SC.has(k) ? ` style="--vc:${SC.get(k)}"` : ""}>${esc(k)}</em>` : ""} <small>${esc(n)}</small></span><span class="ug-p">$${p}</span><span class="ug-dv">${dvm != null ? amt(dvm) : ""}</span><i class="${cls(pct)}">${sg(pct)}</i></a>`).join("");
     const gWhen = KG ? `<span class="usn-live">실시간</span> ${kHm(KG.at)} 기준 <small class="usn-int">1분마다</small>` : when;
     const gNote = KG ? "키움증권 미국주식 전일대비 등락률 상위(1분)예요. 주가 $1 이상, 거래대금 $300만 이상, ETF 제외. 프리장·애프터장에도 움직여요." : "많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 미국 정규장(한국 23:30~06:00, 서머타임엔 22:30~05:00) 중 10분마다 바뀌고, 장 밖엔 전날 마감 기준이에요.";
-    const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", gWhen)}<div class="ug-list">${gRows}</div><p class="usn-note">${gNote} 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
+    const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", gWhen)}${gBar}<div class="ug-list">${gRows}</div><p class="usn-note">${gNote} 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
     return viewBox() + gnBox + mvBox + secBox;
   }
 
   // 미국 실시간 조회순위 (키움 usa01980, AWS 서버 1분마다 → movers-data intraday/us-view.json). 테마 분류 없이 순위만
   let VIEW = null, GAIN = null, viewAt = 0;
+  const US_COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6", "#5DBCC0", "#8798E3", "#D08BD6", "#A8B16A"]; // 국장 조회순위 VR_COLORS와 같은 순서
+  let SC = new Map(), IND = {}, usPick = null;
   function loadView() {
     if (root.dataset.note !== "us" || document.body.dataset.tab !== "leaders" || Date.now() - viewAt < 55e3 || !window.dsMovers) return;
     viewAt = Date.now();
@@ -107,7 +118,7 @@
     const V = VIEW;
     if (!V) return "";
     const old = Date.now() - V.at > 30 * 60e3;
-    const rows = V.rows.slice(0, 20).map(([rk, tk, nm, , rate]) => `<a class="uv-row" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-view"><span class="uv-rk">${rk}</span><span class="uv-nm"><b>${esc(tk)}</b> <small>${esc(nm)}</small></span>${rate != null ? `<i class="${cls(rate)}">${sg(rate)}</i>` : ""}</a>`).join("");
+    const rows = V.rows.slice(0, 20).map(([rk, tk, nm, , rate]) => { const k = IND[tk]; return `<a class="uv-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-view"><span class="uv-rk">${rk}</span><span class="uv-nm"><b${SC.has(k) ? ` class="uv-hl" style="--vc:${SC.get(k)}"` : ""}${k ? ` title="${esc(k)}"` : ""}>${esc(tk)}</b> <small>${esc(nm)}</small></span>${rate != null ? `<i class="${cls(rate)}">${sg(rate)}</i>` : ""}</a>`; }).join("");
     return `<section class="macro usn-box">${head("실시간 조회순위", `${old ? "" : `<span class="usn-live">실시간</span> `}${kHm(V.at)} 기준`)}<div class="uv-grid">${rows}</div><p class="usn-note">키움증권 미국주식 실시간 조회 순위(1분)예요. 많이 찾아본 종목 순서이며 매수 추천이 아닙니다.</p></section>`;
   }
 
@@ -139,6 +150,8 @@
     const r = e.target.closest("[data-ixr]"), g = e.target.closest("[data-ng]");
     if (r) { ixRange = +r.dataset.ixr; render(); }
     if (g) { newsG = g.dataset.ng; render(); }
+    const up = e.target.closest("[data-uspick]");
+    if (up) { usPick = usPick === up.dataset.uspick ? null : up.dataset.uspick; render(); }
     if (e.target.closest(".usn-ag")) {
       const st = e.target.closest("[data-star]"), dy = e.target.closest("[data-agday]");
       if (st) window.dsAgendaSet({ star: +st.dataset.star });

@@ -3267,3 +3267,12 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 /* 미장노트 일정이슈 = 국장 일정 틀 (12-10) */
 .usn-ag .ag-strip { margin-bottom: 14px; }
 .usn-int { margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: var(--surface-3); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
+/* 미장 섹터 색 (12-10 사용자 "국장 테마별처럼 미장은 섹터별로") — 국장 조회순위 알약과 같은 농도 */
+.ug-nm em[style] { background: color-mix(in srgb, var(--vc) 45%, transparent); color: var(--text); font-weight: 600; }
+:root[data-theme="dark"] .ug-nm em[style] { background: color-mix(in srgb, var(--vc) 36%, transparent); }
+/* 조회순위는 칸이 좁아 국장처럼 티커 뒤 알약 배경으로만 */
+.uv-hl { background: color-mix(in srgb, var(--vc) 45%, transparent); border-radius: 5px; padding: 0 4px; margin-left: -2px; }
+:root[data-theme="dark"] .uv-hl { background: color-mix(in srgb, var(--vc) 36%, transparent); }
+.ug-bar { margin: 2px 0 0; }
+.ug-lg { margin: 7px 0 6px; }
+.ug-row.dim, .uv-row.dim { opacity: .3; }

@@ -75,7 +75,7 @@ function toItem(def, r) {
   };
 }
 
-const [out = "market.json", oldPath, kisPath] = process.argv.slice(2);
+const [out = "market.json", oldPath, kisPath, ...usRankPaths] = process.argv.slice(2);
 let old = {};
 if (oldPath) {
   try { for (const it of JSON.parse(await readFile(oldPath, "utf8")).items || []) old[it.id] = it; } catch {}
@@ -289,7 +289,10 @@ try { filter = JSON.parse(await readFile(oldPath, "utf8")).filter || null; } cat
 // 전일 미장: 강했던 섹터 3개 + 특징 종목 5개 (tools/usmarket.mjs, 미국 장 마감 뒤 30분마다 다시 계산)
 let us = null;
 try { us = JSON.parse(await readFile(oldPath, "utf8")).us || null; } catch {}
-try { us = await usMarket(chart, us); } catch (e) { console.warn(`[실패] 전일 미장: ${e.message}`); }
+// 키움 미국 등락률·조회순위 티커(movers-data, 워크플로가 받아 둠) → 섹터 표 대상
+const usWant = [];
+for (const p of usRankPaths) { try { for (const r of JSON.parse(await readFile(p, "utf8")).rows || []) if (r[1]) usWant.push(String(r[1])); } catch {} }
+try { us = await usMarket(chart, us, Date.now(), [...new Set(usWant)]); } catch (e) { console.warn(`[실패] 전일 미장: ${e.message}`); }
 // 미장노트 주요뉴스(12-10): 15분에 한 번 네이버 뉴스 검색 (키 없으면 이전 값)
 let usnews = null;
 try { usnews = JSON.parse(await readFile(oldPath, "utf8")).usnews || null; } catch {}
