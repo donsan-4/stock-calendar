@@ -92,8 +92,9 @@
    "date": "2026-12-11",
    "mode": "pre",
    "rev": 3,
-   "status": "publishing",
-   "made": "2026-12-10T21:36:57.699Z"
+   "status": "published",
+   "made": "2026-12-10T21:36:57.699Z",
+   "published": "2026-12-10T21:54:13.263Z"
   }
  },
  "candidates": [
