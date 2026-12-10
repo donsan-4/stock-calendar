@@ -119,7 +119,8 @@
   // 12-11 사용자 "주요뉴스란을 요약으로만, 어차피 원문 안 봐": 시간대별 브리핑(market.json usflash, tools/usflash.mjs). 기사 목록은 '기사' 칸 뒤로
   function renderFlash(FL) {
     const now = Date.now(), ago = (t) => { const m = Math.max(1, Math.round((now - t) / 60e3)); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
-    const hr = (t) => { const h = new Date(t + 9 * 36e5).getUTCHours(); return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}시`; };
+    // 시각은 하나만(12-11 사용자 "7시인지 19분 전인지 헷갈린다"): 쓴 시각을 분까지, 지난 시간대를 채운 글(bf)은 다룬 시간대 'N시대'
+    const hr = (x) => { const d = new Date((x.bf ? x.at - 36e5 : x.at) + 9 * 36e5), h = d.getUTCHours(), ap = `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}`; return x.bf ? `${ap}시대` : `${ap}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
     const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
     let last = "";
     return FL.map((x) => {
@@ -127,7 +128,7 @@
       last = d;
       const open = flOpen.has(x.at);
       const src = open && x.src?.length ? `<div class="fl-src">${x.src.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-flash">${esc(s.ko)} <small>${esc(s.s || "")}</small></a>`).join("")}</div>` : "";
-      return `${sep}<article class="fl-it${open ? " open" : ""}" data-fl="${x.at}" role="button" tabindex="0" aria-expanded="${open}"><div class="fl-tm"><b>${hr(x.at)}</b><span>${ago(x.at)}</span></div><h4>${esc(x.t)}</h4><p class="fl-b">${md(x.body)}</p>${src}</article>`;
+      return `${sep}<article class="fl-it${open ? " open" : ""}" data-fl="${x.at}" role="button" tabindex="0" aria-expanded="${open}"><div class="fl-tm"><b>${hr(x)}</b></div><h4>${esc(x.t)}</h4><p class="fl-b">${md(x.body)}</p>${src}</article>`;
     }).join("");
   }
   function renderNews(D) {
