@@ -14,7 +14,7 @@ on:
   push:
     # main만 (작업 브랜치 push가 main 이어달리기를 취소하던 문제, 12-10)
     branches: [main]
-    paths: ["tools/market.mjs", "tools/usmarket.mjs", "tools/usnews.mjs", ".github/workflows/market.yml"]
+    paths: ["tools/market.mjs", "tools/usmarket.mjs", "tools/usnews.mjs", "tools/usnewsen.mjs", "tools/usdesc.mjs", "tools/claude.mjs", "tools/usbrief.mjs", "tools/econcal.mjs", "tools/usflash.mjs", ".github/workflows/market.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -29,10 +29,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: tools
+          sparse-checkout: |
+            tools
+            data
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # 미장노트 회사 소개 한 줄(12-10): 키가 있을 때만 Claude SDK 설치. 없으면 영어 첫 문장만
+      - name: Claude SDK 설치 (키 있을 때만)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1 \
+              && node -e 'console.log("ANTHROPIC_SDK="+require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)' >> "$GITHUB_ENV" \
+              && echo "SDK 설치됨" || echo "SDK 설치 실패(영어 소개만)"
+          else echo "ANTHROPIC_API_KEY 없음(영어 소개만)"; fi
       - name: 지표 받기·올리기 (장중 1분×5번, 그 외 5분×6번)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,25 +52,34 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           dow=$(TZ=Asia/Seoul date +%u); hm=$(TZ=Asia/Seoul date +%H%M)
           if [ "$dow" -le 5 ] && [ "$hm" -ge 0830 ] && [ "$hm" -lt 1600 ]; then N=5; GAP=60; else N=6; GAP=300; fi
           for i in $(seq 1 $N); do
             [ "$i" -gt 1 ] && sleep $GAP
-            git fetch -q origin market-data 2>/dev/null && git show FETCH_HEAD:market.json > /tmp/old.json || echo "{}" > /tmp/old.json
+            # 받기 실패한 판엔 건너뜀(회사 소개 파일을 빈 걸로 덮지 않게)
+            git fetch -q origin market-data 2>/dev/null || { echo "[$i] market-data 받기 실패"; continue; }
+            git show FETCH_HEAD:market.json > /tmp/old.json 2>/dev/null || echo "{}" > /tmp/old.json
+            git show FETCH_HEAD:us-desc.json > /tmp/old-desc.json 2>/dev/null || echo "{}" > /tmp/old-desc.json
             rm -rf /tmp/out && mkdir -p /tmp/out
             # 코스피·코스닥 한투 지수(1분) — 야후는 20분 늦고 전일 종가가 틀릴 때가 있음
             gh api "repos/${REPO}/contents/intraday/kis-tail.json?ref=movers-data" -H "Accept: application/vnd.github.raw" > /tmp/kis-tail.json 2>/dev/null || echo "{}" > /tmp/kis-tail.json
-            node tools/market.mjs /tmp/out/market.json /tmp/old.json /tmp/kis-tail.json || continue
+            # 미장노트 섹터 색(12-10): 키움 미국 등락률·조회순위 티커
+            for f in us-gain us-view; do gh api "repos/${REPO}/contents/intraday/$f.json?ref=movers-data" -H "Accept: application/vnd.github.raw" > /tmp/$f.json 2>/dev/null || echo "{}" > /tmp/$f.json; done
+            node tools/market.mjs /tmp/out/market.json /tmp/old.json /tmp/kis-tail.json /tmp/us-gain.json /tmp/us-view.json || continue
+            # 미장 회사 소개 말풍선(12-10): 화면에 나오는 티커 중 소개 없는 것만 채움. 0 = 새로 채움, 그 밖 = 예전 파일 그대로
+            DESC=0
+            if timeout 120 node tools/usdesc.mjs /tmp/out/us-desc.json /tmp/old-desc.json /tmp/us-view.json /tmp/us-gain.json /tmp/out/market.json; then DESC=1; else cp /tmp/old-desc.json /tmp/out/us-desc.json; fi
             # 시세(items)와 공포탐욕 점수가 그대로면 올리지 않음 (주말·장 마감 시간 불필요한 커밋 방지)
-            if node -e 'const f=require("fs");const o=JSON.parse(f.readFileSync("/tmp/old.json")),n=JSON.parse(f.readFileSync("/tmp/out/market.json")),k=(j)=>JSON.stringify([j.items,j.extra,j.fng&&j.fng.score,j.fred&&[j.fred.netliq,j.fred.hy],j.fng&&j.fng.pc,j.money,j.us,j.usnews]);process.exit(k(o)===k(n)?0:1)'; then
+            if [ "$DESC" = 0 ] && node -e 'const f=require("fs");const o=JSON.parse(f.readFileSync("/tmp/old.json")),n=JSON.parse(f.readFileSync("/tmp/out/market.json")),k=(j)=>JSON.stringify([j.items,j.extra,j.fng&&j.fng.score,j.fred&&[j.fred.netliq,j.fred.hy],j.fng&&j.fng.pc,j.money,j.us,j.usnews,j.usbrief,j.usnsum,j.econ&&j.econ.list,j.usflash&&j.usflash.list]);process.exit(k(o)===k(n)?0:1)'; then
               echo "[$i] 변동 없음 — 업로드 생략"; continue
             fi
             ( cd /tmp/out
               git init -q -b market-data
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git add market.json
+              git add market.json us-desc.json
               git commit -q -m "시장 지표 $(date -u +%FT%TZ)"
               git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" market-data ) && echo "[$i] 업로드 완료"
           done

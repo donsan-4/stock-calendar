@@ -3252,3 +3252,209 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .ug-nm em { font-style: normal; font-size: 11px; padding: 0 5px; border-radius: 4px; background: var(--surface-3); color: var(--text-2); }
 .ug-p, .ug-dv { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ug-row i { flex: none; min-width: 58px; text-align: right; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* 미장노트 beta 표시 (12-10 사용자) */
+.beta { display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 6px; background: var(--brand); color: #fff; font-size: 10px; font-weight: 700; font-style: normal; letter-spacing: 0; line-height: 1.4; vertical-align: 3px; }
+.note-menu [data-note-to="us"] .beta { vertical-align: 2px; }
+:root[data-note="us"] .note-menu [data-note-to="us"] .beta { background: #fff; color: var(--brand); }
+.note-sw .beta { margin-left: 2px; padding: 0 3px; font-size: 8.5px; line-height: 1.5; border-radius: 5px; vertical-align: 2px; }
+:root[data-note="us"] .note-sw { gap: 1px; padding-left: 7px; padding-right: 5px; }
+:root[data-note="us"] .brand h1 .bt-sep { margin: 0 4px; }
+@media (max-width: 380px) {
+  :root[data-note="us"] .brand h1 { overflow: visible; }
+  :root[data-note="us"] .note-sw { position: relative; padding-right: 7px; }
+  .note-sw .beta { position: absolute; top: -9px; right: -6px; margin: 0; }
+}
+/* 미장노트 일정이슈 = 국장 일정 틀 (12-10) */
+.usn-ag .ag-strip { margin-bottom: 14px; }
+.usn-int { margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: var(--surface-3); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
+/* 미장 섹터 색 (12-10 사용자 "국장 테마별처럼 미장은 섹터별로") — 국장 조회순위 알약과 같은 농도 */
+.ug-nm em[style] { background: color-mix(in srgb, var(--vc) 45%, transparent); color: var(--text); font-weight: 600; }
+:root[data-theme="dark"] .ug-nm em[style] { background: color-mix(in srgb, var(--vc) 36%, transparent); }
+/* 조회순위는 칸이 좁아 국장처럼 티커 뒤 알약 배경으로만 */
+.uv-hl { background: color-mix(in srgb, var(--vc) 45%, transparent); border-radius: 5px; padding: 0 4px; margin-left: -2px; }
+:root[data-theme="dark"] .uv-hl { background: color-mix(in srgb, var(--vc) 36%, transparent); }
+.ug-bar { margin: 2px 0 0; }
+.ug-lg { margin: 7px 0 6px; }
+.ug-row.dim, .uv-row.dim { opacity: .3; }
+/* 미장노트 카드 제목을 카드 밖으로 (12-10 사용자 "타이틀 밖으로 빼줘야지 국장처럼") — 국장 h3.sx-h 와 같은 크기 */
+.usn-out > .mc-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 4px 9px; }
+.usn-out:first-child > .mc-head, .usn-st + .usn-out > .mc-head { margin-top: 4px; }
+.usn-out > .mc-head h3 { font-size: 18px; font-weight: 800; letter-spacing: -0.035em; color: var(--text); }
+.usn-card { margin-top: 0; }
+.usn-card > .us-body { padding: 0; border: 0; background: none; border-radius: 0; }
+/* 두 줄 배치 (12-10 사용자 "너무 다 글씨가 잘려"): 한글 이름이 먼저, 티커·섹터는 아랫줄 */
+.uv-row { align-items: center; }
+.uv-nm { display: flex; flex-direction: column; gap: 1px; }
+.uv-nm b { align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 700; letter-spacing: -0.03em; }
+.uv-nm small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; letter-spacing: 0; }
+.ug-row { align-items: center; }
+.ug-nm { display: flex; flex-direction: column; gap: 3px; }
+.ug-l1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ug-l1 b { font-size: 14.5px; font-weight: 700; letter-spacing: -0.03em; }
+.ug-l1 small { margin-left: 5px; font-size: 11.5px; color: var(--muted); }
+.ug-l2 { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.ug-l2 em { font-style: normal; font-size: 11px; padding: 0 5px; border-radius: 4px; background: var(--surface-3); color: var(--text-2); }
+.uv-nm b[data-long="1"] { font-size: 12.5px; letter-spacing: -0.05em; }
+.uv-nm b[data-long="2"] { font-size: 11.5px; letter-spacing: -0.06em; }
+
+/* 등락률 순위 오른쪽: 등락률 + 그 아래 거래대금(12-10 사용자 "거래대금이 눈에 잘 안 들어온다") */
+.ug-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 64px; }
+.ug-r i { min-width: 0; font-size: 14.5px; }
+.ug-amt { font-size: 12.5px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+/* 미국 지수 한 줄 카드(12-10 사용자 "이렇게까지 클 필요 있니"): 2×2 큰 카드 → 4줄 목록 */
+.usx-grid { grid-template-columns: 1fr; gap: 0; }
+.usx-card { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 2px; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.usx-card:first-child { border-top: 0; }
+.usx-l { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; line-height: 1.3; }
+.usx-l b { width: 100%; font-size: 12px; font-weight: 700; color: var(--text-2); }
+.usx-l .usx-p { font-size: 15.5px; }
+.usx-l i { font-style: normal; font-weight: 700; font-size: 12px; font-variant-numeric: tabular-nums; }
+.usx-card .usx-ch { height: 34px; }
+.usx-card .usx-sub { flex-direction: column; align-items: flex-end; gap: 1px; font-size: 11.5px; white-space: nowrap; }
+@media (min-width: 720px) { .usx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; } .usx-card:nth-child(2) { border-top: 0; } }
+
+/* 1분미장 레버리지 쏠림(12-10): 3배 롱·숏 거래대금 중 롱 비중 막대(빨강=롱, 파랑=숏), 세로 눈금 = 평소(20일 평균) */
+.lv-p { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; }
+.lv-k { flex: none; width: 3.6em; font-weight: 700; color: var(--text); }
+.lv-bar { position: relative; flex: none; width: clamp(64px, 22vw, 160px); height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--down) 55%, transparent); overflow: visible; }
+.lv-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px 0 0 4px; background: var(--up); }
+.lv-bar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); border-radius: 1px; }
+.lv-n { flex: none; font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lv-n b { color: var(--text); }
+.lv-n small { color: var(--muted); font-size: 11.5px; }
+.lv-tag { flex: none; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+.lv-tag.up { color: var(--up); background: color-mix(in srgb, var(--up) 14%, transparent); }
+.lv-tag.dn { color: var(--down); background: color-mix(in srgb, var(--down) 14%, transparent); }
+
+/* 미장 시장 필터(12-10 사용자 "다 빨강이라 미감 별로"): 20일선 아래 숫자는 하락색(파랑), 빨강은 경고 문구 하나만 */
+.usn-mx .rk-i.neg b { color: var(--down); }
+.usn-mx .rk-h .rk-nm { color: var(--text-2); font-weight: 400; }
+
+/* 1분미장 돈의 흐름 카드 밑 오른쪽 '용어 설명'(12-10 사용자) */
+.usn-help { margin-top: 6px; text-align: right; }
+.usn-help summary { display: inline-flex; align-items: center; gap: 4px; list-style: none; cursor: pointer; font-size: 12.5px; color: var(--muted); padding: 2px 2px; }
+.usn-help summary::-webkit-details-marker { display: none; }
+.usn-help summary::before { content: "?"; display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid currentColor; font-size: 10.5px; font-weight: 700; line-height: 1; }
+.usn-help[open] summary { color: var(--text-2); }
+.usn-help dl { margin: 6px 0 0; padding: 12px 14px; text-align: left; border-radius: 12px; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); font-size: 13px; line-height: 1.55; color: var(--text-2); }
+.usn-help dt { font-weight: 700; color: var(--text); margin-top: 8px; }
+.usn-help dt:first-child { margin-top: 0; }
+.usn-help dd { margin: 1px 0 0; }
+.lv-d { width: 100%; margin: -2px 0 4px calc(3.6em + 8px); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) { .lv-d { margin-left: 0; } }
+
+/* 미장 회사 소개 말풍선(12-10) */
+.usd-pop{position:fixed;z-index:80;background:var(--surface);color:var(--text);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--sh-3);padding:11px 13px 10px;font-size:13.5px;line-height:1.5}
+.usd-pop[hidden]{display:none}
+.usd-h{display:flex;align-items:baseline;gap:6px;padding-right:22px;position:relative}
+.usd-h b{font-size:14.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.usd-h small{color:var(--muted);font-size:12px;flex:none}
+.usd-x{position:absolute;right:-6px;top:-5px;width:28px;height:28px;border:0;background:none;color:var(--muted);font-size:19px;line-height:1;cursor:pointer}
+.usd-ko{margin:6px 0 0;font-weight:600}
+.usd-en{margin:6px 0 0;color:var(--text-2);font-size:12.5px}
+.usd-m{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:7px;color:var(--muted);font-size:12px}
+.usd-go{display:inline-block;margin-top:8px;font-size:12.5px;color:var(--text-2);text-decoration:none}
+.usd-go:hover{text-decoration:underline}
+@media (hover:hover) and (pointer:fine){#usnote [data-usd]{cursor:help}}
+
+/* ETF투자 대표 ETF 분류 칩(12-10): 한 줄 가로 스크롤 + 좌우로 밀어 분류 바꾸기 */
+.ue-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px 4px;padding:0 2px 2px}
+.ue-chips::-webkit-scrollbar{display:none}
+.ue-chips button{flex:none}
+.ue-gd{margin:2px 0 6px;color:var(--muted);font-size:12.5px;line-height:1.45}
+[data-swipe="etf"]{touch-action:pan-y}
+
+/* 미장 해외 주요뉴스 번역(12-10) */
+.un-en{display:block;margin-top:2px;color:var(--muted);font-size:12px;line-height:1.4;font-weight:400}
+.un-tk{display:inline-block;margin-right:6px;padding:0 6px;border-radius:5px;background:var(--surface-2);color:var(--text-2);font-weight:600;font-size:11.5px}
+.un-tk i{font-style:normal;color:var(--muted);font-weight:500}
+.un-snp{margin-right:6px;vertical-align:1px}
+.un-kc button{font-size:12px;padding:4px 10px;font-weight:500}
+.un-kc button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.un-kc button[aria-pressed="true"] small{color:inherit;opacity:.65}
+/* 미장 주도섹터 접기(12-10) */
+.usn-more{display:block;width:100%;margin-top:6px;padding:9px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--text-2);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+/* ETF투자 적립식 계산기(12-10) */
+.dc-etf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.dc-etf button{flex:none}
+.dc-in{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+.dc-amt{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.dc-amt input{width:84px;padding:7px 9px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;font-weight:700;text-align:right}
+.dc-q{display:inline-flex;gap:4px}
+.dc-q button{border:1px solid var(--line);background:none;color:var(--text-2);font:inherit;font-size:12px;padding:4px 8px;border-radius:999px;cursor:pointer}
+.dc-q button[aria-pressed="true"]{border-color:var(--text);color:var(--text);font-weight:700}
+.dc-res{margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+.dc-big{display:flex;align-items:baseline;gap:8px}
+.dc-big span{color:var(--text-2);font-size:13px}
+.dc-big b{font-size:24px;font-weight:800}
+.dc-big i{font-style:normal;font-size:15px;font-weight:700}
+.dc-big .up,.dc-sub .up,.dc-hist .up{color:var(--up)}.dc-big .dn,.dc-sub .dn,.dc-hist .dn{color:var(--down)}
+.dc-sub{display:flex;gap:14px;margin-top:2px;color:var(--text-2);font-size:13px}
+.dc-sub b{color:var(--text)}
+.dc-ch{display:block;width:100%;height:80px;margin-top:10px}
+.dc-ch polyline{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+.dc-ch .put{stroke:var(--muted);stroke-dasharray:4 3}
+.dc-ch .val.up{stroke:var(--up)}.dc-ch .val.dn{stroke:var(--down)}
+.dc-leg{margin:4px 0 0;color:var(--muted);font-size:11.5px}
+.dc-leg i{display:inline-block;width:12px;height:2px;margin:0 4px 3px 0;background:var(--up);vertical-align:middle}
+.dc-leg i.put{background:var(--muted);margin-left:8px}
+.dc-hist{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface-2);font-size:12.5px;color:var(--text-2)}
+.dc-hist>div{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}
+.dc-hist b{color:var(--text)}
+.dc-hist small{color:var(--muted)}
+
+/* 1분미장 맨 위 시황 카드(12-10) */
+.usb .usn-card { padding: 14px 16px 12px; }
+.usb-l { list-style: none; margin: 0; padding: 0; counter-reset: usb; }
+.usb-l li { counter-increment: usb; position: relative; padding: 0 0 0 26px; font-size: 15.5px; line-height: 1.6; color: var(--text); }
+.usb-l li + li { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); }
+.usb-l li::before { content: counter(usb); position: absolute; left: 0; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.usb-l li + li::before { top: 12px; }
+.usb-l b { font-weight: 700; }
+.usb-fold > summary { list-style: none; cursor: pointer; font-size: 14px; color: var(--text-2); padding: 2px 0; display: flex; justify-content: space-between; align-items: center; }
+.usb-fold > summary::-webkit-details-marker { display: none; }
+.usb-fold > summary::after { content: "펼치기"; font-size: 12.5px; color: var(--muted); }
+.usb-fold[open] > summary::after { content: "접기"; }
+.usb-fold[open] > summary { margin-bottom: 10px; }
+.usb-fold > .us-body { padding: 0; border: 0; background: none; border-radius: 0; }
+.dc-rg { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--text-2); }
+.dc-rg .dc-rl { color: var(--muted); min-width: 2.2em; }
+.dc-rp { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dc-rg select { font: inherit; color: var(--text); background: var(--bg, transparent); border: 1px solid var(--line-strong); border-radius: 8px; padding: 5px 8px; color-scheme: light dark; }
+.un-bk { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 5px; background: var(--brand); color: #fff; font-size: 11.5px; font-weight: 700; vertical-align: 2px; }
+.un-brk .un-t { color: var(--brand); font-weight: 700; }
+/* 일정이슈 美 지표 실제·예상·이전(12-11): 옅은 상자 표(사용자 시안 A) */
+.ag-ec { flex-basis: 100%; display: block; margin-top: 8px; background: color-mix(in srgb, var(--line) 38%, transparent); border-radius: 14px; padding: 2px 14px; font-size: 13.5px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.ec-h, .ec-r { display: grid; grid-template-columns: 1fr 60px 60px 60px; align-items: center; padding: 8px 0; }
+.ec-h { font-size: 11.5px; color: var(--text-2); padding: 8px 0 6px; }
+.ec-r { border-top: 1px solid var(--line); }
+/* 12-11 사용자 "라이트모드에서 너무 진하다, 붕 뜬 느낌" → 밝은 화면은 옅게, 어두운 화면은 그대로 */
+:root[data-theme="dark"] .ag-ec { background: var(--line); }
+:root[data-theme="dark"] .ec-r { border-top-color: var(--line-strong); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ag-ec { background: var(--line); } :root:not([data-theme="light"]) .ec-r { border-top-color: var(--line-strong); } }
+.ec-h > span, .ec-c { text-align: right; }
+.ec-n { color: var(--text); font-weight: 600; }
+.ec-c { color: var(--text-2); }
+.ec-c.ec-a { color: var(--text); font-weight: 800; }
+.ec-c.up { color: var(--up); }
+.ec-c.dn { color: var(--down); }
+/* 주요뉴스 시간대별 브리핑(12-11) */
+.fl-swrow { display: flex; justify-content: flex-end; margin: 0 2px 8px; }
+.fl-day { font-size: 13px; font-weight: 700; color: var(--text); margin: 14px 0 2px; display: flex; align-items: center; gap: 10px; }
+.fl-day::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.fl-list > .fl-day:first-child { margin-top: 2px; }
+.fl-it { padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.fl-it:last-child { border-bottom: 0; }
+.fl-tm { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; }
+.fl-tm b { color: var(--brand); font-weight: 700; }
+.fl-tm span { color: var(--text-2); }
+.fl-it h4 { margin: 5px 0 5px; font-size: 17px; line-height: 1.35; font-weight: 800; color: var(--text); letter-spacing: -0.01em; }
+.fl-b { margin: 0; font-size: 14px; line-height: 1.6; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fl-it.open .fl-b { display: block; color: var(--text); }
+.fl-src { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.fl-src a { font-size: 12.5px; line-height: 1.4; color: var(--text-2); text-decoration: none; padding-left: 10px; border-left: 2px solid var(--line-strong); }
+.fl-src a small { opacity: .75; }
+/* 국장노트 '전일 미장' 아래 미장노트로 가기(12-11) */
+.usmk-go { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin-top: 10px; padding: 10px 0 2px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.usmk-go svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

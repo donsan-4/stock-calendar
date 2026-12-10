@@ -29,12 +29,14 @@
   <link rel="preconnect" href="https://donsan-relay.donsan.workers.dev" crossorigin />
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261210-us6" />
+  <link rel="stylesheet" href="styles.css?v=20261211-us39" />
   <script>try{var sd=new Date(Date.now()+324e5).toISOString().slice(0,10);window.__dsPrevDay=localStorage.getItem("sc:splash");window.__dsHadSc=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("sc:")===0&&k!=="sc:splash"){window.__dsHadSc=true;break}}if(!/[?&]splash=1/.test(location.search)&&localStorage.getItem("sc:splash")===sd)document.documentElement.classList.add("no-splash");else localStorage.setItem("sc:splash",sd);}catch(e){document.documentElement.classList.add("no-splash");}</script>
   <script>document.documentElement.classList.add("ds-boot");setTimeout(function(){document.documentElement.classList.remove("ds-boot")},4000);</script>
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
   <script>/* 국장노트/미장노트 (12-10): 고른 지 6시간 안이면 그대로, 아니면 시간으로 (한국 22:00~07:00 = 미장노트). ?note=us|kr 로 강제 */
   try{var nq=(location.search.match(/[?&]note=(us|kr)/)||[])[1],nn=JSON.parse(localStorage.getItem("sc:note")||"null"),kh=new Date(Date.now()+324e5).getUTCHours(),nv=nq||(nn&&Date.now()-nn.at<216e5?nn.v:(kh>=22||kh<7?"us":"kr"));if(nq)localStorage.setItem("sc:note",JSON.stringify({v:nq,at:Date.now()}));document.documentElement.dataset.note=nv;}catch(e){document.documentElement.dataset.note="kr";}</script>
+  <script>/* 화면 밝기(12-10 사용자 "미장은 밤에 많이 하니 야간모드 메인"): 국장노트 = sc:theme(없으면 기기 설정), 미장노트 = sc:themeUs(없으면 다크) */
+  window.dsTheme=function(){try{var us=document.documentElement.dataset.note==="us",t=JSON.parse(localStorage.getItem(us?"sc:themeUs":"sc:theme")||"null");if(us&&t!=="light")t="dark";if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;}catch(e){}};window.dsTheme();</script>
   <script>
   /* 방문 출처를 채널 이름으로 정리해 GoatCounter '출처(Referrers)'에 남긴다. 개인정보는 더 모으지 않는다.
      1) 주소의 ?ref= 꼬리표 우선 (?ref=kakao, x, threads, insta, telegram, naver, community 등)
@@ -111,8 +113,8 @@
           </span>
           <div class="brand-text">
             <span class="eyebrow"><span class="n-kr">Donsan · K-Market Note</span><span class="n-us">Donsan · US-Market Note</span></span>
-            <h1><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><button type="button" class="note-sw" id="noteSw" aria-haspopup="true" aria-expanded="false" title="국장노트 ↔ 미장노트 바꾸기" data-goatcounter-click="note-switch"><span class="bt-sub n-kr">국장노트</span><span class="bt-sub n-us">미장노트</span><svg class="ns-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
-            <div class="note-menu" id="noteMenu" role="menu" hidden><button type="button" role="menuitem" data-note-to="kr"><b>국장노트</b><small>낮에는 트레이딩</small></button><button type="button" role="menuitem" data-note-to="us"><b>미장노트</b><small>밤에는 인베스팅</small></button></div>
+            <h1><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><button type="button" class="note-sw" id="noteSw" aria-haspopup="true" aria-expanded="false" title="국장노트 ↔ 미장노트 바꾸기" data-goatcounter-click="note-switch"><span class="bt-sub n-kr">국장노트</span><span class="bt-sub n-us">미장노트<i class="beta">beta</i></span><svg class="ns-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h1>
+            <div class="note-menu" id="noteMenu" role="menu" hidden><button type="button" role="menuitem" data-note-to="kr"><b>국장노트</b><small>낮에는 트레이딩</small></button><button type="button" role="menuitem" data-note-to="us"><b>미장노트<i class="beta">beta</i></b><small>밤에는 인베스팅</small></button></div>
           </div>
         </div>
         <div class="mast-tools">
@@ -240,7 +242,7 @@
   <footer class="foot">
     <div class="foot-brand"><span class="brand-mark sm" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /><path class="won" d="M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8" /><path class="won" d="M40.8 43.4H50.8" /></svg></span><span class="ft-t"><span class="bt-main">돈산</span><span class="bt-sep">:</span><span class="bt-sub n-kr">국장노트</span><span class="bt-sub n-us">미장노트</span></span></div>
     <a href="#" class="foot-app" id="appSignupLink" hidden>안드로이드 앱 출시 알림 받기 ›</a>
-    <p class="muted">개인 공부용 기록이며 투자 권유가 아닙니다 · 자료: 하승훈의 주식투자TV(KRX 장마감)·Yahoo Finance(지연 시세)·각 언론사 · <a href="trend.html">테마 뉴스 관심도</a></p>
+    <p class="muted">개인 공부용 기록이며 투자 권유가 아닙니다 · 자료: <span class="n-kr">하승훈의 주식투자TV(KRX 장마감)·Yahoo Finance(지연 시세)·각 언론사 · <a href="trend.html">테마 뉴스 관심도</a></span><span class="n-us">키움증권(실시간 순위)·Nasdaq·Yahoo Finance(지연 시세)·CNN·각 언론사</span></p>
   </footer>
 
   <!-- 더보기 팝오버 / 모바일 바텀시트 -->
@@ -256,13 +258,13 @@
 
   <script src="data/events.js?v=20261208-1"></script>
   <script src="data/leaders.js"></script>
-  <script src="data/sectormap.js?v=20261209-1"></script>
+  <script src="data/sectormap.js?v=20261210-1"></script>
   <!-- data/themes-hist.js(자체 테마 표)는 12-07 사용자 결정으로 화면에 안 씀: 하승훈 자료 기준 유지, 정확도 오르면 다시 켬 -->
   <script src="data/premarket.js"></script>
   <script src="data/autonews.js"></script>
   <script src="data/newsdates.js"></script>
   <script src="data/codes.js"></script>
-  <script src="data/labels.js?v=20261210-7"></script>
+  <script src="data/labels.js?v=20261211-1"></script>
   <script src="data/content.js?v=20261205-3"></script>
   <script src="strength.js?v=20261209-1"></script>
   <script src="trendstats.js?v=20261205-1"></script>
@@ -272,11 +274,11 @@
   <script src="relay.js?v=20261209-r1"></script>
   <!-- 1분 시황 카드 자료를 큰 스크립트(app.js) 돌기 전에 먼저 받기 시작 (12-09 PageSpeed LCP), lesson.js 가 이어받음 -->
   <script>try{window.__briefP=window.dsFile("brief-data","content.json")}catch(e){}</script>
-  <script src="radar-live.js?v=20261211-1"></script>
-  <script src="app.js?v=20261211-1"></script>
+  <script src="radar-live.js?v=20261211-rl1"></script>
+  <script src="app.js?v=20261211-ec4"></script>
   <script src="data/nightfut.js?v=20261207-1"></script>
-  <script src="market.js?v=20261210-us6"></script>
-  <script src="usnote.js?v=20261210-us4"></script>
+  <script src="market.js?v=20261211-us18"></script>
+  <script src="usnote.js?v=20261211-us40"></script>
   <script src="seen.js?v=20261209-1"></script>
   <script src="invest.js?v=20261207-16"></script>
   <script src="lesson.js?v=20261209-p1"></script>

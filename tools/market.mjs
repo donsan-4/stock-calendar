@@ -4,7 +4,10 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { stateOf, backtest } from "./riskfilter.mjs";
 import { usMarket } from "./usmarket.mjs";
-import { usNews } from "./usnews.mjs";
+import { usNewsEn } from "./usnewsen.mjs";
+import { usBrief, usNewsSum } from "./usbrief.mjs";
+import { econCal } from "./econcal.mjs";
+import { usFlash } from "./usflash.mjs";
 
 // sym: Yahoo Finance 심볼, inv: 클릭 시 열리는 인베스팅닷컴 페이지, kind: 표시 방식
 const ITEMS = [
@@ -75,7 +78,7 @@ function toItem(def, r) {
   };
 }
 
-const [out = "market.json", oldPath, kisPath] = process.argv.slice(2);
+const [out = "market.json", oldPath, kisPath, ...usRankPaths] = process.argv.slice(2);
 let old = {};
 if (oldPath) {
   try { for (const it of JSON.parse(await readFile(oldPath, "utf8")).items || []) old[it.id] = it; } catch {}
@@ -289,11 +292,34 @@ try { filter = JSON.parse(await readFile(oldPath, "utf8")).filter || null; } cat
 // 전일 미장: 강했던 섹터 3개 + 특징 종목 5개 (tools/usmarket.mjs, 미국 장 마감 뒤 30분마다 다시 계산)
 let us = null;
 try { us = JSON.parse(await readFile(oldPath, "utf8")).us || null; } catch {}
-try { us = await usMarket(chart, us); } catch (e) { console.warn(`[실패] 전일 미장: ${e.message}`); }
+// 키움 미국 등락률·조회순위 티커(movers-data, 워크플로가 받아 둠) → 섹터 표 대상
+const usWant = [];
+for (const p of usRankPaths) { try { for (const r of JSON.parse(await readFile(p, "utf8")).rows || []) if (r[1]) usWant.push(String(r[1])); } catch {} }
+try { us = await usMarket(chart, us, Date.now(), [...new Set(usWant)]); } catch (e) { console.warn(`[실패] 전일 미장: ${e.message}`); }
 // 미장노트 주요뉴스(12-10): 15분에 한 번 네이버 뉴스 검색 (키 없으면 이전 값)
 let usnews = null;
 try { usnews = JSON.parse(await readFile(oldPath, "utf8")).usnews || null; } catch {}
-try { usnews = await usNews(usnews); } catch (e) { console.warn(`[실패] 미장 뉴스: ${e.message}`); }
+// 12-10 사용자 "해외 개별주·섹터 뉴스로, 아예 번역본으로" → 야후 RSS 영어 기사 + Claude 제목 번역(usnewsen.mjs). 한국 기사(usNews)는 안 씀
+if (usnews?.src !== "en") usnews = null;
+const newsWant = [];
+for (const p of usRankPaths) { try { for (const r of (JSON.parse(await readFile(p, "utf8")).rows || []).slice(0, 12)) if (r[1] && !/ETF|ETN/i.test(`${r[2] || ""} ${r[3] || ""}`)) newsWant.push([String(r[1]), /[가-힣]/.test(r[2] || "") ? String(r[2]).replace(/\s*\(ADR\)/, "") : ""]); } catch {} }
+for (const x of us?.stk || []) newsWant.push([x.s, ""]);
+try { usnews = await usNewsEn(usnews, newsWant); } catch (e) { console.warn(`[실패] 미장 해외뉴스: ${e.message}`); }
+// 1분미장 맨 위 시황 카드(12-10, usbrief.mjs): 30분마다, 시간대(장전·장중·마감)가 바뀌면 바로
+let usbrief = null;
+try { usbrief = JSON.parse(await readFile(oldPath, "utf8")).usbrief || null; } catch {}
+let usnsum = null;
+try { usnsum = JSON.parse(await readFile(oldPath, "utf8")).usnsum || null; } catch {}
+usnsum = null; // 12-11 사용자 "돈산's Summary 빼자" → 만들지 않음(Claude 호출도 없음)
+// 일정이슈 美 지표 실제·예상·이전(12-11, econcal.mjs)
+let econ = null;
+try { econ = JSON.parse(await readFile(oldPath, "utf8")).econ || null; } catch {}
+try { econ = await econCal(econ); } catch (e) { console.warn(`[실패] 美 지표: ${e.message}`); }
+try { usbrief = await usBrief(usbrief, { items: [...items, ...extra], us, fng, filter, usnews, econ }); } catch (e) { console.warn(`[실패] 1분미장 시황: ${e.message}`); }
 
-await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews } : {}) }, null, 1) + "\n");
+// 주요뉴스 시간대별 브리핑(12-11, usflash.mjs): 한국 시각 매시 한 번
+let usflash = null;
+try { usflash = JSON.parse(await readFile(oldPath, "utf8")).usflash || null; } catch {}
+try { usflash = await usFlash(usflash, { items: [...items, ...extra], us, usnews, chart }); } catch (e) { console.warn(`[실패] 미장 브리핑: ${e.message}`); }
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews } : {}), ...(usbrief ? { usbrief } : {}), ...(usnsum ? { usnsum } : {}), ...(econ ? { econ } : {}), ...(usflash ? { usflash } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);

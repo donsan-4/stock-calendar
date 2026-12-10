@@ -16,6 +16,11 @@ KST = dt.timezone(dt.timedelta(hours=9))
 DIR = os.path.join(C.OUT, "intraday")
 URL = "/api/us/rkinfo"
 TR, BODY = "usa01980", {"svc_type": "B281"}
+# 등락률 순위(12-10 사용자 "미장에서도 단타", 한글 이름·1분): usa20910 전일대비 등락률상위(주식/업종), 같은 순위정보 주소
+# 전체 거래소, 업종 전체, 상승률순, 주식만, 거래대금 $300만 이상(1만 USD 단위 300). $1 미만은 아래에서 뺌
+GTR = "usa20910"
+GBODY = {"stex_tp": "0", "inds_cd": "000", "inds_cls_tp": "0", "sort_tp": "1", "stk_tp": "1", "stk_cnd": "0",
+         "pric_cnd": "0", "trde_prica_cnd": "300", "trde_qty_tp": "0"}
 
 
 def log(msg):
@@ -55,6 +60,31 @@ def rows_of(d):
     return out, d.get("base_date"), d.get("base_time")
 
 
+def num(x):
+    try:
+        return float(str(x).replace(",", "").replace("+", ""))
+    except (TypeError, ValueError):
+        return None
+
+
+def gain_rows(d, cap=30):
+    """[rank, tk, 한글명, 영문명, 가격, 등락률, 거래량, 거래대금(백만 USD), 거래소] — $1 이상만, 30개"""
+    out = []
+    for r in (d.get("result_list") or []):
+        tk = (r.get("stk_cd") or "").strip()
+        p, rt, q = num(r.get("cur_prc")), num(r.get("flu_rt")), num(r.get("trde_qty"))
+        if not tk or p is None or p < 1 or rt is None:
+            continue
+        if str(r.get("pred_pre_sig") or "") in ("4", "5") and rt > 0:
+            rt = -rt
+        p = abs(p)
+        dv = round(p * q / 1e6, 1) if q else None
+        out.append([len(out) + 1, tk, (r.get("stk_nm") or "").strip(), (r.get("stk_enm") or "").strip(), round(p, 2), round(rt, 2), int(q or 0), dv, r.get("stex_tp") or ""])
+        if len(out) >= cap:
+            break
+    return out
+
+
 def main():
     force = "--force" in sys.argv
     now = dt.datetime.now(KST)
@@ -70,13 +100,44 @@ def main():
         return
     snap = {"at": int(now.timestamp() * 1000), "base": f"{bd or ''}{bt or ''}", "source": "kiwoom usa01980 (1분)",
             "fields": ["rank", "tk", "name", "price", "rate", "chg", "ex"], "rows": rows[:30]}
+    # 등락률 순위 (실패해도 조회순위는 올림)
+    gsnap = None
+    try:
+        g, _, _ = k.post(URL, GTR, GBODY)
+        grows = gain_rows(g) if isinstance(g, dict) else []
+        # 12-10 사용자 "왜 9위까지만": 프리장·애프터장엔 $300만 넘는 상승 종목이 20개도 안 됨 → 거래대금 조건 없이 한 번 더 받아
+        # $50만 이상만 보태고 등락률 순으로 다시 줄 세움 (정규장엔 첫 요청만으로 30개가 차서 그대로)
+        if len(grows) < 20:
+            try:
+                g2, _, _ = k.post(URL, GTR, {**GBODY, "trde_prica_cnd": "0"})
+                have = {r[1] for r in grows}
+                more = [r for r in (gain_rows(g2, 60) if isinstance(g2, dict) else []) if r[1] not in have and (r[7] or 0) >= 0.5]
+                if more:
+                    grows = sorted(grows + more, key=lambda r: -r[5])[:30]
+                    for i, r in enumerate(grows):
+                        r[0] = i + 1
+                if force:
+                    log(f"등락률 보충: {len(more)}줄 (return_code={g2.get('return_code') if isinstance(g2, dict) else '?'})")
+            except Exception as e:  # noqa: BLE001
+                log(f"등락률 보충 실패: {e}")
+        if grows:
+            gsnap = {"at": snap["at"], "source": "kiwoom usa20910 (1분)",
+                     "fields": ["rank", "tk", "name", "ename", "price", "rate", "qty", "dvM", "ex"], "rows": grows}
+        else:
+            log(f"등락률 0줄: return_code={g.get('return_code') if isinstance(g, dict) else '?'} {str(g.get('return_msg', '') if isinstance(g, dict) else '')[:80]}")
+    except Exception as e:  # noqa: BLE001
+        log(f"등락률 실패: {e}")
     if force:
-        log(f"시험: {len(rows)}줄 받음 (업로드 안 함)")
+        log(f"시험: 조회순위 {len(rows)}줄, 등락률 {len(gsnap['rows']) if gsnap else 0}줄 (업로드 안 함)")
+        if gsnap:
+            log("등락률 앞 3줄: " + json.dumps(gsnap["rows"][:3], ensure_ascii=False))
         return
     tok = read_token()
     if not tok:
         log("GITHUB_TOKEN 없음"); return
     upload(tok, "intraday/us-view.json", json.dumps(snap, ensure_ascii=False, separators=(",", ":")), f"미국 조회순위 {now:%m-%d %H:%M}")
+    if gsnap:
+        upload(tok, "intraday/us-gain.json", json.dumps(gsnap, ensure_ascii=False, separators=(",", ":")), f"미국 등락률 {now:%m-%d %H:%M}")
 
 
 if __name__ == "__main__":
