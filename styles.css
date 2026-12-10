@@ -3301,3 +3301,15 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .ug-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 64px; }
 .ug-r i { min-width: 0; font-size: 14.5px; }
 .ug-amt { font-size: 12.5px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+/* 미국 지수 한 줄 카드(12-10 사용자 "이렇게까지 클 필요 있니"): 2×2 큰 카드 → 4줄 목록 */
+.usx-grid { grid-template-columns: 1fr; gap: 0; }
+.usx-card { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 2px; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.usx-card:first-child { border-top: 0; }
+.usx-l { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; min-width: 0; line-height: 1.3; }
+.usx-l b { width: 100%; font-size: 12px; font-weight: 700; color: var(--text-2); }
+.usx-l .usx-p { font-size: 15.5px; }
+.usx-l i { font-style: normal; font-weight: 700; font-size: 12px; font-variant-numeric: tabular-nums; }
+.usx-card .usx-ch { height: 34px; }
+.usx-card .usx-sub { flex-direction: column; align-items: flex-end; gap: 1px; font-size: 11.5px; white-space: nowrap; }
+@media (min-width: 720px) { .usx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; } .usx-card:nth-child(2) { border-top: 0; } }
