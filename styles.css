@@ -3375,3 +3375,31 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .un-kc button[aria-pressed="true"] small{color:inherit;opacity:.65}
 /* 미장 주도섹터 접기(12-10) */
 .usn-more{display:block;width:100%;margin-top:6px;padding:9px 0;border:0;border-top:1px solid var(--line);background:none;color:var(--text-2);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+/* ETF투자 적립식 계산기(12-10) */
+.dc-etf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.dc-etf button{flex:none}
+.dc-in{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+.dc-amt{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.dc-amt input{width:84px;padding:7px 9px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;font-weight:700;text-align:right}
+.dc-q{display:inline-flex;gap:4px}
+.dc-q button{border:1px solid var(--line);background:none;color:var(--text-2);font:inherit;font-size:12px;padding:4px 8px;border-radius:999px;cursor:pointer}
+.dc-q button[aria-pressed="true"]{border-color:var(--text);color:var(--text);font-weight:700}
+.dc-res{margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
+.dc-big{display:flex;align-items:baseline;gap:8px}
+.dc-big span{color:var(--text-2);font-size:13px}
+.dc-big b{font-size:24px;font-weight:800}
+.dc-big i{font-style:normal;font-size:15px;font-weight:700}
+.dc-big .up,.dc-sub .up,.dc-hist .up{color:var(--up)}.dc-big .dn,.dc-sub .dn,.dc-hist .dn{color:var(--down)}
+.dc-sub{display:flex;gap:14px;margin-top:2px;color:var(--text-2);font-size:13px}
+.dc-sub b{color:var(--text)}
+.dc-ch{display:block;width:100%;height:80px;margin-top:10px}
+.dc-ch polyline{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+.dc-ch .put{stroke:var(--muted);stroke-dasharray:4 3}
+.dc-ch .val.up{stroke:var(--up)}.dc-ch .val.dn{stroke:var(--down)}
+.dc-leg{margin:4px 0 0;color:var(--muted);font-size:11.5px}
+.dc-leg i{display:inline-block;width:12px;height:2px;margin:0 4px 3px 0;background:var(--up);vertical-align:middle}
+.dc-leg i.put{background:var(--muted);margin-left:8px}
+.dc-hist{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface-2);font-size:12.5px;color:var(--text-2)}
+.dc-hist>div{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}
+.dc-hist b{color:var(--text)}
+.dc-hist small{color:var(--muted)}

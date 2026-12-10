@@ -282,6 +282,28 @@ async function indOnly(prev, want, now = Date.now()) {
   try { const rows = await fromNasdaq(); return { ...prev, ind: indMap(rows, want, prev.ind), indAt: now }; } catch (e) { console.warn(`[미장] 섹터 표: ${e.message}`); return { ...prev, indAt: now }; }
 }
 
+// ETF투자 '적립식 계산기'(12-10 사용자 "지수추종 ETF 적립식 시나리오" → "계산기를 넣을 수 있냐"): 달마다 첫 거래일 매수가(분배금 재투자 = 수정가)만 넘기고
+//  계산(금액·기간·최악/최고 구간)은 화면(usnote.js)에서. 하루 한 번(미국 날짜 d가 바뀔 때만). 환율 변동 제외, 참고용 통계
+export const DCA_ETF = [["SPY", "S&P500"], ["QQQ", "나스닥100"], ["SCHD", "미국 배당"], ["VOO", "S&P500"]];
+async function dcaAll(chart, prev, d) {
+  if (prev?.length && prev[0].d === d) return prev;
+  const out = [];
+  for (const [sym, nm] of DCA_ETF) {
+    try {
+      const r = await chart(sym, "max", "1mo");
+      const ts = r.timestamp || [], ac = r.indicators?.adjclose?.[0]?.adjclose || r.indicators?.quote?.[0]?.close || [], op = r.indicators?.quote?.[0]?.open || [], cl = r.indicators?.quote?.[0]?.close || [];
+      // 달 첫 거래일 매수가 ≈ 그달 시가 × (수정종가/종가) — 분배금 반영 비율
+      const px = ts.map((t, i) => [etParts(t * 1000).d.slice(0, 7), op[i] && cl[i] && ac[i] ? op[i] * (ac[i] / cl[i]) : null]).filter((x) => x[1] > 0);
+      const seen = new Set(), rows = px.filter((x) => !seen.has(x[0]) && seen.add(x[0]));
+      const lastAdj = ac.filter((x) => x > 0).at(-1);
+      if (rows.length < 24 || !lastAdj) continue;
+      const p4 = (x) => +x.toPrecision(5);
+      out.push({ s: sym, n: nm, d, m: rows.map(([ym, v]) => [ym, p4(v)]), now: p4(lastAdj) }); // m 마지막 달은 이번 달(지금 가격 아님), now = 지금 수정가
+    } catch (e) { console.warn(`[미장] 적립식 ${sym}: ${e.message}`); }
+  }
+  return out.length ? out : prev || [];
+}
+
 export async function usMarket(chart, prev, now = Date.now(), want = []) {
   // 키움 순위에 섹터 없는 새 티커가 3개↑면 10분·30분 주기를 기다리지 않고 바로 스크리너를 다시 봄(섹터 표만 갱신)
   const miss = want.filter((t) => !(prev?.ind || {})[t]).length;
@@ -307,7 +329,8 @@ export async function usMarket(chart, prev, now = Date.now(), want = []) {
   if (etf.length < US_ETF.length / 2 && prev?.etf?.length) etf = prev.etf;
   let lev = await levAll(chart);
   if (!lev.length && prev?.lev?.length) lev = prev.lev;
+  const dca = await dcaAll(chart, prev?.dca, d);
   // 장중 값(live)은 그날 마감 뒤엔 뺌(전일 값이 같은 날로 바뀌었으니)
   const live = prev?.live && prev.live.d && prev.live.d > d ? prev.live : undefined;
-  return { at: now, d, sec: top.slice(0, 3), wk: top.slice(-2).reverse(), all: top, stk, src, mv, gn, ind, ...(vol ? { vol } : {}), ...(hist ? { hist } : {}), ...(etf.length ? { etf } : {}), ...(lev.length ? { lev } : {}), ...(live ? { live } : {}) };
+  return { at: now, d, sec: top.slice(0, 3), wk: top.slice(-2).reverse(), all: top, stk, src, mv, gn, ind, ...(vol ? { vol } : {}), ...(hist ? { hist } : {}), ...(etf.length ? { etf } : {}), ...(lev.length ? { lev } : {}), ...(dca.length ? { dca } : {}), ...(live ? { live } : {}) };
 }
