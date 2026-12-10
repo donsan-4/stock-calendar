@@ -8,5 +8,7 @@ R=/opt/donsan/repo/server/kiwoom
 * 8-23 * * 1-5  $R/run.sh intraday
 # 장마감 상위 종목(movers, 끝에 테마도) — 평일 15:50 + 빠진 날 채우기 17:50·21:50 (이미 있으면 몇 초 만에 끝남)
 50 15,17,21 * * 1-5 $R/run.sh movers
+# 미장노트 미국 실시간 조회순위(usa01980) — 1분마다, 시각 판단은 스크립트(주말 쉼, 토요일 10시까지)
+* * * * 1-6 $R/run.sh usview
 # 저장소 코드 받아 오기 (PR 머지 → 10분 안에 서버 반영)
 */10 * * * * $R/update.sh >> /opt/donsan/update_log.txt 2>&1

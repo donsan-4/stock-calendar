@@ -82,7 +82,22 @@
     const grp = Object.values(by).sort((a, b) => b.dv - a.dv).slice(0, 8);
     const cards = grp.map((g, i) => `<div class="um-card"><div class="um-h"><b>${i + 1}. ${esc(g.k)}</b><span>${g.st.length}종목 <b>${amt(g.dv)}</b></span></div><div class="um-st">${g.st.slice(0, 5).map((x) => `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(x.s)}" target="_blank" rel="noopener" title="${esc(x.n)}" data-goatcounter-click="out-usn-mv"><b>${esc(x.s)}</b> <i class="${cls(x.pct)}">${sg(x.pct)}</i></a>`).join("")}</div></div>`).join("");
     const mvBox = `<section class="macro usn-box">${head("돈 몰린 업종", when)}${cards ? `<div class="um-list">${cards}</div>` : `<p class="usn-empty">미국 장 마감 뒤에 채워져요.</p>`}<p class="usn-note">+5% 이상 오른 종목(주가 $5 이상, 시총 $3억 이상)의 거래대금을 업종별로 더한 순서예요.</p></section>`;
-    return mvBox + secBox;
+    return viewBox() + mvBox + secBox;
+  }
+
+  // 미국 실시간 조회순위 (키움 usa01980, AWS 서버 1분마다 → movers-data intraday/us-view.json). 테마 분류 없이 순위만
+  let VIEW = null, viewAt = 0;
+  function loadView() {
+    if (root.dataset.note !== "us" || document.body.dataset.tab !== "leaders" || Date.now() - viewAt < 55e3 || !window.dsMovers) return;
+    viewAt = Date.now();
+    window.dsMovers("intraday/us-view.json").then((j) => { if (j?.rows?.length) { VIEW = j; render(); } }).catch(() => {});
+  }
+  function viewBox() {
+    const V = VIEW;
+    if (!V) return "";
+    const old = Date.now() - V.at > 30 * 60e3;
+    const rows = V.rows.slice(0, 20).map(([rk, tk, nm, , rate]) => `<a class="uv-row" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-view"><span class="uv-rk">${rk}</span><span class="uv-nm"><b>${esc(tk)}</b> <small>${esc(nm)}</small></span>${rate != null ? `<i class="${cls(rate)}">${sg(rate)}</i>` : ""}</a>`).join("");
+    return `<section class="macro usn-box">${head("실시간 조회순위", `${old ? "" : `<span class="usn-live">실시간</span> `}${kHm(V.at)} 기준`)}<div class="uv-grid">${rows}</div><p class="usn-note">키움증권 미국주식 실시간 조회 순위(1분)예요. 많이 찾아본 종목 순서이며 매수 추천이 아닙니다.</p></section>`;
   }
 
   // ── 일정이슈: 美 일정만 (한국 시각) ──
@@ -113,11 +128,14 @@
   }
   window.renderUsTabs = render;
   window.addEventListener("market-data", render);
-  window.addEventListener("note-change", render);
+  window.addEventListener("tab-change", () => { loadView(); render(); });
+  setInterval(() => document.visibilityState === "visible" && loadView(), 60e3);
+  window.addEventListener("note-change", () => { loadView(); render(); });
   $("usnote")?.addEventListener("click", (e) => {
     const r = e.target.closest("[data-ixr]"), g = e.target.closest("[data-ng]");
     if (r) { ixRange = +r.dataset.ixr; render(); }
     if (g) { newsG = g.dataset.ng; render(); }
   });
   render();
+  loadView();
 })();
