@@ -70,7 +70,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -110,7 +111,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 3,
@@ -151,7 +153,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 4,
@@ -187,7 +190,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 5,
@@ -225,7 +229,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 6,
@@ -263,7 +268,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 7,
@@ -299,7 +305,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 8,
@@ -337,7 +344,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 9,
@@ -373,7 +381,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 10,
@@ -412,7 +421,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     }
    ]
   },
@@ -490,7 +500,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -530,7 +541,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 3,
@@ -573,7 +585,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 4,
@@ -614,7 +627,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 5,
@@ -652,7 +666,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 6,
@@ -688,7 +703,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 7,
@@ -727,7 +743,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 8,
@@ -763,7 +780,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 9,
@@ -801,7 +819,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 10,
@@ -840,7 +859,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     }
    ]
   },
@@ -931,7 +951,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -979,7 +1000,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": true
     },
     {
      "rank": 3,
@@ -1022,7 +1044,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 4,
@@ -1063,7 +1086,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 5,
@@ -1103,7 +1127,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 6,
@@ -1144,7 +1169,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 7,
@@ -1185,7 +1211,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 8,
@@ -1232,7 +1259,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 9,
@@ -1279,7 +1307,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": true
     }
    ]
   },
@@ -1367,7 +1396,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -1403,7 +1433,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 3,
@@ -1439,7 +1470,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 4,
@@ -1475,7 +1507,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 5,
@@ -1511,7 +1544,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 6,
@@ -1549,7 +1583,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 7,
@@ -1588,7 +1623,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 8,
@@ -1626,7 +1662,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 9,
@@ -1662,7 +1699,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 10,
@@ -1698,7 +1736,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     }
    ]
   },
@@ -1776,7 +1815,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -1814,7 +1854,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     }
    ]
   },
@@ -1880,7 +1921,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -1920,7 +1962,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 3,
@@ -1964,7 +2007,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 4,
@@ -2000,7 +2044,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 5,
@@ -2036,7 +2081,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 6,
@@ -2075,7 +2121,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 7,
@@ -2116,7 +2163,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": true
     },
     {
      "rank": 8,
@@ -2152,7 +2200,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 9,
@@ -2188,7 +2237,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 10,
@@ -2227,7 +2277,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     }
    ]
   },
@@ -2299,7 +2350,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -2340,7 +2392,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 3,
@@ -2382,7 +2435,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 4,
@@ -2422,7 +2476,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 5,
@@ -2462,7 +2517,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 6,
@@ -2504,7 +2560,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 7,
@@ -2547,7 +2604,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 8,
@@ -2585,7 +2643,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     }
    ]
   },
@@ -2657,7 +2716,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -2699,7 +2759,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 3,
@@ -2739,7 +2800,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 4,
@@ -2779,7 +2841,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 5,
@@ -2824,7 +2887,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": true
     },
     {
      "rank": 6,
@@ -2860,7 +2924,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 7,
@@ -2899,7 +2964,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 8,
@@ -2940,7 +3006,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 9,
@@ -2978,7 +3045,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 10,
@@ -3016,7 +3084,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     }
    ]
   },
@@ -3079,7 +3148,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -3119,7 +3189,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 3,
@@ -3157,7 +3228,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 4,
@@ -3193,7 +3265,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 5,
@@ -3229,7 +3302,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 6,
@@ -3267,7 +3341,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 7,
@@ -3303,7 +3378,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 8,
@@ -3339,7 +3415,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 9,
@@ -3375,7 +3452,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 10,
@@ -3415,7 +3493,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     }
    ]
   },
@@ -3482,7 +3561,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -3518,7 +3598,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 3,
@@ -3554,7 +3635,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 4,
@@ -3590,7 +3672,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 5,
@@ -3626,7 +3709,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 6,
@@ -3662,7 +3746,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 7,
@@ -3700,7 +3785,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 8,
@@ -3736,7 +3822,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 9,
@@ -3775,7 +3862,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 10,
@@ -3811,7 +3899,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     }
    ]
   },
@@ -3877,7 +3966,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -3917,7 +4007,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 3,
@@ -3955,7 +4046,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 4,
@@ -3993,7 +4085,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 5,
@@ -4029,7 +4122,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 6,
@@ -4065,7 +4159,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 7,
@@ -4103,7 +4198,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 8,
@@ -4141,7 +4237,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 9,
@@ -4179,7 +4276,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 10,
@@ -4217,7 +4315,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     }
    ]
   },
@@ -4273,7 +4372,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -4313,7 +4413,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 3,
@@ -4353,7 +4454,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 4,
@@ -4395,7 +4497,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 5,
@@ -4435,7 +4538,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 6,
@@ -4475,7 +4579,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 7,
@@ -4516,7 +4621,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 8,
@@ -4554,7 +4660,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 9,
@@ -4592,7 +4699,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 10,
@@ -4630,7 +4738,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     }
    ]
   },
@@ -4690,7 +4799,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -4728,7 +4838,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 3,
@@ -4764,7 +4875,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 4,
@@ -4800,7 +4912,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 5,
@@ -4836,7 +4949,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 6,
@@ -4872,7 +4986,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 7,
@@ -4910,7 +5025,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 8,
@@ -4946,7 +5062,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 9,
@@ -4985,7 +5102,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 10,
@@ -5023,7 +5141,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     }
    ]
   },
@@ -5082,7 +5201,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 2,
@@ -5119,7 +5239,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 3,
@@ -5156,7 +5277,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     },
     {
      "rank": 4,
@@ -5193,7 +5315,8 @@
       }
      },
      "label": null,
-     "reaction": null
+     "reaction": null,
+     "manual": false
     }
    ]
   }
@@ -83891,5 +84014,14 @@
   "https://www.yna.co.kr/view/AKR20261209133200003?input=1195m",
   "https://www.edaily.co.kr/News/Read?newsId=03870406645676880&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
   "https://www.yna.co.kr/view/AKR20261210012700091?input=1195m"
- ]
+ ],
+ "manual": {
+  "count": 32,
+  "matchedCandidates": 4,
+  "candidates": 123,
+  "inLive": 30,
+  "inShown": 3,
+  "inShownEvent": 10,
+  "checkedAt": "2026-12-10T22:04:15.106Z"
+ }
 }
