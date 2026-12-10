@@ -80,8 +80,9 @@
    "date": "2026-12-10",
    "mode": "post",
    "rev": 3,
-   "status": "publishing",
-   "made": "2026-12-10T08:40:02.248Z"
+   "status": "published",
+   "made": "2026-12-10T08:40:02.248Z",
+   "published": "2026-12-10T08:41:14.592Z"
   }
  },
  "candidates": [
