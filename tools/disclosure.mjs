@@ -262,7 +262,9 @@ export function warnOf(title) {
   if (/\?|왜|이유|잇따|속출|무더기|종목들|관련주|테마|분석|기자수첩|사설|칼럼|\d+개 종목|\d+곳/.test(t)) return null;
   const k = WARN_KIND.find(([re]) => re.test(t));
   if (!k) return null;
-  const step = /해제/.test(t) ? "해제" : /지정\s?예고/.test(t) ? "지정예고" : /매매거래\s?정지|거래정지/.test(t) ? "매매거래정지" : /지정/.test(t) ? "지정" : null;
+  // '예고'가 붙으면 아직 정지·지정이 아님(12-10 안랩·드림시큐리티 '매매거래정지 예고' 기사를 '매매거래정지'로 잘못 표기 → 사용자 "예고인데 왜 거래정지")
+  const halt = /매매거래\s?정지|거래\s?정지/.test(t), pre = /예고/.test(t);
+  const step = /해제/.test(t) ? "해제" : halt && pre ? "매매거래정지 예고" : pre ? "지정예고" : halt ? "매매거래정지" : /지정/.test(t) ? "지정" : null;
   if (!step) return null;
   const m = t.replace(/^(\[[^\]]*\]\s*)+/, "").match(/^([^\s,·…'"‘“][^,·…'"]{0,18}?)\s*(?:[,·]|\s(?:주가|주식|주권))/);
   if (!m) return null;
@@ -288,7 +290,7 @@ async function warnNews(now, oldItems) {
       out.push({
         no: `W${d}${String(now).slice(-6)}${out.length}`, d, seen: new Date(now).toISOString(), corp: w.corp, code: "", mkt: "",
         title: `${w.warn === "단기과열" ? "단기과열종목" : w.warn + "종목"} ${w.step}`,
-        cat: "시장경보", tone: w.step === "해제" ? "flat" : "down", rm: "", warn: w.step === "해제" ? "해제" : w.warn, key, url: it.url,
+        cat: "시장경보", tone: w.step === "해제" ? "flat" : "down", rm: "", warn: w.step === "해제" ? "해제" : w.warn, key, url: it.url, src: it.title,
       });
     }
     await new Promise((ok) => setTimeout(ok, 200));
@@ -323,6 +325,12 @@ async function run(outPath, oldPath) {
     };
     if (r.detail === "contract") await fillContract(item);
     added.push(item);
+  }
+  // 12-10 '매매거래정지 예고'를 '매매거래정지'로 잘못 올린 항목 정정(한 번만 바뀌고 그 뒤엔 아무 일 없음)
+  for (const x of old.items || []) {
+    if (x.cat === "시장경보" && x.d === "20261210" && /^(안랩|드림시큐리티)$/.test(x.corp) && x.title === "투자경고종목 매매거래정지") {
+      x.title = "투자경고종목 매매거래정지 예고"; x.key = x.key.replace(/매매거래정지$/, "매매거래정지 예고");
+    }
   }
   try { added.push(...(await warnNews(now, old.items || []))); } catch (e) { console.log("시장경보 뉴스 실패", e.message); }
   // 공시 직후엔 DART 원문(document.xml)이 아직 없어서(status 014) 금액·매출 대비·상대가 비는 일이 많음(2026-12-03 수주 6건 모두 빈칸)
