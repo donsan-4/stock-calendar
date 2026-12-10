@@ -3252,3 +3252,15 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .ug-nm em { font-style: normal; font-size: 11px; padding: 0 5px; border-radius: 4px; background: var(--surface-3); color: var(--text-2); }
 .ug-p, .ug-dv { flex: none; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ug-row i { flex: none; min-width: 58px; text-align: right; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* 미장노트 beta 표시 (12-10 사용자) */
+.beta { display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 6px; background: var(--brand); color: #fff; font-size: 10px; font-weight: 700; font-style: normal; letter-spacing: 0; line-height: 1.4; vertical-align: 3px; }
+.note-menu [data-note-to="us"] .beta { vertical-align: 2px; }
+:root[data-note="us"] .note-menu [data-note-to="us"] .beta { background: #fff; color: var(--brand); }
+.note-sw .beta { margin-left: 2px; padding: 0 3px; font-size: 8.5px; line-height: 1.5; border-radius: 5px; vertical-align: 2px; }
+:root[data-note="us"] .note-sw { gap: 1px; padding-left: 7px; padding-right: 5px; }
+:root[data-note="us"] .brand h1 .bt-sep { margin: 0 4px; }
+@media (max-width: 380px) {
+  :root[data-note="us"] .brand h1 { overflow: visible; }
+  :root[data-note="us"] .note-sw { position: relative; padding-right: 7px; }
+  .note-sw .beta { position: absolute; top: -9px; right: -6px; margin: 0; }
+}
