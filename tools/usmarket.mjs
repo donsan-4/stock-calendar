@@ -227,6 +227,16 @@ export function etfStats(r) {
     dd: r2(last[1] / hi - 1), dca: buys.length >= 6 ? r2((units * last[2]) / buys.length - 1) : null, nb: buys.length, // n(이름)을 덮지 않게 nb (12-10 "SPY 12"로 보이던 것)
   };
 }
+// 장중 ETF 지금 가격(12-10 사용자 "ETF 반영 안 됨" = 장중인데 전일 마감 값): 10분마다 1일 차트 meta만 → { 티커: [가격, 등락%] }
+async function etfLive(chart) {
+  const out = {}, list = US_ETF.map((x) => x[0]);
+  for (let i = 0; i < list.length; i += 8) {
+    await Promise.all(list.slice(i, i + 8).map(async (sym) => {
+      try { const m = (await chart(sym, "1d", "5m")).meta, p = m.regularMarketPrice, pc = m.chartPreviousClose ?? m.previousClose; if (p && pc) out[sym] = [Math.round(p * 100) / 100, Math.round((p / pc - 1) * 1e4) / 100]; } catch {}
+    }));
+  }
+  return out;
+}
 // ETF가 33개라 매번 다 받지 않음: 같은 미국 날짜(d)로 이미 받은 건 그대로 쓰고, 없거나 지난 것만 새로 받음
 async function etfAll(chart, prev = [], d = "") {
   const old = new Map((prev || []).map((e) => [e.s, e]));
@@ -316,7 +326,8 @@ export async function usMarket(chart, prev, now = Date.now(), want = []) {
     const key = (a) => (a || []).map((x) => `${x.s}${x.pct}`).join();
     if (stk.length && key(stk) === key(prev.stk)) stk = [];
     const lev = await levAll(chart);
-    return { ...prev, ind, live: { at: now, d, sec: all.slice(0, 3), wk: all.slice(-2).reverse(), all, stk, src, mv, gn, ...(lev.length ? { lev } : {}) } };
+    const etf = await etfLive(chart);
+    return { ...prev, ind, live: { at: now, d, sec: all.slice(0, 3), wk: all.slice(-2).reverse(), all, stk, src, mv, gn, ...(lev.length ? { lev } : {}), ...(Object.keys(etf).length ? { etf } : {}) } };
   }
   if (prev?.at && now - prev.at < 30 * 60e3) return miss >= 3 && (!prev.indAt || now - prev.indAt > 5 * 60e3) ? await indOnly(prev, want, now) : prev;
   const { d, all: top } = await sectorPct(chart);

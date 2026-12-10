@@ -41,7 +41,9 @@
     }).join("");
     const rg = `<span class="usn-seg" role="group" aria-label="차트 기간">${[[21, "1개월"], [63, "3개월"], [126, "6개월"]].map(([n, l]) => `<button type="button" data-ixr="${n}" aria-pressed="${ixRange === n}">${l}</button>`).join("")}</span>`;
     // 12-10 사용자 "지수추종 ETF 적립식 시나리오" + "계산기를 넣을 수 있냐": 지수 칸(1분미장 지표와 겹침) 대신 적립식 계산기. 자료 오기 전엔 옛 지수 칸
-    DCA = U.dca?.length ? U.dca : null;
+    // 장중엔 계산기 '지금 가치'도 지금 가격으로(12-10 "반영 안 됨")
+    const LP = isLive(U)?.etf;
+    DCA = U.dca?.length ? U.dca.map((e) => (LP?.[e.s] ? { ...e, now: LP[e.s][0], liveAt: isLive(U).at } : e)) : null;
     const ixBox = DCA ? dcaBox() : ix ? `<section class="macro usn-box">${head("미국 지수", rg)}<div class="usx-grid">${ix}</div><p class="usn-note">일봉 종가, 점선은 20일선. 고점 대비는 최근 6개월 종가 고점 기준이에요.</p></section>` : "";
     // 12-10 사용자 "지수추종·배당·금·원자재·채권·커버드콜로 나눠서 좌우 스와이프" + "대표 분류 더 덧붙여": 분류 칩 + 좌우로 밀면 다음 분류
     const ALL = U.etf || [];
@@ -50,12 +52,14 @@
     const G = ETF_G.find(([k]) => k === etfG);
     const E = ALL.filter((e) => gOf(e) === etfG);
     const gChips = have.length > 1 ? `<div class="usn-chips ue-chips" role="tablist">${have.map(([k, l]) => `<button type="button" role="tab" data-eg="${k}" aria-pressed="${etfG === k}">${l}</button>`).join("")}</div>${G?.[2] ? `<p class="ue-gd">${G[2]}</p>` : ""}` : "";
-    const etf = E.length ? E.map((e) => `<a class="usx-etf" href="https://finance.yahoo.com/quote/${encodeURIComponent(e.s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-etf-${esc(e.s)}">
+    const LE = isLive(U)?.etf; // 장중엔 10분마다 지금 가격·등락
+    const E2 = LE ? E.map((e) => (LE[e.s] ? { ...e, p: LE[e.s][0], pct: LE[e.s][1] } : e)) : E;
+    const etf = E2.length ? E2.map((e) => `<a class="usx-etf" href="https://finance.yahoo.com/quote/${encodeURIComponent(e.s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-etf-${esc(e.s)}">
         <span class="ue-l"><b>${esc(e.s)}</b><small>${esc(typeof e.n === "string" ? e.n : ETF_KO[e.s] || "")}</small></span>
         <span class="ue-m"><span>1년 <b class="${cls(e.y1)}">${sg(e.y1)}</b></span><span>고점 대비 <b class="${e.dd <= -10 ? "dn" : ""}">${sg(e.dd)}</b></span>${e.dca != null ? `<span class="ue-dca">매달 적립 <b class="${cls(e.dca)}">${sg(e.dca)}</b></span>` : ""}</span>
         <span class="ue-r"><span>$${e.p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><i class="${cls(e.pct)}">${sg(e.pct, 2)}</i></span>
       </a>`).join("") : `<p class="usn-empty">ETF 자료를 모으는 중이에요. 미국 장 마감 뒤에 채워져요.</p>`;
-    const etfBox = `<section class="macro usn-box">${head("대표 ETF", E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}${gChips}<div class="usx-etfs" data-swipe="etf">${etf}</div><p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
+    const etfBox = `<section class="macro usn-box">${head("대표 ETF", LE ? `<span class="usn-live">장중</span> ${kHm(isLive(U).at)} 기준 <small class="usn-int">10분마다</small>` : E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}${gChips}<div class="usx-etfs" data-swipe="etf">${etf}</div><p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
     return ixBox + etfBox;
   }
 
@@ -106,7 +110,7 @@
     const y0 = +lo.slice(0, 4), y1 = +hi.slice(0, 4);
     const sel = (k, v) => `<select data-dc${k}y aria-label="${k === "f" ? "시작" : "끝"} 연도">${Array.from({ length: y1 - y0 + 1 }, (_, i) => y1 - i).map((y) => `<option value="${y}"${+v.slice(0, 4) === y ? " selected" : ""}>${y}년</option>`).join("")}</select><select data-dc${k}m aria-label="${k === "f" ? "시작" : "끝"} 월">${Array.from({ length: 12 }, (_, i) => i + 1).map((m) => `<option value="${m}"${+v.slice(5, 7) === m ? " selected" : ""}>${m}월</option>`).join("")}</select>`;
     const pick = dcaY === 0 ? `<div class="dc-in dc-rg"><span class="dc-rp"><span class="dc-rl">시작</span>${sel("f", dcaFrom)}</span><span class="dc-rp"><span class="dc-rl">끝</span>${sel("t", dcaTo)}</span></div>` : "";
-    return `<section class="macro usn-box">${head("적립식 계산기", R.E.d ? `${dLb(R.E.d)} 기준` : "")}${etf}<div class="dc-in">${amt}</div><div class="dc-in">${yr}</div>${pick}<div id="usnDcaOut">${dcaOut()}</div><p class="usn-note">매달 첫 거래일에 같은 금액을 샀다고 가정한 계산이에요(분배금 재투자, 환율 변동과 세금, 수수료 제외). 지난 기록으로 계산한 참고용이며 투자 권유가 아닙니다.</p></section>`;
+    return `<section class="macro usn-box">${head("적립식 계산기", R.E.liveAt ? `<span class="usn-live">장중</span> ${kHm(R.E.liveAt)} 기준` : R.E.d ? `${dLb(R.E.d)} 기준` : "")}${etf}<div class="dc-in">${amt}</div><div class="dc-in">${yr}</div>${pick}<div id="usnDcaOut">${dcaOut()}</div><p class="usn-note">매달 첫 거래일에 같은 금액을 샀다고 가정한 계산이에요(분배금 재투자, 환율 변동과 세금, 수수료 제외). 지난 기록으로 계산한 참고용이며 투자 권유가 아닙니다.</p></section>`;
   }
 
   // ── 주요뉴스: 밤사이 미장 기사 (제목·출처·링크만) ──
