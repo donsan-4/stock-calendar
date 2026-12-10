@@ -44,6 +44,7 @@
     [/에어로스페이스|항공우주|위성/, "우주"], [/화장품|코스메|뷰티|콜마/, "화장품"], [/건설/, "건설"], [/조선/, "조선"], [/지주$/, "지주"]];
   const ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스|스팩/;
   const LIMIT = 29.5, PM_IN = 500, PM_T = "14:00";
+  const TINY = 100; // 카드 안에서 대금 100억 미만은 맨 뒤(12-10 사용자)
   const NEWS_MIN = 30; // [특징주] 기사 난 종목은 대금 30억↑(상한가는 대금 상관없이)면 레이더 목록에(보통은 등락률 상위 300억↑)
   const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const base = (n) => n.replace(/\d?우[B-C]?$/, "");
@@ -200,7 +201,9 @@
     const rankSort = (xs) => {
       const ra = new Map([...xs].sort((a, b) => b.amt - a.amt).map((x, i) => [x, i]));
       const rr = new Map([...xs].sort((a, b) => b.rate - a.rate).map((x, i) => [x, i]));
-      xs.sort((a, b) => (a.big - b.big) || (ra.get(a) + rr.get(a)) - (ra.get(b) + rr.get(b)) || b.amt - a.amt);
+      // 대금 100억 미만(상한가여도 잡주, 12-10 사용자 "상한가 간 놈들이 쓸데없이 잡주인데 한 화면 차지")은 그 뒤
+      const tiny = (x) => (x.amt < TINY ? 1 : 0);
+      xs.sort((a, b) => (a.big - b.big) || (tiny(a) - tiny(b)) || (ra.get(a) + rr.get(a)) - (ra.get(b) + rr.get(b)) || b.amt - a.amt);
     };
     const order = (a, b) => (a.upT && b.upT ? a.upT.localeCompare(b.upT) : a.upT ? -1 : b.upT ? 1 : 0) || b.amt - a.amt;
     const themes = [], solo = [], minor = [], bigs = stocks.filter((x) => x.big);
