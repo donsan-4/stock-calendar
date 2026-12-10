@@ -251,6 +251,7 @@
   }
   // B안(12-10 사용자): 누르면 두 노트 메뉴가 펼쳐지고, 고르면 바뀜
   const sw = document.getElementById("noteSw"), menu = document.getElementById("noteMenu");
+  if (menu) document.body.appendChild(menu); // PC 헤더가 쌓임 층을 따로 만들어 탭 줄 뒤로 가려짐(12-10) → 맨 위 층(body)으로
   const openMenu = (on) => {
     if (!menu) return;
     if (on) { const r = sw.getBoundingClientRect(); menu.style.top = `${Math.round(r.bottom + 6)}px`; menu.style.left = `${Math.max(8, Math.round(r.left - 4))}px`; } // 헤더가 넘침을 자르는 곳이 있어 화면 기준(fixed)으로 띄움
