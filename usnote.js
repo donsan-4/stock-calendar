@@ -74,7 +74,7 @@
       const tag = x.tk || x.tn ? `<b class="un-tk">${esc(x.tn || x.tk)}${x.tn && x.tk && x.g === "stk" ? ` <i>${esc(x.tk)}</i>` : ""}</b>` : "";
       return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${esc(x.ko || x.en)}${x.ko ? `<span class="un-en" lang="en">${esc(x.en)}</span>` : ""}<small>${tag}${esc(x.src)}</small></span></a>`;
     }).join("");
-    const note = EN ? "야후 파이낸스에 올라온 미국 기사 제목을 한글로 옮겼어요(최근 24시간, 15분마다). 누르면 원문으로 가요. 번역은 자동이라 어색할 수 있어요." : "최근 20시간, 같은 소식은 하나로 묶었어요.";
+    const note = EN ? "로이터, 블룸버그, CNBC, 마켓워치 등 주요 외신 먼저, 홍보성 매체는 빼고 미국 기사 제목을 한글로 옮겼어요(최근 24시간, 15분마다). 누르면 원문으로 가요. 번역은 자동이라 어색할 수 있어요." : "최근 20시간, 같은 소식은 하나로 묶었어요.";
     return `<section class="macro usn-box">${head(EN ? "해외 주요뉴스" : "밤사이 미장 뉴스", N?.at ? `${kHm(N.at)} 기준` : "")}${chips}<div class="un-list">${list || `<p class="usn-empty">${L.length ? "이 칸엔 기사가 없어요." : "해외 기사를 모으는 중이에요. 15분마다 채워져요."}</p>`}</div><p class="usn-note">${note}</p></section>`;
   }
 

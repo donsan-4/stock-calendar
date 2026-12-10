@@ -26,6 +26,12 @@ async function feed(sym) {
   try { return (await rss(`https://www.nasdaq.com/feed/rssoutbound?symbol=${encodeURIComponent(sym)}`)).map((x) => ({ ...x, src: x.src || "Nasdaq" })); }
   catch (e) { console.warn(`[미장 해외뉴스] 나스닥 ${sym}: ${e.message}`); return []; }
 }
+// 출처 순위(12-10 사용자 "잘 쓴 핏한 기사면 그걸로, 아니면 주요 외신"): 주요 외신 먼저, 홍보·추천형 매체는 뺌
+const TOP = /reuters|bloomberg|wall street journal|wsj|cnbc|barron|marketwatch|financial times|\bft\b|associated press|\bap\b|the information|axios|nikkei|new york times|fortune|business insider|yahoo finance/i;
+const JUNK = /motley fool|fool\.com|zacks|investorplace|gurufocus|simply wall|24\/7 wall|insider monkey|benzinga|seeking alpha|tipranks|marketbeat|stocktwits|accesswire|globenewswire|business wire|pr newswire|newsfile/i;
+const srcRank = (s) => (TOP.test(s) ? 2 : JUNK.test(s) ? -1 : 1);
+// 주요 외신 시장 기사 RSS(공개 피드). 안 되면 조용히 건너뜀
+const WIRE = [["https://www.cnbc.com/id/100003114/device/rss/rss.html", "CNBC"], ["https://www.cnbc.com/id/10000664/device/rss/rss.html", "CNBC"], ["https://www.cnbc.com/id/19854910/device/rss/rss.html", "CNBC"], ["https://feeds.content.dowjones.io/public/rss/mw_topstories", "MarketWatch"], ["https://feeds.content.dowjones.io/public/rss/mw_marketpulse", "MarketWatch"]];
 const words = (t) => new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3));
 function same(a, b) { const A = words(a), B = words(b); if (!A.size || !B.size) return false; let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.min(A.size, B.size) >= 0.7; }
 const NOISE = /\b(podcast|webinar|sponsored|press release:|ETF Daily|top \d+ stocks to buy|should you buy|is it time to buy|millionaire|retire)\b/i;
@@ -66,17 +72,24 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
   const end = Date.now() + 90e3; // 시장 지표 갱신이 늦어지지 않게 RSS는 최대 90초
   const take = async (sym, extra) => {
     if (Date.now() > end) return;
-    const a = (await feed(sym)).filter((x) => x.t >= since && x.t <= now + 600e3 && !NOISE.test(x.title)).sort((p, q) => q.t - p.t).slice(0, PER_TK);
+    const a = (await feed(sym)).filter((x) => x.t >= since && x.t <= now + 600e3 && !NOISE.test(x.title) && srcRank(x.src) >= 0)
+      .sort((p, q) => srcRank(q.src) - srcRank(p.src) || q.t - p.t).slice(0, PER_TK);
     for (const x of a) raw.push({ ...x, ...extra });
   };
   for (const [s, n] of tks) await take(s, { g: "stk", tk: s, ...(n ? { tn: n } : {}) });
   for (const [s, k] of SECT) await take(s, { g: "sec", tk: s, tn: k });
+  for (const [u, nm] of WIRE) {
+    if (Date.now() > end) break;
+    try { for (const x of (await rss(u)).filter((x) => x.t >= since && x.t <= now + 600e3 && !NOISE.test(x.title)).slice(0, 8)) raw.push({ ...x, src: nm, g: "mkt" }); }
+    catch (e) { console.warn(`[미장 해외뉴스] ${nm}: ${e.message}`); }
+  }
   for (const s of MKT) await take(s, { g: "mkt" });
   if (!raw.length) return prev ? { ...prev, stale: true } : null;
   raw.sort((a, b) => b.t - a.t);
-  const list = [];
+  const list = [], CAP = { stk: 36, sec: 14, mkt: 20 }, cnt = {};
   for (const x of raw) {
-    if (list.some((y) => y.url === x.url || same(y.en, x.title))) continue; // 같은 기사가 여러 종목에 걸리면 먼저 온(종목) 것 하나만
+    if (list.some((y) => y.url === x.url || same(y.en, x.title))) continue;
+    if ((cnt[x.g] = (cnt[x.g] || 0) + 1) > CAP[x.g]) continue; // 같은 기사가 여러 종목에 걸리면 먼저 온(종목) 것 하나만
     list.push({ t: x.t, en: x.title.slice(0, 200), url: x.url, src: x.src.slice(0, 40), g: x.g, ...(x.tk ? { tk: x.tk } : {}), ...(x.tn ? { tn: x.tn } : {}) });
     if (list.length >= MAX_LIST) break;
   }
