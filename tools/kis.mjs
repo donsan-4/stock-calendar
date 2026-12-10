@@ -757,12 +757,14 @@ async function pool(items, n, fn) {
 //   2) 그날 분봉 08:01~10:00 한 번 → 09:00~10:00 분마다 [시각, 누적대금억, 그때까지 고가%, 현재%]
 //   3) 정답 = 그날 마감 대금 2,000억↑ & 고가 +15%↑. 결과 movers-data backtest/open930.json(분석은 따로)
 async function open930(arg = "") {
-  const [fromArg, limArg] = String(arg).split(/\s+/);
+  // names: '시작일 종목수 고가하한' (빈칸=1년·전체·15). 고가하한 10이면 backtest/open930-10.json(12-10 사용자 "10%대 본다면?")
+  const [fromArg, limArg, hrArg] = String(arg).split(/\s+/);
+  const HRMIN = +hrArg || 15;
   const to = ymd8(new Date(Date.parse(kDay() + "T00:00:00Z")));
-  const from = fromArg ? fromArg.replace(/-/g, "") : ymd8(new Date(Date.now() - 372 * 864e5));
+  const from = fromArg && fromArg !== "-" ? fromArg.replace(/-/g, "") : ymd8(new Date(Date.now() - 372 * 864e5));
   const all = await master();
-  const list = limArg ? all.slice(0, +limArg) : all;
-  console.log(`종목 ${list.length}개 · ${from}~${to}`);
+  const list = limArg && limArg !== "-" ? all.slice(0, +limArg) : all;
+  console.log(`종목 ${list.length}개 · ${from}~${to} · 고가 ${HRMIN}%↑`);
   const events = [];
   let n = 0;
   await pool(list, 12, async (x) => {
@@ -771,7 +773,7 @@ async function open930(arg = "") {
     for (let i = 1; i < b.length; i++) {
       const [d, o, h, l, c, amt] = b[i], pc = b[i - 1][4];
       const hr = (h / pc - 1) * 100;
-      if (hr < 15 || amt < 300) continue;
+      if (hr < HRMIN || amt < 300) continue;
       const nx = b[i + 1];
       events.push({ d, code: x.code, name: x.name, mkt: x.market, pc, rate: r2((c / pc - 1) * 100), hr: r2(hr), amt, gap: r2((o / pc - 1) * 100),
         nx: nx ? [r2((nx[1] / c - 1) * 100), r2((nx[2] / c - 1) * 100), r2((nx[3] / c - 1) * 100), r2((nx[4] / c - 1) * 100), nx[5]] : null });
@@ -794,7 +796,7 @@ async function open930(arg = "") {
     if (++k % 500 === 0) console.log(`분봉 ${k}/${events.length} (실패 ${fail}) · ${kHM()}`);
   });
   const out = { made: kstNow().toISOString().slice(0, 19), from, to, note: "후보 = 그날 고가 +15%↑·대금 300억↑(KRX), m = 09:00~10:00 분마다 [HHMM, 누적대금억, 그때까지 고가%, 그때 %], m2 = 10:01~12:00 분마다 [HHMM, 그때 %, 고가%, 저가%], rate = 그날 종가 %, nx = 다음 날 [시가,고가,저가,종가 %(종가 대비), 대금억]", events };
-  await ghWrite("backtest/open930.json", JSON.stringify(out), `9:30 초반 돈 몰림 백테스트 ${events.length}건`);
+  await ghWrite(HRMIN === 15 ? "backtest/open930.json" : `backtest/open930-${HRMIN}.json`, JSON.stringify(out), `9:30 초반 돈 몰림 백테스트 ${events.length}건`);
   console.log(`끝: 후보 ${events.length}건, 분봉 실패 ${fail}`);
 }
 async function closebet(arg = "") {
