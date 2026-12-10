@@ -40,7 +40,9 @@
       </a>`;
     }).join("");
     const rg = `<span class="usn-seg" role="group" aria-label="차트 기간">${[[21, "1개월"], [63, "3개월"], [126, "6개월"]].map(([n, l]) => `<button type="button" data-ixr="${n}" aria-pressed="${ixRange === n}">${l}</button>`).join("")}</span>`;
-    const ixBox = ix ? `<section class="macro usn-box">${head("미국 지수", rg)}<div class="usx-grid">${ix}</div><p class="usn-note">일봉 종가, 점선은 20일선. 고점 대비는 최근 6개월 종가 고점 기준이에요.</p></section>` : "";
+    // 12-10 사용자 "지수추종 ETF 적립식 시나리오" + "계산기를 넣을 수 있냐": 지수 칸(1분미장 지표와 겹침) 대신 적립식 계산기. 자료 오기 전엔 옛 지수 칸
+    DCA = U.dca?.length ? U.dca : null;
+    const ixBox = DCA ? dcaBox() : ix ? `<section class="macro usn-box">${head("미국 지수", rg)}<div class="usx-grid">${ix}</div><p class="usn-note">일봉 종가, 점선은 20일선. 고점 대비는 최근 6개월 종가 고점 기준이에요.</p></section>` : "";
     // 12-10 사용자 "지수추종·배당·금·원자재·채권·커버드콜로 나눠서 좌우 스와이프" + "대표 분류 더 덧붙여": 분류 칩 + 좌우로 밀면 다음 분류
     const ALL = U.etf || [];
     const have = ETF_G.filter(([k]) => ALL.some((e) => gOf(e) === k));
@@ -55,6 +57,43 @@
       </a>`).join("") : `<p class="usn-empty">ETF 자료를 모으는 중이에요. 미국 장 마감 뒤에 채워져요.</p>`;
     const etfBox = `<section class="macro usn-box">${head("대표 ETF", E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}${gChips}<div class="usx-etfs" data-swipe="etf">${etf}</div><p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
     return ixBox + etfBox;
+  }
+
+  // ── 적립식 계산기: 매달 첫 거래일에 같은 금액(분배금 재투자). 계산은 여기서, 자료는 market.json us.dca(m = [월, 그달 첫 거래일 수정가], now = 지금 수정가) ──
+  let DCA = null, dcaS = "SPY", dcaAmt = 30, dcaY = 10;
+  const won = (v) => (v >= 1e8 ? `${(v / 1e8).toFixed(v >= 1e9 ? 1 : 2).replace(/\.?0+$/, "")}억 원` : `${Math.round(v / 1e4).toLocaleString("ko-KR")}만 원`);
+  function dcaCalc() {
+    const E = DCA.find((x) => x.s === dcaS) || DCA[0], m = E.m, amt = Math.max(0, dcaAmt) * 1e4;
+    const maxY = Math.floor(m.length / 12), y = Math.min(dcaY, maxY), n = y * 12;
+    if (!n || !amt) return { E, y, maxY };
+    const buy = m.slice(-n);
+    let u = 0;
+    const path = buy.map(([, p], i) => { u += amt / p; return [(i + 1) * amt, u * (buy[i + 1]?.[1] ?? E.now)]; });
+    const val = u * E.now, put = amt * n;
+    const all = [];
+    for (let i = 0; i + n < m.length; i++) { let k = 0; for (let j = i; j < i + n; j++) k += 1 / m[j][1]; all.push([m[i][0], (k * m[i + n][1]) / n - 1]); }
+    const lo = all.length ? all.reduce((a, b) => (b[1] < a[1] ? b : a)) : null, hi = all.length ? all.reduce((a, b) => (b[1] > a[1] ? b : a)) : null;
+    return { E, y, maxY, n, put, val, path, lo, hi, up: all.length ? Math.round((all.filter((x) => x[1] > 0).length / all.length) * 100) : null, cnt: all.length, since: m[0][0].slice(0, 4) };
+  }
+  function dcaOut() {
+    const R = dcaCalc();
+    if (!R.n) return `<p class="usn-empty">금액을 넣어 주세요.</p>`;
+    const g = (R.val / R.put - 1) * 100, mx = Math.max(...R.path.map((x) => Math.max(x[0], x[1]))), W = 300, H = 80;
+    const pt = (k) => R.path.map((x, i) => `${((i / Math.max(1, R.path.length - 1)) * W).toFixed(1)},${(H - 3 - (x[k] / mx) * (H - 6)).toFixed(1)}`).join(" ");
+    const ym = (s) => `${s.slice(0, 4)}.${+s.slice(5, 7)}`;
+    return `<div class="dc-res"><div class="dc-big"><span>지금 가치</span><b class="${cls(g)}">${won(R.val)}</b><i class="${cls(g)}">${sg(g)}</i></div>
+      <div class="dc-sub"><span>넣은 돈 <b>${won(R.put)}</b></span><span>수익 <b class="${cls(g)}">${R.val >= R.put ? "+" : "-"}${won(Math.abs(R.val - R.put))}</b></span></div>
+      <svg class="dc-ch" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline class="put" points="${pt(0)}"/><polyline class="val ${g >= 0 ? "up" : "dn"}" points="${pt(1)}"/></svg>
+      <p class="dc-leg"><i class="val"></i>평가금액 <i class="put"></i>넣은 돈, ${ym(R.E.m.at(-R.n)[0])}부터 ${R.y}년</p>
+      ${R.cnt ? `<div class="dc-hist"><span>${R.since}년 이후 ${R.y}년씩 적립한 모든 경우(${R.cnt}번)</span><div><span>최악 <b class="${cls(R.lo[1])}">${sg(R.lo[1] * 100)}</b> <small>${ym(R.lo[0])} 시작</small></span><span>최고 <b class="${cls(R.hi[1])}">${sg(R.hi[1] * 100)}</b> <small>${ym(R.hi[0])} 시작</small></span><span>플러스로 끝난 비율 <b>${R.up}%</b></span></div></div>` : ""}</div>`;
+  }
+  function dcaBox() {
+    const R = dcaCalc();
+    const ys = [1, 3, 5, 10, 20].filter((y) => y <= R.maxY);
+    const etf = `<div class="usn-chips dc-etf">${DCA.map((e) => `<button type="button" data-dcs="${esc(e.s)}" aria-pressed="${e.s === R.E.s}">${esc(e.s)} <small>${esc(e.n)}</small></button>`).join("")}</div>`;
+    const amt = `<label class="dc-amt">매달 <input type="number" inputmode="numeric" min="1" max="10000" step="1" value="${dcaAmt}" data-dcamt aria-label="매달 적립 금액(만 원)"> 만 원</label><span class="dc-q">${[10, 30, 50, 100].map((v) => `<button type="button" data-dcq="${v}" aria-pressed="${dcaAmt === v}">${v}만</button>`).join("")}</span>`;
+    const yr = `<span class="usn-seg dc-y" role="group" aria-label="기간">${ys.map((y) => `<button type="button" data-dcy="${y}" aria-pressed="${R.y === y}">${y}년</button>`).join("")}</span>`;
+    return `<section class="macro usn-box">${head("적립식 계산기", R.E.d ? `${dLb(R.E.d)} 기준` : "")}${etf}<div class="dc-in">${amt}</div><div class="dc-in">${yr}</div><div id="usnDcaOut">${dcaOut()}</div><p class="usn-note">매달 첫 거래일에 같은 금액을 샀다고 가정한 계산이에요(분배금 재투자, 환율 변동과 세금, 수수료 제외). 지난 기록으로 계산한 참고용이며 투자 권유가 아닙니다.</p></section>`;
   }
 
   // ── 주요뉴스: 밤사이 미장 기사 (제목·출처·링크만) ──
@@ -215,6 +254,14 @@
     const box = document.querySelector('#usnote [data-swipe="etf"]');
     box?.animate?.([{ transform: `translateX(${dx < 0 ? 24 : -24}px)`, opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 180, easing: "ease-out" });
   }, { passive: true });
+  // 금액 칸은 다시 그리지 않고 결과만 바꿈(입력 중 커서 유지)
+  $("usnote")?.addEventListener("input", (e) => {
+    const t = e.target.closest("[data-dcamt]");
+    if (!t || !DCA) return;
+    dcaAmt = Math.min(10000, Math.max(0, Math.round(+t.value || 0)));
+    const o = $("usnDcaOut"); if (o) o.innerHTML = dcaOut();
+    document.querySelectorAll("#usnote [data-dcq]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.dcq === dcaAmt)));
+  });
   window.renderUsTabs = render;
   window.addEventListener("market-data", render);
   window.addEventListener("tab-change", () => { loadView(); render(); });
@@ -226,6 +273,8 @@
     if (g) { newsG = g.dataset.ng; render(); }
     const um = e.target.closest("[data-umore]");
     if (um) { if (um.dataset.umore === "gn") gOpen = !gOpen; else mvOpen = !mvOpen; render(); }
+    const dc = e.target.closest("[data-dcs],[data-dcq],[data-dcy]");
+    if (dc) { if (dc.dataset.dcs) dcaS = dc.dataset.dcs; if (dc.dataset.dcq) dcaAmt = +dc.dataset.dcq; if (dc.dataset.dcy) dcaY = +dc.dataset.dcy; render(); }
     const nk = e.target.closest("[data-nk]");
     if (nk) { newsK = newsK === nk.dataset.nk ? null : nk.dataset.nk; render(); }
     const ns = e.target.closest("[data-ns]");

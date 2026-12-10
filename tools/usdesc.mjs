@@ -3,6 +3,7 @@
 //  { at, d: { 티커: { n 영문 이름, c 나라, k 섹터, mc 시총(백만달러), en 영어 소개 첫 문장, ko 한글 한 줄(있으면), at } } }
 //  ko: ANTHROPIC_API_KEY 가 있으면 Claude 로 한 줄 요약(한 번 만든 건 다시 안 만듦). 없으면 화면이 기본 정보 + 영어 첫 문장
 import { indKo } from "./usmarket.mjs";
+import { askJson } from "./claude.mjs";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const NQ = { "User-Agent": UA, Accept: "application/json", Origin: "https://www.nasdaq.com", Referer: "https://www.nasdaq.com/" };
@@ -51,30 +52,12 @@ async function nasdaqProfile(sym) {
 
 // Claude 한 줄 요약: 여러 회사를 한 번에, 티커 → 한글 한 줄(40자 안팎)
 async function koLines(items) {
-  if (!process.env.ANTHROPIC_API_KEY || !items.length) return {};
-  let Anthropic;
-  try { const m = await import(process.env.ANTHROPIC_SDK || "@anthropic-ai/sdk"); Anthropic = m.default?.default || m.default || m.Anthropic; }
-  catch (e) { console.warn(`[미장 소개] SDK 없음: ${e.message}`); return {}; }
-  const client = new Anthropic();
+  if (!items.length) return {};
   const list = items.map((x) => `[${x.s}] ${x.n}\n${x._full}`).join("\n\n");
-  try {
-    const res = await client.beta.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 4000,
-      output_config: { effort: "low" },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: "미국 상장사 소개를 한국 개인 투자자용으로 아주 짧게 요약한다. 회사마다 한국어 한 줄(35자 안팎): 무엇을 만들거나 파는 회사인지 + 가장 눈에 띄는 특징. 투자 의견, 주가 전망, 과장 표현은 쓰지 않는다. 가운뎃점(·)을 쓰지 않는다. 결과는 JSON 객체 하나만: {\"티커\": \"한 줄\"}.",
-      messages: [{ role: "user", content: list }],
-    });
-    if (res.stop_reason === "refusal") { console.warn("[미장 소개] 요약 거절"); return {}; }
-    const text = res.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-    const m = text.match(/\{[\s\S]*\}/);
-    const j = m ? JSON.parse(m[0]) : {};
-    const out = {};
-    for (const x of items) { const t = typeof j[x.s] === "string" ? j[x.s].replace(/\s+/g, " ").trim() : ""; if (t) out[x.s] = t.slice(0, 80); }
-    return out;
-  } catch (e) { console.warn(`[미장 소개] 요약 실패: ${e.message}`); return {}; }
+  const j = await askJson("미장 소개", "미국 상장사 소개를 한국 개인 투자자용으로 아주 짧게 요약한다. 회사마다 한국어 한 줄(35자 안팎): 무엇을 만들거나 파는 회사인지 + 가장 눈에 띄는 특징. 투자 의견, 주가 전망, 과장 표현은 쓰지 않는다. 가운뎃점(·)을 쓰지 않는다. 결과는 JSON 객체 하나만: {\"티커\": \"한 줄\"}.", list, 4000);
+  const out = {};
+  for (const x of items) { const t = typeof j?.[x.s] === "string" ? j[x.s].replace(/\s+/g, " ").trim() : ""; if (t) out[x.s] = t.slice(0, 80); }
+  return out;
 }
 
 // prev: 지난 us-desc.json, want: 화면에 나오는 티커들(ETF 제외)

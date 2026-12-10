@@ -14,7 +14,7 @@ on:
   push:
     # main만 (작업 브랜치 push가 main 이어달리기를 취소하던 문제, 12-10)
     branches: [main]
-    paths: ["tools/market.mjs", "tools/usmarket.mjs", "tools/usnews.mjs", "tools/usnewsen.mjs", "tools/usdesc.mjs", ".github/workflows/market.yml"]
+    paths: ["tools/market.mjs", "tools/usmarket.mjs", "tools/usnews.mjs", "tools/usnewsen.mjs", "tools/usdesc.mjs", "tools/claude.mjs", ".github/workflows/market.yml"]
   workflow_dispatch:
 permissions:
   contents: write
