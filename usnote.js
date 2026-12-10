@@ -180,7 +180,11 @@
     Object.assign(indOf, US_FIX);
     // 12-10 사용자 "반도체 3배롱도 숏도 반도체지": ETF는 업종 표에 없음 → 이름으로 기초 섹터를 붙임(롱·숏·배수 상관없이 같은 색)
     for (const r of VIEW?.rows || []) if (!indOf[r[1]]) { const k = etfInd(r[1], r[2]); if (k) indOf[r[1]] = k; }
-    for (const r of VIEW?.rows || []) { const k = indOf[r[1]]; if (k && !SC.has(k) && SC.size < US_COLORS.length) SC.set(k, US_COLORS[SC.size]); }
+    // 12-10: 색은 조회순위 20 + 등락률 순위를 합쳐 많은 섹터부터(조회순위에만 있는 섹터도 색·범례가 생기게)
+    const vcn = new Map();
+    for (const r of (VIEW?.rows || []).slice(0, 20)) { const k = indOf[r[1]]; if (k) vcn.set(k, (vcn.get(k) || 0) + 1); }
+    const keys = [...new Set([...vcn.keys(), ...cnt.keys()])].sort((a, b) => (vcn.get(b) || 0) - (vcn.get(a) || 0) || (cnt.get(b) || 0) - (cnt.get(a) || 0)); // 조회순위에 많은 섹터 먼저, 그다음 등락률
+    SC = new Map(keys.slice(0, US_COLORS.length).map((k, i) => [k, US_COLORS[i]]));
     IND = indOf;
     const etcN = gn.length - order.filter(([k]) => SC.has(k)).reduce((a, [, n]) => a + n, 0);
     const gBar = order.length ? `<div class="vr-bar ug-bar" aria-hidden="true">${order.filter(([k]) => SC.has(k)).map(([k, n]) => `<i style="flex:${n};background:${SC.get(k)}"></i>`).join("")}${etcN ? `<i class="etc" style="flex:${etcN}"></i>` : ""}</div><div class="vr-lg ug-lg">${order.filter(([k]) => SC.has(k)).map(([k, n]) => `<button type="button" data-uspick="${esc(k)}" aria-pressed="${usPick === k}" style="--vc:${SC.get(k)}"><i></i>${esc(k)} ${n}</button>`).join("")}</div>` : "";
@@ -234,7 +238,13 @@
     if (!V) return "";
     const old = Date.now() - V.at > 30 * 60e3;
     const rows = V.rows.slice(0, 20).map(([rk, tk, nm, , rate]) => { const k = IND[tk]; return `<a class="uv-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-view"${etfInd(tk, nm) ? "" : ` data-usd="${esc(tk)}" data-usn="${esc(nm)}"`}><span class="uv-rk">${rk}</span><span class="uv-nm"><b${SC.has(k) ? ` class="uv-hl" style="--vc:${SC.get(k)}"` : ""}${k ? ` title="${esc(k)}"` : ""}${short(nm || tk).length >= 6 ? ` data-long="${short(nm || tk).length >= 7 ? 2 : 1}"` : ""}>${esc(short(nm || tk))}</b><small>${esc(tk)}${k ? ` · ${esc(k)}` : ""}</small></span>${rate != null ? `<i class="${cls(rate)}">${sg(rate)}</i>` : ""}</a>`; }).join("");
-    return `<section class="macro usn-box">${head("실시간 조회순위", `${old ? "" : `<span class="usn-live">실시간</span> `}${kHm(V.at)} 기준`)}<div class="uv-grid">${rows}</div><p class="usn-note">키움증권 미국주식 실시간 조회 순위(1분)예요. 많이 찾아본 종목 순서이며 매수 추천이 아닙니다.</p></section>`;
+    // 12-10 사용자 "조회순위에 색만 칠해져 있고 분류 바가 없네": 등락률 순위와 같은 비율 막대 + 범례(같은 색, 누르면 그 섹터만)
+    const vc = new Map();
+    for (const r of V.rows.slice(0, 20)) { const k = IND[r[1]]; if (k) vc.set(k, (vc.get(k) || 0) + 1); }
+    const vo = [...vc].filter(([k]) => SC.has(k)).sort((a, b) => b[1] - a[1]);
+    const vEtc = Math.min(20, V.rows.length) - vo.reduce((a, [, n]) => a + n, 0);
+    const vBar = vo.length ? `<div class="vr-bar ug-bar" aria-hidden="true">${vo.map(([k, n]) => `<i style="flex:${n};background:${SC.get(k)}"></i>`).join("")}${vEtc ? `<i class="etc" style="flex:${vEtc}"></i>` : ""}</div><div class="vr-lg ug-lg">${vo.map(([k, n]) => `<button type="button" data-uspick="${esc(k)}" aria-pressed="${usPick === k}" style="--vc:${SC.get(k)}"><i></i>${esc(k)} ${n}</button>`).join("")}</div>` : "";
+    return `<section class="macro usn-box">${head("실시간 조회순위", `${old ? "" : `<span class="usn-live">실시간</span> `}${kHm(V.at)} 기준`)}${vBar}<div class="uv-grid">${rows}</div><p class="usn-note">키움증권 미국주식 실시간 조회 순위(1분)예요. 많이 찾아본 종목 순서이며 매수 추천이 아닙니다.</p></section>`;
   }
 
   // ── 일정이슈: 美 일정만 (한국 시각) ──
