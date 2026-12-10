@@ -53,6 +53,7 @@ for (const [name, vp] of [["모바일", { width: 390, height: 844 }], ["PC", { w
   }
   // 미장노트(12-10): 헤더 전환 버튼으로 바꾸면 미장 화면이 보이고 국장 탭은 숨는지
   await page.click("#noteSw", { timeout: 5000 }).catch((e) => fail(`${name}: 미장노트 전환 버튼 클릭 실패 ${e.message.split("\n")[0]}`));
+  await page.click('#noteMenu [data-note-to="us"]', { timeout: 5000 }).catch((e) => fail(`${name}: 미장노트 메뉴 클릭 실패 ${e.message.split("\n")[0]}`));
   await page.waitForTimeout(400);
   const us = await page.evaluate(() => ({ note: document.documentElement.dataset.note, shown: !!document.getElementById("usnote")?.offsetParent }));
   if (us.note !== "us" || !us.shown) fail(`${name}: 미장노트로 안 바뀜`);

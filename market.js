@@ -249,7 +249,17 @@
     window.scrollTo({ top: 0, behavior: "instant" });
     window.dispatchEvent(new CustomEvent("note-change", { detail: v }));
   }
-  document.getElementById("noteSw")?.addEventListener("click", () => setNote(document.documentElement.dataset.note === "us" ? "kr" : "us"));
+  // B안(12-10 사용자): 누르면 두 노트 메뉴가 펼쳐지고, 고르면 바뀜
+  const sw = document.getElementById("noteSw"), menu = document.getElementById("noteMenu");
+  const openMenu = (on) => {
+    if (!menu) return;
+    if (on) { const r = sw.getBoundingClientRect(); menu.style.top = `${Math.round(r.bottom + 6)}px`; menu.style.left = `${Math.max(8, Math.round(r.left - 4))}px`; } // 헤더가 넘침을 자르는 곳이 있어 화면 기준(fixed)으로 띄움
+    menu.hidden = !on; sw.setAttribute("aria-expanded", on);
+  };
+  window.addEventListener("scroll", () => menu && !menu.hidden && openMenu(false), { passive: true });
+  sw?.addEventListener("click", (e) => { e.stopPropagation(); openMenu(menu.hidden); });
+  menu?.addEventListener("click", (e) => { const b = e.target.closest("[data-note-to]"); if (b) { openMenu(false); if (b.dataset.noteTo !== document.documentElement.dataset.note) setNote(b.dataset.noteTo); } });
+  document.addEventListener("click", (e) => { if (menu && !menu.hidden && !e.target.closest("#noteMenu")) openMenu(false); });
   document.getElementById("usnote")?.addEventListener("click", (e) => { const b = e.target.closest("[data-note-to]"); if (b) setNote(b.dataset.noteTo); });
   setInterval(() => document.visibilityState === "visible" && renderUsNote(), 60 * 1000);
   renderUsNote();
