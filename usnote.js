@@ -84,18 +84,24 @@
     const cards = grp.map((g, i) => `<div class="um-card"><div class="um-h"><b>${i + 1}. ${esc(g.k)}</b><span>${g.st.length}종목 <b>${amt(g.dv)}</b></span></div><div class="um-st">${g.st.slice(0, 5).map((x) => `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(x.s)}" target="_blank" rel="noopener" title="${esc(x.n)}" data-goatcounter-click="out-usn-mv"><b>${esc(x.s)}</b> <i class="${cls(x.pct)}">${sg(x.pct)}</i></a>`).join("")}</div></div>`).join("");
     const mvBox = `<section class="macro usn-box">${head("돈 몰린 업종", when)}${cards ? `<div class="um-list">${cards}</div>` : `<p class="usn-empty">미국 장 마감 뒤에 채워져요.</p>`}<p class="usn-note">+5% 이상 오른 종목(주가 $5 이상, 시총 $3억 이상)의 거래대금을 업종별로 더한 순서예요.</p></section>`;
     // 등락률 순위 (12-10 사용자 "미장에서도 단타"): 등락률 큰 순 20 (나스닥 공개 스크리너, 장중 10분마다)
-    const gn = V.gn || [];
-    const gRows = gn.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" title="${esc(n)}" data-goatcounter-click="out-usn-gain"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><b>${esc(s)}</b>${k ? ` <em class="us-ind">${esc(k)}</em>` : ""} <small>${esc(n)}</small></span><span class="ug-p">$${p}</span><span class="ug-dv">${amt(dvm)}</span><i class="${cls(pct)}">${sg(pct)}</i></a>`).join("");
-    const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", when)}<div class="ug-list">${gRows}</div><p class="usn-note">많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 미국 정규장(한국 23:30~06:00, 서머타임엔 22:30~05:00) 중 10분마다 바뀌고, 장 밖엔 전날 마감 기준이에요. 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
+    // 12-10 사용자 "한글 좀 넣어줄까, 옆에라도": 키움 usa20910(1분, 한글 이름) 우선, 15분 넘게 끊기면 나스닥 자료로
+    const indOf = Object.fromEntries((V.gn || []).map((g) => [g[0], g[2]]));
+    const KG = GAIN && Date.now() - GAIN.at < 15 * 60e3 ? GAIN : null;
+    const gn = KG ? KG.rows.slice(0, 20).map(([, tk, nm, en, p, rt, , dv]) => [tk, nm && nm !== tk ? nm : en, indOf[tk] || "", rt, dv, p]) : V.gn || [];
+    const gRows = gn.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" title="${esc(n)}" data-goatcounter-click="out-usn-gain"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><b>${esc(s)}</b>${k ? ` <em class="us-ind">${esc(k)}</em>` : ""} <small>${esc(n)}</small></span><span class="ug-p">$${p}</span><span class="ug-dv">${dvm != null ? amt(dvm) : ""}</span><i class="${cls(pct)}">${sg(pct)}</i></a>`).join("");
+    const gWhen = KG ? `<span class="usn-live">실시간</span> ${kHm(KG.at)} 기준 <small class="usn-int">1분마다</small>` : when;
+    const gNote = KG ? "키움증권 미국주식 전일대비 등락률 상위(1분)예요. 주가 $1 이상, 거래대금 $300만 이상, ETF 제외. 프리장·애프터장에도 움직여요." : "많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 미국 정규장(한국 23:30~06:00, 서머타임엔 22:30~05:00) 중 10분마다 바뀌고, 장 밖엔 전날 마감 기준이에요.";
+    const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", gWhen)}<div class="ug-list">${gRows}</div><p class="usn-note">${gNote} 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
     return viewBox() + gnBox + mvBox + secBox;
   }
 
   // 미국 실시간 조회순위 (키움 usa01980, AWS 서버 1분마다 → movers-data intraday/us-view.json). 테마 분류 없이 순위만
-  let VIEW = null, viewAt = 0;
+  let VIEW = null, GAIN = null, viewAt = 0;
   function loadView() {
     if (root.dataset.note !== "us" || document.body.dataset.tab !== "leaders" || Date.now() - viewAt < 55e3 || !window.dsMovers) return;
     viewAt = Date.now();
     window.dsMovers("intraday/us-view.json").then((j) => { if (j?.rows?.length) { VIEW = j; render(); } }).catch(() => {});
+    window.dsMovers("intraday/us-gain.json").then((j) => { if (j?.rows?.length) { GAIN = j; render(); } }).catch(() => {});
   }
   function viewBox() {
     const V = VIEW;
