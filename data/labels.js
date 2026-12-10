@@ -88,6 +88,7 @@ window.NEWS_LABELS = {
   "http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612100017&t=NN": { f: 0, c: 0, p: 0, note: "12-10 장전 판단: 시장 기사라 세 질문 대상 아님" },
   "https://www.edaily.co.kr/News/Read?newsId=01374326645677208&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article": { f: 0, c: 0, p: 0, note: "12-10 장전 판단: 시장 기사라 세 질문 대상 아님" },
   "https://www.news1.kr/world/international-economy/6381850": { f: 0, c: 0, p: 0, note: "12-10 장전 판단: 시장 기사라 세 질문 대상 아님" },
+  "https://www.news1.kr/world/international-economy/6381853": { f: 3, c: 3, p: 0, note: "12-10 장전 판단: 마이크론: 자사주 매입 족쇄가 풀린 건 처음이라 신선하고, 메모리주 얘기로 오늘 계속 회자될 법함" },
   "https://www.news1.kr/world/international-economy/6381852": { f: 0, c: 0, p: 0, note: "12-10 장전 판단: 시장 기사라 세 질문 대상 아님" },
   "https://news.einfomax.co.kr/news/articleView.html?idxno=4448771": { f: 0, c: 0, p: 0, note: "12-10 장전 판단: 삼성 AI 안경 체험기: 출시 소식은 이미 알려졌고 가벼운 기사" },
   "https://www.edaily.co.kr/News/Read?newsId=03286566645676880&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article": { f: 0, c: 0, p: 0, note: "12-10 장전 판단: 시장 기사라 세 질문 대상 아님" },

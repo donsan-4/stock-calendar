@@ -20,6 +20,8 @@
 window.PREMARKET = {
   "2026-12-10": {
     news: [
+      { theme: "반도체", title: "[속보] 美 반도체지수 3.29% 급등…마이크론 11%↑·SK하이닉스 ADR 4.7%↑", url: "https://www.news1.kr/world/international-economy/6381850", src: "뉴스1" },
+      { theme: "반도체", title: "마이크론 자사주 매입 기대에 11% 폭등…美 반도체지수 3.3% 급등", url: "https://www.news1.kr/world/international-economy/6381853", src: "뉴스1" },
       { theme: "반도체", title: "[미국 특징주] 엔비디아, 지연 분기보고서 제출…\"SEC·법무부 등 조사 중\" 공식화", url: "https://www.newspim.com/news/view/20261210000035", src: "뉴스핌" },
       { theme: "반도체", title: "브로드컴 4분기 실적, 월가 예상 웃돌아… AI 반도체 매출 245% 급증", url: "https://v.daum.net/v/20261210064232360" },
       { theme: "반도체", title: "메모리 반도체 ‘슈퍼사이클’에 먹구름⋯AI 투자 둔화 우려 확산", url: "https://www.etoday.co.kr/news/view/2658958?trc=main_newsflash", src: "이투데이" },
