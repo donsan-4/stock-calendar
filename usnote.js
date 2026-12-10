@@ -85,7 +85,7 @@
     const mvBox = `<section class="macro usn-box">${head("돈 몰린 업종", when)}${cards ? `<div class="um-list">${cards}</div>` : `<p class="usn-empty">미국 장 마감 뒤에 채워져요.</p>`}<p class="usn-note">+5% 이상 오른 종목(주가 $5 이상, 시총 $3억 이상)의 거래대금을 업종별로 더한 순서예요.</p></section>`;
     // 등락률 순위 (12-10 사용자 "미장에서도 단타"): 등락률 큰 순 20 (나스닥 공개 스크리너, 장중 10분마다)
     // 12-10 사용자 "한글 좀 넣어줄까, 옆에라도": 키움 usa20910(1분, 한글 이름) 우선, 15분 넘게 끊기면 나스닥 자료로
-    const indOf = { ...(U.ind || {}), ...Object.fromEntries((V.gn || []).filter((g) => g[2]).map((g) => [g[0], g[2]])) };
+    const indOf = { ...(U.ind || {}), ...Object.fromEntries((V.gn || []).filter((g) => g[2]).map((g) => [g[0], g[2]])), ...US_FIX }; // 사람 정정 US_FIX가 등락률 순위에도 먹게 처음부터 덮음
     const KG = GAIN && Date.now() - GAIN.at < 15 * 60e3 ? GAIN : null;
     const gn = KG ? KG.rows.slice(0, 20).map(([, tk, nm, en, p, rt, , dv]) => [tk, nm && nm !== tk ? nm : en, indOf[tk] || "", rt, dv, p]) : V.gn || [];
     // 섹터 색(12-10 사용자 "국장 테마별처럼 미장은 섹터별로"): 등락률 순위에 많은 섹터부터 국장 조회순위와 같은 파스텔 12색, 막대·범례 누르면 그 섹터만
@@ -101,9 +101,9 @@
     IND = indOf;
     const etcN = gn.length - order.filter(([k]) => SC.has(k)).reduce((a, [, n]) => a + n, 0);
     const gBar = order.length ? `<div class="vr-bar ug-bar" aria-hidden="true">${order.filter(([k]) => SC.has(k)).map(([k, n]) => `<i style="flex:${n};background:${SC.get(k)}"></i>`).join("")}${etcN ? `<i class="etc" style="flex:${etcN}"></i>` : ""}</div><div class="vr-lg ug-lg">${order.filter(([k]) => SC.has(k)).map(([k, n]) => `<button type="button" data-uspick="${esc(k)}" aria-pressed="${usPick === k}" style="--vc:${SC.get(k)}"><i></i>${esc(k)} ${n}</button>`).join("")}</div>` : "";
-    // 12-10 사용자 "너무 다 글씨가 잘려": 두 줄로. 윗줄 = 한글 이름(크게) + 티커, 아랫줄 = 섹터 알약 · 가격 · 거래대금. 한글 이름이 없으면(나스닥 자료) 티커가 크게
+    // 12-10 사용자 "거래대금이 눈에 잘 안 들어온다": 거래대금은 오른쪽 등락률 아래 굵게. 12-10 사용자 "너무 다 글씨가 잘려": 두 줄로. 윗줄 = 한글 이름(크게) + 티커, 아랫줄 = 섹터 알약 · 가격 · 거래대금. 한글 이름이 없으면(나스닥 자료) 티커가 크게
     const hasKo = (t) => /[가-힣]/.test(t || "");
-    const gRows = gn.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" title="${esc(n)}" data-goatcounter-click="out-usn-gain"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><span class="ug-l1">${hasKo(n) ? `<b>${esc(n)}</b><small>${esc(s)}</small>` : `<b>${esc(s)}</b><small>${esc(n)}</small>`}</span><span class="ug-l2">${k ? `<em class="us-ind"${SC.has(k) ? ` style="--vc:${SC.get(k)}"` : ""}>${esc(k)}</em>` : ""}<span>$${p}</span>${dvm != null ? `<span>${amt(dvm)}</span>` : ""}</span></span><i class="${cls(pct)}">${sg(pct)}</i></a>`).join("");
+    const gRows = gn.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" title="${esc(n)}" data-goatcounter-click="out-usn-gain"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><span class="ug-l1">${hasKo(n) ? `<b>${esc(n)}</b><small>${esc(s)}</small>` : `<b>${esc(s)}</b><small>${esc(n)}</small>`}</span><span class="ug-l2">${k ? `<em class="us-ind"${SC.has(k) ? ` style="--vc:${SC.get(k)}"` : ""}>${esc(k)}</em>` : ""}<span>$${p}</span></span></span><span class="ug-r"><i class="${cls(pct)}">${sg(pct)}</i>${dvm != null ? `<b class="ug-amt">${amt(dvm)}</b>` : ""}</span></a>`).join("");
     const gWhen = KG ? `<span class="usn-live">실시간</span> ${kHm(KG.at)} 기준 <small class="usn-int">1분마다</small>` : when;
     const gNote = KG ? "키움증권 미국주식 전일대비 등락률 상위(1분)예요. 주가 $1 이상, 거래대금 $300만 이상, ETF 제외. 프리장·애프터장에 20개가 안 차면 $50만 이상까지 넓혀요." : "많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 미국 정규장(한국 23:30~06:00, 서머타임엔 22:30~05:00) 중 10분마다 바뀌고, 장 밖엔 전날 마감 기준이에요.";
     const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", gWhen)}${gBar}<div class="ug-list">${gRows}</div><p class="usn-note">${gNote} 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
