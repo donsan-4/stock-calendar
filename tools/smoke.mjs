@@ -38,7 +38,7 @@ for (const [name, vp] of [["모바일", { width: 390, height: 844 }], ["PC", { w
   const errs = [];
   page.on("pageerror", (e) => errs.push(e.message));
   page.on("dialog", (d) => d.dismiss());
-  await page.goto(`${BASE}/?splash=0`, { waitUntil: "load", timeout: 30000 });
+  await page.goto(`${BASE}/?splash=0&note=kr`, { waitUntil: "load", timeout: 30000 }); // 밤 22시~7시엔 미장노트가 먼저 열려서 국장노트로 고정
   await page.waitForTimeout(2500);
   const len = await page.evaluate(() => document.body.innerText.replace(/\s+/g, "").length);
   console.log(`${name}: 본문 ${len}자`);
@@ -50,6 +50,17 @@ for (const [name, vp] of [["모바일", { width: 390, height: 844 }], ["PC", { w
     await page.waitForTimeout(400);
     const on = await page.$eval(`#tabbar button[data-tab="${t}"]`, (b) => b.getAttribute("aria-current"));
     if (on !== "true" && on !== "page") fail(`${name}: '${t}' 탭을 눌러도 안 바뀜`);
+  }
+  // 미장노트(12-10): 헤더 전환 버튼으로 바꾸면 미장 화면이 보이고 국장 탭은 숨는지
+  await page.click("#noteSw", { timeout: 5000 }).catch((e) => fail(`${name}: 미장노트 전환 버튼 클릭 실패 ${e.message.split("\n")[0]}`));
+  await page.waitForTimeout(400);
+  const us = await page.evaluate(() => ({ note: document.documentElement.dataset.note, shown: !!document.getElementById("usnote")?.offsetParent }));
+  if (us.note !== "us" || !us.shown) fail(`${name}: 미장노트로 안 바뀜`);
+  for (const t of tabs) {
+    await page.click(`#tabbar button[data-tab="${t}"]`, { timeout: 5000 }).catch((e) => fail(`${name}: 미장노트 '${t}' 탭 클릭 실패 ${e.message.split("\n")[0]}`));
+    await page.waitForTimeout(300);
+    const vis = await page.$eval(`#usnote [data-p="${t}"]`, (el) => !!el.offsetParent && el.innerText.trim().length > 0).catch(() => false);
+    if (!vis) fail(`${name}: 미장노트 '${t}' 탭 화면이 비어 있음`);
   }
   for (const e of errs) fail(`${name}: JS 오류 ${e}`);
   await page.close();

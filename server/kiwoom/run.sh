@@ -9,6 +9,7 @@ case "$job" in
   intraday) py=donsan_intraday; lim=170; log=intraday/intraday_cron.txt ;;
   movers)   py=donsan_movers;   lim=3600; log=movers_cron.txt ;;
   themes)   py=donsan_themes;   lim=1200; log=themes_cron.txt ;;
+  usview)   py=donsan_usview;   lim=50;   log=intraday/usview_cron.txt ;;
   *) echo "모르는 작업: $job"; exit 1 ;;
 esac
 mkdir -p $W/kiwoom_data/intraday

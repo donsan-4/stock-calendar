@@ -4,6 +4,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { stateOf, backtest } from "./riskfilter.mjs";
 import { usMarket } from "./usmarket.mjs";
+import { usNews } from "./usnews.mjs";
 
 // sym: Yahoo Finance 심볼, inv: 클릭 시 열리는 인베스팅닷컴 페이지, kind: 표시 방식
 const ITEMS = [
@@ -289,6 +290,10 @@ try { filter = JSON.parse(await readFile(oldPath, "utf8")).filter || null; } cat
 let us = null;
 try { us = JSON.parse(await readFile(oldPath, "utf8")).us || null; } catch {}
 try { us = await usMarket(chart, us); } catch (e) { console.warn(`[실패] 전일 미장: ${e.message}`); }
+// 미장노트 주요뉴스(12-10): 15분에 한 번 네이버 뉴스 검색 (키 없으면 이전 값)
+let usnews = null;
+try { usnews = JSON.parse(await readFile(oldPath, "utf8")).usnews || null; } catch {}
+try { usnews = await usNews(usnews); } catch (e) { console.warn(`[실패] 미장 뉴스: ${e.message}`); }
 
-await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}) }, null, 1) + "\n");
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);

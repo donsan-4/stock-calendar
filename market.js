@@ -163,6 +163,97 @@
     host.hidden = false;
   }
 
+  // ── 미장노트 (12-10 사용자 "낮에는 트레이딩, 밤에는 인베스팅"): 국장 1분시황 틀 그대로 미국판 ──
+  //   상태 줄(프리마켓/정규장/마감, 한국 시각) → 미장 지표 4칸 → 돈의 흐름(양 방향 심리) → 섹터와 특징 종목
+  //   지연 시세(야후 공개 자료). 미국 정규장 중엔 10분마다 장중 섹터와 종목(us.live), 그 밖엔 전일 마감(us)
+  const etNow = (t = Date.now()) => {
+    const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(t));
+    const g = (k) => p.find((x) => x.type === k)?.value;
+    const h = +g("hour") % 24, m = +g("minute");
+    const kh = new Date(t + 9 * 36e5).getUTCHours();
+    return { wd: g("weekday"), min: h * 60 + m, off: ((kh - h + 24) % 24) }; // off = 한국이 뉴욕보다 몇 시간 빠른지(14 또는 13)
+  };
+  const usStatus = () => {
+    const e = etNow(), wk = !["Sat", "Sun"].includes(e.wd);
+    const k = (etMin) => { const m = (etMin + e.off * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+    const left = (to) => { const d = to - e.min, h = Math.floor(d / 60), m = d % 60; return h ? `${h}시간 ${m}분` : `${m}분`; };
+    if (wk && e.min >= 570 && e.min < 960) return { st: "live", lb: "정규장", txt: `한국 ${k(960)} 마감까지 ${left(960)}` };
+    if (wk && e.min >= 240 && e.min < 570) return { st: "pre", lb: "프리마켓", txt: `한국 ${k(570)} 본장 개장, ${left(570)} 남음` };
+    if (wk && e.min >= 960 && e.min < 1200) return { st: "post", lb: "애프터마켓", txt: `정규장은 한국 ${k(960)}에 마감` };
+    return { st: "off", lb: wk || e.wd === "Sun" ? "장 마감" : "주말 휴장", txt: `다음 본장은 한국 ${k(570)} 개장` };
+  };
+  function renderUsNote() {
+    const host = document.getElementById("usnBrief");
+    if (!host || document.documentElement.dataset.note !== "us") return;
+    const data = lastData;
+    const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const W = ["일", "월", "화", "수", "목", "금", "토"];
+    const dLb = (d) => { const x = new Date(d + "T12:00:00Z"); return `${x.getUTCMonth() + 1}.${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
+    const S = usStatus();
+    const head = `<div class="usn-st ${S.st}"><span class="usn-dot" aria-hidden="true"></span><b>미국 ${S.lb}</b><span>${S.txt}</span></div>`;
+    if (!data) { host.innerHTML = head + `<p class="usn-empty">미장 자료를 불러오는 중이에요.</p>`; return; }
+    const all = [...(data.items || []), ...(data.extra || [])], by = (id) => all.find((x) => x.id === id && x.price != null);
+    const now = kst(data.updated);
+    // 1) 미장 지표 4칸 (국장 '시장 지표'와 같은 카드)
+    const cards = [["nqf"], ["ixic"], ["spx"], ["sox", "SOX"]].map(([id, nm]) => {
+      const it = by(id); if (!it) return "";
+      const dir = it.pct > 0 ? "up" : it.pct < 0 ? "down" : "flat", ar = dir === "up" ? "▲" : dir === "down" ? "▼" : "";
+      const closed = id !== "nqf" && (!it.time || data.updated - it.time > 40 * 60e3);
+      return `<a class="mk-item ${dir}" href="https://kr.investing.com/${it.inv}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-${id}" title="${esc(nm || it.name)} 인베스팅닷컴에서 보기">
+          <span class="mk-name">${esc(nm || it.name)}${closed ? `<i>마감</i>` : ""}</span>
+          <span class="mk-price">${priceTxt(it)}</span>
+          <span class="mk-chg">${it.pct != null ? `${ar}${Math.abs(it.pct).toFixed(2)}%` : ""} <small>${chgTxt(it)}</small></span>
+          ${spark(it)}
+        </a>`;
+    }).join("");
+    const mk = `<div class="market usn-mk"><div class="mk-head"><span class="mk-l"><span class="eyebrow">미장 지표</span></span><span class="mk-time">${now.md} ${now.hm} 기준<span class="mk-delay"> 지연 시세</span></span></div><div class="mk-row">${cards}</div></div>`;
+    // 2) 돈의 흐름: 정규장 중이고 장중 값이 20분 안이면 장중, 아니면 전일 마감
+    const U = data.us || {};
+    const L = S.st === "live" && U.live?.at && Date.now() - U.live.at < 20 * 60e3 ? U.live : null;
+    const V = L || U;
+    const pct = (v) => `<b class="us-pct${v < 0 ? " dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(2)}%</b>`;
+    const row = (k, name, body) => `<div class="mx-row mx-${k}"><span class="mx-k">${name}</span><span class="mx-v">${body}</span></div>`;
+    const LV = { rich: "많음", mid: "보통", dry: "적음" }, lvOf = (r) => r >= 1.2 ? "rich" : r <= 0.8 ? "dry" : "mid";
+    const vl = (id, nm) => { const v = U.vol?.[id]; if (!v) return ""; const lv = lvOf(v.r); return `<span class="mx-ln"><span class="mx-t">${nm} 거래량 <small class="mx-r${lv === "mid" ? "" : " " + lv}">평소 ${v.r.toFixed(1)}배</small></span><b class="mx-lv ${lv}" title="${nm} 지수 거래량이 직전 60거래일 평균의 ${v.r.toFixed(2)}배 (1.2배 이상 많음, 0.8배 이하 적음)">${LV[lv]}</b></span>`; };
+    const qty = U.vol ? `<span class="mx-mk2">${vl("ixic", "나스닥")}${vl("spx", "S&amp;P500")}</span>${L && U.d ? `<small class="usn-k">${dLb(U.d)} 마감 기준</small>` : ""}` : `<span class="mx-e">거래량 기록 준비 중</span>`;
+    const stkOf = (n) => (V.stk || []).find((x) => x.k && (x.k === n || n.includes(x.k) || x.k.includes(n)));
+    const way = (V.sec || []).length ? V.sec.map((x) => { const st = stkOf(x.n); return `<span class="mx-th"><span class="br-tm usn-tm"><i></i>${esc(x.n)}</span>${pct(x.pct)}${st ? `<span class="mx-ar">→</span><b class="usn-tk">${esc(st.s)}</b>` : ""}</span>`; }).join("") : `<span class="mx-e">기록 없음</span>`;
+    const f = data.fng, fLv = f && typeof f.score === "number" ? (f.score < 25 ? "xf" : f.score < 45 ? "f" : f.score <= 55 ? "n" : f.score <= 75 ? "g" : "xg") : null;
+    const vix = by("vix");
+    const feel = (fLv ? `<a class="mx-fng" data-lv="${fLv}" href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener" data-goatcounter-click="out-usn-fng" title="CNN 공포탐욕 지수 (새 창)">공포탐욕 <b>${f.score}</b> ${{ xf: "극단적 공포", f: "공포", n: "중립", g: "탐욕", xg: "극단적 탐욕" }[fLv]}</a>` : "")
+      + (vix ? `<span class="mx-fng" title="VIX 변동성 지수 (20 넘으면 불안 구간으로 봄)">VIX <b>${vix.price.toFixed(1)}</b>${vix.pct != null ? ` ${vix.pct > 0 ? "▲" : "▼"}${Math.abs(vix.pct).toFixed(1)}%` : ""}</span>` : "")
+      + (f?.pc ? `<span class="mx-fng" title="CNN 풋콜 비율 (1 넘으면 하락 대비가 많음)">풋콜 <b>${f.pc.toFixed(2)}</b></span>` : "");
+    const N = data.filter?.now, gp = (k, nm) => N?.[k]?.gap != null ? `<span class="rk-i${N[k].gap < 0 ? " neg" : ""}">${nm} <b>${N[k].gap > 0 ? "+" : ""}${N[k].gap.toFixed(1)}%</b></span>` : "";
+    const rk = N ? [gp("ixic", "나스닥"), gp("spx", "S&amp;P500")].filter(Boolean).join(`<i class="rk-c">,</i> `) : "";
+    const down = N && ["ixic", "spx"].filter((k) => N[k]?.state === "down");
+    const risk = rk ? `<span class="rk${down.length ? " rk-on" : ""}"><span class="rk-l">${rk}</span>${down.length ? `<b class="rk-h">${down.map((k) => ({ ixic: "나스닥", spx: "S&amp;P500" })[k]).join(", ")} 20일선 이탈 주의</b>` : ""}</span>` : "";
+    const when = L ? `<span class="usn-live">장중</span> ${kst(L.at).hm} 기준` : U.d ? `${dLb(U.d)} 마감` : "";
+    const flow = `<section class="macro usn-box"><div class="mc-head"><h3>돈의 흐름</h3><span class="mc-time">${when}</span></div><div class="mx usn-mx"><div class="mx-rows">${risk ? row("rf", "시장 필터 <small class=\"rk-k\">20일선 대비</small>", risk) : ""}${row("q", "돈의 양", qty)}${row("w", "돈의 방향", way)}${feel ? row("f", "돈의 심리", feel) : ""}</div></div></section>`;
+    // 3) 섹터 + 특징 종목 (국장 '전일 미장'과 같은 줄)
+    const fx = by("usdkrw")?.price;
+    const amt = (m) => { if (!fx) return m >= 1000 ? `$${(m / 1000).toFixed(1)}B` : `$${m}M`; const eok = (m * 1e6 * fx) / 1e8; return eok >= 10000 ? `${(eok / 10000).toFixed(1)}조` : `${Math.round(eok).toLocaleString("en-US")}억`; };
+    const yh = (s, k) => `href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-${k}"`;
+    const secRow = (x) => `<a class="us-row" ${yh(x.s, "sec")} title="${esc(x.n)} (${esc(x.s)}) Yahoo Finance에서 보기"><span class="us-nm">${esc(x.n)}</span><span class="us-tk">${esc(x.s)}</span>${pct(x.pct)}</a>`;
+    const sec = (V.sec || []).map(secRow).join(""), wk = (V.wk || []).map(secRow).join("");
+    const stk = (V.stk || []).map((x) => `<a class="us-row" ${yh(x.s, "stk")} title="${esc(x.n)}${x.ie ? ` (${esc(x.ie)})` : ""}, 거래대금 약 $${x.dv.toLocaleString("en-US")}M${x.vx ? `, 평소 거래량의 ${x.vx}배` : ""}"><span class="us-nm"><b>${esc(x.s)}</b>${x.k ? ` <i class="us-ind">${esc(x.k)}</i>` : ""} <small>${esc(x.n)}</small></span><span class="us-amt">${amt(x.dv)}</span>${pct(x.pct)}</a>`).join("");
+    const lists = sec || stk ? `<section class="macro usmk usn-box"><div class="mc-head"><h3>${L ? "지금 미장" : "전일 미장"}</h3><span class="mc-time">${when}</span></div><div class="us-body">${sec ? `<section class="us-grp"><h4 class="mc-gh">강한 섹터</h4>${sec}${wk ? `<h4 class="mc-gh usn-wk">약한 섹터</h4>${wk}` : ""}</section>` : ""}${stk ? `<section class="us-grp"><h4 class="mc-gh">특징 종목 <small>+7% 이상, 거래대금순</small></h4>${stk}</section>` : ""}</div></section>` : "";
+    const foot = `<p class="usn-foot">지연 시세이며 참고용이고 투자 권유가 아닙니다.</p><button type="button" class="usn-back" data-note-to="kr">국장노트로 가기</button>`;
+    host.innerHTML = head + mk + flow + lists + foot;
+  }
+  window.renderUsNote = renderUsNote;
+  // 헤더 '국장노트/미장노트' 누르면 전환 (고른 건 6시간 기억, 그 뒤엔 다시 시간 기준)
+  function setNote(v) {
+    document.documentElement.dataset.note = v;
+    try { localStorage.setItem("sc:note", JSON.stringify({ v, at: Date.now() })); } catch {}
+    renderUsNote();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    window.dispatchEvent(new CustomEvent("note-change", { detail: v }));
+  }
+  document.getElementById("noteSw")?.addEventListener("click", () => setNote(document.documentElement.dataset.note === "us" ? "kr" : "us"));
+  document.getElementById("usnote")?.addEventListener("click", (e) => { const b = e.target.closest("[data-note-to]"); if (b) setNote(b.dataset.noteTo); });
+  setInterval(() => document.visibilityState === "visible" && renderUsNote(), 60 * 1000);
+  renderUsNote();
+
   document.getElementById("macro")?.addEventListener("click", (e) => { if (e.target.closest("[data-mcmore]")) { macroOpen = !macroOpen; renderMacro(); } });
   window.renderMacro = renderMacro;
 
@@ -198,6 +289,7 @@
     window.dispatchEvent(new Event("market-data"));
     renderMacro();
     renderUs();
+    renderUsNote();
     // 맨 위 지표 띠는 코스피·코스닥·나스닥선물만. 나머지는 1분요약 탭 '매크로 한눈에'에서 (중복 없이)
     const TOP = ["kospi", "kosdaq", "nqf"];
     const items = TOP.map((id) => (data.items || []).find((it) => it.id === id)).filter((it) => it && it.price != null);
