@@ -320,6 +320,6 @@ try { usbrief = await usBrief(usbrief, { items: [...items, ...extra], us, fng, f
 // 주요뉴스 시간대별 브리핑(12-11, usflash.mjs): 한국 시각 매시 한 번
 let usflash = null;
 try { usflash = JSON.parse(await readFile(oldPath, "utf8")).usflash || null; } catch {}
-try { usflash = await usFlash(usflash, { items: [...items, ...extra], us, usnews }); } catch (e) { console.warn(`[실패] 미장 브리핑: ${e.message}`); }
+try { usflash = await usFlash(usflash, { items: [...items, ...extra], us, usnews, chart }); } catch (e) { console.warn(`[실패] 미장 브리핑: ${e.message}`); }
 await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews } : {}), ...(usbrief ? { usbrief } : {}), ...(usnsum ? { usnsum } : {}), ...(econ ? { econ } : {}), ...(usflash ? { usflash } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);
