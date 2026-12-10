@@ -315,7 +315,7 @@ try { usnsum = await usNewsSum(usnsum, usnews); } catch (e) { console.warn(`[실
 let econ = null;
 try { econ = JSON.parse(await readFile(oldPath, "utf8")).econ || null; } catch {}
 try { econ = await econCal(econ); } catch (e) { console.warn(`[실패] 美 지표: ${e.message}`); }
-try { usbrief = await usBrief(usbrief, { items: [...items, ...extra], us, fng, filter, usnews }); } catch (e) { console.warn(`[실패] 1분미장 시황: ${e.message}`); }
+try { usbrief = await usBrief(usbrief, { items: [...items, ...extra], us, fng, filter, usnews, econ }); } catch (e) { console.warn(`[실패] 1분미장 시황: ${e.message}`); }
 
 // 주요뉴스 시간대별 브리핑(12-11, usflash.mjs): 한국 시각 매시 한 번
 let usflash = null;
