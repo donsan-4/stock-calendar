@@ -578,7 +578,49 @@
   window.dsAgenda = (ds) => { agPick = US_EV; try { return agendaCard(ds || todayStr); } finally { agPick = null; } };
   window.dsAgendaSet = (o) => { if (o.star) { state.star = o.star; store.set("star", state.star); } if (o.full) { agFull = !agFull; store.set("agFull", agFull); } };
   window.dsToday = () => todayStr;
-  const agEvs = (d) => agPick ? (byDate[d] || []).filter(agPick).sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0) || (a._ksort || a.time || "").localeCompare(b._ksort || b.time || "") || a._i - b._i) : filtered(d);
+  // 美 경제지표 실제·예상·이전(12-11 사용자 "세이브처럼 지표 같은 거"): market.json econ(tools/econcal.mjs, 포렉스팩토리 주간 캘린더)
+  //  events.js에 같은 지표가 있으면 그 일정 아래에 값 줄을 붙이고, 없으면 같은 묶음(CPI·고용·PCE…)끼리 한 일정으로 더함
+  const EC_KO = { "CPI m/m": "CPI 전월비", "CPI y/y": "CPI 전년비", "Core CPI m/m": "근원 CPI 전월비", "Core CPI y/y": "근원 CPI 전년비", "PPI m/m": "PPI 전월비", "PPI y/y": "PPI 전년비", "Core PPI m/m": "근원 PPI 전월비", "Core PPI y/y": "근원 PPI 전년비",
+    "Non-Farm Employment Change": "비농업 고용", "Unemployment Rate": "실업률", "Average Hourly Earnings m/m": "시간당 임금 전월비", "Unemployment Claims": "신규 실업수당 청구", "ADP Non-Farm Employment Change": "ADP 민간고용", "JOLTS Job Openings": "JOLTS 구인건수",
+    "Core PCE Price Index m/m": "근원 PCE 전월비", "Core PCE Price Index y/y": "근원 PCE 전년비", "PCE Price Index m/m": "PCE 전월비", "PCE Price Index y/y": "PCE 전년비", "Personal Income m/m": "개인소득", "Personal Spending m/m": "개인소비",
+    "Retail Sales m/m": "소매판매", "Core Retail Sales m/m": "근원 소매판매", "Advance GDP q/q": "GDP 속보치", "Prelim GDP q/q": "GDP 잠정치", "Final GDP q/q": "GDP 확정치", "Advance GDP Price Index q/q": "GDP 물가 속보치",
+    "ISM Manufacturing PMI": "ISM 제조업 PMI", "ISM Services PMI": "ISM 서비스업 PMI", "ISM Manufacturing Prices": "ISM 제조업 물가", "ISM Services Prices": "ISM 서비스업 물가", "Flash Manufacturing PMI": "S&P 제조업 PMI(예비)", "Flash Services PMI": "S&P 서비스업 PMI(예비)",
+    "Federal Funds Rate": "기준금리", "FOMC Statement": "FOMC 성명", "FOMC Press Conference": "FOMC 기자회견", "FOMC Meeting Minutes": "FOMC 의사록", "FOMC Economic Projections": "FOMC 경제전망",
+    "Prelim UoM Consumer Sentiment": "미시간대 소비자심리(예비)", "Revised UoM Consumer Sentiment": "미시간대 소비자심리(확정)", "Prelim UoM Inflation Expectations": "미시간대 기대인플레(예비)", "Revised UoM Inflation Expectations": "미시간대 기대인플레(확정)", "CB Consumer Confidence": "콘퍼런스보드 소비자신뢰",
+    "Empire State Manufacturing Index": "뉴욕 연은 제조업", "Philly Fed Manufacturing Index": "필라델피아 연은 제조업", "Durable Goods Orders m/m": "내구재 주문", "Core Durable Goods Orders m/m": "근원 내구재 주문", "Industrial Production m/m": "산업생산",
+    "Building Permits": "건축허가", "Housing Starts": "주택착공", "Existing Home Sales": "기존주택판매", "New Home Sales": "신규주택판매", "Pending Home Sales m/m": "주택 계약", "Crude Oil Inventories": "원유 재고", "Natural Gas Storage": "천연가스 재고",
+    "Trade Balance": "무역수지", "Federal Budget Balance": "재정수지", "Import Prices m/m": "수입물가", "Employment Cost Index q/q": "고용비용지수", "Prelim Nonfarm Productivity q/q": "노동생산성(예비)", "Prelim Unit Labor Costs q/q": "단위노동비용(예비)" };
+  const EC_FAM = [["CPI", /\bCPI\b/, /CPI|소비자물가/, 1], ["PPI", /\bPPI\b/, /PPI|생산자물가/], ["고용보고서", /Non-Farm Employment Change|^Unemployment Rate|Average Hourly/, /고용보고서|비농업|실업률/, 1], ["PCE", /PCE|Personal (Income|Spending)/, /PCE|개인소득|개인소비/, 1],
+    ["신규 실업수당 청구", /Unemployment Claims/, /실업수당/], ["소매판매", /Retail Sales/, /소매판매/], ["GDP", /GDP/, /GDP|국내총생산/], ["ISM 제조업", /ISM Manufacturing/, /ISM.*제조업/], ["ISM 서비스업", /ISM Services/, /ISM.*(서비스|비제조)/],
+    ["FOMC", /FOMC|Federal Funds Rate/, /FOMC|기준금리/, 1], ["JOLTS", /JOLTS/, /JOLTS|구인/], ["미시간대 소비자심리", /UoM/, /미시간/]];
+  const ecNum = (s) => { const m = String(s || "").replace(/,/g, "").match(/-?\d+(\.\d+)?/); if (!m) return null; let v = +m[0]; if (/K$/i.test(s)) v *= 1e3; else if (/M$/i.test(s)) v *= 1e6; else if (/B$/i.test(s)) v *= 1e9; return v; };
+  function ecRows(L) {
+    return `<span class="ag-ec">${L.map((x) => {
+      const a = ecNum(x.a), f = ecNum(x.f), dir = a != null && f != null && a !== f ? (a > f ? "up" : "dn") : "";
+      const v = [x.a ? `실제 <b class="${dir}">${esc(x.a)}</b>` : "", x.f ? `예상 ${esc(x.f)}` : "", x.p ? `이전 ${esc(x.p)}` : ""].filter(Boolean).join(" &nbsp;");
+      return `<span class="ec-r"><span class="ec-n">${esc(EC_KO[x.n] || x.n)}</span>${v ? `<span class="ec-v">${v}</span>` : ""}</span>`;
+    }).join("")}</span>`;
+  }
+  function ecMerge(d, base) {
+    const E = (window.MARKET_DATA?.econ?.list || []).filter((x) => x.d === d && !/Auction/.test(x.n) && (EC_KO[x.n] || x.i === "H"));
+    if (!E.length) return base;
+    const out = base.map((e) => ({ ...e })), extra = new Map();
+    for (const x of E) {
+      const fam = EC_FAM.find((f) => f[1].test(x.n));
+      const host = fam && out.find((e) => !e._synth && fam[2].test(e.title || ""));
+      if (host) { (host._ec ||= []).push(x); continue; }
+      const k = fam ? fam[0] : x.n;
+      if (!extra.has(k)) extra.set(k, { date: d, title: fam ? fam[0] : (EC_KO[x.n] || x.n), cat: "us", _synth: 1, _ec: [], _i: 9e4 + extra.size, et: x.t, hot: false, mark: false });
+      const e = extra.get(k); e._ec.push(x);
+      if (x.i === "H") { if (fam && fam[3]) e.hot = true; else e.mark = true; }
+    }
+    for (const e of extra.values()) {
+      if (e.et) try { const k = etToKst(d, e.et); e._kst = `한국 ${k.md} ${k.hm}`; e._ksort = (k.date > d ? "24:" : "") + k.hm; } catch (_) {}
+      out.push(e);
+    }
+    return out;
+  }
+  const agEvs = (d) => agPick ? ecMerge(d, (byDate[d] || []).filter(agPick)).sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0) || (a._ksort || a.time || "").localeCompare(b._ksort || b.time || "") || a._i - b._i) : filtered(d);
   const agTitle = (e) => agPick ? (e.mark ? `<mark class="hl">${esc(String(e.title).replace(/^美\)?\s*/, ""))}</mark>` : esc(String(e.title).replace(/^美\)?\s*/, ""))) : tt(e);
   function agendaCard(ds) {
     const days = [];
@@ -596,7 +638,7 @@
     const dl = (d) => { const x = parse(d); return `${x.getMonth() + 1}.${x.getDate()}(${DOW[x.getDay()]})${d === todayStr ? ` <em>오늘</em>` : ""}`; };
     return head + strip + `<div class="agenda">${days.map(([d, evs]) => `<section class="ag-day${d === todayStr ? " today" : ""}"><h4>${dl(d)}</h4><ul>${evs.map((e) => {
       const c = catOf(e.cat), st = starOf(e);
-      return `<li class="ag-it${e.hot ? " hot" : ""}">${e.time ? `<span class="ag-tm">${esc(e.time)}</span>` : ""}<span class="ag-b">${starHtml(st)}<span class="ag-t">${agTitle(e)}</span>${e._kst ? `<span class="ag-kst">${esc(e._kst)}</span>` : ""}<span class="ag-c" style="--c:${c.color}">${esc(c.label)}</span></span></li>`;
+      return `<li class="ag-it${e.hot ? " hot" : ""}">${e.time ? `<span class="ag-tm">${esc(e.time)}</span>` : ""}<span class="ag-b">${starHtml(st)}<span class="ag-t">${agTitle(e)}</span>${e._kst ? `<span class="ag-kst">${esc(e._kst)}</span>` : ""}<span class="ag-c" style="--c:${c.color}">${esc(c.label)}</span>${e._ec ? ecRows(e._ec) : ""}</span></li>`;
     }).join("")}</ul></section>`).join("")}</div><p class="ag-note">${fmtLong(ds)}부터 ${fmtLong(ymd(endD))}까지 · 별은 중요도(★★★ 핵심 일정 · ★★ 월간 주요일정)</p>`;
   }
 

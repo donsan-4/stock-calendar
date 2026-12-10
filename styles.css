@@ -3424,3 +3424,11 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .dc-rg select { font: inherit; color: var(--text); background: var(--bg, transparent); border: 1px solid var(--line-strong); border-radius: 8px; padding: 5px 8px; color-scheme: light dark; }
 .un-bk { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 5px; background: var(--brand); color: #fff; font-size: 11.5px; font-weight: 700; vertical-align: 2px; }
 .un-brk .un-t { color: var(--brand); font-weight: 700; }
+/* 일정이슈 美 지표 실제·예상·이전(12-11) */
+.ag-ec { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.ec-r { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 13px; line-height: 1.4; }
+.ec-n { color: var(--text); font-weight: 600; }
+.ec-v { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ec-v b { color: var(--text); font-weight: 700; }
+.ec-v b.up { color: var(--up); }
+.ec-v b.dn { color: var(--down); }
