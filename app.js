@@ -565,20 +565,28 @@
     let h = `<div class="ag-strip${agFull ? " full" : ""}" role="group" aria-label="${agFull ? "한 달" : "2주"} 달력">${head}<div class="as-dow">${["월", "화", "수", "목", "금", "토", "일"].map((x, i) => `<span${i > 4 ? ` class="we"` : ""}>${x}</span>`).join("")}</div><div class="as-grid">`;
     for (let i = 0, t = new Date(start); t <= end; i++, t = addDays(t, 1)) {
       const d = ymd(t);
-      const evs = filtered(d).filter((e) => starOf(e) >= state.star);
+      const evs = agEvs(d).filter((e) => starOf(e) >= state.star);
       const out = agFull && t.getMonth() !== cur.getMonth();
       const cls = ["as-d", d === ds ? "on" : "", d === todayStr ? "today" : "", d < todayStr ? "past" : "", i % 7 > 4 ? "we" : "", out ? "out" : ""].filter(Boolean).join(" ");
       h += `<button type="button" class="${cls}" data-agday="${d}" aria-pressed="${d === ds}" aria-label="${fmtLong(d)}${evs.length ? ` 일정 ${evs.length}건` : ""}"><b>${!agFull && (t.getDate() === 1 || i === 0) ? `${t.getMonth() + 1}.` : ""}${t.getDate()}</b><span class="as-dots">${out ? "" : evs.slice(0, 3).map((e) => `<i style="--c:${e.hot ? "var(--hot)" : catOf(e.cat).color}"></i>`).join("")}</span></button>`;
     }
     return h + `</div><button type="button" class="as-fold" data-agfull aria-expanded="${agFull}"><span>${agFull ? "2주만 보기" : "한 달 펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>`;
   }
+  // 미장노트 일정이슈(12-10 사용자 "국장 일정처럼 별표 프레임 그대로"): 같은 틀에 美 일정만 → window.dsAgenda
+  let agPick = null;
+  const US_EV = (e) => /^美/.test(e.title || "") || e.cat === "us" || e.cat === "fed" || !!e.et;
+  window.dsAgenda = (ds) => { agPick = US_EV; try { return agendaCard(ds || todayStr); } finally { agPick = null; } };
+  window.dsAgendaSet = (o) => { if (o.star) { state.star = o.star; store.set("star", state.star); } if (o.full) { agFull = !agFull; store.set("agFull", agFull); } };
+  window.dsToday = () => todayStr;
+  const agEvs = (d) => agPick ? (byDate[d] || []).filter(agPick).sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0) || (a._ksort || a.time || "").localeCompare(b._ksort || b.time || "") || a._i - b._i) : filtered(d);
+  const agTitle = (e) => agPick ? (e.mark ? `<mark class="hl">${esc(String(e.title).replace(/^美\)?\s*/, ""))}</mark>` : esc(String(e.title).replace(/^美\)?\s*/, ""))) : tt(e);
   function agendaCard(ds) {
     const days = [];
     let n = 0;
     const endD = stripRange(ds)[1], span = Math.round((addDays(endD, 1) - parse(ds)) / 864e5);
     for (let i = 0, t = parse(ds); i < span; i++, t = addDays(t, 1)) {
       const d = ymd(t);
-      const evs = filtered(d).filter((e) => starOf(e) >= state.star && (e.date === d || i === 0));
+      const evs = agEvs(d).filter((e) => starOf(e) >= state.star && (e.date === d || i === 0));
       if (evs.length) { days.push([d, evs]); n += evs.length; }
     }
     const chip = (v, txt) => `<button type="button" data-star="${v}" aria-pressed="${state.star === v}">${txt}</button>`;
@@ -588,7 +596,7 @@
     const dl = (d) => { const x = parse(d); return `${x.getMonth() + 1}.${x.getDate()}(${DOW[x.getDay()]})${d === todayStr ? ` <em>오늘</em>` : ""}`; };
     return head + strip + `<div class="agenda">${days.map(([d, evs]) => `<section class="ag-day${d === todayStr ? " today" : ""}"><h4>${dl(d)}</h4><ul>${evs.map((e) => {
       const c = catOf(e.cat), st = starOf(e);
-      return `<li class="ag-it${e.hot ? " hot" : ""}">${e.time ? `<span class="ag-tm">${esc(e.time)}</span>` : ""}<span class="ag-b">${starHtml(st)}<span class="ag-t">${tt(e)}</span>${e._kst ? `<span class="ag-kst">${esc(e._kst)}</span>` : ""}<span class="ag-c" style="--c:${c.color}">${esc(c.label)}</span></span></li>`;
+      return `<li class="ag-it${e.hot ? " hot" : ""}">${e.time ? `<span class="ag-tm">${esc(e.time)}</span>` : ""}<span class="ag-b">${starHtml(st)}<span class="ag-t">${agTitle(e)}</span>${e._kst ? `<span class="ag-kst">${esc(e._kst)}</span>` : ""}<span class="ag-c" style="--c:${c.color}">${esc(c.label)}</span></span></li>`;
     }).join("")}</ul></section>`).join("")}</div><p class="ag-note">${fmtLong(ds)}부터 ${fmtLong(ymd(endD))}까지 · 별은 중요도(★★★ 핵심 일정 · ★★ 월간 주요일정)</p>`;
   }
 

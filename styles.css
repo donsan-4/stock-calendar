@@ -3264,3 +3264,5 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
   :root[data-note="us"] .note-sw { position: relative; padding-right: 7px; }
   .note-sw .beta { position: absolute; top: -9px; right: -6px; margin: 0; }
 }
+/* 미장노트 일정이슈 = 국장 일정 틀 (12-10) */
+.usn-ag .ag-strip { margin-bottom: 14px; }

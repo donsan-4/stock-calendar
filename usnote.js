@@ -107,18 +107,11 @@
   // ── 일정이슈: 美 일정만 (한국 시각) ──
   // 같은 미국 날짜 안에선 실제 한국 시각 순서로 (장전 실적 23:30이 CPI 22:30보다 앞에 오지 않게)
   const kKey = (e) => { const m = /(\d{1,2})\.(\d{1,2})\([^)]\) (\d{2}:\d{2})/.exec(e._kst || ""); return m ? `${m[1].padStart(2, "0")}${m[2].padStart(2, "0")}${m[3]}` : "9999"; };
+  // 일정이슈(12-10 사용자 "국장 일정처럼 별표 프레임 그대로"): 국장 일정이슈 틀(중요도 별·2주 달력·날짜별 목록)에 美 일정만 (app.js window.dsAgenda)
+  let usDay = null;
   function renderEvents() {
-    const EV = (window.EVENTS || []).filter((e) => /^美/.test(e.title || "") || e.cat === "fed");
-    const today = kDay(Date.now()), from = new Date(Date.parse(today) - 86400e3).toISOString().slice(0, 10), to = new Date(Date.parse(today) + 15 * 86400e3).toISOString().slice(0, 10);
-    const rows = EV.filter((e) => (e.until || e.date) >= from && e.date <= to).sort((a, b) => (a.date + kKey(a)).localeCompare(b.date + kKey(b)));
-    const cat = window.EVENT_CATEGORIES || {};
-    let cur = "", h = "";
-    for (const e of rows) {
-      if (e.date !== cur) { cur = e.date; h += `<div class="ue-day${e.date === today ? " today" : ""}">${dLb(e.date)}${e.date === today ? " 오늘" : ""} <small>미국 날짜</small></div>`; }
-      const star = e.hot ? "★★★" : e.mark ? "★★" : "";
-      h += `<div class="ue-row"><i style="--c:${esc(cat[e.cat]?.color || "#999")}"></i><span class="ue-tt">${esc(String(e.title).replace(/^美\)?\s*/, ""))}${star ? ` <b class="ue-star">${star}</b>` : ""}${e._kst ? `<small>${esc(e._kst)}</small>` : ""}</span></div>`;
-    }
-    return `<section class="macro usn-box">${head("미국 일정", "어제부터 2주")}${h ? `<div class="ue-list">${h}</div>` : `<p class="usn-empty">다가오는 미국 일정이 없어요.</p>`}<p class="usn-note">시각이 있는 일정은 한국 시각으로 바꿔 보여 줘요(서머타임 자동).</p></section>`;
+    if (!window.dsAgenda) return `<p class="usn-empty">일정을 불러오는 중이에요.</p>`;
+    return `<div class="usn-ag">${window.dsAgenda(usDay)}<p class="usn-note">미국 일정만 모았어요. 날짜는 미국 기준, 시각은 한국 시각으로 바꿔 보여 줘요(서머타임 자동).</p></div>`;
   }
 
   const PANELS = { index: renderEtf, news: renderNews, leaders: renderSector, events: renderEvents };
@@ -139,6 +132,15 @@
     const r = e.target.closest("[data-ixr]"), g = e.target.closest("[data-ng]");
     if (r) { ixRange = +r.dataset.ixr; render(); }
     if (g) { newsG = g.dataset.ng; render(); }
+    if (e.target.closest(".usn-ag")) {
+      const st = e.target.closest("[data-star]"), dy = e.target.closest("[data-agday]");
+      if (st) window.dsAgendaSet({ star: +st.dataset.star });
+      else if (e.target.closest("[data-agfull]")) window.dsAgendaSet({ full: true });
+      else if (e.target.closest("[data-agtoday]")) usDay = null;
+      else if (dy) usDay = dy.dataset.agday;
+      else return;
+      render();
+    }
   });
   render();
   loadView();
