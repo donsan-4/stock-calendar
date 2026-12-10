@@ -80,7 +80,7 @@ jobs:
           if [ "$MODE" = nwstest ]; then node tools/kis.mjs nwstest $NAMES; exit $?; fi
           if [ "$MODE" = newsreact ]; then node tools/kis.mjs newsreact $NAMES; exit $?; fi
           if [ "$MODE" = hshbars ]; then node tools/kis.mjs hshbars $NAMES; exit $?; fi
-          case "$MODE" in probe|ohlc|snap|pre|close|closetest|history|views|vsnap|asnap|invtest|inv) node tools/kis.mjs "$MODE"; exit $? ;; esac
+          case "$MODE" in probe|ohlc|snap|pre|close|closetest|history|views|vsnap|asnap|invtest|inv|tgflowtest) node tools/kis.mjs "$MODE"; exit $? ;; esac
           # after: 장 끝난 뒤 조회순위만 20:00까지 1분마다 — 이어달리기가 쉬는 중일 때 수동으로 거는 용(12-07)
           if [ "$MODE" = after ]; then
             while [ "$(TZ=Asia/Seoul date +%H%M)" -lt 2000 ]; do node tools/kis.mjs asnap || echo "애프터 실패"; node tools/kis.mjs vsnap || echo "조회순위 실패"; sleep $(( 60 - $(date +%s) % 60 + 40 )); done; exit 0
