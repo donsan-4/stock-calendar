@@ -76,6 +76,7 @@ async function makeDraft(slot, sc) {
   const rd = path.join(REELS_TMP, slot); fs.rmSync(rd, { recursive: true, force: true }); fs.mkdirSync(rd, { recursive: true });
   for (const f of ["reels.mp4", "reels-cover.jpg"]) if (fs.existsSync(path.join(dir, f))) fs.renameSync(path.join(dir, f), path.join(rd, f));
   const s = state.slots[slot] || (state.slots[slot] = { date: slot.slice(0, 10), mode: slot.endsWith("post") ? "post" : slot.endsWith("test") ? "test" : "pre", rev: 0 });
+  if (s.status === "published" && s.announced) s.reAnnounce = true; // 공개 뒤 고친 대본: 다시 공개해도 텔방 알림·세로판은 또 안 보냄
   s.status = "draft"; s.rev = sc.rev || 1; s.made = new Date().toISOString();
   push(`1분 시황 초안 ${slot} (${s.rev})`);
   await sendDraft(slot);
@@ -151,6 +152,7 @@ async function announce(slot) {
   const label = `${dl(s.date)} ${s.mode === "pre" ? (new Date(s.date + "T00:00:00Z").getUTCDay() === 6 ? "주말 시황" : "장전") : "장후"}`;
   const title = JSON.parse(fs.readFileSync(path.join(BD, "drafts", slot, "script.json"), "utf8")).title || "";
   const quiet = hm >= 2200 || hm < 700;
+  if (s.reAnnounce) { await tellOwner(`✅ 고친 본으로 다시 공개했어요 · ${h(label)} (텔방 알림은 안 보냄)\nhttps://donsan.kr/`); push(`1분 시황 다시 공개 ${slot}`); return; }
   if (TOKEN) await tg("sendMessage", { chat_id: CHANNEL, text: `📮 <b>1분 시황 올라왔어요</b> · ${h(label)}\n${h(title)}\n\n카드뉴스·1분 영상 👉 https://donsan.kr/?ref=tg`, parse_mode: "HTML", disable_notification: quiet || undefined });
   await tellOwner(`✅ 공개했어요 · 사이트에 카드·영상 확인 후 텔방 알림 보냄 · ${h(label)}\nhttps://donsan.kr/`);
   push(`1분 시황 텔방 알림 ${slot}`);
@@ -201,7 +203,7 @@ for (const f of fs.existsSync(IN) ? fs.readdirSync(IN).sort() : []) {
   const slot = f.replace(/\.json$/, ""); if (!/^\d{4}-\d\d-\d\d-(pre|post|test)$/.test(slot) || slot.slice(0, 10) !== today) continue;
   let sc; try { sc = JSON.parse(fs.readFileSync(path.join(IN, f), "utf8")); } catch (e) { log("대본 읽기 실패", f, e.message); continue; }
   const s = state.slots[slot], rev = sc.rev || 1;
-  if (!s || (["draft", "fixing"].includes(s.status) && rev > s.rev)) {
+  if (!s || (["draft", "fixing", "published"].includes(s.status) && rev > s.rev)) { // published: 공개 뒤 고친 대본(예약 작업이 rev 올림) → 다시 초안, "ㅇㅋ" 받으면 덮어씀
     try { await makeDraft(slot, sc); } catch (e) { log("초안 그리기 실패", slot, e.message); }
   }
 }
