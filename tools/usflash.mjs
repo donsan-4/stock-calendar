@@ -8,6 +8,11 @@ import { usMode } from "./usbrief.mjs";
 const IDS = [["ixic", "나스닥"], ["spx", "S&P500"], ["dji", "다우"], ["sox", "반도체지수"], ["nqf", "나스닥선물"], ["vix", "VIX"], ["us10y", "미국채10년(%)"], ["dxy", "달러인덱스"], ["usdkrw", "원/달러"], ["gold", "금"], ["wti", "WTI"], ["btc", "비트코인"]];
 const kstHour = (t) => new Date(t + 9 * 36e5).toISOString().slice(0, 13);
 const r2 = (v) => Math.round(v * 100) / 100;
+// 매크로 속보(12-11 사용자 "이런 지정학 이슈, 매크로 영향 주는 속보는 브리핑에 꼭 넣어줘": 미 하원 이란 전쟁 중단 결의안 → 유가 5% 급락이 브리핑에서 빠짐)
+//  지정학(전쟁, 휴전, 제재), 유가, 금리와 연준, 관세, 정부 셧다운처럼 시장 전체를 움직이는 소식은 점수와 상관없이 브리핑에 넣고, 있으면 제목과 첫 문장으로
+const MACRO = /전쟁|휴전|종전|결의안|공습|미사일|침공|제재|지정학|이란|이스라엘|중동|호르무즈|우크라|러시아|북한|대만 ?해협|유가|원유|OPEC|산유|국채|금리|연준|FOMC|파월|관세|셧다운|부채 ?한도|\bwar\b|ceasefire|truce|sanction|missile|strike on|invasion|geopolit|\bIran|Israel|Middle East|Hormuz|Ukrain|Russia|North Korea|Taiwan Strait|\boil\b|crude|OPEC|Treasur|yields?\b|\bFed\b|Powell|FOMC|rate (cut|hike)|tariff|shutdown|debt ceiling/i;
+export const isMacro = (x) => !!x && (x.b === 1 || MACRO.test(`${x.ko || ""} ${x.en || ""}`));
+const seenAt = (x) => x.fs || x.t;
 // 말투(12-11 사용자 "너무 딱딱하다, 누가 누구한테 브리핑해 주는 느낌으로"): 기사체 대신 말로 짚어 주는 존댓말. 사용자 스레드 시황글 말투가 기준
 const TONE = "말투: 진행자가 듣는 사람에게 말로 짚어 주는 브리핑이다. 존댓말 입말로 쓰고 어미를 섞어라(~습니다, ~네요, ~거죠, ~는데요, ~있구요). 기사체(~했다, ~다)와 보고서 말투 금지. 문장은 짧게, 숫자는 꾸밈 없이. 예: '나스닥이 3% 넘게 빠졌습니다. 앤트로픽이 쓰기로 한 데이터센터가 돈을 못 구했다는 거죠. 금리도 짐이었네요.' 과장, 감탄사, 물음표 남발, '여러분' 같은 호칭은 쓰지 마라.";
 
@@ -89,35 +94,47 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
     try { done = await retone(list); } catch (e) { console.warn(`[미장 브리핑] 말투 다시 쓰기 실패: ${e.message}`); }
     return { ...prev, list, ...(done ? {} : { rt: now }) };
   }
-  const last = list[0];
-  if (last && kstHour(last.at) === kstHour(now)) return prev;
+  const top = list[0];
   if (!process.env.ANTHROPIC_API_KEY) return prev || null;
-  const since = Math.max(last?.at || 0, now - 3 * 36e5);
+  const since = Math.max(top?.at || 0, now - 3 * 36e5);
   const used = new Set(list.slice(0, 6).flatMap((x) => (x.src || []).map((s) => s.url)));
-  const news = (usnews?.list || []).filter((x) => x.ko && x.s != null && x.s >= 40 && x.t > since && !used.has(x.url)).sort((a, b) => b.s - a.s).slice(0, 10);
+  const pool = (usnews?.list || []).filter((x) => x.ko && x.s != null && x.s >= 40);
+  // 새 매크로 속보: 처음 본 지 6시간 안이고 아직 브리핑 '제목'으로 다룬 적 없는 것 → 무조건 넣고 제목으로(must). 낱말만 걸린 건 50점↑만
+  //  (12-11 14시 브리핑이 이란 소식을 마지막 문장에 묻어 버린 문제: 근거에 썼어도 제목이 매크로가 아니었으면 다시 올림)
+  const led = new Set(list.slice(0, 6).filter((b) => MACRO.test(b.t || "")).flatMap((b) => (b.src || []).map((s) => s.url)));
+  const must = pool.filter((x) => isMacro(x) && (x.b || x.s >= 50) && now - seenAt(x) < 6 * 36e5 && !led.has(x.url)).sort((a, b) => (b.b || 0) - (a.b || 0) || b.s - a.s).slice(0, 4);
+  // 정시 브리핑은 한 시간에 한 번. 단 매크로 속보는 바로(12-11 사용자 "좀 중요한 거는 바로 ㄱㄱ해"): 해외뉴스 5분 갱신에 잡히면 그 실행에서 바로 씀(10분 안 연달아는 X)
+  if (top && kstHour(top.at) === kstHour(now) && !(must.length && now - top.at >= 10 * 60e3)) return prev;
+  const rest = pool.filter((x) => seenAt(x) > since && !used.has(x.url) && !must.includes(x)).sort((a, b) => b.s - a.s).slice(0, 10 - must.length);
+  const news = [...must, ...rest];
+  // 이미 다룬 매크로 소식도 6시간 동안은 배경으로 넘김: 유가, 금리가 계속 움직일 때 원인을 같이 말하게
+  const macro = pool.filter((x) => isMacro(x) && now - seenAt(x) < 6 * 36e5 && !must.includes(x)).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.ko);
   const mode = usMode(now);
-  if (mode === "post" && news.length < 3) return prev || null; // 장 닫혀 있고 새 소식도 없으면 이 시간은 건너뜀
+  if (mode === "post" && news.length < 3 && !must.length) return prev || null; // 장 닫혀 있고 새 소식도 없으면 이 시간은 건너뜀
   const px = {}, ix = [];
   for (const [id, n] of IDS) {
     const it = items.find((x) => x.id === id && x.price != null);
     if (!it) continue;
     px[id] = it.price;
-    const was = last?.px?.[id];
+    const was = top?.px?.[id];
     ix.push({ n, p: it.price, dayPct: it.pct, ...(was ? { sinceLastPct: r2((it.price / was - 1) * 100) } : {}) });
   }
   const V = mode === "live" && us?.live?.at && now - us.live.at < 25 * 60e3 ? us.live : us || {};
   const F = {
     mode, kstNow: new Date(now + 9 * 36e5).toISOString().slice(0, 16).replace("T", " "),
-    hoursSinceLast: last ? r2((now - last.at) / 36e5) : null, lastTitle: last?.t || "",
+    hoursSinceLast: top ? r2((now - top.at) / 36e5) : null, lastTitle: top?.t || "",
     ix, sec: [...(V.sec || []), ...(V.wk || [])].map((x) => ({ n: x.n, pct: x.pct })),
     stk: mode === "pre" ? [] : (V.stk || []).slice(0, 4).map((x) => ({ s: x.s, n: x.n, pct: x.pct })),
-    news: news.map((x, i) => ({ i, t: x.ko, en: x.en, k: x.k || "", src: x.src, brk: x.b ? 1 : 0 })),
+    news: news.map((x, i) => ({ i, t: x.ko, en: x.en, k: x.k || "", src: x.src, brk: x.b ? 1 : 0, ...(must.includes(x) ? { must: 1 } : {}) })),
+    macro,
   };
   const sys = [
     "너는 한국 개인투자자용 미국 증시 앱 '돈산 미장노트'의 속보 브리핑 담당이다. 지난 브리핑 이후 한 시간 남짓 동안 미국 시장에서 일어난 일을 브리핑 하나로 쓴다.",
     "입력: ix(지수·자산. dayPct=오늘 등락률, sinceLastPct=지난 브리핑 이후 변화), sec(섹터 등락률), stk(특징 종목), news(이 시간에 나온 해외 기사 제목 번역). mode는 pre(장 시작 전), live(정규장 중), post(장 마감 뒤).",
     "t: 가장 중요한 한 가지를 담은 제목, 26자 이내, 명사형으로 끝냄(예: '나스닥 3% 하락, 반도체 급락'). lastTitle과 같은 말 반복 금지.",
     "body: 3~4문장, 230자 이내. 첫 문장에 가장 중요한 사실, 그다음 관련 시세 숫자, 마지막에 다른 자산이나 다른 소식 하나.",
+    "news 중 must=1은 매크로 속보다(지정학: 전쟁, 휴전, 제재 / 유가 / 금리와 연준 / 관세 / 정부 셧다운). 하나라도 있으면 반드시 제목과 첫 문장을 그 소식으로 쓰고, 개별 기업 소식보다 앞에 둔다. 바로 이어서 그 소식과 이어진 자산 반응(WTI, 미국채10년, 나스닥선물, 달러인덱스, 금 중 입력에 있는 것)을 숫자로 붙인다. must가 여러 개면 가장 큰 것 하나를 제목에, 나머지는 본문에.",
+    "macro: 최근 6시간 안에 이미 다룬 매크로 소식. 유가, 금리, 선물처럼 ix 숫자가 크게 움직였는데 그 원인이 macro에 있으면 한 문장으로 원인을 같이 말한다(원인 없이 숫자만 쓰지 않는다).",
     "숫자는 입력에 있는 것만 쓰고, 제목에 없는 원인·전망·세부 수치를 지어내지 마라. 기사 제목은 그대로 베끼지 말고 사실만 풀어서 써라. post 모드에서 지수는 '마감' 기준으로 말하라.",
     "가운뎃점(·) 금지. 매수, 매도, 추천, 유망, 주목 같은 투자 권유 표현 금지. 이모지 금지.",
     TONE,
@@ -127,6 +144,7 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
   const r = await askJson("미장 브리핑", sys, JSON.stringify(F), 1500);
   const t = String(r?.t || "").replace(/·/g, ", ").trim(), body = String(r?.body || "").replace(/·/g, ", ").replace(/\s+/g, " ").trim();
   if (t.length < 4 || body.length < 40) return prev || null;
-  const src = (Array.isArray(r.use) ? r.use : []).map((i) => news[i]).filter(Boolean).slice(0, 4).map((x) => ({ ko: x.ko, url: x.url, s: x.src }));
-  return { ...(prev?.bf ? { bf: 1 } : {}), list: [{ at: now, t: t.slice(0, 40), body: body.slice(0, 320), mode, px, src, tn: 1 }, ...list].slice(0, 30) };
+  const usedN = [...new Set([...must, ...(Array.isArray(r.use) ? r.use : []).map((i) => news[i]).filter(Boolean)])]; // 매크로 속보는 늘 근거에(다음 시간에 또 must로 안 오게)
+  const src = usedN.slice(0, 5).map((x) => ({ ko: x.ko, url: x.url, s: x.src }));
+  return { ...(prev?.bf ? { bf: 1 } : {}), list: [{ at: now, t: t.slice(0, 40), body: body.slice(0, 320), mode, px, src, tn: 1, ...(must.length ? { mac: 1 } : {}) }, ...list].slice(0, 30) };
 }

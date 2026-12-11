@@ -101,7 +101,9 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
   }
   // 판정: 예전에 판정한 주소는 그대로, 새것만. 연속 판단용으로 최근 3일 제목 기록(hist) 같이 넘김
   const old = new Map((prev?.list || []).filter((x) => x.s != null).map((x) => [x.url, x]));
-  for (const x of list) { const o = old.get(x.url); if (o) for (const k of ["ko", "k", "l", "s", "r2", "b"]) if (o[k] != null) x[k] = o[k]; }
+  for (const x of list) { const o = old.get(x.url); if (o) for (const k of ["ko", "k", "l", "s", "r2", "b", "fs"]) if (o[k] != null) x[k] = o[k]; }
+  // fs = 우리가 처음 본 시각(12-11): 기사 시각(t)이 늦게 찍히거나 고쳐져서 브리핑 창(since)에서 빠지던 문제
+  for (const x of list) if (x.fs == null) x.fs = now;
   const hist = [...(prev?.hist || []), ...(prev?.list || []).map((x) => [x.t, x.tk || "", x.en])].filter((h) => h[0] >= now - 72 * 3600e3);
   const hs = new Set(), hist2 = hist.filter((h) => !hs.has(h[2]) && hs.add(h[2])).slice(-300);
   const need = list.filter((x) => x.s == null || (x.s >= 40 && !x.ko && !x.r2)); // 40~49점은 예전에 번역을 안 했으니 한 번만 다시 // 점수 매긴 건 다시 안 보냄(낮은 점수는 번역도 안 함)
