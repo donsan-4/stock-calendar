@@ -99,6 +99,13 @@
    "dir": "https://cdn.jsdelivr.net/gh/donsan-4/stock-calendar@95dba5de7ad23f4a76375f872f56645b91adb780/content/2026-12-11-pre/",
    "cards": 12,
    "announced": "2026-12-10T21:54:24.200Z"
+  },
+  "2026-12-11-post": {
+   "date": "2026-12-11",
+   "mode": "post",
+   "rev": 1,
+   "status": "draft",
+   "made": "2026-12-11T07:00:22.538Z"
   }
  },
  "candidates": [
