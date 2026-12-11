@@ -200,7 +200,10 @@
     }
     // 테마별 묶기
     const g = new Map();
+    const ipo = [];
     for (const x of stocks) {
+      // 12-11 사용자 "신규주가 주도주인데 아예 빠지는 게 맞나": 테마 돈엔 안 넣고 '신규상장' 칸으로 따로
+      if (x.ipo) { x.th = "신규상장"; ipo.push(x); continue; }
       const k = x.th || "";
       if (!g.has(k)) g.set(k, []);
       g.get(k).push(x);
@@ -265,7 +268,9 @@
     const thOf = new Map(themes.flatMap((g) => g.stocks.map((x) => [x.code, g.name])));
     const pmIn = isPm ? stocks.filter((x) => !x.big && x.aft >= PM_IN).map((x) => ({ ...x, th: thOf.get(x.code) || "개별이슈" })).sort((a, b) => b.aft - a.aft) : [];
     bigs.sort((a, b) => b.amt - a.amt);
-    return { date: file.date, t: cur.t, past: past?.t || null, themes, minor, solo, bigs, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
+    ipo.sort((a, b) => b.amt - a.amt);
+    solo.push(...ipo);
+    return { date: file.date, t: cur.t, past: past?.t || null, themes, minor, solo, bigs, ipo, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
   }
   const clean = (t) => String(t || "").replace(/^(\s*[\[【(〈<][^\]】)〉>]{1,24}[\]】)〉>]\s*)+/, "").replace(/^\s*특징주\s*[:\-·]?\s*/, "").trim();
 
