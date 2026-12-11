@@ -3114,10 +3114,10 @@ html.ds-boot .doors-band, html.ds-boot #ix, html.ds-boot .topnav, html.ds-boot .
 /* 스위치 시안(12-11 독자 제안): 이름 옆 '국|미' 스위치, 고른 쪽만 빨강으로 꽉 채움 */
 .note-sw { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .note-sw .bt-sub { color: var(--text) !important; }
-.ns-tg { position: relative; display: inline-flex; flex: none; width: 44px; height: 22px; padding: 2px; border-radius: 11px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); vertical-align: middle; }
-.ns-tg .ns-k { position: absolute; top: 2px; left: 2px; width: 20px; height: 18px; border-radius: 9px; background: var(--brand); transition: transform .2s ease; }
-:root[data-note="us"] .ns-tg .ns-k { transform: translateX(20px); }
-.ns-tg b { position: relative; flex: 1; font-size: 10.5px; font-weight: 800; line-height: 18px; text-align: center; letter-spacing: 0; color: var(--muted); transition: color .2s; }
+.ns-tg { position: relative; display: inline-flex; flex: none; width: 56px; height: 28px; padding: 2px; border-radius: 14px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); vertical-align: middle; }
+.ns-tg .ns-k { position: absolute; top: 2px; left: 2px; width: 26px; height: 24px; border-radius: 12px; background: var(--brand); transition: transform .2s ease; }
+:root[data-note="us"] .ns-tg .ns-k { transform: translateX(26px); }
+.ns-tg b { position: relative; flex: 1; font-size: 13px; font-weight: 800; line-height: 24px; text-align: center; letter-spacing: 0; color: var(--muted); transition: color .2s; }
 :root:not([data-note="us"]) .ns-tg .ns-a, :root[data-note="us"] .ns-tg .ns-b { color: #fff; }
 .note-toast { position: fixed; z-index: 1000; left: 50%; top: 64px; transform: translate(-50%, -6px); opacity: 0; display: flex; align-items: baseline; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.14); white-space: nowrap; transition: opacity .2s, transform .2s; pointer-events: none; }
 .note-toast.on { opacity: 1; transform: translate(-50%, 0); }
@@ -3266,10 +3266,16 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 @media (max-width: 380px) { /* 좁은 폰: 스위치 조금 작게 */
   .brand h1 .bt-sep { margin: 0 3px; }
   .note-sw, :root[data-note="us"] .note-sw { gap: 4px; }
-  .ns-tg { width: 37px; height: 20px; }
-  .ns-tg .ns-k { width: 17px; height: 16px; border-radius: 8px; }
+  .ns-tg { width: 46px; height: 24px; border-radius: 12px; }
+  .ns-tg .ns-k { width: 21px; height: 20px; border-radius: 10px; }
+  :root[data-note="us"] .ns-tg .ns-k { transform: translateX(21px); }
+  .ns-tg b { font-size: 11px; line-height: 20px; }
+}
+@media (max-width: 365px) { /* 360 폰: 헤더 안 잘리게 */
+  .ns-tg { width: 37px; height: 22px; }
+  .ns-tg .ns-k { width: 17px; height: 18px; border-radius: 9px; }
   :root[data-note="us"] .ns-tg .ns-k { transform: translateX(16px); }
-  .ns-tg b { font-size: 9.5px; line-height: 16px; }
+  .ns-tg b { font-size: 10px; line-height: 18px; }
 }
 /* 미장노트 일정이슈 = 국장 일정 틀 (12-10) */
 .usn-ag .ag-strip { margin-bottom: 14px; }
