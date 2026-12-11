@@ -449,7 +449,7 @@ async function master() {
       const grp = row.subarray(row.length - tail, row.length - tail + 2).toString("latin1");
       g[grp] = (g[grp] || 0) + 1;
       const code = row.subarray(0, 9).toString("latin1").trim(), name = dec.decode(row.subarray(21, row.length - tail)).trim();
-      if (grp !== "ST" || !/^\d{6}$/.test(code) || /스팩|리츠/.test(name)) continue;
+      if (grp !== "ST" || !/^[0-9A-Z]{6}$/.test(code) || /스팩|리츠/.test(name)) continue;
       out.push({ code, name, market: mkt });
     }
     if (process.env.KIS_DEBUG) console.log(`${file}: 그룹 ${JSON.stringify(g)}`);
