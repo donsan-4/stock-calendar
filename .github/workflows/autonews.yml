@@ -102,6 +102,10 @@ jobs:
         if: steps.site.outputs.changed == 'true'
         continue-on-error: true
         run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
+      - name: 전일 주도테마 자동 채움 (사람 기록 없을 때만, 장전 1분시황용)
+        if: steps.wait.outputs.collect == 'yes'
+        continue-on-error: true
+        run: node tools/autolead.mjs
       - name: 다음 실행 걸기 (이어달리기)
         if: ${{ !cancelled() && steps.key.outputs.ok == 'yes' }}
         run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/autonews.yml/dispatches" -f ref=main -f "inputs[now]=false" && echo "다음 실행 예약됨"

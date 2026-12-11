@@ -113,6 +113,8 @@ jobs:
               # 시간대별 투자자 수급표 → 텔방(12-10 사용자: 10·12·14·16·18·20시). 각 시각 15분 안, 보낸 기록은 movers-data tgflow/
               if [ "$(hm)" -ge 1000 ]; then node tools/kis.mjs tgflow || echo "[$i] 수급표 실패"; fi
               if [ "$(hm)" -ge 1545 ] && [ ! -f .kis/closed ]; then node tools/kis.mjs close && touch .kis/closed; fi
+              # 장마감 주도테마·주도주 자동 채움(12-11 사용자 "전일 주도테마 업데이트 안 돼"): leaders.js에 그날이 없으면 data/leaders-auto.js(main)로. 16:00 뒤 실행마다 한 번(마감 목록 다시 받은 뒤, 바뀐 때만 올림)
+              if [ -f .kis/closed ] && [ "$(hm)" -ge 1600 ] && [ ! -f .kis/autolead ]; then node tools/autolead.mjs && touch .kis/autolead || echo "[$i] 주도 자동 채움 실패"; fi
               [ "$(hm)" -ge 2000 ] && break
               [ "$i" -lt 30 ] && sleep $(( 60 - $(date +%s) % 60 + 20 )) || true   # 1분마다(12-07 사용자), 분 경계 + 20초에 맞춤
             done
