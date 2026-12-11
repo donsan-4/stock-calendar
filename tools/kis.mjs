@@ -1114,6 +1114,20 @@ async function tgflow(test = false) {
     cols.push({ name, o });
   }
   if (!cols[0].o.prsn_ntby_tr_pbmn || num(cols[0].o.prsn_seln_tr_pbmn) === 0) { console.log("수급 값이 아직 0 — 안 보냄"); return; }
+  // 12-11 사용자 "둘이 외인 수급 데이터 왜 다르냐"(20:00 코스피 외인 우리 -26,647 vs 키움앱 -30,804억): 한투는 KRX만 →
+  //   키움 서버가 1분마다 올리는 KRX+NXT 통합(intraday/kw-flow.json, ka10051, 억원)이 5분 안 것이면 코스피·코스닥 칸을 그 값으로. 선물은 NXT 없음 → 한투 그대로
+  try {
+    const kw = await ghRead("intraday/kw-flow.json");
+    const s = kw?.date === day ? [...(kw.snaps || [])].reverse().find((x) => toM(x.t) <= toM(hm) + 1 && toM(hm) - toM(x.t) <= 5) : null;
+    if (s) {
+      for (const [i, mk] of [[0, "KOSPI"], [1, "KOSDAQ"]]) {
+        const u = s.u?.[mk];
+        if (!u) continue;
+        FLOW_ROWS.forEach(([, k], j) => { cols[i].o[k + "_ntby_tr_pbmn"] = u[j] == null ? null : u[j] * INV_DIV; });
+      }
+      console.log(`수급표: 코스피·코스닥 KRX+NXT 통합(키움 ${s.t})`);
+    } else console.log("수급표: 키움 통합 자료 없음 → 한투 KRX");
+  } catch (e) { console.log(`키움 통합 읽기 실패(한투 KRX로): ${e.message}`); }
   const text = flowMsg(cols, mark, day);
   // 이미지(12-10 사용자 "이쁘게 이미지로, 아주 잘 보이게") — 실패하면 글 표로 대신 보냄
   const tag = mark >= "18:00" ? "시간외 포함" : mark >= "16:00" ? "KRX 마감" : "장중 잠정";
