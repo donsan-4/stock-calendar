@@ -119,10 +119,10 @@
    "status": "published",
    "made": "2026-12-11T23:02:06.986Z",
    "published": "2026-12-11T23:04:18.394Z",
-   "announce": "wait",
+   "announce": "sent",
    "dir": "https://cdn.jsdelivr.net/gh/donsan-4/stock-calendar@370dda2fbb9cd8c9923332d39477e0de110e359c/content/2026-12-12-pre/",
    "cards": 11,
-   "announced": "2026-12-11T22:27:07.114Z",
+   "announced": "2026-12-11T23:04:27.971Z",
    "reAnnounce": true
   }
  },
