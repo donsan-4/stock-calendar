@@ -281,18 +281,20 @@
     window.scrollTo({ top: 0, behavior: "instant" });
     window.dispatchEvent(new CustomEvent("note-change", { detail: v }));
   }
-  // B안(12-10 사용자): 누르면 두 노트 메뉴가 펼쳐지고, 고르면 바뀜
-  const sw = document.getElementById("noteSw"), menu = document.getElementById("noteMenu");
-  if (menu) document.body.appendChild(menu); // PC 헤더가 쌓임 층을 따로 만들어 탭 줄 뒤로 가려짐(12-10) → 맨 위 층(body)으로
-  const openMenu = (on) => {
-    if (!menu) return;
-    if (on) { const r = sw.getBoundingClientRect(); menu.style.top = `${Math.round(r.bottom + 6)}px`; menu.style.left = `${Math.max(8, Math.round(r.left - 4))}px`; } // 헤더가 넘침을 자르는 곳이 있어 화면 기준(fixed)으로 띄움
-    menu.hidden = !on; sw.setAttribute("aria-expanded", on);
+  // 스위치(12-11 독자 제안 시안): 누르면 바로 전환, 문구는 잠깐 뜨는 안내로
+  const sw = document.getElementById("noteSw"), toast = document.getElementById("noteToast");
+  if (toast) document.body.appendChild(toast);
+  const syncSw = () => sw?.setAttribute("aria-checked", document.documentElement.dataset.note === "us");
+  let tt;
+  const showToast = (v) => {
+    if (!toast) return;
+    toast.innerHTML = v === "us" ? "<b>미장노트</b><small>밤에는 인베스팅</small>" : "<b>국장노트</b><small>낮에는 트레이딩</small>";
+    toast.hidden = false; requestAnimationFrame(() => toast.classList.add("on"));
+    clearTimeout(tt); tt = setTimeout(() => { toast.classList.remove("on"); setTimeout(() => (toast.hidden = true), 250); }, 1400);
   };
-  window.addEventListener("scroll", () => menu && !menu.hidden && openMenu(false), { passive: true });
-  sw?.addEventListener("click", (e) => { e.stopPropagation(); openMenu(menu.hidden); });
-  menu?.addEventListener("click", (e) => { const b = e.target.closest("[data-note-to]"); if (b) { openMenu(false); if (b.dataset.noteTo !== document.documentElement.dataset.note) setNote(b.dataset.noteTo); } });
-  document.addEventListener("click", (e) => { if (menu && !menu.hidden && !e.target.closest("#noteMenu")) openMenu(false); });
+  syncSw();
+  window.addEventListener("note-change", (e) => { syncSw(); showToast(e.detail); });
+  sw?.addEventListener("click", () => setNote(document.documentElement.dataset.note === "us" ? "kr" : "us"));
   document.getElementById("usnote")?.addEventListener("click", (e) => { const b = e.target.closest("[data-note-to]"); if (b) setNote(b.dataset.noteTo); });
   document.getElementById("usmk")?.addEventListener("click", (e) => { const b = e.target.closest("[data-note-to]"); if (b) setNote(b.dataset.noteTo); });
   setInterval(() => document.visibilityState === "visible" && renderUsNote(), 60 * 1000);
