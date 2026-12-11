@@ -294,7 +294,20 @@
   };
   syncSw();
   window.addEventListener("note-change", (e) => { syncSw(); showToast(e.detail); });
-  sw?.addEventListener("click", () => setNote(document.documentElement.dataset.note === "us" ? "kr" : "us"));
+  // 12-11 사용자 "전환할 때 좀 밀리는 느낌": 스위치 손잡이를 먼저 밀고(0.16초), 그다음 한 프레임에 화면·밝기를 통째로 바꿈(전환 중엔 색 바뀜 애니메이션 끔)
+  let swBusy = false;
+  sw?.addEventListener("click", () => {
+    if (swBusy) return;
+    swBusy = true;
+    const to = document.documentElement.dataset.note === "us" ? "kr" : "us";
+    sw.setAttribute("aria-checked", to === "us");
+    setTimeout(() => {
+      const r = document.documentElement;
+      r.classList.add("note-swap");
+      setNote(to);
+      requestAnimationFrame(() => requestAnimationFrame(() => { r.classList.remove("note-swap"); swBusy = false; }));
+    }, 160);
+  });
   document.getElementById("usnote")?.addEventListener("click", (e) => { const b = e.target.closest("[data-note-to]"); if (b) setNote(b.dataset.noteTo); });
   document.getElementById("usmk")?.addEventListener("click", (e) => { const b = e.target.closest("[data-note-to]"); if (b) setNote(b.dataset.noteTo); });
   setInterval(() => document.visibilityState === "visible" && renderUsNote(), 60 * 1000);
