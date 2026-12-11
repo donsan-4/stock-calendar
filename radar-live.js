@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261211-rl3";
+  const V = "20261211-rl4";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -167,9 +167,18 @@
   //  조회순위(app.js VR_NOW)에 2종목↑ + 그중 하나 +5%↑인데 레이더 테마 카드엔 없는 테마. 되감기 중엔 안 보임(조회순위는 지금 것뿐)
   // 카드는 늘 4칸 채움(12-11 사용자 "AI소프트웨어 하나밖에 못 잡고 있잖아, 그래도 4갠 채우는 게 기본값"):
   //  주도 카드 → 함께 오른 테마(5%↑ 없는 묶음) → 조회순위 테마(관심은 많은데 돈은 작은) → 혼자 오른 종목 순으로 빈칸을 채움
+  // 12-11 사용자 "신규주가 주도주인데 빠지는 게 맞나": 상장 첫날 종목은 테마 돈엔 안 넣고 '신규상장' 카드로 대금 순서에 끼움
+  function withIpo(R) {
+    const ip = (R.ipo || []).filter((x) => x.amt >= 300);
+    if (!ip.length) return R.themes.slice(0, CARDS);
+    const c = { name: "신규상장", ipo: true, sum: ip.reduce((s, x) => s + x.amt, 0), stocks: ip, why: { title: "상장 첫날 · 등락률은 공모가 대비 · 테마 돈에는 안 넣음", link: "" } };
+    const L = [...R.themes, c].sort((a, b) => b.sum - a.sum);
+    if (L[0] === c && L.length > 1) [L[0], L[1]] = [L[1], L[0]]; // 1위 카드는 테마 자리(신규상장은 대금이 커도 2번째부터)
+    return L.slice(0, CARDS);
+  }
   function fillCards(R) {
     const cn = (t) => { try { return window.Radar.canon(t) || t; } catch (e) { return t; } };
-    const out = R.themes.slice(0, CARDS), has = new Set(out.map((t) => cn(t.name)));
+    const out = withIpo(R), has = new Set(out.map((t) => cn(t.name)));
     const add = (t) => { if (out.length < CARDS && t.stocks.length && !has.has(cn(t.name))) { out.push(t); has.add(cn(t.name)); } };
     (R.minor || []).forEach(add);
     const V = window.VR_NOW;
@@ -180,7 +189,7 @@
         .forEach(([t, a]) => add({ name: t, sum: a.reduce((s, x) => s + (x.amt > 0 ? x.amt : 0), 0), stocks: [...a].sort((p, q) => q.rate - p.rate).map((x) => ({ ...x, amt: x.amt > 0 ? x.amt : 0 })), why: { title: `조회순위 ${a.length}종목 · 관심은 많은데 돈은 작은 테마`, link: "" } }));
     }
     const sg = new Map();
-    for (const x of R.solo || []) { const t = x.th || x.name; if (!sg.has(t)) sg.set(t, []); sg.get(t).push(x); }
+    for (const x of R.solo || []) { if (x.ipo) continue; const t = x.th || x.name; if (!sg.has(t)) sg.set(t, []); sg.get(t).push(x); }
     [...sg.entries()].sort((p, q) => q[1].reduce((s, x) => s + x.amt, 0) - p[1].reduce((s, x) => s + x.amt, 0)).forEach(([t, a]) => add({ name: t, sum: a.reduce((s, x) => s + x.amt, 0), stocks: a, why: a[0].news ? { title: a[0].news.title, link: a[0].news.link } : null }));
     return out;
   }
@@ -200,7 +209,7 @@
       + `</ul></div>`;
   }
   function body(R, at) {
-    const cards = at ? R.themes.slice(0, CARDS) : fillCards(R);
+    const cards = at ? withIpo(R) : fillCards(R);
     return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${cards.map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15% <span class="rd-e9-key">밑줄</span> 9:15 이전 800억+15%</p>`
  + (at ? "" : watch(R, cards)) + alertsHtml(FILE, NEWS, at);
   }
