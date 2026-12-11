@@ -41,7 +41,8 @@ def get(k, mrkt, stex, code):
     r = total_row(d.get("inds_netprps") or C.first_list(d) or [], code)
     if not r:
         return None
-    return [round(num(r.get(f))) for f in ("ind_netprps", "frgnr_netprps", "orgn_netprps")]  # 억원
+    # 억원. 앞 3개 = 개인·외국인·기관계, 뒤 3개 = 기관 세부 금투·투신·연기금(텔방 수급표용, 12-11)
+    return [round(num(r.get(f))) for f in ("ind_netprps", "frgnr_netprps", "orgn_netprps", "sc_netprps", "invtrt_netprps", "endw_netprps")]
 
 
 def main():
@@ -62,7 +63,7 @@ def main():
     try:
         data = json.load(open(path, encoding="utf-8"))
     except Exception:
-        data = {"date": day, "source": "kiwoom ka10051 (u=KRX+NXT 통합, k=KRX)", "unit": "억", "fields": ["개인", "외국인", "기관계"], "snaps": []}
+        data = {"date": day, "source": "kiwoom ka10051 (u=KRX+NXT 통합, k=KRX)", "unit": "억", "fields": ["개인", "외국인", "기관계", "금투", "투신", "연기금"], "snaps": []}
     data["snaps"] = [s for s in data["snaps"] if s["t"] != hm] + [{"t": hm, "u": u, "k": kr}]
     data["made"] = now.strftime("%Y-%m-%dT%H:%M:%S")
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
