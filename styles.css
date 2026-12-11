@@ -3319,7 +3319,10 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 /* 등락률 순위 오른쪽: 등락률 + 그 아래 거래대금(12-10 사용자 "거래대금이 눈에 잘 안 들어온다") */
 .ug-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 64px; }
 .ug-r i { min-width: 0; font-size: 14.5px; }
-.ug-amt small { margin-right: 3px; font-size: 10.5px; font-weight: 500; color: var(--muted); letter-spacing: 0; } /* 12-11 사용자 "거래대금인지 모르겠다" */
+/* 12-11 사용자 "오른쪽 위 빈 곳에 등락률/거래대금만 쓰면 되지" → 줄마다 붙던 '대금' 대신 열 머리 */
+.ug-top { display: flex; align-items: flex-end; gap: 12px; }
+.ug-tl { flex: 1; min-width: 0; }
+.ug-hd { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; margin-bottom: 6px; font-size: 11px; font-weight: 600; line-height: 1.3; color: var(--muted); }
 .ug-amt { font-size: 12.5px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 
 /* 미국 지수 한 줄 카드(12-10 사용자 "이렇게까지 클 필요 있니"): 2×2 큰 카드 → 4줄 목록 */
