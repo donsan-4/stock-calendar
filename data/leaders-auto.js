@@ -12,21 +12,21 @@
     "stocks": [
      {
       "name": "한국피아이엠",
-      "rate": 19.21,
+      "rate": 18.93,
       "high": 29.94,
-      "amount": 1315
+      "amount": 1316
      },
      {
       "name": "브릴스",
-      "rate": 28.64,
+      "rate": 28.56,
       "high": 29.95,
-      "amount": 640
+      "amount": 645
      },
      {
       "name": "하이젠알앤엠",
-      "rate": 19.76,
+      "rate": 19.57,
       "high": 23.72,
-      "amount": 508
+      "amount": 509
      }
     ]
    },
@@ -36,9 +36,9 @@
     "stocks": [
      {
       "name": "화신정공",
-      "rate": 19.57,
+      "rate": 18.26,
       "high": 25.82,
-      "amount": 779
+      "amount": 780
      }
     ]
    }
@@ -46,36 +46,36 @@
   "features": [
    {
     "name": "브릴스",
-    "rate": 28.64,
-    "amount": 640,
+    "rate": 28.56,
+    "amount": 645,
     "reason": "브릴스, 로봇 테마 동반 강세에 급등…모듈화 플랫폼 전문기업..."
    },
    {
     "name": "하이젠알앤엠",
-    "rate": 19.76,
-    "amount": 508,
+    "rate": 19.57,
+    "amount": 509,
     "reason": "CES發 로봇주 기대감…하이젠알앤엠 20%↑"
    },
    {
-    "name": "화신정공",
-    "rate": 19.57,
-    "amount": 779
-   },
-   {
     "name": "한국피아이엠",
-    "rate": 19.21,
-    "amount": 1315,
+    "rate": 18.93,
+    "amount": 1316,
     "reason": "한국피아이엠, 美 로봇 공급에 상한가 근접"
    },
    {
+    "name": "화신정공",
+    "rate": 18.26,
+    "amount": 780
+   },
+   {
     "name": "솔트룩스",
-    "rate": 14.74,
-    "amount": 477
+    "rate": 15.85,
+    "amount": 483
    },
    {
     "name": "NHN KCP",
     "rate": 11.27,
-    "amount": 702,
+    "amount": 703,
     "reason": "NHN KCP, 연말 소비·NFC 단말기 확대 기대감에 1만5000원 돌파"
    }
   ]
