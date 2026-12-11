@@ -152,7 +152,8 @@ async function announce(slot) {
   const label = `${dl(s.date)} ${s.mode === "pre" ? (new Date(s.date + "T00:00:00Z").getUTCDay() === 6 ? "주말 시황" : "장전") : "장후"}`;
   const title = JSON.parse(fs.readFileSync(path.join(BD, "drafts", slot, "script.json"), "utf8")).title || "";
   const quiet = hm >= 2200 || hm < 700;
-  if (s.reAnnounce) { await tellOwner(`✅ 고친 본으로 다시 공개했어요 · ${h(label)} (텔방 알림은 안 보냄)\nhttps://donsan.kr/`); push(`1분 시황 다시 공개 ${slot}`); return; }
+  if (s.reAnnounce) { await tellOwner(`✅ 고친 본으로 다시 공개했어요 · ${h(label)} (텔방 알림은 안 보냄)\nhttps://donsan.kr/`); push(`1분 시황 다시 공개 ${slot}`);
+    try { await sendReels(slot, label); } catch (e) { log("세로판 보내기 실패", e.message); } return; } // 고친 세로판·캡션은 사장님께 다시 보냄(업로드용)
   if (TOKEN) await tg("sendMessage", { chat_id: CHANNEL, text: `📮 <b>1분 시황 올라왔어요</b> · ${h(label)}\n${h(title)}\n\n카드뉴스·1분 영상 👉 https://donsan.kr/?ref=tg`, parse_mode: "HTML", disable_notification: quiet || undefined });
   await tellOwner(`✅ 공개했어요 · 사이트에 카드·영상 확인 후 텔방 알림 보냄 · ${h(label)}\nhttps://donsan.kr/`);
   push(`1분 시황 텔방 알림 ${slot}`);
