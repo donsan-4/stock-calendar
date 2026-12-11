@@ -3111,19 +3111,19 @@ html.ds-boot .doors-band, html.ds-boot #ix, html.ds-boot .topnav, html.ds-boot .
 :root[data-note="us"] .n-kr { display: none; }
 :root[data-note="us"] .n-us { display: inline; }
 /* 국장/미장 전환 (12-10 사용자 B안): 노트 이름에 옅은 빨강 칸 + 펼침 표시, 누르면 두 노트 메뉴 */
-.note-sw { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 1px 8px 2px 9px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--brand) 11%, transparent); font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s; }
+/* 스위치 시안(12-11 독자 제안): 이름 옆 '국|미' 스위치, 고른 쪽만 빨강으로 꽉 채움 */
+.note-sw { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .note-sw .bt-sub { color: var(--text) !important; }
-.note-sw:hover, .note-sw[aria-expanded="true"] { background: color-mix(in srgb, var(--brand) 18%, transparent); }
-.note-sw .ns-ic { width: 16px; height: 16px; fill: none; stroke: var(--brand); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
-.note-sw[aria-expanded="true"] .ns-ic { transform: rotate(180deg); }
-.note-menu { position: fixed; z-index: 1000; min-width: 200px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 8px 28px rgba(0,0,0,.16); display: flex; flex-direction: column; gap: 4px; }
-.note-menu[hidden] { display: none; }
-.note-menu button { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 0; border-radius: 10px; background: none; font: inherit; color: var(--text); cursor: pointer; text-align: left; }
-.note-menu button b { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
-.note-menu button small { font-size: 12px; color: var(--muted); }
-.note-menu button:hover { background: var(--surface-3); }
-:root:not([data-note="us"]) .note-menu [data-note-to="kr"], :root[data-note="us"] .note-menu [data-note-to="us"] { background: var(--brand); color: #fff; }
-:root:not([data-note="us"]) .note-menu [data-note-to="kr"] small, :root[data-note="us"] .note-menu [data-note-to="us"] small { color: rgba(255,255,255,.8); }
+.ns-tg { position: relative; display: inline-flex; flex: none; width: 44px; height: 22px; padding: 2px; border-radius: 11px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); vertical-align: middle; }
+.ns-tg .ns-k { position: absolute; top: 2px; left: 2px; width: 20px; height: 18px; border-radius: 9px; background: var(--brand); transition: transform .2s ease; }
+:root[data-note="us"] .ns-tg .ns-k { transform: translateX(20px); }
+.ns-tg b { position: relative; flex: 1; font-size: 10.5px; font-weight: 800; line-height: 18px; text-align: center; letter-spacing: 0; color: var(--muted); transition: color .2s; }
+:root:not([data-note="us"]) .ns-tg .ns-a, :root[data-note="us"] .ns-tg .ns-b { color: #fff; }
+.note-toast { position: fixed; z-index: 1000; left: 50%; top: 64px; transform: translate(-50%, -6px); opacity: 0; display: flex; align-items: baseline; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.14); white-space: nowrap; transition: opacity .2s, transform .2s; pointer-events: none; }
+.note-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.note-toast[hidden] { display: none; }
+.note-toast b { font-size: 14px; font-weight: 800; color: var(--text); }
+.note-toast small { font-size: 12px; color: var(--muted); }
 #usnote { display: none; }
 :root[data-note="us"] #usnote { display: flex; }
 :root[data-note="us"] .doors-band,
@@ -3257,15 +3257,19 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .ug-row i { flex: none; min-width: 58px; text-align: right; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
 /* 미장노트 beta 표시 (12-10 사용자) */
 .beta { display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 6px; background: var(--brand); color: #fff; font-size: 10px; font-weight: 700; font-style: normal; letter-spacing: 0; line-height: 1.4; vertical-align: 3px; }
-.note-menu [data-note-to="us"] .beta { vertical-align: 2px; }
-:root[data-note="us"] .note-menu [data-note-to="us"] .beta { background: #fff; color: var(--brand); }
 .note-sw .beta { margin-left: 2px; padding: 0 3px; font-size: 8.5px; line-height: 1.5; border-radius: 5px; vertical-align: 2px; }
-:root[data-note="us"] .note-sw { gap: 1px; padding-left: 7px; padding-right: 5px; }
-:root[data-note="us"] .brand h1 .bt-sep { margin: 0 4px; }
-@media (max-width: 380px) {
-  :root[data-note="us"] .brand h1 { overflow: visible; }
-  :root[data-note="us"] .note-sw { position: relative; padding-right: 7px; }
-  .note-sw .beta { position: absolute; top: -9px; right: -6px; margin: 0; }
+:root[data-note="us"] .note-sw { gap: 6px; }
+:root[data-note="us"] .brand h1 { overflow: visible; }
+.note-sw .n-us { position: relative; }
+.note-sw .n-us .beta { position: absolute; top: -12px; right: -13px; margin: 0; }
+.brand h1:has(.note-sw) { overflow: visible; }
+@media (max-width: 380px) { /* 좁은 폰: 스위치 조금 작게 */
+  .brand h1 .bt-sep { margin: 0 3px; }
+  .note-sw, :root[data-note="us"] .note-sw { gap: 4px; }
+  .ns-tg { width: 37px; height: 20px; }
+  .ns-tg .ns-k { width: 17px; height: 16px; border-radius: 8px; }
+  :root[data-note="us"] .ns-tg .ns-k { transform: translateX(16px); }
+  .ns-tg b { font-size: 9.5px; line-height: 16px; }
 }
 /* 미장노트 일정이슈 = 국장 일정 틀 (12-10) */
 .usn-ag .ag-strip { margin-bottom: 14px; }
