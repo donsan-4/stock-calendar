@@ -24,7 +24,7 @@ window.PREMARKET = {
       { theme: "증시·정책", title: "국민성장펀드 ‘메가’→‘주력’ 프로젝트로… 3차에는 AI 보안·핵심광물", url: "https://biz.chosun.com/stock/finance/2026/12/10/DO3U6WAHQVHO7KDEWJQA4IVCII/", src: "조선비즈" },
       { theme: "반도체", title: "삼성 파운드리 점유율 5.4%로 하락…中 SMIC와 0.3%P 차", url: "https://n.news.naver.com/mnews/article/011/0004691758", src: "서울경제" },
       { theme: "반도체", title: "2030년까지 공공기관 100곳에 국산 AI반도체…리벨리온·퓨리오사AI 등 판로 확대", url: "https://n.news.naver.com/mnews/article/018/0006423096?sid=105", src: "이데일리" },
-      { theme: "양자·보안", title: "사이버 보안업체 엔키화이트햇 코스닥 상장…11일 첫 거래", url: "https://www.yna.co.kr/view/AKR20261209145800008?input=1195m", src: "연합뉴스" },
+      { theme: "양자·보안", title: "[엔키화이트햇 IPO] 해킹대란에 등장한 새 보안주…첫날 공모가 3배 거래", url: "https://dealsite.co.kr/articles/174514", src: "딜사이트" },
       { theme: "양자·보안", title: "빗썸, 양자내성 기반 전자서명 체계 개발…암호체계 전환 속도", url: "https://www.newspim.com/news/view/20261210000898", src: "뉴스핌" },
       { theme: "양자·보안", title: "아톤, 금융권 API 보안 강화 대응…양자내성암호 기반 ‘퀀텀 세이프API’ 공급 추진", url: "https://n.news.naver.com/mnews/article/243/0000106980", src: "이코노미스트" },
       { theme: "양자·보안", title: "드림시큐리티, 국가과학기술연구망 양자내성암호(PQC) 전환 시험 성공", url: "https://n.news.naver.com/mnews/article/030/0003495587", src: "전자신문" },
