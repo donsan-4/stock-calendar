@@ -91,7 +91,20 @@
     // 대금은 '대장주 하루 최고 거래대금(그날)'만 — 테마 합을 대장주 옆에 두면 그 종목 혼자 낸 대금처럼 읽힘(2026-12-06 사용자)
     // 오른쪽 = 월~금 다섯 칸, 주도테마였던 요일만 칠함 ('4일'만으론 뭘 센 건지 모름, 2026-12-06 사용자)
     const wk5 = Array.from({ length: 5 }, (_, i) => { const d = new Date(mon); d.setUTCDate(d.getUTCDate() + i); return d.toISOString().slice(0, 10); });
-    if (rows.length) box.querySelector(".ls-acts").insertAdjacentHTML("afterend", `<section class="ls-week"><h3><span>이번 주 주도테마</span><small>${md(wk5[0])}~${md(wk5[4])} · 주도였던 요일</small></h3><ol class="ls-wk">${rows.map((g, i) => `<li><b class="ls-wk-n">${i + 1}</b><span class="ls-wk-m"><span class="ls-wk-t">${esc(g.name)}</span>${g.top ? `<span class="ls-wk-s">대장 ${esc(g.top.n)}</span>${g.top.a ? `<span class="ls-wk-s">하루 최고 ${money(g.top.a)} ${md(g.top.d)}(${"일월화수목금토"[new Date(g.top.d + "T00:00:00Z").getUTCDay()]})</span>` : ""}` : ""}</span><span class="ls-wk-d" aria-label="주도테마였던 날 ${g.days.size}일">${wk5.map((d, j) => `<i${g.days.has(d) ? ' class="on"' : ""}>${"월화수목금"[j]}</i>`).join("")}</span></li>`).join("")}</ol></section>`);
+    if (rows.length) box.querySelector(".ls-acts").insertAdjacentHTML("afterend", `<section class="ls-week"><h3><span>이번 주 주도테마</span><small>${md(wk5[0])}~${md(wk5[4])} · 주도였던 요일</small></h3><ol class="ls-wk">${rows.map((g, i) => `<li><b class="ls-wk-n">${i + 1}</b><span class="ls-wk-m"><span class="ls-wk-t">${esc(g.name)}</span>${g.top ? `<span class="ls-wk-s">대장 ${esc(g.top.n)}</span>${g.top.a ? `<span class="ls-wk-s">하루 최고 ${money(g.top.a)} ${md(g.top.d)}(${"일월화수목금토"[new Date(g.top.d + "T00:00:00Z").getUTCDay()]})</span>` : ""}` : ""}</span><span class="ls-wk-d" aria-label="주도테마였던 날 ${g.days.size}일">${wk5.map((d, j) => L[d] ? `<button type="button" data-wkday="${d}"${g.days.has(d) ? ' class="on"' : ""} aria-label="${md(d)}(${"월화수목금"[j]}) 주도테마 보기">${"월화수목금"[j]}</button>` : `<i>${"월화수목금"[j]}</i>`).join("")}</span></li>`).join("")}</ol><div class="ls-wkday" hidden></div></section>`);
+    // 12-12 사용자 "이번주 주도테마를 월화수목금 누르면 나오게": 요일 칸 누르면 카드 아래에 그날 주도테마·주도주, 같은 요일 다시 누르면 닫힘
+    const wb = box.querySelector(".ls-week"), panel = wb?.querySelector(".ls-wkday");
+    const rate = (r) => r == null ? "" : `<span class="ls-wd-r ${r > 0 ? "up" : r < 0 ? "dn" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(2)}%</span>`;
+    wb?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-wkday]"); if (!b) return;
+      const d = b.dataset.wkday, open = panel.dataset.day !== d;
+      wb.querySelectorAll("[data-wkday]").forEach((x) => x.setAttribute("aria-pressed", String(open && x.dataset.wkday === d)));
+      panel.hidden = !open; panel.dataset.day = open ? d : "";
+      if (!open) return;
+      const D = L[d], dw = "일월화수목금토"[new Date(d + "T00:00:00Z").getUTCDay()];
+      panel.innerHTML = `<h4>${md(d)}(${dw}) 주도테마·주도주</h4>${(D.sectors || []).map((s, i) => `<section class="ls-wd-s"><p class="ls-wd-h"><b>${esc(s.name)}</b><em>주도${i + 1}</em></p><ul>${(s.stocks || []).slice(0, 4).map((x) => `<li><span class="ls-wd-n">${esc(x.name)}</span>${rate(x.rate)}${x.amount != null ? `<span class="ls-wd-a">${money(+x.amount)}</span>` : ""}</li>`).join("")}</ul></section>`).join("")}`;
+      if (panel.getBoundingClientRect().bottom > innerHeight) panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
   }
   box.querySelector(".ls-head").insertAdjacentHTML("afterend", arch + intro + a2hs);
   box.querySelector("[data-introx]")?.addEventListener("click", (e) => { try { localStorage.setItem("sc:introOff", "1"); } catch (_) {} e.currentTarget.closest(".ls-intro").remove(); });
