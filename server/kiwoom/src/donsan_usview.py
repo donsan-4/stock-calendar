@@ -21,6 +21,19 @@ TR, BODY = "usa01980", {"svc_type": "B281"}
 GTR = "usa20910"
 GBODY = {"stex_tp": "0", "inds_cd": "000", "inds_cls_tp": "0", "sort_tp": "1", "stk_tp": "1", "stk_cnd": "0",
          "pric_cnd": "0", "trde_prica_cnd": "300", "trde_qty_tp": "0"}
+# 12-11 사용자 "너무 적은 거 아냐? 미장인데" → 정규장 $5천만↑(약 650억), 프리·애프터 $300만↑(약 39억), 낮춰서 채우기 없음
+REG_MIN, EXT_MIN = 50.0, 3.0  # 백만 USD
+
+
+def us_regular(now):
+    """미국 정규장(동부 09:30~16:00, 평일)인지. 서머타임은 zoneinfo가 알아서"""
+    try:
+        from zoneinfo import ZoneInfo
+        et = now.astimezone(ZoneInfo("America/New_York"))
+    except Exception:  # noqa: BLE001  tzdata 없으면 겨울 기준
+        et = now.astimezone(dt.timezone(dt.timedelta(hours=-5)))
+    m = et.hour * 60 + et.minute
+    return et.weekday() < 5 and 570 <= m < 960
 
 
 def log(msg):
@@ -103,23 +116,18 @@ def main():
     # 등락률 순위 (실패해도 조회순위는 올림)
     gsnap = None
     try:
-        g, _, _ = k.post(URL, GTR, GBODY)
-        grows = gain_rows(g) if isinstance(g, dict) else []
-        # 12-10 사용자 "왜 9위까지만": 프리장·애프터장엔 $300만 넘는 상승 종목이 20개도 안 됨 → 거래대금 조건 없이 한 번 더 받아
-        # $50만 이상만 보태고 등락률 순으로 다시 줄 세움 (정규장엔 첫 요청만으로 30개가 차서 그대로)
-        if len(grows) < 20:
-            try:
-                g2, _, _ = k.post(URL, GTR, {**GBODY, "trde_prica_cnd": "0"})
-                have = {r[1] for r in grows}
-                more = [r for r in (gain_rows(g2, 60) if isinstance(g2, dict) else []) if r[1] not in have and (r[7] or 0) >= 0.5]
-                if more:
-                    grows = sorted(grows + more, key=lambda r: -r[5])[:30]
-                    for i, r in enumerate(grows):
-                        r[0] = i + 1
-                if force:
-                    log(f"등락률 보충: {len(more)}줄 (return_code={g2.get('return_code') if isinstance(g2, dict) else '?'})")
-            except Exception as e:  # noqa: BLE001
-                log(f"등락률 보충 실패: {e}")
+        reg = us_regular(now)
+        lim = REG_MIN if reg else EXT_MIN
+        g, _, _ = k.post(URL, GTR, {**GBODY, "trde_prica_cnd": str(int(lim * 100))})  # 1만 USD 단위
+        grows = gain_rows(g, 60) if isinstance(g, dict) else []
+        if reg and not grows:  # 키움이 5000 조건을 안 받으면 300으로 받아 아래에서 거름
+            g, _, _ = k.post(URL, GTR, GBODY)
+            grows = gain_rows(g, 60) if isinstance(g, dict) else []
+        grows = [r for r in grows if (r[7] or 0) >= lim][:30]  # 거래대금 문턱은 여기서 한 번 더 확인
+        for i, r in enumerate(grows):
+            r[0] = i + 1
+        if force:
+            log(f"등락률: {'정규장' if reg else '프리·애프터'} ${lim:g}백만↑ {len(grows)}줄")
         if grows:
             gsnap = {"at": snap["at"], "source": "kiwoom usa20910 (1분)",
                      "fields": ["rank", "tk", "name", "ename", "price", "rate", "qty", "dvM", "ex"], "rows": grows}
