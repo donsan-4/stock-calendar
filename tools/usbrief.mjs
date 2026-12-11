@@ -33,6 +33,15 @@ function etToKst(d, hm) {
   return null;
 }
 
+// 미국 동부 날짜·시각 → UTC ms, 한국 "12.11(금) 22:30"
+function etToTs(d, hm) {
+  const [h, m] = hm.split(":").map(Number);
+  for (const off of [4, 5]) { const t = Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), h + off, m); const e = etParts(t); if (e.d === d && e.hm === h * 100 + m) return t; }
+  return null;
+}
+const kstLabel = (t) => { const k = new Date(t + 9 * 36e5); return `${k.getUTCMonth() + 1}.${k.getUTCDate()}(${"일월화수목금토"[k.getUTCDay()]}) ${String(k.getUTCHours()).padStart(2, "0")}:${String(k.getUTCMinutes()).padStart(2, "0")}`; };
+const nextWeekday = (d) => { let t = Date.parse(d + "T12:00:00Z"); do { t += 864e5; } while ([0, 6].includes(new Date(t).getUTCDay())); return new Date(t).toISOString().slice(0, 10); };
+
 async function usEvents(d, file = "data/events.js") {
   try {
     const ctx = { window: {} };
@@ -41,8 +50,9 @@ async function usEvents(d, file = "data/events.js") {
     const ev = ctx.window.EVENTS || ctx.EVENTS || [];
     return ev.filter((x) => x.date === d && (/^美\)/.test(x.title) || x.cat === "fed" || x.et)).map((x) => {
       const t = x.title.replace(/^美\)\s*/, "");
-      const k = x.et && /^\d{1,2}:\d{2}$/.test(x.et) ? etToKst(d, x.et) : null;
-      return { t, when: k ? `한국 ${k}` : x.et || "", k, hot: !!(x.mark || x.hot) };
+      const hm = x.et && /^\d{1,2}:\d{2}$/.test(x.et) ? x.et : x.et === "장전" ? "09:30" : x.et === "장후" ? "16:00" : null;
+      const ts = hm ? etToTs(d, hm) : null, k = ts && /^\d/.test(x.et) ? kstLabel(ts) : null;
+      return { t, when: k ? `한국 ${k}` : x.et || "", k, ts, hot: !!(x.mark || x.hot) };
     });
   } catch (e) { console.warn(`[1분미장] 일정 못 읽음: ${e.message}`); return []; }
 }
@@ -83,7 +93,7 @@ function ruleLines(F) {
   } else {
     const head = F.mode === "live" ? "지금" : "마감";
     if (ix.ixic && ix.spx) L.push(`**${head} 나스닥 ${sg(ix.ixic.pct)}, S&P500 ${sg(ix.spx.pct)}**${ix.us10y ? `, 미국채 10년 ${ix.us10y.p.toFixed(2)}%` : ""}`);
-    if (F.sec.length) L.push(`${F.mode === "live" && !F.live ? "어젯밤 " : ""}돈이 몰린 섹터는 **${secTxt(F.sec)}**${stk ? `, 특징 종목은 ${stk.s}(${sg(stk.pct, 1)})` : ""}`);
+    if (F.sec.length) L.push(`${F.mode === "live" && !F.live ? "어젯밤 " : ""}${F.sec[0].pct < 0 ? "덜 빠진" : "돈이 몰린"} 섹터는 **${secTxt(F.sec)}**${stk ? `, 특징 종목은 ${stk.s}(${sg(stk.pct, 1)})` : ""}`);
     if (F.wk.length) L.push(`약한 쪽은 ${secTxt(F.wk)}${F.fng != null ? `, 공포탐욕 ${F.fng}` : ""}`);
     if (F.mode === "post" && evTxt && L.length < 3) L.push(`오늘 일정은 ${evTxt}`);
   }
@@ -97,6 +107,7 @@ async function aiLines(F) {
     "mode: pre = 미국 장 시작 전(한국 밤), '오늘 밤 돈이 어디를 볼까'를 남겨라. 선물, 오늘 일정(한국 시각), 중요 뉴스 위주.",
     "mode: live = 정규장 중, 지금 돈이 몰리는 섹터와 종목, 심리.",
     "mode: post = 마감 뒤(한국 아침), 어젯밤 결과와 돈의 방향 요약.",
+    "events = 아직 안 지난 일정만(when에 한국 날짜·시각). released = 이미 발표된 지표 결과(actual 실제, forecast 예상, prev 이전). 이미 발표된 지표를 앞으로 나올 것처럼 쓰지 말고, 쓰려면 결과(예상과 비교)로 써라.",
     "형식: 정확히 3줄, 한 줄 50자 이내, 자연스러운 존댓말 구어체(~요). 가장 중요한 말 하나만 **굵게**.",
     "가운뎃점(·) 쓰지 마라. 매수, 매도, 추천, 유망 같은 투자 권유 표현 금지. 이모지 금지.",
     "섹터와 종목 이름은 한국어로(티커는 괄호 안에 써도 됨).",
@@ -107,13 +118,16 @@ async function aiLines(F) {
   return lines.length === 3 ? lines : null;
 }
 
-export async function usBrief(prev, { items, us, fng, filter, usnews, now = Date.now(), eventsFile }) {
+export async function usBrief(prev, { items, us, fng, filter, usnews, econ, now = Date.now(), eventsFile }) {
   const mode = usMode(now);
   if (prev?.mode === mode && prev.at && now - prev.at < 30 * 60e3) return prev;
   const d = etParts(now).d;
-  let ev = await usEvents(d, eventsFile);
-  if (mode === "pre") { const k = new Date(now + 9 * 36e5), hm = `${String(k.getUTCHours()).padStart(2, "0")}:${String(k.getUTCMinutes()).padStart(2, "0")}`; ev = ev.filter((x) => !x.k || (x.k < "12:00" ? true : x.k > hm)); } // 이미 지난 발표는 뺌(새벽 시각은 남김)
-  const F = facts(mode, items, us, fng, filter, usnews, ev);
+  // 12-11 사고("이미 CPI 나왔는데 오늘 22:30에 나온다고"): 시각이 지난 일정은 어느 시간대든 뺌. 장 마감 뒤엔 다음 거래일 일정을 봄
+  let ev = (await usEvents(d, eventsFile)).filter((x) => (x.ts ? x.ts > now : mode !== "post"));
+  if (mode === "post" && (etParts(now).hm >= 1610 || ["Sat", "Sun"].includes(etParts(now).wd))) ev = [...ev, ...(await usEvents(nextWeekday(d), eventsFile))];
+  // 이미 발표된 지표 결과(econcal.mjs): 최근 24시간, 실제 값 있는 중요 지표
+  const released = (econ?.list || []).filter((x) => x.a && x.i === "H" && x.t && (() => { const t = etToTs(x.d, x.t); return t && t <= now && now - t < 24 * 36e5; })()).slice(0, 6).map((x) => ({ n: x.n, actual: x.a, forecast: x.f, prev: x.p }));
+  const F = { ...facts(mode, items, us, fng, filter, usnews, ev), released };
   let lines = null, src = "rule";
   try { lines = await aiLines(F); if (lines) src = "ai"; } catch (e) { console.warn(`[1분미장] ${e.message}`); }
   if (!lines) lines = ruleLines(F);

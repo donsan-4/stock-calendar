@@ -14,7 +14,7 @@ on:
   push:
     # main만 (작업 브랜치 push가 main 이어달리기를 취소하던 문제, 12-10)
     branches: [main]
-    paths: ["tools/market.mjs", "tools/usmarket.mjs", "tools/usnews.mjs", "tools/usnewsen.mjs", "tools/usdesc.mjs", "tools/claude.mjs", "tools/usbrief.mjs", "tools/econcal.mjs", ".github/workflows/market.yml"]
+    paths: ["tools/market.mjs", "tools/usmarket.mjs", "tools/usnews.mjs", "tools/usnewsen.mjs", "tools/usdesc.mjs", "tools/claude.mjs", "tools/usbrief.mjs", "tools/econcal.mjs", "tools/usflash.mjs", ".github/workflows/market.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -72,7 +72,7 @@ jobs:
             DESC=0
             if timeout 120 node tools/usdesc.mjs /tmp/out/us-desc.json /tmp/old-desc.json /tmp/us-view.json /tmp/us-gain.json /tmp/out/market.json; then DESC=1; else cp /tmp/old-desc.json /tmp/out/us-desc.json; fi
             # 시세(items)와 공포탐욕 점수가 그대로면 올리지 않음 (주말·장 마감 시간 불필요한 커밋 방지)
-            if [ "$DESC" = 0 ] && node -e 'const f=require("fs");const o=JSON.parse(f.readFileSync("/tmp/old.json")),n=JSON.parse(f.readFileSync("/tmp/out/market.json")),k=(j)=>JSON.stringify([j.items,j.extra,j.fng&&j.fng.score,j.fred&&[j.fred.netliq,j.fred.hy],j.fng&&j.fng.pc,j.money,j.us,j.usnews,j.usbrief,j.usnsum,j.econ&&j.econ.list]);process.exit(k(o)===k(n)?0:1)'; then
+            if [ "$DESC" = 0 ] && node -e 'const f=require("fs");const o=JSON.parse(f.readFileSync("/tmp/old.json")),n=JSON.parse(f.readFileSync("/tmp/out/market.json")),k=(j)=>JSON.stringify([j.items,j.extra,j.fng&&j.fng.score,j.fred&&[j.fred.netliq,j.fred.hy],j.fng&&j.fng.pc,j.money,j.us,j.usnews,j.usbrief,j.usnsum,j.econ&&j.econ.list,j.usflash&&j.usflash.list]);process.exit(k(o)===k(n)?0:1)'; then
               echo "[$i] 변동 없음 — 업로드 생략"; continue
             fi
             ( cd /tmp/out

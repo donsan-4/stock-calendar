@@ -114,8 +114,30 @@
   }
 
   // ── 주요뉴스: 밤사이 미장 기사 (제목·출처·링크만) ──
-  let newsG = "all", newsSort = "imp", newsK = null;
+  let newsG = "all", newsSort = "imp", newsK = null, newsV = "brief";
+  const flOpen = new Set();
+  // 12-11 사용자 "주요뉴스란을 요약으로만, 어차피 원문 안 봐": 시간대별 브리핑(market.json usflash, tools/usflash.mjs). 기사 목록은 '기사' 칸 뒤로
+  function renderFlash(FL) {
+    const now = Date.now(), ago = (t) => { const m = Math.max(1, Math.round((now - t) / 60e3)); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
+    // 시각은 하나만(12-11 사용자 "7시인지 19분 전인지 헷갈린다"): 쓴 시각을 분까지, 지난 시간대를 채운 글(bf)은 다룬 시간대 'N시대'
+    const hr = (x) => { const d = new Date((x.bf ? x.at - 36e5 : x.at) + 9 * 36e5), h = d.getUTCHours(), ap = `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}`; return x.bf ? `${ap}시대` : `${ap}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+    const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    let last = "";
+    return FL.map((x) => {
+      const d = kDay(x.at), sep = d !== last ? `<div class="fl-day">${d === kDay(now) ? "오늘 " : ""}${dLb(d)}</div>` : "";
+      last = d;
+      const open = flOpen.has(x.at);
+      const src = open && x.src?.length ? `<div class="fl-src">${x.src.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-flash">${esc(s.ko)} <small>${esc(s.s || "")}</small></a>`).join("")}</div>` : "";
+      return `${sep}<article class="fl-it${open ? " open" : ""}" data-fl="${x.at}" role="button" tabindex="0" aria-expanded="${open}"><div class="fl-tm"><b>${hr(x)}</b></div><h4>${esc(x.t)}</h4><p class="fl-b">${md(x.body)}</p>${src}</article>`;
+    }).join("");
+  }
   function renderNews(D) {
+    const FL = D.usnews?.src === "en" ? D.usflash?.list || [] : [];
+    const sw = FL.length ? `<div class="usn-seg fl-sw" role="group" aria-label="보기">${[["brief", "브리핑"], ["list", "기사"]].map(([k, l]) => `<button type="button" data-nv="${k}" aria-pressed="${newsV === k}">${l}</button>`).join("")}</div>` : "";
+    if (FL.length && newsV === "brief") return `<section class="macro usn-box fl-box">${head("속보 브리핑", sw)}<div class="fl-list">${renderFlash(FL)}</div><p class="usn-note">한 시간마다 그 시간에 나온 해외 기사 제목과 시세를 자동으로 묶어 쓴 브리핑이에요(누르면 전체와 근거 기사). 참고용이며 투자 권유가 아닙니다.</p></section>`;
+    return (sw ? `<div class="fl-swrow">${sw}</div>` : "") + renderNewsList(D);
+  }
+  function renderNewsList(D) {
     const N = D.usnews, EN = N?.src === "en", L = N?.list || [];
     // 12-10 사용자 "해외 개별주, 섹터 뉴스로, 아예 번역본으로": 야후 파이낸스 영어 기사 제목 + 한글 번역(제목·출처·링크만)
     const G = EN ? [["all", "전체"], ["mkt", "시장"], ["stk", "종목"], ["sec", "섹터"]] : [["all", "전체"], ["mkt", "시장"], ["fed", "연준·금리"], ["stk", "종목·산업"]];
@@ -141,13 +163,13 @@
       lastDay = d;
       if (!EN) return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${esc(x.title)}<small>${esc(x.src)}${x.k > 1 ? ` <b class="un-k">기사 ${x.k}건</b>` : ""}</small></span></a>`;
       const tag = x.tk || x.tn || x.k ? `<b class="un-tk">${esc(x.tn || x.tk || x.k)}${x.tn && x.tk && x.g === "stk" ? ` <i>${esc(x.tk)}</i>` : ""}</b>` : "";
-      const lb = x.l?.length ? `<span class="snp un-snp">${x.l.map((k) => `<em class="snp-${k}">${{ f: "신선", c: "연속", p: "확장" }[k]}</em>`).join("")}</span>` : "";
+      const lb = ""; // 12-11 사용자 "미장 뉴스란은 신선·연속·확장 쓰지 말자, 국장에만 해당"
       return `${BRK.includes(x) ? "" : sep}<a class="un-row${BRK.includes(x) ? " un-brk" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${BRK.includes(x) ? `<b class="un-bk">속보</b>` : ""}${esc(x.ko || x.en)}${x.ko ? `<span class="un-en" lang="en">${esc(x.en)}</span>` : ""}<small>${lb}${tag}${esc(x.src)}</small></span></a>`;
     }).join("");
-    const note = EN ? `로이터, 블룸버그, CNBC, 마켓워치 등 주요 외신 먼저, 홍보성 매체는 빼고 미국 기사 제목을 한글로 옮겼어요(최근 24시간, 5분마다${N?.at ? `, ${kHm(N.at)} 기준` : ""}). 지금 시장 이야기와 심리에 영향이 큰 기사 30건만 남기고, 라벨은 신선(새 사실), 연속(같은 소식이 이어짐), 확장(다른 종목, 테마로 번질 재료)이에요. 자동 판정이라 참고용이며 매수 추천이 아닙니다.` : "최근 20시간, 같은 소식은 하나로 묶었어요.";
+    const note = EN ? `로이터, 블룸버그, CNBC, 마켓워치 등 주요 외신 먼저, 홍보성 매체는 빼고 미국 기사 제목을 한글로 옮겼어요(최근 24시간, 5분마다${N?.at ? `, ${kHm(N.at)} 기준` : ""}). 지금 시장 이야기와 심리에 영향이 큰 기사 30건만 남겼어요. 자동 판정이라 참고용이며 매수 추천이 아닙니다.` : "최근 20시간, 같은 소식은 하나로 묶었어요.";
     const seg = judged ? `<span class="usn-seg" role="group" aria-label="기사 순서">${[["imp", "중요순"], ["new", "최신순"]].map(([k, l]) => `<button type="button" data-ns="${k}" aria-pressed="${newsSort === k}">${l}</button>`).join("")}</span>` : N?.at ? `${kHm(N.at)} 기준` : "";
     // 12-10 사용자 "번역 위에 돈산's Summary로 요약 보라고, 사람들 시간 아끼게": market.json usnsum(Claude가 점수 높은 기사 제목만 보고 3줄)
-    const SM = EN && D.usnsum?.lines?.length ? D.usnsum : null;
+    const SM = null; // 12-11 사용자 "돈산's Summary 빼자"(시간대별 브리핑과 겹침)
     const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
     const sum = SM ? `<section class="usn-box usb un-sum">${head("돈산's Summary", `${kHm(SM.at)} 정리`)}<ol class="usb-l">${SM.lines.map((x) => `<li>${md(x)}</li>`).join("")}</ol><p class="usn-note usn-after">중요 기사 ${SM.n}개 제목을 자동으로 묶은 요약이에요. 참고용이며 투자 권유가 아닙니다.</p></section>` : "";
     return `${sum}<section class="macro usn-box">${head(EN ? "해외 주요뉴스" : "밤사이 미장 뉴스", seg)}${chips}${kChips}<div class="un-list">${list || `<p class="usn-empty">${L.length ? "이 칸엔 기사가 없어요." : "해외 기사를 모으는 중이에요. 5분마다 채워져요."}</p>`}</div><p class="usn-note">${note}</p></section>`;
@@ -313,6 +335,10 @@
     const r = e.target.closest("[data-ixr]"), g = e.target.closest("[data-ng]");
     if (r) { ixRange = +r.dataset.ixr; render(); }
     if (g) { newsG = g.dataset.ng; render(); }
+    const nv = e.target.closest("[data-nv]");
+    if (nv) { newsV = nv.dataset.nv; render(); }
+    const fl = e.target.closest("[data-fl]");
+    if (fl && !e.target.closest("a")) { const k = +fl.dataset.fl; flOpen.has(k) ? flOpen.delete(k) : flOpen.add(k); render(); }
     const um = e.target.closest("[data-umore]");
     if (um) { if (um.dataset.umore === "gn") gOpen = !gOpen; else mvOpen = !mvOpen; render(); }
     const dc = e.target.closest("[data-dcs],[data-dcq],[data-dcy]");

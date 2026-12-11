@@ -7,6 +7,7 @@ import { usMarket } from "./usmarket.mjs";
 import { usNewsEn } from "./usnewsen.mjs";
 import { usBrief, usNewsSum } from "./usbrief.mjs";
 import { econCal } from "./econcal.mjs";
+import { usFlash } from "./usflash.mjs";
 
 // sym: Yahoo Finance 심볼, inv: 클릭 시 열리는 인베스팅닷컴 페이지, kind: 표시 방식
 const ITEMS = [
@@ -309,12 +310,16 @@ let usbrief = null;
 try { usbrief = JSON.parse(await readFile(oldPath, "utf8")).usbrief || null; } catch {}
 let usnsum = null;
 try { usnsum = JSON.parse(await readFile(oldPath, "utf8")).usnsum || null; } catch {}
-try { usnsum = await usNewsSum(usnsum, usnews); } catch (e) { console.warn(`[실패] 뉴스 요약: ${e.message}`); }
+usnsum = null; // 12-11 사용자 "돈산's Summary 빼자" → 만들지 않음(Claude 호출도 없음)
 // 일정이슈 美 지표 실제·예상·이전(12-11, econcal.mjs)
 let econ = null;
 try { econ = JSON.parse(await readFile(oldPath, "utf8")).econ || null; } catch {}
 try { econ = await econCal(econ); } catch (e) { console.warn(`[실패] 美 지표: ${e.message}`); }
-try { usbrief = await usBrief(usbrief, { items: [...items, ...extra], us, fng, filter, usnews }); } catch (e) { console.warn(`[실패] 1분미장 시황: ${e.message}`); }
+try { usbrief = await usBrief(usbrief, { items: [...items, ...extra], us, fng, filter, usnews, econ }); } catch (e) { console.warn(`[실패] 1분미장 시황: ${e.message}`); }
 
-await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews } : {}), ...(usbrief ? { usbrief } : {}), ...(usnsum ? { usnsum } : {}), ...(econ ? { econ } : {}) }, null, 1) + "\n");
+// 주요뉴스 시간대별 브리핑(12-11, usflash.mjs): 한국 시각 매시 한 번
+let usflash = null;
+try { usflash = JSON.parse(await readFile(oldPath, "utf8")).usflash || null; } catch {}
+try { usflash = await usFlash(usflash, { items: [...items, ...extra], us, usnews, chart }); } catch (e) { console.warn(`[실패] 미장 브리핑: ${e.message}`); }
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews } : {}), ...(usbrief ? { usbrief } : {}), ...(usnsum ? { usnsum } : {}), ...(econ ? { econ } : {}), ...(usflash ? { usflash } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);

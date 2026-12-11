@@ -604,7 +604,7 @@
       return `<span class="ec-r"><span class="ec-n">${esc(lab(x))}</span>${cell(x.a, ` ec-a${dir}`)}${cell(x.f)}${cell(x.p)}</span>`;
     }).join("")}</span>`;
   }
-  function ecMerge(d, base) {
+  function ecMerge(d, base, hostOnly = false) { // hostOnly = 국장노트 일정이슈: 있는 일정에 값만 붙이고 새 일정은 안 더함
     const E = (window.MARKET_DATA?.econ?.list || []).filter((x) => x.d === d && !/Auction/.test(x.n) && (EC_KO[x.n] || x.i === "H"));
     if (!E.length) return base;
     const out = base.map((e) => ({ ...e })), extra = new Map();
@@ -612,6 +612,7 @@
       const fam = EC_FAM.find((f) => f[1].test(x.n));
       const host = fam && out.find((e) => !e._synth && fam[2].test(e.title || ""));
       if (host) { (host._ec ||= []).push(x); continue; }
+      if (hostOnly) continue;
       const k = fam ? fam[0] : x.n;
       if (!extra.has(k)) extra.set(k, { date: d, title: fam ? fam[0] : (EC_KO[x.n] || x.n), cat: "us", _synth: 1, _ec: [], _i: 9e4 + extra.size, et: x.t, hot: false, mark: false });
       const e = extra.get(k); e._ec.push(x);
@@ -623,7 +624,7 @@
     }
     return out;
   }
-  const agEvs = (d) => agPick ? ecMerge(d, (byDate[d] || []).filter(agPick)).sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0) || (a._ksort || a.time || "").localeCompare(b._ksort || b.time || "") || a._i - b._i) : filtered(d);
+  const agEvs = (d) => agPick ? ecMerge(d, (byDate[d] || []).filter(agPick)).sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0) || (a._ksort || a.time || "").localeCompare(b._ksort || b.time || "") || a._i - b._i) : ecMerge(d, filtered(d), true); // 12-11 사용자 "국장노트 일정에도 CPI 같은 데이터 넣어줘"
   const agTitle = (e) => agPick ? (e.mark ? `<mark class="hl">${esc(String(e.title).replace(/^美\)?\s*/, ""))}</mark>` : esc(String(e.title).replace(/^美\)?\s*/, ""))) : tt(e);
   function agendaCard(ds) {
     const days = [];
@@ -1685,7 +1686,7 @@ function liftTitles(root) {
       + `<div class="vr-foot"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div></div></div>`; // 12-07 사용자: 색 막대·범례는 목록 아래로, 범례는 잘리지 않게 줄바꿈 // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;
     // 실시간 주도테마의 '관심은 많은데 돈은 작은 테마' 줄이 같은 순위·테마를 씀(12-08 사용자 "조회순위엔 화장품 5개인데 레이더엔 없다")
-    window.VR_NOW = { date: vDate, t: snap.t, rows: rows.map((x) => ({ name: x.name, rate: x.rate, amt: x.amt, th: x.th })) };
+    window.VR_NOW = { date: vDate, t: snap.t, rows: rows.map((x) => ({ code: x.code, name: x.name, rate: x.rate, amt: x.amt, th: x.th })) };
     window.dispatchEvent(new Event("vr-data"));
   }
   window.renderViewRank = renderViewRank;
