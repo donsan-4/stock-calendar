@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261211-rl1";
+  const V = "20261211-rl2";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -244,7 +244,8 @@
     if (!FILE) return "";
     const ts = times(), at = atIdx < 0 ? null : ts[atIdx];
     const R = window.Radar.build(FILE, window, NEWS, at);
-    if (!R || !R.themes.length) return "";
+    // 12-11 사용자 "장 시작하니 어제 걸로 나온다": 오늘 자료면 주도 카드가 아직 없어도 채울 카드(함께 오른·조회순위·개별)가 있으면 오늘 화면 유지
+    if (!R || (!R.themes.length && !(FILE.date === kDay() && !at && fillCards(R).length))) return "";
     setTC(R.themes.map((t) => t.name));
     // 앱 조회순위도 레이더가 오늘 돈 흐름으로 굳힌 테마를 먼저 씀(12-08 사용자 "시장의 맥락을 봐야함")
     if (!at && !DAY && FILE.date === kDay()) {
@@ -329,6 +330,11 @@
       if (window.Radar && f) { FILE = f; NEWS = await get(`intraday/radar-news-${f.date}.json`); await invGet(f.date); }
       else FILE = NEWS = null;
       html = compose();
+      // 12-11: 정규장 막 열려 오늘 KRX 자료로 카드가 없으면 → 어제 말고 오늘 NXT 프리마켓 마지막 화면
+      if (!html && ss && ss !== "pre") {
+        const p = await get("intraday/kis-pre.json");
+        if (p?.date === kDay() && p.snaps?.length) { FILE = { ...p, src: "pre" }; NEWS = await get(`intraday/radar-news-${p.date}.json`); await invGet(p.date); html = compose(); }
+      }
       // 오늘 자료로 카드가 안 생기면(장 시작 전·휴장) → 마지막 거래일 파일로
       if (!html) {
         const d = (DAYS || []).find((x) => x < kDay());
