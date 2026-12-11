@@ -315,11 +315,12 @@ usnsum = null; // 12-11 사용자 "돈산's Summary 빼자" → 만들지 않음
 let econ = null;
 try { econ = JSON.parse(await readFile(oldPath, "utf8")).econ || null; } catch {}
 try { econ = await econCal(econ); } catch (e) { console.warn(`[실패] 美 지표: ${e.message}`); }
-try { usbrief = await usBrief(usbrief, { items: [...items, ...extra], us, fng, filter, usnews, econ }); } catch (e) { console.warn(`[실패] 1분미장 시황: ${e.message}`); }
 
 // 주요뉴스 시간대별 브리핑(12-11, usflash.mjs): 한국 시각 매시 한 번
 let usflash = null;
 try { usflash = JSON.parse(await readFile(oldPath, "utf8")).usflash || null; } catch {}
 try { usflash = await usFlash(usflash, { items: [...items, ...extra], us, usnews, chart }); } catch (e) { console.warn(`[실패] 미장 브리핑: ${e.message}`); }
+// 1분미장 시황은 브리핑 뒤에: 매크로 속보 보관함(usflash.mq)을 받아 관전 포인트에 바로 넣음(12-11 사용자 "오늘 밤 관전 포인트도")
+try { usbrief = await usBrief(usbrief, { items: [...items, ...extra], us, fng, filter, usnews, econ, macro: usflash?.mq || [] }); } catch (e) { console.warn(`[실패] 1분미장 시황: ${e.message}`); }
 await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews } : {}), ...(usbrief ? { usbrief } : {}), ...(usnsum ? { usnsum } : {}), ...(econ ? { econ } : {}), ...(usflash ? { usflash } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);

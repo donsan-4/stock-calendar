@@ -108,6 +108,7 @@ async function aiLines(F) {
     "mode: live = 정규장 중, 지금 돈이 몰리는 섹터와 종목, 심리.",
     "mode: post = 마감 뒤(한국 아침), 어젯밤 결과와 돈의 방향 요약.",
     "events = 아직 안 지난 일정만(when에 한국 날짜·시각). released = 이미 발표된 지표 결과(actual 실제, forecast 예상, prev 이전). 이미 발표된 지표를 앞으로 나올 것처럼 쓰지 말고, 쓰려면 결과(예상과 비교)로 써라.",
+    "macro = 최근 6시간 매크로 속보(지정학: 전쟁, 종전, 휴전, 제재 / 유가 / 금리 / 셧다운, 영어면 한국어로). 있으면 반드시 3줄 안에 넣고 첫 줄로 쓴다. 사건(예: 미 하원 이란 종전 결의안 진전)을 먼저, 유가 급락 같은 가격은 그 결과로 붙인다. 셧다운처럼 같은 기사에 묶인 소식은 한 줄로 같이 정리한다.",
     "형식: 정확히 3줄, 한 줄 50자 이내, 자연스러운 존댓말 구어체(~요). 가장 중요한 말 하나만 **굵게**.",
     "가운뎃점(·) 쓰지 마라. 매수, 매도, 추천, 유망 같은 투자 권유 표현 금지. 이모지 금지.",
     "섹터와 종목 이름은 한국어로(티커는 괄호 안에 써도 됨).",
@@ -118,21 +119,23 @@ async function aiLines(F) {
   return lines.length === 3 ? lines : null;
 }
 
-export async function usBrief(prev, { items, us, fng, filter, usnews, econ, now = Date.now(), eventsFile }) {
+export async function usBrief(prev, { items, us, fng, filter, usnews, econ, macro = [], now = Date.now(), eventsFile }) {
   const mode = usMode(now);
-  if (prev?.mode === mode && prev.at && now - prev.at < 30 * 60e3) return prev;
+  // 매크로 속보(지정학, 유가, 금리, 셧다운)가 새로 들어오면 30분 안 기다리고 바로 다시 씀(12-11 사용자 "정시 하지 말고, 바로")
+  const mk = macro.map((x) => x.url), fresh = mk.some((u) => !(prev?.mk || []).includes(u));
+  if (prev?.mode === mode && prev.at && now - prev.at < 30 * 60e3 && !fresh) return prev;
   const d = etParts(now).d;
   // 12-11 사고("이미 CPI 나왔는데 오늘 22:30에 나온다고"): 시각이 지난 일정은 어느 시간대든 뺌. 장 마감 뒤엔 다음 거래일 일정을 봄
   let ev = (await usEvents(d, eventsFile)).filter((x) => (x.ts ? x.ts > now : mode !== "post"));
   if (mode === "post" && (etParts(now).hm >= 1610 || ["Sat", "Sun"].includes(etParts(now).wd))) ev = [...ev, ...(await usEvents(nextWeekday(d), eventsFile))];
   // 이미 발표된 지표 결과(econcal.mjs): 최근 24시간, 실제 값 있는 중요 지표
   const released = (econ?.list || []).filter((x) => x.a && x.i === "H" && x.t && (() => { const t = etToTs(x.d, x.t); return t && t <= now && now - t < 24 * 36e5; })()).slice(0, 6).map((x) => ({ n: x.n, actual: x.a, forecast: x.f, prev: x.p }));
-  const F = { ...facts(mode, items, us, fng, filter, usnews, ev), released };
+  const F = { ...facts(mode, items, us, fng, filter, usnews, ev), released, macro: macro.slice(0, 4).map((x) => x.ko || x.en) };
   let lines = null, src = "rule";
   try { lines = await aiLines(F); if (lines) src = "ai"; } catch (e) { console.warn(`[1분미장] ${e.message}`); }
   if (!lines) lines = ruleLines(F);
   if (!lines.length) return prev || null;
-  return { at: now, mode, t: TITLE[mode], lines, src };
+  return { at: now, mode, t: TITLE[mode], lines, src, mk };
 }
 
 // 주요뉴스 맨 위 '돈산's Summary'(12-10 사용자 "번역 위에 요약 보라고, 사람들 시간 아끼게")
