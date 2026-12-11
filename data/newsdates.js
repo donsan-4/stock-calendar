@@ -328,7 +328,7 @@ window.NEWS_DATES = {
   "https://www.yna.co.kr/view/AKR20261208011700009?input=1195z": "2026-12-08T06:30",
   "https://www.yna.co.kr/view/AKR20261208171000002": "2026-12-09T06:11",
   "https://www.yna.co.kr/view/AKR20261209100100084?input=1195m": "2026-12-09T13:46",
-  "https://www.yna.co.kr/view/AKR20261209145800008?input=1195m": "2026-12-09T16:21",
+  "https://dealsite.co.kr/articles/174514": "2026-12-11T12:38",
   "https://www.yna.co.kr/view/AKR20261210020300009?sicode=01": "2026-12-10T07:13",
   "https://www.yna.co.kr/view/AKR20261210054800009?input=1195m": "2026-12-10T09:39",
   "https://www.ytn.co.kr/_ln/0104_202612012024289194": "2026-12-01T20:24",

@@ -102,7 +102,7 @@ window.NEWS_LABELS = {
   "https://biz.chosun.com/stock/finance/2026/12/10/DO3U6WAHQVHO7KDEWJQA4IVCII/": { f: 0, c: 0, p: 0, note: "12-11 장전 판단: 정책 기사라 종목 특정 안 됨" },
   "https://n.news.naver.com/mnews/article/011/0004691758": { f: 0, c: 0, p: 0, note: "12-11 장전 판단: 점유율 통계라 세 질문 대상 아님" },
   "https://n.news.naver.com/mnews/article/018/0006423096?sid=105": { f: 0, c: 0, p: 0, note: "12-11 장전 판단: 정책 기사, 리벨리온·퓨리오사는 비상장이라 움직일 종목 특정 어려움" },
-  "https://www.yna.co.kr/view/AKR20261209145800008?input=1195m": { f: 3, c: 0, p: 0, note: "12-11 장전 판단: 엔키화이트햇: 보안 뜨거운 날 오늘 첫 거래, 어 이거 신선한데?" },
+  "https://dealsite.co.kr/articles/174514": { f: 3, c: 0, p: 0, note: "12-11 장전 판단: 엔키화이트햇: 보안 뜨거운 날 오늘 첫 거래, 어 이거 신선한데?" },
   "https://www.newspim.com/news/view/20261210000898": { f: 0, c: 3, p: 0, note: "12-11 장전 판단: 아톤: 빗썸 협약 후속에 퀀텀세이프API까지 같은 날 나와 연속적으로 회자될 법함" },
   "https://n.news.naver.com/mnews/article/243/0000106980": { f: 0, c: 3, p: 3, note: "12-11 장전 판단: 아톤: 빗썸에 이어 금융권 API까지, 계속 회자되고 고객사 뉴스가 더 나올 법함" },
   "https://n.news.naver.com/mnews/article/030/0003495587": { f: 3, c: 0, p: 0, note: "12-11 장전 판단: 드림시큐리티: 국가망 PQC 전환 시험 성공은 처음 나온 소식, 신선함" },
