@@ -196,7 +196,10 @@
     const now = kst(data.updated);
     // 1) 미장 지표 4칸 (국장 '시장 지표'와 같은 카드)
     // 12-10 사용자 "ETF투자 미국 지수랑 겹치지 않냐, 환율도 필요" → "나스닥 S&P500 환율 미국채10년"
-    const cards = [["ixic"], ["spx"], ["usdkrw", "원/달러"], ["us10y", "미국채 10년"]].map(([id, nm]) => {
+    // 12-11 사용자 "여기 미선물 있어야 장전 프리장 예상이 되지": 정규장 밖엔 앞 두 칸을 선물(나스닥·S&P)로, 아래 작은 줄에 현물(전 거래일 마감 등락률). 정규장 중엔 현물이 큰 칸, 선물은 작은 줄
+    const live = S.st === "live", PAIR = { ixic: "nqf", spx: "esf", nqf: "ixic", esf: "spx" };
+    const sub = (id) => { const o = by(PAIR[id]); if (!o || o.pct == null) return ""; const d = o.pct > 0 ? "up" : o.pct < 0 ? "down" : "flat"; return `<span class="mk-sub ${d}">${["nqf", "esf"].includes(id) ? "현물" : "선물"} <b>${o.pct > 0 ? "▲" : o.pct < 0 ? "▼" : ""}${Math.abs(o.pct).toFixed(2)}%</b></span>`; };
+    const cards = [live || !by("nqf") ? ["ixic"] : ["nqf", "나스닥 선물"], live || !by("esf") ? ["spx"] : ["esf", "S&P 선물"], ["usdkrw", "원/달러"], ["us10y", "미국채 10년"]].map(([id, nm]) => {
       const it = by(id); if (!it) return "";
       const dir = it.pct > 0 ? "up" : it.pct < 0 ? "down" : "flat", ar = dir === "up" ? "▲" : dir === "down" ? "▼" : "";
       const closed = ["ixic", "spx", "sox"].includes(id) && (!it.time || data.updated - it.time > 40 * 60e3);
@@ -204,6 +207,7 @@
           <span class="mk-name">${esc(nm || it.name)}${closed ? `<i>마감</i>` : ""}</span>
           <span class="mk-price">${priceTxt(it)}</span>
           <span class="mk-chg">${it.pct != null ? `${ar}${Math.abs(it.pct).toFixed(2)}%` : ""} <small>${chgTxt(it)}</small></span>
+          ${PAIR[id] ? sub(id) : ""}
           ${spark(it)}
         </a>`;
     }).join("");

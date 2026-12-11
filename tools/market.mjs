@@ -14,6 +14,7 @@ const ITEMS = [
   { id: "kospi", name: "코스피", sym: "^KS11", inv: "indices/kospi" },
   { id: "kosdaq", name: "코스닥", sym: "^KQ11", inv: "indices/kosdaq" },
   { id: "nqf", name: "나스닥선물", sym: "NQ=F", inv: "indices/nq-100-futures" },
+  { id: "esf", name: "S&P선물", sym: "ES=F", inv: "indices/us-spx-500-futures" }, // 미장노트 지표 칸(12-11 사용자 "미선물 있어야 프리장 예상이 되지")
   { id: "us10y", name: "미국채10년", sym: "^TNX", inv: "rates-bonds/u.s.-10-year-bond-yield", kind: "yield" },
   { id: "wti", name: "WTI 유가", sym: "CL=F", inv: "commodities/crude-oil", kind: "usd" },
   { id: "gold", name: "금", sym: "GC=F", inv: "commodities/gold", kind: "usd" },
