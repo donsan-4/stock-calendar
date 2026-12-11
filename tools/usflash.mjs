@@ -94,10 +94,6 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
     try { done = await retone(list); } catch (e) { console.warn(`[미장 브리핑] 말투 다시 쓰기 실패: ${e.message}`); }
     return { ...prev, list, ...(done ? {} : { rt: now }) };
   }
-  const last = list[0];
-  // mv: 매크로 규칙 들어간 뒤 첫 실행은 이번 시간 브리핑을 한 번 다시 씀(오늘 이란 소식 반영)
-  if (last && kstHour(last.at) === kstHour(now) && prev?.mv) return prev;
-  if (last && kstHour(last.at) === kstHour(now) && !prev?.mv) list = list.slice(1);
   const top = list[0];
   if (!process.env.ANTHROPIC_API_KEY) return prev || null;
   const since = Math.max(top?.at || 0, now - 3 * 36e5);
@@ -107,12 +103,14 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
   //  (12-11 14시 브리핑이 이란 소식을 마지막 문장에 묻어 버린 문제: 근거에 썼어도 제목이 매크로가 아니었으면 다시 올림)
   const led = new Set(list.slice(0, 6).filter((b) => MACRO.test(b.t || "")).flatMap((b) => (b.src || []).map((s) => s.url)));
   const must = pool.filter((x) => isMacro(x) && (x.b || x.s >= 50) && now - seenAt(x) < 6 * 36e5 && !led.has(x.url)).sort((a, b) => (b.b || 0) - (a.b || 0) || b.s - a.s).slice(0, 4);
+  // 정시 브리핑은 한 시간에 한 번. 단 매크로 속보는 바로(12-11 사용자 "좀 중요한 거는 바로 ㄱㄱ해"): 해외뉴스 5분 갱신에 잡히면 그 실행에서 바로 씀(10분 안 연달아는 X)
+  if (top && kstHour(top.at) === kstHour(now) && !(must.length && now - top.at >= 10 * 60e3)) return prev;
   const rest = pool.filter((x) => seenAt(x) > since && !used.has(x.url) && !must.includes(x)).sort((a, b) => b.s - a.s).slice(0, 10 - must.length);
   const news = [...must, ...rest];
   // 이미 다룬 매크로 소식도 6시간 동안은 배경으로 넘김: 유가, 금리가 계속 움직일 때 원인을 같이 말하게
   const macro = pool.filter((x) => isMacro(x) && now - seenAt(x) < 6 * 36e5 && !must.includes(x)).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.ko);
   const mode = usMode(now);
-  if (mode === "post" && news.length < 3 && !must.length && prev?.mv) return prev || null; // 장 닫혀 있고 새 소식도 없으면 이 시간은 건너뜀
+  if (mode === "post" && news.length < 3 && !must.length) return prev || null; // 장 닫혀 있고 새 소식도 없으면 이 시간은 건너뜀
   const px = {}, ix = [];
   for (const [id, n] of IDS) {
     const it = items.find((x) => x.id === id && x.price != null);
@@ -148,5 +146,5 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
   if (t.length < 4 || body.length < 40) return prev || null;
   const usedN = [...new Set([...must, ...(Array.isArray(r.use) ? r.use : []).map((i) => news[i]).filter(Boolean)])]; // 매크로 속보는 늘 근거에(다음 시간에 또 must로 안 오게)
   const src = usedN.slice(0, 5).map((x) => ({ ko: x.ko, url: x.url, s: x.src }));
-  return { ...(prev?.bf ? { bf: 1 } : {}), mv: 1, list: [{ at: now, t: t.slice(0, 40), body: body.slice(0, 320), mode, px, src, tn: 1 }, ...list].slice(0, 30) };
+  return { ...(prev?.bf ? { bf: 1 } : {}), list: [{ at: now, t: t.slice(0, 40), body: body.slice(0, 320), mode, px, src, tn: 1, ...(must.length ? { mac: 1 } : {}) }, ...list].slice(0, 30) };
 }
