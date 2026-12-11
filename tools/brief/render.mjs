@@ -177,8 +177,9 @@ await pg.evaluate(() => document.body.classList.remove("card"));
 if (!NOVIDEO) {
   // 세로판이면 한 번 찍은 1080×1920 프레임에서 사이트용(카드 부분만 잘라냄)·세로판을 같이 뽑음
   if (REELS) { await pg.setViewportSize({ width: 1080, height: 1920 }); await pg.evaluate((w) => { document.body.classList.add("reels"); const r = document.querySelector("#rh .t"); r._f = Math.min(1, w / r.scrollWidth); }, 1080 - 2 * RX); }
+  // 12-11: JPEG 프레임은 full range(yuvj)라 그대로 두면 안드로이드 텔레그램 등에서 바탕이 크림↔회색으로 깜빡임 → 일반 영상 범위(tv, bt709)로 바꿔 구움
   const FPS = 30, N = Math.round(TOTAL * FPS), raw = path.join(outDir, "_raw.mp4");
-  const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", raw], { stdio: ["pipe", "inherit", "inherit"] });
+  const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-crf", "18", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", raw], { stdio: ["pipe", "inherit", "inherit"] });
   for (let f = 0; f < N; f++) { await pg.evaluate((t) => render(t), f / FPS); const buf = await pg.screenshot({ type: "jpeg", quality: 90 }); if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r)); }
   ff.stdin.end(); await new Promise((r) => ff.on("close", r));
   // 사이트용: 864×1080, crf26 (약 1MB), 첫 장면 다 그려진 화면을 포스터로
