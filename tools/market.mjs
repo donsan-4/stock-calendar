@@ -322,6 +322,21 @@ let usflash = null;
 try { usflash = JSON.parse(await readFile(oldPath, "utf8")).usflash || null; } catch {}
 try { usflash = await usFlash(usflash, { items: [...items, ...extra], us, usnews, chart }); } catch (e) { console.warn(`[실패] 미장 브리핑: ${e.message}`); }
 // 1분미장 시황은 브리핑 뒤에: 매크로 속보 보관함(usflash.mq)을 받아 관전 포인트에 바로 넣음(12-11 사용자 "오늘 밤 관전 포인트도")
-try { usbrief = await usBrief(usbrief, { items: [...items, ...extra], us, fng, filter, usnews, econ, macro: usflash?.mq || [] }); } catch (e) { console.warn(`[실패] 1분미장 시황: ${e.message}`); }
+let FX = null; // 사람 손 정리(아래)가 살아 있으면 시황 카드는 새로 안 씀(덮일 글에 Claude를 쓰지 않게)
+try { const fx = JSON.parse(await readFile(new URL("./usfix.json", import.meta.url), "utf8")); if (fx?.until && Date.now() < Date.parse(fx.until)) FX = fx; } catch (e) { if (e.code !== "ENOENT") console.warn(`[미장 손 정리] 못 읽음: ${e.message}`); }
+if (!FX?.brief?.lines?.length) try { usbrief = await usBrief(usbrief, { items: [...items, ...extra], us, fng, filter, usnews, econ, macro: usflash?.mq || [] }); } catch (e) { console.warn(`[실패] 1분미장 시황: ${e.message}`); }
+// 사람 손 정리(tools/usfix.json, 12-12 사용자 "시황글이랑 미장노트도 맞춰줘, 사람들이 볼 수도 있으니까"): until 전까지 시황 카드 문구를 이걸로 덮고,
+//  브리핑 맨 위에 정리 한 건을 올리고, drop에 적힌 제목(이미 지난 소식)은 뺌. 자동 글은 제목만 읽어서 '통과'를 '착수'로 남기는 일이 있음
+if (FX) {
+  const fx = FX;
+  if (fx.brief?.lines?.length) usbrief = { ...(usbrief || {}), at: Date.parse(fx.at), mode: "post", t: fx.brief.t || usbrief?.t || "간밤 미장 마감", lines: fx.brief.lines, src: "ed" };
+  if (usflash?.list) {
+    const drop = new Set(fx.drop || []), fAt = fx.flash ? Date.parse(fx.at) : 0;
+    let list = usflash.list.filter((x) => !drop.has(x.t) && x.at !== fAt);
+    if (fx.flash) list = [{ at: fAt, t: fx.flash.t, body: fx.flash.body, mode: "post", src: fx.flash.src || [], tn: 1, ed: 1 }, ...list].sort((x, y) => y.at - x.at).slice(0, 30);
+    usflash = { ...usflash, list };
+  }
+  console.log(`[미장 손 정리] 적용(${fx.until}까지)`);
+}
 await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews } : {}), ...(usbrief ? { usbrief } : {}), ...(usnsum ? { usnsum } : {}), ...(econ ? { econ } : {}), ...(usflash ? { usflash } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);
