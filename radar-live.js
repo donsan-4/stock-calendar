@@ -230,15 +230,29 @@
     } catch (e) {}
     DAYS.sort().reverse();
   }
-  document.addEventListener("change", async (e) => {
-    const sel = e.target.closest?.("#rdLive .rl-day"); if (!sel) return;
-    DAY = sel.value === kDay() ? null : sel.value; atIdx = -1;
+  async function showDay(v) {
+    DAY = !v || v === kDay() ? null : v; atIdx = -1;
     if (DAY) {
       const f = (await get(`intraday/kis-${DAY}.json`)) || (await get(`intraday/${DAY}.json`));
       FILE = f?.date === DAY ? f : null; NEWS = await get(`intraday/radar-news-${DAY}.json`); await invGet(DAY);
       html = compose(); paint();
     } else { html = ""; render(); }
+  }
+  document.addEventListener("change", (e) => {
+    const sel = e.target.closest?.("#rdLive .rl-day"); if (!sel) return;
+    showDay(sel.value);
   });
+  // 12-12 사용자 "주도테마 탭 날짜를 눌러도 안 바뀜": 아래 날짜(달력·‹ ›)를 고르면 실시간 주도테마도 그날 장중 흐름으로 따라감.
+  //  그날 장중 파일이 없거나 '오늘 화면'(today=true)이면 최신(실시간) 화면
+  window.setRadarDay = async (ds, today) => {
+    while (busy) await new Promise((r) => setTimeout(r, 100)); // 처음 그리는 중이면 끝난 뒤에(덮어쓰기 방지)
+    await deps(); await loadDays();
+    const latest = DAYS.find((d) => d !== kDay());
+    let t = !today && ds && ds < kDay() && DAYS.includes(ds) ? ds : null;
+    if (t && !DAY && t === latest && FILE?.date === t) t = null; // 지금 보이는 최신 화면이 바로 그날이면 그대로(실시간 갱신 유지)
+    if (t === DAY) return;
+    await showDay(t);
+  };
   // 되감기 안내(12-08 사용자 OK): 처음 한 번만, 한 번 만지면 다시 안 뜸
   // 실시간 점은 장중 오늘 자료를 끝(지금)에서 볼 때만. 오늘이 아닌 자료면 시각 앞에 날짜
   const dotOn = () => atIdx < 0 && !DAY && live() && FILE?.date === kDay();

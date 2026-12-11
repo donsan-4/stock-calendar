@@ -693,6 +693,7 @@ function liftTitles(root) {
   }
   // 날짜 줄은 세 탭 모두 같은 자리(헤더 바로 아래) (2026-12-06 사용자 "12.4(금)이 여기저기 위치가 달라 통일감이 없어")
   // → 당일뉴스 '뉴스 급증' 띠는 날짜 줄 아래로 옮김 (상세를 다시 그릴 때마다 잠깐 밖에 빼 뒀다 다시 넣음)
+  let rdDayP = null;
   function renderDetail() {
     const nh = document.getElementById("newsHot");
     if (nh && !el.detail.parentElement.isSameNode(nh.parentElement)) el.detail.before(nh);
@@ -720,6 +721,7 @@ function liftTitles(root) {
       const rl = document.createElement("section"); rl.className = "rd-live"; rl.id = "rdLive"; rl.hidden = true; rl.setAttribute("aria-label", "실시간 주도테마 베타");
       el.detail.prepend(rl);
       if (typeof window.renderRadarLive === "function") window.renderRadarLive();
+      rdDayP = typeof window.setRadarDay === "function" ? window.setRadarDay(state.selected, isLdToday(state.selected)).catch(() => {}) : null;
     }
     // 당일뉴스: 재료 성격(빨강) 줄을 날짜 줄 위로 — 1분시황처럼 '롤링 줄 → 빨강 포인트' 바로 이어지게 (2026-12-06 사용자 "레드가 딱 맞게")
     if (state.section === "news") {
@@ -929,7 +931,9 @@ function liftTitles(root) {
     const d = parse(ds);
     if (state.mode !== "week" && (d.getMonth() !== state.anchor.getMonth() || d.getFullYear() !== state.anchor.getFullYear())) resetAnchor();
     render();
-    if (scroll) el.detail.scrollIntoView({ behavior: "smooth", block: "start" });
+    // 주도테마 탭은 날짜 줄 위에 '지금' 칸(조회순위·실시간 주도테마)이 있어 상세 맨 위로 가면 바뀐 게 안 보임 → 날짜 줄로 (12-12 사용자 "날짜를 눌러도 안 바뀜")
+    const toHead = (behavior) => (el.detail.querySelector(":scope > .d-head") || el.detail).scrollIntoView({ behavior, block: "start" });
+    if (scroll) { toHead("smooth"); if (rdDayP) rdDayP.then(() => toHead("auto")); } // 실시간 주도테마가 그날로 바뀌며 높이가 달라지면 다시 맞춤
   };
 
   el.cal.addEventListener("click", (e) => {
