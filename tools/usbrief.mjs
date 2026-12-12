@@ -8,6 +8,7 @@
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { askJson } from "./claude.mjs";
+import { createHash } from "node:crypto";
 
 const etParts = (t) => {
   const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(t));
@@ -131,11 +132,14 @@ export async function usBrief(prev, { items, us, fng, filter, usnews, econ, macr
   // 이미 발표된 지표 결과(econcal.mjs): 최근 24시간, 실제 값 있는 중요 지표
   const released = (econ?.list || []).filter((x) => x.a && x.i === "H" && x.t && (() => { const t = etToTs(x.d, x.t); return t && t <= now && now - t < 24 * 36e5; })()).slice(0, 6).map((x) => ({ n: x.n, actual: x.a, forecast: x.f, prev: x.p }));
   const F = { ...facts(mode, items, us, fng, filter, usnews, ev), released, macro: macro.slice(0, 4).map((x) => x.ko || x.en) };
+  // 12-12 비용: 사실 묶음이 지난번과 같으면(주말, 마감 뒤) 다시 안 씀
+  const fk = createHash("sha1").update(JSON.stringify(F)).digest("hex").slice(0, 12);
+  if (prev?.mode === mode && prev.fk === fk) return prev;
   let lines = null, src = "rule";
   try { lines = await aiLines(F); if (lines) src = "ai"; } catch (e) { console.warn(`[1분미장] ${e.message}`); }
   if (!lines) lines = ruleLines(F);
   if (!lines.length) return prev || null;
-  return { at: now, mode, t: TITLE[mode], lines, src, mk };
+  return { at: now, mode, t: TITLE[mode], lines, src, mk, ...(src === "ai" ? { fk } : {}) };
 }
 
 // 주요뉴스 맨 위 '돈산's Summary'(12-10 사용자 "번역 위에 요약 보라고, 사람들 시간 아끼게")
