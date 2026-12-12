@@ -1,4 +1,4 @@
-# 당일뉴스 자동 초안: 평일 07:00·07:40(한국 시간)에 네이버 뉴스에서 테마별 주요 기사 후보를 골라
+# 당일뉴스 자동 초안: 평일 07:00·07:40 + 일요일 07:00(한국 시간, 2026-12-13 사용자 요청: 주말 사이 미장·지정학·매크로를 월요일 전에)에 네이버 뉴스에서 테마별 주요 기사 후보를 골라
 #   · data/autonews.js (main, 사이트에 보이는 자동 기사 — 최근 10일치)
 #   · news-log 브랜치 log/YYYY-MM-DD.json (테마별 후보 전체·점수·재료 유형·관심도 배수 — 분석용 기록, 계속 쌓임)
 # 에 올립니다. 07:40 수집 뒤에는(넥스트 프리마켓 08:00 전, 2026-12-04 사용자 요청으로 08:20→07:40) tools/tgnews.mjs 가 텔레그램 채널(@donsan4)에 '장전 핵심 뉴스' 묶음을 한 번 보냅니다.
@@ -52,7 +52,8 @@ jobs:
             for (let d=0; d<8; d++) for (const hm of ["07:00","07:40"]) {
               const day=new Date(now+KST+d*864e5).toISOString().slice(0,10);
               const t=Date.parse(`${day}T${hm}:00+09:00`), dow=new Date(t+KST).getUTCDay();
-              if (dow>0 && dow<6 && t>now+60e3) { console.log(Math.round((t-now)/1000)); process.exit(0); }
+              // 평일 07:00·07:40 + 일요일 07:00 (일요일판: 금요일 06시~일요일 아침 기사, tgnews fillFrom)
+              if ((dow>0 && dow<6 || dow===0 && hm==="07:00") && t>now+60e3) { console.log(Math.round((t-now)/1000)); process.exit(0); }
             }')
           MAX=18000
           if [ "$next" -gt "$MAX" ]; then echo "다음 수집까지 ${next}초 — ${MAX}초 기다린 뒤 다시 이어달리기"; sleep $MAX; echo "collect=no" >> "$GITHUB_OUTPUT"
