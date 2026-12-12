@@ -65,7 +65,7 @@ ${RULES}
 - theme 은 다음 중 하나: ${THEMES.join(", ")}. 지금 시장이 그 종목을 사고파는 테마로(업종이 아니라).
 - tg: 텔레그램 채널 '장전 핵심 뉴스'에 보낼 가장 중요한 7~8건이면 true.
 결과는 JSON 하나만: {"big":false,"items":[{"i":번호,"lane":"시장"|"재료","theme":"테마","tg":true|false}]}`;
-  const r = await askJson("당일뉴스 최종", sys, JSON.stringify(short), 24000);
+  const r = await askJson("당일뉴스 최종", sys, JSON.stringify(short), 10000);
   if (!r?.items?.length) return null;
   const limit = r.big ? bigTotal : total, out = [], seen = new Set();
   for (const it of r.items) {
