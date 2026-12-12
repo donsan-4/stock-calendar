@@ -78,7 +78,7 @@ ${RULES}
   }
   if (out.length < 10) return null;
   console.log(`[당일뉴스 최종] 후보 묶음 ${groups.length}개 → 1차 ${shortIdx.length}개 → 최종 ${out.length}건${r.big ? " (큰 이슈 날)" : ""}, 텔방 ${out.filter((x) => x.tg).length}건`);
-  return { news: out, big: !!r.big, shortlist: short.length, groups: groups.length };
+  return { news: out, big: !!r.big, shortlist: short.length, groups: groups.length, short };
 }
 
 // 시험: node tools/newspick.mjs --dry [YYYY-MM-DDTHH:MM] — 지금 실시간 기록으로 고르기만 하고 출력(아무것도 안 올림)
@@ -92,5 +92,6 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === "--dr
   console.log(`규칙: 후보 ${f.pool}건 → ${f.news.length}건`);
   const ai = await aiPick(f.ranked, { date, moved, hot: lead?.hot || [] });
   if (!ai) { console.log("Claude 선별 실패"); process.exit(1); }
+  if (process.env.DEBUG_RE) { const re = new RegExp(process.env.DEBUG_RE); for (const x of f.ranked) if (re.test(x.title)) console.log("후보:", ai.short.some((y) => y.title === x.title) ? "1차 통과" : "1차 탈락", x.title); }
   for (const x of ai.news) console.log(`${x.tg ? "📢" : "  "} ${x.lane} | ${x.theme} | ${x.date} | ${x.title}`);
 }

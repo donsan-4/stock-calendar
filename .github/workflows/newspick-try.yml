@@ -18,6 +18,7 @@ jobs:
       - name: 시험 선별
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DEBUG_RE: 포스코홀딩스|아스트라|지오로봇|가트너|김정은.*공장|캐나다, 車
         run: |
           npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1
           export ANTHROPIC_SDK=$(node -e 'console.log(require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)')
