@@ -23,6 +23,16 @@
     return sxx && syy ? sxy / Math.sqrt(sxx * syy) : null;
   }
   const cword = (c) => (c >= 0.4 ? "정비례" : c > -0.4 ? "무관" : "반비례"); // 세기는 막대 길이로 // 12-07 사용자 "처음 본 사람이 이해 안 돼" → 높음·보통·낮음·역상관 대신 일상어 // 12-07 사용자: 말 풀지 말고 짧게
+  // 12-11 사용자 "증권앱이랑 왜케 갭이 있지?": 한투 시장별 수급은 KRX만(11:55 개인 +15,544억 vs 증권앱 +20,627억) →
+  //   키움 ka10051 KRX+NXT 통합 순매수(서버 donsan_flow.py, movers-data intraday/kw-flow.json, 1분)가 있으면 순매수만 그 값으로 덮음.
+  //   매수·매도 금액은 통합이 없어 한투 KRX 그대로(표에 'KRX' 표시)
+  let KW = null;
+  const kwPick = (t) => { // 같은 분 또는 3분 안쪽의 가장 가까운 앞 시각
+    if (!KW?.snaps?.length || KW.date !== data?.date) return null;
+    const m = toM(t);
+    for (let i = KW.snaps.length - 1; i >= 0; i--) { const d = m - toM(KW.snaps[i].t); if (d >= 0) return d <= 3 ? KW.snaps[i] : null; }
+    return null;
+  };
   let data = null, mkt = (() => { try { return localStorage.getItem("sc:ixMkt") || "KOSPI"; } catch { return "KOSPI"; } })();
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const fmt = (v) => Math.round(v).toLocaleString("ko-KR");
@@ -31,17 +41,21 @@
   const toM = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const T0 = 9 * 60, T1 = 15 * 60 + 30; // 정규장 09:00~15:30
   // 시간축은 쌓인 만큼만(12-07 사용자 "처음엔 잘게, 쌓이면 큰 추세로"): 첫 값 ~ 마지막 값 + 약간의 여유, 장 끝나면 하루 전체
-  let A0 = T0, A1 = T1;
+  let A0 = T0, A1 = T1, AL = T1;
   function axis(rs) {
     A0 = rs[0].m;
-    const last = rs[rs.length - 1].m;
+    const last = (AL = rs[rs.length - 1].m);
     A1 = Math.min(T1, Math.max(A0 + 10, last + Math.max(3, Math.round((last - A0) * 0.08))));
   }
   const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
   function rows(m) {
     if (!data?.snaps) return [];
-    return data.snaps.filter((s) => s.idx?.[m] && s.inv?.[m] && toM(s.t) >= T0 && toM(s.t) <= T1 + 5).map((s) => ({ t: s.t, m: Math.min(toM(s.t), T1), idx: s.idx[m], inv: s.inv[m], nq: s.nq || null, fut: s.fut || null }));
+    return data.snaps.filter((s) => s.idx?.[m] && s.inv?.[m] && toM(s.t) >= T0 && toM(s.t) <= T1 + 5).map((s) => {
+      const w = kwPick(s.t)?.u?.[m];
+      const inv = w ? { p: [s.inv[m].p[0], s.inv[m].p[1], w[0]], f: [s.inv[m].f[0], s.inv[m].f[1], w[1]], o: [s.inv[m].o[0], s.inv[m].o[1], w[2]] } : s.inv[m];
+      return { t: s.t, m: Math.min(toM(s.t), T1), idx: s.idx[m], inv, u: !!w, nq: s.nq || null, fut: s.fut || null };
+    });
   }
 
   // 시간축 그래프 한 개: series = [{key, label, vals:[...], color}], base = 0선 또는 전일 종가
@@ -58,8 +72,8 @@
     const ticks = [];
     for (let t = Math.ceil(A0 / step) * step; t <= A1; t += step) ticks.push(t);
     const grid = `<line class="ix-g" x1="${xs(A0)}" x2="${xs(A0)}" y1="6" y2="${h - 18}"/><line class="ix-g" x1="${xs(A1)}" x2="${xs(A1)}" y1="6" y2="${h - 18}"/>`
-      + ticks.filter((t) => xs(t) - xs(A0) > 40 && xs(A1) - xs(t) > 44).map((t) => `<line class="ix-g" x1="${xs(t)}" x2="${xs(t)}" y1="6" y2="${h - 18}"/><text class="ix-ax" x="${xs(t)}" y="${h - 4}" text-anchor="middle">${hm(t)}</text>`).join("")
-      + `<text class="ix-ax" x="${xs(A0)}" y="${h - 4}" text-anchor="start">${hm(A0)}</text><text class="ix-ax" x="${xs(A1)}" y="${h - 4}" text-anchor="end">${hm(A1)}</text>`;
+      + ticks.filter((t) => xs(t) - xs(A0) > 40 && xs(AL) - xs(t) > 40).map((t) => `<line class="ix-g" x1="${xs(t)}" x2="${xs(t)}" y1="6" y2="${h - 18}"/><text class="ix-ax" x="${xs(t)}" y="${h - 4}" text-anchor="middle">${hm(t)}</text>`).join("")
+      + `<text class="ix-ax" x="${xs(A0)}" y="${h - 4}" text-anchor="start">${hm(A0)}</text>${xs(A1) - xs(AL) < 16 ? `<text class="ix-ax" x="${xs(A1)}" y="${h - 4}" text-anchor="end">${hm(AL)}</text>` : `<text class="ix-ax" x="${xs(AL)}" y="${h - 4}" text-anchor="middle">${hm(AL)}</text>`}`; // 오른쪽 끝 글자 = 마지막 자료 시각(12-11: 11:55인데 축 여유 칸 끝 12:09가 찍혔음)
     const bl = base != null ? `<line class="ix-base" x1="${PL}" x2="${W - PR}" y1="${ys(base)}" y2="${ys(base)}"/>` : "";
     // 오른쪽 끝 값 라벨: 겹치지 않게 위에서부터 최소 13px 간격
     const lastOf = (s) => { for (let i = s.vals.length - 1; i >= 0; i--) if (s.vals[i] != null) return i; return -1; };
@@ -116,6 +130,9 @@
       const v = r.inv[k][2], d = i ? v - cps[i - 1][1].inv[k][2] : null;
       return `<b class="${cls(v)}">${sgn(v)}${d != null ? `<small class="${cls(d)}">${d >= 0 ? "▲" : "▼"}${fmt(Math.abs(d))}</small>` : ""}</b>`;
     }).join("")}</div>`).join("");
+    // 15:30 뒤 NXT 애프터마켓(~20:00)도 통합 순매수는 계속 바뀜 → 표에 한 줄(그래프는 정규장까지)
+    const kwl = KW?.date === data.date ? KW.snaps[KW.snaps.length - 1] : null;
+    const aftRow = kwl?.u?.[mkt] && toM(kwl.t) > 935 ? `<div class="ix-r cp" role="row"><span>NXT 포함 ${kwl.t}</span>${WHO.map(([k], i) => { const v = kwl.u[mkt][i], d = v - last.inv[k][2]; return `<b class="${cls(v)}">${sgn(v)}<small class="${cls(d)}">${d >= 0 ? "▲" : "▼"}${fmt(Math.abs(d))}</small></b>`; }).join("")}</div>` : "";
     const idxCol = diff >= 0 ? "var(--up)" : "var(--down)";
     const nqLast = [...rs].reverse().find((r) => r.nq)?.nq || null;
     // 커플링 막대: 지수 등락률과 같이 움직인 정도
@@ -157,11 +174,12 @@
       + `<div class="ix-r net" role="row"><span>순매수</span>${WHO.map(([k]) => `<b class="${cls(last.inv[k][2])}">${sgn(last.inv[k][2])}</b>`).join("")}</div>`
       + (mins >= 10 ? `<div class="ix-r d30" role="row"><span>최근 ${mins}분</span>${WHO.map(([k]) => `<b class="${cls(d30(k))}">${sgn(d30(k))}</b>`).join("")}</div>` : "")
       + (cpRows ? `<div class="ix-r sub" role="row"><span>시각별 누적</span></div>${cpRows}` : "")
-      + `<div class="ix-r" role="row"><span>매수</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][1])}</b>`).join("")}</div>`
-      + `<div class="ix-r" role="row"><span>매도</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][0])}</b>`).join("")}</div></div></div>`
+      + aftRow
+      + `<div class="ix-r" role="row"><span>매수${last.u ? " (KRX)" : ""}</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][1])}</b>`).join("")}</div>`
+      + `<div class="ix-r" role="row"><span>매도${last.u ? " (KRX)" : ""}</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][0])}</b>`).join("")}</div></div></div>`
       + futCard
       + coupleCard // 12-07 사용자 "오늘 코스피 움직임 맨 밑으로"
-      + `<p class="ix-note">한국투자증권 Open API 장중 잠정치(1분마다) · 장 마감 뒤 확정치와 조금 다를 수 있음 · 참고용이며 투자 권유가 아닙니다</p>`;
+      + `<p class="ix-note">${last.u ? "순매수는 KRX+NXT 합산(키움 Open API), 지수·매수·매도는 KRX(한국투자증권 Open API)" : "한국투자증권 Open API(KRX)"} 장중 잠정치(1분마다) · 장 마감 뒤 확정치와 조금 다를 수 있음 · 참고용이며 투자 권유가 아닙니다</p>`;
     // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지", 모든 탭 공통 규칙)
     box.querySelectorAll(".ix-card > .ix-h").forEach((h) => h.parentElement.before(h));
     box.hidden = false;
@@ -206,7 +224,12 @@
     try { localStorage.setItem("sc:ixMkt", mkt); } catch {}
     render();
   });
-  window.addEventListener("kis-data", (e) => { data = e.detail; if (document.body.dataset.tab === "index" || box.hidden) render(); });
+  const kwGet = () => (window.dsMovers ? window.dsMovers("intraday/kw-flow.json").catch(() => null) : Promise.resolve(null));
+  window.addEventListener("kis-data", (e) => {
+    data = e.detail;
+    if (document.body.dataset.tab === "index" || box.hidden) render();
+    kwGet().then((j) => { if (j?.snaps?.length && j.made !== KW?.made) { KW = j; if (document.body.dataset.tab === "index") render(); } });
+  });
   window.addEventListener("tab-change", (e) => { if (e.detail === "index") render(); });
   render();
 })();
