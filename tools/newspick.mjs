@@ -6,19 +6,21 @@
 //        ③ 좋은 모델(Sonnet)이 추린 것 중 최종 30건 + 텔방 장전 묶음 7~8건을 고름
 //  실패(키 없음·하루 상한·오류)면 null → 호출한 쪽은 지금 규칙 결과(liveFill)를 그대로 씀
 import { askJson } from "./claude.mjs";
-import { similar } from "./autonews.mjs";
-import { sameEvent, sameDeal } from "./tgnews.mjs";
+import { similar, movedNames } from "./autonews.mjs";
+import { sameEvent, sameDeal, liveFill, leadWords, listed } from "./tgnews.mjs";
 
 const WD = "일월화수목금토";
 const THEMES = ["증시·정책", "금리·환율", "지정학·유가", "관세·통상", "반도체", "기판·MLCC", "AI·데이터센터", "전력·에너지", "2차전지·전기차", "로봇", "바이오", "조선·방산", "우주항공", "양자·보안", "자동차", "건설·인프라", "화장품·소비재", "게임·엔터", "금융", "통신·플랫폼", "철강·화학", "가상자산", "여행·레저", "미분류"];
 
-// 같은 소식끼리 묶기: 점수 높은 기사가 대표, 기사 수(n)는 '얼마나 많이 다뤄졌나' 참고로 넘김
-export function clusterPool(ranked, maxScan = 4000) {
-  const groups = [];
-  for (const x of ranked.slice(0, maxScan)) {
-    const g = groups.find((g) => similar(g.lead.title, x.title) >= 0.55 || sameEvent(g.lead.title, x.title) || sameDeal(g.lead.title, x.title));
-    if (g) { g.n++; if (x.t > g.last) g.last = x.t; if (x.mv && !g.lead.mv) g.lead = { ...g.lead, mv: x.mv }; continue; }
-    groups.push({ lead: x, n: 1, last: x.t });
+// 같은 소식끼리 가볍게 묶기(제목 앞 14글자가 같으면 같은 묶음). 후보가 3천 건이 넘어 문장 비교로 다 묶으면 몇 분 걸림 → 남은 중복은 Claude가 걸러냄
+const keyOf = (t) => String(t).replace(/\[[^\]]{0,12}\]|\([^)]{0,10}\)/g, "").replace(/[^\p{L}\p{N}]/gu, "").slice(0, 14);
+export function clusterPool(ranked) {
+  const groups = [], byKey = new Map();
+  for (const x of ranked) {
+    const k = keyOf(x.title), g = byKey.get(k);
+    if (g) { g.n++; if (x.mv && !g.lead.mv) g.lead = { ...g.lead, mv: x.mv }; continue; }
+    const ng = { lead: x, n: 1 };
+    groups.push(ng); byKey.set(k, ng);
   }
   return groups;
 }
@@ -81,8 +83,6 @@ ${RULES}
 
 // 시험: node tools/newspick.mjs --dry [YYYY-MM-DDTHH:MM] — 지금 실시간 기록으로 고르기만 하고 출력(아무것도 안 올림)
 if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === "--dry") {
-  const { liveFill, leadWords, listed } = await import("./tgnews.mjs");
-  const { movedNames } = await import("./autonews.mjs");
   const now = process.argv[3] ? Date.parse(process.argv[3] + ":00+09:00") : Date.now();
   const date = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
   const st = await (await fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/disclosure-data/tgnews.json")).json();
