@@ -15,7 +15,7 @@ on:
     - cron: "40 21 * * 0-4"   # 평일 06:40 KST (cron이 켜지면 이어달리기 복구용)
   push:
     branches: [main]
-    paths: ["tools/autonews.mjs", ".github/workflows/autonews.yml"]
+    paths: ["tools/autonews.mjs", "tools/newspick.mjs", ".github/workflows/autonews.yml"]
   workflow_dispatch:
     inputs:
       now:
@@ -64,9 +64,28 @@ jobs:
         if: steps.wait.outputs.collect == 'yes'
         with:
           node-version: 22
+      # 2026-12-13 사용자 결정: 최종 30건은 Claude가 고름(tools/newspick.mjs). 키·SDK 없으면 규칙 결과 그대로
+      - name: Claude SDK 설치 (키 있을 때만)
+        if: steps.wait.outputs.collect == 'yes'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1 \
+              && node -e 'console.log("ANTHROPIC_SDK="+require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)' >> "$GITHUB_ENV" \
+              && echo "SDK 설치됨" || echo "SDK 설치 실패(규칙 결과만)"
+          else echo "ANTHROPIC_API_KEY 없음(규칙 결과만)"; fi
       - name: 기사 후보 모으기
         if: steps.wait.outputs.collect == 'yes'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # AI 하루 상한(tools/claude.mjs): market-data 장부를 읽어 오늘 상한을 넘었으면 Claude를 안 부름. 이 실행 비용(약 $0.1)은 로그·news-log 에만 남음
+          AI_DAILY_USD: "2"
+          AI_COST_FILE: /tmp/ai-cost.json
+          AI_ALERT_CHAT: "5926081436"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: |
+          gh api "repos/${{ github.repository }}/contents/ai-cost.json?ref=market-data" -H "Accept: application/vnd.github.raw" > /tmp/ai-cost.json 2>/dev/null || echo "{}" > /tmp/ai-cost.json
           git fetch -q origin main
           git reset -q --hard origin/main   # 기다리는 동안 바뀐 데이터(premarket.js 등) 반영
           if git fetch -q origin news-log 2>/dev/null; then git worktree add -q /tmp/log FETCH_HEAD; else git worktree add -q --detach /tmp/log && (cd /tmp/log && git checkout -q --orphan news-log && git rm -rqf . ); fi
