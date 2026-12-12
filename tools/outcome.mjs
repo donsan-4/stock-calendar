@@ -13,6 +13,7 @@
  * 한 줄(기사×종목) 칸
  *   id stock code mode(pre|intra) at entry
  *   pre  진입 전 정보: gap 진입가/전일종가-1 · r5 직전 5일 등락(사전과열) · env 전일 지수 등락(코스피·코스닥 평균) · a20 20일 평균 하루 대금(억, 체급)
+ *        · ph 전일 고가%(그 전날 종가 대비) · pm 전일 대금 배수(그 앞 20일 평균 대비) — 어제 이미 돈이 들어온 종목인지
  *   w    {"10","30","60","120","close"}: [진입 뒤 고가%, 대금 평소 속도 배수]
  *   d    {"0","1","3","5"}: [진입 뒤 그날까지 고가%, 그날 종가%, 종가% - 지수(같은 기간)%]   (D+N은 다음 날들 실행 때 채워짐)
  *   real (고가+종가)/2 / 진입 - 1 (스펙 1.0 참고값, d0 기준)
@@ -44,6 +45,15 @@ export function parseLedger(text) {
   const out = [];
   for (const l of String(text || "").split("\n")) { if (!l.trim()) continue; try { out.push(JSON.parse(l)); } catch {} }
   return out;
+}
+
+// 전일 움직임(12-12 지니어스G 4년 반 검증: 다음 날 반응은 재료보다 '어제 돈이 들어왔나'가 더 잘 맞힘 → 통계 낼 때 이 칸으로 나눠 봄)
+//   ph 전일 고가%(그 전날 종가 대비) · pm 전일 대금 ÷ 그 앞 20일 평균
+export function prevMove(dl, i0) {
+  if (!dl || i0 < 2) return {};
+  const b = dl[i0 - 1], pc2 = dl[i0 - 2][4], past = dl.slice(Math.max(0, i0 - 21), i0 - 1);
+  const avg = past.length ? past.reduce((s, x) => s + x[5], 0) / past.length : 0;
+  return { ph: pct(b[2], pc2), pm: avg > 0 ? r1(b[5] / avg) : null };
 }
 
 // 확산: 같은 종목·같은 섹터 기사 수(판정 장부의 기사 시각 t 기준)
@@ -150,7 +160,7 @@ export async function buildDay(d0, io, { pool = async (xs, fn) => { for (const x
     const p5 = dl[i0 - 6]?.[4];
     out.push({
       ...base, entry,
-      pre: { gap: pct(entry, pc), r5: p5 ? pct(pc, p5) : null, env, a20: Math.round(a20) },
+      pre: { gap: pct(entry, pc), r5: p5 ? pct(pc, p5) : null, env, a20: Math.round(a20), ...prevMove(dl, i0) },
       w, d, real, react, sp: spread(r, stock, all),
     });
   }
