@@ -56,10 +56,13 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   const ids = await screen(groups, ctx);
   if (!ids) return null;
   const shortIdx = [...new Set([...groups.slice(0, 40).map((_, i) => i), ...ids])];
-  const short = shortIdx.map((i) => ({ i, t: groups[i].lead.t.slice(5, 16), title: groups[i].lead.title, src: groups[i].lead.src || "", n: groups[i].n, sector: groups[i].lead.sector, ...(groups[i].lead.mv ? { mv: groups[i].lead.mv } : {}) }));
+  // n = 후보 전체에서 같은 소식을 다룬 기사 수(제목 비슷한 정도로 셈, 약 10초). 많이 다뤄진 소식일수록 시장이 보고 있다는 뜻
+  const cover = (t) => { let c = 0; for (const x of ranked) if (similar(t, x.title) >= 0.35) c++; return c; };
+  const short = shortIdx.map((i) => ({ i, t: groups[i].lead.t.slice(5, 16), title: groups[i].lead.title, src: groups[i].lead.src || "", n: cover(groups[i].lead.title), sector: groups[i].lead.sector, ...(groups[i].lead.mv ? { mv: groups[i].lead.mv } : {}) }));
   const sys = `너는 한국 주식 단타 트레이더다. 장 시작 전 '당일뉴스' 목록을 최종으로 고른다. ${ctx}
 ${RULES}
 - 기본 ${total}건: 시장 칸 약 10건 + 재료 칸 약 20건. 그날 시장 전체를 흔드는 큰 이슈가 있으면 big:true 로 ${bigTotal}건까지.
+- n 은 같은 소식을 다룬 기사 수. 여러 언론이 크게 다룬 확정 사실(신제품 출시, 투자·인수 완료, 대형 계약)은 관련 테마 전체를 움직이므로 빼지 말 것.
 - 같은 소식(같은 회사·같은 사건)은 한 건만, 제목이 가장 구체적인 것으로.
 - 순서는 중요한 것부터.
 - theme 은 다음 중 하나: ${THEMES.join(", ")}. 지금 시장이 그 종목을 사고파는 테마로(업종이 아니라).
