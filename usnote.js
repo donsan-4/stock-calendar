@@ -10,6 +10,8 @@
   const dLb = (d) => { const x = new Date(d + "T12:00:00Z"); return `${x.getUTCMonth() + 1}.${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
   const kHm = (t) => { const k = new Date(t + 9 * 36e5); return `${String(k.getUTCHours()).padStart(2, "0")}:${String(k.getUTCMinutes()).padStart(2, "0")}`; };
   const kDay = (t) => new Date(t + 9 * 36e5).toISOString().slice(0, 10);
+  // 기사 시각(12-12 사용자 "오전 오후 모르겠다"): 한국 시각 '오전 4:52', 오늘이 아니면 위에 날짜 '12.11'
+  const kAp = (t) => { const k = new Date(t + 9 * 36e5), h = k.getUTCHours(), day = kDay(t) !== kDay(Date.now()) ? `<i>${k.getUTCMonth() + 1}.${k.getUTCDate()}</i>` : ""; return `${day}<em>${h < 12 ? "오전" : "오후"}</em> ${h % 12 || 12}:${String(k.getUTCMinutes()).padStart(2, "0")}`; };
   const sg = (v, d = 1) => `${v > 0 ? "+" : ""}${v.toFixed(d)}%`;
   const cls = (v) => (v > 0 ? "up" : v < 0 ? "dn" : "");
   const isLive = (U) => { const L = U?.live; return L?.at && Date.now() - L.at < 20 * 60e3 ? L : null; };
@@ -161,10 +163,10 @@
     const list = [...BRK, ...rows].map((x) => {
       const d = kDay(x.t), sep = !imp && d !== lastDay ? `<div class="un-day">${dLb(d)}</div>` : "";
       lastDay = d;
-      if (!EN) return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${esc(x.title)}<small>${esc(x.src)}${x.k > 1 ? ` <b class="un-k">기사 ${x.k}건</b>` : ""}</small></span></a>`;
+      if (!EN) return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kAp(x.t)}</span><span class="un-h">${esc(x.title)}<small>${esc(x.src)}${x.k > 1 ? ` <b class="un-k">기사 ${x.k}건</b>` : ""}</small></span></a>`;
       const tag = x.tk || x.tn || x.k ? `<b class="un-tk">${esc(x.tn || x.tk || x.k)}${x.tn && x.tk && x.g === "stk" ? ` <i>${esc(x.tk)}</i>` : ""}</b>` : "";
       const lb = ""; // 12-11 사용자 "미장 뉴스란은 신선·연속·확장 쓰지 말자, 국장에만 해당"
-      return `${BRK.includes(x) ? "" : sep}<a class="un-row${BRK.includes(x) ? " un-brk" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kHm(x.t)}</span><span class="un-h">${BRK.includes(x) ? `<b class="un-bk">속보</b>` : ""}${esc(x.ko || x.en)}${x.ko ? `<span class="un-en" lang="en">${esc(x.en)}</span>` : ""}<small>${lb}${tag}${esc(x.src)}</small></span></a>`;
+      return `${BRK.includes(x) ? "" : sep}<a class="un-row${BRK.includes(x) ? " un-brk" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kAp(x.t)}</span><span class="un-h">${BRK.includes(x) ? `<b class="un-bk">속보</b>` : ""}${esc(x.ko || x.en)}${x.ko ? `<span class="un-en" lang="en">${esc(x.en)}</span>` : ""}<small>${lb}${tag}${esc(x.src)}</small></span></a>`;
     }).join("");
     const note = EN ? `로이터, 블룸버그, CNBC, 마켓워치 등 주요 외신 먼저, 홍보성 매체는 빼고 미국 기사 제목을 한글로 옮겼어요(최근 24시간, 5분마다${N?.at ? `, ${kHm(N.at)} 기준` : ""}). 지금 시장 이야기와 심리에 영향이 큰 기사 30건만 남겼어요. 자동 판정이라 참고용이며 매수 추천이 아닙니다.` : "최근 20시간, 같은 소식은 하나로 묶었어요.";
     const seg = judged ? `<span class="usn-seg" role="group" aria-label="기사 순서">${[["imp", "중요순"], ["new", "최신순"]].map(([k, l]) => `<button type="button" data-ns="${k}" aria-pressed="${newsSort === k}">${l}</button>`).join("")}</span>` : N?.at ? `${kHm(N.at)} 기준` : "";
