@@ -11,7 +11,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 export const MODEL = process.env.CLAUDE_MODEL || "claude-haiku-5-5";
-const MODEL_BY_TAG = {}; // 예: { "미장 해외뉴스": "claude-sonnet-5-5" } 품질이 모자란 곳만 올릴 때
+const MODEL_BY_TAG = { "당일뉴스 최종": "claude-sonnet-5-5" }; // 품질이 모자란 곳만 올릴 때. 당일뉴스 최종 선별(12-13, 하루 2번 약 $0.1)은 중요도 판단이라 Sonnet
 const PRICE = { // 100만 토큰당 달러(입력, 출력)
   "claude-haiku-5-5": [0.10, 0.50],
   "claude-sonnet-5-5": [2, 10],

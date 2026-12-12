@@ -828,7 +828,9 @@ async function main() {
   if (!fs.existsSync(file)) { console.log("오늘 기록 없음 — 건너뜀"); return; }
   const log = JSON.parse(fs.readFileSync(file, "utf8"));
   if (log.tgSent) { console.log("오늘 이미 보냄", log.tgSent); return; }
-  const items = pick(log, { lead: leadWords(today) });
+  // 2026-12-13: Claude가 고른 당일뉴스(tools/newspick.mjs)가 있으면 그중 텔방용(tg)으로 표시한 기사를 보냄 — 앱 화면과 텔방이 엇갈리지 않게
+  const aiTg = log.ai ? (log.shown || []).filter((c) => c.tg).slice(0, 8).map((c) => ({ ...c, src: c.src || outletOf(c.url).host || "" })) : [];
+  const items = aiTg.length >= 3 ? aiTg : pick(log, { lead: leadWords(today) });
   if (items.length < 3) { console.log("보낼 기사가 너무 적음 — 건너뜀"); return; }
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: "POST", headers: { "content-type": "application/json" },
