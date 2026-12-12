@@ -884,6 +884,59 @@ async function hshbars(fromArg = "20260201") {
 // 뉴스 → 그날 테마·종목 반응 기록(12-09 사용자 "장전뉴스와 신연확 라벨이 장후 테마와 종목 주가등락에 어떤 영향을 미치는지가 핵심")
 //   계산은 tools/newsreact.mjs. 인자 없으면 오늘(장 마감 뒤), 'YYYY-MM-DD YYYY-MM-DD'면 그 사이 기록된 날 전부(지난날 채우기)
 //   → movers-data backtest/newsreact/날짜.json + backtest/newsreact-summary.json·.md (화면 X, 참고 통계)
+// ── 재료 결과 장부(12-12, tools/outcome.mjs): 판정 장부(ledger-data) 기사×종목의 발행 뒤 결과 → movers-data backtest/outcome/YYYY-MM-DD.json
+//   인자 없으면(평일 장마감 뒤) 최근 6거래일을 다시(D+1·3·5 채우기, 분봉은 이미 있으면 다시 안 받음). '시작일 끝일'이면 그 반응일들
+async function outcome(arg = "") {
+  const OC = await import("./outcome.mjs");
+  const today8 = kDay().replace(/-/g, "");
+  const from8 = ymd8(new Date(Date.parse(kDay() + "T00:00:00Z") - 70 * 864e5));
+  const K = await idxClose("0001", from8, today8), Q = await idxClose("1001", from8, today8);
+  const ds = Object.keys(K).sort();
+  const index = {};
+  ds.forEach((d, i) => { index[d] = { K: [K[d][0], K[d][3], K[ds[i - 1]]?.[3] || 0], Q: Q[d] ? [Q[d][0], Q[d][3], Q[ds[i - 1]]?.[3] || 0] : null }; });
+  const tdays = ds.map(dash);
+  const codeMap = new Map((await masterCached()).map((x) => [x.name, x.code]));
+  const ledCache = new Map();
+  const io = {
+    tdays, index,
+    codeOf: (n) => codeMap.get(n) || null,
+    ledgerDay: (d) => {
+      if (!ledCache.has(d)) ledCache.set(d, fetch(`https://api.github.com/repos/${REPO}/contents/ledger/${d}.jsonl?ref=ledger-data`, { headers: { ...ghH(), accept: "application/vnd.github.raw" } }).then((r) => (r.ok ? r.text() : null)).catch(() => null));
+      return ledCache.get(d);
+    },
+    daily: (code) => dailyBars(code, from8, today8),
+    minute: async (code, d8) => {
+      const bars = new Map();
+      let hour = "153000";
+      for (let g = 0; g < 5; g++) {
+        const rows = await minuteBars(code, d8, hour);
+        for (const b of rows) bars.set(b.t, { t: b.t, o: b.p, h: b.h, p: b.p, a: b.a });
+        if (!rows.length) break;
+        const first = rows.map((b) => b.t).sort()[0];
+        if (first <= "090100") break;
+        const m = +first.slice(0, 2) * 60 + +first.slice(2, 4) - 1;
+        hour = String(Math.floor(m / 60)).padStart(2, "0") + String(m % 60).padStart(2, "0") + "00";
+      }
+      return [...bars.values()].filter((b) => b.t >= "090000" && b.t <= "153000").sort((a, b) => a.t.localeCompare(b.t));
+    },
+    prev: (d) => ghRead(`backtest/outcome/${d}.json`),
+  };
+  const [a, b] = String(arg).trim().split(/\s+/).filter(Boolean);
+  let days;
+  if (a) days = tdays.filter((d) => d >= a && d <= (b || a));
+  else {
+    if (kHM() < "15:45") { console.log("장 마감(15:45) 전이라 결과 장부 안 만듦"); return; }
+    days = tdays.filter((d) => d >= "2026-12-10").slice(-6);
+  }
+  console.log(`결과 장부: ${days.join(", ") || "(없음)"}`);
+  for (const d of days) {
+    const J = await OC.buildDay(d, io, { pool: (xs, fn) => pool(xs, 8, fn) });
+    if (!J || !J.count) { console.log(`${d}: 반응할 판정 없음`); continue; }
+    J.made = kstNow().toISOString().slice(0, 16);
+    await ghWrite(`backtest/outcome/${d}.json`, JSON.stringify(J), `결과 장부 ${d}`);
+    console.log(`${d}: 기사×종목 ${J.count} (제외 ${J.void}) · 공식 반응 ${J.reactN}`);
+  }
+}
 async function newsreact(arg = "") {
   const NR = await import("./newsreact.mjs");
   const TR = NR.loadThemeRecent(new URL("../data/themes-recent.js", import.meta.url));
@@ -1171,6 +1224,7 @@ try {
   else if (cmd === "nwstest") { const d = process.argv[3] || kDay(); const f = await ghRead(`intraday/kis-${d}.json`); const last = (f?.snaps || []).filter((x) => x.s?.length).pop(); const rows = await newsRows(d, [...(last?.s || []), ...(last?.up || []), ...(last?.dn || [])].map((r) => r[0])); const d8 = d.replace(/-/g, ""); for (const r of rows) { try { const b = (await dailyBars(r[0], d8, d8)).find((x) => x[0] === d8); if (b) r[3] = b[5]; } catch {} } /* 밤엔 멀티시세 대금이 이상해서(시험용) 일봉 대금으로 */ console.log(`[특징주] 종목 ${rows.length}: ${rows.map((r) => `${r[1]} ${r[2]}% ${r[3]}억`).join(", ")}`); await ghWrite(`intraday/nws-test-${d}.json`, JSON.stringify({ t: kHM(), nws: rows }), `특징주 종목 시세 시험 ${d}`); }
   else if (cmd === "hshbars") await hshbars(process.argv[3]);
   else if (cmd === "newsreact") await newsreact(process.argv.slice(3).join(" "));
+  else if (cmd === "outcome") await outcome(process.argv.slice(3).join(" "));
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "open930") await open930(process.argv.slice(3).join(" "));
   else if (cmd === "warnbars") await warnbars();
