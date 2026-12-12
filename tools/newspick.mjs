@@ -28,7 +28,8 @@ export function clusterPool(ranked) {
 const RULES = `기준은 하나: "이 뉴스가 한국 증시(코스피·코스닥)의 어느 종목·테마 주가를 움직일 수 있나". 트레이더가 장 시작 전에 꼭 알아야 할 뉴스만.
 - 시장 칸: 뉴욕증시 마감·美 특징주·필라델피아 반도체지수, 美 금리·연준, 유가·원자재, 환율·관세·수출통제, 지정학(전쟁·휴전·제재·중동·북한 도발·셧다운). 매크로를 움직이는 지정학 속보는 꼭 넣음.
 - 재료 칸: 상장사 단위 재료(수주·공급계약·첫 공급·양산·인수합병·지분 투자 완료·임상·허가·기술이전·자사주), 빅테크 큰 소식(엔비디아·오픈AI·앤트로픽·테슬라 신제품·출시·실적)과 그 수혜 테마, 정부 돈 정책(증안펀드·밸류업·세액공제). 어제 돈이 들어온 종목(mv 표시)의 새 재료는 우선. 작은 상장사의 의미 있는 첫 공급·채택은 큰 회사의 흔한 소식보다 우선.
-- 뺌: 정치(정당·선거·인사청문), 사건사고, 연예·스포츠, 재벌가 가십, 지자체 예산·행사, 분양 홍보, 소비자 상품 홍보, 수상·시상, 단순 전망 리포트·칼럼, 기자 추측('수혜 기대', '주목'), 해외 비상장·소형사 소식처럼 한국 종목과 이어지지 않는 것.
+- 뺌: 정치(정당·선거·인사청문), 사건사고, 연예·스포츠, 재벌가 가십, 지자체 예산·행사, 분양 홍보, 소비자 상품 홍보, 수상·시상, 칼럼, 기자 추측('수혜 기대', '주목'), 해외 비상장·소형사 소식처럼 한국 종목과 이어지지 않는 것.
+- 시장 심리를 움직이는 큰 그림도 넣음: 가트너·IDC·골드만삭스 같은 권위 있는 곳의 시장 규모 전망(예: 로봇 시장 71조원), 빅테크 수장·정부의 방향 발언. 특히 어제 주도테마 관련이면 우선. 작은 증권사 종목 추천·기자 추측은 뺌.
 - 시각보다 중요도가 우선. 며칠 전 기사라도 아직 장에서 소화되지 않은 굵직한 재료면 넣음. 같은 소식은 하나만.`;
 
 // ② 빠른 훑기: 묶음 대표 제목 목록 → 고를 만한 id
@@ -55,14 +56,22 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   // 점수 상위 묶음은 1차를 건너뛰고 바로 후보로(규칙이 잘 잡는 시장 기사 등), 나머지는 Haiku가 훑음
   const ids = await screen(groups, ctx);
   if (!ids) return null;
-  const shortIdx = [...new Set([...groups.slice(0, 40).map((_, i) => i), ...ids])];
+  // 안전장치(12-13 사용자 "진짜 중요한 걸 놓치면 안 돼"): 1차가 흔들려도 ① 규칙 점수 상위 60 ② 같은 회사·빅네임 이야기를 여러 언론이 다룬 확정 소식(주어 기준 4건↑)은 무조건 최종 후보로
+  const subj = (t) => (String(t).replace(/^\[[^\]]{1,12}\]\s*/, "").match(/^['"‘“]?([^\s,…·'"’”]{2,12})[,\s]/) || [])[1] || "";
+  const subjN = new Map();
+  for (const g of groups) { const k = subj(g.lead.title); if (k) subjN.set(k, (subjN.get(k) || 0) + g.n); }
+  const FACT = /완료|체결|출시|공개|선정|수주|계약|인수|합병|투자|확보|승인|허가|양산|공급|착공|발표|돌파|급등|급락|폭등|폭락/;
+  const must = groups.map((g, i) => [g, i]).filter(([g]) => subjN.get(subj(g.lead.title)) >= 4 && FACT.test(g.lead.title) && !/\?|기대|전망|가능성/.test(g.lead.title)).map(([, i]) => i);
+  const seenSubj = new Map(), mustOne = must.filter((i) => { const k = subj(groups[i].lead.title); const c = seenSubj.get(k) || 0; if (c >= 6) return false; seenSubj.set(k, c + 1); return true; });
+  const shortIdx = [...new Set([...groups.slice(0, 60).map((_, i) => i), ...mustOne, ...ids])];
   // n = 후보 전체에서 같은 소식을 다룬 기사 수(제목 비슷한 정도로 셈, 약 10초). 많이 다뤄진 소식일수록 시장이 보고 있다는 뜻
   const cover = (t) => { let c = 0; for (const x of ranked) if (similar(t, x.title) >= 0.35) c++; return c; };
   const short = shortIdx.map((i) => ({ i, t: groups[i].lead.t.slice(5, 16), title: groups[i].lead.title, src: groups[i].lead.src || "", n: cover(groups[i].lead.title), sector: groups[i].lead.sector, ...(groups[i].lead.mv ? { mv: groups[i].lead.mv } : {}) }));
+  short.sort((a, b) => b.n - a.n);
   const sys = `너는 한국 주식 단타 트레이더다. 장 시작 전 '당일뉴스' 목록을 최종으로 고른다. ${ctx}
 ${RULES}
 - 기본 ${total}건: 시장 칸 약 10건 + 재료 칸 약 20건. 그날 시장 전체를 흔드는 큰 이슈가 있으면 big:true 로 ${bigTotal}건까지.
-- n 은 같은 소식을 다룬 기사 수. 여러 언론이 크게 다룬 확정 사실(신제품 출시, 투자·인수 완료, 대형 계약)은 관련 테마 전체를 움직이므로 빼지 말 것.
+- 목록은 n(같은 소식을 다룬 기사 수) 많은 순. 여러 언론이 크게 다룬 확정 사실(빅테크 신제품 출시, 대기업 투자·인수 완료, 대형 계약·수주)은 관련 테마 전체를 움직이므로 반드시 넣을 것. 놓치면 안 되는 게 1순위, 잡기사를 빼는 게 2순위.
 - 같은 소식(같은 회사·같은 사건)은 한 건만, 제목이 가장 구체적인 것으로.
 - 순서는 중요한 것부터.
 - theme 은 다음 중 하나: ${THEMES.join(", ")}. 지금 시장이 그 종목을 사고파는 테마로(업종이 아니라).

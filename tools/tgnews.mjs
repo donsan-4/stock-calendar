@@ -585,6 +585,10 @@ export function listed(extra) {
     const src = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "data", "codes.js"), "utf8");
     for (const m of src.matchAll(/"([^"]{2,20})"\s*:\s*"\d{6}"/g)) LISTED.add(m[1]);
   } catch {}
+  // 영문 상장명 ↔ 기사 한글 표기(12-13: 'POSCO홀딩스'만 있어 '포스코홀딩스' 기사를 상장사로 못 알아봄)
+  const KO = [["POSCO", "포스코"], ["NAVER", "네이버"], ["KT&G", "케이티앤지"], ["HD", "에이치디"], ["LS", "엘에스"], ["LG", "엘지"], ["SK", "에스케이"], ["CJ", "씨제이"], ["KB", "케이비"]];
+  for (const n of [...LISTED]) for (const [en, ko] of KO) if (n.startsWith(en) && n.length > en.length) LISTED.add(ko + n.slice(en.length));
+  LISTED.add("포스코");
   return LISTED;
 }
 // 목록을 아직 못 받았으면(1,000개 미만) 국내 회사 이름꼴(…전자·…바이오·…시스템 등)로 대신 판정
