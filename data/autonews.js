@@ -3,7 +3,7 @@
  * 테마별 후보 전체·점수 기록은 news-log 브랜치 log/YYYY-MM-DD.json */
 window.AUTONEWS = {
   "2026-12-13": {
-    updated: "2026-12-13T08:06",
+    updated: "2026-12-13T08:14",
     interest: {"증시·정책":0.17,"반도체":0.23,"기판·MLCC":0.28,"AI·데이터센터":0.18,"전력·에너지":0.14,"2차전지·전기차":0.14,"로봇":0.14,"바이오":0.22,"조선·방산":0.13,"우주항공":0.25,"양자·보안":0.23,"지정학·유가":0,"관세·통상":0.34,"가상자산":0.38},
     news: [
       {"theme":"금리·환율","title":"美 '두 번 더 인상' 예고에도 엇갈린 월가…'호미' 든 한은도 내년 금리...","url":"https://www.news1.kr/economy/trend/6384566","src":"뉴스1","date":"2026-12-13T06:35","lane":"시장"},
@@ -15,12 +15,11 @@ window.AUTONEWS = {
       {"theme":"금리·환율","title":"하나銀 \"내년 선진국 중 한국 최상위권 성장…환율 하단 1,250원 가능\"","url":"https://news.einfomax.co.kr/news/articleView.html?idxno=4449294","src":"연합인포맥스","date":"2026-12-12T10:02","lane":"시장"},
       {"theme":"미분류","title":"美셧다운 막을 임시 예산안 상원 통과…트럼프 서명만 남아","url":"https://www.yna.co.kr/view/AKR20261212028300009?input=1195m","src":"연합뉴스","date":"2026-12-12T11:19","lane":"시장"},
       {"theme":"지정학·유가","title":"\"셧다운되면 우크라·한국도 영향\" 으름장 통했나…미 예산안 극적 통과","url":"http://mbn.mk.co.kr/pages/news/newsView.php?category=mbn00009&news_seq_no=5235994","src":"매일경제","date":"2026-12-12T13:40","lane":"시장"},
-      {"theme":"미분류","title":"'故 서희원과 사별' 구준엽, 대만서 포착된 근황... 강원래·홍록기와 만...","url":"https://www.insight.co.kr/news/585854","src":"insight.co.kr","date":"2026-12-11T17:24","lane":"시장"},
+      {"theme":"미분류","title":"아내 떠나보낸 구준엽, 대만까지 찾아온 절친 강원래·홍록기 앞에서 결...","url":"https://www.insight.co.kr/news/585901","src":"insight.co.kr","date":"2026-12-12T15:58","lane":"시장"},
       {"theme":"로봇","title":"레인보우로보틱스·두산로보틱스 등 로봇주 혼조…하이젠알앤엠 20%대 강...","url":"https://www.cbci.co.kr/news/articleView.html?idxno=635703","src":"cbci.co.kr","date":"2026-12-12T08:44","lane":"재료","moved":"하이젠알앤엠"},
       {"theme":"미분류","title":"정의선 '아틀라스' vs 머스크 '옵티머스' 전쟁…승부처는 모비스 [강경주...","url":"https://www.hankyung.com/article/2026121144446","src":"한국경제","date":"2026-12-12T09:31","lane":"재료"},
       {"theme":"미분류","title":"빅테크 법인세 쓸어 담았는데…집값 40% 폭등에 신음하는 아일랜드의 민...","url":"https://www.sedaily.com/article/20125942?ref=naver","src":"서울경제","date":"2026-12-13T04:04","lane":"재료"},
       {"theme":"미분류","title":"오디세이 마린, 아메리칸 오션 미네랄스 합병 종결…사명 바꾸고 티커 &#039;AOMC&#039;로 거래 예정","url":"https://www.datatooza.com/article/20261211200731726052ef371730_80","src":"데이터투자","date":"2026-12-11T20:07","lane":"재료"},
-      {"theme":"게임·엔터","title":"영화 '폭설' \"눈에 갇힌 두 남자, 감춰진 진실! 김윤석·구교환·박수영...","url":"https://www.lecturernews.com/news/articleView.html?idxno=215357","src":"lecturernews.com","date":"2026-12-13T06:50","lane":"재료"},
       {"theme":"미분류","title":"태성, 자체 개발 동도금장비로 심텍 SOCAMM 양산라인 뚫었다··2차 증설 공급 연내 결정 전망","url":"https://www.datatooza.com/article/202612111606324478afd33d0cda_80","src":"데이터투자","date":"2026-12-11T16:31","lane":"재료"},
       {"theme":"로봇","title":"나르왈, 로봇청소기 크롤러형 물걸레 청소 시연 공개… 원형 물걸레와 ...","url":"https://www.etnews.com/20261211000340","src":"전자신문","date":"2026-12-11T16:46","lane":"재료"},
       {"theme":"AI·데이터센터","title":"\"앤트로픽이 막으면 중국이 멈추겠나\" 암호학자들 공개서한","url":"https://www.yna.co.kr/view/AKR20261212027700009?input=1195m","src":"연합뉴스","date":"2026-12-12T11:10","lane":"재료"},
@@ -36,6 +35,7 @@ window.AUTONEWS = {
       {"theme":"자동차","title":"현대차·기아, 주차장 불길 감지하면 차가 스스로 피하는 무인 대피 특...","url":"https://www.g-enews.com/view.php?ud=2026121221021490882bd56fbc3c_1","src":"글로벌이코노믹","date":"2026-12-12T22:34","lane":"재료"},
       {"theme":"자동차","title":"오토파일럿 믿었다가 그만…미국서 母子 사망 사고에 유족 테슬라 상대...","url":"https://www.mk.co.kr/article/12232523","src":"매일경제","date":"2026-12-12T09:19","lane":"재료"},
       {"theme":"2차전지·전기차","title":"포스코퓨처엠 국내외 삼원계 양극재 공장 가동 차질, 엄기천 돌파구가 ...","url":"https://www.businesspost.co.kr/BP?command=article_view&num=454194","src":"비즈니스포스트","date":"2026-12-13T06:00","lane":"재료"},
+      {"theme":"반도체","title":"“인텔·마이크론도 갔다”…SK하이닉스가 찍은 ‘50년 후공정 맛집’ ...","url":"https://biz.heraldcorp.com/article/10967308?ref=naver","src":"헤럴드경제","date":"2026-12-12T07:01","lane":"재료"},
     ],
   },
   "2026-12-12": {
