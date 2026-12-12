@@ -354,6 +354,9 @@ export function fillFrom(now = Date.now()) {
   const KST = 9 * 3600e3;
   let d = Date.parse(new Date(now + KST).toISOString().slice(0, 10) + "T06:00:00+09:00") - 864e5;
   while ([0, 6].includes(new Date(d + KST).getUTCDay())) d -= 864e5;   // 직전 평일 06시
+  // 일요일판(12-13 사용자 "로봇 뉴스가 새로운 게 하나도 없는 게 맞나"): 금요일 06시부터 잡으면 금요일 장중에 이미 반영된 기사가 점수로 자리를 다 차지함
+  //  → 일요일은 금요일 장 마감(15:30) 뒤 기사만. 월요일은 그대로 금요일 06시부터(평일만 보는 사람용)
+  if (new Date(now + KST).getUTCDay() === 0) d += 9.5 * 3600e3;
   return new Date(d + KST).toISOString().slice(0, 16);
 }
 // 2026-12-09 사용자 결정(혼마·지니어스G 장전 목록 비교): 기본 30건 = 시장 칸 10(혼마식: 미장·금리·유가·지정학·정책·그날 큰 이야기)
