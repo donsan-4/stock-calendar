@@ -3491,7 +3491,6 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .usn-mk .mk-sub.up b { color: var(--mk-up, var(--up)); }
 .usn-mk .mk-sub.down b { color: var(--mk-down, var(--down)); }
 
-/* 기사 시각: 오전/오후 + 오늘 아니면 날짜 (12-12) */
-.un-t { width: 58px; font-size: 11.5px; line-height: 1.4; letter-spacing: -.02em; white-space: nowrap; }
-.un-t em { font-style: normal; }
+/* 기사 시각: 24시간제 + 오늘 아니면 위에 날짜 (12-12) */
+.un-t { width: 38px; font-size: 12px; line-height: 1.4; white-space: nowrap; }
 .un-t i { display: block; font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--text-2); }

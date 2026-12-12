@@ -63,6 +63,7 @@ async function judge(items, recent) {
       ...(Array.isArray(r.l) && r.l.filter((v) => ["f", "c", "p"].includes(v)).length ? { l: [...new Set(r.l.filter((v) => ["f", "c", "p"].includes(v)))] } : {}),
       s: Math.max(0, Math.min(100, Math.round(+r.s || 0))),
       ...(+r.b === 1 ? { b: 1 } : {}),
+      kt: x.en, // 이 판정·번역이 본 원문 제목(12-12): 같은 주소에서 제목이 바뀌면 옛 번역을 안 물려줌
     };
   });
   return out;
@@ -101,17 +102,25 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
   }
   // 판정: 예전에 판정한 주소는 그대로, 새것만. 연속 판단용으로 최근 3일 제목 기록(hist) 같이 넘김
   const old = new Map((prev?.list || []).filter((x) => x.s != null || x.jt).map((x) => [x.url, x]));
-  for (const x of list) { const o = old.get(x.url); if (o) for (const k of ["ko", "k", "l", "s", "r2", "b", "fs", "jt"]) if (o[k] != null) x[k] = o[k]; }
+  // 12-12 사고: CNBC가 같은 주소에서 제목을 갈아 끼워('스콧, 서머타임 철회' → '상원, 예산안 통과') 옛 번역이 새 원문 밑에 붙음
+  //  → 번역이 본 제목(kt)이 지금 제목과 다르면 판정·번역을 버리고 새 기사처럼 다시. kt가 없는 옛 기사는 값은 두되 한 번 다시 확인(rk)
+  for (const x of list) {
+    const o = old.get(x.url); if (!o) continue;
+    if (o.fs != null) x.fs = o.fs;
+    if (o.kt != null && o.kt !== x.en) continue;
+    for (const k of ["ko", "k", "l", "s", "r2", "b", "jt", "kt", "rk"]) if (o[k] != null) x[k] = o[k];
+    if (o.kt == null && o.s != null && !o.rk) { x.rk = 1; x.jt = 0; }
+  }
   // fs = 우리가 처음 본 시각(12-11): 기사 시각(t)이 늦게 찍히거나 고쳐져서 브리핑 창(since)에서 빠지던 문제
   for (const x of list) if (x.fs == null) x.fs = now;
   const hist = [...(prev?.hist || []), ...(prev?.list || []).map((x) => [x.t, x.tk || "", x.en])].filter((h) => h[0] >= now - 72 * 3600e3);
   const hs = new Set(), hist2 = hist.filter((h) => !hs.has(h[2]) && hs.add(h[2])).slice(-300);
-  const need = list.filter((x) => (x.jt || 0) < 2 && (x.s == null || (x.s >= 40 && !x.ko && !x.r2))); // 12-12 비용: 판정이 와도 빠진 기사는 2번까지만 다시 보냄 // 40~49점은 예전에 번역을 안 했으니 한 번만 다시 // 점수 매긴 건 다시 안 보냄(낮은 점수는 번역도 안 함)
+  const need = list.filter((x) => (x.jt || 0) < 2 && (x.s == null || (x.s >= 40 && !x.ko && !x.r2) || (x.rk && x.kt == null))); // 12-12 비용: 판정이 와도 빠진 기사는 2번까지만 다시 보냄 // 40~49점은 예전에 번역을 안 했으니 한 번만 다시 // 점수 매긴 건 다시 안 보냄(낮은 점수는 번역도 안 함)
   for (let i = 0; i < need.length; i += 30) {
     const part = need.slice(i, i + 30);
     const r = await judge(part, hist2.filter((h) => !part.some((x) => x.en === h[2])).map((h) => `${h[1] ? `[${h[1]}] ` : ""}${h[2]}`).reverse());
     const got = Object.keys(r).length > 0; // 상한·크레딧·오류로 응답이 없으면 횟수 안 셈(다음에 다시)
-    for (const x of part) { if (x.s != null) x.r2 = 1; if (r[x.url]) Object.assign(x, r[x.url]); else if (got) x.jt = (x.jt || 0) + 1; }
+    for (const x of part) { if (x.s != null) x.r2 = 1; if (r[x.url]) { if (x.rk && !r[x.url].ko) delete x.ko; Object.assign(x, r[x.url]); } else if (got) x.jt = (x.jt || 0) + 1; }
   }
   return { at: now, src: "en", list, hist: hist2.map((h) => [h[0], h[1], String(h[2]).slice(0, 160)]) };
 }
