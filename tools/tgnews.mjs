@@ -378,7 +378,26 @@ export const MARKET_SLOTS = [
   ["정책", /(법|법안|개정안)[^…]{0,12}(통과|의결|시행)|증안펀드|증시안정|밸류업|상법|공매도|지역화폐|세액공제|예산|국민성장펀드|자본시장/, 2],
 ];
 const isMarketNews = (x) => MARKET_WHY.has(x.why) || MARKET_THEMES.has(x.sector) || FILL_SLOTS.some(([, re]) => re.test(x.title));
-export function liveFill(state, now = Date.now(), { total = 30, marketN = 10, bigTotal = 40, perSector = 7, rank = null, ruleWeight = 0.5, lead = null, interest = null } = {}) {
+// 2026-12-12 지니어스G 장전뉴스 4년 반 검증: 장전 기사 종목 중 전날 조용했던 종목은 당일 반응이 아무 종목과 같고(3%),
+//  전날 이미 돈이 들어온 종목만 다시 움직임(13~24%) → 어제 움직인 종목(moved: 장마감 상위 목록에서 고가 +10%↑)의 기사를 가산하고 표시.
+//  지니어스G 목록은 한 종목 하루 1건이 원칙(2건 이상 9%) → 재료 칸은 회사당 1건(어제 움직인 종목은 2건)
+export const movedIn = (t, moved) => {
+  if (!moved?.size) return null;
+  for (const n of moved) {
+    let i = -1;
+    while ((i = t.indexOf(n, i + 1)) >= 0) {
+      const pre = t[i - 1] || " ", post = t.slice(i + n.length, i + n.length + 2);
+      if (/[가-힣A-Za-z0-9]/.test(pre) && n.length < 3) continue;                     // 짧은 이름은 낱말 첫머리일 때만
+      if (/^[가-힣A-Za-z0-9]/.test(post) && !/^(가|이|은|는|의|도|와|과|에|향|發|,|·)/.test(post)) continue;   // HD현대 ≠ HD현대중공업
+      return n;
+    }
+  }
+  return null;
+};
+// 가산은 재료 기사에만 — 어제 오른 걸 전하는 시세·경보 기사(특징주·조회공시·투자경고·급등)는 가산 없음
+const MOVED_REACT = /특징주|조회공시|투자경고|투자주의|상한가|급등|강세|장 ?초반|장중|주가|↑|\d%\s?(상승|올라|뛰|껑충)|증시키워드|\[공시\]|지수 상승|매수 기회|엇갈려/;
+const MOVED_BONUS = 8;   // 점수(r)는 화면 30위가 45 안팎·어제 움직인 종목 기사 중앙값이 30 안팎이라, 절반쯤이 화면 근처로 오는 크기
+export function liveFill(state, now = Date.now(), { total = 30, marketN = 10, bigTotal = 40, perSector = 7, rank = null, ruleWeight = 0.5, lead = null, interest = null, moved = null, perCompany = 1, scored = false } = {}) {
   const from = fillFrom(now), to = new Date(now + 9 * 3600e3).toISOString().slice(0, 16);
   const seen = new Set();
   let pool = [...(state?.hist || []), ...(state?.prev || []), ...(state?.items || [])]
@@ -389,22 +408,27 @@ export function liveFill(state, now = Date.now(), { total = 30, marketN = 10, bi
   const big = narr.n >= NARR_BIG || Object.values(interest || {}).some((r) => r >= 3);
   const nw = narr.word, inNarr = (t) => !!nw && t.replace(/\s/g, "").includes(nw);
   // 2026-12-06 사용자: '남의 목록을 따라가기보다 지금 시장에서 중요한·트렌드에 맞는 뉴스면 된다' → 최근 돈 몰린 주도섹터·주도주 낱말이 나오면 가산
-  pool = pool.map((x) => ({ ...x, r: +((rank ? rank(x.title, x.url) : 0) + ruleWeight * (x.s || 0) + leadBonus(x.title, lead) + heatBonus(x.sector, interest) + traderAdj(x, lead?.hot) + (inNarr(x.title) ? 2 : 0)).toFixed(2) }))
+  // scored: 이미 점수(r)가 매겨진 후보를 다시 고를 때(지난날 되짚기, tools/newsreplay.mjs) — 어제 움직인 종목 가산만 새로 더함
+  pool = pool.map((x) => { const mv = MOVED_REACT.test(x.title) ? null : movedIn(x.title, moved); return { ...x, ...(mv ? { mv } : {}), r: +((scored ? (x.r || 0) : (rank ? rank(x.title, x.url) : 0) + ruleWeight * (x.s || 0) + leadBonus(x.title, lead) + heatBonus(x.sector, interest) + traderAdj(x, lead?.hot) + (inNarr(x.title) ? 2 : 0)) + (mv ? MOVED_BONUS : 0)).toFixed(2) }; })
     .sort((a, b) => b.r - a.r);
   const limit = big ? bigTotal : total, narrCap = big ? 5 : 3;
-  const out = [], per = {};
+  const out = [], per = {}, perCo = {};
   let nN = 0;
+  const coOf = (x) => x.mv || (krListed(x.title) ? subjectOf(x.title) : null);
   // 같은 소식은 하나만. 단 그날 큰 이야기는 각도가 다르면(제목이 비슷하지 않으면) 여러 건 허용
   const dup = (x) => out.some((o) => o.url === x.url || similar(o.title, x.title) >= SAME || (!(inNarr(o.title) && inNarr(x.title)) && (sameEvent(o.title, x.title) || sameDeal(o.title, x.title))));
   const add = (x, lane) => {
     const th = x.sector === "기타" ? "미분류" : x.sector;
-    out.push({ theme: th, title: x.title, url: x.url, ...(x.src ? { src: x.src } : {}), date: x.t, lane });
+    out.push({ theme: th, title: x.title, url: x.url, ...(x.src ? { src: x.src } : {}), date: x.t, lane, ...(x.mv ? { moved: x.mv } : {}) });
     per[th] = (per[th] || 0) + 1;
+    const co = coOf(x); if (co) perCo[co] = (perCo[co] || 0) + 1;
     if (inNarr(x.title)) nN++;
   };
   const ok = (x) => {
     if (dup(x)) return false;
     if (inNarr(x.title)) return nN < narrCap;
+    const co = perCompany ? coOf(x) : null;
+    if (co && !isMarketNews(x) && (perCo[co] || 0) >= (x.mv ? perCompany + 1 : perCompany)) return false;   // 회사당 1건(어제 움직인 종목 2건)
     const th = x.sector === "기타" ? "미분류" : x.sector;
     // 어제 주도테마는 칸을 두 배로(트레이더는 돈 몰린 테마를 깊게 봄)
     return (per[th] || 0) < (lead?.hot?.includes(th) ? perSector * 2 : perSector);

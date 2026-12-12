@@ -348,7 +348,9 @@ async function main() {
     // 사람이 고른 기사(premarket.js)로 배운 점수로 순서를 정함(tools/curator.mjs). 배울 자료가 모자라면 규칙 점수만
     listed(st.listed);   // 상장사 이름(DART) — 트레이더 눈 점수가 '종목에 꽂히는 기사'를 가릴 때 씀
     const rank = curatorFor(logDir, date, st);
-    const f = liveFill(st, now, { rank, lead: leadWords(date), interest });   // 기본 30(시장 10+재료 20), 큰 이슈 날 40
+    const moved = await movedNames(date);   // 어제 돈 들어온 종목(장마감 상위 목록, 고가 +10%↑) — 못 받으면 빈 채로
+    const f = liveFill(st, now, { rank, lead: leadWords(date), interest, moved });   // 기본 30(시장 10+재료 20), 큰 이슈 날 40
+    if (moved.size) console.log(`어제 움직인 종목 ${moved.size}개 · 화면에 ${f.news.filter((x) => x.moved).length}건`);
     if (rank) console.log(`사람 눈 점수: 고른 기사 ${rank.size.pos}건 · 안 고른 기사 ${rank.size.neg}건으로 배움`);
     // 나중에 '매니저 목록 vs 자동' 겹침을 다시 잴 수 있게 그날 후보 전체(제목·주소·점수만)를 기록에 남김 — tools/newsrecall.mjs
     livePool = f.ranked.map((x) => ({ t: x.t, title: x.title, url: x.url, src: x.src, why: x.why, sector: x.sector, s: x.s, r: x.r }));
@@ -373,6 +375,23 @@ async function main() {
 }
 
 // 사람 눈 점수 학습: 양성 = premarket.js 에 사람이 넣은 기사(최근 60일), 음성 = news-log 의 지난 후보·실시간 후보 + 지금 실시간 기록
+// 직전 거래일 장마감 상위 목록(movers-data movers/kis-날짜.json, 없으면 키움 날짜.json)에서 고가 +10%↑ 종목 이름
+export async function movedNames(date, { minHigh = 10 } = {}) {
+  const out = new Set();
+  for (let k = 1; k <= 5 && !out.size; k++) {
+    const d = new Date(Date.parse(date + "T00:00:00Z") - k * DAY).toISOString().slice(0, 10);
+    for (const f of [`kis-${d}`, d]) {
+      try {
+        const r = await fetch(`https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/${f}.json`, { signal: AbortSignal.timeout(10000) });
+        if (!r.ok) continue;
+        const j = await r.json();
+        for (const x of [...(j.top_rate || []), ...(j.top_amount || [])]) if (x.name && x.high_ret >= minHigh && !/스팩|\d호$/.test(x.name)) out.add(x.name);
+        if (out.size) break;
+      } catch { /* 다음 후보 */ }
+    }
+  }
+  return out;
+}
 function curatorFor(logDir, date, st) {
   const P = loadWin(path.join(ROOT, "data/premarket.js")).PREMARKET || {};
   const from = kstDate(Date.parse(date + "T00:00:00+09:00") - 60 * DAY);
