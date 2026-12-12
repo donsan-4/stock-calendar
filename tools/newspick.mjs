@@ -61,7 +61,7 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   const subjN = new Map();
   for (const g of groups) { const k = subj(g.lead.title); if (k) subjN.set(k, (subjN.get(k) || 0) + g.n); }
   const FACT = /완료|체결|출시|공개|선정|수주|계약|인수|합병|투자|확보|승인|허가|양산|공급|착공|발표|돌파|급등|급락|폭등|폭락|(시장|매출|규모)[^…]{0,12}\d[\d,.]*\s?(조|억|달러)/;
-  const must = groups.map((g, i) => [g, i]).filter(([g]) => subjN.get(subj(g.lead.title)) >= 4 && FACT.test(g.lead.title) && !/\?|기대|전망|가능성/.test(g.lead.title)).map(([, i]) => i);
+  const must = groups.map((g, i) => [g, i]).filter(([g]) => subjN.get(subj(g.lead.title)) >= 4 && FACT.test(g.lead.title) && !/\?|기대감|가능성/.test(g.lead.title)).map(([, i]) => i);
   const seenSubj = new Map(), mustOne = must.filter((i) => { const k = subj(groups[i].lead.title); const c = seenSubj.get(k) || 0; if (c >= 6) return false; seenSubj.set(k, c + 1); return true; });
   const shortIdx = [...new Set([...groups.slice(0, 60).map((_, i) => i), ...mustOne, ...ids])];
   // n = 후보 전체에서 같은 소식을 다룬 기사 수(제목 비슷한 정도로 셈, 약 10초). 많이 다뤄진 소식일수록 시장이 보고 있다는 뜻
