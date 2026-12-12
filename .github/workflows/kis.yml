@@ -88,6 +88,7 @@ jobs:
           if [ "$MODE" = hshbars ]; then node tools/kis.mjs hshbars $NAMES; exit $?; fi
           if [ "$MODE" = longbars ]; then node tools/kis.mjs longbars $NAMES; exit $?; fi   # 긴 기간 일봉 묶음(tools/bars-names.json, names에 시작일)
           if [ "$MODE" = allbars ]; then node tools/kis.mjs allbars $NAMES; exit $?; fi   # 전 종목 긴 기간 일봉(개인 분석)
+          if [ "$MODE" = limnext ]; then node tools/kis.mjs limnext; exit $?; fi   # 상한가 다음 날 분봉(개인 분석)
           case "$MODE" in probe|ohlc|snap|pre|close|closetest|history|views|vsnap|asnap|invtest|inv|tgflow|tgflowtest) node tools/kis.mjs "$MODE"; exit $? ;; esac
           # after: 장 끝난 뒤 조회순위만 20:00까지 1분마다 — 이어달리기가 쉬는 중일 때 수동으로 거는 용(12-07)
           if [ "$MODE" = after ]; then

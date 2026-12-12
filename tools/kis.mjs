@@ -950,6 +950,26 @@ async function allbars(fromArg = "20220601") {
   console.log(`끝: ${codes.length}종목, 실패 ${fail}`);
 }
 
+// 상한가 다음 날 분봉(12-12 개인 분석용, 화면 X): tools/limnext-events.json(장중 상한가 찍은 종목·날짜) → 다음 날 1분봉 09:00~15:30
+//   → movers-data backtest/limnext.json.gz, m = 분마다 [HHMM, 종가, 고가, 저가, 거래량]
+async function limnext() {
+  const zlib = await import("node:zlib");
+  const { readFileSync } = await import("node:fs");
+  const events = JSON.parse(readFileSync(new URL("./limnext-events.json", import.meta.url), "utf8"));
+  await token();
+  let k = 0, fail = 0;
+  await pool(events, 12, async (e) => {
+    try {
+      const m = new Map();
+      for (const hh of ["110000", "130000", "150000", "153000"]) for (const x of await minuteBars(e.code, e.nd, hh)) m.set(x.t, x);
+      e.mb = [...m.values()].sort((a, b) => a.t.localeCompare(b.t)).filter((x) => x.t >= "090000" && x.t <= "153000").map((x) => [x.t.slice(0, 4), x.p, x.h, x.l, x.v]);
+    } catch (err) { fail++; e.mb = null; if (fail < 5) console.log(`분봉 실패 ${e.name} ${e.nd}: ${err.message}`); }
+    if (++k % 200 === 0) console.log(`분봉 ${k}/${events.length} (실패 ${fail}) · ${kHM()}`);
+  });
+  await ghWrite("backtest/limnext.json.gz", zlib.gzipSync(JSON.stringify({ made: kstNow().toISOString().slice(0, 19), note: "mb = 다음 날 분마다 [HHMM, 종가, 고가, 저가, 거래량]", events })), `상한가 다음 날 분봉 ${events.length}건`);
+  console.log(`끝: ${events.length}건, 분봉 있음 ${events.filter((e) => e.mb?.length).length}, 실패 ${fail}`);
+}
+
 // 뉴스 → 그날 테마·종목 반응 기록(12-09 사용자 "장전뉴스와 신연확 라벨이 장후 테마와 종목 주가등락에 어떤 영향을 미치는지가 핵심")
 //   계산은 tools/newsreact.mjs. 인자 없으면 오늘(장 마감 뒤), 'YYYY-MM-DD YYYY-MM-DD'면 그 사이 기록된 날 전부(지난날 채우기)
 //   → movers-data backtest/newsreact/날짜.json + backtest/newsreact-summary.json·.md (화면 X, 참고 통계)
@@ -1294,6 +1314,7 @@ try {
   else if (cmd === "hshbars") await hshbars(process.argv[3]);
   else if (cmd === "longbars") await longbars(process.argv[3]);
   else if (cmd === "allbars") await allbars(process.argv[3]);
+  else if (cmd === "limnext") await limnext();
   else if (cmd === "newsreact") await newsreact(process.argv.slice(3).join(" "));
   else if (cmd === "outcome") await outcome(process.argv.slice(3).join(" "));
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
