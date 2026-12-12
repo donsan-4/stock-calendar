@@ -101,14 +101,15 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
   }
   // 판정: 예전에 판정한 주소는 그대로, 새것만. 연속 판단용으로 최근 3일 제목 기록(hist) 같이 넘김
   const old = new Map((prev?.list || []).filter((x) => x.s != null).map((x) => [x.url, x]));
-  for (const x of list) { const o = old.get(x.url); if (o) for (const k of ["ko", "k", "l", "s", "r2", "b"]) if (o[k] != null) x[k] = o[k]; }
+  for (const x of list) { const o = old.get(x.url); if (o) for (const k of ["ko", "k", "l", "s", "r2", "b", "jt"]) if (o[k] != null) x[k] = o[k]; }
   const hist = [...(prev?.hist || []), ...(prev?.list || []).map((x) => [x.t, x.tk || "", x.en])].filter((h) => h[0] >= now - 72 * 3600e3);
   const hs = new Set(), hist2 = hist.filter((h) => !hs.has(h[2]) && hs.add(h[2])).slice(-300);
-  const need = list.filter((x) => x.s == null || (x.s >= 40 && !x.ko && !x.r2)); // 40~49점은 예전에 번역을 안 했으니 한 번만 다시 // 점수 매긴 건 다시 안 보냄(낮은 점수는 번역도 안 함)
+  const need = list.filter((x) => (x.jt || 0) < 2 && (x.s == null || (x.s >= 40 && !x.ko && !x.r2))); // 12-12 비용: 판정이 와도 빠진 기사는 2번까지만 다시 보냄 // 40~49점은 예전에 번역을 안 했으니 한 번만 다시 // 점수 매긴 건 다시 안 보냄(낮은 점수는 번역도 안 함)
   for (let i = 0; i < need.length; i += 30) {
     const part = need.slice(i, i + 30);
     const r = await judge(part, hist2.filter((h) => !part.some((x) => x.en === h[2])).map((h) => `${h[1] ? `[${h[1]}] ` : ""}${h[2]}`).reverse());
-    for (const x of part) { if (x.s != null) x.r2 = 1; if (r[x.url]) Object.assign(x, r[x.url]); }
+    const got = Object.keys(r).length > 0; // 상한·크레딧·오류로 응답이 없으면 횟수 안 셈(다음에 다시)
+    for (const x of part) { if (x.s != null) x.r2 = 1; if (r[x.url]) Object.assign(x, r[x.url]); else if (got) x.jt = (x.jt || 0) + 1; }
   }
   return { at: now, src: "en", list, hist: hist2.map((h) => [h[0], h[1], String(h[2]).slice(0, 160)]) };
 }

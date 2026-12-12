@@ -70,10 +70,12 @@ export async function usDesc(prev, want, now = Date.now()) {
     catch (e) { console.warn(`[미장 소개] ${s}: ${e.message}`); }
   }
   // 한글 요약: 이번에 받은 것 + 예전에 영어만 있던 것(키를 나중에 넣은 경우) 조금씩
-  const old = Object.entries(d).filter(([, v]) => v.en && !v.ko).slice(0, MAX_NEW - got.length).map(([s, v]) => ({ s, n: v.n, _full: v.en }));
+  const old = Object.entries(d).filter(([, v]) => v.en && !v.ko && (v.kt || 0) < 2).slice(0, MAX_NEW - got.length).map(([s, v]) => ({ s, n: v.n, _full: v.en }));
   const ko = await koLines([...got, ...old]);
   for (const { s, _full, ...v } of got) d[s] = { ...v, ...(ko[s] ? { ko: ko[s] } : {}), at: now };
-  for (const x of old) if (ko[x.s]) d[x.s] = { ...d[x.s], ko: ko[x.s] };
+  const gotAny = Object.keys(ko).length > 0; // 12-12 비용: 응답이 왔는데도 빠진 회사는 2번까지만 다시
+  for (const x of old) if (ko[x.s]) d[x.s] = { ...d[x.s], ko: ko[x.s] }; else if (gotAny) d[x.s] = { ...d[x.s], kt: (d[x.s].kt || 0) + 1 };
+  for (const x of got) if (!ko[x.s] && gotAny && d[x.s]) d[x.s].kt = 1;
   const ks = Object.keys(d);
   const keep = ks.length > KEEP ? Object.fromEntries(ks.slice(-KEEP).map((k) => [k, d[k]])) : d;
   return { at: now, d: keep, changed: got.length > 0 || Object.keys(ko).length > 0 };

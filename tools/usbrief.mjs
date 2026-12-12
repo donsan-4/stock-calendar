@@ -8,6 +8,7 @@
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { askJson } from "./claude.mjs";
+import { createHash } from "node:crypto";
 
 const etParts = (t) => {
   const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(t));
@@ -114,11 +115,14 @@ export async function usBrief(prev, { items, us, fng, filter, usnews, now = Date
   let ev = await usEvents(d, eventsFile);
   if (mode === "pre") { const k = new Date(now + 9 * 36e5), hm = `${String(k.getUTCHours()).padStart(2, "0")}:${String(k.getUTCMinutes()).padStart(2, "0")}`; ev = ev.filter((x) => !x.k || (x.k < "12:00" ? true : x.k > hm)); } // 이미 지난 발표는 뺌(새벽 시각은 남김)
   const F = facts(mode, items, us, fng, filter, usnews, ev);
+  // 12-12 비용: 사실 묶음이 지난번과 같으면(주말, 마감 뒤) 다시 안 씀
+  const fk = createHash("sha1").update(JSON.stringify(F)).digest("hex").slice(0, 12);
+  if (prev?.mode === mode && prev.fk === fk) return prev;
   let lines = null, src = "rule";
   try { lines = await aiLines(F); if (lines) src = "ai"; } catch (e) { console.warn(`[1분미장] ${e.message}`); }
   if (!lines) lines = ruleLines(F);
   if (!lines.length) return prev || null;
-  return { at: now, mode, t: TITLE[mode], lines, src };
+  return { at: now, mode, t: TITLE[mode], lines, src, ...(src === "ai" ? { fk } : {}) };
 }
 
 // 주요뉴스 맨 위 '돈산's Summary'(12-10 사용자 "번역 위에 요약 보라고, 사람들 시간 아끼게")
