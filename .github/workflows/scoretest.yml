@@ -19,18 +19,11 @@ jobs:
           path: .kis/token.bin
           key: kis-token-none
           restore-keys: kis-token-
-      - name: 라벨 (제목만)
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: |
-          npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1
-          export ANTHROPIC_SDK=$(node -e 'console.log(require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)')
-          node scoretest/label.mjs
       - name: 가격
         env:
           KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
           KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
-        run: node scoretest/prices.mjs
+        run: mkdir -p scoretest/out && node scoretest/prices.mjs
       - name: 결과 올리기
         if: always()
         run: |
