@@ -604,7 +604,7 @@
       return `<span class="ec-r"><span class="ec-n">${esc(lab(x))}</span>${cell(x.a, ` ec-a${dir}`)}${cell(x.f)}${cell(x.p)}</span>`;
     }).join("")}</span>`;
   }
-  function ecMerge(d, base) {
+  function ecMerge(d, base, hostOnly = false) { // hostOnly = 국장노트 일정이슈: 있는 일정에 값만 붙이고 새 일정은 안 더함
     const E = (window.MARKET_DATA?.econ?.list || []).filter((x) => x.d === d && !/Auction/.test(x.n) && (EC_KO[x.n] || x.i === "H"));
     if (!E.length) return base;
     const out = base.map((e) => ({ ...e })), extra = new Map();
@@ -612,6 +612,7 @@
       const fam = EC_FAM.find((f) => f[1].test(x.n));
       const host = fam && out.find((e) => !e._synth && fam[2].test(e.title || ""));
       if (host) { (host._ec ||= []).push(x); continue; }
+      if (hostOnly) continue;
       const k = fam ? fam[0] : x.n;
       if (!extra.has(k)) extra.set(k, { date: d, title: fam ? fam[0] : (EC_KO[x.n] || x.n), cat: "us", _synth: 1, _ec: [], _i: 9e4 + extra.size, et: x.t, hot: false, mark: false });
       const e = extra.get(k); e._ec.push(x);
@@ -623,7 +624,7 @@
     }
     return out;
   }
-  const agEvs = (d) => agPick ? ecMerge(d, (byDate[d] || []).filter(agPick)).sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0) || (a._ksort || a.time || "").localeCompare(b._ksort || b.time || "") || a._i - b._i) : filtered(d);
+  const agEvs = (d) => agPick ? ecMerge(d, (byDate[d] || []).filter(agPick)).sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0) || (a._ksort || a.time || "").localeCompare(b._ksort || b.time || "") || a._i - b._i) : ecMerge(d, filtered(d), true); // 12-11 사용자 "국장노트 일정에도 CPI 같은 데이터 넣어줘"
   const agTitle = (e) => agPick ? (e.mark ? `<mark class="hl">${esc(String(e.title).replace(/^美\)?\s*/, ""))}</mark>` : esc(String(e.title).replace(/^美\)?\s*/, ""))) : tt(e);
   function agendaCard(ds) {
     const days = [];
@@ -692,6 +693,7 @@ function liftTitles(root) {
   }
   // 날짜 줄은 세 탭 모두 같은 자리(헤더 바로 아래) (2026-12-06 사용자 "12.4(금)이 여기저기 위치가 달라 통일감이 없어")
   // → 당일뉴스 '뉴스 급증' 띠는 날짜 줄 아래로 옮김 (상세를 다시 그릴 때마다 잠깐 밖에 빼 뒀다 다시 넣음)
+  let rdDayP = null;
   function renderDetail() {
     const nh = document.getElementById("newsHot");
     if (nh && !el.detail.parentElement.isSameNode(nh.parentElement)) el.detail.before(nh);
@@ -719,6 +721,7 @@ function liftTitles(root) {
       const rl = document.createElement("section"); rl.className = "rd-live"; rl.id = "rdLive"; rl.hidden = true; rl.setAttribute("aria-label", "실시간 주도테마 베타");
       el.detail.prepend(rl);
       if (typeof window.renderRadarLive === "function") window.renderRadarLive();
+      rdDayP = typeof window.setRadarDay === "function" ? window.setRadarDay(state.selected, isLdToday(state.selected)).catch(() => {}) : null;
     }
     // 당일뉴스: 재료 성격(빨강) 줄을 날짜 줄 위로 — 1분시황처럼 '롤링 줄 → 빨강 포인트' 바로 이어지게 (2026-12-06 사용자 "레드가 딱 맞게")
     if (state.section === "news") {
@@ -928,7 +931,9 @@ function liftTitles(root) {
     const d = parse(ds);
     if (state.mode !== "week" && (d.getMonth() !== state.anchor.getMonth() || d.getFullYear() !== state.anchor.getFullYear())) resetAnchor();
     render();
-    if (scroll) el.detail.scrollIntoView({ behavior: "smooth", block: "start" });
+    // 주도테마 탭은 날짜 줄 위에 '지금' 칸(조회순위·실시간 주도테마)이 있어 상세 맨 위로 가면 바뀐 게 안 보임 → 날짜 줄로 (12-12 사용자 "날짜를 눌러도 안 바뀜")
+    const toHead = (behavior) => (el.detail.querySelector(":scope > .d-head") || el.detail).scrollIntoView({ behavior, block: "start" });
+    if (scroll) { toHead("smooth"); if (rdDayP) rdDayP.then(() => toHead("auto")); } // 실시간 주도테마가 그날로 바뀌며 높이가 달라지면 다시 맞춤
   };
 
   el.cal.addEventListener("click", (e) => {
@@ -1685,7 +1690,7 @@ function liftTitles(root) {
       + `<div class="vr-foot"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div></div></div>`; // 12-07 사용자: 색 막대·범례는 목록 아래로, 범례는 잘리지 않게 줄바꿈 // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;
     // 실시간 주도테마의 '관심은 많은데 돈은 작은 테마' 줄이 같은 순위·테마를 씀(12-08 사용자 "조회순위엔 화장품 5개인데 레이더엔 없다")
-    window.VR_NOW = { date: vDate, t: snap.t, rows: rows.map((x) => ({ name: x.name, rate: x.rate, amt: x.amt, th: x.th })) };
+    window.VR_NOW = { date: vDate, t: snap.t, rows: rows.map((x) => ({ code: x.code, name: x.name, rate: x.rate, amt: x.amt, th: x.th })) };
     window.dispatchEvent(new Event("vr-data"));
   }
   window.renderViewRank = renderViewRank;

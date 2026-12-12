@@ -159,7 +159,7 @@
     const yh = (s, k) => `href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" data-goatcounter-click="out-us-${k}"`;
     const sec = (u.sec || []).map((x) => `<a class="us-row" ${yh(x.s, "sec")} title="${esc(x.n)} (${esc(x.s)}) · Yahoo Finance에서 보기"><span class="us-nm">${esc(x.n)}</span><span class="us-tk">${esc(x.s)}</span>${pct(x.pct)}</a>`).join("");
     const stk = (u.stk || []).map((x) => `<a class="us-row" ${yh(x.s, "stk")} title="${esc(x.n)}${x.ie ? ` (${esc(x.ie)})` : ""} · 거래대금 약 $${x.dv.toLocaleString("en-US")}M${x.vx ? ` · 평소 거래량의 ${x.vx}배` : ""} · Yahoo Finance에서 보기"><span class="us-nm"><b>${esc(x.s)}</b>${x.k ? ` <i class="us-ind">${esc(x.k)}</i>` : ""} <small>${esc(x.n)}</small></span><span class="us-amt">${amt(x.dv)}</span>${pct(x.pct)}</a>`).join("");
-    host.innerHTML = `<div class="mc-head"><h3>전일 미장</h3><span class="mc-time">${dLabel}</span></div><div class="us-body">${sec ? `<section class="us-grp"><h4 class="mc-gh">강한 섹터</h4>${sec}</section>` : ""}${stk ? `<section class="us-grp"><h4 class="mc-gh">특징 종목 <small>+7%↑ · 거래대금순</small></h4>${stk}</section>` : ""}</div>`;
+    host.innerHTML = `<div class="mc-head"><h3>전일 미장</h3><span class="mc-time">${dLabel}</span></div><div class="us-body">${sec ? `<section class="us-grp"><h4 class="mc-gh">강한 섹터</h4>${sec}</section>` : ""}${stk ? `<section class="us-grp"><h4 class="mc-gh">특징 종목 <small>+7%↑ · 거래대금순</small></h4>${stk}</section>` : ""}</div><button type="button" class="usmk-go" data-note-to="us" data-goatcounter-click="go-usnote">미장노트에서 자세히 보기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`; // 12-11 사용자 "전일 미장 밑에 미장노트로 가기"
     host.hidden = false;
   }
 
@@ -196,7 +196,10 @@
     const now = kst(data.updated);
     // 1) 미장 지표 4칸 (국장 '시장 지표'와 같은 카드)
     // 12-10 사용자 "ETF투자 미국 지수랑 겹치지 않냐, 환율도 필요" → "나스닥 S&P500 환율 미국채10년"
-    const cards = [["ixic"], ["spx"], ["usdkrw", "원/달러"], ["us10y", "미국채 10년"]].map(([id, nm]) => {
+    // 12-11 사용자 "여기 미선물 있어야 장전 프리장 예상이 되지": 정규장 밖엔 앞 두 칸을 선물(나스닥·S&P)로, 아래 작은 줄에 현물(전 거래일 마감 등락률). 정규장 중엔 현물이 큰 칸, 선물은 작은 줄
+    const live = S.st === "live", PAIR = { ixic: "nqf", spx: "esf", nqf: "ixic", esf: "spx" };
+    const sub = (id) => { const o = by(PAIR[id]); if (!o || o.pct == null) return ""; const d = o.pct > 0 ? "up" : o.pct < 0 ? "down" : "flat"; return `<span class="mk-sub ${d}">${["nqf", "esf"].includes(id) ? "현물" : "선물"} <b>${o.pct > 0 ? "▲" : o.pct < 0 ? "▼" : ""}${Math.abs(o.pct).toFixed(2)}%</b></span>`; };
+    const cards = [live || !by("nqf") ? ["ixic"] : ["nqf", "나스닥 선물"], live || !by("esf") ? ["spx"] : ["esf", "S&P 선물"], ["usdkrw", "원/달러"], ["us10y", "미국채 10년"]].map(([id, nm]) => {
       const it = by(id); if (!it) return "";
       const dir = it.pct > 0 ? "up" : it.pct < 0 ? "down" : "flat", ar = dir === "up" ? "▲" : dir === "down" ? "▼" : "";
       const closed = ["ixic", "spx", "sox"].includes(id) && (!it.time || data.updated - it.time > 40 * 60e3);
@@ -204,6 +207,7 @@
           <span class="mk-name">${esc(nm || it.name)}${closed ? `<i>마감</i>` : ""}</span>
           <span class="mk-price">${priceTxt(it)}</span>
           <span class="mk-chg">${it.pct != null ? `${ar}${Math.abs(it.pct).toFixed(2)}%` : ""} <small>${chgTxt(it)}</small></span>
+          ${PAIR[id] ? sub(id) : ""}
           ${spark(it)}
         </a>`;
     }).join("");
@@ -281,19 +285,35 @@
     window.scrollTo({ top: 0, behavior: "instant" });
     window.dispatchEvent(new CustomEvent("note-change", { detail: v }));
   }
-  // B안(12-10 사용자): 누르면 두 노트 메뉴가 펼쳐지고, 고르면 바뀜
-  const sw = document.getElementById("noteSw"), menu = document.getElementById("noteMenu");
-  if (menu) document.body.appendChild(menu); // PC 헤더가 쌓임 층을 따로 만들어 탭 줄 뒤로 가려짐(12-10) → 맨 위 층(body)으로
-  const openMenu = (on) => {
-    if (!menu) return;
-    if (on) { const r = sw.getBoundingClientRect(); menu.style.top = `${Math.round(r.bottom + 6)}px`; menu.style.left = `${Math.max(8, Math.round(r.left - 4))}px`; } // 헤더가 넘침을 자르는 곳이 있어 화면 기준(fixed)으로 띄움
-    menu.hidden = !on; sw.setAttribute("aria-expanded", on);
+  // 스위치(12-11 독자 제안 시안): 누르면 바로 전환, 문구는 잠깐 뜨는 안내로
+  const sw = document.getElementById("noteSw"), toast = document.getElementById("noteToast");
+  if (toast) document.body.appendChild(toast);
+  const syncSw = () => sw?.setAttribute("aria-checked", document.documentElement.dataset.note === "us");
+  let tt;
+  const showToast = (v) => {
+    if (!toast) return;
+    toast.innerHTML = v === "us" ? "<b>미장노트</b><small>밤에는 인베스팅</small>" : "<b>국장노트</b><small>낮에는 트레이딩</small>";
+    toast.hidden = false; requestAnimationFrame(() => toast.classList.add("on"));
+    clearTimeout(tt); tt = setTimeout(() => { toast.classList.remove("on"); setTimeout(() => (toast.hidden = true), 250); }, 1400);
   };
-  window.addEventListener("scroll", () => menu && !menu.hidden && openMenu(false), { passive: true });
-  sw?.addEventListener("click", (e) => { e.stopPropagation(); openMenu(menu.hidden); });
-  menu?.addEventListener("click", (e) => { const b = e.target.closest("[data-note-to]"); if (b) { openMenu(false); if (b.dataset.noteTo !== document.documentElement.dataset.note) setNote(b.dataset.noteTo); } });
-  document.addEventListener("click", (e) => { if (menu && !menu.hidden && !e.target.closest("#noteMenu")) openMenu(false); });
+  syncSw();
+  window.addEventListener("note-change", (e) => { syncSw(); showToast(e.detail); });
+  // 12-11 사용자 "전환할 때 좀 밀리는 느낌": 스위치 손잡이를 먼저 밀고(0.16초), 그다음 한 프레임에 화면·밝기를 통째로 바꿈(전환 중엔 색 바뀜 애니메이션 끔)
+  let swBusy = false;
+  sw?.addEventListener("click", () => {
+    if (swBusy) return;
+    swBusy = true;
+    const to = document.documentElement.dataset.note === "us" ? "kr" : "us";
+    sw.setAttribute("aria-checked", to === "us");
+    setTimeout(() => {
+      const r = document.documentElement;
+      r.classList.add("note-swap");
+      setNote(to);
+      requestAnimationFrame(() => requestAnimationFrame(() => { r.classList.remove("note-swap"); swBusy = false; }));
+    }, 160);
+  });
   document.getElementById("usnote")?.addEventListener("click", (e) => { const b = e.target.closest("[data-note-to]"); if (b) setNote(b.dataset.noteTo); });
+  document.getElementById("usmk")?.addEventListener("click", (e) => { const b = e.target.closest("[data-note-to]"); if (b) setNote(b.dataset.noteTo); });
   setInterval(() => document.visibilityState === "visible" && renderUsNote(), 60 * 1000);
   renderUsNote();
 
