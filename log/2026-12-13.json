@@ -1,9 +1,9 @@
 {
  "date": "2026-12-13",
- "runAt": "2026-12-13T08:14",
+ "runAt": "2026-12-13T08:37",
  "window": {
   "from": "2026-12-11T15:30",
-  "to": "2026-12-13T08:14"
+  "to": "2026-12-13T08:37"
  },
  "pickPerTheme": 3,
  "runs": [
@@ -11,7 +11,8 @@
   "2026-12-13T07:47",
   "2026-12-13T08:00",
   "2026-12-13T08:06",
-  "2026-12-13T08:14"
+  "2026-12-13T08:14",
+  "2026-12-13T08:37"
  ],
  "themes": [
   {
@@ -21,7 +22,7 @@
     "코스피",
     "증시 정책"
    ],
-   "fetched": 1127,
+   "fetched": 1132,
    "clusters": 17,
    "interest": {
     "ratio": 0.17,
@@ -43,11 +44,11 @@
      "t": "2026-12-11T15:31",
      "first": "2026-12-11T15:31",
      "last": "2026-12-13T07:10",
-     "size": 147,
-     "outlets": 92,
+     "size": 146,
+     "outlets": 91,
      "exclusive": false,
      "breaking": true,
-     "score": 13.878,
+     "score": 13.847,
      "picked": false,
      "material": [
       "가격·수급"
@@ -67,10 +68,10 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 92곳"
+        "같은 날 언론사 91곳"
        ],
        "p": [
-        "언론사 92곳"
+        "언론사 91곳"
        ]
       }
      },
@@ -85,11 +86,11 @@
      "t": "2026-12-12T02:12",
      "first": "2026-12-12T02:12",
      "last": "2026-12-12T11:56",
-     "size": 21,
-     "outlets": 19,
+     "size": 23,
+     "outlets": 21,
      "exclusive": false,
      "breaking": false,
-     "score": 9.144,
+     "score": 9.419,
      "picked": false,
      "material": [
       "가격·수급"
@@ -98,20 +99,22 @@
      "snp": {
       "f": 1,
       "c": 1,
-      "p": 0,
-      "total": 2,
+      "p": 1,
+      "total": 3,
       "pick": false,
       "top": false,
-      "main": "c",
+      "main": "p",
       "market": true,
       "why": {
        "f": [
         "새 소식 (관련 기사는 전에도 있음)"
        ],
        "c": [
-        "같은 날 언론사 19곳"
+        "같은 날 언론사 21곳"
        ],
-       "p": []
+       "p": [
+        "언론사 21곳"
+       ]
       }
      },
      "label": null,
@@ -119,25 +122,27 @@
     },
     {
      "rank": 3,
-     "title": "코스피, 286.77P 내린 5064.32 마감(5.36%↓)",
-     "url": "https://view.asiae.co.kr/article/2026121115335561148",
-     "src": "아시아경제",
+     "title": "[속보] 또 '검은 금요일'…코스피, 5.4% 급락한 5,064 마감",
+     "url": "https://www.yna.co.kr/view/AKR20261211124400008?input=1195m",
+     "src": "연합뉴스",
      "t": "2026-12-11T15:33",
      "first": "2026-12-11T15:33",
      "last": "2026-12-11T15:42",
-     "size": 11,
-     "outlets": 10,
+     "size": 12,
+     "outlets": 12,
      "exclusive": false,
      "breaking": true,
-     "score": 7.719,
+     "score": 8.201,
      "picked": false,
-     "material": [],
+     "material": [
+      "가격·수급"
+     ],
      "companies": [],
      "snp": {
       "f": 1,
-      "c": 1,
+      "c": 2,
       "p": 0,
-      "total": 2,
+      "total": 3,
       "pick": false,
       "top": false,
       "main": "c",
@@ -147,7 +152,8 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 10곳"
+        "같은 날 언론사 12곳",
+        "추가·연속 재료"
        ],
        "p": []
       }
@@ -157,38 +163,34 @@
     },
     {
      "rank": 4,
-     "title": "[속보] 또 '검은 금요일'…코스피, 5.4% 급락한 5,064 마감",
-     "url": "https://www.yna.co.kr/view/AKR20261211124400008?input=1195m",
-     "src": "연합뉴스",
+     "title": "코스피, 286.77P 내린 5064.32 마감(5.36%↓)",
+     "url": "https://view.asiae.co.kr/article/2026121115335561148",
+     "src": "아시아경제",
      "t": "2026-12-11T15:33",
      "first": "2026-12-11T15:33",
      "last": "2026-12-11T15:36",
-     "size": 7,
-     "outlets": 7,
+     "size": 6,
+     "outlets": 6,
      "exclusive": false,
      "breaking": true,
-     "score": 6.8,
+     "score": 6.415,
      "picked": false,
-     "material": [
-      "가격·수급"
-     ],
+     "material": [],
      "companies": [],
      "snp": {
       "f": 1,
-      "c": 1,
+      "c": 0,
       "p": 0,
-      "total": 2,
+      "total": 1,
       "pick": false,
       "top": false,
-      "main": "c",
+      "main": "f",
       "market": true,
       "why": {
        "f": [
         "최근 7일 안에 없던 첫 재료"
        ],
-       "c": [
-        "추가·연속 재료"
-       ],
+       "c": [],
        "p": []
       }
      },
@@ -202,12 +204,12 @@
      "src": "연합뉴스",
      "t": "2026-12-12T06:14",
      "first": "2026-12-12T06:14",
-     "last": "2026-12-12T07:35",
-     "size": 8,
-     "outlets": 7,
+     "last": "2026-12-12T07:11",
+     "size": 6,
+     "outlets": 5,
      "exclusive": false,
      "breaking": false,
-     "score": 6.5,
+     "score": 5.67,
      "picked": false,
      "material": [
       "기술·개발"
@@ -430,8 +432,8 @@
     "SK하이닉스",
     "삼성전자 메모리"
    ],
-   "fetched": 2455,
-   "clusters": 22,
+   "fetched": 2468,
+   "clusters": 23,
    "interest": {
     "ratio": 0.23,
     "keywords": {
@@ -457,8 +459,8 @@
      "src": "서울신문",
      "t": "2026-12-11T15:35",
      "first": "2026-12-11T15:35",
-     "last": "2026-12-13T08:02",
-     "size": 41,
+     "last": "2026-12-13T08:32",
+     "size": 42,
      "outlets": 27,
      "exclusive": false,
      "breaking": false,
@@ -812,12 +814,12 @@
     },
     {
      "rank": 10,
-     "title": "사업 모델까지 바꾸는 엔비디아…'AI 칩' 팔지 않고 빌려준다",
-     "url": "https://www.hankookilbo.com/news/article/A2026121110020001705?did=NA",
-     "src": "한국일보",
-     "t": "2026-12-11T15:36",
-     "first": "2026-12-11T15:36",
-     "last": "2026-12-13T00:06",
+     "title": "삼전닉스 시총 비중, 7개월 만에 최저…반도체 회복 언제?",
+     "url": "https://www.yna.co.kr/view/AKR20261212023700008?input=1195m",
+     "src": "연합뉴스",
+     "t": "2026-12-13T06:05",
+     "first": "2026-12-13T06:05",
+     "last": "2026-12-13T08:26",
      "size": 2,
      "outlets": 2,
      "exclusive": false,
@@ -827,17 +829,17 @@
      "material": [],
      "companies": [],
      "snp": {
-      "f": 2,
+      "f": 3,
       "c": 0,
       "p": 0,
-      "total": 2,
+      "total": 3,
       "pick": false,
       "top": false,
       "main": "f",
       "market": false,
       "why": {
        "f": [
-        "새 소식 (관련 기사는 전에도 있음)"
+        "최근 7일 안에 없던 첫 재료"
        ],
        "c": [],
        "p": []
@@ -883,8 +885,8 @@
     "오픈AI",
     "AI 인프라"
    ],
-   "fetched": 2421,
-   "clusters": 19,
+   "fetched": 2431,
+   "clusters": 20,
    "interest": {
     "ratio": 0.18,
     "keywords": {
@@ -1328,9 +1330,9 @@
       "days": 7
      },
      "solar": {
-      "last24h": 14,
+      "last24h": 13,
       "avg7d": 85,
-      "ratio": 0.16,
+      "ratio": 0.15,
       "days": 7
      }
     }
@@ -1614,8 +1616,8 @@
     "리튬",
     "전고체"
    ],
-   "fetched": 283,
-   "clusters": 6,
+   "fetched": 284,
+   "clusters": 7,
    "interest": {
     "ratio": 0.14,
     "keywords": {
@@ -1648,11 +1650,11 @@
      "t": "2026-12-11T15:42",
      "first": "2026-12-11T15:42",
      "last": "2026-12-12T19:16",
-     "size": 16,
-     "outlets": 16,
+     "size": 17,
+     "outlets": 17,
      "exclusive": false,
      "breaking": false,
-     "score": 8.675,
+     "score": 8.84,
      "picked": true,
      "material": [
       "투자·증설"
@@ -1673,7 +1675,7 @@
        ],
        "c": [
         "이어지기 쉬운 재료 유형",
-        "같은 날 언론사 16곳"
+        "같은 날 언론사 17곳"
        ],
        "p": [
         "금액 1조 원"
@@ -1760,48 +1762,6 @@
     },
     {
      "rank": 4,
-     "title": "포스코홀딩스, 호주 리튬광산 지분 인수 1년여만에 마무리",
-     "url": "https://www.joongang.co.kr/article/25486783",
-     "src": "중앙일보",
-     "t": "2026-12-11T15:45",
-     "first": "2026-12-11T15:45",
-     "last": "2026-12-11T16:10",
-     "size": 4,
-     "outlets": 4,
-     "exclusive": false,
-     "breaking": false,
-     "score": 4.844,
-     "picked": false,
-     "material": [
-      "M&A·지분"
-     ],
-     "companies": [],
-     "snp": {
-      "f": 3,
-      "c": 1,
-      "p": 1,
-      "total": 5,
-      "pick": true,
-      "top": false,
-      "main": "f",
-      "market": false,
-      "why": {
-       "f": [
-        "최근 7일 안에 없던 첫 재료"
-       ],
-       "c": [
-        "이어지기 쉬운 재료 유형"
-       ],
-       "p": [
-        "수주·공급·인수 재료"
-       ]
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 5,
      "title": "美 상무부, 수입 배터리 '232조' 국가안보 조사 착수",
      "url": "https://www.sentv.co.kr/article/view/sentv202612120018",
      "src": "서울경제TV",
@@ -1837,7 +1797,7 @@
      "reaction": null
     },
     {
-     "rank": 6,
+     "rank": 5,
      "title": "TS, 전기차 배터리 화재 조기감지·진압 기술 실차 시험",
      "url": "https://www.pinpointnews.co.kr/news/articleView.html?idxno=513564",
      "src": "핀포인트뉴스",
@@ -1875,6 +1835,86 @@
      },
      "label": null,
      "reaction": null
+    },
+    {
+     "rank": 6,
+     "title": "포스코홀딩스, 호주 리튬광산 지분 인수 1년여만에 마무리",
+     "url": "https://www.joongang.co.kr/article/25486783",
+     "src": "중앙일보",
+     "t": "2026-12-11T15:45",
+     "first": "2026-12-11T15:45",
+     "last": "2026-12-11T15:48",
+     "size": 2,
+     "outlets": 2,
+     "exclusive": false,
+     "breaking": false,
+     "score": 3.27,
+     "picked": false,
+     "material": [
+      "M&A·지분"
+     ],
+     "companies": [],
+     "snp": {
+      "f": 3,
+      "c": 1,
+      "p": 1,
+      "total": 5,
+      "pick": true,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "최근 7일 안에 없던 첫 재료"
+       ],
+       "c": [
+        "이어지기 쉬운 재료 유형"
+       ],
+       "p": [
+        "수주·공급·인수 재료"
+       ]
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 7,
+     "title": "포스코홀딩스, 호주 리튬광산 2곳에 7억6500만달러…정광 장기 구매권 확...",
+     "url": "https://www.newsinside.kr/news/articleView.html?idxno=5069219",
+     "src": "newsinside.kr",
+     "t": "2026-12-11T15:52",
+     "first": "2026-12-11T15:52",
+     "last": "2026-12-11T16:10",
+     "size": 2,
+     "outlets": 2,
+     "exclusive": false,
+     "breaking": false,
+     "score": 3.17,
+     "picked": false,
+     "material": [],
+     "companies": [],
+     "snp": {
+      "f": 3,
+      "c": 1,
+      "p": 0,
+      "total": 4,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "최근 7일 안에 없던 첫 재료"
+       ],
+       "c": [
+        "추가·연속 재료"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
     }
    ]
   },
@@ -1884,13 +1924,13 @@
     "휴머노이드",
     "로봇"
    ],
-   "fetched": 907,
+   "fetched": 913,
    "clusters": 7,
    "interest": {
-    "ratio": 0.14,
+    "ratio": 0.15,
     "keywords": {
      "robot": {
-      "last24h": 54,
+      "last24h": 55,
       "avg7d": 387,
       "ratio": 0.14,
       "days": 7
@@ -2178,7 +2218,7 @@
     "비만치료제",
     "바이오 FDA"
    ],
-   "fetched": 702,
+   "fetched": 711,
    "clusters": 0,
    "interest": {
     "ratio": 0.22,
@@ -2207,7 +2247,7 @@
     "LNG선",
     "잠수함"
    ],
-   "fetched": 1311,
+   "fetched": 1328,
    "clusters": 12,
    "interest": {
     "ratio": 0.13,
@@ -2619,7 +2659,7 @@
     "스페이스X",
     "위성 발사"
    ],
-   "fetched": 243,
+   "fetched": 245,
    "clusters": 4,
    "interest": {
     "ratio": 0.25,
@@ -2796,7 +2836,7 @@
     "해킹",
     "정보보안"
    ],
-   "fetched": 847,
+   "fetched": 852,
    "clusters": 25,
    "interest": {
     "ratio": 0.23,
@@ -3012,9 +3052,9 @@
     },
     {
      "rank": 6,
-     "title": "AI발 암호 위협 커지자…국가AI전략위, 양자보안 정책 점검",
-     "url": "https://www.newsis.com/view/NISX20261211_0003905669",
-     "src": "뉴시스",
+     "title": "국가AI전략위, AI발 암호 위협에 양자보안 전략 긴급점검",
+     "url": "https://www.yna.co.kr/view/AKR20261211047400017?input=1195m",
+     "src": "연합뉴스",
      "t": "2026-12-11T17:00",
      "first": "2026-12-11T17:00",
      "last": "2026-12-11T18:38",
@@ -3024,9 +3064,7 @@
      "breaking": false,
      "score": 5.57,
      "picked": false,
-     "material": [
-      "정책·규제"
-     ],
+     "material": [],
      "companies": [],
      "snp": {
       "f": 2,
@@ -3204,7 +3242,7 @@
     "북한",
     "우크라이나"
    ],
-   "fetched": 1816,
+   "fetched": 1829,
    "clusters": 45,
    "interest": {
     "ratio": 0,
@@ -3225,12 +3263,12 @@
      "src": "연합뉴스",
      "t": "2026-12-12T02:15",
      "first": "2026-12-12T02:15",
-     "last": "2026-12-12T21:42",
-     "size": 48,
-     "outlets": 36,
+     "last": "2026-12-13T08:34",
+     "size": 47,
+     "outlets": 34,
      "exclusive": false,
      "breaking": false,
-     "score": 10.919,
+     "score": 10.759,
      "picked": true,
      "material": [
       "정책·규제",
@@ -3251,10 +3289,10 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 36곳"
+        "같은 날 언론사 34곳"
        ],
        "p": [
-        "언론사 36곳"
+        "언론사 34곳"
        ]
       }
      },
@@ -3348,7 +3386,7 @@
      "t": "2026-12-12T06:05",
      "first": "2026-12-12T06:05",
      "last": "2026-12-12T18:32",
-     "size": 36,
+     "size": 37,
      "outlets": 10,
      "exclusive": false,
      "breaking": true,
@@ -3382,6 +3420,46 @@
     },
     {
      "rank": 5,
+     "title": "젤렌스키도 성탄·새해 휴전 동의…\"지속적인 평화 협상 기회\"",
+     "url": "https://www.yna.co.kr/view/AKR20261212016000009?input=1195m",
+     "src": "연합뉴스",
+     "t": "2026-12-12T08:01",
+     "first": "2026-12-12T08:01",
+     "last": "2026-12-12T16:57",
+     "size": 11,
+     "outlets": 11,
+     "exclusive": false,
+     "breaking": false,
+     "score": 7.67,
+     "picked": false,
+     "material": [
+      "지정학"
+     ],
+     "companies": [],
+     "snp": {
+      "f": 3,
+      "c": 1,
+      "p": 0,
+      "total": 4,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "최근 7일 안에 없던 첫 재료"
+       ],
+       "c": [
+        "같은 날 언론사 11곳"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 6,
      "title": "중동 긴장 완화 기대에 국제유가 급락…4개월 만에 최저",
      "url": "http://www.yonhapnewstv.co.kr/news/AKR2026121207010076k",
      "src": "연합뉴스TV",
@@ -3410,46 +3488,6 @@
       "why": {
        "f": [
         "새 소식 (관련 기사는 전에도 있음)"
-       ],
-       "c": [
-        "같은 날 언론사 9곳"
-       ],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 6,
-     "title": "젤렌스키도 성탄·새해 휴전 동의…\"지속적인 평화 협상 기회\"",
-     "url": "https://www.yna.co.kr/view/AKR20261212016000009?input=1195m",
-     "src": "연합뉴스",
-     "t": "2026-12-12T08:01",
-     "first": "2026-12-12T08:01",
-     "last": "2026-12-12T12:00",
-     "size": 9,
-     "outlets": 9,
-     "exclusive": false,
-     "breaking": false,
-     "score": 7.144,
-     "picked": false,
-     "material": [
-      "지정학"
-     ],
-     "companies": [],
-     "snp": {
-      "f": 3,
-      "c": 1,
-      "p": 0,
-      "total": 4,
-      "pick": false,
-      "top": false,
-      "main": "f",
-      "market": false,
-      "why": {
-       "f": [
-        "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
         "같은 날 언론사 9곳"
@@ -3619,7 +3657,7 @@
     "국채 금리",
     "연준"
    ],
-   "fetched": 1018,
+   "fetched": 1023,
    "clusters": 8,
    "interest": null,
    "candidates": [
@@ -3929,7 +3967,7 @@
     "관세",
     "통상"
    ],
-   "fetched": 889,
+   "fetched": 901,
    "clusters": 11,
    "interest": {
     "ratio": 0.34,
@@ -4335,7 +4373,7 @@
     "가상자산",
     "스테이블코인"
    ],
-   "fetched": 616,
+   "fetched": 623,
    "clusters": 4,
    "interest": {
     "ratio": 0.38,
@@ -4504,84 +4542,260 @@
  ],
  "shown": [
   {
-   "theme": "금리·환율",
-   "title": "美 '두 번 더 인상' 예고에도 엇갈린 월가…'호미' 든 한은도 내년 금리...",
-   "url": "https://www.news1.kr/economy/trend/6384566",
-   "src": "뉴스1",
-   "date": "2026-12-13T06:35",
-   "lane": "시장"
+   "theme": "반도체",
+   "title": "'검은 금요일' 삼성전자 6%↓SK하이닉스 8%↓[핫스탁](종합)",
+   "url": "https://www.newsis.com/view/NISX20261211_0003905739",
+   "src": "뉴시스",
+   "date": "2026-12-11T15:51",
+   "lane": "시장",
+   "tg": true
+  },
+  {
+   "theme": "지정학·유가",
+   "title": "[속보] 국제유가, 급락⋯브렌트유 6%↓",
+   "url": "https://www.etoday.co.kr/news/view/2660007",
+   "src": "이투데이",
+   "date": "2026-12-12T06:26",
+   "lane": "시장",
+   "tg": true
+  },
+  {
+   "theme": "반도체",
+   "title": "[속보] 뉴욕증시, 혼조 마감⋯나스닥 1.09%↑",
+   "url": "https://www.etoday.co.kr/news/view/2660006",
+   "src": "이투데이",
+   "date": "2026-12-12T06:20",
+   "lane": "시장",
+   "tg": true
   },
   {
    "theme": "AI·데이터센터",
-   "title": "앤트로픽, 상장 한 달 만에 나스닥100 편입...코어위브 제외",
-   "url": "https://zdnet.co.kr/view/?no=20261213075026",
-   "src": "지디넷코리아",
-   "date": "2026-12-13T07:51",
+   "title": "젠슨 황 GPU 임대 선언…삼성전자·SK하이닉스에 미칠 영향은?",
+   "url": "https://www.topstarnews.net/news/articleView.html?idxno=16299547",
+   "src": "topstarnews.net",
+   "date": "2026-12-12T15:48",
+   "lane": "시장",
+   "tg": true
+  },
+  {
+   "theme": "AI·데이터센터",
+   "title": "오픈AI, GPT-6.3 아스트라 전격 공개…24시간 지속 추론으로 AI 경쟁 격화",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=851338",
+   "src": "jemin.com",
+   "date": "2026-12-12T09:08",
+   "lane": "재료",
+   "tg": true
+  },
+  {
+   "theme": "관세·통상",
+   "title": "트럼프·시진핑, 15일 美 마이애미서 별도 만찬…무역휴전 연장 논의",
+   "url": "https://www.dailian.co.kr/news/view/1726627/?sc=Naver",
+   "src": "데일리안",
+   "date": "2026-12-13T07:19",
+   "lane": "시장",
+   "tg": true
+  },
+  {
+   "theme": "관세·통상",
+   "title": "美무역대표 “중국車 부품, 한국서 원산지 세탁”",
+   "url": "https://biz.chosun.com/international/international_general/2026/12/11/LN2XZG5OI5HGVHQPUNOBDOBZXE/?utm_source=naver&utm_medium=original&utm_campaign=biz",
+   "src": "조선비즈",
+   "date": "2026-12-11T21:19",
+   "lane": "시장",
+   "tg": true
+  },
+  {
+   "theme": "AI·데이터센터",
+   "title": "AI 인프라 자금난에 코스피 '검은 금요일'…외국인 2.7조 투매",
+   "url": "https://www.newsquest.co.kr/news/articleView.html?idxno=306993",
+   "src": "newsquest.co.kr",
+   "date": "2026-12-11T16:54",
    "lane": "시장"
   },
   {
    "theme": "증시·정책",
-   "title": "연준 금리 인상 후폭풍…美증시 하루새 2500조원 '증발'",
-   "url": "https://www.edaily.co.kr/News/Read?newsId=03247206645677536&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
-   "src": "이데일리",
-   "date": "2026-12-11T15:56",
+   "title": "외인 2.7조 '매도 폭탄'에 코스피 5% 급락…5000선 턱걸이 마감",
+   "url": "https://www.newsworks.co.kr/news/articleView.html?idxno=906443",
+   "src": "newsworks.co.kr",
+   "date": "2026-12-11T16:34",
    "lane": "시장"
+  },
+  {
+   "theme": "통신·플랫폼",
+   "title": "[단독] 네이버, AI 에이전트 ‘버드’ 다음 주 출시한다",
+   "url": "https://www.chosun.com/economy/tech_it/2026/12/11/TIHUFCEZAJBF5LT7TCRRUKWK4M/?utm_source=naver&utm_medium=referral&utm_campaign=naver-news",
+   "src": "조선일보",
+   "date": "2026-12-11T15:39",
+   "lane": "재료"
   },
   {
    "theme": "지정학·유가",
-   "title": "국제유가 6% 급락…수요 둔화에 중동 공급 확대 겹쳐",
-   "url": "https://www.hankyung.com/article/202612125431i",
-   "src": "한국경제",
-   "date": "2026-12-12T00:30",
+   "title": "네타냐후 퇴진에 국제유가 6% 급락…이란 긴장 완화 기대 확산",
+   "url": "https://www.dailian.co.kr/news/view/1726547/?sc=Naver",
+   "src": "데일리안",
+   "date": "2026-12-12T10:40",
    "lane": "시장"
   },
   {
-   "theme": "AI·데이터센터",
-   "title": "푸틴 \"북극 탄광에 데이터센터 지을 것\"…美 빅테크에 러브콜",
-   "url": "https://www.hankyung.com/article/2026121150711",
-   "src": "한국경제",
-   "date": "2026-12-11T17:35",
-   "lane": "시장"
-  },
-  {
-   "theme": "지정학·유가",
-   "title": "\"네타냐후, 아이젠코트에 이란 즉시 공격 촉구…인수인계차 만나\"",
-   "url": "https://www.news1.kr/world/middleeast-africa/6384875",
-   "src": "뉴스1",
-   "date": "2026-12-13T04:13",
+   "theme": "여행·레저",
+   "title": "[美증시 특징주] 국제유가 급락에 항공주 폭등…연료비 부담 완화 기대...",
+   "url": "https://www.mediapen.com/news/view/1144341",
+   "src": "미디어펜",
+   "date": "2026-12-12T06:10",
    "lane": "시장"
   },
   {
    "theme": "금리·환율",
-   "title": "하나銀 \"내년 선진국 중 한국 최상위권 성장…환율 하단 1,250원 가능\"",
-   "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4449294",
-   "src": "연합인포맥스",
-   "date": "2026-12-12T10:02",
-   "lane": "시장"
-  },
-  {
-   "theme": "미분류",
-   "title": "美셧다운 막을 임시 예산안 상원 통과…트럼프 서명만 남아",
-   "url": "https://www.yna.co.kr/view/AKR20261212028300009?input=1195m",
-   "src": "연합뉴스",
-   "date": "2026-12-12T11:19",
+   "title": "최태원 \"금리 오르냐\" 질문에...신현송 \"호미로 여력 확보\"",
+   "url": "https://www.fnnews.com/news/202612111828211637",
+   "src": "파이낸셜뉴스",
+   "date": "2026-12-11T18:45",
    "lane": "시장"
   },
   {
    "theme": "지정학·유가",
-   "title": "\"셧다운되면 우크라·한국도 영향\" 으름장 통했나…미 예산안 극적 통과",
-   "url": "http://mbn.mk.co.kr/pages/news/newsView.php?category=mbn00009&news_seq_no=5235994",
-   "src": "매일경제",
-   "date": "2026-12-12T13:40",
+   "title": "트럼프 \"푸틴과 연말연초 두 차례 우크라전 휴전 합의\"",
+   "url": "https://www.yna.co.kr/view/AKR20261212003900071?input=1195m",
+   "src": "연합뉴스",
+   "date": "2026-12-12T02:15",
    "lane": "시장"
   },
   {
-   "theme": "미분류",
-   "title": "아내 떠나보낸 구준엽, 대만까지 찾아온 절친 강원래·홍록기 앞에서 결...",
-   "url": "https://www.insight.co.kr/news/585901",
-   "src": "insight.co.kr",
-   "date": "2026-12-12T15:58",
+   "theme": "양자·보안",
+   "title": "AI발 암호 체계 위협 현실화…AI전략위, 양자보안 대응 전략 모색",
+   "url": "https://www.dailian.co.kr/news/view/1726163/?sc=Naver",
+   "src": "데일리안",
+   "date": "2026-12-11T17:01",
+   "lane": "재료",
+   "tg": true
+  },
+  {
+   "theme": "양자·보안",
+   "title": "양자컴 공포에 비트코인 '반토막'…보안위협 비상",
+   "url": "https://news.bizwatch.co.kr/article/mobile/2026/12/11/0025",
+   "src": "비즈워치",
+   "date": "2026-12-12T11:00",
+   "lane": "재료"
+  },
+  {
+   "theme": "양자·보안",
+   "title": "해킹 공포에 보안주 ‘불기둥’…한 달 새 40% 급등",
+   "url": "https://www.metroseoul.co.kr/article/20261211500291",
+   "src": "metroseoul.co.kr",
+   "date": "2026-12-13T07:12",
+   "lane": "재료"
+  },
+  {
+   "theme": "양자·보안",
+   "title": "비트코인 암호체계 뚫리나…양자컴퓨터發 보안 위협",
+   "url": "https://news.mtn.co.kr/article/2026121116151425020",
+   "src": "머니투데이방송",
+   "date": "2026-12-11T17:40",
+   "lane": "재료"
+  },
+  {
+   "theme": "반도체",
+   "title": "SK하이닉스, 자사주 15일 ‘마침표’…삼성전자는 1월 ‘75조 승부수’",
+   "url": "https://www.sentv.co.kr/article/view/sentv202612110092",
+   "src": "서울경제TV",
+   "date": "2026-12-12T08:02",
+   "lane": "재료"
+  },
+  {
+   "theme": "양자·보안",
+   "title": "美 양자·첨단반도체 수출통제 확대…헬륨 냉각기·극저온 설계 SW 포함",
+   "url": "https://www.ddaily.co.kr/page/view/2026121207230379356",
+   "src": "디지털데일리",
+   "date": "2026-12-12T07:24",
    "lane": "시장"
+  },
+  {
+   "theme": "양자·보안",
+   "title": "\"집 현관 비번까지 털렸다\"…풀무원 고객 57만명 정보 유출",
+   "url": "https://www.hankyung.com/article/2026121258247",
+   "src": "한국경제",
+   "date": "2026-12-12T15:16",
+   "lane": "재료"
+  },
+  {
+   "theme": "AI·데이터센터",
+   "title": "앤트로픽, AI에이전트 '클로드 듀엣' 글로벌 출시",
+   "url": "https://www.itbiznews.com/news/articleView.html?idxno=234563",
+   "src": "itbiznews.com",
+   "date": "2026-12-12T14:00",
+   "lane": "재료"
+  },
+  {
+   "theme": "로봇",
+   "title": "삼성전자·SK하이닉스 인버스 ETF 13% 안팎 상승…로봇 ETF 강세",
+   "url": "http://www.kjdaily.com/article.php?aid=1797088704695205276",
+   "src": "kjdaily.com",
+   "date": "2026-12-13T00:20",
+   "lane": "시장"
+  },
+  {
+   "theme": "기판·MLCC",
+   "title": "태성, 심텍 'SOCAMM'용 동도금장비 46억 원 규모 수주",
+   "url": "https://www.etnews.com/20261211000327",
+   "src": "전자신문",
+   "date": "2026-12-11T16:18",
+   "lane": "재료"
+  },
+  {
+   "theme": "전력·에너지",
+   "title": "한화솔루션, '1조' 美 태양광 모듈 제조사업 자회사로 분리",
+   "url": "https://www.m-i.kr/news/articleView.html?idxno=2030149",
+   "src": "m-i.kr",
+   "date": "2026-12-11T17:04",
+   "lane": "재료"
+  },
+  {
+   "theme": "2차전지·전기차",
+   "title": "포스코홀딩스, 호주 리튬광산 투자 마무리… 장인화 '트리플코어' 전략...",
+   "url": "http://www.biztribune.co.kr/news/articleView.html?idxno=364212",
+   "src": "biztribune.co.kr",
+   "date": "2026-12-11T15:48",
+   "lane": "재료"
+  },
+  {
+   "theme": "2차전지·전기차",
+   "title": "美, 수입배터리 등 국가안보 조사 착수…對중국 추가관세 포석",
+   "url": "https://www.yna.co.kr/view/AKR20261212027400009?input=1195m",
+   "src": "연합뉴스",
+   "date": "2026-12-12T11:09",
+   "lane": "시장"
+  },
+  {
+   "theme": "반도체",
+   "title": "아마존, 삼성·SK하이닉스와 차세대 AI 칩용 HBM 공급 협상",
+   "url": "https://www.autodaily.co.kr/news/articleView.html?idxno=602981",
+   "src": "autodaily.co.kr",
+   "date": "2026-12-13T07:44",
+   "lane": "재료"
+  },
+  {
+   "theme": "로봇",
+   "title": "쓰임새 커지는 로봇...가트너, 내년 스마트 로봇 시장 71조원 전망",
+   "url": "https://www.techm.kr/news/articleView.html?idxno=158283",
+   "src": "테크M",
+   "date": "2026-12-11T17:48",
+   "lane": "재료"
+  },
+  {
+   "theme": "로봇",
+   "title": "일손 부족이 키운 기업용 로봇 시장…내년 71조원 규모로 큰다",
+   "url": "https://zdnet.co.kr/view/?no=20261211150254",
+   "src": "지디넷코리아",
+   "date": "2026-12-12T11:11",
+   "lane": "재료"
+  },
+  {
+   "theme": "로봇",
+   "title": "[특징주] 코스피 급락에도 로봇·AI주는 '불기둥'…CES 2027 기대감 확산",
+   "url": "https://www.moneystorm.kr/news/articleView.html?idxno=9480",
+   "src": "moneystorm.kr",
+   "date": "2026-12-11T15:41",
+   "lane": "재료"
   },
   {
    "theme": "로봇",
@@ -4593,158 +4807,68 @@
    "moved": "하이젠알앤엠"
   },
   {
-   "theme": "미분류",
-   "title": "정의선 '아틀라스' vs 머스크 '옵티머스' 전쟁…승부처는 모비스 [강경주...",
-   "url": "https://www.hankyung.com/article/2026121144446",
-   "src": "한국경제",
-   "date": "2026-12-12T09:31",
-   "lane": "재료"
-  },
-  {
-   "theme": "미분류",
-   "title": "빅테크 법인세 쓸어 담았는데…집값 40% 폭등에 신음하는 아일랜드의 민...",
-   "url": "https://www.sedaily.com/article/20125942?ref=naver",
-   "src": "서울경제",
-   "date": "2026-12-13T04:04",
-   "lane": "재료"
-  },
-  {
-   "theme": "미분류",
-   "title": "오디세이 마린, 아메리칸 오션 미네랄스 합병 종결…사명 바꾸고 티커 &#039;AOMC&#039;로 거래 예정",
-   "url": "https://www.datatooza.com/article/20261211200731726052ef371730_80",
-   "src": "데이터투자",
-   "date": "2026-12-11T20:07",
-   "lane": "재료"
-  },
-  {
-   "theme": "미분류",
-   "title": "태성, 자체 개발 동도금장비로 심텍 SOCAMM 양산라인 뚫었다··2차 증설 공급 연내 결정 전망",
-   "url": "https://www.datatooza.com/article/202612111606324478afd33d0cda_80",
-   "src": "데이터투자",
-   "date": "2026-12-11T16:31",
+   "theme": "로봇",
+   "title": "현대모비스, 로봇 부품 매출 발생…아틀라스향 공급 시동",
+   "url": "https://www.bloter.net/news/articleView.html?idxno=681119",
+   "src": "블로터",
+   "date": "2026-12-13T08:00",
    "lane": "재료"
   },
   {
    "theme": "로봇",
-   "title": "나르왈, 로봇청소기 크롤러형 물걸레 청소 시연 공개… 원형 물걸레와 ...",
-   "url": "https://www.etnews.com/20261211000340",
-   "src": "전자신문",
-   "date": "2026-12-11T16:46",
-   "lane": "재료"
-  },
-  {
-   "theme": "AI·데이터센터",
-   "title": "\"앤트로픽이 막으면 중국이 멈추겠나\" 암호학자들 공개서한",
-   "url": "https://www.yna.co.kr/view/AKR20261212027700009?input=1195m",
+   "title": "삼성 M&A 실탄 여전히 215조…AI 확장 넘어 바이오·로봇 겨냥",
+   "url": "https://www.yna.co.kr/view/AKR20261211146300003?input=1195m",
    "src": "연합뉴스",
-   "date": "2026-12-12T11:10",
-   "lane": "재료"
-  },
-  {
-   "theme": "우주항공",
-   "title": "테슬라·스페이스X 합병 불씨 꺼지지 않았다…머스크가 판 다시 짜는 까...",
-   "url": "https://www.g-enews.com/view.php?ud=202612130656468040e250e8e188_1",
-   "src": "글로벌이코노믹",
-   "date": "2026-12-13T07:04",
+   "date": "2026-12-13T06:03",
    "lane": "재료"
   },
   {
    "theme": "양자·보안",
-   "title": "[긴급] MS·팔로알토·F5·지오서버 보안 취약점 발견…KISA, 보안 업데이...",
-   "url": "https://www.dailysecu.com/news/articleView.html?idxno=210188",
-   "src": "데일리시큐",
-   "date": "2026-12-11T15:38",
+   "title": "솔트룩스, 정규장 종가 웃돈 1만8630원…미국 증시 약세와 다른 흐름",
+   "url": "https://www.cbci.co.kr/news/articleView.html?idxno=635555",
+   "src": "cbci.co.kr",
+   "date": "2026-12-11T17:38",
+   "lane": "재료",
+   "moved": "솔트룩스"
+  },
+  {
+   "theme": "자동차",
+   "title": "현대차그룹, 2030년까지 8.5조원 투입… 협력사 미래차 전환 지원",
+   "url": "https://it.chosun.com/news/articleView.html?idxno=3000000003226",
+   "src": "IT조선",
+   "date": "2026-12-12T01:24",
    "lane": "재료"
   },
   {
-   "theme": "반도체",
-   "title": "퇴사 뒤에도 中서 엔비디아 칩 공급 관여한 앨리스 황…내부 분쟁에 축...",
-   "url": "http://www.joseilbo.com/news/news_read.php?uid=581676&class=17&grp=",
-   "src": "joseilbo.com",
-   "date": "2026-12-13T00:02",
+   "theme": "철강·화학",
+   "title": "에쓰오일, 아람코와 28조원 규모 정유제품 공급계약 체결",
+   "url": "https://www.autodaily.co.kr/news/articleView.html?idxno=602972",
+   "src": "autodaily.co.kr",
+   "date": "2026-12-11T15:44",
    "lane": "재료"
   },
   {
-   "theme": "로봇",
-   "title": "삼성 참전·미중 ‘탈중국’ 맞물린 K로봇 부품주, 2027년 양산 빅뱅",
-   "url": "https://www.etoday.co.kr/news/view/2660004",
-   "src": "이투데이",
-   "date": "2026-12-12T07:00",
-   "lane": "재료"
-  },
-  {
-   "theme": "미분류",
-   "title": "내년이면 구글 손에 한국 고정밀 지도…반출 허가해 줬는데 조건 어기면...",
-   "url": "https://www.mk.co.kr/article/12232735",
-   "src": "매일경제",
-   "date": "2026-12-13T06:12",
-   "lane": "재료"
-  },
-  {
-   "theme": "전력·에너지",
-   "title": "中, 주하이 에어쇼서 휴머노이드 병사·로봇 늑대 공개…무인 전력 과시",
-   "url": "https://www.theguru.co.kr/news/article.html?no=110971",
-   "src": "더구루",
-   "date": "2026-12-12T07:42",
-   "lane": "재료"
-  },
-  {
-   "theme": "반도체",
-   "title": "휴머노이드 내놓는 삼성전자…현대차와 어떻게 다를까[주末머니]",
-   "url": "https://view.asiae.co.kr/article/2026121015391820916",
-   "src": "아시아경제",
-   "date": "2026-12-12T07:16",
-   "lane": "재료"
-  },
-  {
-   "theme": "바이오",
-   "title": "미국선 유효성분, 유럽선 첨가제…알테오젠 키트루다SC '추가 보호' 길 ...",
-   "url": "https://www.newsway.co.kr/news/view?ud=2026121111224059159",
+   "theme": "AI·데이터센터",
+   "title": "3649억 GPU 납품에 지분 투자까지…현대오토에버, AI 인프라 확장",
+   "url": "https://www.newsway.co.kr/news/view?ud=2026121110355797773",
    "src": "newsway.co.kr",
-   "date": "2026-12-11T17:10",
+   "date": "2026-12-11T16:18",
    "lane": "재료"
   },
   {
-   "theme": "반도체",
-   "title": "위기의 러트닉, 엔비디아 청문회 앞두고 '라이벌' 베선트에 역공",
-   "url": "https://www.yna.co.kr/view/AKR20261212010400071?input=1195m",
-   "src": "연합뉴스",
-   "date": "2026-12-12T06:21",
-   "lane": "재료"
-  },
-  {
-   "theme": "자동차",
-   "title": "현대차·기아, 주차장 불길 감지하면 차가 스스로 피하는 무인 대피 특...",
-   "url": "https://www.g-enews.com/view.php?ud=2026121221021490882bd56fbc3c_1",
-   "src": "글로벌이코노믹",
-   "date": "2026-12-12T22:34",
-   "lane": "재료"
-  },
-  {
-   "theme": "자동차",
-   "title": "오토파일럿 믿었다가 그만…미국서 母子 사망 사고에 유족 테슬라 상대...",
-   "url": "https://www.mk.co.kr/article/12232523",
-   "src": "매일경제",
-   "date": "2026-12-12T09:19",
-   "lane": "재료"
-  },
-  {
-   "theme": "2차전지·전기차",
-   "title": "포스코퓨처엠 국내외 삼원계 양극재 공장 가동 차질, 엄기천 돌파구가 ...",
-   "url": "https://www.businesspost.co.kr/BP?command=article_view&num=454194",
-   "src": "비즈니스포스트",
-   "date": "2026-12-13T06:00",
-   "lane": "재료"
-  },
-  {
-   "theme": "반도체",
-   "title": "“인텔·마이크론도 갔다”…SK하이닉스가 찍은 ‘50년 후공정 맛집’ ...",
-   "url": "https://biz.heraldcorp.com/article/10967308?ref=naver",
-   "src": "헤럴드경제",
-   "date": "2026-12-12T07:01",
-   "lane": "재료"
+   "theme": "증시·정책",
+   "title": "증안펀드 가동 준비 3주째 안갯속···증시 급락에 '속도론' 부상",
+   "url": "https://www.newsway.co.kr/news/view?ud=2026121115215686864",
+   "src": "newsway.co.kr",
+   "date": "2026-12-11T15:56",
+   "lane": "시장"
   }
  ],
+ "ai": {
+  "groups": 3504,
+  "shortlist": 611,
+  "n": 39
+ },
  "live": [
   {
    "t": "2026-12-12T08:44",
@@ -5777,6 +5901,16 @@
    "r": 32.85
   },
   {
+   "t": "2026-12-13T08:32",
+   "title": "안 쓰던 엄마 계정까지 털렸다…풀무원 57만명 정보 유출, 현관 비번도",
+   "url": "https://www.segye.com/newsView/20261213501862?OutUrl=naver",
+   "src": "세계일보",
+   "why": "테마",
+   "sector": "양자·보안",
+   "s": -3,
+   "r": 32.82
+  },
+  {
    "t": "2026-12-13T06:06",
    "title": "[월드 투데이] 칩은 30bp, 데이터센터는 118bp…'AI 부채'가 가른 두 개의...",
    "url": "https://www.wikileaks-kr.org/news/articleView.html?idxno=196155",
@@ -6377,6 +6511,16 @@
    "r": 30.53
   },
   {
+   "t": "2026-12-13T08:32",
+   "title": "역대 최강 엘니뇨에 라면값도 오르나…업계, 팜유 확보 비상",
+   "url": "https://news.tvchosun.com/site/data/html_dir/2026/12/13/2026121390010.html",
+   "src": "TV조선",
+   "why": "테마",
+   "sector": "화장품·소비재",
+   "s": 1,
+   "r": 30.51
+  },
+  {
    "t": "2026-12-11T16:04",
    "title": "노타, AI 경량화 플랫폼으로 양산 연계…종가 1만6,670원",
    "url": "https://www.job-post.co.kr/news/articleView.html?idxno=244767",
@@ -6947,6 +7091,16 @@
    "r": 29.02
   },
   {
+   "t": "2026-12-12T07:38",
+   "title": "'우량자원 선제 확보' 포스코홀딩스, 호주 리튬광산 지분투자 완료..글...",
+   "url": "https://kpenews.com/View.aspx?No=4355197",
+   "src": "kpenews.com",
+   "why": "테마",
+   "sector": "2차전지·전기차",
+   "s": 2.5,
+   "r": 29.01
+  },
+  {
    "t": "2026-12-12T06:30",
    "title": "일론머스크, 소음 민원에 만리장성보다 높은 벽 세운다",
    "url": "https://www.bntnews.co.kr/article/view/bnt202612120012",
@@ -6995,6 +7149,16 @@
    "sector": "AI·데이터센터",
    "s": 4,
    "r": 28.95
+  },
+  {
+   "t": "2026-12-11T17:12",
+   "title": "[프로필] 포스코홀딩스, 초대 중국전략담당에 '중국통' 변상칠 전무 선...",
+   "url": "https://www.financialpost.co.kr/news/articleView.html?idxno=306448",
+   "src": "파이낸셜포스트",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 28.94
   },
   {
    "t": "2026-12-12T09:59",
@@ -7424,6 +7588,16 @@
    "why": "테마",
    "sector": "여행·레저",
    "s": 1,
+   "r": 28.05
+  },
+  {
+   "t": "2026-12-12T19:16",
+   "title": "포스코홀딩스, 호주 리튬광산 지분 인수 완료…두 광산 15%씩 간접 보유",
+   "url": "https://www.gukjenews.com/news/articleView.html?idxno=3780114",
+   "src": "gukjenews.com",
+   "why": "거래",
+   "sector": "2차전지·전기차",
+   "s": 5.5,
    "r": 28.05
   },
   {
@@ -8015,6 +8189,16 @@
    "sector": "기타",
    "s": 10,
    "r": 26.84
+  },
+  {
+   "t": "2026-12-13T08:23",
+   "title": "오픈AI, 연기됐던 상장 내년 상반기 실행…앤트로픽 흥행에 IPO 승부수",
+   "url": "https://www.dt.co.kr/article/12100265?ref=naver",
+   "src": "디지털타임스",
+   "why": "빅네임",
+   "sector": "AI·데이터센터",
+   "s": 4,
+   "r": 26.83
   },
   {
    "t": "2026-12-11T18:44",
@@ -8877,6 +9061,16 @@
    "r": 25.58
   },
   {
+   "t": "2026-12-11T16:54",
+   "title": "포스코그룹, 지주·계열사 핵심 보직 교차 배치…AI·에너지 전환 조직...",
+   "url": "https://www.newsis.com/view/NISX20261211_0003905883",
+   "src": "뉴시스",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 25.58
+  },
+  {
    "t": "2026-12-11T16:37",
    "title": "소프트캠프, 엔키화이트햇 주식 43억원 처분 결정",
    "url": "https://www.datatooza.com/article/20261211163755309352ef33c7f4_80",
@@ -9183,6 +9377,16 @@
    "src": "vegannews.co.kr",
    "why": "빅네임",
    "sector": "기타",
+   "s": 4,
+   "r": 25.05
+  },
+  {
+   "t": "2026-12-13T08:24",
+   "title": "현대차 정몽구 재단, 연말 국립발레단 '호두까기인형'에 현장 공익 종사...",
+   "url": "http://www.popcornnews.net/news/articleView.html?idxno=143866",
+   "src": "popcornnews.net",
+   "why": "빅네임",
+   "sector": "자동차",
    "s": 4,
    "r": 25.05
   },
@@ -9977,6 +10181,16 @@
    "r": 24.01
   },
   {
+   "t": "2026-12-11T16:23",
+   "title": "포스코그룹, 세대교체보다 전문성…핵심 실무진에 힘 실었다",
+   "url": "https://magazine.hankyung.com/business/article/202612114847b",
+   "src": "한국경제",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 23.99
+  },
+  {
    "t": "2026-12-12T09:10",
    "title": "이서진, ‘꽃할배’ 얼마나 힘들었으면..김용건 앞 “여행NO, 수발” 솔...",
    "url": "http://www.osen.co.kr/article/G1112922344",
@@ -10145,6 +10359,16 @@
    "sector": "AI·데이터센터",
    "s": 4,
    "r": 23.75
+  },
+  {
+   "t": "2026-12-12T00:01",
+   "title": "포스코홀딩스, 호주 우량 리튬광산 지분 30% 확보… 글로벌 핵심광물 공...",
+   "url": "https://www.polinews.co.kr/news/articleView.html?idxno=750607",
+   "src": "polinews.co.kr",
+   "why": "기업",
+   "sector": "2차전지·전기차",
+   "s": 4,
+   "r": 23.74
   },
   {
    "t": "2026-12-12T07:14",
@@ -10767,16 +10991,6 @@
    "r": 23.01
   },
   {
-   "t": "2026-12-12T07:38",
-   "title": "'우량자원 선제 확보' 포스코홀딩스, 호주 리튬광산 지분투자 완료..글...",
-   "url": "https://kpenews.com/View.aspx?No=4355197",
-   "src": "kpenews.com",
-   "why": "테마",
-   "sector": "2차전지·전기차",
-   "s": 2.5,
-   "r": 23.01
-  },
-  {
    "t": "2026-12-11T16:08",
    "title": "LG생활건강, 비만치료제 투여 경험자 대상 오휘 앰플 시험…볼 탄력 14%...",
    "url": "https://www.sentv.co.kr/article/view/sentv202612110186",
@@ -10835,16 +11049,6 @@
    "sector": "반도체",
    "s": 4,
    "r": 22.95
-  },
-  {
-   "t": "2026-12-11T17:12",
-   "title": "[프로필] 포스코홀딩스, 초대 중국전략담당에 '중국통' 변상칠 전무 선...",
-   "url": "https://www.financialpost.co.kr/news/articleView.html?idxno=306448",
-   "src": "파이낸셜포스트",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 22.94
   },
   {
    "t": "2026-12-12T19:48",
@@ -11217,6 +11421,16 @@
    "r": 22.5
   },
   {
+   "t": "2026-12-13T08:10",
+   "title": "강원관광재단, 강원 ‘20대 명산 서포터즈 1기’ 해단식",
+   "url": "https://www.sportsseoul.com/news/read/1656127?ref=naver",
+   "src": "sportsseoul.com",
+   "why": "기업",
+   "sector": "여행·레저",
+   "s": 2.5,
+   "r": 22.5
+  },
+  {
    "t": "2026-12-11T18:13",
    "title": "TS트릴리온, 우노머티리얼즈 305억원에 경영권 인수 계약 체결",
    "url": "https://www.datatooza.com/article/20261211181326742652ef3c430c_80",
@@ -11330,6 +11544,16 @@
    "t": "2026-12-12T08:32",
    "title": "[온체인 주식선물] SK하이닉스, 정규장 종가보다 4.54% 웃돈",
    "url": "https://www.tokenpost.kr/news/insights/453639",
+   "src": "tokenpost.kr",
+   "why": "빅네임",
+   "sector": "반도체",
+   "s": 4,
+   "r": 22.4
+  },
+  {
+   "t": "2026-12-13T08:32",
+   "title": "[온체인 주식선물] SK하이닉스, 정규장 종가보다 3.88% 웃돈",
+   "url": "https://www.tokenpost.kr/news/insights/454102",
    "src": "tokenpost.kr",
    "why": "빅네임",
    "sector": "반도체",
@@ -12567,6 +12791,16 @@
    "r": 21.17
   },
   {
+   "t": "2026-12-11T15:48",
+   "title": "포스코홀딩스, 호주 리튬광산 투자 마무리… 장인화 '트리플코어' 전략...",
+   "url": "http://www.biztribune.co.kr/news/articleView.html?idxno=364212",
+   "src": "biztribune.co.kr",
+   "why": "기업",
+   "sector": "2차전지·전기차",
+   "s": 4,
+   "r": 21.16
+  },
+  {
    "t": "2026-12-12T09:36",
    "title": "현대차그룹, 8조5000억원 상생안…납품대금 조기 지급에 대출 보증까지",
    "url": "http://www.dailypop.kr/news/articleView.html?idxno=105705",
@@ -12674,6 +12908,16 @@
    "why": "거래",
    "sector": "기타",
    "s": 7.5,
+   "r": 21.05
+  },
+  {
+   "t": "2026-12-13T08:20",
+   "title": "세종대, 가상공간서 로봇 학습·검증 기술 구현",
+   "url": "https://www.naeil.com/news/read/612142?ref=naver",
+   "src": "naeil.com",
+   "why": "기업",
+   "sector": "로봇",
+   "s": 2.5,
    "r": 21.05
   },
   {
@@ -14147,6 +14391,16 @@
    "r": 19.72
   },
   {
+   "t": "2026-12-13T08:28",
+   "title": "[투데이온] 한화오션 칠레 구리·리튬 금융, 집행권은 국방·재무부에…...",
+   "url": "https://www.the-today.com/news/articleView.html?idxno=95006",
+   "src": "the-today.com",
+   "why": "기업",
+   "sector": "2차전지·전기차",
+   "s": 2.5,
+   "r": 19.71
+  },
+  {
    "t": "2026-12-12T07:19",
    "title": "마크롱·올트먼·안젤리나 졸리도 털렸다…\"여권정보 유출\"",
    "url": "https://www.hankyung.com/article/2026121255167",
@@ -14287,16 +14541,6 @@
    "r": 19.59
   },
   {
-   "t": "2026-12-11T16:54",
-   "title": "포스코그룹, 지주·계열사 핵심 보직 교차 배치…AI·에너지 전환 조직...",
-   "url": "https://www.newsis.com/view/NISX20261211_0003905883",
-   "src": "뉴시스",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 19.58
-  },
-  {
    "t": "2026-12-11T17:32",
    "title": "로봇 학습 데이터로 1년 8개월 만에 유니콘 된 기업[VC 요람]",
    "url": "https://www.edaily.co.kr/News/Read?newsId=03811366645677536&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
@@ -14325,6 +14569,16 @@
    "sector": "양자·보안",
    "s": -1.5,
    "r": 19.57
+  },
+  {
+   "t": "2026-12-11T20:42",
+   "title": "포스코그룹, 차기 회장 선임 앞두고 정기인사…실무형·전문가 전진 배...",
+   "url": "https://www.betanews.net/article/view/beta202612110140",
+   "src": "betanews.net",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 19.56
   },
   {
    "t": "2026-12-12T08:18",
@@ -14404,6 +14658,16 @@
    "why": "매크로",
    "sector": "기타",
    "s": 3,
+   "r": 19.5
+  },
+  {
+   "t": "2026-12-13T08:34",
+   "title": "한화 美조선사업 수장 \"생산능력 확대 투자 최대 과제…후속 일감 확보...",
+   "url": "https://www.theguru.co.kr/news/article.html?no=110986",
+   "src": "더구루",
+   "why": "기업",
+   "sector": "조선·방산",
+   "s": 4,
    "r": 19.5
   },
   {
@@ -14697,6 +14961,16 @@
    "r": 19.25
   },
   {
+   "t": "2026-12-12T01:30",
+   "title": "[뉴스이슈&비즈] 포스코, 1조원 베팅…호주 리튬광산 두 곳 지분 확보",
+   "url": "http://www.issuenbiz.com/news/articleView.html?idxno=82577",
+   "src": "issuenbiz.com",
+   "why": "거래",
+   "sector": "2차전지·전기차",
+   "s": 7.5,
+   "r": 19.24
+  },
+  {
    "t": "2026-12-12T18:50",
    "title": "메이플스토리, 2026 쇼케이스 셀렉션 통해 겨울 업데이트 로드맵 공개",
    "url": "https://www.betanews.net/article/view/beta202612120023",
@@ -14907,6 +15181,16 @@
    "r": 19.06
   },
   {
+   "t": "2026-12-11T16:14",
+   "title": "포스코그룹, 2027년 인사 단행…AX 조직 확대·탄소중립 컨트롤타워 신...",
+   "url": "http://www.press9.kr/news/articleView.html?idxno=88228",
+   "src": "press9.kr",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 19.04
+  },
+  {
    "t": "2026-12-13T00:20",
    "title": "삼성전자·SK하이닉스 인버스 ETF 13% 안팎 상승…로봇 ETF 강세",
    "url": "http://www.kjdaily.com/article.php?aid=1797088704695205276",
@@ -15094,6 +15378,16 @@
    "why": "기업",
    "sector": "기타",
    "s": 4,
+   "r": 18.92
+  },
+  {
+   "t": "2026-12-13T08:10",
+   "title": "AI가 해킹하고 해킹당하는 시대…생산 설비까지 노린다",
+   "url": "https://www.news1.kr/it-science/security-hacking/6381396",
+   "src": "뉴스1",
+   "why": "기업",
+   "sector": "양자·보안",
+   "s": -1.5,
    "r": 18.92
   },
   {
@@ -15294,6 +15588,16 @@
    "why": "매크로",
    "sector": "지정학·유가",
    "s": 1,
+   "r": 18.76
+  },
+  {
+   "t": "2026-12-13T08:16",
+   "title": "\"점포 에너지 절감부터 공급망 관리까지\"… GS리테일, CDP 기후변화 평가...",
+   "url": "http://www.popcornnews.net/news/articleView.html?idxno=143865",
+   "src": "popcornnews.net",
+   "why": "기업",
+   "sector": "기타",
+   "s": 4,
    "r": 18.76
   },
   {
@@ -15527,6 +15831,16 @@
    "r": 18.6
   },
   {
+   "t": "2026-12-11T17:43",
+   "title": "포스코그룹, 인사 키워드 '연속성'…장인화 연임 시그널인가",
+   "url": "https://www.bloter.net/news/articleView.html?idxno=681158",
+   "src": "블로터",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 18.58
+  },
+  {
    "t": "2026-12-12T15:01",
    "title": "현대차, 테슬라에 치이고 BYD에 밀리고…",
    "url": "https://www.mk.co.kr/article/12226124",
@@ -15657,6 +15971,16 @@
    "r": 18.5
   },
   {
+   "t": "2026-12-13T08:30",
+   "title": "앤트로픽 이어 오픈AI 온다…내년 초 상장 '속도전'",
+   "url": "http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612130006&t=NN",
+   "src": "한국경제TV",
+   "why": "빅네임",
+   "sector": "AI·데이터센터",
+   "s": 4,
+   "r": 18.49
+  },
+  {
    "t": "2026-12-11T17:39",
    "title": "정한밀, 일본프로골프투어 QT 수석 합격...내년 출전권 확보",
    "url": "https://www.newspim.com/news/view/20261211001021",
@@ -15684,6 +16008,16 @@
    "why": "빅네임",
    "sector": "기타",
    "s": 4,
+   "r": 18.46
+  },
+  {
+   "t": "2026-12-11T19:38",
+   "title": "포스코 광양제철소 노사, 광양사랑상품권 39억 원 구매…지역경제에 온...",
+   "url": "https://www.eroun.net/news/articleView.html?idxno=98411",
+   "src": "eroun.net",
+   "why": "테마",
+   "sector": "철강·화학",
+   "s": 3,
    "r": 18.46
   },
   {
@@ -16147,16 +16481,6 @@
    "r": 18.05
   },
   {
-   "t": "2026-12-12T19:16",
-   "title": "포스코홀딩스, 호주 리튬광산 지분 인수 완료…두 광산 15%씩 간접 보유",
-   "url": "https://www.gukjenews.com/news/articleView.html?idxno=3780114",
-   "src": "gukjenews.com",
-   "why": "거래",
-   "sector": "2차전지·전기차",
-   "s": 5.5,
-   "r": 18.05
-  },
-  {
    "t": "2026-12-11T16:16",
    "title": "알파칩스, 주문형 반도체 개발 자금 180억 확보",
    "url": "https://www.digitaltoday.co.kr/news/articleView.html?idxno=722179",
@@ -16217,10 +16541,10 @@
    "r": 18
   },
   {
-   "t": "2026-12-11T16:23",
-   "title": "포스코그룹, 세대교체보다 전문성…핵심 실무진에 힘 실었다",
-   "url": "https://magazine.hankyung.com/business/article/202612114847b",
-   "src": "한국경제",
+   "t": "2026-12-11T16:24",
+   "title": "포스코그룹 사장단 인사 보류, 회장 선임 이후로",
+   "url": "https://www.sidae.com/article/2026121116084363958",
+   "src": "sidae.com",
    "why": "기업",
    "sector": "철강·화학",
    "s": 2.5,
@@ -16344,6 +16668,16 @@
    "why": "기업",
    "sector": "양자·보안",
    "s": -1.5,
+   "r": 17.86
+  },
+  {
+   "t": "2026-12-13T08:18",
+   "title": "[김대호 진단] 트럼프 셧다운은 일단 피했지만...",
+   "url": "https://www.g-enews.com/view.php?ud=202612130814404370906806b77b_1",
+   "src": "글로벌이코노믹",
+   "why": "매크로",
+   "sector": "기타",
+   "s": 1,
    "r": 17.86
   },
   {
@@ -16557,16 +16891,6 @@
    "r": 17.75
   },
   {
-   "t": "2026-12-12T00:01",
-   "title": "포스코홀딩스, 호주 우량 리튬광산 지분 30% 확보… 글로벌 핵심광물 공...",
-   "url": "https://www.polinews.co.kr/news/articleView.html?idxno=750607",
-   "src": "polinews.co.kr",
-   "why": "기업",
-   "sector": "2차전지·전기차",
-   "s": 4,
-   "r": 17.74
-  },
-  {
    "t": "2026-12-12T12:16",
    "title": "코렌스알티엑스, ‘2026 올해의 산업기술혁신상’ 산업통상부 장관상 수...",
    "url": "https://www.donga.com/news/Economy/article/all/20261212/135188160/2",
@@ -16623,6 +16947,16 @@
    "src": "서울경제",
    "why": "기업",
    "sector": "반도체",
+   "s": 2.5,
+   "r": 17.72
+  },
+  {
+   "t": "2026-12-13T06:11",
+   "title": "포스코그룹 차기 회장, 안정이냐 변화냐…이달 후보추천위 가동",
+   "url": "https://www.yna.co.kr/view/AKR20261212037800003?input=1195m",
+   "src": "연합뉴스",
+   "why": "기업",
+   "sector": "철강·화학",
    "s": 2.5,
    "r": 17.72
   },
@@ -16725,6 +17059,16 @@
    "sector": "로봇",
    "s": 2.5,
    "r": 17.64
+  },
+  {
+   "t": "2026-12-12T01:32",
+   "title": "포스코그룹, 회장 선임 앞두고 실무형 인사…'트리플 코어' 실행력↑",
+   "url": "https://www.apnews.kr/news/articleView.html?idxno=3054095",
+   "src": "apnews.kr",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 17.63
   },
   {
    "t": "2026-12-12T19:40",
@@ -17077,6 +17421,16 @@
    "r": 17.34
   },
   {
+   "t": "2026-12-12T14:16",
+   "title": "포스코그룹, 차기 회장 선임 앞둔 인사 조직 안정에 무게 뒀다",
+   "url": "https://www.kbsm.net/news/view.php?idx=545594",
+   "src": "kbsm.net",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 17.32
+  },
+  {
    "t": "2026-12-13T06:00",
    "title": "(주간증시전망)AI 불안 여진 속 마이크론·G20 주목",
    "url": "http://www.newstomato.com/ReadNews.aspx?no=1323869&inflow=N",
@@ -17254,6 +17608,16 @@
    "why": "매크로",
    "sector": "기타",
    "s": 1,
+   "r": 17.17
+  },
+  {
+   "t": "2026-12-13T08:10",
+   "title": "매틱, 로봇청소기 넘어 팔 달린 가사 로봇 Droid 예고…2027년 봄 전체 공...",
+   "url": "https://www.wikitree.co.kr/articles/1182763",
+   "src": "wikitree.co.kr",
+   "why": "기업",
+   "sector": "로봇",
+   "s": 2.5,
    "r": 17.17
   },
   {
@@ -17797,6 +18161,16 @@
    "r": 16.83
   },
   {
+   "t": "2026-12-13T08:28",
+   "title": "정선 ‘아리랑클러스터 기반시설 정비사업’, 국토부 지역개발사업 최...",
+   "url": "https://www.viva100.com/article/20261213500044",
+   "src": "브릿지경제",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": 16.83
+  },
+  {
    "t": "2026-12-12T00:44",
    "title": "6개월 전보다 유가 25% 높은데, 석유 최고가 내린 정부",
    "url": "https://www.chosun.com/economy/economy_general/2026/12/12/ZET7NLP74RBV7PG3FTXTF5PFWU/?utm_source=naver&utm_medium=referral&utm_campaign=naver-news",
@@ -18074,6 +18448,16 @@
    "why": "매크로",
    "sector": "기타",
    "s": 3,
+   "r": 16.56
+  },
+  {
+   "t": "2026-12-13T08:32",
+   "title": "[주간분양] 이주 '용인반도체클러스터 라온프라이빗 파크원' 등 5곳 청약",
+   "url": "https://www.shinailbo.co.kr/news/articleView.html?idxno=5094202",
+   "src": "shinailbo.co.kr",
+   "why": "기업",
+   "sector": "반도체",
+   "s": 2.5,
    "r": 16.56
   },
   {
@@ -18775,6 +19159,16 @@
    "sector": "지정학·유가",
    "s": 1,
    "r": 16.07
+  },
+  {
+   "t": "2026-12-13T08:08",
+   "title": "美 주정부 실업급여망 ‘AI 해킹’ 의심…사회보장청, 전산 연결 전격 ...",
+   "url": "https://www.joongang.co.kr/article/25487011",
+   "src": "중앙일보",
+   "why": "테마",
+   "sector": "양자·보안",
+   "s": -3,
+   "r": 16.06
   },
   {
    "t": "2026-12-11T19:10",
@@ -20097,16 +20491,6 @@
    "r": 15.17
   },
   {
-   "t": "2026-12-11T15:48",
-   "title": "포스코홀딩스, 호주 리튬광산 투자 마무리… 장인화 '트리플코어' 전략...",
-   "url": "http://www.biztribune.co.kr/news/articleView.html?idxno=364212",
-   "src": "biztribune.co.kr",
-   "why": "기업",
-   "sector": "2차전지·전기차",
-   "s": 4,
-   "r": 15.16
-  },
-  {
    "t": "2026-12-12T16:56",
    "title": "앤트로픽, 나스닥100 입성 확정…127억 달러 규모 패시브 자금 유입 전망",
    "url": "https://www.jemin.com/news/articleView.html?idxno=851400",
@@ -20235,6 +20619,16 @@
    "sector": "AI·데이터센터",
    "s": 6,
    "r": 15.09
+  },
+  {
+   "t": "2026-12-11T17:18",
+   "title": "포스코, 조직 안정 속 미래사업 속도···'트리플 코어' 실행력 '업'",
+   "url": "https://www.pointdaily.co.kr/news/articleView.html?idxno=329707",
+   "src": "pointdaily.co.kr",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 15.08
   },
   {
    "t": "2026-12-11T17:28",
@@ -20617,6 +21011,16 @@
    "r": 14.82
   },
   {
+   "t": "2026-12-11T18:22",
+   "title": "잊혀지는 ‘TJ’…3년째 기일 참배 확인 안 되는 장인화 포스코그룹 회...",
+   "url": "https://www.thebigdata.co.kr/view.php?ud=202612111507358948570d99e4c8_23",
+   "src": "thebigdata.co.kr",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 14.82
+  },
+  {
    "t": "2026-12-11T15:35",
    "title": "[오후장 체크포인트] 1회 VS 2회 이상 '팽팽' 금리, 내년 '몇 번' 더 오르...",
    "url": "https://biz.sbs.co.kr/article_hub/20000352211?division=NAVER",
@@ -20917,6 +21321,16 @@
    "r": 14.6
   },
   {
+   "t": "2026-12-13T08:14",
+   "title": "지승현, 딸에게 손절 당했다…\"아빠 실격\" [굿파트너2](종합)",
+   "url": "https://www.mydaily.co.kr/page/view/2026121308062537818",
+   "src": "mydaily.co.kr",
+   "why": "기업",
+   "sector": "기타",
+   "s": 4,
+   "r": 14.6
+  },
+  {
    "t": "2026-12-11T16:00",
    "title": "[2027정시박람회] 한양대ERICA '반도체 바이오 국방, 첨단 다 모였다'",
    "url": "https://www.veritas-a.com/news/articleView.html?idxno=642721",
@@ -20985,6 +21399,16 @@
    "sector": "AI·데이터센터",
    "s": 4,
    "r": 14.56
+  },
+  {
+   "t": "2026-12-11T17:12",
+   "title": "[프로필] '전략·투자통' 김동윤, 포스코홀딩스 에너지자원 총괄",
+   "url": "https://www.financialpost.co.kr/news/articleView.html?idxno=306444",
+   "src": "파이낸셜포스트",
+   "why": "테마",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 14.54
   },
   {
    "t": "2026-12-12T09:07",
@@ -21087,6 +21511,16 @@
    "r": 14.48
   },
   {
+   "t": "2026-12-13T08:24",
+   "title": "로또 1등 수동 5게임 '대박'…동일인이면 73억 손에 쥔다",
+   "url": "https://www.fnnews.com/news/202612130817240217",
+   "src": "파이낸셜뉴스",
+   "why": "테마",
+   "sector": "게임·엔터",
+   "s": 3,
+   "r": 14.48
+  },
+  {
    "t": "2026-12-11T16:14",
    "title": "'AI 비서' 춘추전국 시대…빅테크·네이버·카카오 '총출동'",
    "url": "https://www.getnews.co.kr/news/articleView.html?idxno=890435",
@@ -21104,6 +21538,16 @@
    "why": "기업",
    "sector": "반도체",
    "s": 4,
+   "r": 14.47
+  },
+  {
+   "t": "2026-12-11T17:38",
+   "title": "포스코그룹, 회장 선임 프로세스 속 실무 중심·AX·GX 가속",
+   "url": "https://www.wikileaks-kr.org/news/articleView.html?idxno=196212",
+   "src": "wikileaks-kr.org",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
    "r": 14.47
   },
   {
@@ -21187,6 +21631,16 @@
    "r": 14.45
   },
   {
+   "t": "2026-12-12T08:46",
+   "title": "포스코그룹 중국 산업 변화 대응력 높인다 : 지주사에 중국전략담당 신...",
+   "url": "https://www.huffingtonpost.kr/article/262874",
+   "src": "huffingtonpost.kr",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 14.44
+  },
+  {
    "t": "2026-12-11T15:33",
    "title": "현대건설, 3조원 규모 잠실 재건축사업 수주전 참여",
    "url": "https://view.asiae.co.kr/article/2026121115330851700",
@@ -21255,6 +21709,16 @@
    "sector": "기타",
    "s": 5,
    "r": 14.42
+  },
+  {
+   "t": "2026-12-11T17:34",
+   "title": "포스코그룹, 'AX전략실'로 간판 바꾸고 탄소중립 조직 통합...실무 임원...",
+   "url": "https://www.livebiz.today/news/articleView.html?idxno=207538",
+   "src": "livebiz.today",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 14.41
   },
   {
    "t": "2026-12-12T22:14",
@@ -21375,6 +21839,26 @@
    "sector": "기타",
    "s": 2.5,
    "r": 14.36
+  },
+  {
+   "t": "2026-12-11T16:06",
+   "title": "포스코그룹, 회장 선임 앞둔 '실무형 인사'…전략 실행력 초점",
+   "url": "https://www.newsworks.co.kr/news/articleView.html?idxno=906442",
+   "src": "newsworks.co.kr",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 14.35
+  },
+  {
+   "t": "2026-12-11T16:20",
+   "title": "포스코그룹, 회장 선임 앞두고 실무 인사 단행…中 전략담당도 신설",
+   "url": "https://www.edaily.co.kr/News/Read?newsId=03384966645677536&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+   "src": "이데일리",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 14.35
   },
   {
    "t": "2026-12-11T16:33",
@@ -21967,6 +22451,16 @@
    "r": 13.93
   },
   {
+   "t": "2026-12-13T08:34",
+   "title": "비야디, 11월 수출 비중 34.6%로 추락…석 달째 고점 못 넘은 속사정",
+   "url": "https://www.g-enews.com/view.php?ud=2026121308280761932bd56fbc3c_1",
+   "src": "글로벌이코노믹",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": 13.93
+  },
+  {
    "t": "2026-12-11T16:18",
    "title": "[2027정시박람회] 광운대 '반도체 로봇 AI, 첨단은 광운에서'",
    "url": "https://www.veritas-a.com/news/articleView.html?idxno=642791",
@@ -22177,6 +22671,16 @@
    "r": 13.75
   },
   {
+   "t": "2026-12-13T08:14",
+   "title": "[AI 예측] H100 대여료 13% 빠졌는데…1월 3달러 확률은 43%로 반등",
+   "url": "http://coinreaders.com/278299",
+   "src": "coinreaders.com",
+   "why": "매크로",
+   "sector": "기타",
+   "s": 3,
+   "r": 13.75
+  },
+  {
    "t": "2026-12-11T17:06",
    "title": "알뜰폰 업계, KISA 모의해킹 받는다... 전수 체크리스트 점검도",
    "url": "https://www.boannews.com/news/articleView.html?idxno=147952",
@@ -22284,6 +22788,16 @@
    "why": "빅네임",
    "sector": "기타",
    "s": 4,
+   "r": 13.68
+  },
+  {
+   "t": "2026-12-13T08:32",
+   "title": "엔비디아(NVDA), 美 연방기관 조사에도 매출 1,158억 달러…AI 반도체 독...",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=851516",
+   "src": "jemin.com",
+   "why": "빅네임",
+   "sector": "반도체",
+   "s": 6,
    "r": 13.68
   },
   {
@@ -22433,16 +22947,6 @@
    "src": "파이낸셜뉴스",
    "why": "기업",
    "sector": "기타",
-   "s": 2.5,
-   "r": 13.56
-  },
-  {
-   "t": "2026-12-11T20:42",
-   "title": "포스코그룹, 차기 회장 선임 앞두고 정기인사…실무형·전문가 전진 배...",
-   "url": "https://www.betanews.net/article/view/beta202612110140",
-   "src": "betanews.net",
-   "why": "기업",
-   "sector": "철강·화학",
    "s": 2.5,
    "r": 13.56
   },
@@ -22867,6 +23371,16 @@
    "r": 13.28
   },
   {
+   "t": "2026-12-13T08:14",
+   "title": "네타냐후, 정권 넘기면서도 이란 공격 압박…후임 총리에 \"지금 쳐라\"",
+   "url": "http://www.joseilbo.com/news/news_read.php?uid=581680&class=42&grp=",
+   "src": "joseilbo.com",
+   "why": "기업",
+   "sector": "지정학·유가",
+   "s": 2.5,
+   "r": 13.28
+  },
+  {
    "t": "2026-12-11T17:06",
    "title": "이해욱 DL그룹 회장 갑질 사태…DL이앤씨 노조 추가 피해 공개",
    "url": "https://www.newsway.co.kr/news/view?ud=2026121116335871258",
@@ -22935,16 +23449,6 @@
    "sector": "지정학·유가",
    "s": 1,
    "r": 13.25
-  },
-  {
-   "t": "2026-12-12T01:30",
-   "title": "[뉴스이슈&비즈] 포스코, 1조원 베팅…호주 리튬광산 두 곳 지분 확보",
-   "url": "http://www.issuenbiz.com/news/articleView.html?idxno=82577",
-   "src": "issuenbiz.com",
-   "why": "거래",
-   "sector": "2차전지·전기차",
-   "s": 7.5,
-   "r": 13.24
   },
   {
    "t": "2026-12-12T02:42",
@@ -23327,6 +23831,16 @@
    "r": 13.05
   },
   {
+   "t": "2026-12-13T08:10",
+   "title": "오픈AI, 내년 상반기 IPO 추진…매출 목표 미달이 변수",
+   "url": "https://www.lawissue.co.kr/view.php?ud=202612130807199195204ead0791_12",
+   "src": "lawissue.co.kr",
+   "why": "빅네임",
+   "sector": "AI·데이터센터",
+   "s": 4,
+   "r": 13.05
+  },
+  {
    "t": "2026-12-11T15:48",
    "title": "한화솔루션, 美 종속회사 1568억원 규모 영업양도 결정…태양광 사업구...",
    "url": "https://www.cbci.co.kr/news/articleView.html?idxno=635518",
@@ -23334,16 +23848,6 @@
    "why": "기업",
    "sector": "전력·에너지",
    "s": 4.5,
-   "r": 13.04
-  },
-  {
-   "t": "2026-12-11T16:14",
-   "title": "포스코그룹, 2027년 인사 단행…AX 조직 확대·탄소중립 컨트롤타워 신...",
-   "url": "http://www.press9.kr/news/articleView.html?idxno=88228",
-   "src": "press9.kr",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
    "r": 13.04
   },
   {
@@ -24027,16 +24531,6 @@
    "r": 12.59
   },
   {
-   "t": "2026-12-11T17:43",
-   "title": "포스코그룹, 인사 키워드 '연속성'…장인화 연임 시그널인가",
-   "url": "https://www.bloter.net/news/articleView.html?idxno=681158",
-   "src": "블로터",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 12.58
-  },
-  {
    "t": "2026-12-12T00:02",
    "title": "EU, 폐배터리 非OECD 국가에 수출 금지…中 희토류 통제 맞불",
    "url": "https://www.theguru.co.kr/news/article.html?no=110913",
@@ -24073,6 +24567,16 @@
    "src": "wikitree.co.kr",
    "why": "기업",
    "sector": "기타",
+   "s": 4,
+   "r": 12.55
+  },
+  {
+   "t": "2026-12-13T08:22",
+   "title": "[김대호 인물] 리사수 AMD 공매도보고서",
+   "url": "https://www.g-enews.com/view.php?ud=202612080843075987906806b77b_1",
+   "src": "글로벌이코노믹",
+   "why": "빅네임",
+   "sector": "증시·정책",
    "s": 4,
    "r": 12.55
   },
@@ -24255,16 +24759,6 @@
    "sector": "양자·보안",
    "s": 1,
    "r": 12.47
-  },
-  {
-   "t": "2026-12-11T19:38",
-   "title": "포스코 광양제철소 노사, 광양사랑상품권 39억 원 구매…지역경제에 온...",
-   "url": "https://www.eroun.net/news/articleView.html?idxno=98411",
-   "src": "eroun.net",
-   "why": "테마",
-   "sector": "철강·화학",
-   "s": 3,
-   "r": 12.46
   },
   {
    "t": "2026-12-11T20:22",
@@ -24827,6 +25321,16 @@
    "r": 12.15
   },
   {
+   "t": "2026-12-11T16:50",
+   "title": "포스코그룹, '안정 속 실행' 실무 임원 인사···지주·사업사 핵심 인...",
+   "url": "https://www.seoulfn.com/news/articleView.html?idxno=645609",
+   "src": "서울파이낸스",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 12.14
+  },
+  {
    "t": "2026-12-11T19:02",
    "title": "고창은 변전소 유치 혜택을 태양광 사업에…장성은 주민 제안 송전노선...",
    "url": "https://www.vegannews.co.kr/news/article.html?no=420265",
@@ -25035,16 +25539,6 @@
    "sector": "기타",
    "s": 2.5,
    "r": 12
-  },
-  {
-   "t": "2026-12-11T16:24",
-   "title": "포스코그룹 사장단 인사 보류, 회장 선임 이후로",
-   "url": "https://www.sidae.com/article/2026121116084363958",
-   "src": "sidae.com",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 11.99
   },
   {
    "t": "2026-12-12T01:42",
@@ -25467,16 +25961,6 @@
    "r": 11.72
   },
   {
-   "t": "2026-12-13T06:11",
-   "title": "포스코그룹 차기 회장, 안정이냐 변화냐…이달 후보추천위 가동",
-   "url": "https://www.yna.co.kr/view/AKR20261212037800003?input=1195m",
-   "src": "연합뉴스",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 11.72
-  },
-  {
    "t": "2026-12-12T09:42",
    "title": "고려아연, 조달청과 핵심광물 비축 맞손…\"수급 불안시 우선매각\"",
    "url": "https://www.thepublic.kr/news/articleView.html?idxno=330982",
@@ -25527,14 +26011,14 @@
    "r": 11.64
   },
   {
-   "t": "2026-12-12T01:32",
-   "title": "포스코그룹, 회장 선임 앞두고 실무형 인사…'트리플 코어' 실행력↑",
-   "url": "https://www.apnews.kr/news/articleView.html?idxno=3054095",
-   "src": "apnews.kr",
+   "t": "2026-12-13T08:36",
+   "title": "한화오션, 日에너지기업 최초 풍력 보조 추진 LNG선 건조",
+   "url": "https://www.theguru.co.kr/news/article.html?no=110987",
+   "src": "더구루",
    "why": "기업",
-   "sector": "철강·화학",
+   "sector": "조선·방산",
    "s": 2.5,
-   "r": 11.63
+   "r": 11.64
   },
   {
    "t": "2026-12-12T22:26",
@@ -26047,16 +26531,6 @@
    "r": 11.32
   },
   {
-   "t": "2026-12-12T14:16",
-   "title": "포스코그룹, 차기 회장 선임 앞둔 인사 조직 안정에 무게 뒀다",
-   "url": "https://www.kbsm.net/news/view.php?idx=545594",
-   "src": "kbsm.net",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 11.32
-  },
-  {
    "t": "2026-12-12T16:04",
    "title": "북중, 국경 실무협의체 첫 가동…접경·해양 협력 논의",
    "url": "http://www.yonhapnewstv.co.kr/news/AKR20261212160329osy",
@@ -26065,6 +26539,26 @@
    "sector": "지정학·유가",
    "s": 4,
    "r": 11.32
+  },
+  {
+   "t": "2026-12-11T16:20",
+   "title": "회장 인선 앞둔 포스코그룹, '안정' 택했다 … AI전환, 안전 강화",
+   "url": "https://biz.newdaily.co.kr/site/data/html/2026/12/11/2026121150254.html",
+   "src": "newdaily.co.kr",
+   "why": "테마",
+   "sector": "철강·화학",
+   "s": 1,
+   "r": 11.31
+  },
+  {
+   "t": "2026-12-13T08:26",
+   "title": "의무공개매수 '70% 절충안' 보도에...대전환위 \"사실무근\" 부인",
+   "url": "http://www.joseilbo.com/news/news_read.php?uid=581681&class=18&grp=",
+   "src": "joseilbo.com",
+   "why": "반박",
+   "sector": "기타",
+   "s": 1,
+   "r": 11.31
   },
   {
    "t": "2026-12-11T17:25",
@@ -27347,6 +27841,16 @@
    "r": 10.46
   },
   {
+   "t": "2026-12-11T16:40",
+   "title": "포스코그룹, 실무 임원 인사 단행…탄소중립에너지실 신설",
+   "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4449233",
+   "src": "연합인포맥스",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 10.44
+  },
+  {
    "t": "2026-12-11T21:02",
    "title": "DL케미칼, 카리플렉스 매각 추진… 채무보증 6917억",
    "url": "http://www.newsroad.co.kr/news/articleView.html?idxno=69418",
@@ -27697,6 +28201,16 @@
    "r": 10.24
   },
   {
+   "t": "2026-12-11T16:45",
+   "title": "포스코그룹, 실무 임원 중심 인사 단행···트리플 코어 실행력↑",
+   "url": "http://www.enewstoday.co.kr/news/articleView.html?idxno=2503553",
+   "src": "enewstoday.co.kr",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 10.23
+  },
+  {
    "t": "2026-12-11T17:14",
    "title": "[현장] \"실질적 투자 지원체계 구축\"…방산기업 육성에 투자기관 협력",
    "url": "http://www.newsprime.co.kr/news/article.html?no=758945",
@@ -27814,6 +28328,16 @@
    "why": "기업",
    "sector": "관세·통상",
    "s": 2.5,
+   "r": 10.15
+  },
+  {
+   "t": "2026-12-13T06:02",
+   "title": "생산·구매통이 직접 판다⋯ 포스코 등 철강 4사 ‘수익성 승부수’",
+   "url": "https://www.viva100.com/article/20261213500009",
+   "src": "브릿지경제",
+   "why": "테마",
+   "sector": "철강·화학",
+   "s": 1,
    "r": 10.15
   },
   {
@@ -28035,6 +28559,16 @@
    "sector": "철강·화학",
    "s": 2.5,
    "r": 9.93
+  },
+  {
+   "t": "2026-12-13T08:25",
+   "title": "‘슈퍼 엘니뇨’에 라면이 위협 받는다?…팜유 수급 경고등",
+   "url": "https://biz.heraldcorp.com/article/10967655?ref=naver",
+   "src": "헤럴드경제",
+   "why": "테마",
+   "sector": "화장품·소비재",
+   "s": 1,
+   "r": 9.92
   },
   {
    "t": "2026-12-12T03:46",
@@ -28267,6 +28801,16 @@
    "r": 9.66
   },
   {
+   "t": "2026-12-11T18:22",
+   "title": "포스코그룹 임원인사…김영규‧변상칠 전무 승진",
+   "url": "https://www.thebigdata.co.kr/view.php?ud=202612111653499600570d99e4c8_23",
+   "src": "thebigdata.co.kr",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 9.66
+  },
+  {
    "t": "2026-12-11T17:05",
    "title": "한미약품, 북경한미 동사회 재편…이해상충 해소 범위에 쏠린 눈",
    "url": "https://www.topdaily.kr/articles/113443",
@@ -28294,6 +28838,16 @@
    "why": "테마",
    "sector": "바이오",
    "s": 3,
+   "r": 9.63
+  },
+  {
+   "t": "2026-12-13T08:20",
+   "title": "세븐일레븐, 글로벌 인기 디저트 7종 최대 20% 할인",
+   "url": "https://www.straightnews.co.kr/news/articleView.html?idxno=317574",
+   "src": "straightnews.co.kr",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
    "r": 9.63
   },
   {
@@ -28697,6 +29251,16 @@
    "r": 9.31
   },
   {
+   "t": "2026-12-13T08:04",
+   "title": "광양제철소, 포스코그룹 2027년 조직개편·임원인사 단행",
+   "url": "https://sports.donga.com/region/article/all/20261213/135188618/1",
+   "src": "동아일보",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 9.31
+  },
+  {
    "t": "2026-12-11T17:32",
    "title": "예산군보건소, 집으로 찾아가는 통합돌봄…복지부장관 표창",
    "url": "https://www.ajunews.com/view/20261211172636522",
@@ -28947,16 +29511,6 @@
    "r": 9.09
   },
   {
-   "t": "2026-12-11T17:18",
-   "title": "포스코, 조직 안정 속 미래사업 속도···'트리플 코어' 실행력 '업'",
-   "url": "https://www.pointdaily.co.kr/news/articleView.html?idxno=329707",
-   "src": "pointdaily.co.kr",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 9.08
-  },
-  {
    "t": "2026-12-12T08:36",
    "title": "AI 해킹에 美 주정부 행정망 마비…메릴랜드 비상사태 선포",
    "url": "http://www.4th.kr/news/articleView.html?idxno=2124035",
@@ -29115,6 +29669,16 @@
    "sector": "가상자산",
    "s": 2.5,
    "r": 9.03
+  },
+  {
+   "t": "2026-12-11T16:04",
+   "title": "포스코그룹, AX·GX 전환 가속…실무형 임원 중심 조직개편",
+   "url": "https://www.pointe.co.kr/news/articleView.html?idxno=89228",
+   "src": "pointe.co.kr",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 9.02
   },
   {
    "t": "2026-12-12T00:02",
@@ -29317,16 +29881,6 @@
    "r": 8.83
   },
   {
-   "t": "2026-12-11T18:22",
-   "title": "잊혀지는 ‘TJ’…3년째 기일 참배 확인 안 되는 장인화 포스코그룹 회...",
-   "url": "https://www.thebigdata.co.kr/view.php?ud=202612111507358948570d99e4c8_23",
-   "src": "thebigdata.co.kr",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 8.82
-  },
-  {
    "t": "2026-12-12T00:05",
    "title": "러, 우크라 자포리자서 노선버스 공격…\"20명 사망·11명 부상\"",
    "url": "https://www.news1.kr/world/europe/6384595",
@@ -29397,6 +29951,16 @@
    "r": 8.79
   },
   {
+   "t": "2026-12-11T16:48",
+   "title": "포스코그룹, 조직 안정·실행력 초점 2027년 정기 임원인사…'중국전략...",
+   "url": "https://www.widedaily.com/news/articleView.html?idxno=306275",
+   "src": "widedaily.com",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 8.78
+  },
+  {
    "t": "2026-12-13T06:34",
    "title": "국내 금값 올해 24% 하락…KRX 개장 후 최대 낙폭",
    "url": "https://www.kbmaeil.com/article/20261213500024",
@@ -29425,6 +29989,16 @@
    "sector": "기타",
    "s": 2.5,
    "r": 8.75
+  },
+  {
+   "t": "2026-12-13T08:10",
+   "title": "BBQ, 에티오피아 등 동아프리카 4개국 진출…내년 1월 첫 매장",
+   "url": "https://www.shinailbo.co.kr/news/articleView.html?idxno=5094222",
+   "src": "shinailbo.co.kr",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": 8.74
   },
   {
    "t": "2026-12-11T17:14",
@@ -29637,16 +30211,6 @@
    "r": 8.57
   },
   {
-   "t": "2026-12-11T17:12",
-   "title": "[프로필] '전략·투자통' 김동윤, 포스코홀딩스 에너지자원 총괄",
-   "url": "https://www.financialpost.co.kr/news/articleView.html?idxno=306444",
-   "src": "파이낸셜포스트",
-   "why": "테마",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 8.54
-  },
-  {
    "t": "2026-12-13T07:16",
    "title": "24개월 최고 연 7.00%…케이뱅크 '마이키즈 적금' [이주의 은행 적금금리...",
    "url": "https://www.fntimes.com/html/view.php?ud=2026121110455375751b5a221379_18",
@@ -29717,16 +30281,6 @@
    "r": 8.49
   },
   {
-   "t": "2026-12-11T17:38",
-   "title": "포스코그룹, 회장 선임 프로세스 속 실무 중심·AX·GX 가속",
-   "url": "https://www.wikileaks-kr.org/news/articleView.html?idxno=196212",
-   "src": "wikileaks-kr.org",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 8.47
-  },
-  {
    "t": "2026-12-12T06:00",
    "title": "李, '우회파병론' 직격…'종전 등' 조건 빼버린 정청래 “재검토”에 반...",
    "url": "https://www.etnews.com/20261211000330",
@@ -29753,16 +30307,6 @@
    "src": "dongponews.net",
    "why": "기업",
    "sector": "지정학·유가",
-   "s": 2.5,
-   "r": 8.44
-  },
-  {
-   "t": "2026-12-12T08:46",
-   "title": "포스코그룹 중국 산업 변화 대응력 높인다 : 지주사에 중국전략담당 신...",
-   "url": "https://www.huffingtonpost.kr/article/262874",
-   "src": "huffingtonpost.kr",
-   "why": "기업",
-   "sector": "철강·화학",
    "s": 2.5,
    "r": 8.44
   },
@@ -29805,16 +30349,6 @@
    "sector": "바이오",
    "s": 4,
    "r": 8.43
-  },
-  {
-   "t": "2026-12-11T17:34",
-   "title": "포스코그룹, 'AX전략실'로 간판 바꾸고 탄소중립 조직 통합...실무 임원...",
-   "url": "https://www.livebiz.today/news/articleView.html?idxno=207538",
-   "src": "livebiz.today",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 8.41
   },
   {
    "t": "2026-12-11T18:10",
@@ -29925,26 +30459,6 @@
    "sector": "기타",
    "s": 2.5,
    "r": 8.36
-  },
-  {
-   "t": "2026-12-11T16:06",
-   "title": "포스코그룹, 회장 선임 앞둔 '실무형 인사'…전략 실행력 초점",
-   "url": "https://www.newsworks.co.kr/news/articleView.html?idxno=906442",
-   "src": "newsworks.co.kr",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 8.35
-  },
-  {
-   "t": "2026-12-11T16:20",
-   "title": "포스코그룹, 회장 선임 앞두고 실무 인사 단행…中 전략담당도 신설",
-   "url": "https://www.edaily.co.kr/News/Read?newsId=03384966645677536&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
-   "src": "이데일리",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 8.35
   },
   {
    "t": "2026-12-12T06:00",
@@ -30177,6 +30691,16 @@
    "r": 8.22
   },
   {
+   "t": "2026-12-13T08:20",
+   "title": "세종대, 정부초청 우수교환학생 지원사업 선정",
+   "url": "https://www.naeil.com/news/read/612143?ref=naver",
+   "src": "naeil.com",
+   "why": "기업",
+   "sector": "기타",
+   "s": 4,
+   "r": 8.22
+  },
+  {
    "t": "2026-12-11T20:48",
    "title": "美무역대표 \"한국 자동차가 중국산 부품 세탁\" 비판",
    "url": "http://www.inews24.com/view/2036667",
@@ -30245,6 +30769,16 @@
    "sector": "지정학·유가",
    "s": -3,
    "r": 8.18
+  },
+  {
+   "t": "2026-12-11T16:52",
+   "title": "포스코그룹 정기 임원인사·조직개편…\"미래 경쟁력 확보 주안점\"",
+   "url": "https://www.cnbizm.com/news/articleView.html?idxno=324665",
+   "src": "cnbizm.com",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 8.16
   },
   {
    "t": "2026-12-12T00:44",
@@ -30504,6 +31038,16 @@
    "why": "빅네임",
    "sector": "AI·데이터센터",
    "s": 4,
+   "r": 8
+  },
+  {
+   "t": "2026-12-13T08:30",
+   "title": "스킨케어 이어 헤어케어…K뷰티, 두발용 제품 수출 42% 늘었다",
+   "url": "https://www.sentv.co.kr/article/view/sentv202612130005",
+   "src": "서울경제TV",
+   "why": "테마",
+   "sector": "화장품·소비재",
+   "s": 1,
    "r": 8
   },
   {
@@ -31477,6 +32021,16 @@
    "r": 7.37
   },
   {
+   "t": "2026-12-11T16:42",
+   "title": "포스코그룹, 정기 임원인사 단행…\"AX·GX 전환 속도\"",
+   "url": "https://www.mydaily.co.kr/page/view/2026121116400117973",
+   "src": "mydaily.co.kr",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 7.36
+  },
+  {
    "t": "2026-12-11T17:03",
    "title": "애니파이브, 인니 'IISE 2026' 참가… 한국형 AI 기반 IP·R&D 원스톱 플...",
    "url": "https://www.etnews.com/20261211000348",
@@ -31655,6 +32209,16 @@
    "sector": "조선·방산",
    "s": 2.5,
    "r": 7.2
+  },
+  {
+   "t": "2026-12-13T08:29",
+   "title": "비트코인 4만달러대로 폭락하자…'두 배 수익'에 베팅하는 서학개미",
+   "url": "https://news.tvchosun.com/site/data/html_dir/2026/12/13/2026121390008.html",
+   "src": "TV조선",
+   "why": "시장",
+   "sector": "가상자산",
+   "s": 3,
+   "r": 7.18
   },
   {
    "t": "2026-12-11T17:01",
@@ -31867,6 +32431,16 @@
    "r": 7.02
   },
   {
+   "t": "2026-12-13T08:28",
+   "title": "풀무원, 고객 57만명 정보 유출…침해 경로 차단·보안 강화",
+   "url": "https://www.straightnews.co.kr/news/articleView.html?idxno=317579",
+   "src": "straightnews.co.kr",
+   "why": "테마",
+   "sector": "양자·보안",
+   "s": -3,
+   "r": 7.02
+  },
+  {
    "t": "2026-12-11T20:30",
    "title": "로베코자산운용 \"韓 증시 AI만 있는 게 아냐…방산·조선 등 넓혀야\"",
    "url": "https://www.fntimes.com/html/view.php?ud=202612112023007876179ad43907_18",
@@ -31913,6 +32487,16 @@
    "src": "스페셜경제",
    "why": "매크로",
    "sector": "금리·환율",
+   "s": 1,
+   "r": 6.99
+  },
+  {
+   "t": "2026-12-13T08:26",
+   "title": "연말 절세계좌 고객 잡기…증권사, 연금 이전·ISA 전환에 상품권까지",
+   "url": "https://www.sentv.co.kr/article/view/sentv202612130004",
+   "src": "서울경제TV",
+   "why": "테마",
+   "sector": "금융",
    "s": 1,
    "r": 6.99
   },
@@ -32037,6 +32621,16 @@
    "r": 6.9
   },
   {
+   "t": "2026-12-11T17:26",
+   "title": "포스코, 2027년 정기 임원인사 단행…‘안정 속 AI 전환·현장 실행력 강...",
+   "url": "https://www.kbmaeil.com/article/20261211500194",
+   "src": "kbmaeil.com",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 6.9
+  },
+  {
    "t": "2026-12-12T22:36",
    "title": "러시아·우크라이나, 성탄절 휴전 발표에도 날짜 '엇갈려'…긴장 여전",
    "url": "https://www.ikbc.co.kr/article/view/kbc202612120051",
@@ -32045,6 +32639,16 @@
    "sector": "지정학·유가",
    "s": 1,
    "r": 6.9
+  },
+  {
+   "t": "2026-12-11T16:40",
+   "title": "포스코그룹, 조직개편·임원인사…핵심 키워드에 'AI·안전'",
+   "url": "https://www.etnews.com/20261211000337",
+   "src": "전자신문",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 6.89
   },
   {
    "t": "2026-12-11T16:12",
@@ -32967,16 +33571,6 @@
    "r": 6.16
   },
   {
-   "t": "2026-12-11T16:50",
-   "title": "포스코그룹, '안정 속 실행' 실무 임원 인사···지주·사업사 핵심 인...",
-   "url": "https://www.seoulfn.com/news/articleView.html?idxno=645609",
-   "src": "서울파이낸스",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 6.14
-  },
-  {
    "t": "2026-12-11T17:19",
    "title": "김상욱의 'AI 승부수' 조선소로, 316억 투입해 생산공정 혁신",
    "url": "https://www.pressian.com/pages/articles/2026121117190265408?utm_source=naver&utm_medium=search",
@@ -33267,6 +33861,16 @@
    "r": 5.85
   },
   {
+   "t": "2026-12-13T08:23",
+   "title": "키키, ‘와이키키’로 美 빌보드 ‘2026 최고의 K팝 앨범’ 선정",
+   "url": "https://sports.khan.co.kr/article/202612130822003?pt=nv",
+   "src": "경향신문",
+   "why": "기업",
+   "sector": "게임·엔터",
+   "s": 4,
+   "r": 5.85
+  },
+  {
    "t": "2026-12-11T17:34",
    "title": "이재근 KB금융 회장 3년 과제... 비은행 이익 확대와 리딩플랫폼 전환",
    "url": "https://www.pressman.kr/news/articleView.html?idxno=104943",
@@ -33485,6 +34089,16 @@
    "sector": "게임·엔터",
    "s": 4,
    "r": 5.68
+  },
+  {
+   "t": "2026-12-11T17:04",
+   "title": "포스코, 정기 임원인사·조직개편 발표…'안전 임원 유임·실무 인재 전...",
+   "url": "http://www.srtimes.kr/news/articleView.html?idxno=220140",
+   "src": "srtimes.kr",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 5.67
   },
   {
    "t": "2026-12-11T18:19",
@@ -33885,16 +34499,6 @@
    "sector": "바이오",
    "s": 2.5,
    "r": 5.32
-  },
-  {
-   "t": "2026-12-11T16:20",
-   "title": "회장 인선 앞둔 포스코그룹, '안정' 택했다 … AI전환, 안전 강화",
-   "url": "https://biz.newdaily.co.kr/site/data/html/2026/12/11/2026121150254.html",
-   "src": "newdaily.co.kr",
-   "why": "테마",
-   "sector": "철강·화학",
-   "s": 1,
-   "r": 5.31
   },
   {
    "t": "2026-12-12T11:12",
@@ -34307,6 +34911,16 @@
    "r": 4.88
   },
   {
+   "t": "2026-12-11T16:12",
+   "title": "포스코, 회장 선임 절차 앞서 'AI 전환-R&D 강화' 조직개편",
+   "url": "https://www.mt.co.kr/industry/2026/12/11/2026121115593826241",
+   "src": "머니투데이",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 4.88
+  },
+  {
    "t": "2026-12-11T16:58",
    "title": "부산 기장, 2조원 규모 방사선 인프라 기반 첨단 의료산업 육성",
    "url": "https://www.factin.co.kr/news/articleView.html?idxno=7544",
@@ -34527,6 +35141,16 @@
    "r": 4.64
   },
   {
+   "t": "2026-12-11T16:24",
+   "title": "포스코그룹, 2027년 정기 인사…회장 선임 앞두고 실무 임원 중심",
+   "url": "https://www.businessplus.kr/news/articleView.html?idxno=121349",
+   "src": "businessplus.kr",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 4.64
+  },
+  {
    "t": "2026-12-11T18:00",
    "title": "도로파임에 '보수팩' 붙인다…인천시 공무원 특허 개발",
    "url": "https://news.ifm.kr/news/articleView.html?idxno=487046",
@@ -34585,6 +35209,16 @@
    "sector": "게임·엔터",
    "s": 2.5,
    "r": 4.58
+  },
+  {
+   "t": "2026-12-11T16:56",
+   "title": "포스코그룹 조직 개편하고 임원인사 실시, \"계열사 본부장 인사는 회장...",
+   "url": "https://www.businesspost.co.kr/BP?command=article_view&num=454328",
+   "src": "비즈니스포스트",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 4.57
   },
   {
    "t": "2026-12-11T19:07",
@@ -34655,16 +35289,6 @@
    "sector": "기판·MLCC",
    "s": 1,
    "r": 4.45
-  },
-  {
-   "t": "2026-12-11T16:40",
-   "title": "포스코그룹, 실무 임원 인사 단행…탄소중립에너지실 신설",
-   "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4449233",
-   "src": "연합인포맥스",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 4.44
   },
   {
    "t": "2026-12-12T10:30",
@@ -34767,6 +35391,16 @@
    "r": 4.37
   },
   {
+   "t": "2026-12-11T16:36",
+   "title": "포스코, 회장 선임 앞두고 실무 인사…AI·탈탄소 조직 강화",
+   "url": "https://zdnet.co.kr/view/?no=20261211163602",
+   "src": "지디넷코리아",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 4.32
+  },
+  {
    "t": "2026-12-11T20:55",
    "title": "처이, 최대주주 BC 파트너스 관계사서 2억 달러 자사주 매입",
    "url": "https://www.datatooza.com/article/20261211205541301752ef366ab3_80",
@@ -34867,16 +35501,6 @@
    "r": 4.24
   },
   {
-   "t": "2026-12-11T16:45",
-   "title": "포스코그룹, 실무 임원 중심 인사 단행···트리플 코어 실행력↑",
-   "url": "http://www.enewstoday.co.kr/news/articleView.html?idxno=2503553",
-   "src": "enewstoday.co.kr",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 4.23
-  },
-  {
    "t": "2026-12-11T17:52",
    "title": "수출 1조달러 달성 주역 'AEO 기업'",
    "url": "https://www.taxtimes.co.kr/news/article.html?no=278225",
@@ -34925,16 +35549,6 @@
    "sector": "기타",
    "s": 4,
    "r": 4.18
-  },
-  {
-   "t": "2026-12-13T06:02",
-   "title": "생산·구매통이 직접 판다⋯ 포스코 등 철강 4사 ‘수익성 승부수’",
-   "url": "https://www.viva100.com/article/20261213500009",
-   "src": "브릿지경제",
-   "why": "테마",
-   "sector": "철강·화학",
-   "s": 1,
-   "r": 4.15
   },
   {
    "t": "2026-12-12T07:00",
@@ -35255,16 +35869,6 @@
    "sector": "기타",
    "s": 3,
    "r": 3.67
-  },
-  {
-   "t": "2026-12-11T18:22",
-   "title": "포스코그룹 임원인사…김영규‧변상칠 전무 승진",
-   "url": "https://www.thebigdata.co.kr/view.php?ud=202612111653499600570d99e4c8_23",
-   "src": "thebigdata.co.kr",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 3.66
   },
   {
    "t": "2026-12-11T15:50",
@@ -35597,16 +36201,6 @@
    "r": 3.34
   },
   {
-   "t": "2026-12-13T08:04",
-   "title": "광양제철소, 포스코그룹 2027년 조직개편·임원인사 단행",
-   "url": "https://sports.donga.com/region/article/all/20261213/135188618/1",
-   "src": "동아일보",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 3.31
-  },
-  {
    "t": "2026-12-11T15:45",
    "title": "美 FBI·사이버사령부 등 해킹 당해…직원 '10만 명' 정보 유출",
    "url": "https://www.hankookilbo.com/news/article/A2026121113500005034?did=NA",
@@ -35767,16 +36361,6 @@
    "r": 3.04
   },
   {
-   "t": "2026-12-11T16:04",
-   "title": "포스코그룹, AX·GX 전환 가속…실무형 임원 중심 조직개편",
-   "url": "https://www.pointe.co.kr/news/articleView.html?idxno=89228",
-   "src": "pointe.co.kr",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 3.02
-  },
-  {
    "t": "2026-12-11T17:34",
    "title": "생산적금융 ISA 법안 통과…2027년부터 이자·배당 비과세",
    "url": "https://www.vegannews.co.kr/news/article.html?no=420238",
@@ -35795,6 +36379,16 @@
    "sector": "금융",
    "s": 1,
    "r": 3.01
+  },
+  {
+   "t": "2026-12-12T07:44",
+   "title": "포스코그룹, 실무중심 임원 인사 ·조직개편 단행..\"미래 경쟁력 확보\"",
+   "url": "https://kpenews.com/View.aspx?No=4355200",
+   "src": "kpenews.com",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 2.97
   },
   {
    "t": "2026-12-12T20:02",
@@ -35935,16 +36529,6 @@
    "sector": "자동차",
    "s": 4,
    "r": 2.81
-  },
-  {
-   "t": "2026-12-11T16:48",
-   "title": "포스코그룹, 조직 안정·실행력 초점 2027년 정기 임원인사…'중국전략...",
-   "url": "https://www.widedaily.com/news/articleView.html?idxno=306275",
-   "src": "widedaily.com",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 2.78
   },
   {
    "t": "2026-12-11T17:38",
@@ -36377,10 +36961,10 @@
    "r": 2.17
   },
   {
-   "t": "2026-12-11T16:52",
-   "title": "포스코그룹 정기 임원인사·조직개편…\"미래 경쟁력 확보 주안점\"",
-   "url": "https://www.cnbizm.com/news/articleView.html?idxno=324665",
-   "src": "cnbizm.com",
+   "t": "2026-12-11T16:02",
+   "title": "포스코그룹, 2027년 조직개편·임원인사…AX·GX 실행력 강화",
+   "url": "https://www.pinpointnews.co.kr/news/articleView.html?idxno=513451",
+   "src": "핀포인트뉴스",
    "why": "기업",
    "sector": "철강·화학",
    "s": 2.5,
@@ -36534,6 +37118,16 @@
    "why": "기업",
    "sector": "양자·보안",
    "s": 0.5,
+   "r": 1.83
+  },
+  {
+   "t": "2026-12-13T08:12",
+   "title": "\"AI로 퀵서비스 시장 공략...피클 같은 AI 에이전트도 적극 지원\"",
+   "url": "https://www.digitaltoday.co.kr/news/articleView.html?idxno=722134",
+   "src": "디지털투데이",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
    "r": 1.83
   },
   {
@@ -36797,16 +37391,6 @@
    "r": 1.37
   },
   {
-   "t": "2026-12-11T16:42",
-   "title": "포스코그룹, 정기 임원인사 단행…\"AX·GX 전환 속도\"",
-   "url": "https://www.mydaily.co.kr/page/view/2026121116400117973",
-   "src": "mydaily.co.kr",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 1.36
-  },
-  {
    "t": "2026-12-12T08:02",
    "title": "코오롱티슈진 임상 재도전…코오롱, '부담 가중'",
    "url": "https://news.dealsitetv.com/articles/179919",
@@ -36987,16 +37571,6 @@
    "r": 0.92
   },
   {
-   "t": "2026-12-11T17:26",
-   "title": "포스코, 2027년 정기 임원인사 단행…‘안정 속 AI 전환·현장 실행력 강...",
-   "url": "https://www.kbmaeil.com/article/20261211500194",
-   "src": "kbmaeil.com",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 0.9
-  },
-  {
    "t": "2026-12-12T07:32",
    "title": "AI 투자 열풍에 수익성 의문…\"관련 기업도 피해 입을 수 있다\"",
    "url": "https://www.tokenpost.kr/news/cryptocurrency/453595",
@@ -37015,16 +37589,6 @@
    "sector": "기타",
    "s": 2.5,
    "r": 0.9
-  },
-  {
-   "t": "2026-12-11T16:40",
-   "title": "포스코그룹, 조직개편·임원인사…핵심 키워드에 'AI·안전'",
-   "url": "https://www.etnews.com/20261211000337",
-   "src": "전자신문",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": 0.89
   },
   {
    "t": "2026-12-11T15:46",
@@ -37175,6 +37739,16 @@
    "sector": "양자·보안",
    "s": -1,
    "r": 0.59
+  },
+  {
+   "t": "2026-12-11T17:16",
+   "title": "포스코그룹, AI·탈탄소 조직 강화···2027년 실무 임원 중심 인사",
+   "url": "https://www.smartbizn.com/news/articleView.html?idxno=162277",
+   "src": "smartbizn.com",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
+   "r": 0.58
   },
   {
    "t": "2026-12-12T13:14",
@@ -37607,16 +38181,6 @@
    "r": -0.32
   },
   {
-   "t": "2026-12-11T17:04",
-   "title": "포스코, 정기 임원인사·조직개편 발표…'안전 임원 유임·실무 인재 전...",
-   "url": "http://www.srtimes.kr/news/articleView.html?idxno=220140",
-   "src": "srtimes.kr",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": -0.33
-  },
-  {
    "t": "2026-12-11T17:50",
    "title": "긴축 경계·AI주 매도에 코스피 5.36% 하락 마감",
    "url": "https://www.vegannews.co.kr/news/article.html?no=420245",
@@ -37624,6 +38188,16 @@
    "why": "시장",
    "sector": "증시·정책",
    "s": 1,
+   "r": -0.33
+  },
+  {
+   "t": "2026-12-12T19:16",
+   "title": "포스코그룹, 2027년 조직개편·임원인사…실무 임원 중심 인사",
+   "url": "https://www.gukjenews.com/news/articleView.html?idxno=3780106",
+   "src": "gukjenews.com",
+   "why": "기업",
+   "sector": "철강·화학",
+   "s": 2.5,
    "r": -0.33
   },
   {
@@ -37807,6 +38381,16 @@
    "r": -0.73
   },
   {
+   "t": "2026-12-13T08:14",
+   "title": "[금리·물가 예측] 휘발유 꺾이자 12월 CPI -0.1% 상회 확률 57%…하루 새...",
+   "url": "http://coinreaders.com/278298",
+   "src": "coinreaders.com",
+   "why": "매크로",
+   "sector": "금리·환율",
+   "s": 1,
+   "r": -0.73
+  },
+  {
    "t": "2026-12-11T16:40",
    "title": "울산시 남부권 광역관광 경쟁력 강화 및 민간투자 유치 박차",
    "url": "https://www.ksilbo.co.kr/news/articleView.html?idxno=1074995",
@@ -37917,16 +38501,6 @@
    "r": -1.05
   },
   {
-   "t": "2026-12-11T16:12",
-   "title": "포스코, 회장 선임 절차 앞서 'AI 전환-R&D 강화' 조직개편",
-   "url": "https://www.mt.co.kr/industry/2026/12/11/2026121115593826241",
-   "src": "머니투데이",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": -1.12
-  },
-  {
    "t": "2026-12-11T16:16",
    "title": "[오늘의 금융지주] 하나금융·KB금융·한국투자금융지주",
    "url": "http://www.financialreview.co.kr/news/articleView.html?idxno=47077",
@@ -38027,14 +38601,14 @@
    "r": -1.35
   },
   {
-   "t": "2026-12-11T16:24",
-   "title": "포스코그룹, 2027년 정기 인사…회장 선임 앞두고 실무 임원 중심",
-   "url": "https://www.businessplus.kr/news/articleView.html?idxno=121349",
-   "src": "businessplus.kr",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": -1.36
+   "t": "2026-12-13T08:20",
+   "title": "미국, 양자컴·첨단 반도체 기술 수출 통제 강화 확대",
+   "url": "https://www.gametoc.co.kr/news/articleView.html?idxno=113979",
+   "src": "gametoc.co.kr",
+   "why": "테마",
+   "sector": "반도체",
+   "s": 1,
+   "r": -1.35
   },
   {
    "t": "2026-12-12T07:23",
@@ -38087,16 +38661,6 @@
    "r": -1.41
   },
   {
-   "t": "2026-12-11T16:56",
-   "title": "포스코그룹 조직 개편하고 임원인사 실시, \"계열사 본부장 인사는 회장...",
-   "url": "https://www.businesspost.co.kr/BP?command=article_view&num=454328",
-   "src": "비즈니스포스트",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": -1.43
-  },
-  {
    "t": "2026-12-11T16:30",
    "title": "KIAT, 기술사업화 행사 개최…대학 기술과 기업·투자 연결 모색",
    "url": "http://www.thefirstmedia.net/news/articleView.html?idxno=216210",
@@ -38145,16 +38709,6 @@
    "sector": "게임·엔터",
    "s": 4,
    "r": -1.67
-  },
-  {
-   "t": "2026-12-11T16:36",
-   "title": "포스코, 회장 선임 앞두고 실무 인사…AI·탈탄소 조직 강화",
-   "url": "https://zdnet.co.kr/view/?no=20261211163602",
-   "src": "지디넷코리아",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": -1.68
   },
   {
    "t": "2026-12-12T15:14",
@@ -38215,6 +38769,16 @@
    "sector": "기타",
    "s": 2.5,
    "r": -1.81
+  },
+  {
+   "t": "2026-12-13T08:14",
+   "title": "[코인 예측] 비트코인(BTC) 4만 5,000달러 재하락 확률 65%, 하루 새 15%p...",
+   "url": "http://coinreaders.com/278297",
+   "src": "coinreaders.com",
+   "why": "기업",
+   "sector": "가상자산",
+   "s": 4.5,
+   "r": -1.83
   },
   {
    "t": "2026-12-12T09:48",
@@ -38557,16 +39121,6 @@
    "r": -2.94
   },
   {
-   "t": "2026-12-12T07:44",
-   "title": "포스코그룹, 실무중심 임원 인사 ·조직개편 단행..\"미래 경쟁력 확보\"",
-   "url": "https://kpenews.com/View.aspx?No=4355200",
-   "src": "kpenews.com",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": -3.03
-  },
-  {
    "t": "2026-12-11T16:16",
    "title": "[오늘의 주목주] '금리 인상 우려' 하나금융지주 9%대 하락, 코스피 외인...",
    "url": "https://www.businesspost.co.kr/BP?command=article_view&num=454315",
@@ -38715,16 +39269,6 @@
    "sector": "금융",
    "s": 2.5,
    "r": -3.74
-  },
-  {
-   "t": "2026-12-11T16:02",
-   "title": "포스코그룹, 2027년 조직개편·임원인사…AX·GX 실행력 강화",
-   "url": "https://www.pinpointnews.co.kr/news/articleView.html?idxno=513451",
-   "src": "핀포인트뉴스",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": -3.84
   },
   {
    "t": "2026-12-11T18:44",
@@ -39027,16 +39571,6 @@
    "r": -5.33
   },
   {
-   "t": "2026-12-11T17:16",
-   "title": "포스코그룹, AI·탈탄소 조직 강화···2027년 실무 임원 중심 인사",
-   "url": "https://www.smartbizn.com/news/articleView.html?idxno=162277",
-   "src": "smartbizn.com",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": -5.42
-  },
-  {
    "t": "2026-12-12T06:22",
    "title": "연준 월러 \"2027년 금리 추가 인상 가능…물가 안정돼야 인하\"",
    "url": "https://www.tokenpost.kr/news/economy/453580",
@@ -39185,16 +39719,6 @@
    "sector": "양자·보안",
    "s": 0.5,
    "r": -6.3
-  },
-  {
-   "t": "2026-12-12T19:16",
-   "title": "포스코그룹, 2027년 조직개편·임원인사…실무 임원 중심 인사",
-   "url": "https://www.gukjenews.com/news/articleView.html?idxno=3780106",
-   "src": "gukjenews.com",
-   "why": "기업",
-   "sector": "철강·화학",
-   "s": 2.5,
-   "r": -6.33
   },
   {
    "t": "2026-12-12T01:20",
@@ -39515,6 +40039,16 @@
    "sector": "금리·환율",
    "s": 1,
    "r": -13.46
+  },
+  {
+   "t": "2026-12-13T08:15",
+   "title": "무역보험공사, '안심 수출 파트너스 DAY' 개최",
+   "url": "http://www.enewstoday.co.kr/news/articleView.html?idxno=2503766",
+   "src": "enewstoday.co.kr",
+   "why": "테마",
+   "sector": "금융",
+   "s": 2.5,
+   "r": -13.63
   },
   {
    "t": "2026-12-12T00:20",
