@@ -407,7 +407,9 @@ const JUNK_SPORTS = /김하성|이정후|김혜성|손흥민|이강인|황희찬
 const JUNK_FAMILY = /(이재용|정의선|최태원|구광모|신동빈|김승연|정용진|이부진|이서현|회장|부회장|오너|총수|재벌)[^…]{0,25}(장남|장녀|차남|차녀|자녀|아들|딸|손자|손녀|사위|며느리|혼사|결혼|이혼|열애)|(장남|장녀|자녀|아들|딸)[은는이가의]?\s[^…]{0,20}(이재용|정의선|최태원|구광모|신동빈|회장)/;
 const JUNK_LOCAL = /(^|[\s‘"])[가-힣]{2,4} (내년|20\d\d년?) ?예산 [\d,조]+억|교육청|국정원|[가-힣]{1,4}(시|군|구|도)\s?(내년|20\d\d년?)\s?(본)?예산|예산 [\d,조]+억(원)? 확정|(시|군|구|도)의회|사회단체|유치 최적/;
 const JUNK_PROMO = /청약 (접수|진행|일정)|임의공급|무순위|분양 (돌입|개시|나서|예정|중)|견본주택|모델하우스|상가[^…]{0,6}(눈길|분양)|입주자 모집|셰프|세트 출시|레시피|팝업 ?스토어|기획전|할인 ?(행사|이벤트)|학회서[^…]{0,30}소개|체험단|시식/;
-export const isFillJunk = (t) => (JUNK_SPORTS.test(t) && !/로봇|휴머노이드|AI|반도체/.test(t)) || (JUNK_FAMILY.test(t) && !/지분|증여|상속|승계|경영권/.test(t)) || (JUNK_LOCAL.test(t) && !BIG.test(t)) || JUNK_PROMO.test(t);   // 뉴욕시의회 아마존 규제처럼 빅네임 얽힌 건 남김
+// 연예(12-13 일요일판에 구준엽 근황, 영화 '폭설' 소개가 섞임 — 주말엔 후보가 적어 이런 게 올라옴). '정황 포착'·'화이자와 결별' 같은 재료 기사는 남김
+const JUNK_CELEB = /근황|사별|열애|파경|팬미팅|예능|드라마 종영|개봉 확정|영화 ['‘"][^'’"]{1,20}['’"]\s?["“]|영화 ['‘"][^'’"]{1,20}['’"][^…]{0,12}(합류|캐스팅|출연|개봉|티저|흥행|연속 1위|호흡)|주연(을|으로|작| 배우|한 )|출연(한|해|작| 배우| 확정)/;
+export const isFillJunk = (t) => JUNK_CELEB.test(t) || (JUNK_SPORTS.test(t) && !/로봇|휴머노이드|AI|반도체/.test(t)) || (JUNK_FAMILY.test(t) && !/지분|증여|상속|승계|경영권/.test(t)) || (JUNK_LOCAL.test(t) && !BIG.test(t)) || JUNK_PROMO.test(t);   // 뉴욕시의회 아마존 규제처럼 빅네임 얽힌 건 남김
 export function liveFill(state, now = Date.now(), { total = 30, marketN = 10, bigTotal = 40, perSector = 7, rank = null, ruleWeight = 0.5, lead = null, interest = null, moved = null, perCompany = 1, scored = false } = {}) {
   const from = fillFrom(now), to = new Date(now + 9 * 3600e3).toISOString().slice(0, 16);
   const seen = new Set();
