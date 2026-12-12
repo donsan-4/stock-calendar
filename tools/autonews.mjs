@@ -28,6 +28,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { pick as pickTop, liveFill, fillFrom, leadWords, listed, sameEvent, isFillJunk } from "./tgnews.mjs";
+import { aiPick } from "./newspick.mjs";
 import { trainCurator } from "./curator.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -340,7 +341,7 @@ async function main() {
   const top = pickTop({ themes: logThemes }, { total: AUTO_TOTAL, perTheme: 3, marketMax: 3 });
   const topUrls = new Set(top.map((c) => c.url));
   for (const t of logThemes) for (const c of t.candidates) c.picked = topUrls.has(c.url);
-  let livePool = null, bigDay = false;
+  let livePool = null, bigDay = false, aiInfo = null;
   let shown = top.map((c) => ({ theme: c.theme, title: c.title.replace(/^(단독|속보)\]/, "[$1]"), url: c.url, ...(OUTLETS[outletOf(c.url).host] ? { src: OUTLETS[outletOf(c.url).host] } : {}), date: c.t, outlets: c.outlets, ...(c.exclusive ? { exclusive: true } : {}) }));
   // 실시간 속보 기록(disclosure-data 브랜치 tgnews.json)이 충분하면 그걸로 채움 — 전날 낮 기사·언론사 한 곳만 쓴 회사 소식까지 잡힘
   try {
@@ -349,16 +350,23 @@ async function main() {
     listed(st.listed);   // 상장사 이름(DART) — 트레이더 눈 점수가 '종목에 꽂히는 기사'를 가릴 때 씀
     const rank = curatorFor(logDir, date, st);
     const moved = await movedNames(date);   // 어제 돈 들어온 종목(장마감 상위 목록, 고가 +10%↑) — 못 받으면 빈 채로
-    const f = liveFill(st, now, { rank, lead: leadWords(date), interest, moved });   // 기본 30(시장 10+재료 20), 큰 이슈 날 40
+    const lead = leadWords(date);
+    const f = liveFill(st, now, { rank, lead, interest, moved });   // 기본 30(시장 10+재료 20), 큰 이슈 날 40
     if (moved.size) console.log(`어제 움직인 종목 ${moved.size}개 · 화면에 ${f.news.filter((x) => x.moved).length}건`);
     if (rank) console.log(`사람 눈 점수: 고른 기사 ${rank.size.pos}건 · 안 고른 기사 ${rank.size.neg}건으로 배움`);
     // 나중에 '매니저 목록 vs 자동' 겹침을 다시 잴 수 있게 그날 후보 전체(제목·주소·점수만)를 기록에 남김 — tools/newsrecall.mjs
     livePool = f.ranked.map((x) => ({ t: x.t, title: x.title, url: x.url, src: x.src, why: x.why, sector: x.sector, s: x.s, r: x.r }));
     console.log(`실시간 기록: ${f.from} 이후 ${f.pool}건 → ${f.news.length}건 · 큰 이야기 ${f.narrative.word} ${f.narrative.n}건${f.big ? " (큰 이슈 날 40건)" : ""}`);
     if (f.news.length >= 10) { shown = f.news; bigDay = f.big; }
+    // 2026-12-13 사용자 결정: 최종 30건은 Claude가 고름(tools/newspick.mjs). 실패하면 위 규칙 결과 그대로
+    try {
+      const ai = await aiPick(f.ranked, { date, moved, hot: lead?.hot || [] });
+      if (ai) { shown = ai.news; bigDay = ai.big; aiInfo = { groups: ai.groups, shortlist: ai.shortlist, n: ai.news.length }; }
+      else console.log("Claude 선별 없음 — 규칙 결과로 올림");
+    } catch (e) { console.log("Claude 선별 실패 — 규칙 결과로 올림", e.message); }
   } catch (e) { console.log("실시간 기록 못 읽음 — 테마 묶음 수집분으로 채움", e.message); }
   const all = loadWin(AUTO_FILE).AUTONEWS || {};
-  all[date] = { updated: kstIso(now), ...(bigDay ? { big: true } : {}), ...(Object.keys(interest).length ? { interest } : {}), news: shown };
+  all[date] = { updated: kstIso(now), ...(aiInfo ? { by: "claude" } : {}), ...(bigDay ? { big: true } : {}), ...(Object.keys(interest).length ? { interest } : {}), news: shown };
   writeAuto(all);
 
   fs.mkdirSync(path.join(logDir, "log"), { recursive: true });
@@ -366,7 +374,7 @@ async function main() {
   const runs = prevLog.runs || [];
   fs.writeFileSync(path.join(logDir, "log", `${date}.json`), JSON.stringify({
     date, runAt: kstIso(now), window: { from: kstIso(since), to: kstIso(now) }, pickPerTheme: PICK,
-    runs: [...runs, kstIso(now)], themes: logThemes, shown, ...(livePool ? { live: livePool } : {}),
+    runs: [...runs, kstIso(now)], themes: logThemes, shown, ...(aiInfo ? { ai: aiInfo } : {}), ...(livePool ? { live: livePool } : {}),
     // 텔레그램 장전 묶음을 이미 보냈으면 그 표시를 지켜서 다시 수집해도 두 번 안 보내게
     ...(prevLog.tgSent ? { tgSent: prevLog.tgSent, tgPicked: prevLog.tgPicked } : {}),
   }, null, 1));
