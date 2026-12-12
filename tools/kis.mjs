@@ -916,6 +916,40 @@ async function longbars(fromArg = "20230801") {
   console.log(`끝: ${Object.keys(bars).length}종목, 실패 ${fail}, 못 찾음 ${miss.length}: ${miss.join(", ")}`);
 }
 
+// 전 종목 긴 기간 일봉(개인 분석, 화면 X): 한투 마스터 보통주 전부, 수정주가 → movers-data backtest/allbars-{0..3}.json.gz
+//   b = [날짜,시가,고가,저가,종가,대금억]. names에 시작일(기본 20220601)
+async function allbars(fromArg = "20220601") {
+  const zlib = await import("node:zlib");
+  const to = ymd8(new Date(Date.parse(kDay() + "T00:00:00Z")));
+  const from = String(fromArg || "20220601").replace(/-/g, "");
+  const all = (await master()).filter((x) => /^\d{5}0$/.test(x.code));
+  console.log(`종목 ${all.length} · ${from}~${to}`);
+  const idx = { KOSPI: await idxClose("0001", from, to), KOSDAQ: await idxClose("1001", from, to) };
+  const bars = {}; let k = 0, fail = 0;
+  await pool(all, 12, async (x) => {
+    try {
+      const m = new Map(); let end = to;
+      for (let g = 0; g < 14; g++) {
+        const j = await get("/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice", "FHKST03010100", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: x.code, FID_INPUT_DATE_1: from, FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: "D", FID_ORG_ADJ_PRC: "0" });
+        const rows = (j.output2 || []).filter((r) => r.stck_bsop_date && num(r.stck_clpr) > 0);
+        for (const r of rows) m.set(r.stck_bsop_date, [r.stck_bsop_date, num(r.stck_oprc), num(r.stck_hgpr), num(r.stck_lwpr), num(r.stck_clpr), r1(num(r.acml_tr_pbmn) / 1e8)]);
+        if (rows.length < 100) break;
+        end = ymd8(new Date(Date.parse(dash(rows.at(-1).stck_bsop_date) + "T00:00:00Z") - 864e5));
+        if (end < from) break;
+      }
+      bars[x.code] = { n: x.name, m: x.market, b: [...m.values()].sort((a, b) => a[0].localeCompare(b[0])) };
+    } catch (e) { fail++; if (fail < 8) console.log(`일봉 실패 ${x.name}: ${e.message}`); }
+    if (++k % 200 === 0) console.log(`일봉 ${k}/${all.length} · ${kHM()}`);
+  });
+  const codes = Object.keys(bars).sort();
+  for (let c = 0; c < 4; c++) {
+    const part = {}; codes.forEach((code, i) => { if (i % 4 === c) part[code] = bars[code]; });
+    const out = { made: kstNow().toISOString().slice(0, 19), from, to, note: "b = [날짜,시가,고가,저가,종가,대금억] (수정주가)", ...(c === 0 ? { idx } : {}), bars: part };
+    await ghWrite(`backtest/allbars-${c}.json.gz`, zlib.gzipSync(JSON.stringify(out)), `전 종목 일봉 ${c + 1}/4 (${Object.keys(part).length}종목)`);
+  }
+  console.log(`끝: ${codes.length}종목, 실패 ${fail}`);
+}
+
 // 뉴스 → 그날 테마·종목 반응 기록(12-09 사용자 "장전뉴스와 신연확 라벨이 장후 테마와 종목 주가등락에 어떤 영향을 미치는지가 핵심")
 //   계산은 tools/newsreact.mjs. 인자 없으면 오늘(장 마감 뒤), 'YYYY-MM-DD YYYY-MM-DD'면 그 사이 기록된 날 전부(지난날 채우기)
 //   → movers-data backtest/newsreact/날짜.json + backtest/newsreact-summary.json·.md (화면 X, 참고 통계)
@@ -1259,6 +1293,7 @@ try {
   else if (cmd === "nwstest") { const d = process.argv[3] || kDay(); const f = await ghRead(`intraday/kis-${d}.json`); const last = (f?.snaps || []).filter((x) => x.s?.length).pop(); const rows = await newsRows(d, [...(last?.s || []), ...(last?.up || []), ...(last?.dn || [])].map((r) => r[0])); const d8 = d.replace(/-/g, ""); for (const r of rows) { try { const b = (await dailyBars(r[0], d8, d8)).find((x) => x[0] === d8); if (b) r[3] = b[5]; } catch {} } /* 밤엔 멀티시세 대금이 이상해서(시험용) 일봉 대금으로 */ console.log(`[특징주] 종목 ${rows.length}: ${rows.map((r) => `${r[1]} ${r[2]}% ${r[3]}억`).join(", ")}`); await ghWrite(`intraday/nws-test-${d}.json`, JSON.stringify({ t: kHM(), nws: rows }), `특징주 종목 시세 시험 ${d}`); }
   else if (cmd === "hshbars") await hshbars(process.argv[3]);
   else if (cmd === "longbars") await longbars(process.argv[3]);
+  else if (cmd === "allbars") await allbars(process.argv[3]);
   else if (cmd === "newsreact") await newsreact(process.argv.slice(3).join(" "));
   else if (cmd === "outcome") await outcome(process.argv.slice(3).join(" "));
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
