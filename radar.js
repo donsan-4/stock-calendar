@@ -18,7 +18,7 @@
     [/양자|보안|해킹|인증|PQC|시큐/i, "양자암호/보안"], [/광통신|광모듈|광트랜시버/, "광통신"], [/전선|전력|변압기|송전|배전/, "전선/전력설비"],
     [/원전|원자력|SMR/i, "원전"], [/핵융합/, "핵융합"], [/초전도/, "초전도"], [/로봇|휴머노이드|액추에이터/, "로봇"],
     [/유리기판/, "유리기판"], [/소부장/, "반도체 소부장"], [/HBM|반도체|파운드리|웨이퍼|후공정|전공정/i, "반도체"], [/2차전지|이차전지|배터리|리튬|양극재|음극재|전고체/, "2차전지"],
-    [/조선|LNG선|선박|해운/, "조선"], [/방산|방위|미사일|탄약/, "방산"], [/우주|위성|발사체|항공우주/, "우주항공"], [/항공주|항공사|LCC|저비용항공/, "항공"],
+    [/조선|LNG선|선박|해운/, "조선"], [/방산|방위|미사일|탄약/, "방산"], [/우주|위성|발사체|항공우주/, "우주항공"], [/항공주|항공사|(?<!M)LCC|저비용항공/, "항공"],
     [/바이오|제약|신약|임상|치료제|비만|GLP|헬스케어|의료/i, "바이오"], [/가상자산|스테이블|비트코인|코인|블록체인|STO/i, "가상자산"],
     [/자율주행|전기차|자동차|완성차|SDV/i, "자동차"], [/게임|인터넷|플랫폼/, "인터넷·게임"], [/엔터|K팝|미디어|드라마|콘텐츠/i, "엔터·미디어"],
     [/화장품|뷰티|소비재/, "화장품·소비재"], [/재건|건설|SOC/i, "건설"], [/희토류|광물|게르마늄|구리|아연/, "희토류/광물"], [/남북|대북|북한/, "남북경협"],
@@ -53,7 +53,7 @@
   // 12-08 최적화: 사전은 build 때마다 새로 만들던 것 → 날짜·원본 표가 같으면 다시 씀(되감기·알림에서 수백 번 불림)
   let DICT_C = null;
   function dict(W, d) {
-    const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.THEME_HIST, W.AUTO_TH, W.THEME_RECENT];
+    const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.THEME_HIST, W.AUTO_TH, W.THEME_RECENT, W.THEME_LONG];
     if (DICT_C && DICT_C.k.every((x, i) => x === k[i])) return DICT_C.v;
     const v = dict0(W, d);
     DICT_C = { k, v };
@@ -80,9 +80,16 @@
       for (const [x, t] of arr) { if (x >= dd) continue; const c = canon(t); if (c && !a.includes(c)) a.push(c); }
       if (a.length) recent.set(n, a);
     }
+    // 3년 4개월 긴 이력(data/themes-long.js, 12-12): 그날 이전 것만, 자주·최근에 묶인 테마부터 — 기존 후보 뒤에 '더하기'만 함(cands)
+    const long = new Map();
+    for (const [n, arr] of Object.entries(W.THEME_LONG || {})) {
+      const a = [];
+      for (const [x, t] of arr) { if (x >= dd) continue; const c = canon(t); if (c && !a.includes(c)) a.push(c); }
+      if (a.length) long.set(n, a);
+    }
     const sec = new Map();
     for (const [t, names] of Object.entries(W.SECTOR_MAP || {})) for (const n of names) if (!sec.has(n)) sec.set(n, canon(t));
-    return { fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec };
+    return { fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec, long };
   }
 
   // 종목 하나의 테마 후보 [{th, w}] — w = 처음 기울기(같은 돈이면 어느 후보를 먼저 볼지)
@@ -103,6 +110,9 @@
     // 업종 표는 맨 뒤 예비(12-08 사용자 "현대차라고 그냥 자동차로 하면 안되지, 시장의 테마대로")
     if (D.sec.has(n)) add(D.sec.get(n), 0.95);
     if (D.auto[n]?.th) add(D.auto[n].th, 1.0);
+    // 긴 이력: 종목 테마는 하나가 아님(12-12 사용자 "뭐가 맞고 틀린 게 아니라 그 데이터들의 집합") → 위 후보에 없는 테마만 맨 뒤에 더함.
+    //  기존 후보의 순서·무게는 안 건드림(업종 표 0.95보다 아래). 그날 그 테마에 돈이 몰리면 아래 '오늘 테마별 돈'에서 그쪽으로 묶임
+    (D.long?.get(n) || []).slice(0, 4).forEach((t, i) => { if (!out.has(t)) out.set(t, 0.92 - i * 0.02); });
     if (!out.size) { const k = NAME_HINT.find(([re]) => re.test(n)); if (k) add(k[1], 0.9); }
     // 오늘 뉴스 제목이 말하는 테마가 후보에 있으면 그게 오늘 테마(확정), 후보가 없을 때도 씀
     // 뉴스 테마는 원래 그 종목의 주 테마 후보(가중치 1.15↑)일 때만 확정 — 12-08 LG에너지솔루션 '사이버 공격 충격 털고'가 보안으로 묶인 일
