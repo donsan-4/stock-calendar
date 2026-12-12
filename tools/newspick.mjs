@@ -38,7 +38,7 @@ async function screen(groups, ctx) {
   for (let k = 0; k < groups.length; k += CH) {
     const part = groups.slice(k, k + CH).map((g, j) => ({ i: k + j, t: g.lead.t.slice(5, 16), title: g.lead.title, n: g.n, ...(g.lead.mv ? { mv: g.lead.mv } : {}) }));
     const sys = `너는 한국 주식 단타 트레이더의 장전 뉴스 1차 선별 담당이다. ${ctx}\n${RULES}\n주어진 목록에서 최종 후보로 올릴 만한 기사만 고른다(목록의 약 10% 이내, 많아도 45개). 애매하면 넣는다(최종 선별은 다음 단계). n은 같은 소식 기사 수. 결과는 JSON 하나만: {"ids":[번호,...]}`;
-    jobs.push(askJson("당일뉴스 1차", sys, JSON.stringify(part), 1500));
+    jobs.push(askJson("당일뉴스 1차", sys, JSON.stringify(part), 12000));
   }
   const res = await Promise.all(jobs);
   if (res.every((r) => !r)) return null;
@@ -65,7 +65,7 @@ ${RULES}
 - theme 은 다음 중 하나: ${THEMES.join(", ")}. 지금 시장이 그 종목을 사고파는 테마로(업종이 아니라).
 - tg: 텔레그램 채널 '장전 핵심 뉴스'에 보낼 가장 중요한 7~8건이면 true.
 결과는 JSON 하나만: {"big":false,"items":[{"i":번호,"lane":"시장"|"재료","theme":"테마","tg":true|false}]}`;
-  const r = await askJson("당일뉴스 최종", sys, JSON.stringify(short), 4000);
+  const r = await askJson("당일뉴스 최종", sys, JSON.stringify(short), 24000);
   if (!r?.items?.length) return null;
   const limit = r.big ? bigTotal : total, out = [], seen = new Set();
   for (const it of r.items) {
