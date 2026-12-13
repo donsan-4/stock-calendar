@@ -158,12 +158,14 @@ def scan(fr, day, th, recent):
         h = hi[i] / cl[i - 1] - 1
         c = cl[i] / cl[i - 1] - 1
         if m < MULT or h >= HI_MAX or abs(c) >= CH_MAX: continue
+        # 앞 5일 안에 이미 고가 +10% 터진 적 있나 (검증: 전날 +15% 터진 뒤 쉬는 날 37%, 앞 5일 조용했던 '처음 돈' 18% ≈ 평소 17%)
+        ph = max(hi[k] / cl[k - 1] - 1 for k in range(i - 5, i))
         mas = {k: ma(cl, i, k) for k in (20, 60, 120)}
         above = all(v is not None and cl[i] > v for v in mas.values())
         b60 = mas[60] is not None and ma(cl, i - 1, 60) is not None and cl[i - 1] < ma(cl, i - 1, 60) and cl[i] > mas[60]
         rows.append(dict(day=day, code=code, name=name, mkt=mkt, mult=round(float(m), 1), amt=int(round(am[i])), a20=round(float(a20), 1),
                          hi=round(float(h) * 100, 1), ch=round(float(c) * 100, 1), close=float(cl[i]), above=bool(above), b60=bool(b60),
-                         theme=th(name), recent=recent(name)))
+                         theme=th(name), recent=recent(name), prior=round(float(ph) * 100, 1)))
     cnt = {}
     for r in rows:
         if r["theme"]: cnt[r["theme"]] = cnt.get(r["theme"], 0) + 1
@@ -253,7 +255,7 @@ def fmt(day, rows, ledger):
             if g: L.append(f"[{g} {r['group']}종목 동시]")
             elif cur is not None or r is rows[0]: L.append("[개별]")
             cur = g
-        tag = []
+        tag = ["터진 뒤 쉼" if r.get("prior", 0) >= 10 else "처음 돈"]
         if r["amt"] >= BIG: tag.append("500억+")
         if r["above"]: tag.append("이평 위")
         if r["b60"]: tag.append("60일선 돌파")
