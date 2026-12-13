@@ -414,6 +414,15 @@ def send(text, k):
     tok, chat = k.get("TELEGRAM_BOT_TOKEN"), k.get("WATCH_CHAT_ID")
     if not (tok and chat):
         print("keys.txt 에 TELEGRAM_BOT_TOKEN·WATCH_CHAT_ID 가 없어 보내지 않음(파일만 저장)"); return False
+    # 같은 봇(@donsan4_bot)이 공개 텔방에도 쓰임 → 개인 채팅(양수 id)만 허용. 채널·그룹(-100…, @이름)이면 절대 안 보냄
+    if not re.fullmatch(r"[1-9]\d{4,14}", str(chat).strip()):
+        print("WATCH_CHAT_ID 가 개인 채팅 id(양수 숫자)가 아님 → 공개 채널 유출 방지로 보내지 않음"); return False
+    try:
+        info = requests.get(f"https://api.telegram.org/bot{tok}/getChat", params={"chat_id": chat}, timeout=30).json()
+        if not info.get("ok") or (info.get("result") or {}).get("type") != "private":
+            print("WATCH_CHAT_ID 가 개인 채팅이 아님(또는 확인 실패) → 보내지 않음"); return False
+    except Exception as e:
+        print(f"채팅 종류 확인 실패 → 보내지 않음: {e}"); return False
     parts, cur = [], ""
     for line in text.split("\n"):  # 텔레그램 한 메시지 4,096자 제한
         if len(cur) + len(line) + 1 > 3800: parts.append(cur); cur = ""
@@ -431,6 +440,7 @@ def send(text, k):
 def whoami(k):
     tok = k.get("TELEGRAM_BOT_TOKEN")
     if not tok: print("TELEGRAM_BOT_TOKEN 없음"); return
+    # offset 없이 읽기만(확인 처리 안 함) → 1분시황 봇(tools/brief)의 답장 읽기를 방해하지 않음
     r = requests.get(f"https://api.telegram.org/bot{tok}/getUpdates", timeout=30).json()
     for u in r.get("result", []):
         m = u.get("message") or {}
