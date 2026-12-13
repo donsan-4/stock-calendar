@@ -13,6 +13,31 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const MACRO = /전쟁|휴전|종전|결의안|공습|미사일|침공|제재|지정학|이란|이스라엘|중동|호르무즈|우크라|러시아|북한|대만 ?해협|유가|원유|OPEC|산유|국채|금리|연준|FOMC|파월|관세|셧다운|부채 ?한도|\bwar\b|ceasefire|truce|sanction|missile|strike on|invasion|geopolit|\bIran|Israel|Middle East|Hormuz|Ukrain|Russia|North Korea|Taiwan Strait|\boil\b|crude|OPEC|Treasur|yields?\b|\bFed\b|Powell|FOMC|rate (cut|hike)|tariff|shutdown|debt ceiling/i;
 export const isMacro = (x) => !!x && (x.b === 1 || MACRO.test(`${x.ko || ""} ${x.en || ""}`));
 const seenAt = (x) => x.fs || x.t;
+// 같은 사건 다시 올리지 않기(12-13 사용자 "주요뉴스 겁나중복": 베트남 무역협정, 중국 AI칩 우회로 차단 기사 두 건으로 17:45~21:12에 10분마다 19번 다시 씀)
+//  원인: 매크로 속보를 '다뤘다'고 치는 기준이 브리핑 제목에 매크로 낱말이 있을 때뿐이라, 제목이 '반도체 4% 급등'이면 같은 기사가 계속 새 속보로 남음
+//  → 한 번 근거로 쓴 기사(주소가 같고 제목이 비슷하거나, 주소가 달라도 제목이 거의 같은 것)는 다시 새 소식으로 치지 않음. 텔방 규칙(같은 사건은 새 사실 있을 때만)과 같은 원칙
+const norm = (s) => String(s || "").toLowerCase().replace(/[^0-9a-z가-힣]/g, "");
+const bigrams = (s) => { const n = norm(s), o = new Set(); for (let i = 0; i < n.length - 1; i++) o.add(n.slice(i, i + 2)); return o; };
+export const simTitle = (a, b) => { const A = bigrams(a), B = bigrams(b); if (A.size < 4 || B.size < 4) return 0; let k = 0; for (const x of A) if (B.has(x)) k++; return k / Math.min(A.size, B.size); };
+// 브리핑 목록에서 근거로 쓴 기사들 → x가 그중 하나와 같은 소식인지
+export function coveredBy(briefs) {
+  const src = briefs.flatMap((b) => b.src || []);
+  return (x) => src.some((s) => {
+    const sm = Math.max(simTitle(x.ko, s.ko), simTitle(x.en, s.en), simTitle(x.en, s.ko));
+    return (s.url && s.url === x.url && sm >= 0.5) || sm >= 0.75;
+  });
+}
+// 이미 쌓인 중복 정리(한 번만): 오래된 것부터 보며, 근거 기사가 모두 24시간 안 앞선 브리핑에 이미 있던 브리핑은 뺌(맨 처음 쓴 것만 남김)
+export function dedupeList(list) {
+  const kept = [];
+  for (const x of [...list].sort((a, b) => a.at - b.at)) {
+    const urls = (x.src || []).map((s) => s.url).filter(Boolean);
+    const before = new Set(kept.filter((k) => x.at - k.at < 24 * 36e5).flatMap((k) => (k.src || []).map((s) => s.url)));
+    if (!x.ed && urls.length && urls.every((u) => before.has(u))) continue;
+    kept.push(x);
+  }
+  return kept.sort((a, b) => b.at - a.at);
+}
 // 사건(원인) 낱말: 유가, 금리 같은 가격 기사보다 먼저 제목으로(12-11 사용자 "이란 종전 결의안이 중요한 거지")
 const EVENT = /결의안|종전|휴전|전쟁 중단|공습|침공|미사일|제재|셧다운|관세|발표|합의|협상|resolution|ceasefire|truce|halt .*war|strike|invasion|sanction|shutdown|tariff|deal|talks/i;
 const STRICT = /\bIran|\bwar\b|ceasefire|truce|sanction|shutdown|invasion|missile|Hormuz|OPEC/i;
@@ -84,6 +109,7 @@ async function backfill(list, { usnews, chart, now }) {
 
 export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.now() } = {}) {
   let list = (prev?.list || []).filter((x) => now - x.at < 36 * 36e5);
+  if (prev && !prev.dd) { const n = list.length; list = dedupeList(list); prev = { ...prev, dd: 1, list }; console.log(`[미장 브리핑] 쌓인 중복 정리 ${n}→${list.length}건`); }
   if (!prev?.bf && list.length && list.length < 5 && chart && process.env.ANTHROPIC_API_KEY) {
     let add = [];
     try { add = await backfill(list, { usnews, chart, now }); } catch (e) { console.warn(`[미장 브리핑] 거슬러 채우기 실패: ${e.message}`); return prev; } // 실패하면 다음 실행 때 다시
@@ -99,26 +125,31 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
   }
   const top = list[0];
   if (!process.env.ANTHROPIC_API_KEY) return prev || null;
+  const last = Math.max(top?.at || 0, prev?.tr || 0); // tr: 새 사실이 없어 Claude가 건너뛴 시각(같은 시간에 또 묻지 않게)
   const since = Math.max(top?.at || 0, now - 3 * 36e5);
-  const used = new Set(list.slice(0, 6).flatMap((x) => (x.src || []).map((s) => s.url)));
+  const recentB = list.filter((x) => now - x.at < 24 * 36e5);
+  const used = coveredBy(recentB); // 24시간 안 브리핑 근거로 이미 쓴 소식
   const pool = (usnews?.list || []).filter((x) => x.ko && x.s != null && x.s >= 40);
   // 새 매크로 속보: 처음 본 지 6시간 안이고 아직 브리핑 '제목'으로 다룬 적 없는 것 → 무조건 넣고 제목으로(must). 낱말만 걸린 건 50점↑만
   //  (12-11 14시 브리핑이 이란 소식을 마지막 문장에 묻어 버린 문제: 근거에 썼어도 제목이 매크로가 아니었으면 다시 올림)
-  const led = new Set(list.slice(0, 6).filter((b) => MACRO.test(b.t || "")).flatMap((b) => (b.src || []).map((s) => s.url)));
+  //  12-13: 제목 낱말만 보지 않고 '매크로 속보로 쓴 브리핑(mac)의 근거'이거나 이미 다룬 표시(dn)가 있으면 다룬 것으로 침
+  const ledBy = coveredBy(list.filter((b) => now - b.at < 24 * 36e5 && (b.mac || MACRO.test(b.t || ""))));
   // mq: 매크로 속보 보관함(6시간). 해외뉴스 목록(최대 50건)에서 밀려나도 브리핑이 놓치지 않게(12-11 결의안 기사가 목록에서 빠져 브리핑에 안 들어감)
   const mq = new Map((prev?.mq || []).filter((x) => now - x.fs < 6 * 36e5).map((x) => [x.url, x]));
   if (prev?.mqv !== 2) for (const h of usnews?.hist || []) if (now - h[0] < 12 * 36e5 && STRICT.test(h[2] || "") && !(usnews?.list || []).some((x) => x.en === h[2])) mq.set(`hist:${h[2]}`, { url: `hist:${h[2]}`, en: h[2], ko: "", s: 60, fs: now, src: "" }); // 처음 한 번: 이미 밀려난 기사
-  for (const x of pool) if (isMacro(x) && (x.b || x.s >= 50) && now - seenAt(x) < 6 * 36e5) mq.set(x.url, { url: x.url, en: x.en, ko: x.ko, s: x.s, ...(x.b ? { b: 1 } : {}), fs: seenAt(x), src: x.src });
-  const must = [...mq.values()].filter((x) => !led.has(x.url)).sort((a, b) => (EVENT.test(b.en) ? 1 : 0) - (EVENT.test(a.en) ? 1 : 0) || (b.b || 0) - (a.b || 0) || b.s - a.s).slice(0, 4);
+  for (const x of pool) if (isMacro(x) && (x.b || x.s >= 50) && now - seenAt(x) < 6 * 36e5) { const o = mq.get(x.url); mq.set(x.url, { url: x.url, en: x.en, ko: x.ko, s: x.s, ...(x.b ? { b: 1 } : {}), fs: o?.fs && o.fs < seenAt(x) ? o.fs : seenAt(x), src: x.src, ...(o?.dn ? { dn: o.dn } : {}) }); }
+  const doneQ = [...mq.values()].filter((x) => x.dn), sameAsDone = (x) => doneQ.some((d) => d !== x && Math.max(simTitle(x.en, d.en), simTitle(x.ko, d.ko)) >= 0.75);
+  const must = [...mq.values()].filter((x) => !x.dn && !ledBy(x) && !sameAsDone(x)).sort((a, b) => (EVENT.test(b.en) ? 1 : 0) - (EVENT.test(a.en) ? 1 : 0) || (b.b || 0) - (a.b || 0) || b.s - a.s).slice(0, 4);
   // 정시 브리핑은 한 시간에 한 번. 단 매크로 속보는 바로(12-11 사용자 "좀 중요한 거는 바로 ㄱㄱ해"): 해외뉴스 5분 갱신에 잡히면 그 실행에서 바로 씀(10분 안 연달아는 X)
-  if (top && kstHour(top.at) === kstHour(now) && !(must.length && now - top.at >= 10 * 60e3)) return { ...prev, mq: [...mq.values()], mqv: 2 };
+  const markDone = () => { for (const x of must) mq.set(x.url, { ...mq.get(x.url), dn: now }); return [...mq.values()]; };
+  if (last && kstHour(last) === kstHour(now) && !(must.length && now - last >= 10 * 60e3)) return { ...prev, list, mq: [...mq.values()], mqv: 2 };
   const mu = new Set(must.map((x) => x.url));
-  const rest = pool.filter((x) => seenAt(x) > since && !used.has(x.url) && !mu.has(x.url)).sort((a, b) => b.s - a.s).slice(0, 10 - must.length);
+  const rest = pool.filter((x) => seenAt(x) > since && !used(x) && !mu.has(x.url)).sort((a, b) => b.s - a.s).slice(0, 10 - must.length);
   const news = [...must, ...rest];
   // 이미 다룬 매크로 소식도 6시간 동안은 배경으로 넘김: 유가, 금리가 계속 움직일 때 원인을 같이 말하게
   const macro = [...mq.values()].filter((x) => !mu.has(x.url)).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.ko || x.en);
   const mode = usMode(now);
-  if (mode === "post" && news.length < 3 && !must.length) return prev ? { ...prev, mq: [...mq.values()], mqv: 2 } : null; // 장 닫혀 있고 새 소식도 없으면 이 시간은 건너뜀
+  if (mode === "post" && news.length < 3 && !must.length) return prev ? { ...prev, list, mq: [...mq.values()], mqv: 2 } : null; // 장 닫혀 있고 새 소식도 없으면 이 시간은 건너뜀
   const px = {}, ix = [];
   for (const [id, n] of IDS) {
     const it = items.find((x) => x.id === id && x.price != null);
@@ -135,6 +166,7 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
     stk: mode === "pre" ? [] : (V.stk || []).slice(0, 4).map((x) => ({ s: x.s, n: x.n, pct: x.pct })),
     news: news.map((x, i) => ({ i, t: x.ko || x.en, en: x.en, k: x.k || "", src: x.src, brk: x.b ? 1 : 0, ...(mu.has(x.url) ? { must: 1 } : {}) })),
     macro,
+    recent: recentB.filter((x) => now - x.at < 6 * 36e5).slice(0, 4).map((x) => ({ t: x.t, body: x.body })),
   };
   const sys = [
     "너는 한국 개인투자자용 미국 증시 앱 '돈산 미장노트'의 속보 브리핑 담당이다. 지난 브리핑 이후 한 시간 남짓 동안 미국 시장에서 일어난 일을 브리핑 하나로 쓴다.",
@@ -146,13 +178,15 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
     "숫자는 입력에 있는 것만 쓰고, 제목에 없는 원인·전망·세부 수치를 지어내지 마라. 기사 제목은 그대로 베끼지 말고 사실만 풀어서 써라. post 모드에서 지수는 '마감' 기준으로 말하라.",
     "가운뎃점(·) 금지. 매수, 매도, 추천, 유망, 주목 같은 투자 권유 표현 금지. 이모지 금지.",
     TONE,
+    "recent: 최근 6시간 안에 이미 올린 브리핑. 같은 사건을 말만 바꿔 다시 올리지 마라. news와 ix에 recent에 없는 새 사실(새 사건, 새 발표, 새 수치, recent 뒤로 의미 있게 움직인 시세)이 없으면 아무것도 쓰지 말고 {\"skip\":1}만 답하라. 장이 닫혀 시세가 그대로인데 같은 기사뿐이면 skip이다. 새 사실이 있으면 그것을 제목과 첫 문장으로 쓰고, recent에 이미 쓴 내용은 한 문장 넘게 되풀이하지 마라. 제목은 recent 제목들과 다른 사건이어야 한다.",
     "use: body에 반영한 news의 i 번호 배열(최대 4개).",
-    '답은 JSON 하나만: {"t":"...","body":"...","use":[0,2]}',
+    '답은 JSON 하나만: {"t":"...","body":"...","use":[0,2]} 또는 {"skip":1}',
   ].join("\n");
   const r = await askJson("미장 브리핑", sys, JSON.stringify(F), 1500);
+  if (r?.skip) { console.log(`[미장 브리핑] 새 사실 없음, 건너뜀(뉴스 ${news.length}건, 속보 ${must.length}건)`); return { ...prev, list, mq: markDone(), mqv: 2, tr: now }; }
   const t = String(r?.t || "").replace(/·/g, ", ").trim(), body = String(r?.body || "").replace(/·/g, ", ").replace(/\s+/g, " ").trim();
   if (t.length < 4 || body.length < 40) return prev || null;
   const usedN = [...new Set([...must, ...(Array.isArray(r.use) ? r.use : []).map((i) => news[i]).filter(Boolean)])]; // 매크로 속보는 늘 근거에(다음 시간에 또 must로 안 오게)
-  const src = usedN.slice(0, 5).map((x) => ({ ko: x.ko || x.en, url: x.url, s: x.src }));
-  return { ...(prev?.bf ? { bf: 1 } : {}), mq: [...mq.values()], mqv: 2, list: [{ at: now, t: t.slice(0, 40), body: body.slice(0, 320), mode, px, src, tn: 1, ...(must.length ? { mac: 1 } : {}) }, ...list].slice(0, 30) };
+  const src = usedN.slice(0, 5).map((x) => ({ ko: x.ko || x.en, en: x.en, url: x.url, s: x.src }));
+  return { ...(prev?.bf ? { bf: 1 } : {}), dd: 1, mq: markDone(), mqv: 2, list: [{ at: now, t: t.slice(0, 40), body: body.slice(0, 320), mode, px, src, tn: 1, ...(must.length ? { mac: 1 } : {}) }, ...list].slice(0, 30) };
 }
