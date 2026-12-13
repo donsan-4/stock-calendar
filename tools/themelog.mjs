@@ -6,14 +6,13 @@
 //     · 사람 기록: 그날 data/leaders.js 항목(있으면) 그대로
 //     · 한 번 쓰면 다시 안 씀(이미 있으면 건너뜀)
 //  2) 테마 정정 이력 ledger-data themefix.jsonl — 사람 정정(SECTOR_FIX·themes-auto fix)이 바뀐 것을 덧붙이기만
-//     한 줄: { at(발견 시각), name, before, after, kind(sectormap|auto) }. 지난 이력은 --backfill-fix 로 sectormap.js 커밋 기록에서 한 번 채움
+//     한 줄: { at(발견 시각), name, before, after, kind(sectormap|auto) }. 장부가 없으면 첫 실행 때 sectormap.js 커밋 기록에서 지난 이력부터 채움(--backfill-fix 로 따로도)
 //
 //  node tools/themelog.mjs [날짜]        → 일지 + 정정 이력 (GH_TOKEN 필요, kis.yml 19:30 뒤 한 번)
 //  node tools/themelog.mjs dry [날짜]    → 올리지 않고 일지 요약만 출력
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { makeThemeOf } from "./themeof.mjs";
 
@@ -117,6 +116,29 @@ export function diffFix(prev, cur, at) {
 }
 const lastState = (lines) => { const s = {}; for (const l of lines) { const k = `${l.kind}|${l.name}`; if (l.after == null) delete s[k]; else s[k] = l.after; } return s; };
 
+// 지난 정정: main 의 data/sectormap.js 커밋마다 SECTOR_FIX 를 직전과 비교(GitHub API, 저장소 기록이 얕아도 됨)
+async function pastFix() {
+  const revs = [];
+  for (let page = 1; page <= 10; page++) {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/commits?sha=main&path=data/sectormap.js&per_page=100&page=${page}`, { headers: ghH() });
+    if (!r.ok) throw new Error(`커밋 목록 실패 HTTP ${r.status}`);
+    const list = await r.json();
+    revs.push(...list.map((c) => [c.sha, c.commit.committer.date]));
+    if (list.length < 100) break;
+  }
+  revs.reverse();
+  let prev = {};
+  const rows = [];
+  for (const [h, iso] of revs) {
+    const g = await ghGet("data/sectormap.js", h);
+    const cur = fixOf(runJs(g?.text || ""), {});
+    const at = new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(0, 19);
+    rows.push(...diffFix(prev, cur, at).map((r) => ({ ...r, commit: h.slice(0, 7) })));
+    prev = cur;
+  }
+  return rows;
+}
+
 async function appendFix(rows) {
   if (!rows.length) return 0;
   for (let i = 0; i < 4; i++) {
@@ -132,17 +154,7 @@ async function appendFix(rows) {
 
 async function main() {
   if (BACKFILL) {
-    // 로컬 저장소 main 의 data/sectormap.js 커밋 기록에서 SECTOR_FIX 변화를 시간순으로(한 번만 쓰는 용도)
-    const git = (...a) => execFileSync("git", ["-C", ROOT, ...a], { maxBuffer: 1 << 28 }).toString();
-    const revs = git("log", "--reverse", "--format=%H %cI", "origin/main", "--", "data/sectormap.js").trim().split("\n").map((l) => l.split(" "));
-    let prev = {}, rows = [];
-    for (const [h, iso] of revs) {
-      const W = runJs(git("show", `${h}:data/sectormap.js`));
-      const cur = fixOf(W, {});
-      const at = new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(0, 19);
-      rows.push(...diffFix(prev, cur, at).map((r) => ({ ...r, commit: h.slice(0, 7) })));
-      prev = cur;
-    }
+    const rows = await pastFix();
     console.log(`지난 정정 ${rows.length}건`);
     if (args[1] === "dry") { rows.slice(0, 20).forEach((r) => console.log(JSON.stringify(r))); return; }
     console.log(`올림 ${await appendFix(rows)}건`);
@@ -158,7 +170,9 @@ async function main() {
 
   // 정정 이력: 장 여부 상관없이 매번 비교
   if (!DRY && GH) {
-    const g = await ghGet("themefix.jsonl", BRANCH);
+    let g = await ghGet("themefix.jsonl", BRANCH);
+    // 장부가 아직 없으면 지난 정정부터 채움(sectormap.js 커밋 기록, 한 번만)
+    if (!g) { console.log(`지난 정정 ${await appendFix(await pastFix())}건 채움`); g = await ghGet("themefix.jsonl", BRANCH); }
     const prev = lastState((g?.text || "").split("\n").filter(Boolean).map((l) => JSON.parse(l)));
     const n = await appendFix(diffFix(prev, fixOf(W, AUTO), kst.toISOString().slice(0, 19)));
     console.log(`테마 정정 이력: 새로 ${n}건`);
