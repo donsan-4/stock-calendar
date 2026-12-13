@@ -603,6 +603,17 @@ async function vsnap() {
   data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, view, ...(vamt.length ? { vamt } : {}), ...(vexp.length ? { vexp } : {}) }]).slice(-60);
   data.made = kstNow().toISOString().slice(0, 19);
   await ghWrite("intraday/kis-view.json", JSON.stringify(data), `한투 조회순위 ${day} ${hm}`);
+  // 하루 보관(12-13 해자 점검): kis-view.json은 최근 60분만 남아 장전·장후 조회순위가 지워짐 → 5분마다 날짜 파일에 덧붙임(정규장은 intraday/kis-날짜.json view에 이미 있음)
+  if (Number(hm.slice(3)) % 5 === 0) {
+    try {
+      const arcPath = `intraday/view-off-${day}.json`;
+      const arc = (await ghRead(arcPath).catch(() => null)) || { date: day, source: "kis hts-top-view (장전·장후, 5분마다)", fields: ["code", "name", "rate", "amt"], snaps: [] };
+      if (arc.date === day && !arc.snaps.some((x) => x.t === hm)) {
+        arc.snaps.push({ t: hm, view, ...(vamt.length ? { vamt } : {}) });
+        await ghWrite(arcPath, JSON.stringify(arc), `조회순위 보관 ${day} ${hm}`);
+      }
+    } catch (e) { console.log(`조회순위 보관 실패: ${e.message}`); }
+  }
   console.log(`${hm} 장후 조회순위 ${view.length}종목 · 1위 ${view[0][1]} · 키움에만 있는 종목 대금 ${vamt.length}개`);
 }
 

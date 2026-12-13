@@ -118,6 +118,8 @@ jobs:
               if [ "$(hm)" -ge 1545 ] && [ ! -f .kis/closed ]; then node tools/kis.mjs close && touch .kis/closed; fi
               # 장마감 주도테마·주도주 자동 채움(12-11 사용자 "전일 주도테마 업데이트 안 돼"): leaders.js에 그날이 없으면 data/leaders-auto.js(main)로. 16:00 뒤 실행마다 한 번(마감 목록 다시 받은 뒤, 바뀐 때만 올림)
               if [ -f .kis/closed ] && [ "$(hm)" -ge 1600 ] && [ ! -f .kis/autolead ]; then node tools/autolead.mjs && touch .kis/autolead || echo "[$i] 주도 자동 채움 실패"; fi
+              # 테마 일지(그날 분류로 고정한 테마별 대금·비중·수급) + 테마 정정 이력 → ledger-data (12-13 해자 점검). 수급 마감 잠정(19:00) 뒤 한 번
+              if [ "$(hm)" -ge 1930 ] && [ ! -f .kis/themelog ]; then node tools/themelog.mjs && touch .kis/themelog || echo "[$i] 테마 일지 실패"; fi
               [ "$(hm)" -ge 2000 ] && break
               [ "$i" -lt 30 ] && sleep $(( 60 - $(date +%s) % 60 + 20 )) || true   # 1분마다(12-07 사용자), 분 경계 + 20초에 맞춤
             done
