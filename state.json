@@ -129,8 +129,9 @@
    "date": "2026-12-14",
    "mode": "pre",
    "rev": 3,
-   "status": "publishing",
-   "made": "2026-12-13T22:45:34.755Z"
+   "status": "published",
+   "made": "2026-12-13T22:45:34.755Z",
+   "published": "2026-12-13T22:46:44.380Z"
   }
  },
  "candidates": [
