@@ -14,7 +14,7 @@ const MAX_TK = 24, PER_TK = 4, MAX_LIST = 50; // 12-10 사용자 "기사 너무 
 const dec = (s) => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&#8217;/g, "'").replace(/&#8216;/g, "'").replace(/&#822[01];/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/\s+/g, " ").trim();
 const tag = (x, k) => dec((x.match(new RegExp(`<${k}[^>]*>([\\s\\S]*?)</${k}>`)) || [])[1]);
 function parseRss(xml) {
-  return [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, x]) => ({ title: tag(x, "title"), url: tag(x, "link"), t: Date.parse(tag(x, "pubDate")), src: tag(x, "source") })).filter((x) => x.title && /^https?:/.test(x.url) && Number.isFinite(x.t));
+  return [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, x]) => ({ title: tag(x, "title"), url: tag(x, "link"), t: Date.parse(tag(x, "pubDate")), src: tag(x, "source"), d: tag(x, "description").slice(0, 500) })).filter((x) => x.title && /^https?:/.test(x.url) && Number.isFinite(x.t));
 }
 async function rss(url) {
   const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/rss+xml, application/xml, text/xml" }, signal: AbortSignal.timeout(8000) });
@@ -97,7 +97,7 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
   for (const x of raw) {
     if (list.some((y) => y.url === x.url || same(y.en, x.title))) continue;
     if ((cnt[x.g] = (cnt[x.g] || 0) + 1) > CAP[x.g]) continue; // 같은 기사가 여러 종목에 걸리면 먼저 온(종목) 것 하나만
-    list.push({ t: x.t, en: x.title.slice(0, 200), url: x.url, src: x.src.slice(0, 40), g: x.g, ...(x.tk ? { tk: x.tk } : {}), ...(x.tn ? { tn: x.tn } : {}) });
+    list.push({ t: x.t, en: x.title.slice(0, 200), url: x.url, src: x.src.slice(0, 40), g: x.g, ...(x.tk ? { tk: x.tk } : {}), ...(x.tn ? { tn: x.tn } : {}), ...(x.d && x.d.length > 30 && x.d !== x.title ? { d: x.d } : {}) }); // d: RSS 요약문, 브리핑 요약용으로만(market.json엔 안 씀)
     if (list.length >= MAX_LIST) break;
   }
   // 판정: 예전에 판정한 주소는 그대로, 새것만. 연속 판단용으로 최근 3일 제목 기록(hist) 같이 넘김
@@ -122,6 +122,7 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
     const got = Object.keys(r).length > 0; // 상한·크레딧·오류로 응답이 없으면 횟수 안 셈(다음에 다시)
     for (const x of part) { if (x.s != null) x.r2 = 1; if (r[x.url]) { if (x.rk && !r[x.url].ko) delete x.ko; Object.assign(x, r[x.url]); } else if (got) x.jt = (x.jt || 0) + 1; }
   }
+  console.log(`[미장 해외뉴스] RSS 요약문 있는 기사 ${list.filter((x) => x.d).length}/${list.length}건`);
   return { at: now, src: "en", list, hist: hist2.map((h) => [h[0], h[1], String(h[2]).slice(0, 160)]) };
 }
 

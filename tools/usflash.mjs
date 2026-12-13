@@ -131,8 +131,24 @@ async function refact(list) {
   return list.filter((x) => x.ed || x.cf).sort((a, b) => a.at - b.at).filter((x) => x.ed || (!seen.has(x.src[0].url) && seen.add(x.src[0].url))).sort((a, b) => b.at - a.at);
 }
 
+// 기사 요약문 받기(12-13 사용자 "요약도 아니고 뭐도 아니고": 제목만 보고 "~짚은 기사네요"라고 씀)
+//  RSS 요약문(d)이 없으면 기사 주소의 og:description(매체가 직접 단 한두 문장)을 읽음. 저장하지 않고 브리핑 쓸 때만 씀
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+const unent = (s) => String(s || "").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/\s+/g, " ").trim();
+async function lede(url) {
+  try {
+    const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return "";
+    const h = (await r.text()).slice(0, 300000);
+    const m = h.match(/<meta[^>]+(?:property|name)=["'](?:og:description|description|twitter:description)["'][^>]*content=["']([^"']{30,})["']/i) || h.match(/<meta[^>]+content=["']([^"']{30,})["'][^>]*(?:property|name)=["'](?:og:description|description)["']/i);
+    return m ? unent(m[1]).slice(0, 500) : "";
+  } catch { return ""; }
+}
+// 기사를 소개만 하고 내용이 없는 문장(메타 문장)
+export const META = /기사(네요|입니다|예요|에요|가 나왔|가 있)|짚(은|었|어)|다룬|다뤘|분석(한|했)|살펴(본|봤)|소개(한|했)|의미인지|어떤 의미/;
+
 export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.now() } = {}) {
-  let list = (prev?.list || []).filter((x) => now - x.at < 36 * 36e5);
+  let list = (prev?.list || []).filter((x) => now - x.at < 36 * 36e5 && (x.ed || !META.test(x.body || ""))); // 내용 없이 기사 소개만 한 글은 뺌
   if (prev && !prev.dd) { const n = list.length; list = dedupeList(list); prev = { ...prev, dd: 1, list }; console.log(`[미장 브리핑] 쌓인 중복 정리 ${n}→${list.length}건`); }
   if (!prev?.bf && list.length && list.length < 5 && chart && process.env.ANTHROPIC_API_KEY) {
     let add = [];
@@ -174,7 +190,9 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
   if (last && kstHour(last) === kstHour(now) && !(must.length && now - last >= 10 * 60e3)) return { ...prev, list, mq: [...mq.values()], mqv: 2 };
   const mu = new Set(must.map((x) => x.url));
   const rest = pool.filter((x) => seenAt(x) > since && !used(x) && !mu.has(x.url)).sort((a, b) => b.s - a.s).slice(0, 10 - must.length);
-  const news = [...must, ...rest];
+  let news = [...must, ...rest];
+  for (const x of news.slice(0, 8)) if (!x.d) x.d = await lede(x.url);
+  news = news.filter((x) => x.d || mu.has(x.url)); // 요약할 내용이 없는 기사는 브리핑에 안 씀(매크로 속보는 제목 사실만으로)
   // 이미 다룬 매크로 소식도 6시간 동안은 배경으로 넘김: 유가, 금리가 계속 움직일 때 원인을 같이 말하게
   const macro = [...mq.values()].filter((x) => !mu.has(x.url)).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.ko || x.en);
   const mode = usMode(now);
@@ -190,7 +208,7 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
   const F = {
     mode, kstNow: new Date(now + 9 * 36e5).toISOString().slice(0, 16).replace("T", " "),
     hoursSinceLast: top ? r2((now - top.at) / 36e5) : null, lastTitle: top?.t || "",
-    news: news.map((x, i) => ({ i, t: x.ko || x.en, en: x.en, k: x.k || "", src: x.src, brk: x.b ? 1 : 0, ...(mu.has(x.url) ? { must: 1 } : {}) })),
+    news: news.map((x, i) => ({ i, t: x.ko || x.en, en: x.en, d: x.d || "", k: x.k || "", src: x.src, brk: x.b ? 1 : 0, ...(mu.has(x.url) ? { must: 1 } : {}) })),
     recent: recentB.filter((x) => now - x.at < 6 * 36e5).slice(0, 4).map((x) => ({ t: x.t, body: x.body })),
   };
   // 12-13 사용자 "있는 그대로의 기사를 요약해야지", "쓸데없는 거 쓰지 말고 사실 전달만": 브리핑 한 건 = 기사 한 건 요약. 기사끼리 엮지 않고, 기사에 없는 시세나 해석을 붙이지 않음
@@ -199,7 +217,9 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
     "원칙: 사실 전달만. 그 기사 제목에 있는 내용만 쓴다. 다른 기사 내용, 시세 숫자, 원인, 연결, 해석, 전망, 평가('눈에 띄네요', '시장을 끌었다' 등)를 보태지 마라.",
     "news 중 must=1은 매크로 속보(지정학, 유가, 금리와 연준, 관세, 셧다운)다. 있으면 반드시 고른다.",
     "고를 기사: must 전부 + 시장 전체나 큰 섹터에 영향 있는 기사. 합쳐 최대 3개. 같은 사건을 다룬 기사가 여럿이면 하나만. recent(최근 6시간에 이미 올린 브리핑)에 있는 사건은 새 사실이 없으면 고르지 마라. 고를 게 없으면 {\"skip\":1}.",
-    "t: 그 기사의 사건 하나, 26자 이내, 명사형으로 끝냄. body: 1~2문장, 120자 이내, 그 기사 제목의 사실을 풀어 쓴 것. 영어면 한국어로.",
+    "d는 기사 요약문(영어)이다. body는 d에 적힌 핵심 사실(누가, 무엇을, 얼마나, 숫자)을 한국어로 옮겨 1~2문장, 140자 이내로 쓴다. 기사를 소개하는 말('~짚은 기사네요', '~를 다뤘습니다', '~를 분석했습니다', '어떤 의미인지') 금지. 기사 속 사실 그 자체를 말하라.",
+    "d가 비어 있으면 제목에 적힌 사실만 한 문장으로 쓴다. 제목이나 d가 분석, 의견, 질문, 전망형('~의 의미', '~할까', '~해야 할 이유')이라 전할 사실이 없으면 그 기사는 고르지 마라.",
+    "t: 그 기사의 사건 하나, 26자 이내, 명사형으로 끝냄. 영어면 한국어로.",
     TONE,
     "가운뎃점(·) 금지. 매수, 매도, 추천, 유망, 주목 같은 투자 권유 표현 금지. 이모지 금지.",
     '답은 JSON 하나만: {"list":[{"i":0,"t":"...","body":"..."}]} 또는 {"skip":1}',
@@ -208,7 +228,7 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
   const outs = [], seenI = new Set();
   for (const x of Array.isArray(r?.list) ? r.list : []) {
     const n = news[x?.i], t = String(x?.t || "").replace(/·/g, ", ").trim(), body = String(x?.body || "").replace(/·/g, ", ").replace(/\s+/g, " ").trim();
-    if (!n || seenI.has(x.i) || t.length < 4 || body.length < 15) continue;
+    if (!n || seenI.has(x.i) || t.length < 4 || body.length < 15 || META.test(body)) continue;
     seenI.add(x.i);
     outs.push({ at: now - outs.length * 1000, t: t.slice(0, 40), body: body.slice(0, 240), mode, px, src: [{ ko: n.ko || n.en, en: n.en, url: n.url, s: n.src }], tn: 1, cf: 1, ...(mu.has(n.url) ? { mac: 1 } : {}) });
     if (outs.length >= 3) break;
