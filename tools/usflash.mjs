@@ -144,8 +144,46 @@ async function lede(url) {
     return m ? unent(m[1]).slice(0, 500) : "";
   } catch { return ""; }
 }
+// 기사 본문 앞부분 받기(12-13 사용자 "브리핑이 알맹이가 없다" → 본문 숫자까지 담기로, 카드 '그렇게 바꿔')
+//  og:description + 본문 <p> 문단을 2,500자까지. 저장하지 않고 요약할 때만 씀(본문 복사 X). 못 읽으면 RSS 요약문으로
+async function article(url) {
+  try {
+    const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return "";
+    const h = (await r.text()).slice(0, 800000).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ");
+    const m = h.match(/<meta[^>]+(?:property|name)=["'](?:og:description|description)["'][^>]*content=["']([^"']{30,})["']/i);
+    const ps = [...h.matchAll(/<p[\s>][\s\S]*?<\/p>/gi)].map((x) => unent(x[0].replace(/<[^>]+>/g, " "))).filter((t) => t.length > 50 && !/cookie|subscribe|sign up|newsletter|all rights reserved|advertis/i.test(t));
+    return [m ? unent(m[1]) : "", ...ps].filter(Boolean).join(" ").slice(0, 2500);
+  } catch { return ""; }
+}
+// 사실 전달 말투(12-13 사용자 "알맹이가 없다": '~네요', '~거죠' 같은 말꼬리 빼고 숫자로)
+const FACT = "body: 2~3문장, 220자 이내. 기사 본문(d)에 있는 핵심 사실을 담는다: 누가, 무엇을, 얼마(금액, %, 수량), 언제, 무엇이 바뀌었나. 본문에 있는 숫자는 꼭 넣는다. 기사가 시장 영향(주가, 유가, 금리 등)을 숫자로 적었으면 그것도 넣는다. 본문에 없는 것은 쓰지 않는다. 문장은 '~습니다', '~입니다'로 끝내는 평서문. '~네요', '~거죠', '~구요', '~는데요' 같은 말꼬리와 감상, 평가는 금지.";
+
 // 기사를 소개만 하고 내용이 없는 문장(메타 문장)
 export const META = /기사(네요|입니다|예요|에요|가 나왔|가 있)|짚(은|었|어)|다룬|다뤘|분석(한|했)|살펴(본|봤)|소개(한|했)|의미인지|어떤 의미/;
+
+// 이미 올라간 브리핑을 기사 본문으로 한 번 다시 씀(12-13, cf:2). 본문을 못 읽은 글은 그대로 둠
+async function refill(list) {
+  const todo = [];
+  for (const x of list) if (!x.ed && x.src?.[0]?.url && todo.length < 12) { const d = await article(x.src[0].url); if (d) todo.push({ x, d }); }
+  console.log(`[미장 브리핑] 본문 읽은 글 ${todo.length}/${list.length}건`);
+  if (!todo.length) return null;
+  const sys = [
+    "너는 한국 개인투자자용 미국 증시 앱 '돈산 미장노트'의 속보 브리핑 담당이다. 기사 하나마다 브리핑 하나를 기사 본문(d)으로 다시 쓴다.",
+    FACT,
+    "t: 그 기사의 사건 하나, 핵심 숫자가 있으면 넣어서, 26자 이내, 명사형. 기사를 소개하는 말 금지. 가운뎃점(·), 투자 권유 표현, 이모지 금지.",
+    '답은 JSON 하나만: {"list":[{"i":0,"t":"...","body":"..."}]}',
+  ].join("\n");
+  const r = await askJson("미장 브리핑 본문", sys, JSON.stringify({ list: todo.map((o, i) => ({ i, title: o.x.src[0].en || o.x.src[0].ko, d: o.d })) }), 6000);
+  if (!Array.isArray(r?.list)) return null;
+  let n = 0;
+  for (const y of r.list) {
+    const o = todo[y?.i]?.x, t = String(y?.t || "").replace(/·/g, ", ").trim(), body = String(y?.body || "").replace(/·/g, ", ").replace(/\s+/g, " ").trim();
+    if (o && t.length >= 4 && body.length >= 30 && !META.test(body)) { o.t = t.slice(0, 40); o.body = body.slice(0, 320); n++; }
+  }
+  console.log(`[미장 브리핑] 본문으로 다시 쓰기 ${n}/${todo.length}건`);
+  return n ? list : null;
+}
 
 export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.now() } = {}) {
   let list = (prev?.list || []).filter((x) => now - x.at < 36 * 36e5 && (x.ed || !META.test(x.body || ""))); // 내용 없이 기사 소개만 한 글은 뺌
@@ -162,6 +200,12 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
     let done = null;
     try { done = await refact(list); } catch (e) { console.warn(`[미장 브리핑] 다시 쓰기 실패: ${e.message}`); }
     return done ? { ...prev, list: done, cf: 1 } : { ...prev, list, rt: now };
+  }
+  if (prev?.cf === 1 && list.length && process.env.ANTHROPIC_API_KEY && now - (prev?.rt || 0) > 20 * 60e3) {
+    let done = null;
+    try { done = await refill(list); } catch (e) { console.warn(`[미장 브리핑] 본문으로 다시 쓰기 실패: ${e.message}`); }
+    const rc = (prev.rc || 0) + 1; // 본문을 계속 못 읽으면 3번 뒤 포기
+    return done ? { ...prev, list: done, cf: 2 } : { ...prev, list, rt: now, rc, ...(rc >= 3 ? { cf: 2 } : {}) };
   }
   if (list.some((x) => !x.tn) && process.env.ANTHROPIC_API_KEY && now - (prev?.rt || 0) > 20 * 60e3) { // 실패하면 20분 뒤 다시
     let done = null;
@@ -191,7 +235,7 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
   const mu = new Set(must.map((x) => x.url));
   const rest = pool.filter((x) => seenAt(x) > since && !used(x) && !mu.has(x.url)).sort((a, b) => b.s - a.s).slice(0, 10 - must.length);
   let news = [...must, ...rest];
-  for (const x of news.slice(0, 8)) if (!x.d) x.d = await lede(x.url);
+  for (const x of news.slice(0, 8)) { const a = await article(x.url); x.d = a || x.d || await lede(x.url); }
   news = news.filter((x) => x.d || mu.has(x.url)); // 요약할 내용이 없는 기사는 브리핑에 안 씀(매크로 속보는 제목 사실만으로)
   // 이미 다룬 매크로 소식도 6시간 동안은 배경으로 넘김: 유가, 금리가 계속 움직일 때 원인을 같이 말하게
   const macro = [...mq.values()].filter((x) => !mu.has(x.url)).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.ko || x.en);
@@ -217,22 +261,21 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
     "원칙: 사실 전달만. 그 기사 제목에 있는 내용만 쓴다. 다른 기사 내용, 시세 숫자, 원인, 연결, 해석, 전망, 평가('눈에 띄네요', '시장을 끌었다' 등)를 보태지 마라.",
     "news 중 must=1은 매크로 속보(지정학, 유가, 금리와 연준, 관세, 셧다운)다. 있으면 반드시 고른다.",
     "고를 기사: must 전부 + 시장 전체나 큰 섹터에 영향 있는 기사. 합쳐 최대 3개. 같은 사건을 다룬 기사가 여럿이면 하나만. recent(최근 6시간에 이미 올린 브리핑)에 있는 사건은 새 사실이 없으면 고르지 마라. 고를 게 없으면 {\"skip\":1}.",
-    "d는 기사 요약문(영어)이다. body는 d에 적힌 핵심 사실(누가, 무엇을, 얼마나, 숫자)을 한국어로 옮겨 1~2문장, 140자 이내로 쓴다. 기사를 소개하는 말('~짚은 기사네요', '~를 다뤘습니다', '~를 분석했습니다', '어떤 의미인지') 금지. 기사 속 사실 그 자체를 말하라.",
+    "d는 기사 본문 앞부분(영어)이다. " + FACT + " 기사를 소개하는 말('~짚은 기사네요', '~를 다뤘습니다', '~를 분석했습니다', '어떤 의미인지') 금지. 기사 속 사실 그 자체를 말하라.",
     "d가 비어 있으면 제목에 적힌 사실만 한 문장으로 쓴다. 제목이나 d가 분석, 의견, 질문, 전망형('~의 의미', '~할까', '~해야 할 이유')이라 전할 사실이 없으면 그 기사는 고르지 마라.",
-    "t: 그 기사의 사건 하나, 26자 이내, 명사형으로 끝냄. 영어면 한국어로.",
-    TONE,
+    "t: 그 기사의 사건 하나, 핵심 숫자가 있으면 넣어서, 26자 이내, 명사형으로 끝냄. 영어면 한국어로.",
     "가운뎃점(·) 금지. 매수, 매도, 추천, 유망, 주목 같은 투자 권유 표현 금지. 이모지 금지.",
     '답은 JSON 하나만: {"list":[{"i":0,"t":"...","body":"..."}]} 또는 {"skip":1}',
   ].join("\n");
-  const r = await askJson("미장 브리핑", sys, JSON.stringify(F), 1500);
+  const r = await askJson("미장 브리핑", sys, JSON.stringify(F), 2000);
   const outs = [], seenI = new Set();
   for (const x of Array.isArray(r?.list) ? r.list : []) {
     const n = news[x?.i], t = String(x?.t || "").replace(/·/g, ", ").trim(), body = String(x?.body || "").replace(/·/g, ", ").replace(/\s+/g, " ").trim();
     if (!n || seenI.has(x.i) || t.length < 4 || body.length < 15 || META.test(body)) continue;
     seenI.add(x.i);
-    outs.push({ at: now - outs.length * 1000, t: t.slice(0, 40), body: body.slice(0, 240), mode, px, src: [{ ko: n.ko || n.en, en: n.en, url: n.url, s: n.src }], tn: 1, cf: 1, ...(mu.has(n.url) ? { mac: 1 } : {}) });
+    outs.push({ at: now - outs.length * 1000, t: t.slice(0, 40), body: body.slice(0, 320), mode, px, src: [{ ko: n.ko || n.en, en: n.en, url: n.url, s: n.src }], tn: 1, cf: 1, ...(mu.has(n.url) ? { mac: 1 } : {}) });
     if (outs.length >= 3) break;
   }
   if (!outs.length) { console.log(`[미장 브리핑] 새 사실 없음, 건너뜀(뉴스 ${news.length}건, 속보 ${must.length}건)`); return { ...prev, list, mq: markDone(), mqv: 2, tr: now }; }
-  return { ...(prev?.bf ? { bf: 1 } : {}), dd: 1, cf: 1, mq: markDone(), mqv: 2, list: [...outs, ...list].slice(0, 30) };
+  return { ...(prev?.bf ? { bf: 1 } : {}), dd: 1, cf: 2, mq: markDone(), mqv: 2, list: [...outs, ...list].slice(0, 30) };
 }
