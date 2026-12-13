@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-"""돈 먼저 들어온 종목 — 비공개 관찰 목록 (조회 전용, 키움 API 호출 없음, 주문 기능 없음)
+"""돈 들어온 섹터·종목 — 비공개 관찰 목록 (12-13: 섹터 단위 두 칸 추가, 맨 위)
+
+돈 먼저 들어온 종목 — 비공개 관찰 목록 (조회 전용, 키움 API 호출 없음, 주문 기능 없음)
 
 사용자 시장관: "세력은 돈으로 방향을 정해놓고, 그다음 뉴스를 붙여서 불을 지핀다"
 → 매일 장 마감 뒤, 가격은 조용한데 거래대금만 평소의 5배 이상 붙은 종목을 뽑아
@@ -184,6 +186,112 @@ def scan(fr, day, th, recent):
     return rows + moved
 
 
+# ---------- 섹터 단위 (12-13 사용자 "중요한 건 섹터로 돈 들어온 애들을 내가 먼저 캐치하느냐", "남들이 관심 없을 때 산다") ----------
+# 검증(22-06~26-11 일봉, 섹터 분출 = 같은 테마 이틀 안 3종목+ 고가 +10%·대금 3배·300억, 367번):
+#  ① 섹터 첫 돈: 앞 10거래일 테마 안에 터진 종목 0 → 오늘 1~2종목 터짐(고가 +10%·대금 3배·300억)
+#     분출의 63~67%를 중앙 8~9일 앞서 잡음, 하루 0.8섹터, 10일 안 분출 20~24%(아무 테마·아무 날 8~10%). 22~24·25·26 모두 비슷
+#     → 위치 짚기용. 이날 종가 매수는 엣지 없음(관찰만)
+#  ② 섹터 흔적 꾸러미: 5일 안 조용한 흔적(대금 3배+·고가 +10% 미만·앞 20일 고가 +15% 이내) 3종목+ & 테마 종목의 10%+
+#     → 신호 날 흔적 종목 중 대금 1위 종가 매수, 2분할(-10%에 같은 금액), 익절 +5%, 2차 뒤 평단 -10% 손절, 10일
+#     25년 +2,091만 / 26년 +1,393만(1,000+1,000 기준, 26년 수익은 1~5월), 22~24년은 거의 0 → 장 판단은 사용자 몫
+SEC_Q, SEC_SUPP = 10, 10
+
+
+def _arr(df):
+    cl, hi, am = df.close.values.astype(float), df.high.values.astype(float), df.amt.values.astype(float)
+    return cl, hi, am
+
+
+def sector_scan(fr, day, th):
+    mem, info = {}, {}
+    for code, (name, mkt, df) in fr.items():
+        t = th(name)
+        if not t: continue
+        idx = df.index[df.date == day]
+        if len(idx) == 0: continue
+        i = int(idx[0])
+        if i < 40: continue
+        mem.setdefault(t, []).append(code)
+        cl, hi, am = _arr(df)
+        rec = {}
+        for k in range(i - 30, i + 1):  # 최근 31일 지표
+            a20 = am[k - 20:k].mean()
+            if a20 <= 0 or cl[k - 1] <= 0: continue
+            m, h, c = am[k] / a20, hi[k] / cl[k - 1] - 1, cl[k] / cl[k - 1] - 1
+            mh = hi[k - 20:k].max() / cl[k - 21] if k >= 21 else 9
+            rec[df.date.values[k]] = dict(
+                burst=h >= 0.10 and m >= 3 and am[k] >= 300,
+                loud=(h >= 0.15 and am[k] >= 500) or c >= 0.29,
+                tr2=m >= 2 and h < 0.10 and a20 >= MIN_AVG,
+                tr3=m >= 3 and h < 0.10 and mh <= 1.15 and a20 >= MIN_AVG and k >= 120,
+                m=round(float(m), 1), h=round(float(h) * 100, 1), c=round(float(c) * 100, 1), amt=int(round(am[k])))
+        info[code] = (name, rec)
+    days = sorted({d for _, rec in info.values() for d in rec if d <= day})
+    if day not in days: return [], []
+    D = days.index(day)
+    first, pack = [], []
+    for t, cs in mem.items():
+        if len(cs) < 5: continue
+        get = lambda c, d: info[c][1].get(d, {})
+        # ① 섹터 첫 돈
+        prev = days[max(0, D - SEC_Q):D]
+        b_today = [c for c in cs if get(c, day).get("burst")]
+        if 1 <= len(b_today) <= 2 and not any(get(c, d).get("burst") for c in cs for d in prev):
+            w5 = days[max(0, D - 4):D + 1]
+            w10 = days[max(0, D - 9):D + 1]
+            trs = [(c, sum(1 for d in w10 if get(c, d).get("tr2"))) for c in cs if c not in b_today and any(get(c, d).get("tr2") for d in w5)]
+            first.append(dict(theme=t, n=len(cs), burst=[dict(code=c, name=info[c][0], **get(c, day)) for c in b_today],
+                              traces=sorted([dict(code=c, name=info[c][0], days=n, amt=get(c, day).get("amt", 0)) for c, n in trs], key=lambda x: -x["amt"]),
+                              loud=any(get(c, d).get("loud") for c in cs for d in prev)))
+        # ② 섹터 흔적 꾸러미 (같은 테마 10일 안 다시 안 셈)
+        def fired(k):
+            dk = days[k]
+            if not any(get(c, dk).get("tr3") for c in cs): return None
+            win = days[max(0, k - 4):k + 1]
+            st = [c for c in cs if any(get(c, d).get("tr3") for d in win)]
+            return st if len(st) >= 3 and len(st) >= 0.10 * len(cs) else None
+        st = fired(D)
+        if st and not any(fired(k) for k in range(max(0, D - SEC_SUPP), D)):
+            w10 = days[max(0, D - 9):D + 1]
+            rows = sorted([dict(code=c, name=info[c][0], days=sum(1 for d in w10 if get(c, d).get("tr3")), **get(c, day)) for c in st],
+                          key=lambda x: -x.get("amt", 0))
+            pack.append(dict(theme=t, n=len(cs), rows=rows, buy=rows[0],
+                             loud=any(get(c, d).get("loud") for c in cs for d in days[max(0, D - 10):D])))
+    first.sort(key=lambda x: -sum(b["amt"] for b in x["burst"]))
+    return first, pack
+
+
+def fmt_sector(day, first, pack, news):
+    L = []
+    if pack:
+        L.append(f"🧺 섹터 흔적 꾸러미 {len(pack)}개 (5일 안 조용한 흔적 3종목+, 테마의 10%+)")
+        for p in pack:
+            q = "아직 조용함" if not p["loud"] else "이미 소문(10일 안 특징주/상한가)"
+            nw = sum(1 for r in p["rows"] if news(r["name"]))
+            L.append(f"[{p['theme']}] {len(p['rows'])}/{p['n']}종목 · {q}" + (f" · 오늘 기사 {nw}종목" if nw else ""))
+            for r in p["rows"][:6]:
+                L.append(f"  {r['name']} {r.get('m', '-')}배 {r.get('amt', 0):,}억 종가{r.get('c', 0):+.1f}% 흔적 {r['days']}일")
+            if len(p["rows"]) > 6: L.append(f"  외 {len(p['rows']) - 6}종목")
+            b = p["buy"]
+            L.append(f"  👉 매수 후보(대금 1위): {b['name']} 종가 기준")
+        L.append("  규칙: 300만 종가 → -10%에 300만 추가 → 평단 +5% 익절 · 2차 뒤 평단 -10% 손절 · 10일째 종가 정리")
+        L.append("  (25년 +, 26년 1~5월 +, 22~24년 ≈0 → 장 판단은 형 몫)")
+        L.append("")
+    if first:
+        L.append(f"🔥 섹터 첫 돈 {len(first)}개 (10일 조용하던 테마에서 1~2종목 터짐: 고가 +10%·대금 3배·300억)")
+        L.append("   과거: 섹터 분출의 3분의 2를 평균 8~9일 앞서 잡음, 10일 안 섹터 분출 20~24%(평소 8~10%). 위치 짚기용, 이날 매수 엣지 없음")
+        for f in first[:12]:
+            nw = [b["name"] for b in f["burst"] if news(b["name"])]
+            L.append(f"[{f['theme']}] " + ", ".join(f"{b['name']} 고가{b['h']:+.0f}% {b['amt']:,}억" for b in f["burst"]) + (" · 기사 있음" if nw else " · 기사 없음"))
+            if f["traces"]:
+                L.append("  흔적(대금 2배+, 가격 조용): " + ", ".join(f"{t['name']} {t['days']}일" for t in f["traces"][:6]) + (f" 외 {len(f['traces']) - 6}" if len(f["traces"]) > 6 else ""))
+        if len(first) > 12: L.append(f"외 {len(first) - 12}개 섹터")
+        L.append("")
+    if not (pack or first):
+        L += ["🧺 오늘 섹터 신호 없음", ""]
+    return L
+
+
 # ---------- 뉴스 (공개 news-log 기록에서 종목 이름 찾기) ----------
 _news_cache = {}
 
@@ -248,11 +356,11 @@ def is_expiry(day):
     return d.month in (3, 6, 9, 12) and d.weekday() == 3 and 8 <= d.day <= 14
 
 
-def fmt(day, rows, ledger):
+def fmt(day, rows, ledger, sector=None):
     moved = [r for r in rows if r.get("kind") == "moved"]
     rows = [r for r in rows if r.get("kind") != "moved"]
     iso = f"{day[4:6]}.{day[6:]}"
-    L = [f"🔒 평소보다 돈이 들어온 종목 {iso} (비공개)", "🤫 가격 조용(고가 +10% 미만, 종가 ±5%) · 대금 20일 평균 5배+", ""]
+    L = [f"🔒 돈 들어온 섹터·종목 {iso} (비공개)", ""] + (sector or []) + ["🤫 종목별: 가격 조용(고가 +10% 미만, 종가 ±5%) · 대금 20일 평균 5배+"]
     exp = []
     if is_expiry(day):
         exp = [r for r in rows if r["mkt"] == "KOSPI" and r["group"] < 2]
@@ -306,10 +414,18 @@ def send(text, k):
     tok, chat = k.get("TELEGRAM_BOT_TOKEN"), k.get("WATCH_CHAT_ID")
     if not (tok and chat):
         print("keys.txt 에 TELEGRAM_BOT_TOKEN·WATCH_CHAT_ID 가 없어 보내지 않음(파일만 저장)"); return False
-    r = requests.post(f"https://api.telegram.org/bot{tok}/sendMessage",
-                      json={"chat_id": chat, "text": text, "disable_web_page_preview": True, "disable_notification": False}, timeout=30)
-    print("텔레그램 보냄" if r.ok else f"텔레그램 실패 HTTP {r.status_code}")
-    return r.ok
+    parts, cur = [], ""
+    for line in text.split("\n"):  # 텔레그램 한 메시지 4,096자 제한
+        if len(cur) + len(line) + 1 > 3800: parts.append(cur); cur = ""
+        cur += line + "\n"
+    if cur.strip(): parts.append(cur)
+    ok = True
+    for t in parts:
+        r = requests.post(f"https://api.telegram.org/bot{tok}/sendMessage",
+                          json={"chat_id": chat, "text": t, "disable_web_page_preview": True, "disable_notification": False}, timeout=30)
+        print("텔레그램 보냄" if r.ok else f"텔레그램 실패 HTTP {r.status_code}")
+        ok = ok and r.ok
+    return ok
 
 
 def whoami(k):
@@ -350,7 +466,10 @@ def main():
     grade(ledger, fr, day)
     if not dry:
         ledger = [x for x in ledger if x["day"] != day] + rows
-    text = fmt(day, rows, ledger)
+    first, pack = sector_scan(fr, day, th)
+    sec = fmt_sector(day, first, pack, lambda n: news_hit(n, iso))
+    json.dump(dict(day=day, first=first, pack=pack), open(os.path.join(WDIR, f"sector-{day}.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    text = fmt(day, rows, ledger, sec)
     print(text)
     if dry: return
     tmp = LEDGER + ".tmp"
