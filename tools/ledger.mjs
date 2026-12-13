@@ -30,6 +30,7 @@
  *   node tools/ledger.mjs --sync <tgnews.json> <작업 폴더>   (disclosure.yml 루프에서. GH_TOKEN·REPO 필요, 실패해도 수집엔 영향 없음)
  *   node tools/ledger.mjs --dry <tgnews.json>               (판정만 화면에 출력)
  *   node tools/ledger.mjs --verify <ledger/날짜.jsonl>      (해시 사슬 검사)
+ * 같은 브랜치 sent/YYYY-MM-DD.jsonl = 텔방 실제 발송 기록(보낸 시각·기사 시각·걸린 분). '속도' 해자 증거(12-13)
  * 결과는 참고 통계용 기록(투자 권유 아님).
  * ============================================================ */
 import fs from "node:fs";
@@ -160,6 +161,31 @@ export function verify(rows) {
   return bad;
 }
 
+// 텔방 발송 기록 sent/YYYY-MM-DD.jsonl — 오늘(sent)·어제(prevSent) 중 아직 안 적힌 것만(at+주소로 구분), 시험 발송(dry)은 뺌
+//   한 줄: at(보낸 시각 ms) t(보낸 시각 한국) pub(기사 시각, 수집기 기준) lag(기사→발송 분) lane·title·url·src·why·sector·night
+export function sentRows(st, dir) {
+  const byFile = {};
+  let n = 0;
+  const pub = new Map([...(st.hist || []), ...(st.prev || []), ...(st.items || [])].filter((x) => x.url).map((x) => [x.url, x.t]));
+  for (const [d, list] of [[st.prevDate, st.prevSent], [st.date, st.sent]]) {
+    if (!d || !Array.isArray(list)) continue;
+    const f = path.join(dir, `sent/${d}.jsonl`);
+    const done = new Set(readLines(f).map((x) => `${x.at}|${x.url}`));
+    for (const x of list) {
+      if (x.dry || !x.url || !x.at) continue;
+      const k = `${x.at}|${x.url}`;
+      if (done.has(k)) continue;
+      done.add(k);
+      const p = pub.get(x.url) || null;
+      const lag = p ? Math.round((x.at - Date.parse(p + ":00+09:00")) / 60000) : null;
+      const row = { at: x.at, t: x.t, pub: p, lag: Number.isFinite(lag) ? lag : null, lane: x.lane || null, title: x.title, url: x.url, src: x.src || null, why: x.why || null, sector: x.sector || null, ...(x.night ? { night: true } : {}) };
+      (byFile[f] ||= []).push(row);
+      n++;
+    }
+  }
+  return { byFile, n };
+}
+
 const git = (dir, ...a) => execFileSync("git", ["-C", dir, ...a], { stdio: ["ignore", "pipe", "pipe"], timeout: 60000 }).toString().trim();
 
 async function sync(stFile, dir) {
@@ -180,15 +206,23 @@ async function sync(stFile, dir) {
   const day = kstNow().slice(0, 10), rel = `ledger/${day}.jsonl`, file = path.join(dir, rel);
   const existing = readLines(file);
   const rows = newLines(st, existing);
-  if (!rows.length) return;
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.appendFileSync(file, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  // 텔방 발송 기록(12-13): tgnews.json sent는 오늘·어제치만 남고 disclosure-data는 강제 push라 지난 날이 사라짐 → 여기 날짜별로 덧붙여 보관
+  const sends = sentRows(st, dir);
+  if (!rows.length && !sends.n) return;
+  if (rows.length) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.appendFileSync(file, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  }
+  for (const [f, list] of Object.entries(sends.byFile)) {
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.appendFileSync(f, list.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  }
   if (!fs.existsSync(path.join(dir, "README.md"))) fs.writeFileSync(path.join(dir, "README.md"), "# 재료 판정 장부\n\n기사를 모은 순간, 가격을 보기 전에 찍은 재료 판정. 덧붙이기만 하고 고치지 않음(줄마다 해시 사슬). 만드는 코드: main 브랜치 tools/ledger.mjs. 참고 통계용 기록, 투자 권유 아님.\n");
   git(dir, "add", "-A");
-  git(dir, "commit", "-q", "-m", `판정 ${rows.length}건 ${day} ${kstNow().slice(11, 16)} (끝 해시 ${rows[rows.length - 1].h})`);
+  git(dir, "commit", "-q", "-m", `판정 ${rows.length}건${sends.n ? ` · 텔방 발송 ${sends.n}건` : ""} ${day} ${kstNow().slice(11, 16)}${rows.length ? ` (끝 해시 ${rows[rows.length - 1].h})` : ""}`);
   // 강제 push 안 함: 실패하면 이번 차례는 건너뛰고 다음 차례에 새로 받아서 다시 덧붙임
   git(dir, "push", "-q", remote, "HEAD:ledger-data");
-  console.log(`장부: ${rows.length}건 덧붙임 (${rel}, 누적 ${existing.length + rows.length})`);
+  console.log(`장부: ${rows.length}건 덧붙임 (${rel}, 누적 ${existing.length + rows.length})${sends.n ? `, 텔방 발송 ${sends.n}건` : ""}`);
 }
 
 async function main() {
