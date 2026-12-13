@@ -338,5 +338,5 @@ if (FX) {
   }
   console.log(`[미장 손 정리] 적용(${fx.until}까지)`);
 }
-await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews } : {}), ...(usbrief ? { usbrief } : {}), ...(usnsum ? { usnsum } : {}), ...(econ ? { econ } : {}), ...(usflash ? { usflash } : {}) }, null, 1) + "\n");
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews: { ...usnews, list: (usnews.list || []).map(({ d, ...x }) => x) } } : {}), /* d(RSS 요약문)는 브리핑에만 쓰고 저장 안 함(본문 복사 X) */ ...(usbrief ? { usbrief } : {}), ...(usnsum ? { usnsum } : {}), ...(econ ? { econ } : {}), ...(usflash ? { usflash } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);
