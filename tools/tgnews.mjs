@@ -141,6 +141,12 @@ const liveQ = () => [...new Set([
 ])];
 // 2026-12-03 사용자: 중요한 기사는 잡히는 즉시 바로 보내고 하루 총량만 정함(시간당·간격 제한 없음). LIVE_PER_RUN 은 텔레그램 전송 한도(채널 분당 약 20건) 보호용
 const LIVE_GROUPS = 6, LIVE_DAILY = 100, LIVE_PER_RUN = 10, SAME = 0.55;
+// 2026-12-13 다른 장전 채널 글 약 8,000건과 비교: 그쪽 글의 61%가 우리 후보에 없었고 그 절반 가까이는 검색어에 걸릴 낱말이 없던 기사.
+// 직후 2시간 반응이 평소보다 컸던 낱말은 '첫'(공급·수출), 투자, 수주였고 '기대·수혜·전망'은 차이가 없었음
+// → 앱 당일뉴스 후보로만 쓰는 검색어를 더함(xq 표시, 텔방 발송 판단은 건너뜀 → 텔방에 나가는 글은 그대로). 네이버 한도 때문에 낱말 수는 작게
+export const EXTRA_Q = ["첫 공급", "첫 수출", "첫 수주", "국내 최초", "세계 최초", "독점 공급", "인증 획득", "목표주가 상향"];
+// 직전 거래일 주도섹터·주도주 이름(돈이 먼저 들어온 곳)에 붙는 뉴스를 놓치지 않게 검색어로 더함(최대 6개)
+export const leadQ = (lead, base = []) => (lead?.strong || []).filter((w) => w.length >= 2 && !base.includes(w)).slice(0, 6);
 // 텔레방으로 바로 보내는 건 '강한 것'만(2026-12-03 사용자 승인): 거래(인수·합병·금액 있는 계약 등), [단독], 빅네임+거래 동사, 금액 있는 수주·공급·계약. 나머지는 앱 당일뉴스로
 const STRONG_DEAL = /공급|수주|계약|납품|협업|협력|파트너|공동 ?개발|채택|선정|인수|합병|지분|MOU|양해각서|독점|승인|허가|기술이전|기술수출/;
 // 정부·지자체 예산·주택 공급 같은 기사가 '금액 있는 공급'으로 통과하지 않게(2026-12-03 아침 하루 100건이 09:04에 참)
@@ -249,9 +255,10 @@ export async function rssCandidates(since) {
   }
   return out;
 }
-export async function liveCandidates(since, queries = liveQ()) {
+export async function liveCandidates(since, queries = liveQ(), extra = []) {
   const out = [];
-  for (const q of queries) {
+  for (const q of [...queries, ...extra.filter((x) => !queries.includes(x))]) {
+    const xq = !queries.includes(q);
     let items = [];
     // 2026-12-06 수집 점검: '투자'·'공급' 같은 흔한 검색어는 6분 사이 기사가 100건을 넘어 최신 100건만 보면 중간 기사가 빠짐
     //  → 100건이 꽉 찼는데 가장 오래된 기사도 아직 확인 구간 안이면 다음 100건을 더 받음(최대 300건)
@@ -265,7 +272,7 @@ export async function liveCandidates(since, queries = liveQ()) {
     for (const it of items) {
       if (!(it.t >= since) || out.some((o) => o.url === it.url)) continue;
       const c = toCand(it);
-      if (c) out.push(c);
+      if (c) out.push(xq ? { ...c, xq: true } : c);
     }
     await new Promise((ok) => setTimeout(ok, 150));
   }
@@ -337,6 +344,8 @@ const heatBonus = (sector, interest) => { const r = interest?.[sector]; return r
 const TRADER_BIG = /버핏|머스크|젠슨 ?황|올트먼|엔비디아|애플|테슬라|스페이스X|앤트로픽|오픈AI|구글|마이크로소프트|아마존|메타|브로드컴|TSMC|마이크론|AMD|삼성|SK하이닉스|하이닉스|삼전닉스|현대차|LG엔솔|LG에너지|빅테크|번스타인|노무라|골드만|모건스탠리|JP모건/;
 const TRADER_MKT = /뉴욕증시|美증시|미국 증시|특징주|나스닥|필라델피아 ?반도체|반도체지수|월가|국제유가|유가|국채|연준|FOMC|증안펀드|밸류업|상법|공매도|코스피|코스닥|환율|비트코인/;
 const TRADER_MAT = /공급망 (진입|합류|편입)|샘플|첫 (공급|출하|수출|양산|납품)|채택|NDA|납품|수주|공급 ?계약|단독 공급|퀄 ?(테스트|통과)|탑재|패스트트랙|품목허가|기술이전|기술수출|매물|인수|최대주주/;
+// 2026-12-13 직후 반응 대조: 금액 100억~1,000억 계약(작은 회사에 큰 돈)이 가장 컸음. '첫·최초·독점'도 반응이 컸음
+const TRADER_FIRST = /국내 최초|세계 최초|업계 최초|첫 (수주|계약|상용화|진출|승인|허가)|독점 (공급|계약|판매)|인증 획득|승인 획득/;
 const TRADER_SPEC = /기대감?|수혜|가능성|주목$|주목…|뜯어보니|이유$|\[분석\]|\?$/;
 const TRADER_OFF = /대학교?|성균관대|고려대|연세대|서울대|KAIST|카이스트|포스텍|UNIST|교수팀|연구팀|연구진|지자체|시청|도청|군청|항만공사|공사,|협회 "|노동|추미애|李대통령|대통령 "|국회의원/;
 export function traderAdj(x, hot = []) {
@@ -345,6 +354,9 @@ export function traderAdj(x, hot = []) {
   if (!co && !big && !mkt) a -= 6;            // 종목·시장에 안 꽂히는 기사
   if (TRADER_OFF.test(t)) a -= 6;             // 정치·지자체·대학 연구
   if ((co || big) && TRADER_MAT.test(t)) a += 4; // 회사 단위 확정 재료
+  if (co && TRADER_FIRST.test(t)) a += 1;        // 처음·독점
+  const amt = co ? amtEok(t) : 0;
+  if (amt >= 100 && amt < 1000 && DEAL.test(t)) a += 1; // 작은 회사에 큰 계약(조 단위 감점은 안 함: 큰 회사 투자 소식을 놓치면 안 됨)
   if (TRADER_SPEC.test(t)) a -= 2;            // 기자 추측
   if (hot.includes(x.sector)) a += 3;         // 어제 주도테마
   return a;
@@ -730,7 +742,8 @@ async function live(outFile, oldFile) {
   const night = isNight(now);
   st.seen = st.seen || [];
   const seen = new Set(st.seen);
-  const cands = (await liveCandidates(since, liveQ().filter((_, i) => night || i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url) && !PHOTO_URL.test(c.url) && !PHOTO_T.test(c.title));
+  const extraQ = [...EXTRA_Q, ...leadQ(leadWords(new Date(now + 9 * 3600e3 + 86400e3).toISOString().slice(0, 10)), liveQ())];
+  const cands = (await liveCandidates(since, liveQ().filter((_, i) => night || i % LIVE_GROUPS === st.turn), extraQ.filter((_, i) => i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url) && !PHOTO_URL.test(c.url) && !PHOTO_T.test(c.title));
   // TG_LIVE_SEND=1 일 때만 실제로 보냄. 아니면 '보냈을 기사'만 기록(시험 운영)
   const sending = process.env.TG_LIVE_SEND === "1";
   await loadListed(st, now);
@@ -752,6 +765,7 @@ async function live(outFile, oldFile) {
   for (const c of [...cands].sort((a, b) => liveScore(b) - liveScore(a))) {
     // 한 번에·하루에 너무 많으면 남은 건 다음 차례로 미룸(seen 에 안 넣으니 버려지지 않음)
     // 시험 운영 때 '보냈을 기사'는 세지 않음. 2026-12-03은 아침 몰아 보내기로 09:04에 100건이 차서 09시부터 다시 셈(사용자 승인)
+    if (c.xq) continue;   // 추가 검색어로만 잡힌 기사는 당일뉴스 후보 기록까지만. seen 에도 안 넣어 원래 검색어가 잡으면 평소대로 판단
     const real = st.sent.filter((x) => !x.dry && !(st.date === "2026-12-03" && x.t < "09:05"));
     if (sending && (real.length >= LIVE_DAILY || n >= LIVE_PER_RUN)) break;
     st.seen.push(c.url);
