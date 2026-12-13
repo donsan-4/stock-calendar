@@ -20,6 +20,7 @@
 window.PREMARKET = {
   "2026-12-14": {
     news: [
+      { theme: "전력·에너지", title: "현대건설, 불가리아 코즐로두이 원전 설계계약 확대···본계약 속도", url: "https://www.newsway.co.kr/news/view?ud=2026121310292656365", src: "뉴스웨이" },
       { theme: "증시·정책", title: "뉴욕증시, 유가급락 속 기술주 반발매수 유입…나스닥 1.1%↑(종합)", url: "https://www.yna.co.kr/view/AKR20261212009951072?input=1195m", src: "연합뉴스" },
       { theme: "증시·정책", title: "美 정부 셧다운 위기 모면…임시 예산안 막판 통과(종합)", url: "https://www.yna.co.kr/view/AKR20261212028351009", src: "연합뉴스" },
       { theme: "증시·정책", title: "산타 랠리를 기다리며…PPI, 오라클·마이크론 실적, 러트닉 청문회[이번주 美 증시는]", url: "https://www.mt.co.kr/world/2026/12/14/2026121219425968755", src: "머니투데이" },
