@@ -18,6 +18,29 @@
  * ============================================================ */
 
 window.PREMARKET = {
+  "2026-12-14": {
+    news: [
+      { theme: "증시·정책", title: "뉴욕증시, 유가급락 속 기술주 반발매수 유입…나스닥 1.1%↑(종합)", url: "https://www.yna.co.kr/view/AKR20261212009951072?input=1195m", src: "연합뉴스" },
+      { theme: "증시·정책", title: "美 정부 셧다운 위기 모면…임시 예산안 막판 통과(종합)", url: "https://www.yna.co.kr/view/AKR20261212028351009", src: "연합뉴스" },
+      { theme: "증시·정책", title: "산타 랠리를 기다리며…PPI, 오라클·마이크론 실적, 러트닉 청문회[이번주 美 증시는]", url: "https://www.mt.co.kr/world/2026/12/14/2026121219425968755", src: "머니투데이" },
+      { theme: "증시·정책", title: "\"10년 중 6번 웃었지만 올해는 글쎄\"...코스피 연말 '산타랠리' 공식 깨지나", url: "https://www.fnnews.com/news/202612131157433551", src: "파이낸셜뉴스" },
+      { theme: "증시·정책", title: "증안펀드 '준비 중' 3주째…재경부는 어디 있나", url: "https://www.dnews.co.kr/uhtml/view.jsp?idxno=202612121554452390023", src: "대한경제" },
+      { theme: "증시·정책", title: "연말 배당주 투자 공식 달라졌다…배당기준일 확인 필수", url: "https://www.mediapen.com/news/view/1144275", src: "미디어펜" },
+      { theme: "지정학·유가", title: "네타냐후 퇴진에 국제유가 6% 안팎 급락…8월 초 이후 최저", url: "https://www.yna.co.kr/view/AKR20261212009000072", src: "연합뉴스" },
+      { theme: "지정학·유가", title: "미중 정상회담 앞두고 AI 대화 교착…반도체 규제·젠슨 황 스캔들 여파", url: "https://www.news1.kr/world/usa-canada/6385296", src: "뉴스1" },
+      { theme: "지정학·유가", title: "시진핑 주석 G20 앞두고 플로리다 도착…트럼프 \"함께하게 돼 영광\"", url: "https://www.news1.kr/world/usa-canada/6385289", src: "뉴스1" },
+      { theme: "지정학·유가", title: "트럼프 \"푸틴, G20 정상회의에 화상으로 참석\"", url: "https://www.yna.co.kr/view/AKR20261213021900009", src: "연합뉴스" },
+      { theme: "지정학·유가", title: "트럼프 \"푸틴, 연말연초 두차례 휴전 동의\"…크렘린궁 \"푸틴 제안\"(종합2보)", url: "https://www.yna.co.kr/view/AKR20261212003952071", src: "연합뉴스" },
+      { theme: "AI·데이터센터", title: "앤스로픽, 러셀지수 입성…3.3조 자금 유입 기대", url: "https://view.asiae.co.kr/article/2026121210314976030", src: "아시아경제" },
+      { theme: "반도체", title: "산타는 없다?…SK하닉 '20조 자사주 방패' 종료 임박", url: "https://www.dt.co.kr/article/12100375?ref=naver", src: "디지털타임스" },
+      { theme: "반도체", title: "삼성전자, 토종 AI 반도체 리벨리온에 3000억 투자 추진", url: "https://v.daum.net/v/20261213151504464", src: "다음" },
+      { theme: "반도체", title: "삼성전자 HBM 맹추격…SK하이닉스와 점유율 격차 1년새 33→9%p", url: "https://www.yna.co.kr/view/AKR20261213029200003", src: "연합뉴스" },
+      { theme: "양자·보안", title: "美 AI해킹 비상…트럼프, 연방·주정부에 사이버보안 점검 지시", url: "https://www.yna.co.kr/view/AKR20261212015900071", src: "연합뉴스" },
+      { theme: "양자·보안", title: "풀무원 고객 57만명 개인정보 유출…공동현관 비밀번호까지 털려(종합)", url: "https://www.yna.co.kr/view/AKR20261212033451030", src: "연합뉴스" },
+      { theme: "로봇", title: "삼성 M&A 실탄 여전히 215조…AI 확장 넘어 바이오·로봇 겨냥", url: "https://www.yna.co.kr/view/AKR20261211146300003?input=copy", src: "연합뉴스" },
+      { theme: "미분류", title: "[단독]최재원, 3년만에 CES 찾는다… 새 먹거리 투자처 물색", url: "https://v.daum.net/v/20261214003303119?sicode=01", src: "다음" },
+    ],
+  },
   "2026-12-11": {
     news: [
       { theme: "증시·정책", title: "[뉴욕증시]AI 자금난·인플레에 고착화 우려에…다우·나스닥 3%대", url: "https://www.asiae.co.kr/article/2026121104364497069", src: "아시아경제" },
