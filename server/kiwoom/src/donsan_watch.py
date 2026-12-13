@@ -37,6 +37,7 @@ NEWS_LOG = "https://raw.githubusercontent.com/donsan-4/stock-calendar/news-log/l
 KST = dt.timezone(dt.timedelta(hours=9))
 
 MULT, MIN_AVG, HI_MAX, CH_MAX, BIG = 5.0, 10.0, 0.10, 0.05, 500.0
+MOVED_MULT, MOVED_SHOW = 3.0, 15   # 가격도 움직인 처음 돈: 3배+, 메시지엔 배수 큰 순 15개까지
 BAD = re.compile(r"ETN|ETF|^(KODEX|TIGER|ACE|SOL|RISE|PLUS|KOSEF|HANARO|KBSTAR|KIWOOM|1Q|TIME|WON|HK) |스팩|인버스|레버리지|선물|리츠|\d?우[B-C]?$")  # YG PLUS 같은 종목은 남김
 
 
@@ -157,7 +158,12 @@ def scan(fr, day, th, recent):
         m = am[i] / a20
         h = hi[i] / cl[i - 1] - 1
         c = cl[i] / cl[i - 1] - 1
-        if m < MULT or h >= HI_MAX or abs(c) >= CH_MAX: continue
+        quiet = m >= MULT and h < HI_MAX and abs(c) < CH_MAX
+        # 가격도 움직인 '처음 돈'(12-13 사용자 "평소 대비 돈이 많이 들어왔다, 이게 중요한 거야", 11-25 드림시큐리티 3.1배·고가 +14%):
+        # 앞 5일 조용(고가 +10% 미만, 대금 2배 미만) → 당일 대금 3배+ & 고가 +10%↑
+        pre_quiet = all(hi[k] / cl[k - 1] - 1 < HI_MAX and am[k] / max(am[k - 20:k].mean(), 0.01) < 2 for k in range(i - 5, i))
+        moved = (not quiet) and m >= MOVED_MULT and h >= HI_MAX and pre_quiet
+        if not (quiet or moved): continue
         # 앞 5일 안에 이미 고가 +10% 터진 적 있나 (검증: 전날 +15% 터진 뒤 쉬는 날 37%, 앞 5일 조용했던 '처음 돈' 18% ≈ 평소 17%)
         ph = max(hi[k] / cl[k - 1] - 1 for k in range(i - 5, i))
         mas = {k: ma(cl, i, k) for k in (20, 60, 120)}
@@ -165,14 +171,17 @@ def scan(fr, day, th, recent):
         b60 = mas[60] is not None and ma(cl, i - 1, 60) is not None and cl[i - 1] < ma(cl, i - 1, 60) and cl[i] > mas[60]
         rows.append(dict(day=day, code=code, name=name, mkt=mkt, mult=round(float(m), 1), amt=int(round(am[i])), a20=round(float(a20), 1),
                          hi=round(float(h) * 100, 1), ch=round(float(c) * 100, 1), close=float(cl[i]), above=bool(above), b60=bool(b60),
-                         theme=th(name), recent=recent(name), prior=round(float(ph) * 100, 1)))
+                         theme=th(name), recent=recent(name), prior=round(float(ph) * 100, 1), kind='quiet' if quiet else 'moved'))
+    moved = sorted([r for r in rows if r["kind"] == "moved"], key=lambda r: -r["mult"])
+    rows = [r for r in rows if r["kind"] == "quiet"]
     cnt = {}
     for r in rows:
         if r["theme"]: cnt[r["theme"]] = cnt.get(r["theme"], 0) + 1
     for r in rows:
         r["group"] = cnt.get(r["theme"], 0) if r["theme"] else 0
     rows.sort(key=lambda r: (-(r["group"] if r["group"] >= 2 else 0), r["theme"] or "", -(r["amt"] >= BIG), -r["above"], -r["mult"]))
-    return rows
+    for r in moved: r["group"] = 0
+    return rows + moved
 
 
 # ---------- 뉴스 (공개 news-log 기록에서 종목 이름 찾기) ----------
@@ -240,8 +249,10 @@ def is_expiry(day):
 
 
 def fmt(day, rows, ledger):
+    moved = [r for r in rows if r.get("kind") == "moved"]
+    rows = [r for r in rows if r.get("kind") != "moved"]
     iso = f"{day[4:6]}.{day[6:]}"
-    L = [f"🔒 돈 먼저 들어온 종목 {iso} (비공개)", "가격 조용(고가 +10% 미만, 종가 ±5%) · 대금 20일 평균 5배+", ""]
+    L = [f"🔒 평소보다 돈이 들어온 종목 {iso} (비공개)", "🤫 가격 조용(고가 +10% 미만, 종가 ±5%) · 대금 20일 평균 5배+", ""]
     exp = []
     if is_expiry(day):
         exp = [r for r in rows if r["mkt"] == "KOSPI" and r["group"] < 2]
@@ -263,6 +274,12 @@ def fmt(day, rows, ledger):
         th = r["theme"] or "테마 모름"
         if r.get("recent") and r["recent"] != th: th += f"/{r['recent']}"
         L.append(f"{r['name']} {r['mult']}배 {r['amt']:,}억 종가{r['ch']:+.1f}% ({th}){' · ' + ' '.join(tag) if tag else ''}")
+    if moved:
+        L += ["", f"💰 처음 돈 + 가격 반응 (앞 5일 조용 → 대금 3배+·고가 +10%↑) {len(moved)}종목"]
+        for r in moved[:MOVED_SHOW]:
+            th = r["theme"] or "테마 모름"
+            L.append(f"{r['name']} {r['mult']}배 {r['amt']:,}억 고가{r['hi']:+.1f}% 종가{r['ch']:+.1f}% ({th})")
+        if len(moved) > MOVED_SHOW: L.append(f"외 {len(moved) - MOVED_SHOW}종목")
     if exp:
         L += ["", "만기일이라 지수 편출입 물량 의심(코스피): " + ", ".join(r["name"] for r in exp)]
     # 어제 목록 성적
