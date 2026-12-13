@@ -124,6 +124,13 @@
    "cards": 11,
    "announced": "2026-12-11T23:04:27.971Z",
    "reAnnounce": true
+  },
+  "2026-12-14-pre": {
+   "date": "2026-12-14",
+   "mode": "pre",
+   "rev": 1,
+   "status": "draft",
+   "made": "2026-12-13T21:57:37.167Z"
   }
  },
  "candidates": [
