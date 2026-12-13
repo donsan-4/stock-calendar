@@ -11,6 +11,7 @@ case "$job" in
   themes)   py=donsan_themes;   lim=1200; log=themes_cron.txt ;;
   usview)   py=donsan_usview;   lim=50;   log=intraday/usview_cron.txt ;;
   flow)     py=donsan_flow;     lim=35;   log=intraday/flow_cron.txt ;;
+  flowhist) py=donsan_flowhist; lim=7200; log=flowhist_cron.txt ;;
   watch)    py=donsan_watch;    lim=600;  log=watch_cron.txt ;;
   *) echo "모르는 작업: $job"; exit 1 ;;
 esac
