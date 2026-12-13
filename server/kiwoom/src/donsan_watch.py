@@ -79,10 +79,32 @@ def _strip_comments(s):
     return "".join(o)
 
 
+RAW_DATA = "https://raw.githubusercontent.com/donsan-4/stock-calendar/main/data/{}"
+
+
+def _fetch_data(path):
+    """서버 저장소는 server/kiwoom 만 받아 data/ 가 없음 → 공개 저장소 main 의 테마 파일을 받아 watch/themes/ 에 보관(실패하면 어제 받은 것)"""
+    fn = os.path.basename(path)
+    cache = os.path.join(WDIR, "themes", fn)
+    try:
+        r = requests.get(RAW_DATA.format(fn), timeout=60)
+        if r.status_code == 200 and len(r.text) > 100:
+            os.makedirs(os.path.dirname(cache), exist_ok=True)
+            tmp = cache + ".tmp"
+            open(tmp, "w", encoding="utf-8").write(r.text)
+            os.replace(tmp, cache)
+    except Exception as e:
+        print(f"테마 파일 {fn} 받기 실패: {e}")
+    return cache if os.path.exists(cache) else None
+
+
 def load_js(path):
     out = {}
     if not os.path.exists(path):
-        return out
+        got = _fetch_data(path)
+        if not got:
+            print(f"테마 파일 없음: {os.path.basename(path)}"); return out
+        path = got
     s = _strip_comments(open(path, encoding="utf-8").read())
     for m in re.finditer(r"window\.(\w+)\s*=\s*", s):
         i, depth, ins, esc = m.end(), 0, False, False
@@ -214,16 +236,16 @@ def sector_scan(fr, day, th):
         mem.setdefault(t, []).append(code)
         cl, hi, am = _arr(df)
         rec = {}
-        for k in range(i - 30, i + 1):  # 최근 31일 지표
+        for k in range(max(21, i - 30), i + 1):  # 최근 31일 지표
             a20 = am[k - 20:k].mean()
             if a20 <= 0 or cl[k - 1] <= 0: continue
             m, h, c = am[k] / a20, hi[k] / cl[k - 1] - 1, cl[k] / cl[k - 1] - 1
-            mh = hi[k - 20:k].max() / cl[k - 21] if k >= 21 else 9
+            mh = hi[k - 20:k].max() / cl[k - 1]  # 백테스트와 같게: 앞 20일 최고가 ÷ 전일 종가 ≤ 1.15
             rec[df.date.values[k]] = dict(
                 burst=h >= 0.10 and m >= 3 and am[k] >= 300,
                 loud=(h >= 0.15 and am[k] >= 500) or c >= 0.29,
                 tr2=m >= 2 and h < 0.10 and a20 >= MIN_AVG,
-                tr3=m >= 3 and h < 0.10 and mh <= 1.15 and a20 >= MIN_AVG and k >= 120,
+                tr3=m >= 3 and h < 0.10 and mh <= 1.15 and a20 >= MIN_AVG,  # 백테스트의 '상장 120일+'는 서버 일봉 길이(~135일) 때문에 뺌
                 m=round(float(m), 1), h=round(float(h) * 100, 1), c=round(float(c) * 100, 1), amt=int(round(am[k])))
         info[code] = (name, rec)
     days = sorted({d for _, rec in info.values() for d in rec if d <= day})
@@ -249,7 +271,8 @@ def sector_scan(fr, day, th):
             if not any(get(c, dk).get("tr3") for c in cs): return None
             win = days[max(0, k - 4):k + 1]
             st = [c for c in cs if any(get(c, d).get("tr3") for d in win)]
-            return st if len(st) >= 3 and len(st) >= 0.10 * len(cs) else None
+            pairs = sum(1 for c in cs for d in win if get(c, d).get("tr3"))  # 백테스트와 같게: 흔적 '종목·날짜 쌍' 수가 테마의 10%+
+            return st if len(st) >= 3 and pairs >= 0.10 * len(cs) else None
         st = fired(D)
         if st and not any(fired(k) for k in range(max(0, D - SEC_SUPP), D)):
             w10 = days[max(0, D - 9):D + 1]
@@ -269,9 +292,8 @@ def fmt_sector(day, first, pack, news):
             q = "아직 조용함" if not p["loud"] else "이미 소문(10일 안 특징주/상한가)"
             nw = sum(1 for r in p["rows"] if news(r["name"]))
             L.append(f"[{p['theme']}] {len(p['rows'])}/{p['n']}종목 · {q}" + (f" · 오늘 기사 {nw}종목" if nw else ""))
-            for r in p["rows"][:6]:
+            for r in p["rows"]:
                 L.append(f"  {r['name']} {r.get('m', '-')}배 {r.get('amt', 0):,}억 종가{r.get('c', 0):+.1f}% 흔적 {r['days']}일")
-            if len(p["rows"]) > 6: L.append(f"  외 {len(p['rows']) - 6}종목")
             b = p["buy"]
             L.append(f"  👉 매수 후보(대금 1위): {b['name']} 종가 기준")
         L.append("  규칙: 300만 종가 → -10%에 300만 추가 → 평단 +5% 익절 · 2차 뒤 평단 -10% 손절 · 10일째 종가 정리")
@@ -280,12 +302,11 @@ def fmt_sector(day, first, pack, news):
     if first:
         L.append(f"🔥 섹터 첫 돈 {len(first)}개 (10일 조용하던 테마에서 1~2종목 터짐: 고가 +10%·대금 3배·300억)")
         L.append("   과거: 섹터 분출의 3분의 2를 평균 8~9일 앞서 잡음, 10일 안 섹터 분출 20~24%(평소 8~10%). 위치 짚기용, 이날 매수 엣지 없음")
-        for f in first[:12]:
+        for f in first:
             nw = [b["name"] for b in f["burst"] if news(b["name"])]
             L.append(f"[{f['theme']}] " + ", ".join(f"{b['name']} 고가{b['h']:+.0f}% {b['amt']:,}억" for b in f["burst"]) + (" · 기사 있음" if nw else " · 기사 없음"))
             if f["traces"]:
-                L.append("  흔적(대금 2배+, 가격 조용): " + ", ".join(f"{t['name']} {t['days']}일" for t in f["traces"][:6]) + (f" 외 {len(f['traces']) - 6}" if len(f["traces"]) > 6 else ""))
-        if len(first) > 12: L.append(f"외 {len(first) - 12}개 섹터")
+                L.append("  흔적(대금 2배+, 가격 조용): " + ", ".join(f"{t['name']} {t['days']}일" for t in f["traces"]))
         L.append("")
     if not (pack or first):
         L += ["🧺 오늘 섹터 신호 없음", ""]
@@ -384,10 +405,9 @@ def fmt(day, rows, ledger, sector=None):
         L.append(f"{r['name']} {r['mult']}배 {r['amt']:,}억 종가{r['ch']:+.1f}% ({th}){' · ' + ' '.join(tag) if tag else ''}")
     if moved:
         L += ["", f"💰 처음 돈 + 가격 반응 (앞 5일 조용 → 대금 3배+·고가 +10%↑) {len(moved)}종목"]
-        for r in moved[:MOVED_SHOW]:
+        for r in moved:
             th = r["theme"] or "테마 모름"
             L.append(f"{r['name']} {r['mult']}배 {r['amt']:,}억 고가{r['hi']:+.1f}% 종가{r['ch']:+.1f}% ({th})")
-        if len(moved) > MOVED_SHOW: L.append(f"외 {len(moved) - MOVED_SHOW}종목")
     if exp:
         L += ["", "만기일이라 지수 편출입 물량 의심(코스피): " + ", ".join(r["name"] for r in exp)]
     # 어제 목록 성적
@@ -478,7 +498,8 @@ def main():
         ledger = [x for x in ledger if x["day"] != day] + rows
     first, pack = sector_scan(fr, day, th)
     sec = fmt_sector(day, first, pack, lambda n: news_hit(n, iso))
-    json.dump(dict(day=day, first=first, pack=pack), open(os.path.join(WDIR, f"sector-{day}.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump(dict(day=day, first=first, pack=pack), open(os.path.join(WDIR, f"sector-{day}.json"), "w", encoding="utf-8"), ensure_ascii=False,
+              default=lambda o: o.item() if hasattr(o, "item") else str(o))  # numpy bool·int
     text = fmt(day, rows, ledger, sec)
     print(text)
     if dry: return
