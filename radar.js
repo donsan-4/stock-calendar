@@ -97,14 +97,15 @@
   // 종목 하나의 테마 후보 [{th, w}] — w = 처음 기울기(같은 돈이면 어느 후보를 먼저 볼지)
   function cands(name, D, nw) {
     const n = D.fix[name] ? name : base(name);
+    // 12-14 사용자 "뭐가 더 적합한지를 생각해야돼, 시장 상황에 맞춰서"(미래에셋벤처 = 우주항공·리벨리온·창투사 후보):
+    //  고정 기록 순서가 아니라 Claude가 오늘 돈·재료를 보고 후보 중 고른 그날 묶음(radar-group 파일)이 맨 먼저. 사람 고정표·정정은 그 후보이자 Claude가 안 돌 때의 기본값
+    const gp = D.group?.get(name) || D.group?.get(n);
+    if (gp) return { lock: gp, list: [gp], grp: 1, fix: D.fix[n] && canon(D.fix[n]) === canon(gp) ? 1 : 0 };
     // 12-14 사용자 "에이디테크놀로지 뉴스 한번 봐봐"(사람 고정 '리벨리온'이 오늘 273억 반도체 계약을 덮음):
     //  오늘 자기 이름이 제목에 있는 기사를 Claude가 핵심 재료(fit 3)로 판정했으면 사람 고정표보다 오늘 재료가 먼저
     const tn = nw?.[name];
     if (tn?.ai && tn.fit >= 3 && tn.th && !tn.via && !tn.hub && (tn.title || "").includes(n) && !/공격|피해|유출|침해|털고|악재|우려/.test(tn.title || "")) { const c = canon(tn.th); return { lock: c, list: [c] }; }
     if (D.fix[n]) return { lock: canon(D.fix[n]), list: [canon(D.fix[n])], fix: 1 };
-    // 12-14 사용자 "하승훈 거 보면 다 뭉뚱그려서 하나로 묶잖아": Claude가 그날 재료로 묶은 테마(radar-group 파일)가 사람 고정표 다음으로 먼저
-    const gp = D.group?.get(name) || D.group?.get(n);
-    if (gp) return { lock: gp, list: [gp], grp: 1 };
     const af = D.auto[name]?.fix ? D.auto[name] : D.auto[n]?.fix ? D.auto[n] : null; // 머지 없이 넣은 사람 확인분(themes-auto fix:true)
     if (af?.th) return { lock: canon(af.th), list: [canon(af.th)] };
     const out = new Map();
@@ -254,7 +255,8 @@
       const fit = xs.filter((x) => x.news && (canon(x.news.th) === k || (x.c.fix && (/특징주/.test(x.news.title || "") || x.news.hub || x.news.ai)))); // 사람이 테마를 고정한 종목은 그 종목 오늘 기사가 곧 카드 재료(창투사 ← 리벨리온 3000억 투자)
       // 12-14 사용자 "로봇은 다들 튀어오르니까 CES 기대감이 낫지 않냐": 여러 종목이 같이 오르는 카드는 Claude가 고른 테마 공통 재료(radar-theme 파일)가 먼저
       const gwk = D.gw.get(k); // 그날 재료 묶음 이유가 있으면 그게 카드 재료 줄
-      const tw = gwk ? { w: gwk, link: "" } : (W.RADAR_THEME || {})[k];
+      const tw0 = gwk ? { w: gwk, link: "" } : (W.RADAR_THEME || {})[k];
+      const tw = tw0?.w && !/약함|없음|뚜렷하지|불분명/.test(tw0.w) ? tw0 : null; // '공통 재료 약함' 같은 말은 안 보임
       const why = (tw?.w ? { name: "", news: { title: tw.w, w: tw.w, link: tw.link } } : null) || (fit.length ? fit.reduce((a, b) => (whyScore(b) > whyScore(a) ? b : a)) : null) || xs.find((x) => x.news && !x.news.th && /특징주/.test(x.news.title || "")) || null;
       // 12-08 사용자 "개별이슈로 하나하나 말고 묶어": 5%↑ 없는 같은 테마 2종목↑은 '함께 오른 테마'(minor)로 — 주도 카드·알림·비교엔 안 씀
       if (!xs.some((x) => x.rate >= HOT)) { minor.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), stocks: xs, why: why ? { title: why.news.w || clean(why.news.title), link: why.news.link, from: why.name } : null }); continue; }
