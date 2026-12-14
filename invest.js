@@ -57,6 +57,23 @@
       return { t: s.t, m: Math.min(toM(s.t), T1), idx: s.idx[m], inv, u: !!w, nq: s.nq || null, fut: s.fut || null };
     });
   }
+  // 나스닥선물 시각 맞추기(12-14 사용자 "실시간 반영 안 됨"): 야후 CME 시세는 약 10분 늦음.
+  //   수집 시각에 그대로 찍으면 11:33 줄에 11:24 값이 붙어 코스피와 어긋남 → nq[2](시세 실제 시각)가 있으면 그 시각 자리로 옮김.
+  //   그래서 점선은 지수보다 10분쯤 앞에서 끝남(늦은 만큼 비워 둠)
+  let NQ = null; // 가장 최근 시세 [가격, %, 시각]
+  function alignNq(rs) {
+    NQ = null;
+    // 시각이 안 적힌 예전 자료는 수집 시각 −10분(12-14 실측: 11:34에 받은 값이 11:24 시세)으로 둠
+    const qs = (data?.snaps || []).filter((s) => s.nq).map((s) => ({ m: s.nq[2] ? toM(s.nq[2]) : toM(s.t) - 10, nq: s.nq })).sort((a, b) => a.m - b.m);
+    if (!qs.length) return rs;
+    NQ = qs[qs.length - 1].nq;
+    let j = -1;
+    return rs.map((r) => {
+      while (j + 1 < qs.length && qs[j + 1].m <= r.m) j++;
+      const q = j >= 0 && r.m - qs[j].m <= 3 ? qs[j].nq : null;
+      return { ...r, nq: q };
+    });
+  }
 
   // 시간축 그래프 한 개: series = [{key, label, vals:[...], color}], base = 0선 또는 전일 종가
   const W = 340, PL = 6, PR = 50;
@@ -102,7 +119,7 @@
   }
 
   function render() {
-    const rs = rows(mkt);
+    const rs = alignNq(rows(mkt));
     const seg = `<div class="ix-seg" role="group" aria-label="시장 선택">${Object.entries(MK).map(([k, v]) => `<button data-ixm="${k}" aria-pressed="${k === mkt}">${v}</button>`).join("")}</div>`;
     if (!rs.length) {
       box.innerHTML = `<div class="ix-dh">${seg}</div><div class="ix-card ix-empty"><p>장이 열리면(09:00) 1분마다 지수와 개인·외국인·기관 순매수 흐름이 그려집니다.</p></div>`;
@@ -134,7 +151,7 @@
     const kwl = KW?.date === data.date ? KW.snaps[KW.snaps.length - 1] : null;
     const aftRow = kwl?.u?.[mkt] && toM(kwl.t) > 935 ? `<div class="ix-r cp" role="row"><span>NXT 포함 ${kwl.t}</span>${WHO.map(([k], i) => { const v = kwl.u[mkt][i], d = v - last.inv[k][2]; return `<b class="${cls(v)}">${sgn(v)}<small class="${cls(d)}">${d >= 0 ? "▲" : "▼"}${fmt(Math.abs(d))}</small></b>`; }).join("")}</div>` : "";
     const idxCol = diff >= 0 ? "var(--up)" : "var(--down)";
-    const nqLast = [...rs].reverse().find((r) => r.nq)?.nq || null;
+    const nqLast = NQ;
     // 커플링 막대: 지수 등락률과 같이 움직인 정도
     // 12-07 사용자 선택: 하나만 '15분 등락' — 5분마다 직전 15분 변화끼리(5분은 잔떨림에 묻히고, 값끼리는 같은 방향 추세만 있어도 '높음' 착시)
     const g5 = rs.filter((r) => r.m % 5 === 0);
@@ -164,7 +181,7 @@
       + [fi, 1 - fi].map((j, q) => `<div class="ix-r${q ? "" : " net"}"><span>${j ? "억원" : "계약"}</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][j])}">${sgn(fl.fut[futK][k][j])}</b>`).join("")}</div>`).join("") + `</div></div>` : "";
     box.innerHTML = dh(last.t)
       + `<div class="ix-card"><div class="ix-h"><h3>${MK[mkt]} 지수</h3><span class="ix-v">${v.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><span class="ix-c ${cls(diff)}">${diff > 0 ? "▲" : diff < 0 ? "▼" : ""}${Math.abs(diff).toFixed(2)} (${chg > 0 ? "+" : ""}${chg.toFixed(2)}%)</span></div>`
-      + (nqLast ? `<div class="ix-sub">나스닥선물 <span class="${cls(nqLast[1])}">${pct(nqLast[1])}</span></div>` : "")
+      + (nqLast ? `<div class="ix-sub">나스닥선물 <span class="${cls(nqLast[1])}">${pct(nqLast[1])}</span>${nqLast[2] ? `<small>${nqLast[2]} 기준, 해외 시세라 10분 늦음</small>` : ""}</div>` : "")
       + `<div class="ix-leg"><span><i style="background:${idxCol}"></i>${MK[mkt]}</span>${nqLast ? `<span><i class="dash" style="background:var(--ix-nq)"></i>나스닥선물</span>` : ""}<span class="ix-legu">전일 대비 %</span></div>`
       + `<div class="ix-plot" data-k="idx">${chart(rs, [{ vals: rs.map((r) => r.idx[1]), color: idxCol }].concat(nqLast ? [{ vals: rs.map((r) => (r.nq ? r.nq[1] : null)), color: "var(--ix-nq)", dash: true }] : []), { h: 160, base: 0, baseLabel: "전일", fmtV: pct })}<div class="ix-tip" hidden></div></div></div>`
       + `<div class="ix-card"><div class="ix-h"><h3>투자자별 순매수 흐름</h3><span class="ix-u">누적 · 단위 억원</span></div>`
@@ -189,7 +206,7 @@
   function hover(e) {
     const p = e.target.closest?.(".ix-plot");
     if (!p) return;
-    const rs = rows(mkt);
+    const rs = alignNq(rows(mkt));
     if (!rs.length) return;
     const r = p.querySelector("svg").getBoundingClientRect();
     const x = ((e.clientX - r.left) / r.width) * W;

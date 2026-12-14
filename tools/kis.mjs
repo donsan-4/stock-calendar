@@ -223,7 +223,10 @@ async function nasdaqFut() {
       if (!r.ok) continue;
       const m = (await r.json())?.chart?.result?.[0]?.meta;
       const p = m?.regularMarketPrice, b = m?.chartPreviousClose ?? m?.previousClose;
-      if (p && b) return [r2(p), r2((p / b - 1) * 100)];
+      // 12-14 사용자 "나스닥선물 실시간 반영 안 됨": 야후 CME 시세는 10분 늦음 → 시세 실제 시각(한국 HH:MM)을 3번째 값으로 같이 저장,
+      //   화면(invest.js)이 그 시각 자리에 그려 코스피와 시각을 맞추고 'HH:MM 기준'을 보여 줌
+      const t = m?.regularMarketTime ? new Date((m.regularMarketTime + 9 * 3600) * 1000).toISOString().slice(11, 16) : null;
+      if (p && b) return [r2(p), r2((p / b - 1) * 100), ...(t ? [t] : [])];
     } catch {}
   }
   return null;
