@@ -233,11 +233,10 @@
       g.get(k).push(x);
     }
     const rankSort = (xs) => {
-      const ra = new Map([...xs].sort((a, b) => b.amt - a.amt).map((x, i) => [x, i]));
-      const rr = new Map([...xs].sort((a, b) => b.rate - a.rate).map((x, i) => [x, i]));
       // 대금 100억 미만(상한가여도 잡주, 12-10 사용자 "상한가 간 놈들이 쓸데없이 잡주인데 한 화면 차지")은 그 뒤
       const tiny = (x) => (x.amt < TINY ? 1 : 0);
-      xs.sort((a, b) => (a.big - b.big) || (tiny(a) - tiny(b)) || (ra.get(a) + rr.get(a)) - (ra.get(b) + rr.get(b)) || b.amt - a.amt);
+      // 12-14 하승훈 비교(대표 종목 16/30): 대금 순위를 섞으니 셀트리온·대한항공처럼 덜 오른 대형주가 앞에 섬 → 사용자 "바로 만들어": 대금 100억↑ 중 등락률 순(같으면 대금 큰 순)
+      xs.sort((a, b) => (a.big - b.big) || (tiny(a) - tiny(b)) || b.rate - a.rate || b.amt - a.amt);
     };
     const order = (a, b) => (a.upT && b.upT ? a.upT.localeCompare(b.upT) : a.upT ? -1 : b.upT ? 1 : 0) || b.amt - a.amt;
     const themes = [], solo = [], minor = [], bigs = stocks.filter((x) => x.big);
@@ -265,7 +264,7 @@
       const bg = all.filter((x) => x.big);
       if (bg.length) { xs.push(...bg); for (const x of bg) bigs.splice(bigs.indexOf(x), 1); }
       // 카드 안 순서 = 대장 순(12-10 사용자 "대금 기준이라 한라캐스트 +18.7%가 밀리고 현대모비스 +2%가 잡힘", "누가 1등인지 되게 중요"):
-      //  12-09 사용자 주도주 기준과 같게 '대금 순위 + 등락률 순위' 합이 작은 순(같으면 대금 큰 순). 대형주(5% 미만 3,000억↑)는 맨 뒤
+      //  12-14부터 대금 100억↑ 중 등락률 순(위 rankSort). 대형주(5% 미만 3,000억↑)는 맨 뒤
       rankSort(xs);
       themes.push({ name: k, sum: xs.reduce((t, x) => t + (x.big ? 0 : x.amt), 0), // 순위·합계는 대형주 빼고(12-10: 작은 반도체 묶음이 서자 삼성전자·하이닉스 대금으로 반도체가 10조 1위가 됨)
          inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: why.news.w || clean(why.news.title), link: why.news.link, from: why.name } : null });
