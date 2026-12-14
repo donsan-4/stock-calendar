@@ -1430,7 +1430,7 @@ function liftTitles(root) {
   // 오늘 특징주 뉴스 테마(tools/radarnews.mjs → intraday/radar-news-날짜.json, 장중 3분마다). '사이버 공격 충격 털고'처럼 피해·악재 제목은 테마로 안 씀
   let RD_NEWS = {}, rdNewsTxt = "";
   const NEWS_NEG = /공격|피해|유출|침해|털고|악재|우려/;
-  const newsTheme = (nm) => { const x = RD_NEWS[nm]; return x?.th && /특징주/.test(x.title || "") && !NEWS_NEG.test(x.title) ? x.th : null; }; // '왜 오르나'를 말하는 [특징주] 제목만
+  const newsTheme = (nm) => { const x = RD_NEWS[nm]; return x?.th && (/특징주/.test(x.title || "") || x.hub || (x.ai && x.fit >= 2)) && !NEWS_NEG.test(x.title) ? x.th : null; }; // '왜 오르나'를 말하는 [특징주] 제목만(+12-14 'OO 관련주' 오늘 재료)
   // '반도체 관련주'·'반도체'처럼 같은 테마가 둘로 갈리지 않게 '관련주'·'테마' 꼬리는 떼고 묶음
   // 날마다 이름이 조금씩 다른 같은 테마(양자암호/보안·양자·보안·정보 보안/양자컴 등)는 하나로 묶고, 가장 최근 장마감 기록의 이름을 씀 (첫 방문 점검 B, 2026-12-05)
   const THEME_SAME = [/양자|보안/, /초전도/, /로봇/, /2차전지|이차전지/, /원전|원자력|SMR/i, /핵융합/];
@@ -1475,7 +1475,8 @@ function liftTitles(root) {
   const flowTheme = (nm) => {
     // 사람이 머지 없이 넣은 테마(themes-auto.json fix:true, 12-08 사용자 "라벨링은 머지 없이")는 맨 앞
     const b = nm.replace(/\d?우[B-C]?$/, ""), fx = window.SECTOR_FIX || {};
-    let t = (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || fx[nm] || fx[b] || window.RD_TH?.[nm] || newsTheme(nm) || newsTheme(b) || flowMap.get(nm) || flowMap.get(b) || AUTO_TH[nm]?.th || secMap.get(nm) || secMap.get(b) || nameTheme(nm);
+    const td = RD_NEWS[nm]; // 12-14: 오늘 자기 기사가 핵심 재료(Claude fit 3)면 사람 고정표보다 먼저(레이더 radar.js cands와 같은 규칙)
+    let t = (td?.ai && td.fit >= 3 && td.th && !td.via && !td.hub && (td.title || "").includes(b || nm) && !NEWS_NEG.test(td.title || "") && td.th) || (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || fx[nm] || fx[b] || window.RD_TH?.[nm] || newsTheme(nm) || newsTheme(b) || flowMap.get(nm) || flowMap.get(b) || AUTO_TH[nm]?.th || secMap.get(nm) || secMap.get(b) || nameTheme(nm);
     if (!t) return null;
     t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();
     const i = THEME_SAME.findIndex((re) => re.test(t));
