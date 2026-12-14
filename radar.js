@@ -274,8 +274,8 @@
       // 카드 안 순서 = 대장 순(12-10 사용자 "대금 기준이라 한라캐스트 +18.7%가 밀리고 현대모비스 +2%가 잡힘", "누가 1등인지 되게 중요"):
       //  12-14부터 위 rankSort(300억↑+5%↑ 먼저, 그 안은 대금+등락률 순위 합). 대형주(5% 미만 3,000억↑)는 맨 뒤
       rankSort(xs);
-      // 12-14 티마처럼 카드에서 대금 1등에 왕관(대장 표시). 5% 미만으로 덜 오른 큰 종목(셀트리온 +4%, 레인보우 +2%)은 대장 아님 → 5%↑ 중 대금 1등
-      const crown = xs.filter((x) => x.rate >= HOT).reduce((a, b) => (b.amt > a.amt ? b : a), { amt: -1 });
+      // 12-14 카드 대장 왕관. 대금 1등만 보니 알테오젠(+8%)이 에이비엘바이오(+22%)를 제침 → 사용자 "에이비엘바이오 아니냐": 왕관 = 카드 대장 순 1등(상한가 먼저 간 종목, 아니면 대금 순위+등락률 순위 합, 12-09 주도주 기준)
+      const crown = xs[0];
       for (const x of xs) x.crown = x === crown;
       themes.push({ name: k, sum: xs.reduce((t, x) => t + (x.big ? 0 : x.amt), 0), // 순위·합계는 대형주 빼고(12-10: 작은 반도체 묶음이 서자 삼성전자·하이닉스 대금으로 반도체가 10조 1위가 됨)
          inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: why.news.w || clean(why.news.title), link: why.news.link, from: why.name } : null });
