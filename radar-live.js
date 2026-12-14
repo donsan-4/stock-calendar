@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261214-ai2";
+  const V = "20261214-ai3";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -235,7 +235,7 @@
     DAY = !v || v === kDay() ? null : v; atIdx = -1;
     if (DAY) {
       const f = (await get(`intraday/kis-${DAY}.json`)) || (await get(`intraday/${DAY}.json`));
-      FILE = f?.date === DAY ? f : null; NEWS = await get(`intraday/radar-news-${DAY}.json`); await invGet(DAY);
+      FILE = f?.date === DAY ? f : null; NEWS = await get(`intraday/radar-news-${DAY}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${DAY}.json`)) || {}; await invGet(DAY);
       html = compose(); paint();
     } else { html = ""; render(); }
   }
@@ -351,20 +351,20 @@
           if (a?.date === f.date && a.snaps?.length) { const lt = lastT(f); f = { ...f, src: "after", snaps: [...f.snaps, ...a.snaps.filter((x) => x.t > lt && x.s?.length)] }; }
         }
       }
-      if (window.Radar && f) { FILE = f; NEWS = await get(`intraday/radar-news-${f.date}.json`); await invGet(f.date); }
+      if (window.Radar && f) { FILE = f; NEWS = await get(`intraday/radar-news-${f.date}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${f.date}.json`)) || {}; await invGet(f.date); }
       else FILE = NEWS = null;
       html = compose();
       // 12-11: 정규장 막 열려 오늘 KRX 자료로 카드가 없으면 → 어제 말고 오늘 NXT 프리마켓 마지막 화면
       if (!html && ss && ss !== "pre") {
         const p = await get("intraday/kis-pre.json");
-        if (p?.date === kDay() && p.snaps?.length) { FILE = { ...p, src: "pre" }; NEWS = await get(`intraday/radar-news-${p.date}.json`); await invGet(p.date); html = compose(); }
+        if (p?.date === kDay() && p.snaps?.length) { FILE = { ...p, src: "pre" }; NEWS = await get(`intraday/radar-news-${p.date}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${p.date}.json`)) || {}; await invGet(p.date); html = compose(); }
       }
       // 오늘 자료로 카드가 안 생기면(장 시작 전·휴장) → 마지막 거래일 파일로
       if (!html) {
         const d = (DAYS || []).find((x) => x < kDay());
         const p = d && ((await get(`intraday/kis-${d}.json`)) || (await get(`intraday/${d}.json`)));
         // 12-08 사용자 "장 끝나도 수급 버튼 상시로": 마지막 거래일 화면에서도 그날 수급(inv-날짜)을 불러 버튼을 둠
-        if (d && p?.date === d) { FILE = p; NEWS = await get(`intraday/radar-news-${d}.json`); await invGet(d); html = compose(); }
+        if (d && p?.date === d) { FILE = p; NEWS = await get(`intraday/radar-news-${d}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${d}.json`)) || {}; await invGet(d); html = compose(); }
       }
     } catch (e) { html = ""; } finally { busy = false; }
     paint();

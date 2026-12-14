@@ -6,6 +6,11 @@
 // 사용법: NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET=... GH_TOKEN=... node tools/radarnews.mjs [dry] [YYYY-MM-DD(지난 날 다시 채우기)]
 import { THEME_KW } from "./autotheme.mjs";
 import { askJson } from "./claude.mjs";
+import fs from "node:fs";
+import vm from "node:vm";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const REPO = process.env.REPO || "donsan-4/stock-calendar", BRANCH = "movers-data", GH = process.env.GH_TOKEN;
 const args = process.argv.slice(2);
@@ -201,6 +206,7 @@ async function main() {
   const info = new Map();
   for (const r of [...(last.s || []), ...(last.up || []), ...(last.nws || []), ...(last.view || [])]) if (r[1] && !info.has(r[1])) info.set(r[1], { rate: r[2], amt: r[3] });
   try { await judge(day, now, cache, [...touched], info, DRY || !GH); } catch (e) { console.log(`Claude 판정 실패(규칙 결과 유지): ${e.message}`); }
+  try { await themeJudge(day, now, src, cache, DRY || !GH); } catch (e) { console.log(`테마 공통 재료 실패: ${e.message}`); }
   if (DRY || !GH) { console.log("(업로드 생략)"); return; }
   await ghWrite(OUT, JSON.stringify(cache), `레이더 뉴스 ${day} ${now}`);
 }
@@ -260,4 +266,60 @@ JSON만: {"r":[{"n":"종목","a":번호또는-1,"s":번호또는-1,"th":"테마"
   console.log(`Claude 판정: ${list.length}종목 중 ${n}개 반영 (오늘 ${led.calls}번째)`);
 }
 main().catch((e) => { console.log(`레이더 뉴스 실패: ${e.message}`); });
+// 테마 공통 재료(12-14 사용자 "로봇은 다들 튀어오르니까 CES 기대감이 낫지 않냐"):
+//  한 테마에서 여러 종목이 같이 오르는 날엔 종목 하나 기사보다 테마 전체를 움직이는 공통 재료가 카드 재료 줄로 맞음
+//  → 화면과 같은 엔진(radar.js)으로 지금 카드를 만들고, 5%↑ 종목이 3개 이상인 카드마다 네이버 '"테마" 관련주'(테마당 1시간에 1번)로 오늘 기사를 모아
+//    Claude가 '여러 종목을 같이 움직이는 공통 재료'가 있는지 판단. 있으면 그 한 줄+기사, 없으면 null(카드는 종목 기사 중 가장 타당한 것)
+//  저장 intraday/radar-theme-날짜.json { 테마: { t, w, title, link, pub } | { t } }
+function engine() {
+  const ctx = { window: {}, console };
+  ctx.self = ctx.window;
+  for (const f of ["data/sectormap.js", "data/leaders.js", "data/leaders-auto.js", "data/themes-hist.js", "data/themes-recent.js", "data/themes-long.js", "radar.js"]) {
+    const fp = path.join(ROOT, f);
+    if (fs.existsSync(fp)) try { vm.runInNewContext(fs.readFileSync(fp, "utf8"), ctx); } catch (e) { console.log(`${f} 읽기 실패: ${e.message}`); }
+  }
+  return ctx.window;
+}
+async function themeJudge(day, now, src, cache, dry) {
+  if (!process.env.ANTHROPIC_API_KEY) return;
+  const W = engine();
+  if (!W.Radar?.build) return;
+  W.AUTO_TH = (await ghRead("themes-auto.json")) || {};
+  const R = W.Radar.build(src, W, cache);
+  const OUT = `intraday/radar-theme-${day}.json`;
+  const tc = (await ghRead(OUT)) || {};
+  const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  const cards = (R?.themes || []).filter((t) => t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 3)
+    .filter((t) => !tc[t.name] || mins(now) - mins(tc[t.name].t || "00:00") >= 60).slice(0, 4);
+  if (!cards.length) return;
+  const LOG = `intraday/radar-ai-${day}.json`;
+  const led = (dry ? null : await ghRead(LOG)) || { calls: 0 };
+  if (led.calls >= AI_MAX) return;
+  const from = new Date(Date.parse(day + "T00:00:00Z") - 8 * 3600e3).toISOString().slice(0, 16);
+  const pack = [];
+  for (const t of cards) {
+    let arts = [];
+    try { arts = (await news(`"${t.name.replace(/\/.*/, "")}" 관련주`)).filter((it) => it.pub.slice(0, 16) >= from).slice(0, 12); } catch (e) { console.log(`${t.name} 테마 기사 실패: ${e.message}`); }
+    await sleep(250);
+    pack.push({ th: t.name, stocks: t.stocks.filter((x) => !x.big).slice(0, 8).map((x) => ({ n: x.name, rate: +x.rate.toFixed(1), why: cache[x.name]?.w || cache[x.name]?.title || null })),
+      arts: arts.map((it, i) => ({ i, t: it.pub.slice(5, 16), title: it.title, sum: (it.desc || "").slice(0, 140) })), _arts: arts });
+  }
+  const sys = `너는 한국 주식 단타 트레이더의 장중 보조다. 테마 카드마다 여러 종목이 같이 오르고 있다. 이 테마 종목들을 '같이' 움직이는 공통 재료가 오늘 기사(arts)에 있는지 판단한다.
+- 공통 재료 = 테마 전체에 기대를 주는 사실이나 행사(예: CES 앞둔 로봇 기대감, 정부 정책, 빅테크 발표, 업황 지표). 종목 하나의 개별 계약은 공통 재료가 아님.
+- arts에 근거가 없으면 지어내지 말고 a=-1. 기자 추측성 '수혜 기대'만 있는 기사도, 실제로 여러 종목이 같이 오르는 오늘엔 공통 재료로 볼 수 있음(행사·발표 일정 등 사실이 있을 때).
+- w: 재료 한 줄, 20자 안팎, 네 말로(기사 문장 복사 금지), 가운뎃점 쓰지 말 것.
+JSON만: {"r":[{"th":"테마","a":번호또는-1,"w":"한 줄"}]}`;
+  const res = await askJson("레이더 테마 공통 재료", sys, JSON.stringify({ day, cards: pack.map(({ _arts, ...x }) => x) }), 1500);
+  led.calls++;
+  if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
+  for (const p of pack) {
+    const r = (res?.r || []).find((x) => x.th === p.th);
+    const it = r && Number.isInteger(r.a) && r.a >= 0 ? p._arts[r.a] : null;
+    const w = typeof r?.w === "string" ? r.w.replace(/·/g, ", ").trim().slice(0, 40) : "";
+    tc[p.th] = it && w ? { t: now, w, title: it.title.slice(0, 140), link: it.link, pub: it.pub.slice(0, 16) } : { t: now };
+  }
+  console.log(`테마 공통 재료: ${pack.map((p) => `${p.th}=${tc[p.th].w || "없음"}`).join(", ")}`);
+  if (!dry) await ghWrite(OUT, JSON.stringify(tc), `레이더 테마 재료 ${day} ${now}`);
+}
+
 export const __test = { judge, CAND, setSwept: (a) => { SWEPT = a; } }; // 시험용
