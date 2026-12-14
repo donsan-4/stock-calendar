@@ -14,6 +14,20 @@
  * 화면에서는 직접 고친 점수에 점선 밑줄이 생깁니다.
  * ============================================================ */
 window.NEWS_LABELS = {
+  "https://biz.sbs.co.kr/article/20000352745?division=NAVER": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 시장: 지수 마감 기사" },
+  "https://www.news1.kr/world/international-economy/6386700": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 시장: 반도체 지수 급락 기사, 종목 재료 아님" },
+  "https://www.news1.kr/world/international-economy/6386683": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 해외: 오라클 실적, 국내 종목 특정 안 됨" },
+  "https://www.news1.kr/world/usa-canada/6386678": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 통상: 회의 발언 기사" },
+  "https://www.yna.co.kr/view/AKR20261215003551071?input=1195m": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 지정학: 발언 기사라 종목 특정 안 됨" },
+  "https://www.news1.kr/world/international-economy/6386676": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 자동차 부품: 업종 전체 얘기라 움직일 종목 특정 안 됨" },
+  "https://www.hankyung.com/article/2026121492431": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 안랩: 이미 오른 주가 해설 기사라 대상 아님" },
+  "https://biz.sbs.co.kr/article/20000352750?division=NAVER": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 정책: 조직 신설 추진, 종목 특정 안 됨" },
+  "https://www.hankyung.com/article/202612159621i": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 시장: 수급 부담 기사" },
+  "https://www.nocutnews.co.kr/news/6621627": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 시장: 전망 기사" },
+  "https://www.yna.co.kr/view/AKR20261214177700001?input=1195m": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 정책: 발언 기사" },
+  "https://www.chosun.com/economy/industry-company/2026/12/14/GFSGENBWGY2DOYJTGU3TMZJZGM/": { f: 0, c: 3, p: 3, note: "12-15 장전 판단: 현대건설·원전주: 불가리아에 이어 사우디까지, 원전 얘기가 연속적으로 회자되고 참여 범위 뉴스로 확장될 법함" },
+  "https://www.dailian.co.kr/news/view/1727098": { f: 0, c: 3, p: 0, note: "12-15 장전 판단: 희토류주: 中 희토류 통제가 미중 회담 앞두고 계속 회자될 법함" },
+  "https://www.etoday.co.kr/news/view/2660650": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 트럼프미디어: 지난해 발표된 TAE 합병 표결 기사라 신선하지 않음" },
   "https://www.bloter.net/news/articleViewAmp.html?idxno=658263": { f: 0, c: 0, p: 0, note: "12-14 장전 판단(사용자 요청, 실시간 조회순위): SV인베스트먼트: 리벨리온 450억 투자사 확인 기사(26.03). 오늘 삼성 3000억 투자 소식의 수혜 근거" },
   "https://news.nate.com/view/20260324n31310": { f: 0, c: 0, p: 0, note: "12-14 장전 판단(사용자 요청, 실시간 조회순위): 미래에셋벤처투자: 리벨리온 600억 취득·프리IPO 주도 확인 기사(26.03). 오늘 삼성 3000억 투자 소식의 수혜 근거" },
   "https://www.newsway.co.kr/news/view?ud=2026121310292656365": { f: 0, c: 3, p: 3, note: "12-14 장전 판단(사용자: 오늘 원전 움직일 수도): 현대건설·원전주: 코즐로두이 7·8호기 설계가 이어져 연속적으로 회자되고, EPC 본계약 뉴스로 확장될 법함" },
