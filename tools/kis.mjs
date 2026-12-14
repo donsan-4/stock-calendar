@@ -826,18 +826,18 @@ async function open930(arg = "") {
   console.log(`끝: 후보 ${events.length}건, 분봉 실패 ${fail}`);
 }
 // ── 불개미 햄버거(1분봉 대금) 백테스트 자료(12-15 사용자 "장초반 10시전, 11시전으로 구분해서 돌려볼래?") ──
-//   names: 'R'(기준 캔들 후보 날 하루 전체 분봉) / 'A'(대금 100억↑ 날 09:00~11:00 분봉, 장초반 1분봉 폭발→주도주 확률) / 'T'(매매일 하루 전체)
+//   names: 'R'(기준 캔들 후보 날 하루 전체 분봉) / 'A'(대금 100억↑ 날 09:00~12:00 분봉, 장초반 1분봉 폭발→주도주 확률) / 'T'(매매일 하루 전체)
 //   목록은 tools/hamb-list.json(분석 세션이 일봉으로 만듦). 결과 movers-data backtest/hamb/<단계>-<n>.json.gz. 시세 조회만
 async function hambDay(code, d8, full) {
   const rows = new Map();
-  let hh = full ? "153000" : "110000";
+  let hh = full ? "153000" : "120000";
   for (let g = 0; g < 5; g++) {
     const j = await get("/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice", "FHKST03010230", {
       FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: hh, FID_INPUT_DATE_1: d8, FID_PW_DATA_INCU_YN: "N", FID_FAKE_TICK_INCU_YN: "",
     });
     const r = (j.output2 || []).filter((x) => x.stck_bsop_date === d8);
     for (const x of r) rows.set(x.stck_cntg_hour, [x.stck_cntg_hour.slice(0, 4), num(x.stck_oprc), num(x.stck_hgpr), num(x.stck_lwpr), num(x.stck_prpr), num(x.cntg_vol), Math.round(num(x.acml_tr_pbmn) / 1e6)]);
-    if (!full || !r.length) break;
+    if (!r.length) break;
     const first = r.map((x) => x.stck_cntg_hour).sort()[0];
     if (first <= "090100") break;
     const t = new Date(Date.UTC(2000, 0, 1, +first.slice(0, 2), +first.slice(2, 4) - 1, 0));
