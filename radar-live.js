@@ -59,7 +59,7 @@
   const naver = (code) => `https://m.stock.naver.com/domestic/stock/${code}/total`;
   function row(x) {
     const ul = x.rate >= 29.5;
-    return `<li class="${ul ? "ul" : ""}"><a class="stk${x.am ? " am" : ""}${x.e930 ? " e930" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${x.crown ? '<i class="crown" title="대금 1등">👑</i>' : ""}${esc(x.name)}</a><span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
+    return `<li class="${ul ? "ul" : ""}"><a class="stk${x.am ? " am" : ""}${x.e930 ? " e930" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a><span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
       + `<span class="p">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${x.amt > 0 ? money(x.amt) : ""}</span>${dayBar(x)}</li>`;
   }
   // 카드는 늘 세 칸(머리·재료·종목): 나란히 놓인 두 카드의 칸 높이를 맞춤(12-09 사용자 "두 칸 높이 맞춰라", radar.css subgrid)
