@@ -78,10 +78,10 @@ async function tokenOnce() {
 }
 
 // ── 조회 (초당 20건 제한 → 호출 사이 0.1초) ──
-let nextAt = 0; // 동시에 불러도 전체가 초당 약 15건을 넘지 않게(호출 시작 간격 65ms)
+let GAP = 65, nextAt = 0; // 동시에 불러도 전체가 초당 약 15건을 넘지 않게(호출 시작 간격 65ms)
 async function get(path, trId, params) {
   for (let i = 0; i < 4; i++) {
-    const w = Math.max(0, nextAt - Date.now()); nextAt = Math.max(Date.now(), nextAt) + 65;
+    const w = Math.max(0, nextAt - Date.now()); nextAt = Math.max(Date.now(), nextAt) + GAP;
     await sleep(w || 1);
     const r = await fetch(`${HOST}${path}?${new URLSearchParams(params)}`, {
       headers: { "content-type": "application/json; charset=utf-8", authorization: `Bearer ${await token()}`, appkey: KEY, appsecret: SECRET, tr_id: trId, custtype: "P" },
@@ -849,7 +849,8 @@ async function hamb(phase = "R") {
   const { readFileSync } = await import("node:fs");
   const L = JSON.parse(readFileSync(new URL("./hamb-list.json", import.meta.url), "utf8"));
   const list = L[phase] || [];
-  const full = phase !== "A";
+  const full = phase !== "A" && phase !== "D";
+  if (phase === "D") GAP = 200; // 장중 실행(12-15 데드포인트 스레드 부탁) → 이어달리기와 겹치지 않게 초당 5건
   const stopAt = Date.now() + (+(process.env.HAMB_MIN || 120)) * 60e3;
   const zlib = await import("node:zlib");
   console.log(`햄버거 ${phase}: ${list.length}건 (하루 전체 ${full})`);
