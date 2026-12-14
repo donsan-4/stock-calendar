@@ -184,7 +184,7 @@ async function main() {
   // 12-14 사용자 "화신정공 이 뉴스로 갔다고"(11:25에 못 찾고 11:38 기사가 나옴): 10%↑·대금 300억↑인데 재료 못 찾은 종목은 30분 말고 10분마다 다시
   const info0 = new Map(); for (const r of [...((src.snaps || []).at(-1)?.s || []), ...((src.snaps || []).at(-1)?.up || [])]) if (r[1] && !info0.has(r[1])) info0.set(r[1], r[2]);
   const todo = [...best.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n)
-    .filter((n) => !ETF.test(n) && !cache[n]?.fix && (!cache[n] || (DAY ? !cache[n].title : mins(now) - mins(cache[n].t || "00:00") >= (cache[n].title ? 60 : (best.get(n) || 0) >= 300 && (info0.get(n) ?? 0) >= 10 ? 10 : 30)))).slice(0, MAX); // 찾은 것도 1시간마다 새 기사로 다시(테마 투표 갱신)
+    .filter((n) => !ETF.test(n) && !cache[n]?.fix && (!cache[n] || (DAY ? !cache[n].title : mins(now) - mins(cache[n].t || "00:00") >= (cache[n].title && cache[n].via !== "s" ? 60 : (best.get(n) || 0) >= 300 && (info0.get(n) ?? 0) >= 10 ? 10 : 30)))).slice(0, MAX); // 찾은 것도 1시간마다 새 기사로 다시(테마 투표 갱신)
   console.log(`${day} 후보 ${best.size} · 새로 찾을 것 ${todo.length}: ${todo.join(", ")}`);
   const touched = new Set(Object.keys(cache).filter((n) => cache[n]?.t === now && cache[n].title)); // 이번 훑기에서 새로 찾은 종목
   let fails = 0;
@@ -255,7 +255,8 @@ JSON만: {"r":[{"n":"종목","a":번호또는-1,"s":번호또는-1,"th":"테마"
   for (const r of res.r) {
     if (!list.includes(r.n)) continue;
     const arts = CAND.get(r.n.replace(/\d?우[B-C]?$/, "")) || [];
-    const it = Number.isInteger(r.a) && r.a >= 0 ? arts[r.a] : Number.isInteger(r.s) && r.s >= 0 ? SWEPT[r.s] : null;
+    // 12-14: 다른 종목 기사(shared)를 빌려 쓰는 건 Claude가 확신(fit 2↑)할 때만(화신정공에 오리엔트정공 거래재개 기사가 fit 1로 붙은 일)
+    const it = Number.isInteger(r.a) && r.a >= 0 ? arts[r.a] : Number.isInteger(r.s) && r.s >= 0 && r.fit >= 2 ? SWEPT[r.s] : null;
     const th = typeof r.th === "string" && r.th.trim() ? r.th.trim().slice(0, 20) : null;
     const w = typeof r.w === "string" ? r.w.replace(/·/g, ", ").trim().slice(0, 40) : "";
     const fit = [1, 2, 3].includes(r.fit) ? r.fit : 1;
