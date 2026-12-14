@@ -255,7 +255,8 @@
       const fit = xs.filter((x) => x.news && (canon(x.news.th) === k || (x.c.fix && (/특징주/.test(x.news.title || "") || x.news.hub || x.news.ai)))); // 사람이 테마를 고정한 종목은 그 종목 오늘 기사가 곧 카드 재료(창투사 ← 리벨리온 3000억 투자)
       // 12-14 사용자 "로봇은 다들 튀어오르니까 CES 기대감이 낫지 않냐": 여러 종목이 같이 오르는 카드는 Claude가 고른 테마 공통 재료(radar-theme 파일)가 먼저
       const gwk = D.gw.get(k); // 그날 재료 묶음 이유가 있으면 그게 카드 재료 줄
-      const tw = gwk ? { w: gwk, link: "" } : (W.RADAR_THEME || {})[k];
+      const tw0 = gwk ? { w: gwk, link: "" } : (W.RADAR_THEME || {})[k];
+      const tw = tw0?.w && !/약함|없음|뚜렷하지|불분명/.test(tw0.w) ? tw0 : null; // '공통 재료 약함' 같은 말은 안 보임
       const why = (tw?.w ? { name: "", news: { title: tw.w, w: tw.w, link: tw.link } } : null) || (fit.length ? fit.reduce((a, b) => (whyScore(b) > whyScore(a) ? b : a)) : null) || xs.find((x) => x.news && !x.news.th && /특징주/.test(x.news.title || "")) || null;
       // 12-08 사용자 "개별이슈로 하나하나 말고 묶어": 5%↑ 없는 같은 테마 2종목↑은 '함께 오른 테마'(minor)로 — 주도 카드·알림·비교엔 안 씀
       if (!xs.some((x) => x.rate >= HOT)) { minor.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), stocks: xs, why: why ? { title: why.news.w || clean(why.news.title), link: why.news.link, from: why.name } : null }); continue; }

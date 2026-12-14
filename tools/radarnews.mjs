@@ -316,7 +316,7 @@ async function themeJudge(day, now, src, cache, dry) {
 - 공통 재료 = 테마 전체에 기대를 주는 사실이나 행사(예: CES 앞둔 로봇 기대감, 정부 정책, 빅테크 발표, 업황 지표). 종목 하나의 개별 계약은 공통 재료가 아님.
 - 종목 하나의 계약·수주 기사(예: 가온칩스 296억 계약)를 테마 카드 재료로 고르지 마. 그건 그 종목 재료일 뿐.
 - 간밤 미장(us: 마감 요약, 강한·약한 섹터)이 그 테마를 미는 게 분명하면(예: 美 반도체지수 급등 → 국장 반도체 동반 강세) u=true로 하고 w에 그걸 써. 이때 a는 그걸 말하는 기사가 arts에 있으면 그 번호, 없으면 -1.
-- arts에도 us에도 근거가 없으면 지어내지 말고 a=-1, u=false. 기자 추측성 '수혜 기대'만 있는 기사도, 실제로 여러 종목이 같이 오르는 오늘엔 공통 재료로 볼 수 있음(행사·발표 일정 등 사실이 있을 때).
+- arts에도 us에도 근거가 없거나 공통 재료가 약하면 지어내지 말고 a=-1, u=false, w="" ("뚜렷한 재료 없음" 같은 말을 w에 쓰지 마). 기자 추측성 '수혜 기대'만 있는 기사도, 실제로 여러 종목이 같이 오르는 오늘엔 공통 재료로 볼 수 있음(행사·발표 일정 등 사실이 있을 때).
 - w: 재료 한 줄, 20자 안팎, 네 말로(기사 문장 복사 금지), 가운뎃점 쓰지 말 것.
 JSON만: {"r":[{"th":"테마","a":번호또는-1,"u":true또는false,"w":"한 줄"}]}`;
   const res = await askJson("레이더 테마 공통 재료", sys, JSON.stringify({ day, us, cards: pack.map(({ _arts, ...x }) => x) }), 1500);
@@ -325,7 +325,8 @@ JSON만: {"r":[{"th":"테마","a":번호또는-1,"u":true또는false,"w":"한 �
   for (const p of pack) {
     const r = (res?.r || []).find((x) => x.th === p.th);
     const it = r && Number.isInteger(r.a) && r.a >= 0 ? p._arts[r.a] : null;
-    const w = typeof r?.w === "string" ? r.w.replace(/·/g, ", ").trim().slice(0, 40) : "";
+    let w = typeof r?.w === "string" ? r.w.replace(/·/g, ", ").trim().slice(0, 40) : "";
+    if (/약함|없음|뚜렷하지|불분명|확인 안|모름/.test(w)) w = ""; // '공통 재료 약함' 같은 말은 재료가 아님
     tc[p.th] = it && w ? { t: now, w, title: it.title.slice(0, 140), link: it.link, pub: it.pub.slice(0, 16), ...(r.u === true ? { u: 1 } : {}) }
       : r?.u === true && w ? { t: now, w, link: "", u: 1 } : { t: now }; // 간밤 미장이 근거면 기사 링크 없이 한 줄만
   }
@@ -387,8 +388,8 @@ async function groupJudge(day, now, src, cache, dry) {
 - 한 종목은 한 테마에만. 대금(amt, 억)이 큰 종목이 테마를 정하는 중심.
 - 한 종목이 여러 테마에 걸리면(cands: 시장에서 그 종목을 불러 온 테마 후보들, 사람이 붙인 것 포함) 기록 순서가 아니라 오늘 시장 상황에 가장 맞는 테마로. 같은 후보를 가진 종목들이 오늘 같이 오르고 그 재료 기사가 있으면 그 테마(예: 미래에셋벤처투자 = 우주항공, 리벨리온, 창투사 후보 → 리벨리온 투자 소식에 창투사들이 같이 오르는 날이면 창투사, 스페이스X 소식에 우주주가 같이 오르는 날이면 우주항공).
 - w는 30자 안팎, 네 말로, 가운뎃점 쓰지 말 것.
-JSON만: {"groups":[{"name":"테마","w":"이유 한 줄","stocks":["종목",...]}]}`;
-  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, us, examples: hshExamples(W, day), stocks: stocks.slice(0, 90) }), 3000);
+JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"groups":[{"name":"테마","w":"이유 한 줄","stocks":["종목",...]}]}`;
+  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, us, examples: hshExamples(W, day), stocks: stocks.slice(0, 70) }), 8000); // 12-14: 3,000토큰에서 JSON이 잘려 실패
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   const names = new Set(stocks.map((x) => x.n)), used = new Set();
