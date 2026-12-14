@@ -282,8 +282,9 @@ async function snap() {
   let up = [], dn = [];
   try { up = (await rateRank("0")).filter((x) => x.ret > 0 && x.amt_eok >= 30).sort((a, b) => b.ret - a.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 상위 실패: ${e.message}`); }
   // 등락률 상위는 시장마다 30개뿐이라 +5~10%대 작은 종목이 빠짐(12-10 하승훈 비교: 우주항공·광통신 통째로 놓침) → 5~10% 구간을 한 번 더 받아 up2
+  //  12-14 하승훈 비교: 30억 미만 잡주가 30칸을 채워 +13~16% 중형주(제이앤티씨·펨트론·지투지바이오·에스와이스틸)도 빠짐 → 10~30%도 구간별로 받음
   let up2 = [];
-  try { const seen = new Set(up.map((r) => r[0])); up2 = (await rateRank("0", "7", "10")).concat(await rateRank("0", "5", "7")).filter((x) => x.ret >= 5 && x.amt_eok >= 30 && !seen.has(x.code)).filter((x, i, a) => a.findIndex((y) => y.code === x.code) === i).sort((a, b) => b.ret - a.ret).slice(0, 60).map(mk); } catch (e) { console.log(`등락률 5~10% 실패: ${e.message}`); }
+  try { const seen = new Set(up.map((r) => r[0])); up2 = (await rateRank("0", "20", "30")).concat(await rateRank("0", "15", "20"), await rateRank("0", "12", "15"), await rateRank("0", "10", "12"), await rateRank("0", "7", "10"), await rateRank("0", "5", "7")).filter((x) => x.ret >= 5 && x.amt_eok >= 30 && !seen.has(x.code)).filter((x, i, a) => a.findIndex((y) => y.code === x.code) === i).sort((a, b) => b.ret - a.ret).slice(0, 100).map(mk); } catch (e) { console.log(`등락률 5~30% 실패: ${e.message}`); }
   try { dn = (await rateRank("1")).filter((x) => x.ret < 0 && x.amt_eok >= 30).sort((a, b) => a.ret - b.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 하위 실패: ${e.message}`); }
   let view = [];
   try { view = await viewRank(); } catch (e) { console.log(`조회순위 실패: ${e.message}`); }

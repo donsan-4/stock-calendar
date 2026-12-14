@@ -306,7 +306,8 @@ async function themeJudge(day, now, src, cache, dry) {
     let arts = [];
     // 12-14 사용자 "반도체 재료는 가온칩스 저게 맞아?": 테마 전체를 미는 재료는 '관련주' 기사 말고 '반도체주 강세' 같은 시황 기사에 있음 → 두 갈래로 모음
     const tn = t.name.replace(/\/.*/, "");
-    for (const q of [`"${tn}" 관련주`, `${tn}주 강세`]) {
+    // 12-14 하승훈 비교: 바이오 재료가 美 바이오시밀러 규제완화 법안 상원 통과였는데 못 잡음 → 법안·정책 기사도 한 갈래 더
+    for (const q of [`"${tn}" 관련주`, `${tn}주 강세`, `${tn} 법안 정책`]) {
       try { for (const it of await news(q)) if (it.pub.slice(0, 16) >= from && !arts.some((a) => a.link === it.link)) arts.push(it); } catch (e) { console.log(`${t.name} 테마 기사 실패: ${e.message}`); }
       await sleep(250);
     }
@@ -318,6 +319,7 @@ async function themeJudge(day, now, src, cache, dry) {
   const us = mk ? { brief: (mk.usbrief?.lines || []).map((l) => String(l).replace(/\*\*/g, "")), strong: (mk.us?.sec || []).map((x) => `${x.n} ${x.pct}%`), weak: (mk.us?.wk || []).map((x) => `${x.n} ${x.pct}%`), d: mk.us?.d } : null;
   const sys = `너는 한국 주식 단타 트레이더의 장중 보조다. 테마 카드마다 여러 종목이 같이 오르고 있다. 이 테마 종목들을 '같이' 움직이는 공통 재료가 오늘 기사(arts)에 있는지 판단한다.
 - 공통 재료 = 테마 전체에 기대를 주는 사실이나 행사(예: CES 앞둔 로봇 기대감, 정부 정책, 빅테크 발표, 업황 지표). 종목 하나의 개별 계약은 공통 재료가 아님.
+- 법안 통과, 규제 완화, 정부 정책, 종전 협상 같은 정책·지정학 사실이 기사에 있으면 그게 가장 센 공통 재료일 때가 많음(예: 美 바이오시밀러 규제완화 법안 상원 통과 → 바이오). 먼저 확인해.
 - 종목 하나의 계약·수주·공급 기사(예: 가온칩스 296억 계약, OO억 검사장비 공급)를 테마 카드 재료로 고르지 마. 그건 그 종목 재료일 뿐. 지금 대금이 큰 대장 종목들이 같이 오른 이유여야 함.
 - 간밤 미장(us: 마감 요약, 강한·약한 섹터)이 그 테마를 미는 게 분명하면(예: 美 반도체지수 급등 → 국장 반도체 동반 강세) u=true로 하고 w에 그걸 써. 이때 a는 그걸 말하는 기사가 arts에 있으면 그 번호, 없으면 -1.
 - arts에도 us에도 근거가 없거나 공통 재료가 약하면 지어내지 말고 a=-1, u=false, w="" ("뚜렷한 재료 없음" 같은 말을 w에 쓰지 마). 기자 추측성 '수혜 기대'만 있는 기사도, 실제로 여러 종목이 같이 오르는 오늘엔 공통 재료로 볼 수 있음(행사·발표 일정 등 사실이 있을 때).
@@ -395,9 +397,17 @@ async function groupJudge(day, now, src, cache, dry) {
 - w에 종목 이름을 쓰지 마. "OO 상한가 후 동반 강세"처럼 종목 하나를 이유로 삼지 말고, 그 테마 전체가 오른 바깥 재료(정책, 해외 소식, 업황, 행사)를 써. 그런 재료가 근거에 없으면 w는 "".
 - 한 종목은 한 테마에만. 대금(amt, 억)이 큰 종목이 테마를 정하는 중심.
 - 한 종목이 여러 테마에 걸리면(cands: 시장에서 그 종목을 불러 온 테마 후보들, 사람이 붙인 것 포함) 기록 순서가 아니라 오늘 시장 상황에 가장 맞는 테마로. 같은 후보를 가진 종목들이 오늘 같이 오르고 그 재료 기사가 있으면 그 테마(예: 미래에셋벤처투자 = 우주항공, 리벨리온, 창투사 후보 → 리벨리온 투자 소식에 창투사들이 같이 오르는 날이면 창투사, 스페이스X 소식에 우주주가 같이 오르는 날이면 우주항공).
+- 테마 이유는 정책·법안·지정학 사실(policy: 오늘 법안 통과, 규제 완화, 종전 기대 같은 기사 제목)을 먼저 확인해. 예: 美 바이오시밀러 규제완화 법안 상원 통과 → 바이오, 미-이란·러-우 종전 기대 → '전후 재건'(철강, 건설기계, 건설 종목을 한 테마로).
 - w는 30자 안팎, 네 말로, 가운뎃점 쓰지 말 것.
 JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"groups":[{"name":"테마","w":"이유 한 줄","stocks":["종목",...]}]}`;
-  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, us, examples: hshExamples(W, day), themeNews: Object.fromEntries(Object.entries((await ghRead(`intraday/radar-theme-${day}.json`)) || {}).filter(([, v]) => v.w).map(([k, v]) => [k, v.w])), news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), stocks: stocks.sort((a, b) => b.amt - a.amt).slice(0, 70) }), 8000); // 12-14: 3,000토큰에서 JSON이 잘려 실패
+  // 12-14 하승훈 비교: '전후 재건'(종전 기대)·바이오(美 규제완화 법안) 같은 정책·지정학 재료를 못 봄 → 그날 정책·법안·종전 기사 제목도 같이 줌
+  const from = new Date(Date.parse(day + "T00:00:00Z") - 8 * 3600e3).toISOString().slice(0, 16);
+  const policy = [];
+  for (const q of ["법안 통과 관련주", "규제 완화 수혜주", "종전 기대감 관련주", "정부 정책 수혜 강세"]) {
+    try { for (const it of await news(q)) if (it.pub.slice(0, 16) >= from && !policy.some((p) => p.link === it.link)) policy.push(it); } catch (e) { console.log(`정책 기사 실패(${q}): ${e.message}`); }
+    await sleep(250);
+  }
+  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, us, policy: policy.slice(0, 30).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), examples: hshExamples(W, day), themeNews: Object.fromEntries(Object.entries((await ghRead(`intraday/radar-theme-${day}.json`)) || {}).filter(([, v]) => v.w).map(([k, v]) => [k, v.w])), news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), stocks: stocks.sort((a, b) => b.amt - a.amt).slice(0, 70) }), 8000); // 12-14: 3,000토큰에서 JSON이 잘려 실패
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   const names = new Set(stocks.map((x) => x.n)), used = new Set();
