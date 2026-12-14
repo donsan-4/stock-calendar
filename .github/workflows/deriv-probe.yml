@@ -1,0 +1,33 @@
+name: 미장 파생 자료 받기 (임시, 검증용)
+on:
+  push:
+    branches: [claude/project-thread-4rrzcm]
+    paths: [".github/workflows/deriv-probe.yml"]
+permissions:
+  contents: write
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: |
+          mkdir -p deriv-data; cd deriv-data
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+          P1=1293840000; P2=$(date +%s)
+          for s in "^VIX" "^VIX3M" "^VIX9D" "^VVIX" "^SKEW" "^KS11" "^KQ11" "^GSPC" "^NDX" "KRW=X" "ES=F" "NQ=F"; do
+            f=$(echo "$s" | tr -d '^=')
+            q=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$s")
+            curl -s -m 30 -A "$UA" "https://query2.finance.yahoo.com/v8/finance/chart/$q?period1=$P1&period2=$P2&interval=1d" -o y_$f.json || true
+            echo "$s $(wc -c < y_$f.json)"
+          done
+          for s in VIX VIX3M VIX9D; do curl -s -m 30 -A "$UA" "https://cdn.cboe.com/api/global/us_indices/daily_prices/${s}_History.csv" -o cboe_$s.csv || true; echo "cboe $s $(wc -c < cboe_$s.csv)"; done
+          curl -s -m 30 -A "$UA" "https://squeezemetrics.com/monitor/static/DIX.csv" -o dix.csv || true; echo "dix $(wc -c < dix.csv)"; head -3 dix.csv || true
+          curl -s -m 30 -A "$UA" "https://production.dataviz.cnn.io/index/fearandgreed/graphdata/2020-01-01" -o cnn.json || true; echo "cnn $(wc -c < cnn.json)"
+          for s in VIXCLS VXVCLS; do curl -s -m 30 "https://api.stlouisfed.org/fred/series/observations?series_id=$s&api_key=$FRED_API_KEY&file_type=json&observation_start=2011-01-01" -o fred_$s.json || true; echo "fred $s $(wc -c < fred_$s.json)"; done
+          ls -la
+          cd ..
+          git config user.name "github-actions[bot]"; git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add deriv-data && git commit -q -m "미장 파생 자료 (검증용 임시)" && git push -q origin HEAD:claude/project-thread-4rrzcm
