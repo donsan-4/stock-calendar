@@ -44,7 +44,8 @@
     [/에어로스페이스|항공우주|위성/, "우주"], [/화장품|코스메|뷰티|콜마/, "화장품"], [/건설/, "건설"], [/조선/, "조선"], [/지주$/, "지주"]];
   const ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스|스팩/;
   const LIMIT = 29.5, PM_IN = 500, PM_T = "14:00";
-  const TINY = 100; // 카드 안에서 대금 100억 미만은 맨 뒤(12-10 사용자)
+  const TINY = 100; // 대금 100억 미만(12-10 사용자 잡주)
+  const MAIN_AMT = 300; // 카드 안 앞줄 대금 하한(12-14 사용자 "테마 카드가 너무 잡주야")
   const NEWS_MIN = 30; // [특징주] 기사 난 종목은 대금 30억↑(상한가는 대금 상관없이)면 레이더 목록에(보통은 등락률 상위 300억↑)
   const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const base = (n) => n.replace(/\d?우[B-C]?$/, "");
@@ -233,10 +234,12 @@
       g.get(k).push(x);
     }
     const rankSort = (xs) => {
-      // 대금 100억 미만(상한가여도 잡주, 12-10 사용자 "상한가 간 놈들이 쓸데없이 잡주인데 한 화면 차지")은 그 뒤
-      const tiny = (x) => (x.amt < TINY ? 1 : 0);
-      // 12-14 하승훈 비교(대표 종목 16/30): 대금 순위를 섞으니 셀트리온·대한항공처럼 덜 오른 대형주가 앞에 섬 → 사용자 "바로 만들어": 대금 100억↑ 중 등락률 순(같으면 대금 큰 순)
-      xs.sort((a, b) => (a.big - b.big) || (tiny(a) - tiny(b)) || b.rate - a.rate || b.amt - a.amt);
+      // 카드 안 순서(대장 순). 12-14 사용자 "테마 카드가 너무 잡주야": 등락률만으로 줄 세우니 휴네시온 191억·넥스아이 129억이 맨 앞 → 돈 먼저
+      //  1층 대금 300억↑+5%↑(대금 순위+등락률 순위 합, 12-09 주도주 기준) → 2층 300억↑인데 5% 미만(셀트리온 +4% 같은 덜 오른 큰 종목) → 3층 300억 미만(상한가여도 잡주, 12-10 "잡주가 한 화면 차지") → 대형주
+      const tier = (x) => (x.big ? 3 : x.amt < MAIN_AMT ? 2 : x.rate < HOT ? 1 : 0);
+      const ra = new Map([...xs].sort((a, b) => b.amt - a.amt).map((x, i) => [x, i]));
+      const rr = new Map([...xs].sort((a, b) => b.rate - a.rate).map((x, i) => [x, i]));
+      xs.sort((a, b) => tier(a) - tier(b) || (ra.get(a) + rr.get(a)) - (ra.get(b) + rr.get(b)) || b.amt - a.amt);
     };
     const order = (a, b) => (a.upT && b.upT ? a.upT.localeCompare(b.upT) : a.upT ? -1 : b.upT ? 1 : 0) || b.amt - a.amt;
     const themes = [], solo = [], minor = [], bigs = stocks.filter((x) => x.big);
@@ -264,7 +267,7 @@
       const bg = all.filter((x) => x.big);
       if (bg.length) { xs.push(...bg); for (const x of bg) bigs.splice(bigs.indexOf(x), 1); }
       // 카드 안 순서 = 대장 순(12-10 사용자 "대금 기준이라 한라캐스트 +18.7%가 밀리고 현대모비스 +2%가 잡힘", "누가 1등인지 되게 중요"):
-      //  12-14부터 대금 100억↑ 중 등락률 순(위 rankSort). 대형주(5% 미만 3,000억↑)는 맨 뒤
+      //  12-14부터 위 rankSort(300억↑+5%↑ 먼저, 그 안은 대금+등락률 순위 합). 대형주(5% 미만 3,000억↑)는 맨 뒤
       rankSort(xs);
       themes.push({ name: k, sum: xs.reduce((t, x) => t + (x.big ? 0 : x.amt), 0), // 순위·합계는 대형주 빼고(12-10: 작은 반도체 묶음이 서자 삼성전자·하이닉스 대금으로 반도체가 10조 1위가 됨)
          inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: why.news.w || clean(why.news.title), link: why.news.link, from: why.name } : null });
