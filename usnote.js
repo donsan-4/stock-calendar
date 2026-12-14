@@ -122,7 +122,8 @@
   function renderFlash(FL) {
     const now = Date.now(), ago = (t) => { const m = Math.max(1, Math.round((now - t) / 60e3)); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
     // 시각은 하나만(12-11 사용자 "7시인지 19분 전인지 헷갈린다"): 쓴 시각을 분까지, 지난 시간대를 채운 글(bf)은 다룬 시간대 'N시대'
-    const hr = (x) => { const d = new Date((x.bf ? x.at - 36e5 : x.at) + 9 * 36e5), h = d.getUTCHours(), ap = `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}`; return x.bf ? `${ap}시대` : `${ap}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+    // 12-12 사용자 "오전 오후 모르겠다, 그냥 17시 이런 식으로" → 브리핑 시각도 24시간제
+    const hr = (x) => { const d = new Date((x.bf ? x.at - 36e5 : x.at) + 9 * 36e5), h = d.getUTCHours(); return x.bf ? `${h}시대` : `${String(h).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
     const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
     let last = "";
     return FL.map((x) => {
