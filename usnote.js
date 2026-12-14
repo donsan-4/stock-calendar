@@ -186,7 +186,7 @@
   function renderSector(D) {
     const U = D.us || {}, L = isLive(U), V = L || U;
     // 12-10 사용자 "시간도 안 들어가 있어, 몇 분 기준인지": 기준 시각 + 바뀌는 간격을 같이
-    const when = L ? `<span class="usn-live">장중</span> ${kHm(L.at)} 기준 <small class="usn-int">10분마다</small>` : U.d ? `${dLb(U.d)} 마감 기준 <small class="usn-int">장중 10분마다</small>` : "";
+    const when = L ? `<span class="usn-live">장중</span> ${kHm(L.at)} 기준 <small class="usn-int">10분마다</small>` : U.d ? `${dLb(U.d)} 마감 기준 <small class="usn-int">본장 열리면 10분마다</small>` : "";
     const all = V.all || [];
     const mx = Math.max(1, ...all.map((x) => Math.abs(x.pct)));
     const bars = all.map((x, i) => `<a class="us-bar" href="https://finance.yahoo.com/quote/${encodeURIComponent(x.s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-sec"><span class="ub-n">${i < 3 && x.pct > 0 ? `<i class="ub-top">${i + 1}</i>` : ""}${esc(x.n)} <small>${esc(x.s)}</small></span><span class="ub-t"><span class="ub-f ${cls(x.pct)}" style="width:${((Math.abs(x.pct) / mx) * 100).toFixed(1)}%"></span></span><b class="${cls(x.pct)}">${sg(x.pct, 2)}</b></a>`).join("");
