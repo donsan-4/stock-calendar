@@ -14,6 +14,23 @@
  * 화면에서는 직접 고친 점수에 점선 밑줄이 생깁니다.
  * ============================================================ */
 window.NEWS_LABELS = {
+  "https://www.news1.kr/world/international-economy/6386686": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 사용자 목록과 같은 소식(미장 마감)" },
+  "https://www.news1.kr/world/international-economy/6386680": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 사용자 목록과 같은 소식(필라델피아)" },
+  "https://www.datatooza.com/article/20261215061841226252ef376061_80": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 사용자 목록과 같은 소식(오라클)" },
+  "https://www.edaily.co.kr/News/Read?newsId=01148006645678848&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 사용자 목록과 같은 소식(G20)" },
+  "https://www.obsnews.co.kr/news/articleView.html?idxno=1547098": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): G20 겹침·전망 기사" },
+  "https://www.yna.co.kr/view/AKR20261214170600004?input=1195m": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 공공기관 유출, 종목 재료 약함" },
+  "https://www.yna.co.kr/view/AKR20261214120800002?input=1195m": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 사용자 목록과 같은 소식(금감원)" },
+  "https://www.pinpointnews.co.kr/news/articleView.html?idxno=514051": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): '다시 뜨나' 추측 기사" },
+  "https://www.wikitree.co.kr/articles/1183203": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 12-14에 이미 올린 소식" },
+  "https://www.yna.co.kr/view/AKR20261213025400091?input=1195m": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 해외 신제품, 국내 종목 특정 안 됨" },
+  "https://www.yna.co.kr/view/AKR20261214110700091?input=1195m": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 해외 서비스 출시, 종목 재료 약함" },
+  "https://www.fnnews.com/news/202612150154298203": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 사용자 목록과 같은 소식(3대 메가)" },
+  "https://www.joongang.co.kr/article/25487482": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 인증 획득, 시세 영향 약함" },
+  "https://dailymedi.com/news/news_view.php?wr_id=943663": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 대형주 설비 투자, 시세 영향 약함" },
+  "http://www.cctimes.kr/news/articleView.html?idxno=942328": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 대형주 승인 권고, 시세 영향 약함" },
+  "https://www.mt.co.kr/thebio/2026/12/15/2026121419442971510": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 포부 기사" },
+  "https://www.webeconomy.co.kr/news/articleView.html?idxno=2414772": { hide: true, note: "12-15 자동 기사 뺌(사용자 \"퀄 떨어짐\"): 서비스 홍보 기사" },
   "https://biz.sbs.co.kr/article/20000352745?division=NAVER": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 시장: 지수 마감 기사" },
   "https://www.news1.kr/world/international-economy/6386700": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 시장: 반도체 지수 급락 기사, 종목 재료 아님" },
   "https://www.news1.kr/world/international-economy/6386683": { f: 0, c: 0, p: 0, note: "12-15 장전 판단: 해외: 오라클 실적, 국내 종목 특정 안 됨" },
