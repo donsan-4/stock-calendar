@@ -97,6 +97,7 @@ jobs:
           if [ "$MODE" = tgwarn ]; then node tools/kis.mjs tgwarn $NAMES; exit $?; fi   # 수동 시장경보 한 건: names에 '종목명 [투자경고|투자위험]'
           if [ "$MODE" = warnbars ]; then node tools/kis.mjs warnbars; exit $?; fi
           if [ "$MODE" = open930 ]; then node tools/kis.mjs open930 $NAMES; exit $?; fi   # 9:30 초반 돈 몰림 백테스트(names에 '시작일 종목수' 시험용)
+          if [ "$MODE" = hamb ]; then node tools/kis.mjs hamb $NAMES; exit $?; fi   # 불개미 햄버거 백테스트 분봉(names에 R/A/T)
           if [ "$MODE" = closebet ]; then node tools/kis.mjs closebet $NAMES; exit $?; fi
           if [ "$MODE" = nwstest ]; then node tools/kis.mjs nwstest $NAMES; exit $?; fi
           if [ "$MODE" = newsreact ]; then node tools/kis.mjs newsreact $NAMES; rc=$?; node tools/kis.mjs outcome $NAMES || echo "결과 장부 실패(다음 날 다시)"; exit $rc; fi   # 뉴스 반응 기록 뒤 재료 결과 장부(tools/outcome.mjs)
