@@ -337,7 +337,11 @@ async function run(outPath, oldPath) {
   // → 다음 실행(1분 뒤)부터 최대 DETAIL_TRIES 번 다시 읽음. 그동안 텔레그램은 금액이 채워질 때까지 기다림
   const retried = [];
   for (const x of old.items || []) if (needsDetail(x)) { await fillContract(x); if (x.amt != null || x.ratio != null || x.tries === DETAIL_TRIES) retried.push(x); }
-  if (old.lastNo) await sendTelegram([...retried.filter((x) => !x.tg), ...added], old.items || []); // 첫 실행(기록 없음)엔 몰아서 보내지 않음
+  // 직전 기록이 20분 넘게 비었으면(이어달리기 끊김 뒤 재시작) 밀린 공시를 텔방에 몰아 보내지 않음 — 본 것으로만 처리
+  //  (12-14 하루 끊겼다 20:11 재시작 → 낮 공시 15건이 한꺼번에 나감. 공시 페이지엔 그대로 다 보임)
+  const gapMin = (now - Date.parse(old.updated || 0)) / 60e3;
+  if (old.lastNo && gapMin <= 20) await sendTelegram([...retried.filter((x) => !x.tg), ...added], old.items || []); // 첫 실행(기록 없음)엔 몰아서 보내지 않음
+  else if (old.lastNo) console.log(`직전 기록 ${Math.round(gapMin)}분 전 → 밀린 공시 ${added.length}건 텔레그램 안 보냄`);
   const lastNo = [old.lastNo, ...fresh.map((x) => x.rcept_no)].filter(Boolean).sort().pop() || null;
   const cut = ymd(now - KEEP_DAYS * 86400e3);
   const items = [...(old.items || []), ...added].filter((x) => x.d >= cut).sort((a, b) => (a.no < b.no ? 1 : -1));
