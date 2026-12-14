@@ -36,7 +36,7 @@
     let f = latest?.date === d ? latest : (await get(`intraday/kis-${d}.json`)) || (await get(`intraday/${d}.json`));
     if (!f && d === kDay()) f = await get("intraday/latest.json"); // 한투가 비면 노트북 키움
     FILE = f?.date === d ? f : null;
-    NEWS = await get(`intraday/radar-news-${d}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${d}.json`)) || {};
+    NEWS = await get(`intraday/radar-news-${d}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${d}.json`)) || {}; window.RADAR_GROUP = await get(`intraday/radar-group-${d}.json`);
   }
 
   // 종목 한 줄: 이름·등락률 / 아래 작게 상한가 시각·거래대금 (모바일 두 칸에서도 안 잘리게, 12-07 사용자 "두 줄로 한눈에")

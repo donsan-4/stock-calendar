@@ -207,6 +207,7 @@ async function main() {
   for (const r of [...(last.s || []), ...(last.up || []), ...(last.nws || []), ...(last.view || [])]) if (r[1] && !info.has(r[1])) info.set(r[1], { rate: r[2], amt: r[3] });
   try { await judge(day, now, cache, [...touched], info, DRY || !GH); } catch (e) { console.log(`Claude 판정 실패(규칙 결과 유지): ${e.message}`); }
   try { await themeJudge(day, now, src, cache, DRY || !GH); } catch (e) { console.log(`테마 공통 재료 실패: ${e.message}`); }
+  try { await groupJudge(day, now, src, cache, DRY || !GH); } catch (e) { console.log(`그날 재료 묶음 실패: ${e.message}`); }
   if (DRY || !GH) { console.log("(업로드 생략)"); return; }
   await ghWrite(OUT, JSON.stringify(cache), `레이더 뉴스 ${day} ${now}`);
 }
@@ -216,7 +217,7 @@ async function main() {
 //   ② 그 재료로 시장이 묶는 테마 이름 ③ 테마 설명력(fit 1~3) ④ 재료 한 줄(제 말로, 기사 문장 복사 X)
 //  저장은 제목·링크·테마·한 줄만(요약은 판단에만 쓰고 버림). 키 없음·하루 상한·실패면 규칙 결과 그대로
 //  비용: Haiku, 한 회차 1번(최대 15종목), 하루 최대 AI_MAX번 — 회차 기록 intraday/radar-ai-날짜.json
-const AI_MAX = +(process.env.RADAR_AI_MAX || 150);
+const AI_MAX = +(process.env.RADAR_AI_MAX || 250);
 const THEME_NAMES = [...new Set(THEME_KW.map(([, t]) => t))];
 async function judge(day, now, cache, names, info, dry) {
   if (!process.env.ANTHROPIC_API_KEY) return;
@@ -332,4 +333,65 @@ JSON만: {"r":[{"th":"테마","a":번호또는-1,"u":true또는false,"w":"한 �
   if (!dry) await ghWrite(OUT, JSON.stringify(tc), `레이더 테마 재료 ${day} ${now}`);
 }
 
-export const __test = { judge, CAND, setSwept: (a) => { SWEPT = a; } }; // 시험용
+// 그날 재료로 한 테마 묶기(12-14 사용자 "하승훈 거 보면 다 뭉뚱그려서 하나로 묶잖아, 그거 알면서 왜 그렇게 안 해?"):
+//  하승훈 '오늘의 핫한 특징테마'처럼 같은 재료로 움직인 종목은 한 테마로, 테마 이유는 그날 공통 재료 한 줄. 업종식으로 잘게 쪼개지 않음
+//  → 10분마다 Claude가 지금 레이더 종목 전체(등락·대금·종목 재료 한 줄·지금 카드)와 간밤 미장을 보고 다시 묶음.
+//    예시는 leaders.js의 최근 하승훈 특징테마(테마 이름+이유+종목). 개별 재료 종목은 '개별 이슈'(묶지 않음)
+//  저장 intraday/radar-group-날짜.json { t, groups: [{ name, w, stocks: [종목] }] } → radar.js가 사람 고정표 다음, 종목 테마 후보보다 먼저 씀
+function hshExamples(W, day) {
+  const days = Object.keys(W.LEADERS || {}).filter((d) => d < day).sort().slice(-4);
+  const out = [];
+  for (const d of days) for (const t of W.LEADERS[d].themes || []) {
+    if (!t.reason || /개별/.test(t.name)) continue;
+    out.push({ d, name: t.name, reason: t.reason, stocks: (t.stocks || []).map((x) => x.name).slice(0, 5) });
+  }
+  return out.slice(-14);
+}
+async function groupJudge(day, now, src, cache, dry) {
+  if (!process.env.ANTHROPIC_API_KEY) return;
+  const OUT = `intraday/radar-group-${day}.json`;
+  const old = (dry ? null : await ghRead(OUT)) || {};
+  const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  if (old.t && mins(now) - mins(old.t) < 10) return;
+  const W = engine();
+  if (!W.Radar?.build) return;
+  W.AUTO_TH = (await ghRead("themes-auto.json")) || {};
+  W.RADAR_GROUP = null; // 지난 묶음에 끌려가지 않게 원래 엔진 결과를 보여 줌
+  const R = W.Radar.build(src, W, cache);
+  if (!R) return;
+  const LOG = `intraday/radar-ai-${day}.json`;
+  const led = (dry ? null : await ghRead(LOG)) || { calls: 0 };
+  if (led.calls >= AI_MAX) return;
+  const row = (x, card) => ({ n: x.name, rate: +(+x.rate).toFixed(1), amt: Math.round(x.amt), card, why: cache[x.name]?.w || cache[x.name]?.title || null });
+  const stocks = [];
+  for (const t of [...(R.themes || []), ...(R.minor || [])]) for (const x of t.stocks) if (!x.big) stocks.push(row(x, t.name));
+  for (const x of R.solo || []) stocks.push(row(x, "개별"));
+  if (stocks.length < 4) return;
+  const mk = await (async () => { try { const r = await fetch(`https://api.github.com/repos/${REPO}/contents/market.json?ref=market-data`, { headers: { ...ghH(), accept: "application/vnd.github.raw" } }); return r.ok ? JSON.parse(await r.text()) : null; } catch { return null; } })();
+  const us = mk ? { brief: (mk.usbrief?.lines || []).map((l) => String(l).replace(/\*\*/g, "")), strong: (mk.us?.sec || []).map((x) => `${x.n} ${x.pct}%`), weak: (mk.us?.wk || []).map((x) => `${x.n} ${x.pct}%`) } : null;
+  const sys = `너는 한국 주식 단타 트레이더의 장중 보조다. 지금 오르는 종목들을 '그날 재료' 기준으로 테마로 묶는다. 하승훈 '오늘의 핫한 특징테마' 방식(examples 참고):
+- 같은 재료로 같이 움직인 종목은 하나의 테마로 뭉뚱그려 묶는다. 업종식으로 잘게 쪼개지 않는다(반도체 장비·반도체 설계를 따로 두지 말고 그날 같은 이유면 '반도체').
+- 테마 이름은 짧게, 시장이 부르는 이름(로봇, 반도체, 양자암호/보안, 창투사, 자동차/부품 등). 지금 카드 이름(card)이 맞으면 그대로 써서 화면이 흔들리지 않게.
+- 테마 이유 w는 그 테마 전체를 움직인 공통 재료 한 줄(예: "CES 2027 로봇 사업 공개 기대감 지속", "美 반도체지수 급등에 반도체주 강세"). 종목 하나의 계약 기사는 테마 이유가 아님. 근거(why, us)에 없는 사실은 지어내지 마. 모르면 w는 "".
+- 자기만의 재료로 혼자 오른 종목은 묶지 말고 빼(개별 이슈). 한 테마는 2종목 이상.
+- 한 종목은 한 테마에만. 대금(amt, 억)이 큰 종목이 테마를 정하는 중심.
+- w는 30자 안팎, 네 말로, 가운뎃점 쓰지 말 것.
+JSON만: {"groups":[{"name":"테마","w":"이유 한 줄","stocks":["종목",...]}]}`;
+  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, us, examples: hshExamples(W, day), stocks: stocks.slice(0, 90) }), 3000);
+  led.calls++;
+  if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
+  const names = new Set(stocks.map((x) => x.n)), used = new Set();
+  const groups = [];
+  for (const g of res?.groups || []) {
+    const name = typeof g.name === "string" ? g.name.trim().slice(0, 20) : "";
+    const st = (Array.isArray(g.stocks) ? g.stocks : []).filter((n) => names.has(n) && !used.has(n));
+    if (!name || /개별/.test(name) || st.length < 2) continue;
+    st.forEach((n) => used.add(n));
+    groups.push({ name, w: typeof g.w === "string" ? g.w.replace(/·/g, ", ").trim().slice(0, 50) : "", stocks: st });
+  }
+  if (!groups.length) { console.log("그날 재료 묶음: 결과 없음 — 엔진 결과 유지"); return; }
+  console.log(`그날 재료 묶음: ${groups.map((g) => `${g.name}(${g.stocks.length}) ${g.w}`).join(" / ")}`);
+  if (!dry) await ghWrite(OUT, JSON.stringify({ t: now, groups }), `레이더 재료 묶음 ${day} ${now}`);
+}
+
+export const __test = { judge, groupJudge, engine, CAND, setSwept: (a) => { SWEPT = a; } }; // 시험용
