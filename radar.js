@@ -45,6 +45,7 @@
   const ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스|스팩/;
   const LIMIT = 29.5, PM_IN = 500, PM_T = "14:00";
   const TINY = 100; // 대금 100억 미만(12-10 사용자 잡주)
+  const CARD_MIN = 200; // 테마 카드에 넣는 대금 하한(12-14 사용자 "잡주는 빼")
   const MAIN_AMT = 300; // 카드 안 앞줄 대금 하한(12-14 사용자 "테마 카드가 너무 잡주야")
   const NEWS_MIN = 30; // [특징주] 기사 난 종목은 대금 30억↑(상한가는 대금 상관없이)면 레이더 목록에(보통은 등락률 상위 300억↑)
   const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
@@ -191,6 +192,8 @@
     for (const r of [...(cur.up || []), ...(cur.up2 || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && !pName().has(r[1]) && r[1] && r[2] >= HOT && r[3] >= NEWS_MIN) { pool.set(r[0], r); VW.add(r[0]); }
     const stocks = [];
     const bigMin = Math.max(1000, Math.min(3000, 3000 * (toMin(cur.t) - 540) / 300));
+    // 12-14 사용자 "대금 작은 잡주는 빼는 식으로?"(티마 화면 참고): 테마 카드엔 대금 CARD_MIN억↑만. 장 초반엔 대금이 덜 쌓였으니 09:00 30%에서 11:00 100%로
+    const cardMin = W.RADAR_CARD_MIN != null ? W.RADAR_CARD_MIN : Math.round(CARD_MIN * Math.max(0.3, Math.min(1, (toMin(cur.t) - 540) / 120)));
     for (const [code, name, rate, amt, high, open, low, price] of pool.values()) {
       if (ETF.test(name)) continue;
       // 12-11 사용자 "조회순위랑 실시간 주도테마 로봇 괴리": 상장 첫날 종목(엔키화이트햇 +217%, 5,000억)은 공모가 대비라 가격제한 ±30%를 넘음
@@ -244,7 +247,7 @@
     const order = (a, b) => (a.upT && b.upT ? a.upT.localeCompare(b.upT) : a.upT ? -1 : b.upT ? 1 : 0) || b.amt - a.amt;
     const themes = [], solo = [], minor = [], bigs = stocks.filter((x) => x.big);
     for (const [k, all] of g) {
-      const xs = all.filter((x) => !x.big);
+      const xs = all.filter((x) => !x.big && x.amt >= cardMin);
       if (!xs.length) continue;
       // 2종목 이상이고 그중 하나는 5%↑ 올라야 테마 카드(약하게 같이 오른 대형주 묶음 거르기)
       if (!k || xs.length < 2) { solo.push(...xs.filter((x) => !VW.has(x.code) || x.amt >= 300)); continue; }
