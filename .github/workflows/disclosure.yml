@@ -90,7 +90,28 @@ jobs:
             if [ "$dow" -le 5 ] && [ "$h" -ge 7 ] && [ "$h" -lt 20 ]; then sleep 60; else sleep 300; fi
           done
       - name: 다음 실행 걸기 (이어달리기)
+        timeout-minutes: 3
         if: ${{ !cancelled() && steps.run.outputs.relay == 'yes' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/disclosure.yml/dispatches" -f ref=main && echo "다음 실행 예약됨"
+        run: |
+          for t in 1 2 3; do
+            timeout 30 gh api -X POST "repos/${{ github.repository }}/actions/workflows/disclosure.yml/dispatches" -f ref=main && { echo "다음 실행 예약됨"; exit 0; }
+            sleep 10
+          done
+          exit 1
+      - name: 다른 이어달리기 살아 있나 확인 (끊긴 것 다시 걸기)
+        if: ${{ always() }}
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: |
+          # 이어달리기가 한 번 끊기면 아무도 다시 안 걸어서 멈춘 채로 남음(12-13 밤 공시·텔방 속보 끊김).
+          # 서로 살펴보다가 돌고 있는 실행이 하나도 없으면 다시 겁니다.
+          for w in disclosure market kis trend brief; do
+            n=$(timeout 30 gh api "repos/$R/actions/workflows/$w.yml/runs?per_page=5" --jq '[.workflow_runs[]|select(.status!="completed")]|length' 2>/dev/null || echo "?")
+            if [ "$n" = "0" ]; then
+              timeout 30 gh api -X POST "repos/$R/actions/workflows/$w.yml/dispatches" -f ref=main && echo "$w 끊겨 있어 다시 걸었음" || echo "$w 다시 걸기 실패"
+            else echo "$w 돌고 있음($n)"; fi
+          done
