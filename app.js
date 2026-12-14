@@ -1473,10 +1473,11 @@ function liftTitles(root) {
   window.addEventListener("rd-th", () => renderViewRank()); // 레이더가 오늘 돈 흐름으로 굳힌 테마(radar-live.js)
   const nameTheme = (nm) => (NAME_THEME.find(([re]) => re.test(nm)) || [])[1] || null;
   const flowTheme = (nm) => {
-    // 사람이 머지 없이 넣은 테마(themes-auto.json fix:true, 12-08 사용자 "라벨링은 머지 없이")는 맨 앞
+    // 사람 고정표(SECTOR_FIX) > 사람이 머지 없이 넣은 테마(themes-auto.json fix:true, 12-08 사용자 "라벨링은 머지 없이") — 레이더(radar.js cands)와 같은 순서
+    //  (12-14 사용자 "미래에셋벤처투자도 창투사": 12-10 themes-auto 우주항공 정정이 SECTOR_FIX 창투사를 덮었던 일)
     const b = nm.replace(/\d?우[B-C]?$/, ""), fx = window.SECTOR_FIX || {};
     const td = RD_NEWS[nm]; // 12-14: 오늘 자기 기사가 핵심 재료(Claude fit 3)면 사람 고정표보다 먼저(레이더 radar.js cands와 같은 규칙)
-    let t = (td?.ai && td.fit >= 3 && td.th && !td.via && !td.hub && (td.title || "").includes(b || nm) && !NEWS_NEG.test(td.title || "") && td.th) || (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || fx[nm] || fx[b] || window.RD_TH?.[nm] || newsTheme(nm) || newsTheme(b) || flowMap.get(nm) || flowMap.get(b) || AUTO_TH[nm]?.th || secMap.get(nm) || secMap.get(b) || nameTheme(nm);
+    let t = (td?.ai && td.fit >= 3 && td.th && !td.via && !td.hub && (td.title || "").includes(b || nm) && !NEWS_NEG.test(td.title || "") && td.th) || fx[nm] || fx[b] || (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || window.RD_TH?.[nm] || newsTheme(nm) || newsTheme(b) || flowMap.get(nm) || flowMap.get(b) || AUTO_TH[nm]?.th || secMap.get(nm) || secMap.get(b) || nameTheme(nm);
     if (!t) return null;
     t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();
     const i = THEME_SAME.findIndex((re) => re.test(t));
