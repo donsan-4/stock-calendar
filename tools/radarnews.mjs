@@ -180,8 +180,10 @@ async function main() {
   for (const f of [src, kw]) { const sn = (f?.date === day ? f.snaps || [] : []).filter((x) => x.view?.length).pop(); for (const r of sn?.view || []) if (r[2] >= 3 && !best.has(r[1])) best.set(r[1], 0); }
   const now = kHM(), mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   try { await sweep(day, cache, DAY ? "15:30" : now, [...best.keys()]); } catch (e) { console.log(`[특징주] 훑기 실패: ${e.message}`); }
+  // 12-14 사용자 "화신정공 이 뉴스로 갔다고"(11:25에 못 찾고 11:38 기사가 나옴): 10%↑·대금 300억↑인데 재료 못 찾은 종목은 30분 말고 10분마다 다시
+  const info0 = new Map(); for (const r of [...((src.snaps || []).at(-1)?.s || []), ...((src.snaps || []).at(-1)?.up || [])]) if (r[1] && !info0.has(r[1])) info0.set(r[1], r[2]);
   const todo = [...best.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n)
-    .filter((n) => !ETF.test(n) && !cache[n]?.fix && (!cache[n] || (DAY ? !cache[n].title : mins(now) - mins(cache[n].t || "00:00") >= (cache[n].title ? 60 : 30)))).slice(0, MAX); // 찾은 것도 1시간마다 새 기사로 다시(테마 투표 갱신)
+    .filter((n) => !ETF.test(n) && !cache[n]?.fix && (!cache[n] || (DAY ? !cache[n].title : mins(now) - mins(cache[n].t || "00:00") >= (cache[n].title ? 60 : (best.get(n) || 0) >= 300 && (info0.get(n) ?? 0) >= 10 ? 10 : 30)))).slice(0, MAX); // 찾은 것도 1시간마다 새 기사로 다시(테마 투표 갱신)
   console.log(`${day} 후보 ${best.size} · 새로 찾을 것 ${todo.length}: ${todo.join(", ")}`);
   const touched = new Set(Object.keys(cache).filter((n) => cache[n]?.t === now && cache[n].title)); // 이번 훑기에서 새로 찾은 종목
   let fails = 0;
