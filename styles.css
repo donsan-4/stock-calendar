@@ -2857,6 +2857,7 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .ix-sub { margin: -2px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
 .ix-sub span { font-weight: 700; font-variant-numeric: tabular-nums; margin-left: 4px; }
 .ix-sub .up { color: var(--up); } .ix-sub .dn { color: var(--down); }
+.ix-sub small { margin-left: 6px; font-size: 11px; font-weight: 500; color: var(--text-3, var(--text-2)); opacity: .85; }
 .ix-cp { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
 .ix-cr { display: grid; grid-template-columns: 84px 1fr 64px; align-items: center; gap: 10px; }
 .ix-cn { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; }
