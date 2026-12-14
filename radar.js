@@ -95,6 +95,10 @@
   // 종목 하나의 테마 후보 [{th, w}] — w = 처음 기울기(같은 돈이면 어느 후보를 먼저 볼지)
   function cands(name, D, nw) {
     const n = D.fix[name] ? name : base(name);
+    // 12-14 사용자 "에이디테크놀로지 뉴스 한번 봐봐"(사람 고정 '리벨리온'이 오늘 273억 반도체 계약을 덮음):
+    //  오늘 자기 이름이 제목에 있는 기사를 Claude가 핵심 재료(fit 3)로 판정했으면 사람 고정표보다 오늘 재료가 먼저
+    const tn = nw?.[name];
+    if (tn?.ai && tn.fit >= 3 && tn.th && !tn.via && (tn.title || "").includes(n) && !/공격|피해|유출|침해|털고|악재|우려/.test(tn.title || "")) { const c = canon(tn.th); return { lock: c, list: [c] }; }
     if (D.fix[n]) return { lock: canon(D.fix[n]), list: [canon(D.fix[n])] };
     const af = D.auto[name]?.fix ? D.auto[name] : D.auto[n]?.fix ? D.auto[n] : null; // 머지 없이 넣은 사람 확인분(themes-auto fix:true)
     if (af?.th) return { lock: canon(af.th), list: [canon(af.th)] };
