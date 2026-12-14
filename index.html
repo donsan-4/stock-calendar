@@ -76,6 +76,16 @@
       }
     } catch (e) {}
     window.goatcounter = {
+      // 12-14 사용자 "국장, 미장 사람들 유입 나눠줘": 미장노트로 열린 방문은 경로 '/us'로, 국장노트는 그대로 '/'(?note= 꼬리표는 떼서 한 줄로 모음)
+      path: function (p) {
+        try {
+          var u = new URL(p || location.pathname + location.search, location.origin);
+          u.searchParams.delete("note");
+          var q = u.searchParams.toString();
+          if (u.pathname === "/" || u.pathname === "/index.html") return document.documentElement.dataset.note === "us" ? "/us" : "/" + (q ? "?" + q : "");
+          return u.pathname + (q ? "?" + q : "");
+        } catch (e) { return p; }
+      },
       referrer: function (r) {
         if (tag) return TAGS[tag] || tag;
         try {
@@ -280,7 +290,7 @@
   <script src="data/nightfut.js?v=20261207-1"></script>
   <script src="market.js?v=20261214-ck1"></script>
   <script src="usnote.js?v=20261214-ck1"></script>
-  <script src="seen.js?v=20261209-1"></script>
+  <script src="seen.js?v=20261214-us1"></script>
   <script src="invest.js?v=20261214-nq"></script>
   <script src="lesson.js?v=20261212-wk2"></script>
   <!-- 화면 밀림 막기(12-09 PageSpeed CLS 0.7): 스크립트 사이 반쯤 그려진 화면을 안 보이게 숨겼다가, 다 그린 뒤 한 번에 보여 줌 -->

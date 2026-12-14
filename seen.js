@@ -28,12 +28,24 @@
   }
   var tries = 0, wait = setInterval(function () { flush(); if ((window.goatcounter && window.goatcounter.count) || ++tries > 30) clearInterval(wait); }, 1000);
 
+  // 12-14 사용자 "미장은 따로 고트카운트 안 되어 있지 않나": 미장노트도 같은 탭 id(brief 등)를 써서 국장과 섞여 셌음 →
+  //  미장노트를 보는 중이면 이름 앞에 us- 를 붙여 따로 셈(seen-us-tab-brief, stay-us-brief-60s 등). 국장 이름은 그대로
+  function isUs() { return document.documentElement.dataset.note === "us"; }
+  var UST = { brief: "1분미장", index: "ETF투자", news: "주요뉴스", leaders: "주도섹터", events: "일정이슈" };
   function send(key, title, raw) { // raw: 이름·제목 그대로(머문 시간 stay-…)
+    if (isUs()) {
+      key = raw ? key.replace(/^stay-/, "stay-us-") : "us-" + key;
+      title = "미장노트 · " + String(title).replace(/^머문 시간 · /, "머문 시간 · ").replace(/1분요약|지수·수급|당일뉴스|주도테마/, function (m) { for (var k in TAB) if (TAB[k] === m) return UST[k]; return m; });
+    }
     if (sent[key]) return;
     sent[key] = 1;
     queue.push(raw ? [key, title] : ["seen-" + key, "칸 노출 · " + title]);
     flush();
   }
+  // 미장노트를 연 사람(방문당 한 번) + 그때 보고 있던 탭
+  function usOpen() { if (!isUs()) return; send("open", "미장노트 열림"); var b = document.body.dataset.tab; if (b) send("tab-" + b, "탭 열기 · " + (TAB[b] || b)); }
+  new MutationObserver(usOpen).observe(document.documentElement, { attributes: true, attributeFilter: ["data-note"] });
+  setTimeout(usOpen, 1500);
 
   var io = new IntersectionObserver(function (ents) {
     ents.forEach(function (en) {
