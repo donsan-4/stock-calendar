@@ -46,6 +46,7 @@
   const LIMIT = 29.5, PM_IN = 500, PM_T = "14:00";
   const TINY = 100; // 대금 100억 미만(12-10 사용자 잡주)
   const CARD_MIN = 200; // 테마 카드에 넣는 대금 하한(12-14 사용자 "잡주는 빼")
+  const CROWN_AMT = 500; // 카드 왕관 문턱 대금(고가 +15%↑와 함께, 12-14 사용자)
   const MAIN_AMT = 300; // 카드 안 앞줄 대금 하한(12-14 사용자 "테마 카드가 너무 잡주야")
   const NEWS_MIN = 30; // [특징주] 기사 난 종목은 대금 30억↑(상한가는 대금 상관없이)면 레이더 목록에(보통은 등락률 상위 300억↑)
   const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
@@ -275,12 +276,15 @@
       //  12-14부터 위 rankSort(300억↑+5%↑ 먼저, 그 안은 대금+등락률 순위 합). 대형주(5% 미만 3,000억↑)는 맨 뒤
       rankSort(xs);
       // 12-14 카드 대장 왕관. 대금 1등만 보니 알테오젠(+8%)이 에이비엘바이오(+22%)를 제침 → 사용자 "에이비엘바이오 아니냐": 왕관 = 카드 대장 순 1등(상한가 먼저 간 종목, 아니면 대금 순위+등락률 순위 합, 12-09 주도주 기준)
-      const crown = xs[0];
+      //  12-14 사용자 "삼성SDI, 에이디테크 이런 애들은 왕관 다 빼버려": 주도주 문턱(12-09: 대금 2,000억↑+고가 +15%↑, 또는 12시 이전 1,500억+15%) 넘은 종목만. 없으면 왕관 없음
+      const crown = xs.find((x) => x.am || (x.amt >= CROWN_AMT && (x.high ?? x.rate) >= 15));
       for (const x of xs) x.crown = x === crown;
       themes.push({ name: k, sum: xs.reduce((t, x) => t + (x.big ? 0 : x.amt), 0), // 순위·합계는 대형주 빼고(12-10: 작은 반도체 묶음이 서자 삼성전자·하이닉스 대금으로 반도체가 10조 1위가 됨)
          inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: why.news.w || clean(why.news.title), link: why.news.link, from: why.name } : null });
     }
     themes.sort((a, b) => b.sum - a.sum);
+    // 12-14 사용자 "주도테마1 주도테마2에만 왕관 넣고": 3위 아래 카드는 왕관 뗌
+    for (const t of themes.slice(2)) for (const x of t.stocks) x.crown = false;
     minor.sort((a, b) => b.sum - a.sum);
     // 종가 고가권(12-07 사용자: 종가베팅은 주도주에서, 종가=고가 좋아함): 상위 3개 테마 카드 안,
     //  5%↑ 오르고 지금가가 그날 고가에서 1%p 안쪽(상한가 제외). 고가는 대금 상위 목록에만 있음
