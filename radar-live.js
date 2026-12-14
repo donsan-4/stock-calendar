@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261214-ai8";
+  const V = "20261214-tl1";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -136,11 +136,63 @@
   }
   // 돈 비중 막대(12-08 사용자 "이건 왜 없어졌나"): radar.html과 같은 막대+범례, 개별이슈는 회색
   function mix(R) {
+    const tl = tline(R); if (!tl) setTC(R.themes.map((t) => t.name)); // 색 번호는 지난 시각 테마까지 한 번에 정해 위·아래 막대·카드 색을 맞춤
     const solo = R.solo.reduce((a, x) => a + x.amt, 0), tot = R.themes.reduce((a, t) => a + t.sum, 0) + solo;
     if (!tot) return "";
     return `<div class="rd-mix card"><div class="mx-bar">${R.themes.map((t, i) => `<i style="flex:${t.sum};--tc:${tc(t.name)}"></i>`).join("")}${solo ? `<i class="etc" style="flex:${solo}"></i>` : ""}</div>`
       + `<div class="mx-lg">${R.themes.slice(0, 5).map((t, i) => `<span style="--tc:${tc(t.name)}"><i></i>${esc(t.name)} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
+      + tl
       + (FILE ? `<button type="button" class="rl-fbtn${flowOpen ? " on" : ""}" aria-expanded="${flowOpen}">수급<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>` : "") + `</div>`;
+  }
+  // 시간대별 돈 이동(12-14 사용자 "타임라인 대신 우린 바가 있는 거 아닌가?" → 티마 타임라인보다 한눈에):
+  //  지금 막대 아래에 10:00·12:30·마감 막대를 가늘게 쌓아 '오전엔 A, 오후엔 B'를 바로 비교. 보고 있는 시각(되감기 포함)보다 앞선 시각만.
+  //  1위가 바뀌었거나 한 테마 비중이 5%p↑ 늘면 그 막대 밑에 테마+그 시각 재료 한 줄. 색은 위 막대와 같은 테마 색
+  const TL_CP = [["10:00", "10:00"], ["12:30", "12:30"], ["15:30", "마감"]];
+  const TLC = new Map();
+  function tlBuild(t) {
+    const k = `${FILE.date}|${FILE.src || ""}|${t}|${NEWS ? JSON.stringify(NEWS).length : 0}`;
+    if (!TLC.has(k)) { let R = null; try { R = window.Radar.build(FILE, window, NEWS, t); } catch (e) {} if (TLC.size > 40) TLC.clear(); TLC.set(k, R); }
+    return TLC.get(k);
+  }
+  const tlShare = (R) => {
+    const solo = R.solo.reduce((a, x) => a + x.amt, 0), tot = R.themes.reduce((a, t) => a + t.sum, 0) + solo;
+    return { tot, solo, m: new Map(R.themes.map((t) => [t.name, tot ? (t.sum / tot) * 100 : 0])) };
+  };
+  function tline(R) {
+    if (!FILE || FILE.src === "pre" || !R?.t) return "";
+    const ts = times().filter((x) => x >= "09:00"), rows = [], seen = new Set();
+    for (const [cp, lb] of TL_CP) {
+      if (cp >= R.t) break;
+      const t = ts.filter((x) => x <= cp).pop();
+      if (!t || seen.has(t)) continue;
+      const P = tlBuild(t); if (!P?.themes?.length) continue;
+      seen.add(t); rows.push({ lb, t, R: P });
+    }
+    if (!rows.length) return "";
+    rows.push({ lb: dotOn() ? "지금" : R.t, t: R.t, R, now: true });
+    const names = [...R.themes.map((t) => t.name)];
+    for (const r of rows) for (const t of r.R.themes) if (!names.includes(t.name)) names.push(t.name);
+    setTC(names);
+    let prev = null;
+    const out = rows.map((r) => {
+      const S = tlShare(r.R), top = r.R.themes[0];
+      const bar = `<div class="mx-bar">${r.R.themes.map((t) => `<i style="flex:${t.sum};--tc:${tc(t.name)}"></i>`).join("")}${S.solo ? `<i class="etc" style="flex:${S.solo}"></i>` : ""}</div>`;
+      let note = "";
+      if (prev) {
+        let g = null;
+        for (const t of r.R.themes) { const d = (S.m.get(t.name) || 0) - (prev.S.m.get(t.name) || 0); if (!g || d > g.d) g = { t, d }; }
+        const pTop = prev.R.themes[0]?.name;
+        const flip = top && pTop && top.name !== pTop;
+        const who = flip ? top : g && g.d >= 5 ? g.t : null;
+        if (who) {
+          const why = window.Radar.clean(who.why?.title || who.stocks?.find((x) => x.news?.title)?.news.title || "");
+          note = `<p class="tl-why"><b style="--tc:${tc(who.name)}"><i></i>${esc(who.name)}</b> ${who === top && flip ? `1위로 (${esc(prev.lb)}엔 ${esc(pTop)})` : `+${Math.round(g.d)}%p`}${why ? ` <span>${esc(why)}</span>` : ""}</p>`;
+        }
+      }
+      prev = { S, R: r.R, lb: r.lb };
+      return `<div class="tl-r${r.now ? " now" : ""}"><span class="t">${esc(r.lb)}</span>${bar}<span class="tp">${top ? `<i style="--tc:${tc(top.name)}"></i>${esc(top.name)} <b>${Math.round(S.m.get(top.name) || 0)}%</b>` : ""}</span></div>${note}`;
+    });
+    return `<div class="mx-tl"><p class="tl-h">시간대별 돈 이동</p>${out.join("")}</div>`;
   }
   // 12-08 사용자: '전일 주도테마·주도주' 바 하나만 누르면 주도테마·주도주 → 핫한 특징테마 → 특징주 → 신고가 순서로 쭉
   function foldPrev(b) {
