@@ -97,14 +97,15 @@
   // 종목 하나의 테마 후보 [{th, w}] — w = 처음 기울기(같은 돈이면 어느 후보를 먼저 볼지)
   function cands(name, D, nw) {
     const n = D.fix[name] ? name : base(name);
+    // 12-14 사용자 "뭐가 더 적합한지를 생각해야돼, 시장 상황에 맞춰서"(미래에셋벤처 = 우주항공·리벨리온·창투사 후보):
+    //  고정 기록 순서가 아니라 Claude가 오늘 돈·재료를 보고 후보 중 고른 그날 묶음(radar-group 파일)이 맨 먼저. 사람 고정표·정정은 그 후보이자 Claude가 안 돌 때의 기본값
+    const gp = D.group?.get(name) || D.group?.get(n);
+    if (gp) return { lock: gp, list: [gp], grp: 1, fix: D.fix[n] && canon(D.fix[n]) === canon(gp) ? 1 : 0 };
     // 12-14 사용자 "에이디테크놀로지 뉴스 한번 봐봐"(사람 고정 '리벨리온'이 오늘 273억 반도체 계약을 덮음):
     //  오늘 자기 이름이 제목에 있는 기사를 Claude가 핵심 재료(fit 3)로 판정했으면 사람 고정표보다 오늘 재료가 먼저
     const tn = nw?.[name];
     if (tn?.ai && tn.fit >= 3 && tn.th && !tn.via && !tn.hub && (tn.title || "").includes(n) && !/공격|피해|유출|침해|털고|악재|우려/.test(tn.title || "")) { const c = canon(tn.th); return { lock: c, list: [c] }; }
     if (D.fix[n]) return { lock: canon(D.fix[n]), list: [canon(D.fix[n])], fix: 1 };
-    // 12-14 사용자 "하승훈 거 보면 다 뭉뚱그려서 하나로 묶잖아": Claude가 그날 재료로 묶은 테마(radar-group 파일)가 사람 고정표 다음으로 먼저
-    const gp = D.group?.get(name) || D.group?.get(n);
-    if (gp) return { lock: gp, list: [gp], grp: 1 };
     const af = D.auto[name]?.fix ? D.auto[name] : D.auto[n]?.fix ? D.auto[n] : null; // 머지 없이 넣은 사람 확인분(themes-auto fix:true)
     if (af?.th) return { lock: canon(af.th), list: [canon(af.th)] };
     const out = new Map();

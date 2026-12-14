@@ -362,7 +362,17 @@ async function groupJudge(day, now, src, cache, dry) {
   const LOG = `intraday/radar-ai-${day}.json`;
   const led = (dry ? null : await ghRead(LOG)) || { calls: 0 };
   if (led.calls >= AI_MAX) return;
-  const row = (x, card) => ({ n: x.name, rate: +(+x.rate).toFixed(1), amt: Math.round(x.amt), card, why: cache[x.name]?.w || cache[x.name]?.title || null });
+  // 종목마다 시장에서 불려 온 테마 후보(사람 고정표·정정, 엔진 후보, 3년 이력 최근 것, 오늘 기사 테마) → Claude가 오늘 상황에 맞는 걸 고름
+  const candOf = (x) => {
+    const b = x.name.replace(/\d?우[B-C]?$/, ""), a = [];
+    const add = (t) => { if (t && !a.includes(t)) a.push(t); };
+    add(W.SECTOR_FIX?.[x.name] || W.SECTOR_FIX?.[b]); add(W.AUTO_TH?.[x.name]?.th);
+    (x.c?.list || []).forEach(add);
+    (W.THEME_LONG?.[b] || []).slice(-6).reverse().forEach((r) => add(r[1]));
+    add(cache[x.name]?.th);
+    return a.slice(0, 6);
+  };
+  const row = (x, card) => ({ n: x.name, rate: +(+x.rate).toFixed(1), amt: Math.round(x.amt), card, cands: candOf(x), why: cache[x.name]?.w || cache[x.name]?.title || null });
   const stocks = [];
   for (const t of [...(R.themes || []), ...(R.minor || [])]) for (const x of t.stocks) if (!x.big) stocks.push(row(x, t.name));
   for (const x of R.solo || []) stocks.push(row(x, "개별"));
@@ -375,6 +385,7 @@ async function groupJudge(day, now, src, cache, dry) {
 - 테마 이유 w는 그 테마 전체를 움직인 공통 재료 한 줄(예: "CES 2027 로봇 사업 공개 기대감 지속", "美 반도체지수 급등에 반도체주 강세"). 종목 하나의 계약 기사는 테마 이유가 아님. 근거(why, us)에 없는 사실은 지어내지 마. 모르면 w는 "".
 - 자기만의 재료로 혼자 오른 종목은 묶지 말고 빼(개별 이슈). 한 테마는 2종목 이상.
 - 한 종목은 한 테마에만. 대금(amt, 억)이 큰 종목이 테마를 정하는 중심.
+- 한 종목이 여러 테마에 걸리면(cands: 시장에서 그 종목을 불러 온 테마 후보들, 사람이 붙인 것 포함) 기록 순서가 아니라 오늘 시장 상황에 가장 맞는 테마로. 같은 후보를 가진 종목들이 오늘 같이 오르고 그 재료 기사가 있으면 그 테마(예: 미래에셋벤처투자 = 우주항공, 리벨리온, 창투사 후보 → 리벨리온 투자 소식에 창투사들이 같이 오르는 날이면 창투사, 스페이스X 소식에 우주주가 같이 오르는 날이면 우주항공).
 - w는 30자 안팎, 네 말로, 가운뎃점 쓰지 말 것.
 JSON만: {"groups":[{"name":"테마","w":"이유 한 줄","stocks":["종목",...]}]}`;
   const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, us, examples: hshExamples(W, day), stocks: stocks.slice(0, 90) }), 3000);
