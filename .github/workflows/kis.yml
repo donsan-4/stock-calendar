@@ -51,9 +51,25 @@ jobs:
       - name: 이미지 도구 설치
         run: npm ci --no-audit --no-fund || echo "설치 실패 — 수급표는 글로 보냄"
         working-directory: tools
+      # 12-14 사용자 "니가 그 정도는 볼 수 있잖아": 레이더 급등 종목 재료·테마 최종 판정은 Claude(tools/radarnews.mjs judge). 키·SDK 없으면 규칙 결과만
+      - name: Claude SDK 설치 (키 있을 때만)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/contents/ai-cost.json?ref=market-data" -H "Accept: application/vnd.github.raw" > /tmp/ai-cost.json 2>/dev/null || echo "{}" > /tmp/ai-cost.json
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1 \
+              && node -e 'console.log("ANTHROPIC_SDK="+require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)' >> "$GITHUB_ENV" \
+              && echo "SDK 설치됨" || echo "SDK 설치 실패(규칙 결과만)"
+          else echo "ANTHROPIC_API_KEY 없음(규칙 결과만)"; fi
       - name: 수집
         id: run
         env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_DAILY_USD: "2"
+          AI_COST_FILE: /tmp/ai-cost.json
+          AI_ALERT_CHAT: "5926081436"
           KIS_APP_KEY: ${{ secrets.KIS_APP_KEY }}
           KIS_APP_SECRET: ${{ secrets.KIS_APP_SECRET }}
           KIS_TOKEN_FILE: .kis/token.bin
