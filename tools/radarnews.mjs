@@ -84,7 +84,8 @@ export function pick(name, items, day, strict = false) {
     && !/오늘의 특징주|특징주 모음|마감 특징주|장마감|마감시황|\[마감/.test(it.title)
     // 자동 시세 기사(주가 ○원 상승·거래대금 ○억·순매수·○위 상승률 등)는 '왜'가 없어 뺌(12-08)
     && !/주가,? \d+월 \d+일|\d[\d,]*원(에)?\s*(마감|상승|하락|…|\.\.\.|,)|\d+(\.\d+)?% (상승|하락|올라|내려)|거래대금 [\d,]+억|순매[수도]|상승률|하락률|만주 거래|\[상한가 종목\]|\[하한가|상한가 종목|급등주|급락주|52주 신고가 종목/.test(it.title)
-    && !new RegExp(`[·,]\\s*${reEsc(name)}|${reEsc(name)}\\s*·`).test(it.title)); // 12-08: "[특징주] 종목, …" 쉼표 뒤는 흔한 꼴이라 허용
+    && (it.title.replace(/^\s*\[[^\]]{0,10}\]\s*/, "").search(own) <= 12 || !new RegExp(`[·,]\\s*${reEsc(name)}|${reEsc(name)}\\s*·`).test(it.title))); // 12-08: "[특징주] 종목, …" 쉼표 뒤는 흔한 꼴이라 허용
+    // 12-14: 여러 종목 나열 제목은 빼되, 제목 맨 앞 주어로 나란히 나온 것("화신, 화신정공 '보스턴다이나믹스 관련'…")은 그 회사들 기사라 살림
   if (strict) ok.splice(0, ok.length, ...ok.filter((it) => WHY_RE.test(it.title)));
   // 12-14: 제목에 종목 이름이 없어도 요약에 나오면 그 기사가 재료(리벨리온 3000억 투자 기사 → 요약에 SV인베·에이디테크 등).
   //  제목 기사가 없을 때만, 제목이 재료 낱말을 말하고 시세 모음·여러 종목 등락 나열 기사가 아닐 때만. via:"d"로 표시
@@ -180,8 +181,10 @@ async function main() {
   for (const f of [src, kw]) { const sn = (f?.date === day ? f.snaps || [] : []).filter((x) => x.view?.length).pop(); for (const r of sn?.view || []) if (r[2] >= 3 && !best.has(r[1])) best.set(r[1], 0); }
   const now = kHM(), mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   try { await sweep(day, cache, DAY ? "15:30" : now, [...best.keys()]); } catch (e) { console.log(`[특징주] 훑기 실패: ${e.message}`); }
+  // 12-14 사용자 "화신정공 이 뉴스로 갔다고"(11:25에 못 찾고 11:38 기사가 나옴): 10%↑·대금 300억↑인데 재료 못 찾은 종목은 30분 말고 10분마다 다시
+  const info0 = new Map(); for (const r of [...((src.snaps || []).at(-1)?.s || []), ...((src.snaps || []).at(-1)?.up || [])]) if (r[1] && !info0.has(r[1])) info0.set(r[1], r[2]);
   const todo = [...best.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n)
-    .filter((n) => !ETF.test(n) && !cache[n]?.fix && (!cache[n] || (DAY ? !cache[n].title : mins(now) - mins(cache[n].t || "00:00") >= (cache[n].title ? 60 : 30)))).slice(0, MAX); // 찾은 것도 1시간마다 새 기사로 다시(테마 투표 갱신)
+    .filter((n) => !ETF.test(n) && !cache[n]?.fix && (!cache[n] || (DAY ? !cache[n].title : mins(now) - mins(cache[n].t || "00:00") >= (cache[n].title ? 60 : (best.get(n) || 0) >= 300 && (info0.get(n) ?? 0) >= 10 ? 10 : 30)))).slice(0, MAX); // 찾은 것도 1시간마다 새 기사로 다시(테마 투표 갱신)
   console.log(`${day} 후보 ${best.size} · 새로 찾을 것 ${todo.length}: ${todo.join(", ")}`);
   const touched = new Set(Object.keys(cache).filter((n) => cache[n]?.t === now && cache[n].title)); // 이번 훑기에서 새로 찾은 종목
   let fails = 0;
@@ -314,7 +317,7 @@ async function themeJudge(day, now, src, cache, dry) {
   const us = mk ? { brief: (mk.usbrief?.lines || []).map((l) => String(l).replace(/\*\*/g, "")), strong: (mk.us?.sec || []).map((x) => `${x.n} ${x.pct}%`), weak: (mk.us?.wk || []).map((x) => `${x.n} ${x.pct}%`), d: mk.us?.d } : null;
   const sys = `너는 한국 주식 단타 트레이더의 장중 보조다. 테마 카드마다 여러 종목이 같이 오르고 있다. 이 테마 종목들을 '같이' 움직이는 공통 재료가 오늘 기사(arts)에 있는지 판단한다.
 - 공통 재료 = 테마 전체에 기대를 주는 사실이나 행사(예: CES 앞둔 로봇 기대감, 정부 정책, 빅테크 발표, 업황 지표). 종목 하나의 개별 계약은 공통 재료가 아님.
-- 종목 하나의 계약·수주 기사(예: 가온칩스 296억 계약)를 테마 카드 재료로 고르지 마. 그건 그 종목 재료일 뿐.
+- 종목 하나의 계약·수주·공급 기사(예: 가온칩스 296억 계약, OO억 검사장비 공급)를 테마 카드 재료로 고르지 마. 그건 그 종목 재료일 뿐. 지금 대금이 큰 대장 종목들이 같이 오른 이유여야 함.
 - 간밤 미장(us: 마감 요약, 강한·약한 섹터)이 그 테마를 미는 게 분명하면(예: 美 반도체지수 급등 → 국장 반도체 동반 강세) u=true로 하고 w에 그걸 써. 이때 a는 그걸 말하는 기사가 arts에 있으면 그 번호, 없으면 -1.
 - arts에도 us에도 근거가 없거나 공통 재료가 약하면 지어내지 말고 a=-1, u=false, w="" ("뚜렷한 재료 없음" 같은 말을 w에 쓰지 마). 기자 추측성 '수혜 기대'만 있는 기사도, 실제로 여러 종목이 같이 오르는 오늘엔 공통 재료로 볼 수 있음(행사·발표 일정 등 사실이 있을 때).
 - w: 재료 한 줄, 20자 안팎, 네 말로(기사 문장 복사 금지), 가운뎃점 쓰지 말 것.
@@ -326,7 +329,7 @@ JSON만: {"r":[{"th":"테마","a":번호또는-1,"u":true또는false,"w":"한 �
     const r = (res?.r || []).find((x) => x.th === p.th);
     const it = r && Number.isInteger(r.a) && r.a >= 0 ? p._arts[r.a] : null;
     let w = typeof r?.w === "string" ? r.w.replace(/·/g, ", ").trim().slice(0, 40) : "";
-    if (/약함|없음|뚜렷하지|불분명|확인 안|모름/.test(w)) w = ""; // '공통 재료 약함' 같은 말은 재료가 아님
+    if (/약함|없음|뚜렷하지|불분명|확인 안|모름/.test(w) || /\d[\d,]*억.{0,12}(계약|수주|공급)/.test(w)) w = ""; // 종목 하나 계약은 테마 재료 아님 // '공통 재료 약함' 같은 말은 재료가 아님
     tc[p.th] = it && w ? { t: now, w, title: it.title.slice(0, 140), link: it.link, pub: it.pub.slice(0, 16), ...(r.u === true ? { u: 1 } : {}) }
       : r?.u === true && w ? { t: now, w, link: "", u: 1 } : { t: now }; // 간밤 미장이 근거면 기사 링크 없이 한 줄만
   }
@@ -384,12 +387,16 @@ async function groupJudge(day, now, src, cache, dry) {
 - 같은 재료로 같이 움직인 종목은 하나의 테마로 뭉뚱그려 묶는다. 업종식으로 잘게 쪼개지 않는다(반도체 장비·반도체 설계를 따로 두지 말고 그날 같은 이유면 '반도체').
 - 테마 이름은 짧게, 시장이 부르는 이름(로봇, 반도체, 양자암호/보안, 창투사, 자동차/부품 등). 지금 카드 이름(card)이 맞으면 그대로 써서 화면이 흔들리지 않게.
 - 테마 이유 w는 그 테마 전체를 움직인 공통 재료 한 줄(예: "CES 2027 로봇 사업 공개 기대감 지속", "美 반도체지수 급등에 반도체주 강세"). 종목 하나의 계약 기사는 테마 이유가 아님. 근거(why, us)에 없는 사실은 지어내지 마. 모르면 w는 "".
-- 자기만의 재료로 혼자 오른 종목은 묶지 말고 빼(개별 이슈). 한 테마는 2종목 이상.
+- 자기만의 재료로 혼자 오른 종목은 묶지 말고 빼(개별 이슈). 한 테마는 2종목 이상. 액면병합·거래재개·신규상장·감자 같은 테마와 무관한 이유로 오른 종목도 개별 이슈.
+- w는 지금 그 테마에서 돈(amt)이 가장 많이 몰리고 가장 많이 오른 종목들이 오른 이유와 맞아야 함. 아침 재료가 지금 대장들과 안 맞으면 지금 대장들의 공통 이유로(news: 오늘 [특징주] 제목들, themeNews: 테마별 공통 재료 후보 참고).
+- 종목 하나의 계약·수주·공급 기사(예: "OO억 검사장비 공급계약")는 테마 이유가 아님.
+- 한 테마 안에 돈이 몰린 흐름이 둘이면(예: 바이오에서 면역항암 임상 기대 종목들과 비만약 반등 종목들) 쪼개지 말고 한 테마로 묶어(12-14 사용자 "바이오로 돈이 들어오는지 아닌지를 알아야 하잖아"), 대금이 큰 흐름을 앞에 두고 w에 둘 다 짧게 써(예: "면역항암 임상 기대, 비만약주도 반등").
+- w에 종목 이름을 쓰지 마. "OO 상한가 후 동반 강세"처럼 종목 하나를 이유로 삼지 말고, 그 테마 전체가 오른 바깥 재료(정책, 해외 소식, 업황, 행사)를 써. 그런 재료가 근거에 없으면 w는 "".
 - 한 종목은 한 테마에만. 대금(amt, 억)이 큰 종목이 테마를 정하는 중심.
 - 한 종목이 여러 테마에 걸리면(cands: 시장에서 그 종목을 불러 온 테마 후보들, 사람이 붙인 것 포함) 기록 순서가 아니라 오늘 시장 상황에 가장 맞는 테마로. 같은 후보를 가진 종목들이 오늘 같이 오르고 그 재료 기사가 있으면 그 테마(예: 미래에셋벤처투자 = 우주항공, 리벨리온, 창투사 후보 → 리벨리온 투자 소식에 창투사들이 같이 오르는 날이면 창투사, 스페이스X 소식에 우주주가 같이 오르는 날이면 우주항공).
 - w는 30자 안팎, 네 말로, 가운뎃점 쓰지 말 것.
 JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"groups":[{"name":"테마","w":"이유 한 줄","stocks":["종목",...]}]}`;
-  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, us, examples: hshExamples(W, day), stocks: stocks.slice(0, 70) }), 8000); // 12-14: 3,000토큰에서 JSON이 잘려 실패
+  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, us, examples: hshExamples(W, day), themeNews: Object.fromEntries(Object.entries((await ghRead(`intraday/radar-theme-${day}.json`)) || {}).filter(([, v]) => v.w).map(([k, v]) => [k, v.w])), news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), stocks: stocks.sort((a, b) => b.amt - a.amt).slice(0, 70) }), 8000); // 12-14: 3,000토큰에서 JSON이 잘려 실패
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   const names = new Set(stocks.map((x) => x.n)), used = new Set();
@@ -399,7 +406,10 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"grou
     const st = (Array.isArray(g.stocks) ? g.stocks : []).filter((n) => names.has(n) && !used.has(n));
     if (!name || /개별/.test(name) || st.length < 2) continue;
     st.forEach((n) => used.add(n));
-    groups.push({ name, w: typeof g.w === "string" ? g.w.replace(/·/g, ", ").trim().slice(0, 50) : "", stocks: st });
+    let w = typeof g.w === "string" ? g.w.replace(/·/g, ", ").trim().slice(0, 50) : "";
+    // 12-14 사용자 "자동차에 오리엔트정공 상한가 재료가 붙었는데 이건 좀": 테마 이유에 종목 이름이 들어가면 개별 재료라 지움(그럼 테마 공통 재료 파일 쪽 한 줄이 보임)
+    if ([...names].some((n) => n.length >= 2 && w.includes(n.replace(/\d?우[B-C]?$/, ""))) || /상한가 후|약함|없음|\d[\d,]*억.{0,12}(계약|수주|공급)/.test(w)) w = "";
+    groups.push({ name, w, stocks: st });
   }
   if (!groups.length) { console.log("그날 재료 묶음: 결과 없음 — 엔진 결과 유지"); return; }
   console.log(`그날 재료 묶음: ${groups.map((g) => `${g.name}(${g.stocks.length}) ${g.w}`).join(" / ")}`);

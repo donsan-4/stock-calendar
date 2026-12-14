@@ -252,12 +252,13 @@
       //  12-14 사용자 "그 테마 관련주 중 가장 타당하다고 생각되는 걸 붙이라고": 테마가 맞는 기사들 중 [특징주]('왜 오르나')·'OO 관련주'(시장이 부르는 이름)·
       //  재료 낱말(계약·수주·투자·승인…)이 있는 기사 먼저, 같으면 카드 대장 순(xs는 이미 대장 순)
       const whyScore = (x) => (/특징주/.test(x.news.title) ? 4 : 0) + (x.news.hub ? 3 : 0) + (/계약|수주|공급|투자|인수|승인|허가|임상|선정|MOU|협력|개발|최초|돌파/.test(x.news.title) ? 2 : 0) + (x.news.via === "d" ? -1 : 0) + (x.news.ai ? 2 + 3 * (x.news.fit || 1) : 0); // Claude가 고른 재료(fit 3=핵심) 먼저
-      const fit = xs.filter((x) => x.news && (canon(x.news.th) === k || (x.c.fix && (/특징주/.test(x.news.title || "") || x.news.hub || x.news.ai)))); // 사람이 테마를 고정한 종목은 그 종목 오늘 기사가 곧 카드 재료(창투사 ← 리벨리온 3000억 투자)
+      const fit = xs.filter((x) => x.news && x.news.hub && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(x.news.w || x.news.title || "")); // 사람이 테마를 고정한 종목은 그 종목 오늘 기사가 곧 카드 재료(창투사 ← 리벨리온 3000억 투자)
       // 12-14 사용자 "로봇은 다들 튀어오르니까 CES 기대감이 낫지 않냐": 여러 종목이 같이 오르는 카드는 Claude가 고른 테마 공통 재료(radar-theme 파일)가 먼저
-      const gwk = D.gw.get(k); // 그날 재료 묶음 이유가 있으면 그게 카드 재료 줄
+      const gwk = D.gw.get(k) && !xs.some((x) => D.gw.get(k).includes(base(x.name))) && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(D.gw.get(k)) ? D.gw.get(k) : ""; // 그날 재료 묶음 이유가 있으면 그게 카드 재료 줄(종목 이름이 든 이유는 개별 재료라 안 씀)
       const tw0 = gwk ? { w: gwk, link: "" } : (W.RADAR_THEME || {})[k];
-      const tw = tw0?.w && !/약함|없음|뚜렷하지|불분명/.test(tw0.w) ? tw0 : null; // '공통 재료 약함' 같은 말은 안 보임
-      const why = (tw?.w ? { name: "", news: { title: tw.w, w: tw.w, link: tw.link } } : null) || (fit.length ? fit.reduce((a, b) => (whyScore(b) > whyScore(a) ? b : a)) : null) || xs.find((x) => x.news && !x.news.th && /특징주/.test(x.news.title || "")) || null;
+      const tw = tw0?.w && !/약함|없음|뚜렷하지|불분명/.test(tw0.w) && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(tw0.w) && !xs.some((x) => tw0.w.includes(base(x.name))) ? tw0 : null; // 종목 하나 계약·종목 이름 든 줄은 개별 재료 // '공통 재료 약함' 같은 말은 안 보임
+      // 12-14 사용자 "자동차에 오리엔트정공 상한가 재료가 붙었는데": 공통 재료가 없을 때 종목 기사로 채우는 건 '관련주'로 부르는 묶음 기사(hub)나 Claude가 그 테마 핵심(fit 3)이라 본 것만. 개별 [특징주]는 종목 줄에만
+      const why = (tw?.w ? { name: "", news: { title: tw.w, w: tw.w, link: tw.link } } : null) || (fit.length ? fit.reduce((a, b) => (whyScore(b) > whyScore(a) ? b : a)) : null);
       // 12-08 사용자 "개별이슈로 하나하나 말고 묶어": 5%↑ 없는 같은 테마 2종목↑은 '함께 오른 테마'(minor)로 — 주도 카드·알림·비교엔 안 씀
       if (!xs.some((x) => x.rate >= HOT)) { minor.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), stocks: xs, why: why ? { title: why.news.w || clean(why.news.title), link: why.news.link, from: why.name } : null }); continue; }
       // 12-10 사용자 "삼성전자·하이닉스 둘 다 넣을 거면 둘 다 넣지": 5% 미만 대형주(대금 3,000억↑)도 자기 테마 카드가 서 있으면 그 카드에 넣음(대형주 칸엔 카드 없는 것만)
