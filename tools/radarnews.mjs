@@ -586,7 +586,7 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
 고칠 종목만, 최대 ${AUDIT_MAX}개. 확신은 없지만 사람이 한번 봐야 할 이상한 점(카드 재료 줄이 지금 대장들과 안 맞음, 대금 큰 종목이 이유 없이 개별 등)은 고치지 말고 warn에 짧게(최대 3개).
 설명 없이 JSON만: {"fix":[{"n":"종목","to":"카드"|null,"r":"이유"}],"bad":["종목"],"warn":["한 줄"]}`;
   if (process.env.RADAR_DEBUG) console.log(`점검 입력: 카드 ${cards.length}, 개별 ${solo.length}, 기사 ${news.length}\n${JSON.stringify({ cards, solo }).slice(0, 3000)}`);
-  const res = await askJson(sonnet ? "레이더 점검 정밀" : "레이더 점검", sys, JSON.stringify({ day, now, cards, solo, news, themeNews: Object.fromEntries(Object.entries(tc).filter(([, v]) => v?.w).map(([k, v]) => [k, v.w])) }), 3000);
+  const res = await askJson(sonnet ? "레이더 점검 정밀" : "레이더 점검", sys, JSON.stringify({ day, now, cards, solo, news, themeNews: Object.fromEntries(Object.entries(tc).filter(([, v]) => v?.w).map(([k, v]) => [k, v.w])) }), 8000); // 12-15: 3,000토큰이면 Haiku 응답이 잘려(JSON 없음) 5분 점검 대부분이 헛돎
   const names = new Map([...cards.flatMap((c) => c.stocks.map((x) => [x.n, { cur: c.th, x }])), ...solo.map((x) => [x.n, { cur: null, x }])]);
   const ths = new Set(cards.map((c) => c.th));
   const audit = { ...(G.audit || {}) }, done = [];
