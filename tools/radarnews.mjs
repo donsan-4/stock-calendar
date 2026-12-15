@@ -149,8 +149,8 @@ async function sweep(day, cache, now, names = []) {
   for (const [n, its] of by) {
     if (cache[n]?.title) continue;
     const p = pick(n, its, day);
-    if (!p) continue;
-    cache[n] = { t: now, ...p, sw: 1 };
+    if (!p || (cache[n]?.nb || []).includes(p.link)) continue; // 점검이 뗀 남의 기사(12-15)
+    cache[n] = { t: now, ...p, sw: 1, ...(cache[n]?.nb ? { nb: cache[n].nb } : {}) };
     add++;
   }
   // 12-14: 훑은 [특징주] 기사 요약에 레이더 종목 이름이 나오면(제목엔 다른 종목) 그 기사를 재료로 — 네이버 호출 추가 없이
@@ -162,8 +162,8 @@ async function sweep(day, cache, now, names = []) {
     if (cache[n]?.title || ETF.test(n)) continue;
     const nm = n.replace(/\d?우[B-C]?$/, "");
     const p = pick(nm, today, day);
-    if (!p) continue;
-    cache[n] = { t: now, ...p };
+    if (!p || (cache[n]?.nb || []).includes(p.link)) continue; // 점검이 뗀 남의 기사(12-15)
+    cache[n] = { t: now, ...p, ...(cache[n]?.nb ? { nb: cache[n].nb } : {}) };
     viaD++;
   }
   console.log(`[특징주] 훑기: 기사 ${items.length} · 그날 종목 ${by.size} · 새로 ${add} · 요약에서 찾은 레이더 종목 ${viaD}`);
@@ -207,7 +207,9 @@ async function main() {
         const pp = pick(par, await news(`"${par}"`), day, true);
         if (pp) { CAND.set(nm, (CAND.get(par) || []).map((it) => ({ ...it, parent: par }))); p = { ...pp, via: "p", parent: par }; }
       }
-      cache[n] = p ? { t: now, ...p } : cache[n]?.title ? { ...cache[n], t: now } : { t: now }; // 다시 찾다 못 찾으면 앞서 찾은 재료 유지
+      const nb = cache[n]?.nb || []; // 점검이 '남의 기사'로 뗀 링크는 다시 안 붙임(12-15)
+      if (p && nb.includes(p.link)) p = null;
+      cache[n] = p ? { t: now, ...p, ...(nb.length ? { nb } : {}) } : cache[n]?.title ? { ...cache[n], t: now } : { t: now, ...(nb.length ? { nb } : {}) }; // 다시 찾다 못 찾으면 앞서 찾은 재료 유지
       console.log(`${n} → ${p ? `${p.th || "-"} · ${p.title}` : "못 찾음"}`);
       touched.add(n);
       fails = 0;
@@ -270,15 +272,16 @@ JSON만: {"r":[{"n":"종목","a":번호또는-1,"s":번호또는-1,"th":"테마"
     if (!list.includes(r.n)) continue;
     const arts = CAND.get(r.n.replace(/\d?우[B-C]?$/, "")) || [];
     // 12-14: 다른 종목 기사(shared)를 빌려 쓰는 건 Claude가 확신(fit 2↑)할 때만(화신정공에 오리엔트정공 거래재개 기사가 fit 1로 붙은 일)
-    const it = Number.isInteger(r.a) && r.a >= 0 ? arts[r.a] : Number.isInteger(r.s) && r.s >= 0 && r.fit >= 2 ? SWEPT[r.s] : null;
+    let it = Number.isInteger(r.a) && r.a >= 0 ? arts[r.a] : Number.isInteger(r.s) && r.s >= 0 && r.fit >= 2 ? SWEPT[r.s] : null;
+    if (it && (cache[r.n]?.nb || []).includes(it.link)) it = null; // 점검이 뗀 남의 기사
     const th = typeof r.th === "string" && r.th.trim() ? r.th.trim().slice(0, 20) : null;
     const w = typeof r.w === "string" ? r.w.replace(/·/g, ", ").trim().slice(0, 40) : "";
     const fit = [1, 2, 3].includes(r.fit) ? r.fit : 1;
     if (!it) { // Claude가 '이유 기사 없음'이라 본 종목: 규칙이 붙인 기사도 이유가 아니면 떼어 냄(종목 이름만 맞는 기사 방지)
-      if (cache[r.n]?.title && !cache[r.n].sw) { cache[r.n] = { t: cache[r.n].t, ai: 1 }; n++; }
+      if (cache[r.n]?.title && !cache[r.n].sw) { cache[r.n] = { t: cache[r.n].t, ai: 1, ...(cache[r.n].nb ? { nb: cache[r.n].nb } : {}) }; n++; }
       continue;
     }
-    cache[r.n] = { ...(cache[r.n]?.sw ? { sw: 1 } : {}), t: now, title: it.title.slice(0, 140), link: it.link, pub: it.pub.slice(0, 16), th, ai: 1, fit, ...(w ? { w } : {}),
+    cache[r.n] = { ...(cache[r.n]?.sw ? { sw: 1 } : {}), ...(cache[r.n]?.nb ? { nb: cache[r.n].nb } : {}), t: now, title: it.title.slice(0, 140), link: it.link, pub: it.pub.slice(0, 16), th, ai: 1, fit, ...(w ? { w } : {}),
       ...(th && !THEME_NAMES.includes(th) ? { hub: 1 } : {}), ...(Number.isInteger(r.s) && r.s >= 0 && !(r.a >= 0) ? { via: "s" } : {}) };
     n++;
   }
@@ -568,8 +571,9 @@ async function audit() {
 - why가 null인데 mkt에 지금 카드 테마가 있는 종목(기사 없이 테마 돈을 타는 대장이 많음. 12-15 매드업을 AI 카드에서 뺀 실수).
 - 확신이 없으면 그대로 둠. 애매한 걸 고치는 것보다 그대로 두는 게 낫다.
 to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목과 같은 재료로 오른 종목이 둘 이상 보이면 시장이 부르는 짧은 테마 이름. r은 고친 이유 15자 안팎(네 말로, 가운뎃점 금지).
+4. why가 그 종목 이야기가 아닌 남의 기사(다른 회사 공시나 기사, 여러 종목 시황 모음, ETF 동향 기사 등)면 bad에 그 종목 이름(예: 레인보우로보틱스 why가 "에스피지 현금배당 결정" 기사). 같은 재료로 같이 움직인 걸 분명히 말하는 다른 종목 [특징주]는 남의 기사가 아님.
 고칠 종목만, 최대 ${AUDIT_MAX}개. 확신은 없지만 사람이 한번 봐야 할 이상한 점(카드 재료 줄이 지금 대장들과 안 맞음, 대금 큰 종목이 이유 없이 개별 등)은 고치지 말고 warn에 짧게(최대 3개).
-설명 없이 JSON만: {"fix":[{"n":"종목","to":"카드"|null,"r":"이유"}],"warn":["한 줄"]}`;
+설명 없이 JSON만: {"fix":[{"n":"종목","to":"카드"|null,"r":"이유"}],"bad":["종목"],"warn":["한 줄"]}`;
   if (process.env.RADAR_DEBUG) console.log(`점검 입력: 카드 ${cards.length}, 개별 ${solo.length}, 기사 ${news.length}\n${JSON.stringify({ cards, solo }).slice(0, 3000)}`);
   const res = await askJson(sonnet ? "레이더 점검 정밀" : "레이더 점검", sys, JSON.stringify({ day, now, cards, solo, news, themeNews: Object.fromEntries(Object.entries(tc).filter(([, v]) => v?.w).map(([k, v]) => [k, v.w])) }), 3000);
   const names = new Map([...cards.flatMap((c) => c.stocks.map((x) => [x.n, { cur: c.th, x }])), ...solo.map((x) => [x.n, { cur: null, x }])]);
@@ -588,6 +592,17 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
     if (!to && !hit.cur) continue;
     audit[o.n] = { to, t: now, by: sonnet ? "s" : "h", ...(typeof o.r === "string" && o.r.trim() ? { r: o.r.replace(/·/g, ", ").trim().slice(0, 30) } : {}) };
     done.push(`${o.n}: ${hit.cur || "개별"}→${to || "개별"}${audit[o.n].r ? ` (${audit[o.n].r})` : ""}`);
+  }
+  // 남의 기사가 재료 줄에 붙은 종목(12-15 레인보우로보틱스=에스피지 배당, 삼현=ETF 시황 모음, 엘리스=네오사피엔스): 그 기사를 떼고 링크를 nb에 남겨 다시 안 붙게
+  const bad = (Array.isArray(res?.bad) ? res.bad : []).filter((n) => typeof n === "string" && names.has(n) && cache[n]?.title && !cache[n].fix).slice(0, AUDIT_MAX);
+  if (bad.length) {
+    console.log(`남의 기사 뗌: ${bad.map((n) => `${n}(${cache[n].title.slice(0, 30)})`).join(", ")}`);
+    if (!DRY && GH) {
+      const NF = `intraday/radar-news-${day}.json`, nc = (await ghRead(NF)) || {};
+      for (const n of bad) { const o = nc[n] || cache[n]; if (!o?.title) continue; nc[n] = { t: now, ai: 1, ...(o.sw ? { sw: 1 } : {}), nb: [...(o.nb || []), o.link].filter(Boolean).slice(-5) }; }
+      await ghWrite(NF, JSON.stringify(nc), `레이더 점검 남의 기사 뗌 ${day} ${now}`).catch((e) => console.log(`기사 떼기 실패: ${e.message}`));
+    }
+    for (const n of bad) done.push(`${n}: 남의 기사 뗌`);
   }
   const warn = (Array.isArray(res?.warn) ? res.warn : []).filter((x) => typeof x === "string" && x.trim()).slice(0, 3).map((x) => x.replace(/·/g, ", ").trim().slice(0, 80));
   console.log(`레이더 점검(${sonnet ? "Sonnet" : "Haiku"}, ${now}): ${done.length ? done.join(", ") : "고칠 것 없음"}${warn.length ? ` / 이상: ${warn.join(" | ")}` : ""}`);
