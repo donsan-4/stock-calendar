@@ -3592,3 +3592,13 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .usn-nd > summary::after { content: ""; width: 6px; height: 6px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-2px); margin-left: 3px; }
 .usn-nd[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }
 .usn-nd > .usn-note { margin-top: 6px; }
+.pt-ex { margin: 2px 0 10px; padding: 9px 11px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--brand) 55%, transparent); font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+.pt-ex b { color: var(--brand); font-weight: 800; margin-right: 4px; }
+/* 티커 말풍선 지금 가격 (12-15) */
+.dv-tk { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--muted) 70%, transparent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.usd-px { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 2px 0 6px; font-variant-numeric: tabular-nums; }
+.usd-px b { font-size: 18px; font-weight: 800; color: var(--text); }
+.usd-px span { font-size: 13px; color: var(--text-2); }
+.usd-px i { font-style: normal; font-size: 13px; font-weight: 700; }
+.usd-px i.up { color: var(--up); } .usd-px i.dn { color: var(--down); }
+.usd-px small { flex-basis: 100%; font-size: 11px; color: var(--muted); }

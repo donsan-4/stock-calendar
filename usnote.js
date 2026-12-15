@@ -77,7 +77,7 @@
       </a>`).join("") : `<p class="usn-empty">ETF 자료를 모으는 중이에요. 미국 장 마감 뒤에 채워져요.</p>`;
     const etfBox = `<section class="macro usn-box">${head("대표 ETF", LE ? `<span class="usn-live">장중</span> ${kHm(isLive(U).at)} 기준 <small class="usn-int">10분마다</small>` : E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}${gChips}<div class="usx-etfs" data-swipe="etf">${etf}</div>${E2.length > 4 ? `<button type="button" class="usn-more" data-etfmore aria-expanded="${etfMore}">${etfMore ? "접기" : `+${E2.length - 4}개 더보기`}</button>` : ""}<p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
     // 순서(12-15 사용자 "처음 보는 사람 입장에서"): 대표 ETF → 적립식 계산기 → 배당 달력 → 배당 계산
-    return etfBox + ixBox + divBox(D) + portSec(D);
+    return etfBox + ixBox + divBox(D);
   }
 
   // ── 적립식 계산기: 매달 첫 거래일에 같은 금액(분배금 재투자). 계산은 여기서, 자료는 market.json us.dca(m = [월, 그달 첫 거래일 수정가], now = 지금 수정가) ──
@@ -250,7 +250,7 @@
   // 미국 실시간 조회순위 (키움 usa01980, AWS 서버 1분마다 → movers-data intraday/us-view.json). 테마 분류 없이 순위만
   // ── 배당 달력(12-15 사용자 "슈드나 제피 같은 거 샀을 때 배당 언제 받고 언제 하고 싹 정리해서 포트 짤 수 있게"): market.json usdiv(tools/usdiv.mjs)
   //  '다가오는 배당' = 오늘부터 6주 안 배당락일, 지급일(날짜별) / '월별 지도' = ETF마다 돈 들어오는 달 12칸 + 누르면 최근 배당 기록
-  let divV = "up", divOpen = null, divF = "all", divMore = false;
+  let divV = "port", divOpen = null, divF = "all", divMore = false;
   const DIV_F = { m: "월배당", q: "분기배당", h: "반기배당", y: "연배당" };
   const usd = (a) => `$${a < 1 ? a.toFixed(4).replace(/0{1,2}$/, "") : a.toFixed(2)}`;
   const dWon = (a, fx) => (fx ? `${Math.round(a * fx).toLocaleString("en-US")}원` : usd(a));
@@ -261,10 +261,12 @@
     const fx = (D.items || []).find((x) => x.id === "usdkrw")?.price;
     const today = kDay(Date.now()), end = new Date(Date.now() + 42 * 864e5 + 9 * 36e5).toISOString().slice(0, 10);
     const L = V.list.filter((e) => divF === "all" || e.f === divF);
-    const seg = `<span class="usn-seg dv-seg" role="group" aria-label="배당 보기">${[["up", "다가오는 배당"], ["map", "월별 지도"]].map(([k, l]) => `<button type="button" data-dvv="${k}" aria-pressed="${divV === k}">${l}</button>`).join("")}</span>`;
+    const seg = `<span class="usn-seg dv-seg" role="group" aria-label="배당 보기">${[["port", "내 포트"], ["up", "다가오는 배당"], ["map", "월별 지도"]].map(([k, l]) => `<button type="button" data-dvv="${k}" aria-pressed="${divV === k}">${l}</button>`).join("")}</span>`;
     const chips = `<div class="usn-chips dv-chips">${[["all", "전체"], ["m", "월배당"], ["q", "분기배당"]].map(([k, l]) => `<button type="button" data-dvf="${k}" aria-pressed="${divF === k}">${l}</button>`).join("")}</div>`;
     const N = 4; // 처음엔 4개만, 나머지는 더보기(접기)
     let body = "", more = 0;
+    // 내 포트(12-15 사용자 "내 포트폴리오를 맨 앞에, 궁금해할 만한 포트 500~1000 정도 넣어 놓고")
+    if (divV === "port") return `<section class="macro usn-box dv-box">${head("배당 달력", `${dLb(V.d)} 기준`)}<div class="dv-top">${seg}</div>${portBox(V, fx)}</section>`;
     if (divV === "up") {
       const ev = [];
       for (const e of L) {
@@ -281,7 +283,7 @@
       more = days.length - show.length;
       body = show.length ? show.map(({ d, xs }) => {
         const dt = new Date(d + "T12:00:00Z"), td = d === today;
-        return `<div class="dv-dg${td ? " today" : ""}"><div class="dv-date"><b>${dt.getUTCMonth() + 1}.${dt.getUTCDate()}</b><span>${td ? "오늘" : W[dt.getUTCDay()]}</span></div><div class="dv-evs">${xs.map((x) => `<div class="dv-ev ${x.k}"><span class="dv-k">${x.k === "ex" ? "배당락" : "입금"}</span><span class="dv-t"><b>${esc(x.s)}</b><small>${esc(x.n)}</small></span><span class="dv-a">${x.a ? `<b>${dWon(x.a, fx)}</b><small>${x.est ? "예상, 직전 " : "1주 "}${usd(x.a)}</small>` : `<small>금액 발표 전</small>`}</span></div>`).join("")}</div></div>`;
+        return `<div class="dv-dg${td ? " today" : ""}"><div class="dv-date"><b>${dt.getUTCMonth() + 1}.${dt.getUTCDate()}</b><span>${td ? "오늘" : W[dt.getUTCDay()]}</span></div><div class="dv-evs">${xs.map((x) => `<div class="dv-ev ${x.k}"><span class="dv-k">${x.k === "ex" ? "배당락" : "입금"}</span><span class="dv-t"><b class="dv-tk" data-usd="${esc(x.s)}" data-usn="${esc(x.n)}">${esc(x.s)}</b><small>${esc(x.n)}</small></span><span class="dv-a">${x.a ? `<b>${dWon(x.a, fx)}</b><small>${x.est ? "예상, 직전 " : "1주 "}${usd(x.a)}</small>` : `<small>금액 발표 전</small>`}</span></div>`).join("")}</div></div>`;
       }).join("") : `<p class="usn-empty">6주 안에 잡힌 배당 일정이 없어요.</p>`;
     } else {
       const cm = +today.slice(5, 7);
@@ -291,7 +293,7 @@
         const cells = Array.from({ length: 12 }, (_, i) => `<i class="${(e.mo || []).includes(i + 1) ? "on" : ""}${i + 1 === cm ? " now" : ""}">${i + 1}</i>`).join("");
         const open = divOpen === e.s;
         const hist = open ? `<div class="dv-hist"><div class="dv-sum"><span>1주 1년 배당<b>${dWon(e.sum, fx)}</b><small>${usd(e.sum)}</small></span>${e.nx ? `<span>다음 배당락${e.nx.est ? " 예상" : ""}<b>${dLb(e.nx.ex)}</b><small>입금 ${e.nx.pay ? dLb(e.nx.pay) : "미정"}</small></span>` : ""}</div><div class="dv-tb"><span>배당락</span><span>입금</span><span>1주 배당</span>${(e.h || []).slice(0, 12).map(([ex, pay, a]) => `<i>${ex.slice(2).replace(/-/g, ".")}</i><i>${pay ? pay.slice(2).replace(/-/g, ".") : "-"}</i><i>${usd(a)}</i>`).join("")}</div></div>` : "";
-        return `<div class="dv-item${open ? " open" : ""}"><button type="button" class="dv-row" data-dvs="${esc(e.s)}" aria-expanded="${open}"><span class="dv-l"><b>${esc(e.s)}</b><small><em class="dv-f ${e.f}">${DIV_F[e.f] || ""}</em>${e.y != null ? `연 ${e.y.toFixed(1)}%` : ""}</small></span><span class="dv-mo" aria-label="배당 들어오는 달 ${(e.mo || []).join(", ")}월">${cells}</span><svg class="dv-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${hist}</div>`;
+        return `<div class="dv-item${open ? " open" : ""}"><button type="button" class="dv-row" data-dvs="${esc(e.s)}" aria-expanded="${open}"><span class="dv-l"><b class="dv-tk" data-usd="${esc(e.s)}" data-usn="${esc(e.n)}">${esc(e.s)}</b><small><em class="dv-f ${e.f}">${DIV_F[e.f] || ""}</em>${e.y != null ? `연 ${e.y.toFixed(1)}%` : ""}</small></span><span class="dv-mo" aria-label="배당 들어오는 달 ${(e.mo || []).join(", ")}월">${cells}</span><svg class="dv-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${hist}</div>`;
       }).join("");
       body = rows;
     }
@@ -305,7 +307,7 @@
   // ── 내 포트(12-15 사용자 "ㄱㄱ", 2단계): ETF와 수량을 넣으면 최근 12개월 배당 기록으로 월별 예상 배당 막대. 로그인 없이 이 기기에만(sc:usPort) ──
   let PORT = [];
   try { PORT = (JSON.parse(localStorage.getItem("sc:usPort") || "[]") || []).filter((x) => x && x.s && x.q > 0); } catch {}
-  let portPick = "SCHD";
+  let portPick = "SCHD", EXP = [];
   const savePort = () => { try { localStorage.setItem("sc:usPort", JSON.stringify(PORT)); } catch {} };
   const P_COLORS = ["#C8323F", "#F2B48A", "#93BFEA", "#8FD3B4", "#C3A8E8", "#F5CF6B", "#EFA3C6", "#5DBCC0", "#C8D96F", "#8798E3"];
   const krwS = (w) => (w >= 1e8 ? `${(w / 1e8).toFixed(w >= 1e9 ? 0 : 1)}억` : w >= 1e4 ? `${Math.round(w / 1e4).toLocaleString("en-US")}만` : `${Math.round(w).toLocaleString("en-US")}`);
@@ -319,18 +321,16 @@
     }
     return m;
   }
-  function portSec(D) {
-    const V = D.usdiv;
-    if (!V?.list?.length) return "";
-    return portBox(V, (D.items || []).find((x) => x.id === "usdkrw")?.price);
-  }
   function portBox(V, fx) {
     const today = kDay(Date.now()), by = new Map(V.list.map((e) => [e.s, e])), R = fx || 0;
     const H = PORT.filter((x) => by.has(x.s));
     const opts = V.list.map((e) => `<option value="${esc(e.s)}"${e.s === portPick ? " selected" : ""}>${esc(e.s)}  ${esc(e.n)}</option>`).join("");
     const form = `<div class="pt-add"><select data-ptpick aria-label="ETF 고르기">${opts}</select><label class="pt-q"><input type="number" inputmode="numeric" min="1" step="1" placeholder="수량" data-ptq aria-label="수량(주)"><span>주</span></label><button type="button" class="pt-btn" data-ptadd>담기</button></div>`;
-    if (!H.length) {
-      return `<section class="macro usn-box dv-box">${head("배당 계산", "내 포트, 이 기기에만 저장")}${form}<div class="pt-empty"><b>가진 ETF와 수량을 담아 보세요</b><span>달마다 배당이 얼마나 들어오는지 막대로 보여 드려요. 이 기기에만 저장돼요.</span><button type="button" data-ptex>예시로 채워 보기</button></div><p class="usn-note">최근 12개월 배당 기록을 그대로 다시 받는다고 가정한 예상이에요. 지난 기록을 모은 참고용이며 투자 권유가 아닙니다.</p></section>`;
+    // 비었으면 예시 포트: SCHD, JEPI, JEPQ 각 250만 원어치쯤(지금 가격, 환율로 수량 계산) = 약 750만 원
+    const isEx = !H.length;
+    if (isEx) {
+      EXP = [["SCHD", 2.5e6], ["JEPI", 2.5e6], ["JEPQ", 2.5e6]].filter(([t]) => by.get(t)?.p).map(([t, won]) => ({ s: t, q: Math.max(1, Math.round(won / (by.get(t).p * (R || 1450)))) }));
+      H.push(...EXP);
     }
     const rows = H.map((x, i) => { const e = by.get(x.s), m = portMonths(e, today).map((v) => v * x.q); return { ...x, e, m, c: P_COLORS[i % P_COLORS.length], yr: m.reduce((a, b) => a + b, 0), val: e.p * x.q }; });
     const mon = Array.from({ length: 12 }, (_, i) => rows.reduce((a, r) => a + r.m[i], 0));
@@ -338,8 +338,9 @@
     const w = (usdV) => (R ? `${krwS(usdV * R)}원` : `$${usdV.toFixed(0)}`);
     const sum = `<div class="pt-sum"><span>1년 예상 배당<b>${w(yr)}</b><small>세후 약 ${w(yr * 0.85)}</small></span><span>한 달 평균<b>${w(yr / 12)}</b><small>세후 약 ${w((yr / 12) * 0.85)}</small></span><span>평가금액<b>${w(val)}</b><small>배당률 ${val ? ((yr / val) * 100).toFixed(1) : "0"}%</small></span></div>`;
     const bars = `<div class="pt-ch" role="img" aria-label="월별 예상 배당">${mon.map((v, i) => `<div class="pt-col${i + 1 === cm ? " now" : ""}"><span class="pt-v">${v > 0 ? krwS(R ? v * R : v) : ""}</span><div class="pt-bar">${rows.filter((r) => r.m[i] > 0).map((r) => `<i style="height:${((r.m[i] / mx) * 100).toFixed(1)}%;background:${r.c}"></i>`).join("")}</div><span class="pt-m">${i + 1}월</span></div>`).join("")}</div>`;
-    const list = rows.map((r) => `<div class="pt-row"><i class="pt-dot" style="background:${r.c}"></i><span class="pt-nm"><b>${esc(r.s)}</b><small>${DIV_F[r.e.f] || ""}, 연 ${r.e.y != null ? r.e.y.toFixed(1) : "-"}%</small></span><label class="pt-q sm"><input type="number" inputmode="numeric" min="0" step="1" value="${r.q}" data-ptedit="${esc(r.s)}" aria-label="${esc(r.s)} 수량"><span>주</span></label><span class="pt-yr"><b>${w(r.yr)}</b><small>1년</small></span><button type="button" class="pt-del" data-ptdel="${esc(r.s)}" aria-label="${esc(r.s)} 빼기">×</button></div>`).join("");
-    return `<section class="macro usn-box dv-box">${head("배당 계산", "내 포트, 이 기기에만 저장")}${sum}${bars}<div class="pt-list">${list}</div>${form}<p class="usn-note">최근 12개월 배당 기록을 그대로 다시 받는다고 가정한 예상이에요(입금 달 기준, 지금 환율, 세후는 미국 원천징수 15%만 뺀 값). 담은 종목은 이 기기에만 저장돼요. 지난 기록을 모은 참고용이며 투자 권유가 아닙니다.</p></section>`;
+    const list = rows.map((r) => `<div class="pt-row"><i class="pt-dot" style="background:${r.c}"></i><span class="pt-nm"><b class="dv-tk" data-usd="${esc(r.s)}" data-usn="${esc(r.e.n)}">${esc(r.s)}</b><small>${DIV_F[r.e.f] || ""}, 연 ${r.e.y != null ? r.e.y.toFixed(1) : "-"}%</small></span><label class="pt-q sm"><input type="number" inputmode="numeric" min="0" step="1" value="${r.q}" data-ptedit="${esc(r.s)}" aria-label="${esc(r.s)} 수량"><span>주</span></label><span class="pt-yr"><b>${w(r.yr)}</b><small>1년</small></span><button type="button" class="pt-del" data-ptdel="${esc(r.s)}" aria-label="${esc(r.s)} 빼기">×</button></div>`).join("");
+    const exB = isEx ? `<div class="pt-ex"><span><b>예시 포트</b> 약 ${w(val)}어치를 담아 봤어요. 수량을 고치면 내 포트로 저장되고, 새로 담으면 내 종목만으로 시작해요.</span></div>` : "";
+    return `${exB}${sum}${bars}<div class="pt-list">${list}</div>${form}<p class="usn-note">최근 12개월 배당 기록을 그대로 다시 받는다고 가정한 예상이에요(입금 달 기준, 지금 환율, 세후는 미국 원천징수 15%만 뺀 값). 담은 종목은 이 기기에만 저장돼요. 지난 기록을 모은 참고용이며 투자 권유가 아닙니다.</p>`;
   }
 
   let VIEW = null, GAIN = null, viewAt = 0;
@@ -436,7 +437,7 @@
     const pk = e.target.closest("[data-ptpick]");
     if (pk) { portPick = pk.value; return; }
     const pe = e.target.closest("[data-ptedit]");
-    if (pe) { const q = Math.floor(+pe.value || 0), s0 = pe.dataset.ptedit; PORT = q > 0 ? PORT.map((x) => (x.s === s0 ? { ...x, q } : x)) : PORT.filter((x) => x.s !== s0); savePort(); render(); return; }
+    if (pe) { if (!PORT.length) PORT = EXP.map((x) => ({ ...x })); const q = Math.floor(+pe.value || 0), s0 = pe.dataset.ptedit; PORT = q > 0 ? PORT.map((x) => (x.s === s0 ? { ...x, q } : x)) : PORT.filter((x) => x.s !== s0); savePort(); render(); return; }
     const t = e.target.closest("[data-dcfy],[data-dcfm],[data-dcty],[data-dctm]");
     if (!t || !DCA) return;
     const box = t.closest(".dc-rg"), v = (k) => box.querySelector(`[data-dc${k}]`).value;
@@ -481,9 +482,8 @@
       if (q > 0) { const o = PORT.find((x) => x.s === s0); if (o) o.q += q; else PORT.push({ s: s0, q }); savePort(); render(); }
       else box.querySelector("[data-ptq]").focus();
     }
-    if (e.target.closest("[data-ptex]")) { PORT = [{ s: "SCHD", q: 100 }, { s: "JEPI", q: 50 }, { s: "JEPQ", q: 50 }]; savePort(); render(); }
     const pd = e.target.closest("[data-ptdel]");
-    if (pd) { PORT = PORT.filter((x) => x.s !== pd.dataset.ptdel); savePort(); render(); }
+    if (pd) { if (!PORT.length) PORT = EXP.map((x) => ({ ...x })); PORT = PORT.filter((x) => x.s !== pd.dataset.ptdel); savePort(); render(); }
     const dvs = e.target.closest("[data-dvs]");
     if (dvs) { divOpen = divOpen === dvs.dataset.dvs ? null : dvs.dataset.dvs; render(); }
     const up = e.target.closest("[data-uspick]");
@@ -514,12 +514,28 @@
     const eok = (m * 1e6 * fx) / 1e8;
     return eok >= 10000 ? `${(eok / 10000).toFixed(eok >= 100000 ? 0 : 1)}조원` : `${Math.round(eok).toLocaleString("en-US")}억원`;
   };
+  // 지금 가격(12-15 사용자 "티커에 갖다 대면 지금 얼만지"): 장중 10분 값 → 대표 ETF 마감 값 → 배당 자료 값
+  function pxOf(tk) {
+    const U = window.MARKET_DATA?.us || {}, L = isLive(U)?.etf?.[tk];
+    if (L) return { p: L[0], pct: L[1], when: `장중 ${kHm(isLive(U).at)}` };
+    const e = (U.etf || []).find((x) => x.s === tk);
+    if (e?.p) return { p: e.p, pct: e.pct, when: e.d ? `${dLb(e.d)} 마감` : "" };
+    const v = (window.MARKET_DATA?.usdiv?.list || []).find((x) => x.s === tk);
+    return v?.p ? { p: v.p, pct: null, when: window.MARKET_DATA.usdiv.d ? `${dLb(window.MARKET_DATA.usdiv.d)} 기준` : "" } : null;
+  }
   function popHtml(tk, nm) {
+    const P = pxOf(tk), V = (window.MARKET_DATA?.usdiv?.list || []).find((x) => x.s === tk);
+    const fx = (window.MARKET_DATA?.items || []).find((x) => x.id === "usdkrw")?.price;
+    const pxB = P ? `<div class="usd-px"><b>$${P.p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>${fx ? `<span>약 ${Math.round(P.p * fx).toLocaleString("en-US")}원</span>` : ""}${P.pct != null ? `<i class="${cls(P.pct)}">${sg(P.pct, 2)}</i>` : ""}<small>${esc(P.when)}</small></div>` : "";
+    if (V && !DESC?.[tk]?.ko) {
+      const dv = `<p class="usd-ko">${DIV_F[V.f] || ""}${V.y != null ? `, 연 배당률 ${V.y.toFixed(1)}%` : ""}${V.sum ? `, 1주 1년 배당 ${fx ? `약 ${Math.round(V.sum * fx).toLocaleString("en-US")}원` : `$${V.sum}`}` : ""}</p>`;
+      return `<div class="usd-h"><b>${esc(nm || V.n || tk)}</b><small>${esc(tk)}</small><button type="button" class="usd-x" aria-label="닫기">×</button></div>${pxB}${dv}<a class="usd-go" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-desc">야후 파이낸스에서 보기 ↗</a>`;
+    }
     const d = DESC?.[tk];
     const name = /[가-힣]/.test(nm || "") ? nm : d?.n || nm || tk;
     const body = d?.ko ? `<p class="usd-ko">${esc(d.ko)}</p>` : d?.en ? `<p class="usd-en" lang="en">${esc(d.en)}</p>` : `<p class="usd-en">${DESC ? "아직 소개를 못 모은 회사예요. 몇 분 뒤 다시 눌러 보세요." : "소개를 불러오는 중이에요."}</p>`;
     const meta = [d?.c, US_FIX[tk] || IND[tk] || d?.k, d?.mc ? `시총 ${mcap(d.mc)}` : ""].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
-    return `<div class="usd-h"><b>${esc(name)}</b><small>${esc(tk)}</small><button type="button" class="usd-x" aria-label="닫기">×</button></div>${body}${meta ? `<div class="usd-m">${meta}</div>` : ""}<a class="usd-go" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-desc">야후 파이낸스에서 보기 ↗</a>`;
+    return `<div class="usd-h"><b>${esc(name)}</b><small>${esc(tk)}</small><button type="button" class="usd-x" aria-label="닫기">×</button></div>${pxB}${body}${meta ? `<div class="usd-m">${meta}</div>` : ""}<a class="usd-go" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-desc">야후 파이낸스에서 보기 ↗</a>`;
   }
   function place(a) {
     const r = a.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, w = Math.min(300, vw - 24);
@@ -550,7 +566,7 @@
   // 폰: 누르면 말풍선(다시 누르면 닫힘), 이동은 말풍선 안 링크로. PC: 올리면 말풍선, 누르면 원래대로 야후
   document.addEventListener("click", (e) => {
     const a = e.target.closest("#usnote [data-usd]");
-    if (a && !canHover) { e.preventDefault(); if (popFor === a && !pop.hidden) hidePop(); else showPop(a); return; }
+    if (a && (!canHover || a.classList.contains("dv-tk"))) { e.preventDefault(); e.stopPropagation(); if (popFor === a && !pop.hidden) hidePop(); else showPop(a); return; }
     if (pop && !pop.hidden && !e.target.closest(".usd-pop")) hidePop();
   }, true);
   if (canHover) {
