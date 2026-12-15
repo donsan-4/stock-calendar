@@ -462,10 +462,12 @@ async function cardCheck(day, now, src, cache, W, groups, led, dry) {
 1. why가 카드 재료와 다른 재료를 말함(예: 로봇 카드인데 why가 실적·계약·유증·액면병합 등 자기만의 다른 이유).
 2. why가 null이고 mkt에도 카드 테마가 없음(옛 기록 곁가지로 끌려온 것).
 3. why가 null이고 mkt에 카드 테마가 있어도, 그 종목 성격상 오늘 카드 재료(w)와 이어지지 않는 게 분명함.
+- news(오늘 [특징주]·시황 기사 제목)에서 시장이 그 종목을 어느 묶음으로 부르는지 확인해. 성격이 둘인 종목(예: 피지컬 AI 순찰로봇 = 로봇이자 AI)은 오늘 기사·시황이 그 종목을 같이 묶어 부르는 쪽 카드로(예: '모두의 AI 출시에 AI 관련주 강세'에 함께 나오면 AI 카드로 옮김).
 옮길 곳: 다른 카드 테마가 그 종목 why나 mkt와 확실히 맞으면 to에 그 카드 이름(cards의 th 그대로), 아니면 to=null(개별 이슈).
 근거(why, mkt)로 카드 재료와 이어지는 게 보이지 않으면 뺀다(애매하면 개별). 이어지면 그대로 둔다.
-JSON만: {"out":[{"n":"종목","to":"카드 이름"|null,"r":"이유 10자 안팎"}]}`;
-  const res = await askJson("레이더 카드 검사", sys, JSON.stringify({ day, now, cards }), 1500);
+out에는 빼거나 옮길 종목만 넣어(그대로 둘 종목은 적지 마). 설명 없이 JSON만: {"out":[{"n":"종목","to":"카드 이름"|null}]}`;
+  // 12-15 첫 실행: 1,500토큰에서 JSON이 잘려 '뺄 종목 없음'으로 끝남 → 여유 있게
+  const res = await askJson("레이더 카드 검사", sys, JSON.stringify({ day, now, cards, news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`) }), 4000);
   led.calls++;
   if (!dry) await ghWrite(`intraday/radar-ai-${day}.json`, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   const names = new Set(cards.flatMap((c) => c.stocks.map((x) => x.n))), ths = new Set(cards.map((c) => c.th)), out = {};
