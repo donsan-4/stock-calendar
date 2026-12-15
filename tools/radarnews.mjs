@@ -425,9 +425,73 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"grou
     if ([...names].some((n) => n.length >= 2 && w.includes(n.replace(/\d?우[B-C]?$/, ""))) || /상한가 후|약함|없음|\d[\d,]*억.{0,12}(계약|수주|공급)/.test(w)) w = "";
     groups.push({ name, w, stocks: st });
   }
-  if (!groups.length) { console.log("그날 재료 묶음: 결과 없음 — 엔진 결과 유지"); return; }
-  console.log(`그날 재료 묶음: ${groups.map((g) => `${g.name}(${g.stocks.length}) ${g.w}`).join(" / ")}`);
-  if (!dry) await ghWrite(OUT, JSON.stringify({ t: now, groups }), `레이더 재료 묶음 ${day} ${now}`);
+  if (!groups.length) console.log("그날 재료 묶음: 결과 없음 — 엔진 결과 유지");
+  else console.log(`그날 재료 묶음: ${groups.map((g) => `${g.name}(${g.stocks.length}) ${g.w}`).join(" / ")}`);
+  // 묶음 다음 카드 검사(12-15): 묶음 결과로 화면 카드를 다시 만들고, 카드마다 종목의 오늘 재료가 카드 재료와 맞는지 Claude가 한 번 더 봄
+  let out = {};
+  try { out = await cardCheck(day, now, src, cache, W, groups, led, dry); } catch (e) { console.log(`카드 검사 실패(묶음만 씀): ${e.message}`); }
+  for (const g of groups) g.stocks = g.stocks.filter((n) => !(n in out) || out[n] === g.name);
+  for (const [n, to] of Object.entries(out)) { const g = to && groups.find((x) => x.name === to); if (g && !g.stocks.includes(n)) g.stocks.push(n); }
+  const keep = groups.filter((g) => g.stocks.length >= 2);
+  if (!keep.length && !Object.keys(out).length) return;
+  if (!dry) await ghWrite(OUT, JSON.stringify({ t: now, groups: keep, ...(Object.keys(out).length ? { out } : {}) }), `레이더 재료 묶음 ${day} ${now}`);
 }
 
-export const __test = { judge, groupJudge, engine, CAND, setSwept: (a) => { SWEPT = a; } }; // 시험용
+// 카드 검사(12-15 독자 지적: 매드업(재료 없음)이 로봇 카드 맨 위, RFHIC(통신장비)가 AI 소프트웨어 카드에. 사용자 "이러면 내가 장중 계속 봐야돼잖아",
+//  "테마분류는 시장따라 가야된다고, 니가 시장을 봐야돼"):
+//  화면과 같은 엔진으로 지금 카드를 만들고, 카드마다 '이 종목이 오늘 이 카드 재료로 움직이나'를 Claude가 검사.
+//  근거 = 종목의 오늘 기사 재료(why), 시장이 최근 그 종목을 산 테마(mkt), 같은 카드 동료들의 재료, 카드 공통 재료(w)
+//  안 맞으면 맞는 다른 카드(to) 또는 개별(null). 결과는 radar-group 파일 out에 → radar.js가 다른 모든 후보보다 먼저 씀
+async function cardCheck(day, now, src, cache, W, groups, led, dry) {
+  if (led.calls >= AI_MAX) return {};
+  W.RADAR_GROUP = { groups };
+  const R = W.Radar.build(src, W, cache);
+  if (!R) return {};
+  const tc = (await ghRead(`intraday/radar-theme-${day}.json`)) || {};
+  const D = W.Radar.dict(W, day);
+  const last = (src.snaps || []).filter((x) => x.s?.length).pop() || {}, rows = new Map();
+  for (const k of ["s", "up", "up2", "nws", "view", "vw"]) for (const r of last[k] || []) if (!rows.has(r[1])) rows.set(r[1], r);
+  const info = (n) => rows.get(n);
+  // 카드에 뜨는 종목만이 아니라 엔진이 테마를 붙인 모든 종목(카드 대금 하한 아래 작은 종목 포함 = 앱 조회순위에 쓰이는 테마)을 테마별로 검사(12-15 사용자 "실시간조회순위에서는 분류가 돼야지")
+  const bigs = new Set((R.bigs || []).map((x) => x.name)), by = new Map();
+  for (const [n, th] of Object.entries(R.all || {})) { if (!th || bigs.has(n)) continue; if (!by.has(th)) by.set(th, []); by.get(th).push(n); }
+  const amt = (n) => R.amtOf?.[n] || 0;
+  const cards = [...by.entries()].map(([th, ns]) => [th, ns.sort((a, b) => amt(b) - amt(a))]).sort((a, b) => b[1].reduce((t, n) => t + amt(n), 0) - a[1].reduce((t, n) => t + amt(n), 0)).slice(0, 20).map(([th, ns]) => ({
+    th, w: groups.find((g) => W.Radar.canon(g.name) === th)?.w || tc[th]?.w || "",
+    stocks: ns.slice(0, 10).map((n) => { const x = info(n); return { n, rate: x ? +(+x[2]).toFixed(1) : null, amt: Math.round(amt(n)), why: cache[n]?.w || cache[n]?.title || null, mkt: [...(W.Radar.cands(n, D, cache).mk || [])].slice(0, 5) }; }),
+  }));
+  if (!cards.length) return {};
+  const sys = `너는 한국 주식 단타 트레이더의 장중 검수자다. 실시간 테마 카드에 잘못 들어간 종목을 골라낸다. 독자가 보고 "이 종목이 왜 이 테마냐"고 지적하는 실수를 막는 게 목적.
+판단 기준은 업종이나 본업이 아니라 '오늘 시장이 그 종목을 무슨 재료로 사고 있나'다(현대차가 로봇 재료로 오르면 로봇이 맞음).
+종목마다 근거:
+- why: 오늘 그 종목이 오른 이유 기사(없으면 null)
+- mkt: 시장이 최근 그 종목을 실제로 사고판 테마들(특징테마·장마감 기록)
+- 카드 w(카드 공통 재료)와 같은 카드 다른 종목들의 why
+빼야 하는 경우(out에 넣음):
+1. why가 카드 재료와 다른 재료를 말함(예: 로봇 카드인데 why가 실적·계약·유증·액면병합 등 자기만의 다른 이유).
+2. why가 null이고 mkt에도 카드 테마가 없음(옛 기록 곁가지로 끌려온 것).
+(why가 null이어도 mkt에 카드 테마가 있으면 그대로 둠: 자기 기사 없이 테마 돈을 타고 오르는 대장도 많음. 12-15 매드업 = 기사 없이 '모두의 AI' AI 관련주 대금 1위였는데 검사가 빼버린 일. 본업으로 판단하지 마.)
+- news(오늘 [특징주]·시황 기사 제목)에서 시장이 그 종목을 어느 묶음으로 부르는지 확인해. 성격이 둘인 종목(예: 피지컬 AI 순찰로봇 = 로봇이자 AI)은 오늘 기사·시황이 그 종목을 같이 묶어 부르는 쪽 카드로(예: '모두의 AI 출시에 AI 관련주 강세'에 함께 나오면 AI 카드로 옮김).
+옮길 곳: 다른 카드 테마가 그 종목 why나 mkt와 확실히 맞으면 to에 그 카드 이름(cards의 th 그대로), 아니면 to=null(개별 이슈).
+근거(why, mkt)로 카드 재료와 이어지는 게 보이지 않으면 뺀다(애매하면 개별). 이어지면 그대로 둔다.
+out에는 빼거나 옮길 종목만 넣어(그대로 둘 종목은 적지 마). 설명 없이 JSON만: {"out":[{"n":"종목","to":"카드 이름"|null}]}`;
+  // 12-15 첫 실행: 1,500토큰에서 JSON이 잘려 '뺄 종목 없음'으로 끝남 → 여유 있게
+  if (process.env.RADAR_DEBUG) console.log(JSON.stringify(cards, null, 0));
+  const res = await askJson("레이더 카드 검사", sys, JSON.stringify({ day, now, cards: cards.filter((c) => c.stocks.length), news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`) }), 4000);
+  led.calls++;
+  if (!dry) await ghWrite(`intraday/radar-ai-${day}.json`, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
+  const names = new Set(cards.flatMap((c) => c.stocks.map((x) => x.n))), ths = new Set(cards.filter((c) => c.stocks.length >= 2).map((c) => c.th)), out = {};
+  for (const o of res?.out || []) {
+    if (!names.has(o?.n)) continue;
+    const to = typeof o.to === "string" && ths.has(o.to) ? o.to : null;
+    if (to && cards.find((c) => c.th === to)?.stocks.some((x) => x.n === o.n)) continue; // 지금 그 카드면 그대로
+    // 사람이 정해 둔 테마(SECTOR_FIX)와 같은 카드면 검사로 빼지 않음(12-15 더즌: 사용자가 '스테이블코인'으로 묶으라 한 종목이 지역화폐/핀테크 카드에서 빠진 일)
+    const fx = W.SECTOR_FIX?.[o.n] || W.SECTOR_FIX?.[o.n.replace(/\d?우[B-C]?$/, "")], cur = cards.find((c) => c.stocks.some((x) => x.n === o.n));
+    if (fx && cur && W.Radar.canon(fx) === W.Radar.canon(cur.th)) continue;
+    out[o.n] = to;
+  }
+  console.log(`카드 검사: ${Object.keys(out).length ? Object.entries(out).map(([n, t]) => `${n}→${t || "개별"}`).join(", ") : "뺄 종목 없음"}`);
+  return out;
+}
+
+export const __test = { judge, groupJudge, cardCheck, engine, CAND, setSwept: (a) => { SWEPT = a; } }; // 시험용

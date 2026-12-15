@@ -18,6 +18,24 @@
  * ============================================================ */
 
 window.PREMARKET = {
+  "2026-12-15": {
+    news: [
+      { theme: "증시·정책", title: "美증시 일제히 하락 마감…S&P500 -1.16%, 나스닥 -1.18%", url: "https://biz.sbs.co.kr/article/20000352745?division=NAVER", src: "SBS Biz" },
+      { theme: "반도체", title: "AI 투자 자금난 우려에 반도체주 급락…필라델피아 칩지수 3.07%↓", url: "https://www.news1.kr/world/international-economy/6386700", src: "뉴스1" },
+      { theme: "AI·데이터센터", title: "오라클 실적 예상 상회·클라우드 매출 80% 급증…시간외 주가 4.5% 상승", url: "https://www.news1.kr/world/international-economy/6386683", src: "뉴스1" },
+      { theme: "관세·통상", title: "G20 정상들, 트럼프 면전서 \"보호주의 안 돼\"…25명 중 17명 무역 거론", url: "https://www.news1.kr/world/usa-canada/6386678", src: "뉴스1" },
+      { theme: "지정학·유가", title: "트럼프 \"이란·우크라戰 끝내고 싶다…中과 원유정제 합의 희망\"(종합)", url: "https://www.yna.co.kr/view/AKR20261215003551071?input=1195m", src: "연합뉴스" },
+      { theme: "자동차", title: "한국산 車부품에도 '유럽산' 도장…EU, 中견제 법안서 예외 혜택", url: "https://www.news1.kr/world/international-economy/6386676", src: "뉴스1" },
+      { theme: "양자·보안", title: "\"개인정보 유출이 호재라고?\"…한 달 새 138% 뛴 '이 종목'", url: "https://www.hankyung.com/article/2026121492431", src: "한국경제" },
+      { theme: "양자·보안", title: "금감원, 잇단 금융권 해킹에 보안 전담국 신설 추진", url: "https://biz.sbs.co.kr/article/20000352750?division=NAVER", src: "SBS Biz" },
+      { theme: "증시·정책", title: "\"진정한 반등 위해 더 큰 투매 필요\"…15일 앤트로픽 보호예수 해제", url: "https://www.hankyung.com/article/202612159621i", src: "한국경제" },
+      { theme: "증시·정책", title: "산타랠리 멀어지나…'자사주 방패' 끝나가자 증시 전망 빨간불", url: "https://www.nocutnews.co.kr/news/6621627", src: "노컷뉴스" },
+      { theme: "증시·정책", title: "李대통령 \"3대메가 과감히 투자…규제혁신으로 도전문턱 낮춰야\"", url: "https://www.yna.co.kr/view/AKR20261214177700001?input=1195m", src: "연합뉴스" },
+      { theme: "전력·에너지", title: "[단독] 한전이 공들였던 사우디 원전 美가 가져갈듯... 한국선 현대건설 참여한다", url: "https://www.chosun.com/economy/industry-company/2026/12/14/GFSGENBWGY2DOYJTGU3TMZJZGM/", src: "조선일보" },
+      { theme: "원자재", title: "中 희토류값 100배 폭등…엔비디아 AI칩 공급망까지 흔들리나", url: "https://www.dailian.co.kr/news/view/1727098", src: "데일리안" },
+      { theme: "전력·에너지", title: "'가상자산 폭락에 휘청' 트럼프미디어, 핵융합에 베팅", url: "https://www.etoday.co.kr/news/view/2660650", src: "이투데이" },
+    ],
+  },
   "2026-12-14": {
     news: [
       { theme: "반도체", title: "리벨리온에 450억 투자한 SV인베, '프로라타' 베팅 적중 [넘버스]", url: "https://www.bloter.net/news/articleViewAmp.html?idxno=658263", src: "블로터" },
