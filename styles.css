@@ -3551,3 +3551,44 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .dv-tb span { font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 3px 0; }
 .dv-tb i { font-style: normal; padding: 5px 0; border-top: 1px solid var(--line); }
 .dv-tb i:nth-child(3n), .dv-tb span:nth-child(3) { text-align: right; }
+/* 배당 달력 '내 포트' (12-15) */
+.dv-seg button { font-size: 13px; }
+.pt-add { display: grid; grid-template-columns: 1fr 92px auto; gap: 6px; margin: 10px 0 4px; }
+.pt-add select, .pt-q input { width: 100%; min-width: 0; font: inherit; font-size: 14px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 9px; }
+.pt-q { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+.pt-q input { text-align: right; }
+.pt-btn { border: 0; border-radius: 10px; background: var(--brand); color: #fff; font: inherit; font-size: 14px; font-weight: 700; padding: 0 14px; cursor: pointer; }
+.pt-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 22px 8px 14px; }
+.pt-empty b { font-size: 15px; color: var(--text); }
+.pt-empty span { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+.pt-empty button { margin-top: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.pt-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 12px; }
+.pt-sum > span { display: flex; flex-direction: column; padding: 9px 10px; border-radius: 10px; background: color-mix(in srgb, var(--line) 38%, transparent); font-size: 11.5px; color: var(--muted); min-width: 0; }
+.pt-sum b { font-size: 17px; font-weight: 800; color: var(--text); margin-top: 2px; letter-spacing: -0.03em; white-space: nowrap; }
+.pt-sum > span:first-child b { color: var(--brand); }
+.pt-sum small { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.pt-ch { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 150px; margin: 6px 0 10px; }
+.pt-col { display: flex; flex-direction: column; align-items: stretch; height: 100%; min-width: 0; }
+.pt-v { font-size: 9.5px; font-weight: 700; color: var(--text-2); text-align: center; white-space: nowrap; letter-spacing: -0.05em; height: 14px; }
+.pt-bar { flex: 1; display: flex; flex-direction: column-reverse; border-radius: 4px 4px 0 0; overflow: hidden; background: color-mix(in srgb, var(--line) 30%, transparent); }
+.pt-bar i { display: block; }
+.pt-m { font-size: 11px; font-weight: 600; color: var(--muted); text-align: center; padding-top: 4px; letter-spacing: -0.05em; }
+.pt-col.now .pt-m { color: var(--brand); font-weight: 800; }
+.pt-list { border-top: 1px solid var(--line); }
+.pt-row { display: grid; grid-template-columns: 10px 1fr 78px auto 26px; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pt-dot { width: 10px; height: 10px; border-radius: 3px; }
+.pt-nm { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.pt-nm b { font-size: 15px; font-weight: 800; }
+.pt-nm small { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.pt-q.sm input { padding: 5px 7px; font-size: 13.5px; }
+.pt-yr { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.pt-yr b { font-size: 14px; font-weight: 800; white-space: nowrap; }
+.pt-yr small { font-size: 11px; color: var(--muted); }
+.pt-del { border: 0; background: none; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 0; }
+/* 긴 안내 문구 접기 (12-15) */
+.usn-nd { margin: 8px 2px 0; }
+.usn-nd > summary { list-style: none; display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.usn-nd > summary::-webkit-details-marker { display: none; }
+.usn-nd > summary::after { content: ""; width: 6px; height: 6px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-2px); margin-left: 3px; }
+.usn-nd[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }
+.usn-nd > .usn-note { margin-top: 6px; }
