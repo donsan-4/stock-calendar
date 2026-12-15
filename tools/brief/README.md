@@ -13,7 +13,7 @@
 | `samples/` | 사장님 글 샘플(말투 참고). 마음에 드는 시황 글을 여기 더 넣으면 말투가 더 닮아감 |
 
 ## 대본 형식
-`examples/2026-12-05.json` 참고. 장면 `kind`: `numbers`(밤사이 숫자, 자동) · 보통 장면 · `end`.
+`examples/2026-12-05.json` 참고. 장면 `kind`: `hook`(맨 첫 장, 어두운 후킹 표지: kicker·title·big{k,v}·sub) · `numbers`(밤사이 숫자, 자동) · 보통 장면 · `end`.
 블록: `stats` `vs` `rows` `chips`(+`label`) `flow` `schedule` `tag` `sub` `cap` `quote` `ask` `note` `more`(카드에만).
 글 표시: `[[노랑 형광펜]]` `[[-파랑 형광펜]]` `~~빨간 취소선~~` `**굵게**` 줄바꿈 `\n`.
 
