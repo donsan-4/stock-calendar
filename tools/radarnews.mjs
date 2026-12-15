@@ -105,7 +105,10 @@ export function pick(name, items, day, strict = false) {
   const vote = new Map();
   // 12-14: 제목이 '…반도...'처럼 잘려 테마 낱말이 빠지는 일(에이디테크 'AI 가속기 기업과 273억 규모 반도...' → AI로 감) → 제목에 없으면 요약 낱말로 보충
   const cut = (t) => /(\.\.\.|…)\s*$/.test(t);
-  const thOf = (it) => (cut(it.title) && it.desc ? kwTheme(it.title.replace(/(\.\.\.|…)\s*$/, "") + " " + it.desc) : kwTheme(it.title)) || (it.desc ? kwTheme(it.desc) : null);
+  // 12-14: 'OO도 관련주'처럼 그 종목 이름(+조사)이 'OO 관련주' 자리에 오면 테마 이름이 아님(아이씨티케이 → 테마 '아이씨티케이도'로 뜬 일)
+  const self = new RegExp(`^${reEsc(name)}(?:은|는|이|가|도|의|와|과)?$`);
+  const thOf0 = (text) => { const t = kwTheme(text); return t && self.test(t) ? (THEME_KW.find(([re]) => re.test(text)) || [])[1] || null : t; };
+  const thOf = (it) => (cut(it.title) && it.desc ? thOf0(it.title.replace(/(\.\.\.|…)\s*$/, "") + " " + it.desc) : thOf0(it.title)) || (it.desc ? thOf0(it.desc) : null);
   for (const it of ok) { const t = thOf(it); if (t) vote.set(t, (vote.get(t) || 0) + score(it) + 1); }
   const top = [...vote.entries()].sort((a, b) => b[1] - a[1])[0];
   const th0 = thOf(best);
