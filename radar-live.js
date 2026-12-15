@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261215-ck";
+  const V = "20261215-vr";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -274,6 +274,7 @@
     // 앱 조회순위도 레이더가 오늘 돈 흐름으로 굳힌 테마를 먼저 씀(12-08 사용자 "시장의 맥락을 봐야함")
     if (!at && !DAY && FILE.date === kDay()) {
       const m = {};
+      for (const [n, th] of Object.entries(R.all || {})) if (th) m[n] = th; // 카드 하한 아래 작은 종목도(12-15)
       for (const t of [...R.themes, ...(R.minor || [])]) for (const x of t.stocks) m[x.name] = t.name;
       for (const x of R.solo || []) if (x.th) m[x.name] = x.th;
       const k = JSON.stringify(m);
