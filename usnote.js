@@ -369,6 +369,10 @@
   }
 
   let VIEW = null, GAIN = null, viewAt = 0;
+  // 12-15 새로고침 번쩍임: 조회순위·등락률 마지막 값을 기기에 두고(sc:usView, 12시간) 먼저 그림
+  const UV = "sc:usView";
+  try { const c = JSON.parse(localStorage.getItem(UV) || "null"); if (c && Date.now() - c.at < 12 * 36e5) { VIEW = c.v || null; GAIN = c.g || null; } } catch {}
+  const keepView = () => { try { localStorage.setItem(UV, JSON.stringify({ at: Date.now(), v: VIEW, g: GAIN })); } catch {} };
   // 조회순위 이름 줄이기(12-10 "글씨가 잘려"): '미국 ' 앞말, ETF 운용사 이름 빼기 (SOXL 미국 반도체 3배 디렉시온 ETF → 반도체 3배 ETF)
   const short = (t) => String(t || "").replace(/^미국\s+/, "").replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " ").replace(/\s*\(ADR\)/, "").replace(/\s+(테크놀로지스?|코퍼레이션|인코퍼레이티드|홀딩스)$/, "").replace(/인버스\s*(\d)배/, "숏$1배").replace(/레버리지\s*(\d)배/, "$1배").replace(/(\d배)\s*ETF$/, "$1").replace(/\s+/g, " ").trim();
   // ETF 분류(탭 순서, 12-10 사용자 "섹터, 커버드콜, 배당 왼쪽으로", "지수추종 오른쪽에 레버리지"): [키, 칩 이름, 한 줄 설명]. 티커 목록은 tools/usmarket.mjs US_ETF 세 번째 칸
@@ -398,8 +402,8 @@
   function loadView() {
     if (root.dataset.note !== "us" || document.body.dataset.tab !== "leaders" || Date.now() - viewAt < 55e3 || !window.dsMovers) return;
     viewAt = Date.now();
-    window.dsMovers("intraday/us-view.json").then((j) => { if (j?.rows?.length) { VIEW = j; render(); } }).catch(() => {});
-    window.dsMovers("intraday/us-gain.json").then((j) => { if (j?.rows?.length) { GAIN = j; render(); } }).catch(() => {});
+    window.dsMovers("intraday/us-view.json").then((j) => { if (j?.rows?.length) { VIEW = j; keepView(); render(); } }).catch(() => {});
+    window.dsMovers("intraday/us-gain.json").then((j) => { if (j?.rows?.length) { GAIN = j; keepView(); render(); } }).catch(() => {});
   }
   function viewBox() {
     const V = VIEW;
