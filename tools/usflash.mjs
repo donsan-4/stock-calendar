@@ -10,7 +10,7 @@ const kstHour = (t) => new Date(t + 9 * 36e5).toISOString().slice(0, 13);
 const r2 = (v) => Math.round(v * 100) / 100;
 // 매크로 속보(12-11 사용자 "이런 지정학 이슈, 매크로 영향 주는 속보는 브리핑에 꼭 넣어줘": 미 하원 이란 전쟁 중단 결의안 → 유가 5% 급락이 브리핑에서 빠짐)
 //  지정학(전쟁, 휴전, 제재), 유가, 금리와 연준, 관세, 정부 셧다운처럼 시장 전체를 움직이는 소식은 점수와 상관없이 브리핑에 넣고, 있으면 제목과 첫 문장으로
-const MACRO = /전쟁|휴전|종전|결의안|공습|미사일|침공|제재|지정학|이란|이스라엘|중동|호르무즈|우크라|러시아|북한|대만 ?해협|유가|원유|OPEC|산유|국채|금리|연준|FOMC|파월|관세|셧다운|부채 ?한도|\bwar\b|ceasefire|truce|sanction|missile|strike on|invasion|geopolit|\bIran|Israel|Middle East|Hormuz|Ukrain|Russia|North Korea|Taiwan Strait|\boil\b|crude|OPEC|Treasur|yields?\b|\bFed\b|Powell|FOMC|rate (cut|hike)|tariff|shutdown|debt ceiling/i;
+const MACRO = /\bCPI\b|\bPPI\b|\bPCE\b|소비자물가|생산자물가|고용보고서|비농업|inflation|payrolls|전쟁|휴전|종전|결의안|공습|미사일|침공|제재|지정학|이란|이스라엘|중동|호르무즈|우크라|러시아|북한|대만 ?해협|유가|원유|OPEC|산유|국채|금리|연준|FOMC|파월|관세|셧다운|부채 ?한도|\bwar\b|ceasefire|truce|sanction|missile|strike on|invasion|geopolit|\bIran|Israel|Middle East|Hormuz|Ukrain|Russia|North Korea|Taiwan Strait|\boil\b|crude|OPEC|Treasur|yields?\b|\bFed\b|Powell|FOMC|rate (cut|hike)|tariff|shutdown|debt ceiling/i;
 export const isMacro = (x) => !!x && (x.b === 1 || MACRO.test(`${x.ko || ""} ${x.en || ""}`));
 const seenAt = (x) => x.fs || x.t;
 // 같은 사건 다시 올리지 않기(12-13 사용자 "주요뉴스 겁나중복": 베트남 무역협정, 중국 AI칩 우회로 차단 기사 두 건으로 17:45~21:12에 10분마다 19번 다시 씀)
@@ -212,7 +212,7 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
     try { done = await retone(list); } catch (e) { console.warn(`[미장 브리핑] 말투 다시 쓰기 실패: ${e.message}`); }
     return { ...prev, list, ...(done ? {} : { rt: now }) };
   }
-  const top = list[0];
+  const top = list.find((x) => !x.ek); // 지표 발표 글(econFlash, ek)은 정시 브리핑 시계에 안 셈
   if (!process.env.ANTHROPIC_API_KEY) return prev || null;
   const last = Math.max(top?.at || 0, prev?.tr || 0); // tr: 새 사실이 없어 Claude가 건너뛴 시각(같은 시간에 또 묻지 않게)
   const since = Math.max(top?.at || 0, now - 3 * 36e5);

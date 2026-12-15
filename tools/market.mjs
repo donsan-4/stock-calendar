@@ -6,7 +6,7 @@ import { stateOf, backtest } from "./riskfilter.mjs";
 import { usMarket } from "./usmarket.mjs";
 import { usNewsEn } from "./usnewsen.mjs";
 import { usBrief, usNewsSum } from "./usbrief.mjs";
-import { econCal } from "./econcal.mjs";
+import { econCal, econFlash } from "./econcal.mjs";
 import { usFlash } from "./usflash.mjs";
 import { usDiv } from "./usdiv.mjs";
 
@@ -326,6 +326,7 @@ try { usdiv = await usDiv(usdiv); } catch (e) { console.warn(`[실패] 미장 �
 let usflash = null;
 try { usflash = JSON.parse(await readFile(oldPath, "utf8")).usflash || null; } catch {}
 try { usflash = await usFlash(usflash, { items: [...items, ...extra], us, usnews, chart }); } catch (e) { console.warn(`[실패] 미장 브리핑: ${e.message}`); }
+try { usflash = econFlash(usflash, econ); } catch (e) { console.warn(`[실패] 美 지표 브리핑: ${e.message}`); } // 12-15 사용자 "PPI 리얼 중요한데 어디에도 없네": 발표 값 나오면 바로 브리핑 맨 위
 // 1분미장 시황은 브리핑 뒤에: 매크로 속보 보관함(usflash.mq)을 받아 관전 포인트에 바로 넣음(12-11 사용자 "오늘 밤 관전 포인트도")
 let FX = null; // 사람 손 정리(아래)가 살아 있으면 시황 카드는 새로 안 씀(덮일 글에 Claude를 쓰지 않게)
 try { const fx = JSON.parse(await readFile(new URL("./usfix.json", import.meta.url), "utf8")); if (fx?.until && Date.now() < Date.parse(fx.until)) FX = fx; } catch (e) { if (e.code !== "ENOENT") console.warn(`[미장 손 정리] 못 읽음: ${e.message}`); }
