@@ -453,6 +453,9 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"grou
 //  화면과 같은 엔진으로 지금 카드를 만들고, 카드마다 '이 종목이 오늘 이 카드 재료로 움직이나'를 Claude가 검사.
 //  근거 = 종목의 오늘 기사 재료(why), 시장이 최근 그 종목을 산 테마(mkt), 같은 카드 동료들의 재료, 카드 공통 재료(w)
 //  안 맞으면 맞는 다른 카드(to) 또는 개별(null). 결과는 radar-group 파일 out에 → radar.js가 다른 모든 후보보다 먼저 씀
+// 재료가 약한 기사(Claude가 fit 1로 본 것: 수상 이력·주가 정리 기사 등)는 '오늘 오른 이유'로 치지 않음
+//  (12-15 매드업: 13시 '주가 24% 급등…메타·네이버·카카오 수상' 기사가 why로 들어가 AI 카드에서 빠짐)
+const weakWhy = (x) => !!x && x.ai && +x.fit > 0 && +x.fit < 2;
 async function cardCheck(day, now, src, cache, W, groups, led, dry) {
   if (led.calls >= AI_MAX) return {};
   W.RADAR_GROUP = { groups };
@@ -469,7 +472,7 @@ async function cardCheck(day, now, src, cache, W, groups, led, dry) {
   const amt = (n) => R.amtOf?.[n] || 0;
   const cards = [...by.entries()].map(([th, ns]) => [th, ns.sort((a, b) => amt(b) - amt(a))]).sort((a, b) => b[1].reduce((t, n) => t + amt(n), 0) - a[1].reduce((t, n) => t + amt(n), 0)).slice(0, 20).map(([th, ns]) => ({
     th, w: groups.find((g) => W.Radar.canon(g.name) === th)?.w || tc[th]?.w || "",
-    stocks: ns.slice(0, 10).map((n) => { const x = info(n); return { n, rate: x ? +(+x[2]).toFixed(1) : null, amt: Math.round(amt(n)), why: cache[n]?.w || cache[n]?.title || null, mkt: [...(W.Radar.cands(n, D, cache).mk || [])].slice(0, 5) }; }),
+    stocks: ns.slice(0, 10).map((n) => { const x = info(n); return { n, rate: x ? +(+x[2]).toFixed(1) : null, amt: Math.round(amt(n)), why: weakWhy(cache[n]) ? null : cache[n]?.w || cache[n]?.title || null, mkt: [...(W.Radar.cands(n, D, cache).mk || [])].slice(0, 5) }; }),
   }));
   if (!cards.length) return {};
   const sys = `너는 한국 주식 단타 트레이더의 장중 검수자다. 실시간 테마 카드에 잘못 들어간 종목을 골라낸다. 독자가 보고 "이 종목이 왜 이 테마냐"고 지적하는 실수를 막는 게 목적.
