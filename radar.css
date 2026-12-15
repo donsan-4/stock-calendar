@@ -281,7 +281,16 @@ a.rd-why:hover { color: var(--text); }
 #rdLive .rd-mix:has(.rl-fbtn):has(.mx-tl) { padding-bottom: 40px; }
 #rdLive .rd-mix:has(.mx-tl) .mx-lg { padding-right: 0; }
 
-/* 시각 버튼(12-15, 티마 타임라인처럼): 되감기 막대 밑, 고른 버튼만 브랜드 빨강 */
-#rdLive .rl-tk { display: flex; gap: 6px; margin: -4px 4px 12px; }
-#rdLive .rl-tk button { flex: 1; height: 30px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--text-2); font: inherit; font-family: var(--rd-mono); font-size: 12.5px; font-weight: 700; cursor: pointer; }
-#rdLive .rl-tk button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+/* 시각 눈금(12-15, 티마 타임라인처럼): 되감기 막대 밑 그 시각 자리에 작은 글씨, 고른 것만 브랜드 빨강 */
+#rdLive .rl-sw { position: relative; flex: 1; display: flex; }
+#rdLive .rl-sw:has(.rl-tk) { padding-bottom: 16px; }
+#rdLive .rl-tk { position: absolute; left: 11px; right: 11px; bottom: -2px; height: 16px; }
+#rdLive .rl-tk button { position: absolute; left: calc(var(--x) * 100%); transform: translateX(-50%); padding: 0 2px; border: 0; background: none; color: var(--muted); font: inherit; font-family: var(--rd-mono); font-size: 10.5px; font-weight: 600; line-height: 16px; cursor: pointer; }
+#rdLive .rl-tk button::before { content: ""; position: absolute; left: 50%; top: -6px; width: 1px; height: 5px; background: var(--line-strong); }
+#rdLive .rl-tk button.on { color: var(--brand); font-weight: 800; }
+
+/* 수급 옆 '거래대금 이동' 버튼(12-15): 두 버튼을 오른쪽 아래에 나란히 */
+#rdLive .rl-btns { position: absolute; right: 10px; bottom: 8px; display: flex; gap: 6px; }
+#rdLive .rl-btns .rl-fbtn { position: static; }
+#rdLive .rd-mix:has(.rl-tbtn) .mx-lg { padding-right: 0; padding-bottom: 30px; }
+#rdLive .rd-mix:has(.mx-tl) .mx-lg { padding-bottom: 0; }
