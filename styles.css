@@ -3495,3 +3495,59 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 /* 기사 시각: 24시간제 + 오늘 아니면 위에 날짜 (12-12) */
 .un-t { width: 38px; font-size: 12px; line-height: 1.4; white-space: nowrap; }
 .un-t i { display: block; font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--text-2); }
+/* 미장노트 칸 접기 (12-15): 제목 줄을 누르면 접힘 */
+.usn-ft { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; }
+.usn-ft svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.usn-ft[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.usn-folded > .usn-card { display: none; }
+.usn-folded > .mc-head { margin-bottom: 2px; }
+/* 미장노트 ETF투자 배당 달력 (12-15, 가시성 다시) */
+.dv-top { margin-bottom: 8px; }
+.dv-seg { display: flex; width: 100%; }
+.dv-seg button { flex: 1; font-size: 13.5px; padding: 7px 0; }
+.dv-chips { display: flex; gap: 6px; margin: 0 0 6px; }
+.dv-body { margin-top: 2px; }
+.dv-dg { display: grid; grid-template-columns: 48px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.dv-dg:first-child { border-top: 0; }
+.dv-date { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 2px; line-height: 1.15; }
+.dv-date b { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--text); }
+.dv-date span { font-size: 12px; font-weight: 600; color: var(--muted); }
+.dv-dg.today .dv-date b, .dv-dg.today .dv-date span { color: var(--brand); }
+.dv-evs { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dv-ev { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px; }
+.dv-k { font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: var(--surface-3); color: var(--text-2); white-space: nowrap; }
+.dv-ev.pay .dv-k { background: var(--brand); color: #fff; }
+.dv-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.dv-t b { font-size: 16px; font-weight: 800; color: var(--text); }
+.dv-t small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-a { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.dv-a b { font-size: 15.5px; font-weight: 800; color: var(--text); }
+.dv-ev.pay .dv-a b { color: var(--brand); }
+.dv-a small { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.dv-mh, .dv-row { display: grid; grid-template-columns: 96px 1fr 18px; align-items: center; gap: 8px; }
+.dv-mh { font-size: 11px; font-weight: 600; color: var(--muted); padding: 2px 0 6px; }
+.dv-mh .dv-mo span { text-align: center; }
+.dv-mh .dv-mo span.now { color: var(--brand); font-weight: 800; }
+.dv-item { border-top: 1px solid var(--line); }
+.dv-item:first-child { border-top: 0; }
+.dv-row { width: 100%; border: 0; background: none; font: inherit; color: var(--text); text-align: left; padding: 10px 0; cursor: pointer; }
+.dv-l { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.dv-l b { font-size: 16px; font-weight: 800; }
+.dv-l small { display: flex; gap: 5px; align-items: center; font-size: 12px; font-weight: 700; color: var(--text-2); white-space: nowrap; }
+.dv-f { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--muted); }
+.dv-mo { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.dv-row .dv-mo i { height: 22px; border-radius: 4px; background: var(--surface-3); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+.dv-row .dv-mo i.on { color: #fff; font-weight: 800; }
+.dv-row .dv-mo i.now { box-shadow: inset 0 0 0 1.5px var(--text-2); }
+.dv-row .dv-mo i.on { background: var(--brand); }
+.dv-cv { width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.dv-item.open .dv-cv { transform: rotate(180deg); }
+.dv-hist { padding: 0 0 12px; font-size: 13px; color: var(--text-2); }
+.dv-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.dv-sum > span { display: flex; flex-direction: column; padding: 9px 11px; border-radius: 10px; background: color-mix(in srgb, var(--line) 38%, transparent); font-size: 11.5px; color: var(--muted); }
+.dv-sum b { font-size: 16px; font-weight: 800; color: var(--text); margin-top: 2px; }
+.dv-sum small { font-size: 11.5px; color: var(--muted); }
+.dv-tb { display: grid; grid-template-columns: 1fr 1fr 1fr; font-variant-numeric: tabular-nums; }
+.dv-tb span { font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 3px 0; }
+.dv-tb i { font-style: normal; padding: 5px 0; border-top: 1px solid var(--line); }
+.dv-tb i:nth-child(3n), .dv-tb span:nth-child(3) { text-align: right; }
