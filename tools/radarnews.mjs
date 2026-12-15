@@ -487,7 +487,7 @@ export const __test = { judge, groupJudge, engine, CAND, setSwept: (a) => { SWEP
 // 인포스탁 오전장 특징주(12-15 사용자 "키움증권 오전장 특징주 나오잖아", "그게 키가 될 듯, 그 시간대 확인해서 바로 재분류")
 //  인포스탁데일리 '[MMDD시황레이더]'(보통 11:20~11:45) + '[테마시황]'(10:50쯤)을 10:40~15:40에 5분마다 RSS로 확인(tools/infostock.mjs)
 //  새 글이 뜨면: 오른 종목마다 테마·재료 한 줄을 Claude가 우리 말로 정해 레이더 뉴스(cache)에 '정답'으로 넣음
-//   → { is:1, fix:1, ai:1, fit:3 } 이라 규칙·Claude 재판정이 덮지 않고, radar.js는 사람 고정표(SECTOR_FIX)보다도 먼저 이 테마로 잠금
+//   → { is:1, fix:1, ai:1, fit:3 } 이라 규칙·Claude 재판정이 덮지 않고, radar.js는 사람 고정표(SECTOR_FIX) 종목만 빼고 이 테마로 먼저 잠금(사람 기록이 늘 우선)
 //   테마시황 요약과 종목 정답은 그날 재료 묶음(groupJudge)에 infostock으로 넘겨 같은 재료 종목도 같이 묶이게
 //  저장 intraday/radar-is-날짜.json { t, radar:{link,pub}, theme:{link,pub,w}, stocks:{ 종목: {code, th, w, dir} } }(원문 문장 저장 X)
 let IS_HINT = null;
