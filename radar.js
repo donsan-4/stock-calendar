@@ -92,7 +92,8 @@
     const sec = new Map();
     for (const [t, names] of Object.entries(W.SECTOR_MAP || {})) for (const n of names) if (!sec.has(n)) sec.set(n, canon(t));
     const group = new Map(), gw = new Map();
-    for (const g of W.RADAR_GROUP?.groups || []) { gw.set(g.name, g.w || ""); for (const x of g.stocks || []) group.set(x, g.name); }
+    // 12-15 '스테이블코인/지역화폐/핀테크'처럼 Claude가 붙인 긴 이름이 카드를 밀어냄 → 묶음 이름도 대표 이름으로(지역화폐/핀테크 → 스테이블코인, PR 574 사용자 결정)
+    for (const g of W.RADAR_GROUP?.groups || []) { const nm = canon(g.name) || g.name; if (!gw.get(nm)) gw.set(nm, g.w || ""); for (const x of g.stocks || []) group.set(x, nm); }
     // 장중 Claude 카드 검사(12-15 사용자 "이러면 내가 장중 계속 봐야돼잖아", tools/radarnews.mjs cardCheck): 오늘 재료가 카드 재료와 안 맞는 종목 → 다른 카드(to) 또는 개별(null)
     const kick = new Map(Object.entries(W.RADAR_GROUP?.out || {}));
     return { group, gw, kick, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec, long };
@@ -122,7 +123,7 @@
   function cands0(name, D, nw, mk) {
     const n = D.fix[name] ? name : base(name);
     // Claude 카드 검사에서 '오늘 재료가 이 카드와 안 맞음'으로 빠진 종목: 옮길 카드가 있으면 거기, 없으면 개별
-    if (D.kick?.has(name)) { const to = D.kick.get(name); return to ? { lock: to, list: [to], grp: 1 } : { lock: null, list: [], kick: 1 }; }
+    if (D.kick?.has(name)) { const to = D.kick.get(name); return to ? { lock: canon(to), list: [canon(to)], grp: 1 } : { lock: null, list: [], kick: 1 }; }
     // 12-14 사용자 "뭐가 더 적합한지를 생각해야돼, 시장 상황에 맞춰서"(미래에셋벤처 = 우주항공·리벨리온·창투사 후보):
     //  고정 기록 순서가 아니라 Claude가 오늘 돈·재료를 보고 후보 중 고른 그날 묶음(radar-group 파일)이 맨 먼저. 사람 고정표·정정은 그 후보이자 Claude가 안 돌 때의 기본값
     let gp = D.group?.get(name) || D.group?.get(n);

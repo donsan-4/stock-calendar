@@ -454,7 +454,7 @@ async function cardCheck(day, now, src, cache, W, groups, led, dry) {
   for (const [n, th] of Object.entries(R.all || {})) { if (!th || bigs.has(n)) continue; if (!by.has(th)) by.set(th, []); by.get(th).push(n); }
   const amt = (n) => R.amtOf?.[n] || 0;
   const cards = [...by.entries()].map(([th, ns]) => [th, ns.sort((a, b) => amt(b) - amt(a))]).sort((a, b) => b[1].reduce((t, n) => t + amt(n), 0) - a[1].reduce((t, n) => t + amt(n), 0)).slice(0, 20).map(([th, ns]) => ({
-    th, w: groups.find((g) => g.name === th)?.w || tc[th]?.w || "",
+    th, w: groups.find((g) => W.Radar.canon(g.name) === th)?.w || tc[th]?.w || "",
     stocks: ns.slice(0, 10).map((n) => { const x = info(n); return { n, rate: x ? +(+x[2]).toFixed(1) : null, amt: Math.round(amt(n)), why: cache[n]?.w || cache[n]?.title || null, mkt: [...(W.Radar.cands(n, D, cache).mk || [])].slice(0, 5) }; }),
   }));
   if (!cards.length) return {};
@@ -467,7 +467,7 @@ async function cardCheck(day, now, src, cache, W, groups, led, dry) {
 빼야 하는 경우(out에 넣음):
 1. why가 카드 재료와 다른 재료를 말함(예: 로봇 카드인데 why가 실적·계약·유증·액면병합 등 자기만의 다른 이유).
 2. why가 null이고 mkt에도 카드 테마가 없음(옛 기록 곁가지로 끌려온 것).
-3. why가 null이고 mkt에 카드 테마가 있어도, 그 종목 성격상 오늘 카드 재료(w)와 이어지지 않는 게 분명함.
+(why가 null이어도 mkt에 카드 테마가 있으면 그대로 둠: 자기 기사 없이 테마 돈을 타고 오르는 대장도 많음. 12-15 매드업 = 기사 없이 '모두의 AI' AI 관련주 대금 1위였는데 검사가 빼버린 일. 본업으로 판단하지 마.)
 - news(오늘 [특징주]·시황 기사 제목)에서 시장이 그 종목을 어느 묶음으로 부르는지 확인해. 성격이 둘인 종목(예: 피지컬 AI 순찰로봇 = 로봇이자 AI)은 오늘 기사·시황이 그 종목을 같이 묶어 부르는 쪽 카드로(예: '모두의 AI 출시에 AI 관련주 강세'에 함께 나오면 AI 카드로 옮김).
 옮길 곳: 다른 카드 테마가 그 종목 why나 mkt와 확실히 맞으면 to에 그 카드 이름(cards의 th 그대로), 아니면 to=null(개별 이슈).
 근거(why, mkt)로 카드 재료와 이어지는 게 보이지 않으면 뺀다(애매하면 개별). 이어지면 그대로 둔다.
