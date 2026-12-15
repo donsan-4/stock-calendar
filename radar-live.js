@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261215-tl3";
+  const V = "20261215-tl5";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -159,40 +159,27 @@
     return { tot, solo, m: new Map(R.themes.map((t) => [t.name, tot ? (t.sum / tot) * 100 : 0])) };
   };
   function tline(R) {
+    // 12-15 사용자 "돈비중흐름 난해해": 가는 막대 여러 줄 대신 '1위 이어달리기' 한 줄. 같은 1위가 이어지면 하나로, 누르면 그 시각으로
     if (!FILE || FILE.src === "pre" || !R?.t) return "";
-    const ts = times().filter((x) => x >= "09:00"), rows = [], seen = new Set();
+    const all = times(), ts = all.filter((x) => x >= "09:00"), rows = [], seen = new Set();
     for (const [cp, lb] of TL_CP) {
       if (cp >= R.t) break;
       const t = ts.filter((x) => x <= cp).pop();
       if (!t || seen.has(t)) continue;
       const P = tlBuild(t); if (!P?.themes?.length) continue;
-      seen.add(t); rows.push({ lb, t, R: P });
+      seen.add(t); rows.push({ lb, i: all.indexOf(t), R: P });
     }
     if (!rows.length) return "";
-    rows.push({ lb: dotOn() ? "지금" : R.t, t: R.t, R, now: true });
+    rows.push({ lb: atIdx < 0 ? (!DAY && FILE.date === kDay() ? "지금" : R.t) : R.t, i: atIdx, R, now: true });
     const names = [...R.themes.map((t) => t.name)];
     for (const r of rows) for (const t of r.R.themes) if (!names.includes(t.name)) names.push(t.name);
     setTC(names);
-    let prev = null;
-    const out = rows.map((r) => {
-      const S = tlShare(r.R), top = r.R.themes[0];
-      const bar = `<div class="mx-bar">${r.R.themes.map((t) => `<i style="flex:${t.sum};--tc:${tc(t.name)}"></i>`).join("")}${S.solo ? `<i class="etc" style="flex:${S.solo}"></i>` : ""}</div>`;
-      let note = "";
-      if (prev) {
-        let g = null;
-        for (const t of r.R.themes) { const d = (S.m.get(t.name) || 0) - (prev.S.m.get(t.name) || 0); if (!g || d > g.d) g = { t, d }; }
-        const pTop = prev.R.themes[0]?.name;
-        const flip = top && pTop && top.name !== pTop;
-        const who = flip ? top : g && g.d >= 5 ? g.t : null;
-        if (who) {
-          const why = window.Radar.clean(who.why?.title || who.stocks?.find((x) => x.news?.title)?.news.title || "");
-          note = `<p class="tl-why"><b style="--tc:${tc(who.name)}"><i></i>${esc(who.name)}</b> ${who === top && flip ? `1위로 (${esc(prev.lb)}엔 ${esc(pTop)})` : `+${Math.round(g.d)}%p`}${why ? ` <span>${esc(why)}</span>` : ""}</p>`;
-        }
-      }
-      prev = { S, R: r.R, lb: r.lb };
-      return `<div class="tl-r${r.now ? " now" : ""}"><span class="t">${esc(r.lb)}</span>${bar}<span class="tp">${top ? `<i style="--tc:${tc(top.name)}"></i>${esc(top.name)} <b>${Math.round(S.m.get(top.name) || 0)}%</b>` : ""}</span></div>${note}`;
-    });
-    return `<div class="mx-tl"><p class="tl-h">시간대별 돈 이동</p>${out.join("")}</div>`;
+    const L = [];
+    for (const r of rows) { const top = r.R.themes[0]; if (!top) continue; const S = tlShare(r.R); const it = { ...r, top, p: Math.round(S.m.get(top.name) || 0) }; if (L.length && L.at(-1).top.name === top.name) { if (r.now) L[L.length - 1] = { ...it, from: L.at(-1).from || L.at(-1).lb }; } else L.push(it); }
+    if (L.length < 2) return `<div class="mx-tl"><p class="tl-h">돈 1위 흐름</p><p class="tl-one">${esc(L[0].from || rows[0].lb)}부터 계속 <b style="--tc:${tc(L[0].top.name)}"><i></i>${esc(L[0].top.name)}</b></p></div>`;
+    const last = L.at(-1), why = window.Radar.clean(last.top.why?.title || last.top.stocks?.find((x) => x.news?.title)?.news.title || "");
+    return `<div class="mx-tl"><p class="tl-h">돈 1위 흐름</p><div class="tl-run">${L.map((x, k) => `${k ? '<span class="ar">→</span>' : ""}<button type="button" class="tl-st" data-i="${x.now ? -1 : x.i}" style="--tc:${tc(x.top.name)}"><span class="t">${esc(x.from ? x.from + "~" + x.lb : x.lb)}</span><b>${esc(x.top.name)}</b><span class="p">${x.p}%</span></button>`).join("")}</div>`
+      + (why ? `<p class="tl-why"><b style="--tc:${tc(last.top.name)}"><i></i>${esc(last.top.name)}</b> ${esc(why)}</p>` : "") + `</div>`;
   }
   // 12-08 사용자: '전일 주도테마·주도주' 바 하나만 누르면 주도테마·주도주 → 핫한 특징테마 → 특징주 → 신고가 순서로 쭉
   function foldPrev(b) {
@@ -335,8 +322,31 @@
     return `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t rl-tt">${ttl(R)}</span><span class="fl-live rl-dot"${dotOn() ? "" : " hidden"} title="1분마다 갱신"><i></i></span>${dayPick()}<a class="all" href="radar.html${DAY ? `?d=${DAY}` : ""}" aria-label="전체 보기">전체 ›</a></div>`
       + (hintSeen() ? "" : `<p class="rl-hint">◀ 밀어서 지난 흐름 보기</p>`)
       + `<div class="rd-time rl-time"><span class="rl-t0">${esc(ts[0] || "09:00")}</span><input type="range" class="rl-at" min="0" max="${ts.length - 1}" value="${atIdx < 0 ? ts.length - 1 : atIdx}" aria-label="시각" /></div>`
+      + tks(ts)
       + `<div class="rl-body">${body(R, at)}</div>`;
   }
+  // 시각 버튼(12-15 사용자 "티마처럼 바에 타임라인 드러나게"): 되감기 막대 밑에 09:30·10:00·12:30·마감·지금 버튼, 누르면 카드·막대 전체가 그 시각으로
+  const TK = [["09:30", "09:30"], ["10:00", "10:00"], ["12:30", "12:30"], ["15:30", "마감"]];
+  function tks(ts) {
+    if (FILE?.src === "pre" || ts.length < 2) return "";
+    const last = ts.length - 1, out = [], used = new Set();
+    for (const [cp, lb] of TK) {
+      const i = ts.reduce((k, t, j) => (t <= cp ? j : k), -1);
+      if (i < 0 || i >= last || used.has(i) || ts[last] <= cp) continue;
+      used.add(i); out.push([i, lb]);
+    }
+    if (!out.length) return "";
+    out.push([-1, !DAY && FILE?.date === kDay() ? "지금" : "끝"]);
+    return `<div class="rl-tk" role="group" aria-label="시각 고르기">${out.map(([i, lb]) => `<button type="button" data-i="${i}"${i === atIdx ? ' class="on"' : ""}>${esc(lb)}</button>`).join("")}</div>`;
+  }
+  const tkOn = (b) => b.querySelectorAll(".rl-tk button").forEach((x) => x.classList.toggle("on", +x.dataset.i === atIdx));
+  document.addEventListener("click", (e) => {
+    const k = e.target.closest?.("#rdLive .rl-tk button, #rdLive .tl-st"); if (!k || !FILE) return;
+    const sl = document.querySelector("#rdLive .rl-at"); if (!sl) return;
+    const i = +k.dataset.i; sl.value = i < 0 ? sl.max : i;
+    if (!hintSeen()) { try { localStorage.setItem("sc:rlHint", "1"); } catch (err) {} document.querySelector("#rdLive .rl-hint")?.remove(); }
+    slEl = sl; seek();
+  });
   // 되감기: 손가락 따라 input이 연달아 와도 화면은 한 프레임에 한 번만 다시 그림
   let slRaf = 0, slEl = null;
   document.addEventListener("input", (e) => {
@@ -352,6 +362,7 @@
     b.querySelector(".rl-body").innerHTML = body(R, at);
     b.querySelector(".rl-tt").innerHTML = ttl(R); // NXT는 시각 위 작은 글씨(12-09)
     b.querySelector(".rl-dot").hidden = !dotOn();
+    tkOn(b);
     html = b.innerHTML; // 다시 계산(compose) 대신 지금 그린 화면을 그대로 기억
   }
   // 1분 갱신으로 다시 그려도 넘겨 둔 장은 그대로(테마 이름으로 기억)
