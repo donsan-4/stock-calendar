@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261214-tl1";
+  const V = "20261215-tl2";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -147,7 +147,7 @@
   // 시간대별 돈 이동(12-14 사용자 "타임라인 대신 우린 바가 있는 거 아닌가?" → 티마 타임라인보다 한눈에):
   //  지금 막대 아래에 10:00·12:30·마감 막대를 가늘게 쌓아 '오전엔 A, 오후엔 B'를 바로 비교. 보고 있는 시각(되감기 포함)보다 앞선 시각만.
   //  1위가 바뀌었거나 한 테마 비중이 5%p↑ 늘면 그 막대 밑에 테마+그 시각 재료 한 줄. 색은 위 막대와 같은 테마 색
-  const TL_CP = [["10:00", "10:00"], ["12:30", "12:30"], ["15:30", "마감"]];
+  const TL_CP = [["09:30", "09:30"], ["10:00", "10:00"], ["12:30", "12:30"], ["15:30", "마감"]];
   const TLC = new Map();
   function tlBuild(t) {
     const k = `${FILE.date}|${FILE.src || ""}|${t}|${NEWS ? JSON.stringify(NEWS).length : 0}`;
