@@ -97,8 +97,10 @@ export function divStats(sym, name, dv, price, today) {
 }
 
 // prev = 이전 market.json usdiv. 12시간 안이면 그대로
+// 계산 방식을 바꾸면 VER을 올림 → 12시간 기다리지 않고 바로 다시 받음
+const VER = 2;
 export async function usDiv(prev, now = Date.now()) {
-  if (prev?.at && now - prev.at < 12 * 36e5 && (prev.list?.some((x) => x.m === "kr") || now - (prev.kt || 0) < 36e5)) return prev; // 국장이 없으면 1시간마다 다시 시도
+  if (prev?.v === VER && prev?.at && now - prev.at < 12 * 36e5 && (prev.list?.some((x) => x.m === "kr") || now - (prev.kt || 0) < 36e5)) return prev; // 국장이 없으면 1시간마다 다시 시도
   const today = etDay(now), old = new Map((prev?.list || []).map((x) => [x.s, x]));
   const list = [];
   let nq = 0;
@@ -120,18 +122,26 @@ export async function usDiv(prev, now = Date.now()) {
     } catch (e) { console.warn(`[미장 배당] ${sym}: ${e.message}`); if (old.has(sym)) list.push(old.get(sym)); }
   }
   console.log(`[미장 배당] ${list.length}/${DIV_ETF.length}개, 지급일(나스닥) ${nq}개`);
-  // 국장: 야후 배당 이벤트(배당락일, 원). 입금일 자료가 없어 어림: 12월 배당락(결산) = 105일 뒤(4월 중순), 그 밖 = 30일 뒤 → pe:1
+  // 국장: 야후 배당 이벤트(배당락일, 원). 입금일 자료가 없어 어림: 주식은 12월 배당락(결산) = 105일 뒤(4월 중순), 그 밖 = 30일 뒤, ETF는 4일 뒤 → pe:1
   const kToday = kstDay(now);
   let kn = 0;
   for (const [code, name] of KR_DIV) {
     try {
       const Y = await fromYahoo(`${code}.KS`, kstDay);
-      const dv = Y.dv.map((x) => ({ ...x, pay: addDays(x.ex, x.ex.slice(5, 7) === "12" ? 105 : 30) }));
+      // ETF 분배금은 기준일(배당락 다음 영업일) 뒤 2영업일쯤 입금 → 배당락 + 4일(주말이면 월요일). 12-15 KODEX 월배당이 3월 지급으로 보이던 것
+      const etf = /^(TIGER|SOL|KODEX|ACE|RISE|PLUS|KBSTAR|HANARO|KOSEF|ARIRANG)\b/.test(name);
+      const kPay = (ex) => {
+        if (!etf) return addDays(ex, ex.slice(5, 7) === "12" ? 105 : 30);
+        let d = addDays(ex, 4); const w = new Date(d + "T12:00:00Z").getUTCDay();
+        if (w === 6) d = addDays(d, 2); else if (w === 0) d = addDays(d, 1);
+        return d;
+      };
+      const dv = Y.dv.map((x) => ({ ...x, pay: kPay(x.ex) }));
       const st = divStats(code, name, dv, Y.p, kToday);
       if (st) { list.push({ ...st, m: "kr", pe: 1, p: Math.round(Y.p) }); kn++; } else if (old.has(code)) list.push(old.get(code));
     } catch (e) { console.warn(`[국장 배당] ${code}: ${e.message}`); if (old.has(code)) list.push(old.get(code)); }
   }
   console.log(`[국장 배당] ${kn}/${KR_DIV.length}개`);
   if (!list.length) return prev || null;
-  return { at: now, d: today, list, ...(kn ? {} : { kt: now }) };
+  return { v: VER, at: now, d: today, list, ...(kn ? {} : { kt: now }) };
 }
