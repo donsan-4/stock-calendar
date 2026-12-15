@@ -19,7 +19,16 @@
   let FOLD = new Set();
   try { FOLD = new Set(JSON.parse(localStorage.getItem("sc:usFold") || "[]")); } catch {}
   const head = (title, right = "") => { const k = String(title).replace(/<[^>]+>/g, ""), f = FOLD.has(k); return `<div class="mc-head usn-fh" data-fold="${esc(k)}"><button type="button" class="usn-ft" aria-expanded="${!f}"><h3>${title}</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><span class="mc-time">${f ? "" : right}</span></div>`; };
-  const applyFold = (el) => el.querySelectorAll(".usn-box").forEach((sec) => { const k = sec.querySelector(".usn-fh")?.dataset.fold; sec.classList.toggle("usn-folded", !!k && FOLD.has(k)); });
+  const applyFold = (el) => {
+    // 긴 안내 문구(60자 넘는 것)는 '안내 보기'로 접어 둠(12-15 사용자 "화면 넘어가는 긴 건 접자")
+    el.querySelectorAll("p.usn-note").forEach((n) => {
+      if (n.closest("details") || n.textContent.length <= 60) return;
+      const d = document.createElement("details"); d.className = "usn-nd";
+      d.innerHTML = `<summary>안내 보기</summary>`; n.replaceWith(d); d.appendChild(n);
+    });
+    foldBoxes(el);
+  };
+  const foldBoxes = (el) => el.querySelectorAll(".usn-box").forEach((sec) => { const k = sec.querySelector(".usn-fh")?.dataset.fold; sec.classList.toggle("usn-folded", !!k && FOLD.has(k)); });
 
   // ── ETF투자(12-10 사용자 "이렇게까지 클 필요 있니" → 지수는 한 줄씩: 이름·값 | 작은 차트 | 20일선·고점): 지수 차트 4개 + 대표 ETF 고점 대비·1년 적립식 ──
   let ixRange = 126;
@@ -60,12 +69,13 @@
     const gChips = have.length > 1 ? `<div class="usn-chips ue-chips" role="tablist">${have.map(([k, l]) => `<button type="button" role="tab" data-eg="${k}" aria-pressed="${etfG === k}">${l}</button>`).join("")}</div>${G?.[2] ? `<p class="ue-gd">${G[2]}</p>` : ""}` : "";
     const LE = isLive(U)?.etf; // 장중엔 10분마다 지금 가격·등락
     const E2 = LE ? E.map((e) => (LE[e.s] ? { ...e, p: LE[e.s][0], pct: LE[e.s][1] } : e)) : E;
-    const etf = E2.length ? E2.map((e) => `<a class="usx-etf" href="https://finance.yahoo.com/quote/${encodeURIComponent(e.s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-etf-${esc(e.s)}">
+    const E3 = etfMore ? E2 : E2.slice(0, 4); // 12-15 사용자 "화면 넘어가는 긴 건 접자": 처음엔 4개
+    const etf = E3.length ? E3.map((e) => `<a class="usx-etf" href="https://finance.yahoo.com/quote/${encodeURIComponent(e.s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-etf-${esc(e.s)}">
         <span class="ue-l"><b>${esc(e.s)}</b><small>${esc(typeof e.n === "string" ? e.n : ETF_KO[e.s] || "")}</small></span>
         <span class="ue-m"><span>1년 <b class="${cls(e.y1)}">${sg(e.y1)}</b></span><span>고점 대비 <b class="${e.dd <= -10 ? "dn" : ""}">${sg(e.dd)}</b></span>${e.dca != null ? `<span class="ue-dca">매달 적립 <b class="${cls(e.dca)}">${sg(e.dca)}</b></span>` : ""}</span>
         <span class="ue-r"><span>$${e.p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><i class="${cls(e.pct)}">${sg(e.pct, 2)}</i></span>
       </a>`).join("") : `<p class="usn-empty">ETF 자료를 모으는 중이에요. 미국 장 마감 뒤에 채워져요.</p>`;
-    const etfBox = `<section class="macro usn-box">${head("대표 ETF", LE ? `<span class="usn-live">장중</span> ${kHm(isLive(U).at)} 기준 <small class="usn-int">10분마다</small>` : E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}${gChips}<div class="usx-etfs" data-swipe="etf">${etf}</div><p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
+    const etfBox = `<section class="macro usn-box">${head("대표 ETF", LE ? `<span class="usn-live">장중</span> ${kHm(isLive(U).at)} 기준 <small class="usn-int">10분마다</small>` : E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}${gChips}<div class="usx-etfs" data-swipe="etf">${etf}</div>${E2.length > 4 ? `<button type="button" class="usn-more" data-etfmore aria-expanded="${etfMore}">${etfMore ? "접기" : `+${E2.length - 4}개 더보기`}</button>` : ""}<p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
     // 순서(12-15 사용자 "처음 보는 사람 입장에서"): 대표 ETF → 적립식 계산기 → 배당 달력 → 배당 계산
     return etfBox + ixBox + divBox(D) + portSec(D);
   }
@@ -253,7 +263,7 @@
     const L = V.list.filter((e) => divF === "all" || e.f === divF);
     const seg = `<span class="usn-seg dv-seg" role="group" aria-label="배당 보기">${[["up", "다가오는 배당"], ["map", "월별 지도"]].map(([k, l]) => `<button type="button" data-dvv="${k}" aria-pressed="${divV === k}">${l}</button>`).join("")}</span>`;
     const chips = `<div class="usn-chips dv-chips">${[["all", "전체"], ["m", "월배당"], ["q", "분기배당"]].map(([k, l]) => `<button type="button" data-dvf="${k}" aria-pressed="${divF === k}">${l}</button>`).join("")}</div>`;
-    const N = 6; // 처음엔 6개만, 나머지는 더보기(접기)
+    const N = 4; // 처음엔 4개만, 나머지는 더보기(접기)
     let body = "", more = 0;
     if (divV === "up") {
       const ev = [];
@@ -350,7 +360,7 @@
   ];
   const OLD_G = { SPY: "ix", VOO: "ix", QQQ: "ix", QQQM: "ix", SCHD: "div", SOXX: "sec", TQQQ: "lev", JEPI: "cc", TLT: "bond" }; // 분류 없던 옛 자료
   const gOf = (e) => e.g || OLD_G[e.s] || "ix";
-  let etfG = "ix";
+  let etfG = "ix", etfMore = false;
   const ETF_KO = { SPY: "S&P500", VOO: "S&P500", QQQ: "나스닥100", QQQM: "나스닥100", SCHD: "미국 배당", SOXX: "반도체", TQQQ: "나스닥100 3배", JEPI: "월배당 커버드콜", TLT: "미국채 20년+" }; // 옛 자료는 n이 숫자(적립 횟수)로 덮여 있음
   // 미장 테마 정정(국장 SECTOR_FIX와 같은 자리): 티커 → 섹터. 업종 표보다 먼저
   const US_FIX = { LAES: "보안", IONQ: "양자", RGTI: "양자", QBTS: "양자", QUBT: "양자", SPCX: "우주항공", RKLB: "우주항공", ASTS: "우주항공", ANT: "AI소프트웨어", SNDK: "반도체" };
@@ -410,7 +420,7 @@
     const ks = [...document.querySelectorAll("#usnote [data-eg]")].map((b) => b.dataset.eg), i = ks.indexOf(etfG);
     const j = i + (dx < 0 ? 1 : -1);
     if (i < 0 || j < 0 || j >= ks.length) return;
-    etfG = ks[j]; render(); showEg();
+    etfG = ks[j]; etfMore = false; render(); showEg();
     const box = document.querySelector('#usnote [data-swipe="etf"]');
     box?.animate?.([{ transform: `translateX(${dx < 0 ? 24 : -24}px)`, opacity: 0.4 }, { transform: "none", opacity: 1 }], { duration: 180, easing: "ease-out" });
   }, { passive: true });
@@ -456,7 +466,8 @@
     const ns = e.target.closest("[data-ns]");
     if (ns) { newsSort = ns.dataset.ns; render(); }
     const eg = e.target.closest("[data-eg]");
-    if (eg) { etfG = eg.dataset.eg; render(); showEg(); }
+    if (eg) { etfG = eg.dataset.eg; etfMore = false; render(); showEg(); }
+    if (e.target.closest("[data-etfmore]")) { etfMore = !etfMore; render(); }
     const ft = e.target.closest(".usn-ft");
     if (ft) { const k = ft.closest("[data-fold]").dataset.fold; FOLD.has(k) ? FOLD.delete(k) : FOLD.add(k); try { localStorage.setItem("sc:usFold", JSON.stringify([...FOLD])); } catch {} render(); return; }
     const dvv = e.target.closest("[data-dvv]");

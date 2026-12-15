@@ -3585,3 +3585,10 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .pt-yr b { font-size: 14px; font-weight: 800; white-space: nowrap; }
 .pt-yr small { font-size: 11px; color: var(--muted); }
 .pt-del { border: 0; background: none; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; padding: 0; }
+/* 긴 안내 문구 접기 (12-15) */
+.usn-nd { margin: 8px 2px 0; }
+.usn-nd > summary { list-style: none; display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.usn-nd > summary::-webkit-details-marker { display: none; }
+.usn-nd > summary::after { content: ""; width: 6px; height: 6px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-2px); margin-left: 3px; }
+.usn-nd[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }
+.usn-nd > .usn-note { margin-top: 6px; }
