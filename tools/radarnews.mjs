@@ -260,6 +260,8 @@ async function judge(day, now, cache, names, info, dry) {
 - arts에 이유가 없으면 shared(오늘 다른 종목 [특징주] 제목) 중 이 종목에도 같은 재료가 확실히 해당하는 것을 s로(예: 같은 업종 신약 승인 소식에 비만약주 동반 강세). 확실하지 않으면 a=-1, s=-1.
 - th: 테마 이름. 가능하면 목록(themes)의 이름을 그대로 쓰고, 시장이 'OO 관련주'라 부르는 고유 재료(예: 리벨리온)면 그 이름을 씀. 모르겠으면 null.
 - fit: 고른 기사가 그 테마 움직임을 얼마나 잘 설명하나 3=핵심 재료, 2=관련, 1=약함.
+- 시장 맥락(arts에도 us에도 공통 재료가 없을 때만): idx(지수 등락률)와 peers(같은 테마인데 카드 밖 대금 상위 종목의 등락률)를 보고 오늘 시장 속 이 카드의 위치를 사실로만 한 줄 써(k=true, a=-1, u=false).
+  예: 하이닉스·삼성전자가 빠지는데 카드 종목만 오르면 "반도체 대형주 조정 속 일부 반도체주 강세", 코스피가 2% 넘게 빠지면 "코스피 급락 속 OO 역행 강세". 오른 이유를 지어내지 마(가격 사실만). 쓸 게 없으면 w="".
 - w: 재료 한 줄, 20자 안팎, 네 말로(기사 문장 복사 금지), 가운뎃점 쓰지 말 것. 추측·전망 말고 사실.
 JSON만: {"r":[{"n":"종목","a":번호또는-1,"s":번호또는-1,"th":"테마"|null,"fit":1~3,"w":"한 줄"}]}`;
   const user = JSON.stringify({ day, themes: [...new Set([...THEME_NAMES, ...themesToday])], stocks, shared });
@@ -310,14 +312,20 @@ async function themeJudge(day, now, src, cache, dry) {
   const OUT = `intraday/radar-theme-${day}.json`;
   const tc = (await ghRead(OUT)) || {};
   const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-  const cards = (R?.themes || []).filter((t) => t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 3)
-    .filter((t) => !tc[t.name] || mins(now) - mins(tc[t.name].t || "00:00") >= 60).slice(0, 4);
+  // 12-15 사용자 "뉴스 있으면 붙이고 없으면 지금 시장 상황이 반도체 조정이잖아, '반도체 조정 중 일부 반도체주 강세' 이런 거":
+  //  재료 줄이 빈 카드(2종목 카드 포함)도 검사, 공통 재료가 없으면 시장 맥락 한 줄(지수, 같은 테마 대형주 흐름). 빈 줄은 20분마다 다시 봄
+  const cards = (R?.themes || []).filter((t) => t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 3 || (!t.why && t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 1))
+    .filter((t) => !tc[t.name] || mins(now) - mins(tc[t.name].t || "00:00") >= (tc[t.name].w ? 60 : 20)).slice(0, 5);
   if (!cards.length) return;
   const LOG = `intraday/radar-ai-${day}.json`;
   const led = (dry ? null : await ghRead(LOG)) || { calls: 0 };
   if (led.calls >= AI_MAX) return;
   const from = new Date(Date.parse(day + "T00:00:00Z") - 8 * 3600e3).toISOString().slice(0, 16);
   const pack = [];
+  // 시장 맥락 재료: 지수 등락 + 같은 테마인데 카드 밖(대금 상위, 내리거나 덜 오른) 종목
+  const last = (src.snaps || []).filter((x) => x.s?.length).pop() || {}, D = W.Radar.dict(W, day);
+  const idx = Object.fromEntries(Object.entries(last.idx || {}).map(([k, v]) => [k, v?.[1]]));
+  const thOf = (n) => { try { return W.Radar.canon(W.Radar.cands(n, D, cache).list?.[0] || "") || ""; } catch { return ""; } };
   for (const t of cards) {
     let arts = [];
     // 12-14 사용자 "반도체 재료는 가온칩스 저게 맞아?": 테마 전체를 미는 재료는 '관련주' 기사 말고 '반도체주 강세' 같은 시황 기사에 있음 → 두 갈래로 모음
@@ -329,6 +337,7 @@ async function themeJudge(day, now, src, cache, dry) {
     }
     arts = arts.slice(0, 16);
     pack.push({ th: t.name, stocks: t.stocks.filter((x) => !x.big).slice(0, 8).map((x) => ({ n: x.name, rate: +x.rate.toFixed(1), why: cache[x.name]?.w || cache[x.name]?.title || null })),
+      peers: (last.s || []).filter((r) => !t.stocks.some((x) => x.code === r[0] || x.name === r[1]) && thOf(r[1]) === t.name).slice(0, 6).map((r) => ({ n: r[1], rate: +(+r[2]).toFixed(1), amt: Math.round(r[3]) })),
       arts: arts.map((it, i) => ({ i, t: it.pub.slice(5, 16), title: it.title, sum: (it.desc || "").slice(0, 140) })), _arts: arts });
   }
   const mk = await (async () => { try { const r = await fetch(`https://api.github.com/repos/${REPO}/contents/market.json?ref=market-data`, { headers: { ...ghH(), accept: "application/vnd.github.raw" } }); return r.ok ? JSON.parse(await r.text()) : null; } catch { return null; } })();
@@ -339,9 +348,11 @@ async function themeJudge(day, now, src, cache, dry) {
 - 종목 하나의 계약·수주·공급 기사(예: 가온칩스 296억 계약, OO억 검사장비 공급)를 테마 카드 재료로 고르지 마. 그건 그 종목 재료일 뿐. 지금 대금이 큰 대장 종목들이 같이 오른 이유여야 함.
 - 간밤 미장(us: 마감 요약, 강한·약한 섹터)이 그 테마를 미는 게 분명하면(예: 美 반도체지수 급등 → 국장 반도체 동반 강세) u=true로 하고 w에 그걸 써. 이때 a는 그걸 말하는 기사가 arts에 있으면 그 번호, 없으면 -1.
 - arts에도 us에도 근거가 없거나 공통 재료가 약하면 지어내지 말고 a=-1, u=false, w="" ("뚜렷한 재료 없음" 같은 말을 w에 쓰지 마). 기자 추측성 '수혜 기대'만 있는 기사도, 실제로 여러 종목이 같이 오르는 오늘엔 공통 재료로 볼 수 있음(행사·발표 일정 등 사실이 있을 때).
+- 시장 맥락(arts에도 us에도 공통 재료가 없을 때만): idx(지수 등락률)와 peers(같은 테마인데 카드 밖 대금 상위 종목의 등락률)를 보고 오늘 시장 속 이 카드의 위치를 사실로만 한 줄 써(k=true, a=-1, u=false).
+  예: 하이닉스·삼성전자가 빠지는데 카드 종목만 오르면 "반도체 대형주 조정 속 일부 반도체주 강세", 코스피가 2% 넘게 빠지면 "코스피 급락 속 OO 역행 강세". 오른 이유를 지어내지 마(가격 사실만). 쓸 게 없으면 w="".
 - w: 재료 한 줄, 20자 안팎, 네 말로(기사 문장 복사 금지), 가운뎃점 쓰지 말 것.
-JSON만: {"r":[{"th":"테마","a":번호또는-1,"u":true또는false,"w":"한 줄"}]}`;
-  const res = await askJson("레이더 테마 공통 재료", sys, JSON.stringify({ day, us, cards: pack.map(({ _arts, ...x }) => x) }), 1500);
+JSON만: {"r":[{"th":"테마","a":번호또는-1,"u":true또는false,"k":true또는false,"w":"한 줄"}]}`;
+  const res = await askJson("레이더 테마 공통 재료", sys, JSON.stringify({ day, us, idx, cards: pack.map(({ _arts, ...x }) => x) }), 1500);
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   for (const p of pack) {
@@ -350,7 +361,7 @@ JSON만: {"r":[{"th":"테마","a":번호또는-1,"u":true또는false,"w":"한 �
     let w = typeof r?.w === "string" ? r.w.replace(/·/g, ", ").trim().slice(0, 40) : "";
     if (/약함|없음|뚜렷하지|불분명|확인 안|모름/.test(w) || /\d[\d,]*억.{0,12}(계약|수주|공급)/.test(w)) w = ""; // 종목 하나 계약은 테마 재료 아님 // '공통 재료 약함' 같은 말은 재료가 아님
     tc[p.th] = it && w ? { t: now, w, title: it.title.slice(0, 140), link: it.link, pub: it.pub.slice(0, 16), ...(r.u === true ? { u: 1 } : {}) }
-      : r?.u === true && w ? { t: now, w, link: "", u: 1 } : { t: now }; // 간밤 미장이 근거면 기사 링크 없이 한 줄만
+      : r?.u === true && w ? { t: now, w, link: "", u: 1 } : r?.k === true && w ? { t: now, w, link: "", k: 1 } : { t: now }; // k = 뉴스 없을 때 시장 맥락 한 줄 // 간밤 미장이 근거면 기사 링크 없이 한 줄만
   }
   console.log(`테마 공통 재료: ${pack.map((p) => `${p.th}=${tc[p.th].w || "없음"}`).join(", ")}`);
   if (!dry) await ghWrite(OUT, JSON.stringify(tc), `레이더 테마 재료 ${day} ${now}`);
