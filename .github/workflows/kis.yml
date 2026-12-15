@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / after(장 끝난 뒤 NXT 애프터 레이더·조회순위 20시까지) / asnap(NXT 애프터 한 번) / themehist(과거 전체 종목→테마 표, names에 '시작 끝' 또는 'test 종목,종목') / radarnews(레이더 '왜 오르나' 뉴스, names에 날짜 또는 'dry') / closebet(종가베팅 백테스트 자료, names에 '시작일 종목수' 시험용) / hshbars(하승훈 특징테마 종목 일봉, names에 시작일) / nwstest([특징주] 훑은 종목 시세 시험, names에 날짜) / newsreact(뉴스→그날 테마·종목 반응 기록 + 재료 결과 장부, names 비우면 오늘, '시작일 끝일'이면 지난날 채우기) / outcome(재료 결과 장부만) / warnbars(투경 후보용 전 종목 종가) / warnpred(투경 후보, names에 live·final·'test 날짜')"
+        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / after(장 끝난 뒤 NXT 애프터 레이더·조회순위 20시까지) / asnap(NXT 애프터 한 번) / themehist(과거 전체 종목→테마 표, names에 '시작 끝' 또는 'test 종목,종목') / radarnews(레이더 '왜 오르나' 뉴스, names에 날짜 또는 'dry') / radaraudit(레이더 자체 점검, names에 'dry force') / closebet(종가베팅 백테스트 자료, names에 '시작일 종목수' 시험용) / hshbars(하승훈 특징테마 종목 일봉, names에 시작일) / nwstest([특징주] 훑은 종목 시세 시험, names에 날짜) / newsreact(뉴스→그날 테마·종목 반응 기록 + 재료 결과 장부, names 비우면 오늘, '시작일 끝일'이면 지난날 채우기) / outcome(재료 결과 장부만) / warnbars(투경 후보용 전 종목 종가) / warnpred(투경 후보, names에 live·final·'test 날짜')"
         default: relay
       names:
         description: "autotheme 시험용 종목명(쉼표로) — 비우면 평소대로"
@@ -91,6 +91,7 @@ jobs:
           if [ -z "$KIS_APP_KEY" ]; then echo "KIS_APP_KEY 시크릿이 아직 없어 건너뜀 (이어달리기도 멈춤)"; echo "nokey=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ "$MODE" = themehist ]; then node tools/themehist.mjs $NAMES; exit 0; fi
           if [ "$MODE" = radarnews ]; then node tools/radarnews.mjs $NAMES; exit 0; fi
+          if [ "$MODE" = radaraudit ]; then node tools/radaraudit.mjs $NAMES; exit 0; fi   # 레이더 자체 점검 한 번(names에 'dry force'면 고치지 않고 결과만)
           if [ "$MODE" = autotheme ]; then if [ -n "$NAMES" ]; then node tools/autotheme.mjs test "$NAMES"; else node tools/autotheme.mjs; fi; exit 0; fi
           if [ "$MODE" = warnpred ]; then node tools/kis.mjs warnpred $NAMES; exit $?; fi   # names 비우면 지금 가격, 'final' 오늘 종가, 'test 20261209' 그날 거꾸로 확인(안 보냄)
           if [ "$MODE" = warnstate ]; then node tools/kis.mjs warnstate; exit $?; fi
@@ -124,6 +125,8 @@ jobs:
               if [ "$(hm)" -ge 0800 ]; then node tools/autotheme.mjs || true; fi
               # 레이더 '오늘 왜 오르나' 뉴스(radar.html) — 3분마다, 15:40까지
               if [ "$(hm)" -ge 0903 ] && [ "$(hm)" -lt 1540 ] && [ $(( i % 3 )) -eq 1 ]; then node tools/radarnews.mjs || true; fi
+              # 레이더 자체 점검(12-15 사용자 "니가 자체적으로 한번씩 점검하게 못하니"): 30분마다 화면 그대로 다시 만들어 오분류 찾아 고치고, 11·14·15:30시 무렵 사장님 텔레로 모아서 알림(tools/radaraudit.mjs가 30분 간격 스스로 지킴)
+              if [ "$(hm)" -ge 0930 ] && [ "$(hm)" -lt 1545 ]; then node tools/radaraudit.mjs || true; fi
               # 오늘부터 투자경고·위험 종목(한투 시장경고 코드) → 텔방(12-09 사용자: 아침 07:50, 기사 판단 X)
               if [ "$(hm)" -ge 0745 ] && [ "$(hm)" -lt 0830 ] && [ ! -f .kis/warnstate ]; then node tools/kis.mjs warnstate && touch .kis/warnstate; fi
               # 내일 투자경고 지정 후보 → 텔방(12-09 사용자: 종베 전 15:10 + 확정 종가 19:50 둘 다, 투경만)

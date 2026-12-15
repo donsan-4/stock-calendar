@@ -11,7 +11,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 export const MODEL = process.env.CLAUDE_MODEL || "claude-haiku-5-5";
-const MODEL_BY_TAG = { "당일뉴스 최종": "claude-sonnet-5-5" }; // 품질이 모자란 곳만 올릴 때. 당일뉴스 최종 선별(12-13, 하루 2번 약 $0.1)은 중요도 판단이라 Sonnet
+const MODEL_BY_TAG = { "당일뉴스 최종": "claude-sonnet-5-5", "레이더 자체 점검": "claude-sonnet-5-5" }; // 품질이 모자란 곳만 올릴 때. 당일뉴스 최종 선별(12-13, 하루 2번 약 $0.1)은 중요도 판단이라 Sonnet. 레이더 자체 점검(12-15, 30분마다 하루 13번 약 $0.3)은 Haiku 검사와 다른 눈이어야 해서 Sonnet
 const PRICE = { // 100만 토큰당 달러(입력, 출력)
   "claude-haiku-5-5": [0.10, 0.50],
   "claude-sonnet-5-5": [2, 10],

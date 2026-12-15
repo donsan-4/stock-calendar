@@ -225,6 +225,9 @@ async function main() {
   try { await themeJudge(day, now, src, cache, DRY || !GH); } catch (e) { console.log(`테마 공통 재료 실패: ${e.message}`); }
   try { await groupJudge(day, now, src, cache, DRY || !GH); } catch (e) { console.log(`그날 재료 묶음 실패: ${e.message}`); }
   if (DRY || !GH) { console.log("(업로드 생략)"); return; }
+  // 자체 점검(tools/radaraudit.mjs)이 '다른 회사 기사'로 뗀 링크는 다시 찾아도 안 붙임
+  const bad = (await ghRead(`intraday/radar-audit-${day}.json`))?.bad || {};
+  for (const [n, links] of Object.entries(bad)) if (cache[n]?.link && links.includes(cache[n].link) && !cache[n].fix) cache[n] = { t: cache[n].t, ai: 1 };
   await ghWrite(OUT, JSON.stringify(cache), `레이더 뉴스 ${day} ${now}`);
 }
 
@@ -441,6 +444,9 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"grou
   // 묶음 다음 카드 검사(12-15): 묶음 결과로 화면 카드를 다시 만들고, 카드마다 종목의 오늘 재료가 카드 재료와 맞는지 Claude가 한 번 더 봄
   let out = {};
   try { out = await cardCheck(day, now, src, cache, W, groups, led, dry); } catch (e) { console.log(`카드 검사 실패(묶음만 씀): ${e.message}`); }
+  // 30분마다 도는 자체 점검(tools/radaraudit.mjs, Sonnet)이 옮긴 종목은 다시 묶어도 그대로(점검이 더 넓게 보고 판단, 12-15 사용자 "니가 자체적으로 점검")
+  const aud = dry ? null : await ghRead(`intraday/radar-audit-${day}.json`);
+  for (const [n, to] of Object.entries(aud?.fix || {})) out[n] = to;
   for (const g of groups) g.stocks = g.stocks.filter((n) => !(n in out) || out[n] === g.name);
   for (const [n, to] of Object.entries(out)) { const g = to && groups.find((x) => x.name === to); if (g && !g.stocks.includes(n)) g.stocks.push(n); }
   const keep = groups.filter((g) => g.stocks.length >= 2);
