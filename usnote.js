@@ -266,7 +266,7 @@
     const N = 4; // 처음엔 4개만, 나머지는 더보기(접기)
     let body = "", more = 0;
     // 내 포트(12-15 사용자 "내 포트폴리오를 맨 앞에, 궁금해할 만한 포트 500~1000 정도 넣어 놓고")
-    if (divV === "port") return `<section class="macro usn-box dv-box">${head("배당 달력", `${dLb(V.d)} 기준`)}<div class="dv-top">${seg}</div>${portBox(V, fx)}</section>`;
+    if (divV === "port") return `<section class="macro usn-box dv-box">${head("배당 시뮬레이션", `${dLb(V.d)} 기준`)}<div class="dv-top">${seg}</div>${portBox(V, fx)}</section>`;
     if (divV === "up") {
       const ev = [];
       for (const e of L) {
@@ -301,7 +301,7 @@
     const note = divV === "up"
       ? "배당락일 전 미국 거래일 장 마감까지 갖고 있어야 받아요(한국 시각으로 배당락일 새벽 6시, 서머타임엔 5시 전). 날짜는 미국 기준이고, 국내 증권사 계좌엔 보통 입금일 하루 이틀 뒤 세금 15% 떼고 들어와요. 원화는 지금 환율로 바꾼 1주 기준 금액이에요. '예상'은 아직 발표 전이라 지난 기록으로 짐작한 날짜와 직전 배당이에요."
       : "빨간 칸이 배당 들어오는 달이에요(칸 안 숫자가 월, 최근 12개월 입금일 기준). 테두리 칸은 이번 달. 연 배당률은 최근 12개월 배당 합을 지금 가격으로 나눈 값이에요. 줄을 누르면 최근 기록이 펼쳐져요.";
-    return `<section class="macro usn-box dv-box">${head("배당 달력", `${dLb(V.d)} 기준`)}<div class="dv-top">${seg}</div>${chips}<div class="dv-body">${body}</div>${moreB}<p class="usn-note">${note} 지난 기록을 모은 참고용이며 투자 권유가 아닙니다.</p></section>`;
+    return `<section class="macro usn-box dv-box">${head("배당 시뮬레이션", `${dLb(V.d)} 기준`)}<div class="dv-top">${seg}</div>${chips}<div class="dv-body">${body}</div>${moreB}<p class="usn-note">${note} 지난 기록을 모은 참고용이며 투자 권유가 아닙니다.</p></section>`;
   }
 
   // ── 내 포트(12-15 사용자 "ㄱㄱ", 2단계): ETF와 수량을 넣으면 최근 12개월 배당 기록으로 월별 예상 배당 막대. 로그인 없이 이 기기에만(sc:usPort) ──
