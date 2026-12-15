@@ -446,10 +446,16 @@ async function cardCheck(day, now, src, cache, W, groups, led, dry) {
   if (!R) return {};
   const tc = (await ghRead(`intraday/radar-theme-${day}.json`)) || {};
   const D = W.Radar.dict(W, day);
-  const cards = (R.themes || []).filter((t) => t.stocks.filter((x) => !x.big).length >= 2).slice(0, 8).map((t) => ({
-    th: t.name, w: groups.find((g) => g.name === t.name)?.w || tc[t.name]?.w || "",
-    stocks: t.stocks.filter((x) => !x.big).slice(0, 10).map((x) => ({ n: x.name, rate: +(+x.rate).toFixed(1), amt: Math.round(x.amt),
-      why: cache[x.name]?.w || cache[x.name]?.title || null, mkt: [...(W.Radar.cands(x.name, D, cache).mk || [])].slice(0, 5) })),
+  const last = (src.snaps || []).filter((x) => x.s?.length).pop() || {}, rows = new Map();
+  for (const k of ["s", "up", "up2", "nws", "view", "vw"]) for (const r of last[k] || []) if (!rows.has(r[1])) rows.set(r[1], r);
+  const info = (n) => rows.get(n);
+  // 카드에 뜨는 종목만이 아니라 엔진이 테마를 붙인 모든 종목(카드 대금 하한 아래 작은 종목 포함 = 앱 조회순위에 쓰이는 테마)을 테마별로 검사(12-15 사용자 "실시간조회순위에서는 분류가 돼야지")
+  const bigs = new Set((R.bigs || []).map((x) => x.name)), by = new Map();
+  for (const [n, th] of Object.entries(R.all || {})) { if (!th || bigs.has(n)) continue; if (!by.has(th)) by.set(th, []); by.get(th).push(n); }
+  const amt = (n) => R.amtOf?.[n] || 0;
+  const cards = [...by.entries()].map(([th, ns]) => [th, ns.sort((a, b) => amt(b) - amt(a))]).sort((a, b) => b[1].reduce((t, n) => t + amt(n), 0) - a[1].reduce((t, n) => t + amt(n), 0)).slice(0, 20).map(([th, ns]) => ({
+    th, w: groups.find((g) => g.name === th)?.w || tc[th]?.w || "",
+    stocks: ns.slice(0, 10).map((n) => { const x = info(n); return { n, rate: x ? +(+x[2]).toFixed(1) : null, amt: Math.round(amt(n)), why: cache[n]?.w || cache[n]?.title || null, mkt: [...(W.Radar.cands(n, D, cache).mk || [])].slice(0, 5) }; }),
   }));
   if (!cards.length) return {};
   const sys = `너는 한국 주식 단타 트레이더의 장중 검수자다. 실시간 테마 카드에 잘못 들어간 종목을 골라낸다. 독자가 보고 "이 종목이 왜 이 테마냐"고 지적하는 실수를 막는 게 목적.
@@ -467,10 +473,11 @@ async function cardCheck(day, now, src, cache, W, groups, led, dry) {
 근거(why, mkt)로 카드 재료와 이어지는 게 보이지 않으면 뺀다(애매하면 개별). 이어지면 그대로 둔다.
 out에는 빼거나 옮길 종목만 넣어(그대로 둘 종목은 적지 마). 설명 없이 JSON만: {"out":[{"n":"종목","to":"카드 이름"|null}]}`;
   // 12-15 첫 실행: 1,500토큰에서 JSON이 잘려 '뺄 종목 없음'으로 끝남 → 여유 있게
-  const res = await askJson("레이더 카드 검사", sys, JSON.stringify({ day, now, cards, news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`) }), 4000);
+  if (process.env.RADAR_DEBUG) console.log(JSON.stringify(cards, null, 0));
+  const res = await askJson("레이더 카드 검사", sys, JSON.stringify({ day, now, cards: cards.filter((c) => c.stocks.length), news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`) }), 4000);
   led.calls++;
   if (!dry) await ghWrite(`intraday/radar-ai-${day}.json`, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
-  const names = new Set(cards.flatMap((c) => c.stocks.map((x) => x.n))), ths = new Set(cards.map((c) => c.th)), out = {};
+  const names = new Set(cards.flatMap((c) => c.stocks.map((x) => x.n))), ths = new Set(cards.filter((c) => c.stocks.length >= 2).map((c) => c.th)), out = {};
   for (const o of res?.out || []) {
     if (!names.has(o?.n)) continue;
     const to = typeof o.to === "string" && ths.has(o.to) ? o.to : null;
@@ -484,4 +491,4 @@ out에는 빼거나 옮길 종목만 넣어(그대로 둘 종목은 적지 마).
   return out;
 }
 
-export const __test = { judge, groupJudge, engine, CAND, setSwept: (a) => { SWEPT = a; } }; // 시험용
+export const __test = { judge, groupJudge, cardCheck, engine, CAND, setSwept: (a) => { SWEPT = a; } }; // 시험용

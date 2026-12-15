@@ -338,7 +338,11 @@
     bigs.sort((a, b) => b.amt - a.amt);
     ipo.sort((a, b) => b.amt - a.amt);
     solo.push(...ipo);
-    return { date: file.date, t: cur.t, past: past?.t || null, themes, minor, solo, bigs, ipo, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
+    // 12-15 사용자 "실시간조회순위에서는 분류가 돼야지": 카드 대금 하한(cardMin)에 걸려 카드엔 안 뜨는 작은 종목도 엔진이 정한 오늘 테마를 앱 조회순위·카드 검사에 넘김
+    //  (위메이드맥스 106억·마크로젠 86억이 카드에서 빠져 조회순위는 옛 기록 테마로 가던 일). 검사로 빠진 종목(kick)은 null
+    const all = Object.fromEntries(stocks.filter((x) => !x.ipo).map((x) => [x.name, x.c.kick ? null : x.th || null]));
+    const amtOf = Object.fromEntries(stocks.map((x) => [x.name, x.amt]));
+    return { date: file.date, t: cur.t, past: past?.t || null, themes, minor, solo, bigs, ipo, all, amtOf, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
   }
   const clean = (t) => String(t || "").replace(/^(\s*[\[【(〈<][^\]】)〉>]{1,24}[\]】)〉>]\s*)+/, "").replace(/^\s*특징주\s*[:\-·]?\s*/, "").trim();
 
