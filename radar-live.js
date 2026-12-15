@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261215-tl8";
+  const V = "20261215-tl9";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -179,8 +179,16 @@
     for (const r of rows) for (const t of r.R.themes) if (!names.includes(t.name)) names.push(t.name);
     setTC(names);
     const L = [];
-    for (const r of rows) { const top = r.R.themes[0]; if (!top) continue; const S = tlShare(r.R); const it = { ...r, top, p: Math.round(S.m.get(top.name) || 0) }; if (L.length && L.at(-1).top.name === top.name) { if (r.now) L[L.length - 1] = { ...it, from: L.at(-1).from || L.at(-1).lb }; } else L.push(it); }
-    if (L.length < 2) return `<div class="mx-tl"><p class="tl-h">거래대금 1위 흐름</p><p class="tl-one">${esc(L[0].from || rows[0].lb)}부터 계속 <b style="--tc:${tc(L[0].top.name)}"><i></i>${esc(L[0].top.name)}</b></p></div>`;
+    // 12-15 사용자 "확연한 것만", "확연한 조정, 확연한 이동": 새 1위가 앞 1위보다 그 시각 비중 10%p↑ 앞설 때만 '바뀜'. 아니면 앞 1위가 이어진 것으로 봄. 바뀜이 없으면 버튼도 안 띄움
+    const GAP = 10;
+    for (const r of rows) {
+      const top = r.R.themes[0]; if (!top) continue; const S = tlShare(r.R);
+      // 확연한 이동 = 새 1위가 10%p↑ 앞섬, 확연한 조정 = 앞 1위 비중이 직전 막대보다 10%p↑ 줄어듦 — 둘 다일 때만
+      const pv = L.at(-1), same = pv && (pv.top.name === top.name || (S.m.get(top.name) || 0) - (S.m.get(pv.top.name) || 0) < GAP || pv.p - (S.m.get(pv.top.name) || 0) < GAP);
+      if (same) { if (r.now) { const keep = r.R.themes.find((t) => t.name === pv.top.name) || top; L[L.length - 1] = { ...r, top: keep, p: Math.round(S.m.get(keep.name) || 0), from: pv.from || pv.lb }; } continue; }
+      L.push({ ...r, top, p: Math.round(S.m.get(top.name) || 0) });
+    }
+    if (L.length < 2) return "";
     const last = L.at(-1), why = window.Radar.clean(last.top.why?.title || last.top.stocks?.find((x) => x.news?.title)?.news.title || "");
     return `<div class="mx-tl"><p class="tl-h">거래대금 1위 흐름</p><div class="tl-run">${L.map((x, k) => `${k ? '<span class="ar">→</span>' : ""}<button type="button" class="tl-st" data-i="${x.now ? -1 : x.i}" style="--tc:${tc(x.top.name)}"><span class="t">${esc(x.from ? x.from + "~" + x.lb : x.lb)}</span><b>${esc(x.top.name)}</b><span class="p">${x.p}%</span></button>`).join("")}</div>`
       + (why ? `<p class="tl-why"><b style="--tc:${tc(last.top.name)}"><i></i>${esc(last.top.name)}</b> ${esc(why)}</p>` : "") + `</div>`;
