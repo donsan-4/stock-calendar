@@ -51,7 +51,7 @@ async function asOf(id, d, key) {
 const dayBefore = (d) => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
 // 12-15 사용자 "왜 반영 안 되냐"(PPI 22:30 발표 뒤에도 실제 '–'): FRED는 발표 뒤 늦게 올라올 때가 있음
 //  → 노동통계국(BLS)이 직접 내는 지표는 BLS 공개 API(키 없음, 하루 25번)에서 먼저 받고, 안 되면 FRED
-const BLS = { CPIAUCSL: "CUSR0000SA0", CPIAUCNS: "CUUR0000SA0", CPILFESL: "CUSR0000SA0L1E", CPILFENS: "CUUR0000SA0L1E", PPIFIS: "WPSFD4",
+const BLS = { CPIAUCSL: "CUSR0000SA0", CPIAUCNS: "CUUR0000SA0", CPILFESL: "CUSR0000SA0L1E", CPILFENS: "CUUR0000SA0L1E", PPIFIS: "WPSFD4", PPIFES: "WPSFD49104",
   PAYEMS: "CES0000000001", UNRATE: "LNS14000000", CES0500000003: "CES0500000003" };
 const blsMemo = new Map();
 async function blsObs(id) {
