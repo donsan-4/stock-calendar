@@ -284,7 +284,6 @@ JSON만: {"r":[{"n":"종목","a":번호또는-1,"s":번호또는-1,"th":"테마"
   }
   console.log(`Claude 판정: ${list.length}종목 중 ${n}개 반영 (오늘 ${led.calls}번째)`);
 }
-main().catch((e) => { console.log(`레이더 뉴스 실패: ${e.message}`); });
 // 테마 공통 재료(12-14 사용자 "로봇은 다들 튀어오르니까 CES 기대감이 낫지 않냐"):
 //  한 테마에서 여러 종목이 같이 오르는 날엔 종목 하나 기사보다 테마 전체를 움직이는 공통 재료가 카드 재료 줄로 맞음
 //  → 화면과 같은 엔진(radar.js)으로 지금 카드를 만들고, 5%↑ 종목이 3개 이상인 카드마다 네이버 '"테마" 관련주'(테마당 1시간에 1번)로 오늘 기사를 모아
@@ -445,7 +444,8 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"grou
   for (const [n, to] of Object.entries(out)) { const g = to && groups.find((x) => x.name === to); if (g && !g.stocks.includes(n)) g.stocks.push(n); }
   const keep = groups.filter((g) => g.stocks.length >= 2);
   if (!keep.length && !Object.keys(out).length) return;
-  if (!dry) await ghWrite(OUT, JSON.stringify({ t: now, groups: keep, ...(Object.keys(out).length ? { out } : {}) }), `레이더 재료 묶음 ${day} ${now}`);
+  // 자동 점검(audit) 고침은 묶음을 다시 만들어도 남김(12-15)
+  if (!dry) { const cur = (await ghRead(OUT)) || {}; await ghWrite(OUT, JSON.stringify({ t: now, groups: keep, ...(Object.keys(out).length ? { out } : {}), ...(cur.audit ? { audit: cur.audit } : {}), ...(cur.auditWarn ? { auditWarn: cur.auditWarn } : {}) }), `레이더 재료 묶음 ${day} ${now}`); }
 }
 
 // 카드 검사(12-15 독자 지적: 매드업(재료 없음)이 로봇 카드 맨 위, RFHIC(통신장비)가 AI 소프트웨어 카드에. 사용자 "이러면 내가 장중 계속 봐야돼잖아",
@@ -511,4 +511,91 @@ out에는 빼거나 옮길 종목만 넣어(그대로 둘 종목은 적지 마).
   return out;
 }
 
-export const __test = { judge, groupJudge, cardCheck, engine, CAND, setSwept: (a) => { SWEPT = a; } }; // 시험용
+// ── 자동 점검(12-15 사용자 "니가 자체적으로 한번씩 점검하게 못하니", "장중 5분도 가능?"):
+//  독자·사용자가 지적하던 오분류(오늘 재료와 안 맞는 카드, 약한 기사로 재료가 덮임, 카드에서 빠진 주도 종목)를
+//  지금 화면과 같은 엔진 결과(묶음·카드 검사·이전 점검 고침 반영)를 보고 Claude가 다시 잡음.
+//  kis.yml 이어달리기에서 08:00~20:00(NXT 프리·KRX·NXT 애프터) 5분마다 Haiku, 09:00~15:30은 30분마다 Sonnet 한 번 더(node tools/radarnews.mjs audit [sonnet] [dry])
+//  고침은 radar-group 파일 audit { 종목: { to: 카드|null, t, by: "h"|"s", r: 이유 } } → radar.js가 카드 검사(out)보다 먼저 씀
+//  Haiku는 Sonnet 고침을 못 뒤집음. 확신 없는 '이상한 것'은 고치지 않고 auditWarn에만 남김
+//  사용자 12-15 "고치거나 이상한 건 여기서 바로 얘기해줘": 고침과 이상한 것은 Claude 프로젝트 스레드가 주기적으로 이 파일을 읽어 대화로 알림(텔레 X)
+//  비용(12-15 추정): Haiku 1회 약 $0.003 x 144 = 하루 약 $0.4, Sonnet 1회 약 $0.05 x 13 = 약 $0.65 (하루 상한 $2 장부 안)
+const AUDIT_MAX = 8; // 한 회차 최대 고침 수(한 번에 화면이 크게 흔들리지 않게)
+async function auditSrc(day) {
+  const latest = await ghRead("intraday/kis-latest.json");
+  let src = latest?.date === day && latest.snaps?.length ? latest : null;
+  if (src && kHM() >= "15:31") { // NXT 애프터: KRX 마감 뒤에 애프터 스냅샷을 이어 붙임(앱 radar-live.js와 같은 방식)
+    const a = await ghRead("intraday/kis-after.json");
+    const lt = (src.snaps.filter((x) => x.s?.length).pop() || {}).t || "";
+    if (a?.date === day && a.snaps?.length) src = { ...src, src: "after", snaps: [...src.snaps, ...a.snaps.filter((x) => x.t > lt && x.s?.length)] };
+  }
+  if (!src) { const p = await ghRead("intraday/kis-pre.json"); if (p?.date === day && p.snaps?.length) src = { ...p, src: "pre" }; }
+  return src;
+}
+async function audit() {
+  const day = DAY || kDay(), now = kHM();
+  if (!process.env.ANTHROPIC_API_KEY) { console.log("점검: ANTHROPIC 키 없음 — 건너뜀"); return; }
+  const sonnet = args.includes("sonnet");
+  const src = await auditSrc(day);
+  if (!src) { console.log(`점검: ${day} 장중 자료 없음`); return; }
+  const W = engine();
+  if (!W.Radar?.build) return;
+  W.AUTO_TH = (await ghRead("themes-auto.json")) || {};
+  const GF = `intraday/radar-group-${day}.json`;
+  const G = (await ghRead(GF)) || {};
+  W.RADAR_GROUP = G; // 지금 화면과 같은 상태(묶음·카드 검사·이전 점검 고침 모두 반영)
+  const cache = (await ghRead(`intraday/radar-news-${day}.json`)) || {};
+  const tc = (await ghRead(`intraday/radar-theme-${day}.json`)) || {};
+  const R = W.Radar.build(src, W, cache);
+  if (!R) { console.log("점검: 카드 없음"); return; }
+  const D = W.Radar.dict(W, day);
+  const gw = new Map((G.groups || []).map((g) => [W.Radar.canon(g.name) || g.name, g.w || ""]));
+  const why = (n) => (weakWhy(cache[n]) ? null : cache[n]?.w || cache[n]?.title || null);
+  const mkt = (n) => [...(W.Radar.cands(n, D, cache).mk || [])].slice(0, 5);
+  const row = (x) => ({ n: x.name, rate: +(+x.rate).toFixed(1), amt: Math.round(x.amt), why: why(x.name), mkt: mkt(x.name) });
+  const cards = [...(R.themes || []), ...(R.minor || [])].filter((t) => t.stocks?.some((x) => !x.big)).slice(0, 16)
+    .map((t) => ({ th: t.name, w: gw.get(t.name) || tc[t.name]?.w || "", stocks: t.stocks.filter((x) => !x.big).slice(0, 10).map(row) }));
+  const solo = (R.solo || []).filter((x) => !ETF.test(x.name)).sort((a, b) => b.amt - a.amt).slice(0, 25).map(row);
+  if (!cards.length) { console.log("점검: 카드 없음"); return; }
+  const news = Object.entries(cache).filter(([, v]) => v?.title && (v.pub || "").slice(0, 10) >= day.slice(0, 8)).sort((a, b) => (b[1].pub || "").localeCompare(a[1].pub || "")).slice(0, 60).map(([n, v]) => `${(v.pub || "").slice(11, 16)} [${n}] ${v.title}`);
+  const sys = `너는 한국 주식 단타 트레이더의 실시간 테마 레이더 최종 검수자다. 지금 독자에게 보이는 카드를 보고, 독자가 "이 종목이 왜 이 테마냐", "이 종목이 왜 이 카드에 없냐"고 지적할 실수만 골라 고친다.
+판단 기준은 업종·본업이 아니라 '오늘 시장이 그 종목을 무슨 재료로 사고 있나'다(현대차가 로봇 재료로 오르면 로봇).
+종목 근거: why = 오늘 오른 이유 기사(약한 기사는 이미 뺌, 없으면 null), mkt = 시장이 최근 그 종목을 실제로 사고판 테마들(특징테마·장마감 기록).
+잡을 실수 세 가지:
+1. 카드에 잘못 들어간 종목: why가 카드 재료(w)·같은 카드 동료들의 why와 다른 재료를 말함(예: 로봇 카드인데 why가 실적·자기 계약·유증·액면병합). → 맞는 다른 카드(to) 또는 개별(to=null).
+2. 카드에서 빠진 주도 종목: solo(개별 이슈로 빠진 종목) 중 why나 mkt가 어떤 카드 재료와 확실히 맞고 대금(amt, 억)이 큰 종목 → 그 카드(to).
+3. 성격이 둘인 종목(예: 의료AI = 바이오이자 AI, 순찰로봇 = 로봇이자 AI)이 오늘 기사·시황이 같이 묶어 부르는 쪽과 다른 카드에 있음 → 오늘 묶어 부르는 쪽 카드로.
+고치지 말 것:
+- why가 null인데 mkt에 지금 카드 테마가 있는 종목(기사 없이 테마 돈을 타는 대장이 많음. 12-15 매드업을 AI 카드에서 뺀 실수).
+- 확신이 없으면 그대로 둠. 애매한 걸 고치는 것보다 그대로 두는 게 낫다.
+to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목과 같은 재료로 오른 종목이 둘 이상 보이면 시장이 부르는 짧은 테마 이름. r은 고친 이유 15자 안팎(네 말로, 가운뎃점 금지).
+고칠 종목만, 최대 ${AUDIT_MAX}개. 확신은 없지만 사람이 한번 봐야 할 이상한 점(카드 재료 줄이 지금 대장들과 안 맞음, 대금 큰 종목이 이유 없이 개별 등)은 고치지 말고 warn에 짧게(최대 3개).
+설명 없이 JSON만: {"fix":[{"n":"종목","to":"카드"|null,"r":"이유"}],"warn":["한 줄"]}`;
+  if (process.env.RADAR_DEBUG) console.log(`점검 입력: 카드 ${cards.length}, 개별 ${solo.length}, 기사 ${news.length}\n${JSON.stringify({ cards, solo }).slice(0, 3000)}`);
+  const res = await askJson(sonnet ? "레이더 점검 정밀" : "레이더 점검", sys, JSON.stringify({ day, now, cards, solo, news, themeNews: Object.fromEntries(Object.entries(tc).filter(([, v]) => v?.w).map(([k, v]) => [k, v.w])) }), 3000);
+  const names = new Map([...cards.flatMap((c) => c.stocks.map((x) => [x.n, { cur: c.th, x }])), ...solo.map((x) => [x.n, { cur: null, x }])]);
+  const ths = new Set(cards.map((c) => c.th));
+  const audit = { ...(G.audit || {}) }, done = [];
+  for (const o of (res?.fix || []).slice(0, AUDIT_MAX)) {
+    const hit = names.get(o?.n);
+    if (!hit) continue;
+    let to = typeof o.to === "string" && o.to.trim() && !/개별/.test(o.to) ? o.to.trim().slice(0, 20) : null;
+    if (to) to = ths.has(to) ? to : W.Radar.canon(to) || to;
+    if ((to && W.Radar.canon(to) === W.Radar.canon(hit.cur || "")) || (!to && !hit.cur)) continue; // 지금 그대로
+    if (!sonnet && audit[o.n]?.by === "s") continue; // Sonnet 고침은 Haiku가 못 뒤집음
+    const fx = W.SECTOR_FIX?.[o.n] || W.SECTOR_FIX?.[o.n.replace(/\d?우[B-C]?$/, "")];
+    if (fx && hit.cur && W.Radar.canon(fx) === W.Radar.canon(hit.cur)) continue; // 사람이 정한 테마 카드면 안 뺌
+    if (!to && hit.cur && !hit.x.why && hit.x.mkt.includes(hit.cur)) continue; // 기사 없이 시장 기록 테마를 타는 종목은 안 뺌(매드업)
+    if (!to && !hit.cur) continue;
+    audit[o.n] = { to, t: now, by: sonnet ? "s" : "h", ...(typeof o.r === "string" && o.r.trim() ? { r: o.r.replace(/·/g, ", ").trim().slice(0, 30) } : {}) };
+    done.push(`${o.n}: ${hit.cur || "개별"}→${to || "개별"}${audit[o.n].r ? ` (${audit[o.n].r})` : ""}`);
+  }
+  const warn = (Array.isArray(res?.warn) ? res.warn : []).filter((x) => typeof x === "string" && x.trim()).slice(0, 3).map((x) => x.replace(/·/g, ", ").trim().slice(0, 80));
+  console.log(`레이더 점검(${sonnet ? "Sonnet" : "Haiku"}, ${now}): ${done.length ? done.join(", ") : "고칠 것 없음"}${warn.length ? ` / 이상: ${warn.join(" | ")}` : ""}`);
+  if ((!done.length && !warn.length) || DRY || !GH) return;
+  const cur = (await ghRead(GF)) || {}; // 그사이 묶음이 새로 써졌을 수 있어 다시 읽고 audit만 바꿈
+  const aw = (cur.auditWarn || []).concat(warn.map((w) => ({ t: now, by: sonnet ? "s" : "h", w }))).slice(-40);
+  await ghWrite(GF, JSON.stringify({ ...cur, audit: { ...(cur.audit || {}), ...Object.fromEntries(Object.entries(audit).filter(([n]) => !cur.audit?.[n] || audit[n].t === now)) }, auditWarn: aw }), `레이더 자동 점검 ${day} ${now}`);
+}
+
+export const __test = { judge, groupJudge, cardCheck, audit, engine, CAND, setSwept: (a) => { SWEPT = a; } }; // 시험용
+if (!process.env.RADAR_NO_MAIN) (args.includes("audit") ? audit() : main()).catch((e) => { console.log(`레이더 ${args.includes("audit") ? "점검" : "뉴스"} 실패: ${e.message}`); });
