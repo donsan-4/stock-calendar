@@ -475,6 +475,9 @@ out에는 빼거나 옮길 종목만 넣어(그대로 둘 종목은 적지 마).
     if (!names.has(o?.n)) continue;
     const to = typeof o.to === "string" && ths.has(o.to) ? o.to : null;
     if (to && cards.find((c) => c.th === to)?.stocks.some((x) => x.n === o.n)) continue; // 지금 그 카드면 그대로
+    // 사람이 정해 둔 테마(SECTOR_FIX)와 같은 카드면 검사로 빼지 않음(12-15 더즌: 사용자가 '스테이블코인'으로 묶으라 한 종목이 지역화폐/핀테크 카드에서 빠진 일)
+    const fx = W.SECTOR_FIX?.[o.n] || W.SECTOR_FIX?.[o.n.replace(/\d?우[B-C]?$/, "")], cur = cards.find((c) => c.stocks.some((x) => x.n === o.n));
+    if (fx && cur && W.Radar.canon(fx) === W.Radar.canon(cur.th)) continue;
     out[o.n] = to;
   }
   console.log(`카드 검사: ${Object.keys(out).length ? Object.entries(out).map(([n, t]) => `${n}→${t || "개별"}`).join(", ") : "뺄 종목 없음"}`);
