@@ -66,7 +66,8 @@
         <span class="ue-r"><span>$${e.p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><i class="${cls(e.pct)}">${sg(e.pct, 2)}</i></span>
       </a>`).join("") : `<p class="usn-empty">ETF 자료를 모으는 중이에요. 미국 장 마감 뒤에 채워져요.</p>`;
     const etfBox = `<section class="macro usn-box">${head("대표 ETF", LE ? `<span class="usn-live">장중</span> ${kHm(isLive(U).at)} 기준 <small class="usn-int">10분마다</small>` : E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}${gChips}<div class="usx-etfs" data-swipe="etf">${etf}</div><p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
-    return ixBox + divBox(D) + etfBox;
+    // 순서(12-15 사용자 "처음 보는 사람 입장에서"): 대표 ETF → 적립식 계산기 → 배당 달력 → 배당 계산
+    return etfBox + ixBox + divBox(D) + portSec(D);
   }
 
   // ── 적립식 계산기: 매달 첫 거래일에 같은 금액(분배금 재투자). 계산은 여기서, 자료는 market.json us.dca(m = [월, 그달 첫 거래일 수정가], now = 지금 수정가) ──
@@ -250,11 +251,10 @@
     const fx = (D.items || []).find((x) => x.id === "usdkrw")?.price;
     const today = kDay(Date.now()), end = new Date(Date.now() + 42 * 864e5 + 9 * 36e5).toISOString().slice(0, 10);
     const L = V.list.filter((e) => divF === "all" || e.f === divF);
-    const seg = `<span class="usn-seg dv-seg" role="group" aria-label="배당 보기">${[["up", "다가오는 배당"], ["map", "월별 지도"], ["port", "내 포트"]].map(([k, l]) => `<button type="button" data-dvv="${k}" aria-pressed="${divV === k}">${l}</button>`).join("")}</span>`;
+    const seg = `<span class="usn-seg dv-seg" role="group" aria-label="배당 보기">${[["up", "다가오는 배당"], ["map", "월별 지도"]].map(([k, l]) => `<button type="button" data-dvv="${k}" aria-pressed="${divV === k}">${l}</button>`).join("")}</span>`;
     const chips = `<div class="usn-chips dv-chips">${[["all", "전체"], ["m", "월배당"], ["q", "분기배당"]].map(([k, l]) => `<button type="button" data-dvf="${k}" aria-pressed="${divF === k}">${l}</button>`).join("")}</div>`;
     const N = 6; // 처음엔 6개만, 나머지는 더보기(접기)
     let body = "", more = 0;
-    if (divV === "port") return portBox(V, fx, seg);
     if (divV === "up") {
       const ev = [];
       for (const e of L) {
@@ -309,13 +309,18 @@
     }
     return m;
   }
-  function portBox(V, fx, seg) {
+  function portSec(D) {
+    const V = D.usdiv;
+    if (!V?.list?.length) return "";
+    return portBox(V, (D.items || []).find((x) => x.id === "usdkrw")?.price);
+  }
+  function portBox(V, fx) {
     const today = kDay(Date.now()), by = new Map(V.list.map((e) => [e.s, e])), R = fx || 0;
     const H = PORT.filter((x) => by.has(x.s));
     const opts = V.list.map((e) => `<option value="${esc(e.s)}"${e.s === portPick ? " selected" : ""}>${esc(e.s)}  ${esc(e.n)}</option>`).join("");
     const form = `<div class="pt-add"><select data-ptpick aria-label="ETF 고르기">${opts}</select><label class="pt-q"><input type="number" inputmode="numeric" min="1" step="1" placeholder="수량" data-ptq aria-label="수량(주)"><span>주</span></label><button type="button" class="pt-btn" data-ptadd>담기</button></div>`;
     if (!H.length) {
-      return `<section class="macro usn-box dv-box">${head("배당 달력", `${dLb(V.d)} 기준`)}<div class="dv-top">${seg}</div>${form}<div class="pt-empty"><b>가진 ETF와 수량을 담아 보세요</b><span>달마다 배당이 얼마나 들어오는지 막대로 보여 드려요. 이 기기에만 저장돼요.</span><button type="button" data-ptex>예시로 채워 보기</button></div><p class="usn-note">최근 12개월 배당 기록을 그대로 다시 받는다고 가정한 예상이에요. 지난 기록을 모은 참고용이며 투자 권유가 아닙니다.</p></section>`;
+      return `<section class="macro usn-box dv-box">${head("배당 계산", "내 포트, 이 기기에만 저장")}${form}<div class="pt-empty"><b>가진 ETF와 수량을 담아 보세요</b><span>달마다 배당이 얼마나 들어오는지 막대로 보여 드려요. 이 기기에만 저장돼요.</span><button type="button" data-ptex>예시로 채워 보기</button></div><p class="usn-note">최근 12개월 배당 기록을 그대로 다시 받는다고 가정한 예상이에요. 지난 기록을 모은 참고용이며 투자 권유가 아닙니다.</p></section>`;
     }
     const rows = H.map((x, i) => { const e = by.get(x.s), m = portMonths(e, today).map((v) => v * x.q); return { ...x, e, m, c: P_COLORS[i % P_COLORS.length], yr: m.reduce((a, b) => a + b, 0), val: e.p * x.q }; });
     const mon = Array.from({ length: 12 }, (_, i) => rows.reduce((a, r) => a + r.m[i], 0));
@@ -324,7 +329,7 @@
     const sum = `<div class="pt-sum"><span>1년 예상 배당<b>${w(yr)}</b><small>세후 약 ${w(yr * 0.85)}</small></span><span>한 달 평균<b>${w(yr / 12)}</b><small>세후 약 ${w((yr / 12) * 0.85)}</small></span><span>평가금액<b>${w(val)}</b><small>배당률 ${val ? ((yr / val) * 100).toFixed(1) : "0"}%</small></span></div>`;
     const bars = `<div class="pt-ch" role="img" aria-label="월별 예상 배당">${mon.map((v, i) => `<div class="pt-col${i + 1 === cm ? " now" : ""}"><span class="pt-v">${v > 0 ? krwS(R ? v * R : v) : ""}</span><div class="pt-bar">${rows.filter((r) => r.m[i] > 0).map((r) => `<i style="height:${((r.m[i] / mx) * 100).toFixed(1)}%;background:${r.c}"></i>`).join("")}</div><span class="pt-m">${i + 1}월</span></div>`).join("")}</div>`;
     const list = rows.map((r) => `<div class="pt-row"><i class="pt-dot" style="background:${r.c}"></i><span class="pt-nm"><b>${esc(r.s)}</b><small>${DIV_F[r.e.f] || ""}, 연 ${r.e.y != null ? r.e.y.toFixed(1) : "-"}%</small></span><label class="pt-q sm"><input type="number" inputmode="numeric" min="0" step="1" value="${r.q}" data-ptedit="${esc(r.s)}" aria-label="${esc(r.s)} 수량"><span>주</span></label><span class="pt-yr"><b>${w(r.yr)}</b><small>1년</small></span><button type="button" class="pt-del" data-ptdel="${esc(r.s)}" aria-label="${esc(r.s)} 빼기">×</button></div>`).join("");
-    return `<section class="macro usn-box dv-box">${head("배당 달력", `${dLb(V.d)} 기준`)}<div class="dv-top">${seg}</div>${sum}${bars}<div class="pt-list">${list}</div>${form}<p class="usn-note">최근 12개월 배당 기록을 그대로 다시 받는다고 가정한 예상이에요(입금 달 기준, 지금 환율, 세후는 미국 원천징수 15%만 뺀 값). 담은 종목은 이 기기에만 저장돼요. 지난 기록을 모은 참고용이며 투자 권유가 아닙니다.</p></section>`;
+    return `<section class="macro usn-box dv-box">${head("배당 계산", "내 포트, 이 기기에만 저장")}${sum}${bars}<div class="pt-list">${list}</div>${form}<p class="usn-note">최근 12개월 배당 기록을 그대로 다시 받는다고 가정한 예상이에요(입금 달 기준, 지금 환율, 세후는 미국 원천징수 15%만 뺀 값). 담은 종목은 이 기기에만 저장돼요. 지난 기록을 모은 참고용이며 투자 권유가 아닙니다.</p></section>`;
   }
 
   let VIEW = null, GAIN = null, viewAt = 0;
