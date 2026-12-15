@@ -583,7 +583,8 @@ async function audit() {
 - 확신이 없으면 그대로 둠. 애매한 걸 고치는 것보다 그대로 두는 게 낫다.
 to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목과 같은 재료로 오른 종목이 둘 이상 보이면 시장이 부르는 짧은 테마 이름. r은 고친 이유 15자 안팎(네 말로, 가운뎃점 금지).
 4. why가 그 종목 이야기가 아닌 남의 기사(다른 회사 공시나 기사, 여러 종목 시황 모음, ETF 동향 기사 등)면 bad에 그 종목 이름(예: 레인보우로보틱스 why가 "에스피지 현금배당 결정" 기사). 같은 재료로 같이 움직인 걸 분명히 말하는 다른 종목 [특징주]는 남의 기사가 아님.
-고칠 종목만, 최대 ${AUDIT_MAX}개. 확신은 없지만 사람이 한번 봐야 할 이상한 점(카드 재료 줄이 지금 대장들과 안 맞음, 대금 큰 종목이 이유 없이 개별 등)은 고치지 말고 warn에 짧게(최대 3개).
+고칠 종목만, 최대 ${AUDIT_MAX}개. 확신은 없지만 사람이 한번 봐야 할 이상한 점(카드 재료 줄이 지금 대장들과 안 맞음 등)은 고치지 말고 warn에 짧게(최대 3개).
+맞는 카드가 없어 solo(개별이슈)에 남은 종목은 정상이다(12-15 사용자 "개별이슈라고 해서 넣어버려"). 대금이 커도 같은 재료 카드가 없으면 개별이슈가 맞으니 warn에 쓰지 마.
 설명 없이 JSON만: {"fix":[{"n":"종목","to":"카드"|null,"r":"이유"}],"bad":["종목"],"warn":["한 줄"]}`;
   if (process.env.RADAR_DEBUG) console.log(`점검 입력: 카드 ${cards.length}, 개별 ${solo.length}, 기사 ${news.length}\n${JSON.stringify({ cards, solo }).slice(0, 3000)}`);
   const res = await askJson(sonnet ? "레이더 점검 정밀" : "레이더 점검", sys, JSON.stringify({ day, now, cards, solo, news, themeNews: Object.fromEntries(Object.entries(tc).filter(([, v]) => v?.w).map(([k, v]) => [k, v.w])) }), 8000); // 12-15: 3,000토큰이면 Haiku 응답이 잘려(JSON 없음) 5분 점검 대부분이 헛돎
