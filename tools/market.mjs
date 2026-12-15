@@ -8,6 +8,7 @@ import { usNewsEn } from "./usnewsen.mjs";
 import { usBrief, usNewsSum } from "./usbrief.mjs";
 import { econCal } from "./econcal.mjs";
 import { usFlash } from "./usflash.mjs";
+import { usDiv } from "./usdiv.mjs";
 
 // sym: Yahoo Finance 심볼, inv: 클릭 시 열리는 인베스팅닷컴 페이지, kind: 표시 방식
 const ITEMS = [
@@ -318,6 +319,10 @@ try { econ = JSON.parse(await readFile(oldPath, "utf8")).econ || null; } catch {
 try { econ = await econCal(econ); } catch (e) { console.warn(`[실패] 美 지표: ${e.message}`); }
 
 // 주요뉴스 시간대별 브리핑(12-11, usflash.mjs): 한국 시각 매시 한 번
+// 미장노트 ETF투자 '배당 달력'(12-15): 배당 ETF 배당락일, 지급일, 금액, 연 배당률. 12시간에 한 번
+let usdiv = null;
+try { usdiv = JSON.parse(await readFile(oldPath, "utf8")).usdiv || null; } catch {}
+try { usdiv = await usDiv(usdiv); } catch (e) { console.warn(`[실패] 미장 배당: ${e.message}`); }
 let usflash = null;
 try { usflash = JSON.parse(await readFile(oldPath, "utf8")).usflash || null; } catch {}
 try { usflash = await usFlash(usflash, { items: [...items, ...extra], us, usnews, chart }); } catch (e) { console.warn(`[실패] 미장 브리핑: ${e.message}`); }
@@ -338,5 +343,5 @@ if (FX) {
   }
   console.log(`[미장 손 정리] 적용(${fx.until}까지)`);
 }
-await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews: { ...usnews, list: (usnews.list || []).map(({ d, ...x }) => x) } } : {}), /* d(RSS 요약문)는 브리핑에만 쓰고 저장 안 함(본문 복사 X) */ ...(usbrief ? { usbrief } : {}), ...(usnsum ? { usnsum } : {}), ...(econ ? { econ } : {}), ...(usflash ? { usflash } : {}) }, null, 1) + "\n");
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews: { ...usnews, list: (usnews.list || []).map(({ d, ...x }) => x) } } : {}), /* d(RSS 요약문)는 브리핑에만 쓰고 저장 안 함(본문 복사 X) */ ...(usbrief ? { usbrief } : {}), ...(usnsum ? { usnsum } : {}), ...(econ ? { econ } : {}), ...(usflash ? { usflash } : {}), ...(usdiv ? { usdiv } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);

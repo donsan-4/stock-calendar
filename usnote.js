@@ -62,7 +62,7 @@
         <span class="ue-r"><span>$${e.p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><i class="${cls(e.pct)}">${sg(e.pct, 2)}</i></span>
       </a>`).join("") : `<p class="usn-empty">ETF 자료를 모으는 중이에요. 미국 장 마감 뒤에 채워져요.</p>`;
     const etfBox = `<section class="macro usn-box">${head("대표 ETF", LE ? `<span class="usn-live">장중</span> ${kHm(isLive(U).at)} 기준 <small class="usn-int">10분마다</small>` : E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}${gChips}<div class="usx-etfs" data-swipe="etf">${etf}</div><p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
-    return ixBox + etfBox;
+    return ixBox + divBox(D) + etfBox;
   }
 
   // ── 적립식 계산기: 매달 첫 거래일에 같은 금액(분배금 재투자). 계산은 여기서, 자료는 market.json us.dca(m = [월, 그달 첫 거래일 수정가], now = 지금 수정가) ──
@@ -233,6 +233,52 @@
   }
 
   // 미국 실시간 조회순위 (키움 usa01980, AWS 서버 1분마다 → movers-data intraday/us-view.json). 테마 분류 없이 순위만
+  // ── 배당 달력(12-15 사용자 "슈드나 제피 같은 거 샀을 때 배당 언제 받고 언제 하고 싹 정리해서 포트 짤 수 있게"): market.json usdiv(tools/usdiv.mjs)
+  //  '다가오는 배당' = 오늘부터 6주 안 배당락일, 지급일(날짜별) / '월별 지도' = ETF마다 돈 들어오는 달 12칸 + 누르면 최근 배당 기록
+  let divV = "up", divOpen = null;
+  const DIV_F = { m: "월배당", q: "분기배당", h: "반기배당", y: "연배당" };
+  const usd = (a) => `${a < 1 ? a.toFixed(4).replace(/0{1,2}$/, "") : a.toFixed(2)}달러`;
+  const krw = (a, fx) => (fx ? `약 ${Math.round(a * fx).toLocaleString("en-US")}원` : "");
+  const mdOf = (d) => `${+d.slice(5, 7)}.${+d.slice(8, 10)}`;
+  function divBox(D) {
+    const V = D.usdiv;
+    if (!V?.list?.length) return "";
+    const fx = (D.items || []).find((x) => x.id === "usdkrw")?.price;
+    const today = kDay(Date.now()), end = new Date(Date.now() + 42 * 864e5 + 9 * 36e5).toISOString().slice(0, 10);
+    const seg = `<span class="usn-seg" role="group" aria-label="배당 보기">${[["up", "다가오는 배당"], ["map", "월별 지도"]].map(([k, l]) => `<button type="button" data-dvv="${k}" aria-pressed="${divV === k}">${l}</button>`).join("")}</span>`;
+    let body = "";
+    if (divV === "up") {
+      // 배당락일은 미국 날짜 그대로(한국 시각으로는 그날 새벽 장 마감 = 전날 미국 장), 지급일도 미국 날짜
+      const ev = [];
+      for (const e of V.list) {
+        const seen = new Set();
+        const add = (d, k, a, est) => { if (d && d >= today && d <= end && !seen.has(k + d)) { seen.add(k + d); ev.push({ d, k, s: e.s, n: e.n, a, est }); } };
+        for (const [ex, pay, a] of e.h || []) { add(ex, "ex", a); add(pay, "pay", a); }
+        if (e.nx) { const a = e.nx.a || e.h?.[0]?.[2]; add(e.nx.ex, "ex", a, e.nx.est); add(e.nx.pay, "pay", a, e.nx.est); }
+      }
+      ev.sort((a, b) => (a.d === b.d ? (a.k === b.k ? a.s.localeCompare(b.s) : a.k === "ex" ? -1 : 1) : a.d < b.d ? -1 : 1));
+      let last = "";
+      body = ev.length ? ev.map((x) => {
+        const h = x.d !== last ? `<p class="ue-day dv-day${x.d === today ? " today" : ""}">${dLb(x.d)}${x.d === today ? " <small>오늘</small>" : ""}</p>` : "";
+        last = x.d;
+        const amt = x.a ? `${usd(x.a)}${fx ? `, ${krw(x.a, fx)}` : ""}` : "금액 발표 전";
+        return `${h}<div class="dv-ev"><span class="dv-k ${x.k}">${x.k === "ex" ? "배당락" : "지급"}</span><b>${esc(x.s)}</b><small class="dv-nm">${esc(x.n)}</small><span class="dv-a">${x.est ? `<em>예상</em>` : ""}<span>${x.est ? "직전 " : ""}1주 ${amt}</span></span></div>`;
+      }).join("") : `<p class="usn-empty">6주 안에 잡힌 배당 일정이 없어요.</p>`;
+    } else {
+      const rows = V.list.map((e) => {
+        const cells = Array.from({ length: 12 }, (_, i) => `<i class="${(e.mo || []).includes(i + 1) ? "on" : ""}"></i>`).join("");
+        const open = divOpen === e.s;
+        const hist = open ? `<div class="dv-hist"><p>1주 기준 최근 12개월 배당 합 <b>${usd(e.sum)}</b>${fx ? ` (${krw(e.sum, fx)})` : ""}${e.nx ? `, 다음 배당락 <b>${dLb(e.nx.ex)}</b>${e.nx.est ? " 예상" : ""}` : ""}</p><div class="dv-tb"><span>배당락일</span><span>지급일</span><span>1주 배당</span>${(e.h || []).slice(0, 12).map(([ex, pay, a]) => `<i>${ex.slice(2).replace(/-/g, ".")}</i><i>${pay ? pay.slice(2).replace(/-/g, ".") : "-"}</i><i>${usd(a)}</i>`).join("")}</div></div>` : "";
+        return `<button type="button" class="dv-row" data-dvs="${esc(e.s)}" aria-expanded="${open}"><span class="dv-l"><b>${esc(e.s)}</b><small>${DIV_F[e.f] || ""}${e.y != null ? ` <span>연 ${e.y.toFixed(1)}%</span>` : ""}</small></span><span class="dv-mo" aria-label="배당 들어오는 달 ${(e.mo || []).join(", ")}월">${cells}</span></button>${hist}`;
+      }).join("");
+      body = `<div class="dv-mh"><span></span><span class="dv-mo">${Array.from({ length: 12 }, (_, i) => `<span>${i + 1}</span>`).join("")}</span></div>${rows}`;
+    }
+    const note = divV === "up"
+      ? "배당락일 전 미국 거래일 장 마감까지 갖고 있어야 받아요(한국 시각으로 배당락일 새벽 6시, 서머타임엔 5시 전). 날짜는 미국 기준이고, 국내 증권사 계좌엔 보통 지급일 하루 이틀 뒤 세금 15% 떼고 들어와요. '예상'은 아직 발표 전이라 지난 기록으로 짐작한 날짜이고, 금액은 직전 배당이에요."
+      : "칸이 찬 달에 배당이 들어와요(최근 12개월 지급일 기준). 연 배당률은 최근 12개월 배당 합을 지금 가격으로 나눈 값이에요. 줄을 누르면 최근 기록이 펼쳐져요.";
+    return `<section class="macro usn-box">${head("배당 달력", `${dLb(V.d)} 기준`)}<div class="dc-in">${seg}</div><div class="dv-body">${body}</div><p class="usn-note">${note} 지난 기록을 모은 참고용이며 투자 권유가 아닙니다.</p></section>`;
+  }
+
   let VIEW = null, GAIN = null, viewAt = 0;
   // 조회순위 이름 줄이기(12-10 "글씨가 잘려"): '미국 ' 앞말, ETF 운용사 이름 빼기 (SOXL 미국 반도체 3배 디렉시온 ETF → 반도체 3배 ETF)
   const short = (t) => String(t || "").replace(/^미국\s+/, "").replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " ").replace(/\s*\(ADR\)/, "").replace(/\s+(테크놀로지스?|코퍼레이션|인코퍼레이티드|홀딩스)$/, "").replace(/인버스\s*(\d)배/, "숏$1배").replace(/레버리지\s*(\d)배/, "$1배").replace(/(\d배)\s*ETF$/, "$1").replace(/\s+/g, " ").trim();
@@ -354,6 +400,10 @@
     if (ns) { newsSort = ns.dataset.ns; render(); }
     const eg = e.target.closest("[data-eg]");
     if (eg) { etfG = eg.dataset.eg; render(); showEg(); }
+    const dvv = e.target.closest("[data-dvv]");
+    if (dvv) { divV = dvv.dataset.dvv; render(); }
+    const dvs = e.target.closest("[data-dvs]");
+    if (dvs) { divOpen = divOpen === dvs.dataset.dvs ? null : dvs.dataset.dvs; render(); }
     const up = e.target.closest("[data-uspick]");
     if (up) { usPick = usPick === up.dataset.uspick ? null : up.dataset.uspick; render(); }
     if (e.target.closest(".usn-ag")) {
