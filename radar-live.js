@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261215-au";
+  const V = "20261215-tl9";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -71,9 +71,13 @@
   //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
   // 12-08 사용자 "수급 버튼을 비중 막대 칸 오른쪽 아래에 두고 누르면 아래에 보이게" — 펼침은 기억
   let flowOpen = (() => { try { return localStorage.getItem("sc:rlFlow") === "1"; } catch (e) { return false; } })();
+  // 12-15 사용자 "드러내 놓으면 별로, 수급 버튼 옆에", "거래대금 흐름": 1위 흐름은 '거래대금 흐름' 버튼을 눌렀을 때만(펼침 기억)
+  let tlOpen = (() => { try { return localStorage.getItem("sc:rlTl") === "1"; } catch (e) { return false; } })();
   document.addEventListener("click", (e) => {
-    if (!e.target.closest?.("#rdLive .rl-fbtn")) return;
-    flowOpen = !flowOpen; try { localStorage.setItem("sc:rlFlow", flowOpen ? "1" : "0"); } catch (err) {}
+    const tb = e.target.closest?.("#rdLive .rl-tbtn");
+    if (!tb && !e.target.closest?.("#rdLive .rl-fbtn")) return;
+    if (tb) { tlOpen = !tlOpen; try { localStorage.setItem("sc:rlTl", tlOpen ? "1" : "0"); } catch (err) {} }
+    else { flowOpen = !flowOpen; try { localStorage.setItem("sc:rlFlow", flowOpen ? "1" : "0"); } catch (err) {} }
     const b = document.getElementById("rdLive"); const bd = b?.querySelector(".rl-body"); if (!bd || !FILE) return;
     const ts = times(), at = atIdx < 0 ? null : ts[atIdx], R = window.Radar.build(FILE, window, NEWS, at); if (!R) return;
     bd.innerHTML = body(R, at); html = b.innerHTML;
@@ -136,11 +140,58 @@
   }
   // 돈 비중 막대(12-08 사용자 "이건 왜 없어졌나"): radar.html과 같은 막대+범례, 개별이슈는 회색
   function mix(R) {
+    const tl = tline(R); if (!tl) setTC(R.themes.map((t) => t.name)); // 색 번호는 지난 시각 테마까지 한 번에 정해 위·아래 막대·카드 색을 맞춤
     const solo = R.solo.reduce((a, x) => a + x.amt, 0), tot = R.themes.reduce((a, t) => a + t.sum, 0) + solo;
     if (!tot) return "";
     return `<div class="rd-mix card"><div class="mx-bar">${R.themes.map((t, i) => `<i style="flex:${t.sum};--tc:${tc(t.name)}"></i>`).join("")}${solo ? `<i class="etc" style="flex:${solo}"></i>` : ""}</div>`
       + `<div class="mx-lg">${R.themes.slice(0, 5).map((t, i) => `<span style="--tc:${tc(t.name)}"><i></i>${esc(t.name)} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
-      + (FILE ? `<button type="button" class="rl-fbtn${flowOpen ? " on" : ""}" aria-expanded="${flowOpen}">수급<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>` : "") + `</div>`;
+      + (tl && tlOpen ? tl : "")
+      + (FILE ? `<div class="rl-btns">${tl ? `<button type="button" class="rl-fbtn rl-tbtn${tlOpen ? " on" : ""}" aria-expanded="${tlOpen}">거래대금 흐름<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>` : ""}<button type="button" class="rl-fbtn${flowOpen ? " on" : ""}" aria-expanded="${flowOpen}">수급<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button></div>` : "") + `</div>`;
+  }
+  // 시간대별 돈 이동(12-14 사용자 "타임라인 대신 우린 바가 있는 거 아닌가?" → 티마 타임라인보다 한눈에):
+  //  지금 막대 아래에 10:00·12:30·마감 막대를 가늘게 쌓아 '오전엔 A, 오후엔 B'를 바로 비교. 보고 있는 시각(되감기 포함)보다 앞선 시각만.
+  //  1위가 바뀌었거나 한 테마 비중이 5%p↑ 늘면 그 막대 밑에 테마+그 시각 재료 한 줄. 색은 위 막대와 같은 테마 색
+  const TL_CP = [["09:30", "09:30"], ["10:00", "10:00"], ["12:30", "12:30"], ["15:30", "마감"]];
+  const TLC = new Map();
+  function tlBuild(t) {
+    const k = `${FILE.date}|${FILE.src || ""}|${t}|${NEWS ? JSON.stringify(NEWS).length : 0}`;
+    if (!TLC.has(k)) { let R = null; try { R = window.Radar.build(FILE, window, NEWS, t); } catch (e) {} if (TLC.size > 40) TLC.clear(); TLC.set(k, R); }
+    return TLC.get(k);
+  }
+  const tlShare = (R) => {
+    const solo = R.solo.reduce((a, x) => a + x.amt, 0), tot = R.themes.reduce((a, t) => a + t.sum, 0) + solo;
+    return { tot, solo, m: new Map(R.themes.map((t) => [t.name, tot ? (t.sum / tot) * 100 : 0])) };
+  };
+  function tline(R) {
+    // 12-15 사용자 "돈비중흐름 난해해": 가는 막대 여러 줄 대신 '1위 이어달리기' 한 줄. 같은 1위가 이어지면 하나로, 누르면 그 시각으로
+    if (!FILE || FILE.src === "pre" || !R?.t) return "";
+    const all = times(), ts = all.filter((x) => x >= "09:00"), rows = [], seen = new Set();
+    for (const [cp, lb] of TL_CP) {
+      if (cp >= R.t) break;
+      const t = ts.filter((x) => x <= cp).pop();
+      if (!t || seen.has(t)) continue;
+      const P = tlBuild(t); if (!P?.themes?.length) continue;
+      seen.add(t); rows.push({ lb, i: all.indexOf(t), R: P });
+    }
+    if (!rows.length) return "";
+    rows.push({ lb: atIdx < 0 ? (!DAY && FILE.date === kDay() ? "지금" : R.t) : R.t, i: atIdx, R, now: true });
+    const names = [...R.themes.map((t) => t.name)];
+    for (const r of rows) for (const t of r.R.themes) if (!names.includes(t.name)) names.push(t.name);
+    setTC(names);
+    const L = [];
+    // 12-15 사용자 "확연한 것만", "확연한 조정, 확연한 이동": 새 1위가 앞 1위보다 그 시각 비중 10%p↑ 앞설 때만 '바뀜'. 아니면 앞 1위가 이어진 것으로 봄. 바뀜이 없으면 버튼도 안 띄움
+    const GAP = 10;
+    for (const r of rows) {
+      const top = r.R.themes[0]; if (!top) continue; const S = tlShare(r.R);
+      // 확연한 이동 = 새 1위가 10%p↑ 앞섬, 확연한 조정 = 앞 1위 비중이 직전 막대보다 10%p↑ 줄어듦 — 둘 다일 때만
+      const pv = L.at(-1), same = pv && (pv.top.name === top.name || (S.m.get(top.name) || 0) - (S.m.get(pv.top.name) || 0) < GAP || pv.p - (S.m.get(pv.top.name) || 0) < GAP);
+      if (same) { if (r.now) { const keep = r.R.themes.find((t) => t.name === pv.top.name) || top; L[L.length - 1] = { ...r, top: keep, p: Math.round(S.m.get(keep.name) || 0), from: pv.from || pv.lb }; } continue; }
+      L.push({ ...r, top, p: Math.round(S.m.get(top.name) || 0) });
+    }
+    if (L.length < 2) return "";
+    const last = L.at(-1), why = window.Radar.clean(last.top.why?.title || last.top.stocks?.find((x) => x.news?.title)?.news.title || "");
+    return `<div class="mx-tl"><p class="tl-h">거래대금 1위 흐름</p><div class="tl-run">${L.map((x, k) => `${k ? '<span class="ar">→</span>' : ""}<button type="button" class="tl-st" data-i="${x.now ? -1 : x.i}" style="--tc:${tc(x.top.name)}"><span class="t">${esc(x.from ? x.from + "~" + x.lb : x.lb)}</span><b>${esc(x.top.name)}</b><span class="p">${x.p}%</span></button>`).join("")}</div>`
+      + (why ? `<p class="tl-why"><b style="--tc:${tc(last.top.name)}"><i></i>${esc(last.top.name)}</b> ${esc(why)}</p>` : "") + `</div>`;
   }
   // 12-08 사용자: '전일 주도테마·주도주' 바 하나만 누르면 주도테마·주도주 → 핫한 특징테마 → 특징주 → 신고가 순서로 쭉
   function foldPrev(b) {
@@ -282,9 +333,32 @@
     }
     return `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t rl-tt">${ttl(R)}</span><span class="fl-live rl-dot"${dotOn() ? "" : " hidden"} title="1분마다 갱신"><i></i></span>${dayPick()}<a class="all" href="radar.html${DAY ? `?d=${DAY}` : ""}" aria-label="전체 보기">전체 ›</a></div>`
       + (hintSeen() ? "" : `<p class="rl-hint">◀ 밀어서 지난 흐름 보기</p>`)
-      + `<div class="rd-time rl-time"><span class="rl-t0">${esc(ts[0] || "09:00")}</span><input type="range" class="rl-at" min="0" max="${ts.length - 1}" value="${atIdx < 0 ? ts.length - 1 : atIdx}" aria-label="시각" /></div>`
+      + `<div class="rd-time rl-time"><span class="rl-t0">${esc(ts[0] || "09:00")}</span><div class="rl-sw"><input type="range" class="rl-at" min="0" max="${ts.length - 1}" value="${atIdx < 0 ? ts.length - 1 : atIdx}" aria-label="시각" />${tks(ts)}</div></div>`
       + `<div class="rl-body">${body(R, at)}</div>`;
   }
+  // 시각 버튼(12-15 사용자 "티마처럼 바에 타임라인 드러나게"): 되감기 막대 밑에 09:30·10:00·12:30·마감·지금 버튼, 누르면 카드·막대 전체가 그 시각으로
+  const TK = [["09:30", "09:30"], ["10:00", "10:00"], ["12:30", "12:30"], ["15:30", "마감"]];
+  function tks(ts) {
+    if (FILE?.src === "pre" || ts.length < 2) return "";
+    const last = ts.length - 1, out = [], used = new Set();
+    for (const [cp, lb] of TK) {
+      const i = ts.reduce((k, t, j) => (t <= cp ? j : k), -1);
+      if (i < 0 || i >= last || used.has(i) || ts[last] <= cp) continue;
+      if (out.length && (i - out.at(-1)[0]) / last < 0.12) continue; // 글자 겹치면 앞 것만
+      used.add(i); out.push([i, lb]);
+    }
+    if (!out.length) return "";
+    // 12-15 사용자 "버튼 줄로 드러내면 별로" → 막대 밑 작은 눈금(그 시각 자리에), 누르면 그 시각으로
+    return `<div class="rl-tk" role="group" aria-label="시각 고르기">${out.map(([i, lb]) => `<button type="button" data-i="${i}" style="--x:${(i / last).toFixed(4)}"${i === atIdx ? ' class="on"' : ""}>${esc(lb)}</button>`).join("")}</div>`;
+  }
+  const tkOn = (b) => b.querySelectorAll(".rl-tk button").forEach((x) => x.classList.toggle("on", +x.dataset.i === atIdx));
+  document.addEventListener("click", (e) => {
+    const k = e.target.closest?.("#rdLive .rl-tk button, #rdLive .tl-st"); if (!k || !FILE) return;
+    const sl = document.querySelector("#rdLive .rl-at"); if (!sl) return;
+    const i = +k.dataset.i; sl.value = i < 0 ? sl.max : i;
+    if (!hintSeen()) { try { localStorage.setItem("sc:rlHint", "1"); } catch (err) {} document.querySelector("#rdLive .rl-hint")?.remove(); }
+    slEl = sl; seek();
+  });
   // 되감기: 손가락 따라 input이 연달아 와도 화면은 한 프레임에 한 번만 다시 그림
   let slRaf = 0, slEl = null;
   document.addEventListener("input", (e) => {
@@ -300,6 +374,7 @@
     b.querySelector(".rl-body").innerHTML = body(R, at);
     b.querySelector(".rl-tt").innerHTML = ttl(R); // NXT는 시각 위 작은 글씨(12-09)
     b.querySelector(".rl-dot").hidden = !dotOn();
+    tkOn(b);
     html = b.innerHTML; // 다시 계산(compose) 대신 지금 그린 화면을 그대로 기억
   }
   // 1분 갱신으로 다시 그려도 넘겨 둔 장은 그대로(테마 이름으로 기억)
