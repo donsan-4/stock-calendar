@@ -383,6 +383,8 @@
     if (Date.now() - last < 50 * 1000) return;
     last = Date.now();
     try {
+      // 12-15 사용자 "근원 PPI 안 나온다": 브랜치 raw 주소는 GitHub가 최대 5분 묵혀서 새 값이 늦게 보임 → 최신 번호(sha) 고정 주소로(relay.js dsFile), 안 되면 예전처럼
+      if (window.dsFile) { render(await window.dsFile("market-data", "market.json")); return; }
       const res = await fetch(`${SRC}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" });
       if (res.ok) render(await res.json());
     } catch {}
