@@ -10,13 +10,13 @@
   <meta property="og:url" content="https://donsan.kr/" />
   <link rel="canonical" href="https://donsan.kr/" />
   <meta property="og:title" content="돈산 국장노트" />
-  <meta property="og:description" content="12/11 주도섹터: 정보보안(엔키화이트햇), 로봇(한국피아이엠·빅웨이브로보틱스) · 증시 일정·이슈 · 당일뉴스" />
-  <meta property="og:image" content="https://donsan.kr/og.png?v=2026-12-11" />
+  <meta property="og:description" content="12/14 주도섹터: 정보보안/양자암호(엔키화이트햇·안랩) · 증시 일정·이슈 · 당일뉴스" />
+  <meta property="og:image" content="https://donsan.kr/og.png?v=2026-12-14" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:image:alt" content="최근 주도섹터·주도주 요약 카드" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="https://donsan.kr/og.png?v=2026-12-11" />
+  <meta name="twitter:image" content="https://donsan.kr/og.png?v=2026-12-14" />
   <meta name="theme-color" content="#f3f4f1" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -76,6 +76,16 @@
       }
     } catch (e) {}
     window.goatcounter = {
+      // 12-14 사용자 "국장, 미장 사람들 유입 나눠줘": 미장노트로 열린 방문은 경로 '/us'로, 국장노트는 그대로 '/'(?note= 꼬리표는 떼서 한 줄로 모음)
+      path: function (p) {
+        try {
+          var u = new URL(p || location.pathname + location.search, location.origin);
+          u.searchParams.delete("note");
+          var q = u.searchParams.toString();
+          if (u.pathname === "/" || u.pathname === "/index.html") return document.documentElement.dataset.note === "us" ? "/us" : "/" + (q ? "?" + q : "");
+          return u.pathname + (q ? "?" + q : "");
+        } catch (e) { return p; }
+      },
       referrer: function (r) {
         if (tag) return TAGS[tag] || tag;
         try {
@@ -259,7 +269,7 @@
   <script src="data/events.js?v=20261212-1"></script>
   <script src="data/leaders.js"></script>
   <script src="data/leaders-auto.js"></script>
-  <script src="data/sectormap.js?v=20261214-4"></script>
+  <script src="data/sectormap.js?v=20261215-sc"></script>
   <!-- data/themes-hist.js(자체 테마 표)는 12-07 사용자 결정으로 화면에 안 씀: 하승훈 자료 기준 유지, 정확도 오르면 다시 켬 -->
   <script src="data/premarket.js"></script>
   <script src="data/autonews.js"></script>
@@ -275,12 +285,12 @@
   <script src="relay.js?v=20261209-r1"></script>
   <!-- 1분 시황 카드 자료를 큰 스크립트(app.js) 돌기 전에 먼저 받기 시작 (12-09 PageSpeed LCP), lesson.js 가 이어받음 -->
   <script>try{window.__briefP=window.dsFile("brief-data","content.json")}catch(e){}</script>
-  <script src="radar-live.js?v=20261215-tl2"></script>
+  <script src="radar-live.js?v=20261215-tl3"></script>
   <script src="app.js?v=20261214-ai5"></script>
   <script src="data/nightfut.js?v=20261207-1"></script>
-  <script src="market.js?v=20261211-sw6"></script>
-  <script src="usnote.js?v=20261212-us45"></script>
-  <script src="seen.js?v=20261209-1"></script>
+  <script src="market.js?v=20261214-ck1"></script>
+  <script src="usnote.js?v=20261214-ck2"></script>
+  <script src="seen.js?v=20261214-us1"></script>
   <script src="invest.js?v=20261214-nq"></script>
   <script src="lesson.js?v=20261212-wk2"></script>
   <!-- 화면 밀림 막기(12-09 PageSpeed CLS 0.7): 스크립트 사이 반쯤 그려진 화면을 안 보이게 숨겼다가, 다 그린 뒤 한 번에 보여 줌 -->

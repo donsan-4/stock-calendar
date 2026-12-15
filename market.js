@@ -218,7 +218,7 @@
     const V = L || U;
     const pct = (v) => `<b class="us-pct${v < 0 ? " dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(2)}%</b>`;
     const row = (k, name, body) => `<div class="mx-row mx-${k}"><span class="mx-k">${name}</span><span class="mx-v">${body}</span></div>`;
-    const LV = { rich: "많음", mid: "보통", dry: "적음" }, lvOf = (r) => r >= 1.2 ? "rich" : r <= 0.8 ? "dry" : "mid";
+    const LV = { rich: "많음", mid: "보통", dry: "적음" }, lvOf = (r) => (r = Math.round(r * 10) / 10) >= 1.2 ? "rich" : r <= 0.8 ? "dry" : "mid"; // 화면에 보이는 소수 한 자리로 판정(1.19배가 "1.2배 보통"으로 보이던 것)
     const vl = (id, nm) => { const v = U.vol?.[id]; if (!v) return ""; const lv = lvOf(v.r); return `<span class="mx-ln"><span class="mx-t">${nm} 거래량 <small class="mx-r${lv === "mid" ? "" : " " + lv}">평소 ${v.r.toFixed(1)}배</small></span><b class="mx-lv ${lv}" title="${nm} 지수 거래량이 직전 60거래일 평균의 ${v.r.toFixed(2)}배 (1.2배 이상 많음, 0.8배 이하 적음)">${LV[lv]}</b></span>`; };
     const qty = U.vol ? `<span class="mx-mk2">${vl("ixic", "나스닥")}${vl("spx", "S&amp;P500")}</span>${L && U.d ? `<small class="usn-k">${dLb(U.d)} 마감 기준</small>` : ""}` : `<span class="mx-e">거래량 기록 준비 중</span>`;
     const stkOf = (n) => (V.stk || []).find((x) => x.k && (x.k === n || n.includes(x.k) || x.k.includes(n)));

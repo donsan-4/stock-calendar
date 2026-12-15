@@ -28,7 +28,7 @@
 
 /* 테마 카드: 흰 카드 + 윗줄 테마 색선 */
 .rd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; align-items: start; }
-.rd-card { position: relative; background: var(--surface); border-radius: 14px; padding: 13px 14px 10px; box-shadow: var(--shadow-sm); overflow: hidden; }
+.rd-card { position: relative; background: var(--surface); border-radius: 14px; padding: 13px 14px 10px; box-shadow: var(--shadow-sm); overflow: hidden; min-width: 0; }
 .rd-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--tc); }
 .rd-h { display: flex; align-items: baseline; gap: 7px; min-height: 22px; }
 .rd-h .rk { font-family: var(--rd-mono); font-size: 11.5px; font-weight: 700; color: var(--tc); flex: none; }
@@ -103,7 +103,7 @@ a.rd-why:hover { color: var(--text); }
 
 @media (max-width: 560px) {
   .rd-ctl { margin-left: 0; width: 100%; }
-  .rd-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rd-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   .rd-card { padding: 11px 10px 8px; border-radius: 12px; }
   .rd-h { gap: 5px; }
   .rd-h .rk { display: none; }
