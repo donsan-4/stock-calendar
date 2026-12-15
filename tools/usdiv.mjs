@@ -23,8 +23,14 @@ const etDay = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Americ
 
 // 나스닥: data.dividends.rows[{exOrEffDate, paymentDate, recordDate, declarationDate, amount, type}] (최근 것이 위)
 async function fromNasdaq(sym) {
-  const j = await getJson(`https://api.nasdaq.com/api/quote/${encodeURIComponent(sym)}/dividends?assetclass=etf`, NQ);
-  const rows = j?.data?.dividends?.rows || [];
+  // NYSE 상장 ETF(SCHD, JEPI 등)는 etf로 빈 표가 오는 일이 있어 stocks로 한 번 더(12-15 첫 수집에서 지급일 빠짐)
+  let rows = [];
+  for (const ac of ["etf", "stocks"]) {
+    const j = await getJson(`https://api.nasdaq.com/api/quote/${encodeURIComponent(sym)}/dividends?assetclass=${ac}`, NQ);
+    rows = j?.data?.dividends?.rows || [];
+    if (rows.some((r) => ymd(r.paymentDate))) break;
+    console.warn(`[미장 배당] 나스닥 ${sym} ${ac}: 표 ${rows.length}줄, 지급일 없음 (${String(j?.status?.bCodeMessage?.[0]?.errorMessage || j?.message || "").slice(0, 80)})`);
+  }
   return rows.map((r) => ({ ex: ymd(r.exOrEffDate), pay: ymd(r.paymentDate), a: num(r.amount), t: String(r.type || "") }))
     .filter((r) => r.ex && r.a > 0 && !/stock|split/i.test(r.t)).map(({ t, ...r }) => r);
 }
@@ -64,13 +70,15 @@ export function divStats(sym, name, dv, price, today) {
     const ly = past.find((x) => x.ex.slice(0, 7) === addMonths(ex, -12).slice(0, 7));
     if (ly) ex = addMonths(ly.ex, 12);
     while (ex <= today) ex = addMonths(ex, step);
+    if (/-(01-01|12-25|07-04)$/.test(ex)) ex = addDays(ex, 1); // 미국 휴장일(새해, 성탄, 독립기념일)이면 다음 날
     const wd = new Date(ex + "T12:00:00Z").getUTCDay(); // 예상일이 주말이면 가까운 평일로
-    if (wd === 6) ex = addDays(ex, -1); else if (wd === 0) ex = addDays(ex, 1);
+    if (wd === 6) ex = addDays(ex, ex.endsWith("-01-02") ? 2 : -1); else if (wd === 0) ex = addDays(ex, 1);
     const gap = last.pay ? Math.round((Date.parse(last.pay) - Date.parse(last.ex)) / 864e5) : null;
     nx = { ex, pay: gap != null && gap >= 0 && gap < 60 ? addDays(ex, gap) : "", est: 1 };
   }
   // 지급 달(포트 짤 때 '몇 월에 들어오나'): 지급일 없으면 배당락 달
-  const months = [...new Set(year.map((x) => +(x.pay || x.ex).slice(5, 7)))].sort((a, b) => a - b);
+  // 월배당은 12달 모두(배당락이 달 끝·초에 걸려 한 달이 빠져 보이던 것, 12-15 JEPI 1월)
+  const months = f === "m" ? Array.from({ length: 12 }, (_, i) => i + 1) : [...new Set(year.map((x) => +(x.pay || x.ex).slice(5, 7)))].sort((a, b) => a - b);
   return {
     s: sym, n: name, f, p: Math.round(price * 100) / 100,
     y: price ? Math.round((sum / price) * 1e3) / 10 : null, // 연 배당률 %(최근 12개월 합 / 지금 가격)
