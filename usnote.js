@@ -277,17 +277,17 @@
       const show = divMore ? L : L.slice(0, N + 2);
       more = L.length - show.length;
       const rows = show.map((e) => {
-        const cells = Array.from({ length: 12 }, (_, i) => `<i class="${(e.mo || []).includes(i + 1) ? "on" : ""}${i + 1 === cm ? " now" : ""}"></i>`).join("");
+        const cells = Array.from({ length: 12 }, (_, i) => `<i class="${(e.mo || []).includes(i + 1) ? "on" : ""}${i + 1 === cm ? " now" : ""}">${i + 1}</i>`).join("");
         const open = divOpen === e.s;
         const hist = open ? `<div class="dv-hist"><div class="dv-sum"><span>1주 1년 배당<b>${dWon(e.sum, fx)}</b><small>${usd(e.sum)}</small></span>${e.nx ? `<span>다음 배당락${e.nx.est ? " 예상" : ""}<b>${dLb(e.nx.ex)}</b><small>입금 ${e.nx.pay ? dLb(e.nx.pay) : "미정"}</small></span>` : ""}</div><div class="dv-tb"><span>배당락</span><span>입금</span><span>1주 배당</span>${(e.h || []).slice(0, 12).map(([ex, pay, a]) => `<i>${ex.slice(2).replace(/-/g, ".")}</i><i>${pay ? pay.slice(2).replace(/-/g, ".") : "-"}</i><i>${usd(a)}</i>`).join("")}</div></div>` : "";
         return `<div class="dv-item${open ? " open" : ""}"><button type="button" class="dv-row" data-dvs="${esc(e.s)}" aria-expanded="${open}"><span class="dv-l"><b>${esc(e.s)}</b><small><em class="dv-f ${e.f}">${DIV_F[e.f] || ""}</em>${e.y != null ? `연 ${e.y.toFixed(1)}%` : ""}</small></span><span class="dv-mo" aria-label="배당 들어오는 달 ${(e.mo || []).join(", ")}월">${cells}</span><svg class="dv-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${hist}</div>`;
       }).join("");
-      body = `<div class="dv-mh"><span></span><span class="dv-mo">${Array.from({ length: 12 }, (_, i) => `<span${i + 1 === cm ? ' class="now"' : ""}>${i + 1}</span>`).join("")}</span><span></span></div>${rows}`;
+      body = rows;
     }
     const moreB = more > 0 || divMore ? `<button type="button" class="usn-more" data-dvmore aria-expanded="${divMore}">${divMore ? "접기" : `+${more}개 더보기`}</button>` : "";
     const note = divV === "up"
       ? "배당락일 전 미국 거래일 장 마감까지 갖고 있어야 받아요(한국 시각으로 배당락일 새벽 6시, 서머타임엔 5시 전). 날짜는 미국 기준이고, 국내 증권사 계좌엔 보통 입금일 하루 이틀 뒤 세금 15% 떼고 들어와요. 원화는 지금 환율로 바꾼 1주 기준 금액이에요. '예상'은 아직 발표 전이라 지난 기록으로 짐작한 날짜와 직전 배당이에요."
-      : "빨간 칸이 배당 들어오는 달이에요(최근 12개월 입금일 기준). 연 배당률은 최근 12개월 배당 합을 지금 가격으로 나눈 값이에요. 줄을 누르면 최근 기록이 펼쳐져요.";
+      : "빨간 칸이 배당 들어오는 달이에요(칸 안 숫자가 월, 최근 12개월 입금일 기준). 테두리 칸은 이번 달. 연 배당률은 최근 12개월 배당 합을 지금 가격으로 나눈 값이에요. 줄을 누르면 최근 기록이 펼쳐져요.";
     return `<section class="macro usn-box dv-box">${head("배당 달력", `${dLb(V.d)} 기준`)}<div class="dv-top">${seg}</div>${chips}<div class="dv-body">${body}</div>${moreB}<p class="usn-note">${note} 지난 기록을 모은 참고용이며 투자 권유가 아닙니다.</p></section>`;
   }
 
