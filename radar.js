@@ -19,6 +19,7 @@
     [/원전|원자력|SMR/i, "원전"], [/핵융합/, "핵융합"], [/초전도/, "초전도"], [/로봇|휴머노이드|액추에이터/, "로봇"],
     [/유리기판/, "유리기판"], [/소부장/, "반도체 소부장"], [/HBM|반도체|파운드리|웨이퍼|후공정|전공정/i, "반도체"], [/2차전지|이차전지|배터리|리튬|양극재|음극재|전고체/, "2차전지"],
     [/조선|LNG선|선박|해운/, "조선"], [/방산|방위|미사일|탄약/, "방산"], [/우주|위성|발사체|항공우주/, "우주항공"], [/항공주|항공사|(?<!M)LCC|저비용항공/, "항공"],
+    [/의료\s?AI|의료\s?인공지능|AI\s?진단|AI\s?판독/i, "의료AI"], // 12-15 사용자 "루닛은 의료AI": '의료'가 바이오 규칙에 먼저 걸려 바이오로 가던 것
     [/바이오|제약|신약|임상|치료제|비만|GLP|헬스케어|의료/i, "바이오"], [/스테이블|원화코인|지역화폐|전자결제|간편결제|핀테크/, "스테이블코인"], [/가상자산|비트코인|코인|블록체인|STO/i, "가상자산"],
     [/자율주행|전기차|자동차|완성차|SDV/i, "자동차"], [/게임|인터넷|플랫폼/, "인터넷·게임"], [/엔터|K팝|미디어|드라마|콘텐츠/i, "엔터·미디어"],
     [/화장품|뷰티|소비재/, "화장품·소비재"], [/재건|건설|SOC/i, "건설"], [/희토류|광물|게르마늄|구리|아연/, "희토류/광물"], [/남북|대북|북한/, "남북경협"],
@@ -48,6 +49,7 @@
   const CARD_MIN = 200; // 테마 카드에 넣는 대금 하한(12-14 사용자 "잡주는 빼")
   const MAIN_AMT = 300; // 카드 안 앞줄 대금 하한(12-14 사용자 "테마 카드가 너무 잡주야")
   const NEWS_MIN = 30; // [특징주] 기사 난 종목은 대금 30억↑(상한가는 대금 상관없이)면 레이더 목록에(보통은 등락률 상위 300억↑)
+  const FLOWT = /외국인 ['‘]|기관 ['‘]|순매[수도]/;
   const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const base = (n) => n.replace(/\d?우[B-C]?$/, "");
 
@@ -111,7 +113,7 @@
     (D.lead.get(n) || []).forEach(add);
     (D.recent.get(n) || []).slice(0, 3).forEach(add);
     const h = D.hist[n]; add(Array.isArray(h) ? h[0] : h);
-    if (nw?.[name]?.th && !/공격|피해|유출|침해|털고|악재|우려/.test(nw[name].title || "")) add(nw[name].th);
+    if (nw?.[name]?.th && !/공격|피해|유출|침해|털고|악재|우려/.test(nw[name].title || "") && !FLOWT.test(nw[name].title || "")) add(nw[name].th);
     return m;
   }
   function cands(name, D, nw) {
@@ -139,7 +141,7 @@
     if (af?.th) return { lock: canon(af.th), list: [canon(af.th)] };
     const out = new Map();
     const add = (t, w) => { const c = canon(t); if (c) out.set(c, Math.max(out.get(c) || 0, w)); };
-    const newsTh = nw?.[name]?.th ? canon(nw[name].th) : null;
+    const newsTh = nw?.[name]?.th && !FLOWT.test(nw[name].title || "") ? canon(nw[name].th) : null; // 수급 나열 기사('외국인 '루닛·카카오'…')는 재료가 아님(12-15 루닛이 증권·금융으로 간 일)
     (D.lead.get(n) || []).forEach((t, i) => add(t, 1.3 - i * 0.1));
     // 9개월 특징테마 기록: 30일 장마감 다음, 5년 표보다 앞(시장이 최근 그 종목을 산 테마)
     (D.recent.get(n) || []).slice(0, 3).forEach((t, i) => add(t, 1.22 - i * 0.06));
