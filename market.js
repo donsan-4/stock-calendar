@@ -384,11 +384,16 @@
     last = Date.now();
     try {
       // 12-15 사용자 "근원 PPI 안 나온다": 브랜치 raw 주소는 GitHub가 최대 5분 묵혀서 새 값이 늦게 보임 → 최신 번호(sha) 고정 주소로(relay.js dsFile), 안 되면 예전처럼
-      if (window.dsFile) { render(await window.dsFile("market-data", "market.json")); return; }
+      if (window.dsFile) { const d = await window.dsFile("market-data", "market.json"); render(d); keep(d); return; }
       const res = await fetch(`${SRC}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" });
-      if (res.ok) render(await res.json());
+      if (res.ok) { const d = await res.json(); render(d); keep(d); }
     } catch {}
   }
+  // 12-15 사용자 "새로고침하면 중간에 뜨는 화면 해결": 자료가 오기 전 '자료를 모으는 중' 빈 칸이 번쩍였음
+  //  → 마지막으로 받은 market.json 을 기기에 두고(sc:mkCache, 12시간) 먼저 그림, 새 자료 오면 그대로 덮음
+  const MK = "sc:mkCache";
+  function keep(d) { (window.requestIdleCallback || setTimeout)(() => { try { localStorage.setItem(MK, JSON.stringify({ at: Date.now(), d })); } catch {} }); }
+  try { const c = JSON.parse(localStorage.getItem(MK) || "null"); if (c?.d && Date.now() - c.at < 12 * 36e5) render(c.d); } catch {}
   load();
   setInterval(() => document.visibilityState === "visible" && load(), 60 * 1000);
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && load());

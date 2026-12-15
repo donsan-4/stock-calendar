@@ -86,10 +86,12 @@
   EVENTS.forEach((e) => { if (e.hot !== false && CORE_RE.test(e.title || "")) e.hot = true; });
   // 미국 일정 한국시간 (12-08 사용자 "매번 FOMC 한국시간 쳐본다"): events.js에 et(미국 동부시각 "14:00" · "장전" · "장후")만 적으면
   // 서머타임까지 자동 계산해 '한국 12.10(목) 04:00'으로 보여줌. 날짜 칸은 그대로 미국 날짜
+  // 12-15 속도 점검: 일정마다 Intl.DateTimeFormat 을 새로 만들던 것(첫 화면 CPU 약 0.17초, 폰 4배 느림 기준) → 한 번 만들어 재사용
+  let NY_FMT = null;
   const etToKst = (date, hm) => {
     const [y, mo, d] = date.split("-").map(Number), [h, mi] = hm.split(":").map(Number);
     const guess = Date.UTC(y, mo - 1, d, h, mi);
-    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+    const p = Object.fromEntries((NY_FMT ||= new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })).formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
     const off = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - guess; // 뉴욕 = UTC + off (-5h / 서머타임 -4h)
     const k = new Date(guess - off + 9 * 3600e3); // 한국 = UTC+9
     const pad = (n) => String(n).padStart(2, "0");
