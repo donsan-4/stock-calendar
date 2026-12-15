@@ -55,12 +55,32 @@ async function fromYahoo(sym, day = etDay) {
   }
 }
 
+// 야후 다음 배당 일정(calendarEvents: 배당락일 exDividendDate, 지급일 dividendDate). 나스닥이 NYSE 상장 ETF(SCHD, JEPI, SPY 등)는
+// "Dividend History for Non-Nasdaq symbols is not available"로 안 줘서(12-15 로그) 지급일은 여기서. 쿠키+crumb 한 번 받아 같이 씀
+let yCrumb = null;
+async function yahooAuth() {
+  if (yCrumb) return yCrumb;
+  const r = await fetch("https://fc.yahoo.com", { headers: { "User-Agent": UA }, redirect: "manual", signal: AbortSignal.timeout(15000) }).catch(() => null);
+  const ck = (r?.headers?.getSetCookie?.() || []).map((c) => c.split(";")[0]).join("; ");
+  const c = await fetch("https://query1.finance.yahoo.com/v1/test/getcrumb", { headers: { "User-Agent": UA, Cookie: ck }, signal: AbortSignal.timeout(15000) });
+  const crumb = (await c.text()).trim();
+  if (!c.ok || !crumb || crumb.length > 40 || /[<{ ]/.test(crumb)) throw new Error(`crumb 실패 HTTP ${c.status}`);
+  return (yCrumb = { ck, crumb });
+}
+async function yahooCal(sym) {
+  const { ck, crumb } = await yahooAuth();
+  const j = await getJson(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(sym)}?modules=calendarEvents&crumb=${encodeURIComponent(crumb)}`, { Cookie: ck });
+  const ce = j?.quoteSummary?.result?.[0]?.calendarEvents || {};
+  const t = (v) => (v?.raw ? etDay(v.raw * 1000) : typeof v === "number" ? etDay(v * 1000) : "");
+  return { ex: t(ce.exDividendDate), pay: t(ce.dividendDate) };
+}
+
 // 배당 주기: 최근 12개월 배당 횟수 → m(월) q(분기) h(반기) y(연)
 const freqOf = (n) => (n >= 10 ? "m" : n >= 3 ? "q" : n === 2 ? "h" : "y");
 const addDays = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const addMonths = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCMonth(x.getUTCMonth() + n); return x.toISOString().slice(0, 10); };
 
-export function divStats(sym, name, dv, price, today) {
+export function divStats(sym, name, dv, price, today, gap0 = null) {
   dv = [...dv].sort((a, b) => (a.ex < b.ex ? 1 : -1)); // 최근 것이 앞
   const yAgo = addDays(today, -365);
   const past = dv.filter((x) => x.ex <= today), year = past.filter((x) => x.ex > yAgo);
@@ -81,12 +101,19 @@ export function divStats(sym, name, dv, price, today) {
     if (/-(01-01|12-25|07-04)$/.test(ex)) ex = addDays(ex, 1); // 미국 휴장일(새해, 성탄, 독립기념일)이면 다음 날
     const wd = new Date(ex + "T12:00:00Z").getUTCDay(); // 예상일이 주말이면 가까운 평일로
     if (wd === 6) ex = addDays(ex, ex.endsWith("-01-02") ? 2 : -1); else if (wd === 0) ex = addDays(ex, 1);
-    const gap = last.pay ? Math.round((Date.parse(last.pay) - Date.parse(last.ex)) / 864e5) : null;
+    const gap = last.pay ? Math.round((Date.parse(last.pay) - Date.parse(last.ex)) / 864e5) : gap0;
     nx = { ex, pay: gap != null && gap >= 0 && gap < 60 ? addDays(ex, gap) : "", est: 1 };
   }
   // 지급 달(포트 짤 때 '몇 월에 들어오나'): 지급일 없으면 배당락 달
   // 월배당은 12달 모두(배당락이 달 끝·초에 걸려 한 달이 빠져 보이던 것, 12-15 JEPI 1월)
-  const months = f === "m" ? Array.from({ length: 12 }, (_, i) => i + 1) : [...new Set(year.map((x) => +(x.pay || x.ex).slice(5, 7)))].sort((a, b) => a - b);
+  // 지급일 없는 기록은 야후 일정의 배당락→지급 간격(gap0)으로 지급 달 어림(SPY 12월 배당락 → 1월 지급)
+  //  간격이 회차마다 조금씩 달라(SPY 41~43일) 날짜 말고 '몇 달 뒤'만: 배당락 일 + 간격을 32일 단위로 나눠 한 달씩
+  const payMo = (x) => {
+    if (x.pay) return +x.pay.slice(5, 7);
+    const m = +x.ex.slice(5, 7);
+    return gap0 != null ? ((m - 1 + Math.floor((+x.ex.slice(8, 10) + gap0) / 32)) % 12) + 1 : m;
+  };
+  const months = f === "m" ? Array.from({ length: 12 }, (_, i) => i + 1) : [...new Set(year.map(payMo))].sort((a, b) => a - b);
   return {
     s: sym, n: name, f, p: Math.round(price * 100) / 100,
     y: price ? Math.round((sum / price) * 1e3) / 10 : null, // 연 배당률 %(최근 12개월 합 / 지금 가격)
@@ -97,11 +124,13 @@ export function divStats(sym, name, dv, price, today) {
 }
 
 // prev = 이전 market.json usdiv. 12시간 안이면 그대로
+// 계산 방식을 바꾸면 VER을 올림 → 12시간 기다리지 않고 바로 다시 받음
+const VER = 3;
 export async function usDiv(prev, now = Date.now()) {
-  if (prev?.at && now - prev.at < 12 * 36e5 && (prev.list?.some((x) => x.m === "kr") || now - (prev.kt || 0) < 36e5)) return prev; // 국장이 없으면 1시간마다 다시 시도
+  if (prev?.v === VER && prev?.at && now - prev.at < 12 * 36e5 && (prev.list?.some((x) => x.m === "kr") || now - (prev.kt || 0) < 36e5)) return prev; // 국장이 없으면 1시간마다 다시 시도
   const today = etDay(now), old = new Map((prev?.list || []).map((x) => [x.s, x]));
   const list = [];
-  let nq = 0;
+  let nq = 0, yc = 0;
   for (const [sym, name] of DIV_ETF) {
     try {
       const Y = await fromYahoo(sym);
@@ -115,23 +144,46 @@ export async function usDiv(prev, now = Date.now()) {
           nq++;
         }
       } catch (e) { console.warn(`[미장 배당] 나스닥 ${sym}: ${e.message}`); }
-      const st = divStats(sym, name, dv, Y.p, today);
+      // 나스닥에 지급일이 없으면 야후 다음 배당 일정으로: 발표된 배당락·지급일, 그 간격으로 다음 지급일과 지급 달 어림
+      let gap0 = null, cal = null;
+      if (!dv.some((x) => x.pay)) {
+        try {
+          cal = await yahooCal(sym);
+          if (cal.ex && cal.pay && cal.pay >= cal.ex) {
+            gap0 = Math.round((Date.parse(cal.pay) - Date.parse(cal.ex)) / 864e5);
+            const hit = dv.find((x) => x.ex === cal.ex);
+            if (hit) hit.pay = cal.pay; // 이미 배당락이 지난 회차면 기록에 실제 지급일
+            yc++;
+          } else console.warn(`[미장 배당] 야후 일정 ${sym}: 배당락 ${cal.ex || "-"} 지급 ${cal.pay || "-"}`);
+        } catch (e) { console.warn(`[미장 배당] 야후 일정 ${sym}: ${e.message}`); }
+      }
+      const st = divStats(sym, name, dv, Y.p, today, gap0);
+      // 발표됐지만 야후 차트엔 아직 없는 다음 배당(배당락일이 오늘 뒤): 날짜는 확정, 금액은 지난 회차로 어림
+      if (st && cal?.ex > today && cal.pay && st.nx?.est) st.nx = { ex: cal.ex, pay: cal.pay, a: st.nx.a ?? st.h[0]?.[2], ae: 1 }; // ae = 금액만 어림;
       if (st) list.push(st); else if (old.has(sym)) list.push(old.get(sym));
     } catch (e) { console.warn(`[미장 배당] ${sym}: ${e.message}`); if (old.has(sym)) list.push(old.get(sym)); }
   }
-  console.log(`[미장 배당] ${list.length}/${DIV_ETF.length}개, 지급일(나스닥) ${nq}개`);
-  // 국장: 야후 배당 이벤트(배당락일, 원). 입금일 자료가 없어 어림: 12월 배당락(결산) = 105일 뒤(4월 중순), 그 밖 = 30일 뒤 → pe:1
+  console.log(`[미장 배당] ${list.length}/${DIV_ETF.length}개, 지급일(나스닥) ${nq}개, 야후 일정 ${yc}개`);
+  // 국장: 야후 배당 이벤트(배당락일, 원). 입금일 자료가 없어 어림: 주식은 12월 배당락(결산) = 105일 뒤(4월 중순), 그 밖 = 30일 뒤, ETF는 4일 뒤 → pe:1
   const kToday = kstDay(now);
   let kn = 0;
   for (const [code, name] of KR_DIV) {
     try {
       const Y = await fromYahoo(`${code}.KS`, kstDay);
-      const dv = Y.dv.map((x) => ({ ...x, pay: addDays(x.ex, x.ex.slice(5, 7) === "12" ? 105 : 30) }));
+      // ETF 분배금은 기준일(배당락 다음 영업일) 뒤 2영업일쯤 입금 → 배당락 + 4일(주말이면 월요일). 12-15 KODEX 월배당이 3월 지급으로 보이던 것
+      const etf = /^(TIGER|SOL|KODEX|ACE|RISE|PLUS|KBSTAR|HANARO|KOSEF|ARIRANG)\b/.test(name);
+      const kPay = (ex) => {
+        if (!etf) return addDays(ex, ex.slice(5, 7) === "12" ? 105 : 30);
+        let d = addDays(ex, 4); const w = new Date(d + "T12:00:00Z").getUTCDay();
+        if (w === 6) d = addDays(d, 2); else if (w === 0) d = addDays(d, 1);
+        return d;
+      };
+      const dv = Y.dv.map((x) => ({ ...x, pay: kPay(x.ex) }));
       const st = divStats(code, name, dv, Y.p, kToday);
       if (st) { list.push({ ...st, m: "kr", pe: 1, p: Math.round(Y.p) }); kn++; } else if (old.has(code)) list.push(old.get(code));
     } catch (e) { console.warn(`[국장 배당] ${code}: ${e.message}`); if (old.has(code)) list.push(old.get(code)); }
   }
   console.log(`[국장 배당] ${kn}/${KR_DIV.length}개`);
   if (!list.length) return prev || null;
-  return { at: now, d: today, list, ...(kn ? {} : { kt: now }) };
+  return { v: VER, at: now, d: today, list, ...(kn ? {} : { kt: now }) };
 }
