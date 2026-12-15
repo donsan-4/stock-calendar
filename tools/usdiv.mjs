@@ -11,6 +11,13 @@ export const DIV_ETF = [
   ["SPY", "S&P500"], ["VOO", "S&P500"], ["QQQ", "나스닥100"], ["TLT", "미국채 20년+"], ["SGOV", "미국채 0~3개월"], ["BND", "미국 채권 종합"],
 ];
 
+// 국장 대표 배당주와 국내 상장 월배당 ETF(12-15 사용자 "국장 대표 배당주도", 같은 칸에서 미장/국장 전환). 야후 .KS, 금액과 가격은 원
+export const KR_DIV = [
+  ["005930", "삼성전자"], ["105560", "KB금융"], ["055550", "신한지주"], ["086790", "하나금융지주"], ["316140", "우리금융지주"], ["024110", "기업은행"],
+  ["017670", "SK텔레콤"], ["033780", "KT&G"], ["005380", "현대차"],
+  ["458730", "TIGER 미국배당다우존스"], ["446720", "SOL 미국배당다우존스"], ["441640", "KODEX 미국배당커버드콜액티브"],
+];
+
 async function getJson(url, headers = {}) {
   const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json", ...headers }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -20,6 +27,7 @@ async function getJson(url, headers = {}) {
 const ymd = (s) => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s || "").trim()); return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : ""; };
 const num = (s) => { const v = +String(s ?? "").replace(/[$,\s]/g, ""); return Number.isFinite(v) ? v : 0; };
 const etDay = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+const kstDay = (t) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Seoul" });
 
 // 나스닥: data.dividends.rows[{exOrEffDate, paymentDate, recordDate, declarationDate, amount, type}] (최근 것이 위)
 async function fromNasdaq(sym) {
@@ -35,13 +43,13 @@ async function fromNasdaq(sym) {
     .filter((r) => r.ex && r.a > 0 && !/stock|split/i.test(r.t)).map(({ t, ...r }) => r);
 }
 // 야후: chart events.dividends {날짜: {amount, date}} (지급일 없음) + 지금 가격
-async function fromYahoo(sym) {
+async function fromYahoo(sym, day = etDay) {
   for (const host of ["query1", "query2"]) {
     try {
       const j = await getJson(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=2y&interval=1mo&events=div`);
       const r = j?.chart?.result?.[0];
       if (!r) throw new Error("빈 응답");
-      const dv = Object.values(r.events?.dividends || {}).map((x) => ({ ex: etDay(x.date * 1000), pay: "", a: x.amount })).sort((a, b) => (a.ex < b.ex ? 1 : -1));
+      const dv = Object.values(r.events?.dividends || {}).map((x) => ({ ex: day(x.date * 1000), pay: "", a: x.amount })).sort((a, b) => (a.ex < b.ex ? 1 : -1));
       return { p: r.meta?.regularMarketPrice || 0, dv };
     } catch (e) { if (host === "query2") throw e; }
   }
@@ -112,6 +120,18 @@ export async function usDiv(prev, now = Date.now()) {
     } catch (e) { console.warn(`[미장 배당] ${sym}: ${e.message}`); if (old.has(sym)) list.push(old.get(sym)); }
   }
   console.log(`[미장 배당] ${list.length}/${DIV_ETF.length}개, 지급일(나스닥) ${nq}개`);
+  // 국장: 야후 배당 이벤트(배당락일, 원). 입금일 자료가 없어 어림: 12월 배당락(결산) = 105일 뒤(4월 중순), 그 밖 = 30일 뒤 → pe:1
+  const kToday = kstDay(now);
+  let kn = 0;
+  for (const [code, name] of KR_DIV) {
+    try {
+      const Y = await fromYahoo(`${code}.KS`, kstDay);
+      const dv = Y.dv.map((x) => ({ ...x, pay: addDays(x.ex, x.ex.slice(5, 7) === "12" ? 105 : 30) }));
+      const st = divStats(code, name, dv, Y.p, kToday);
+      if (st) { list.push({ ...st, m: "kr", pe: 1, p: Math.round(Y.p) }); kn++; } else if (old.has(code)) list.push(old.get(code));
+    } catch (e) { console.warn(`[국장 배당] ${code}: ${e.message}`); if (old.has(code)) list.push(old.get(code)); }
+  }
+  console.log(`[국장 배당] ${kn}/${KR_DIV.length}개`);
   if (!list.length) return prev || null;
   return { at: now, d: today, list };
 }
