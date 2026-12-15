@@ -264,3 +264,33 @@ a.rd-why:hover { color: var(--text); }
 /* 초반 돈 몰림(12-10 사용자 "09:30에 1,000억 터진 애도 표시, 형광펜 or 밑줄" → 밑줄): 이름 밑 브랜드 빨강 얇은 줄 */
 .rd-ls .stk.e930, .rd-e9-key { text-decoration: underline; text-decoration-color: var(--brand); text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
 .rd-e9-key { margin-left: 8px; font-weight: 700; }
+
+/* 돈 1위 흐름(12-15): 지금 막대 아래 1위 이어달리기 한 줄 */
+.mx-tl { margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.tl-h { margin: 0 0 6px; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.tl-run { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; }
+.tl-run .ar { color: var(--muted); font-size: 12px; }
+.tl-st { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 5px 9px 5px 10px; border: 1px solid var(--line); border-left: 3px solid var(--tc); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.tl-st .t { font-size: 10.5px; font-family: var(--rd-mono); color: var(--muted); }
+.tl-st b { font-size: 12.5px; font-weight: 800; }
+.tl-st .p { font-size: 11px; font-family: var(--rd-mono); color: var(--text-2); }
+.tl-one { margin: 0; font-size: 12.5px; color: var(--text-2); }
+.tl-one b, .tl-why b { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
+.tl-one b i, .tl-why b i { width: 6px; height: 6px; border-radius: 2px; background: var(--tc); }
+.tl-why { margin: 8px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); word-break: keep-all; }
+#rdLive .rd-mix:has(.rl-fbtn):has(.mx-tl) { padding-bottom: 40px; }
+#rdLive .rd-mix:has(.mx-tl) .mx-lg { padding-right: 0; }
+
+/* 시각 눈금(12-15, 티마 타임라인처럼): 되감기 막대 밑 그 시각 자리에 작은 글씨, 고른 것만 브랜드 빨강 */
+#rdLive .rl-sw { position: relative; flex: 1; display: flex; }
+#rdLive .rl-sw:has(.rl-tk) { padding-bottom: 16px; }
+#rdLive .rl-tk { position: absolute; left: 11px; right: 11px; bottom: -2px; height: 16px; }
+#rdLive .rl-tk button { position: absolute; left: calc(var(--x) * 100%); transform: translateX(-50%); padding: 0 2px; border: 0; background: none; color: var(--muted); font: inherit; font-family: var(--rd-mono); font-size: 10.5px; font-weight: 600; line-height: 16px; cursor: pointer; }
+#rdLive .rl-tk button::before { content: ""; position: absolute; left: 50%; top: -6px; width: 1px; height: 5px; background: var(--line-strong); }
+#rdLive .rl-tk button.on { color: var(--brand); font-weight: 800; }
+
+/* 수급 옆 '거래대금 이동' 버튼(12-15): 두 버튼을 오른쪽 아래에 나란히 */
+#rdLive .rl-btns { position: absolute; right: 10px; bottom: 8px; display: flex; gap: 6px; }
+#rdLive .rl-btns .rl-fbtn { position: static; }
+#rdLive .rd-mix:has(.rl-tbtn) .mx-lg { padding-right: 0; padding-bottom: 30px; }
+#rdLive .rd-mix:has(.mx-tl) .mx-lg { padding-bottom: 0; }
