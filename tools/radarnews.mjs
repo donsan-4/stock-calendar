@@ -68,6 +68,10 @@ export function hubTheme(text) {
 }
 const kwTheme = (text) => hubTheme(text) || (THEME_KW.find(([re]) => re.test(text)) || [])[1] || null;
 // 기사의 '재료' 낱말(시세 말고 왜 오르는지를 말하는 제목)
+// 모회사·계열사 이름(12-15 위메이드맥스: 오늘 기사는 모회사 '위메이드' 중국 매각 임시주총뿐인데 제목에 '위메이드맥스'가 없어 못 찾음 → +4.9%→+12.4%)
+//  종목 이름 앞부분이 다른 상장사 이름(3자↑)이면 그 회사를 모회사 후보로. 자기 기사가 없을 때만 모회사 기사를 후보로 보고 Claude가 판단
+const LISTED = (() => { try { return new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "tools/bars-names.json"), "utf8")).filter(([, c]) => c).map(([n]) => n)); } catch { return new Set(); } })();
+export const parentOf = (n) => { for (let k = n.length - 1; k >= 3; k--) if (LISTED.has(n.slice(0, k))) return n.slice(0, k); return null; };
 const WHY_RE = /특징주|상한가|급등|강세|껑충|들썩|쑥|수혜|기대|계약|수주|공급|승인|돌파|최초|협력|MOU|인수|합병|출시|선정|흑자|최대|투자|지분|개발|허가|임상|관련주/;
 
 const CAND = new Map(); // 이번 실행에서 종목별로 모은 오늘 기사 후보(요약 포함, 저장 X)
@@ -83,7 +87,7 @@ export function pick(name, items, day, strict = false) {
   let ok = items.filter((it) => inDay(it) && own.test(it.title)
     && !/오늘의 특징주|특징주 모음|마감 특징주|장마감|마감시황|\[마감/.test(it.title)
     // 자동 시세 기사(주가 ○원 상승·거래대금 ○억·순매수·○위 상승률 등)는 '왜'가 없어 뺌(12-08)
-    && !/주가,? \d+월 \d+일|\d[\d,]*원(에)?\s*(마감|상승|하락|…|\.\.\.|,)|\d+(\.\d+)?% (상승|하락|올라|내려)|거래대금 [\d,]+억|순매[수도]|상승률|하락률|만주 거래|\[상한가 종목\]|\[하한가|상한가 종목|급등주|급락주|52주 신고가 종목/.test(it.title)
+    && !/주가,? \d+월 \d+일|\d[\d,]*원(에)?\s*(마감|상승|하락|…|\.\.\.|,)|\d+(\.\d+)?% (상승|하락|올라|내려)|거래대금 [\d,]+억|순매[수도]|외국인 ['‘]|기관 ['‘]|상승률|하락률|만주 거래|\[상한가 종목\]|\[하한가|상한가 종목|급등주|급락주|52주 신고가 종목/.test(it.title)
     && (it.title.replace(/^\s*\[[^\]]{0,10}\]\s*/, "").search(own) <= 12 || !new RegExp(`[·,]\\s*${reEsc(name)}|${reEsc(name)}\\s*·`).test(it.title))); // 12-08: "[특징주] 종목, …" 쉼표 뒤는 흔한 꼴이라 허용
     // 12-14: 여러 종목 나열 제목은 빼되, 제목 맨 앞 주어로 나란히 나온 것("화신, 화신정공 '보스턴다이나믹스 관련'…")은 그 회사들 기사라 살림
   if (strict) ok.splice(0, ok.length, ...ok.filter((it) => WHY_RE.test(it.title)));
@@ -197,6 +201,12 @@ async function main() {
       // 12-08: '종목 특징주' 최신순은 다른 종목 특징주에 밀려 대부분 못 찾음 → 이름을 따옴표로 묶고, 없으면 이름만 최신순
       let p = pick(nm, await news(`"${nm}" 특징주`), day);
       if (!p) p = pick(nm, await news(`"${nm}"`), day, true); // 이름만 검색은 재료 낱말 있는 제목만
+      const par = !p && parentOf(nm);
+      if (par) { // 모회사 기사(재료 낱말 있는 제목만) → 이 종목 후보로. 규칙만으론 확정 안 하고(via:"p") Claude 판정이 이유로 고를 때만 씀
+        await sleep(250);
+        const pp = pick(par, await news(`"${par}"`), day, true);
+        if (pp) { CAND.set(nm, (CAND.get(par) || []).map((it) => ({ ...it, parent: par }))); p = { ...pp, via: "p", parent: par }; }
+      }
       cache[n] = p ? { t: now, ...p } : cache[n]?.title ? { ...cache[n], t: now } : { t: now }; // 다시 찾다 못 찾으면 앞서 찾은 재료 유지
       console.log(`${n} → ${p ? `${p.th || "-"} · ${p.title}` : "못 찾음"}`);
       touched.add(n);
@@ -237,13 +247,14 @@ async function judge(day, now, cache, names, info, dry) {
   const shared = SWEPT.slice(0, 80).map((it, i) => ({ i, title: it.title }));
   const stocks = list.map((n) => {
     const x = info.get(n) || {};
-    return { n, rate: x.rate ?? null, amt: x.amt ?? null, arts: (CAND.get(n.replace(/\d?우[B-C]?$/, "")) || []).map((it, i) => ({ i, t: it.pub.slice(11, 16), title: it.title, sum: (it.desc || "").slice(0, 160) })) };
+    return { n, rate: x.rate ?? null, amt: x.amt ?? null, arts: (CAND.get(n.replace(/\d?우[B-C]?$/, "")) || []).map((it, i) => ({ i, t: it.pub.slice(11, 16), title: it.title, sum: (it.desc || "").slice(0, 160), ...(it.parent ? { parent: it.parent } : {}) })) };
   });
   const themesToday = [...new Set(Object.values(cache).map((v) => v?.th).filter(Boolean))];
   const sys = `너는 한국 주식 단타 트레이더의 장중 보조다. 오늘 급등하거나 거래대금이 몰린 종목마다 '왜 오르나'(재료)와 '시장이 그 재료로 묶는 테마'를 정한다.
 원칙:
 - 오늘 재료가 그 종목의 옛 테마보다 우선. 업종이 아니라 지금 시장이 그 종목을 사고파는 테마(현대차가 로봇 재료로 오르면 로봇).
 - arts(그 종목 이름이 제목이나 요약에 나온 오늘 기사) 중 오늘 오르는 이유를 가장 타당하게 설명하는 기사 하나를 a로. 종목 이름만 나오고 이유가 아닌 기사(시세 나열, 다른 회사 이야기, 시황 모음, 악재)는 고르지 마.
+- arts에 parent가 붙은 기사는 그 종목의 모회사·계열 회사 기사다. 모회사 소식(매각, 최대주주 변경, 합병, 지배구조)이 자회사 주가를 움직이는 게 분명하면 a로 고르고 th는 그 재료 이름(예: '위메이드 매각')으로.
 - arts에 이유가 없으면 shared(오늘 다른 종목 [특징주] 제목) 중 이 종목에도 같은 재료가 확실히 해당하는 것을 s로(예: 같은 업종 신약 승인 소식에 비만약주 동반 강세). 확실하지 않으면 a=-1, s=-1.
 - th: 테마 이름. 가능하면 목록(themes)의 이름을 그대로 쓰고, 시장이 'OO 관련주'라 부르는 고유 재료(예: 리벨리온)면 그 이름을 씀. 모르겠으면 null.
 - fit: 고른 기사가 그 테마 움직임을 얼마나 잘 설명하나 3=핵심 재료, 2=관련, 1=약함.
