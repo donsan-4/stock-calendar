@@ -321,6 +321,11 @@
   let PORT = [];
   try { PORT = (JSON.parse(localStorage.getItem("sc:usPort") || "[]") || []).filter((x) => x && x.s && x.q > 0); } catch {}
   let portPick = "SCHD", EXP = [];
+  // 넣는 단위(12-15 사용자 "주 단위로만 돼 있는데 원 단위로는 안 되나" → "둘 다 변환 가능하게"): 주 | 금액(만원). 금액이면 지금 가격, 환율로 주 수로 바꿔 저장(미장은 0.01주, 국장은 1주 단위)
+  let portU = "q", PX_R = FX0, PV_LIST = [];
+  try { if (localStorage.getItem("sc:usPortU") === "w") portU = "w"; } catch {}
+  const usdivList = () => PV_LIST;
+  const wonToQ = (e, man) => { const px = toW(e, e.p, PX_R); if (!px || !(man > 0)) return 0; const q = (man * 1e4) / px; return isKr(e) ? Math.floor(q) : Math.floor(q * 100) / 100; };
   const savePort = () => { try { localStorage.setItem("sc:usPort", JSON.stringify(PORT)); } catch {} };
   const P_COLORS = ["#C8323F", "#F2B48A", "#93BFEA", "#8FD3B4", "#C3A8E8", "#F5CF6B", "#EFA3C6", "#5DBCC0", "#C8D96F", "#8798E3"];
   const krwS = (w) => (w >= 1e8 ? `${(w / 1e8).toFixed(w >= 1e9 ? 0 : 1)}억` : w >= 1e4 ? `${Math.round(w / 1e4).toLocaleString("en-US")}만` : `${Math.round(w).toLocaleString("en-US")}`);
@@ -338,7 +343,10 @@
     const today = kDay(Date.now()), by = new Map(V.list.map((e) => [e.s, e])), R = fx || FX0;
     const H = PORT.filter((x) => by.has(x.s));
     const og = (kr, label) => { const xs = V.list.filter((e) => isKr(e) === kr); return xs.length ? `<optgroup label="${label}">${xs.map((e) => `<option value="${esc(e.s)}"${e.s === portPick ? " selected" : ""}>${esc(lbl(e))}  ${esc(sub(e))}</option>`).join("")}</optgroup>` : ""; };
-    const form = `<div class="pt-add"><select data-ptpick aria-label="종목 고르기">${og(false, "미장")}${og(true, "국장")}</select><label class="pt-q"><input type="number" inputmode="numeric" min="1" step="1" placeholder="수량" data-ptq aria-label="수량(주)"><span>주</span></label><button type="button" class="pt-btn" data-ptadd>담기</button></div>`;
+    PX_R = R; PV_LIST = V.list;
+    const isW = portU === "w", uL = isW ? "만원" : "주";
+    const uSeg = `<div class="pt-u" role="group" aria-label="넣는 단위"><span>넣는 단위</span><button type="button" data-ptu="q" aria-pressed="${!isW}">주</button><button type="button" data-ptu="w" aria-pressed="${isW}">금액</button></div>`;
+    const form = `<div class="pt-add"><select data-ptpick aria-label="종목 고르기">${og(false, "미장")}${og(true, "국장")}</select><label class="pt-q"><input type="number" inputmode="decimal" min="0" step="any" placeholder="${isW ? "금액" : "수량"}" data-ptq aria-label="${isW ? "금액(만원)" : "수량(주)"}"><span>${uL}</span></label><button type="button" class="pt-btn" data-ptadd>담기</button></div>`;
     // 비었으면 예시 포트: SCHD, JEPI, JEPQ 각 250만 원어치쯤(지금 가격, 환율로 수량 계산) = 약 750만 원
     const isEx = !H.length;
     if (isEx) {
@@ -355,9 +363,9 @@
     const hasUs = rows.some((r) => !isKr(r.e)), hasKrR = rows.some((r) => isKr(r.e));
     const taxL = `<div class="pt-tax"><span>세금 약 <b>${w(tax)}</b> (${[hasUs ? "미장 15%" : "", hasKrR ? "국장 15.4%" : ""].filter(Boolean).join(", ")}, 일반 계좌)</span>${yr > 2e7 ? `<em>배당이 1년 2,000만 원을 넘어 금융소득종합과세 대상이 될 수 있어요. 이자와 합쳐 따져요.</em>` : ""}</div>`;
     const bars = `<div class="pt-ch" role="img" aria-label="월별 예상 배당">${mon.map((v, i) => `<div class="pt-col${i + 1 === cm ? " now" : ""}"><span class="pt-v">${v > 0 ? krwS(v) : ""}</span><div class="pt-bar">${rows.filter((r) => r.m[i] > 0).map((r) => `<i style="height:${((r.m[i] / mx) * 100).toFixed(1)}%;background:${r.c}"></i>`).join("")}</div><span class="pt-m">${i + 1}월</span></div>`).join("")}</div>`;
-    const list = rows.map((r) => `<div class="pt-row"><i class="pt-dot" style="background:${r.c}"></i><span class="pt-nm"><b ${tkAttr(r.e)}>${esc(lbl(r.e))}</b><small>${isKr(r.e) ? "국장, " : ""}${DIV_F[r.e.f] || ""}, 연 ${r.e.y != null ? r.e.y.toFixed(1) : "-"}%</small></span><label class="pt-q sm"><input type="number" inputmode="numeric" min="0" step="1" value="${r.q}" data-ptedit="${esc(r.s)}" aria-label="${esc(lbl(r.e))} 수량"><span>주</span></label><span class="pt-yr"><b>${w(r.yr)}</b><small>세후 ${w(r.yr - r.tax)}</small></span><button type="button" class="pt-del" data-ptdel="${esc(r.s)}" aria-label="${esc(lbl(r.e))} 빼기">×</button></div>`).join("");
+    const list = rows.map((r) => `<div class="pt-row"><i class="pt-dot" style="background:${r.c}"></i><span class="pt-nm"><b ${tkAttr(r.e)}>${esc(lbl(r.e))}</b><small>${isW ? `${r.q.toLocaleString("en-US")}주, ` : isKr(r.e) ? "국장, " : ""}${DIV_F[r.e.f] || ""}, 연 ${r.e.y != null ? r.e.y.toFixed(1) : "-"}%</small></span><label class="pt-q sm"><input type="number" inputmode="decimal" min="0" step="any" value="${isW ? Math.round(r.val / 1e4) : r.q}" data-ptedit="${esc(r.s)}" aria-label="${esc(lbl(r.e))} ${isW ? "금액(만원)" : "수량(주)"}"><span>${uL}</span></label><span class="pt-yr"><b>${w(r.yr)}</b><small>세후 ${w(r.yr - r.tax)}</small></span><button type="button" class="pt-del" data-ptdel="${esc(r.s)}" aria-label="${esc(lbl(r.e))} 빼기">×</button></div>`).join("");
     const exB = isEx ? `<div class="pt-ex"><span><b>예시 포트</b> 약 ${w(val)}어치를 담아 봤어요. 수량을 고치면 내 포트로 저장되고, 새로 담으면 내 종목만으로 시작해요. 미장, 국장 섞어 담을 수 있어요.</span></div>` : "";
-    return `${exB}${sum}${taxL}${bars}<div class="pt-list">${list}</div>${form}<p class="usn-note">최근 12개월 배당 기록을 그대로 다시 받는다고 가정한 예상이에요(입금 달 기준, 지금 환율). 세금은 일반 계좌 기준으로 미국 직접 투자는 미국 원천징수 15%, 국장 주식과 국내 상장 ETF는 15.4%를 뺐어요. 국장 고배당 기업 분리과세 신청(2026~2028년), ISA, 연금 계좌는 따로 계산하지 않았어요. 국장 입금 달은 어림이에요. 담은 종목은 이 기기에만 저장돼요. 지난 기록을 모은 참고용이며 투자 권유나 세무 조언이 아닙니다.</p>`;
+    return `${exB}${sum}${taxL}${bars}${uSeg}<div class="pt-list">${list}</div>${form}<p class="usn-note">최근 12개월 배당 기록을 그대로 다시 받는다고 가정한 예상이에요(입금 달 기준, 지금 환율). 금액으로 넣으면 지금 가격으로 주 수를 바꿔 저장해요(미장은 소수점 0.01주까지, 국장은 1주 단위). 세금은 일반 계좌 기준으로 미국 직접 투자는 미국 원천징수 15%, 국장 주식과 국내 상장 ETF는 15.4%를 뺐어요. 국장 고배당 기업 분리과세 신청(2026~2028년), ISA, 연금 계좌는 따로 계산하지 않았어요. 국장 입금 달은 어림이에요. 담은 종목은 이 기기에만 저장돼요. 지난 기록을 모은 참고용이며 투자 권유나 세무 조언이 아닙니다.</p>`;
   }
 
   let VIEW = null, GAIN = null, viewAt = 0;
@@ -454,7 +462,7 @@
     const pk = e.target.closest("[data-ptpick]");
     if (pk) { portPick = pk.value; return; }
     const pe = e.target.closest("[data-ptedit]");
-    if (pe) { if (!PORT.length) PORT = EXP.map((x) => ({ ...x })); const q = Math.floor(+pe.value || 0), s0 = pe.dataset.ptedit; PORT = q > 0 ? PORT.map((x) => (x.s === s0 ? { ...x, q } : x)) : PORT.filter((x) => x.s !== s0); savePort(); render(); return; }
+    if (pe) { if (!PORT.length) PORT = EXP.map((x) => ({ ...x })); const s0 = pe.dataset.ptedit, e0 = usdivList().find((x) => x.s === s0), q = portU === "w" && e0 ? wonToQ(e0, +pe.value || 0) : Math.round((+pe.value || 0) * 100) / 100; PORT = q > 0 ? PORT.map((x) => (x.s === s0 ? { ...x, q } : x)) : PORT.filter((x) => x.s !== s0); savePort(); render(); return; }
     const t = e.target.closest("[data-dcfy],[data-dcfm],[data-dcty],[data-dctm]");
     if (!t || !DCA) return;
     const box = t.closest(".dc-rg"), v = (k) => box.querySelector(`[data-dc${k}]`).value;
@@ -496,11 +504,14 @@
     if (dvmk) { divMk = dvmk.dataset.dvmk; divMore = false; divOpen = null; render(); }
     if (e.target.closest("[data-dvmore]")) { divMore = !divMore; render(); }
     if (e.target.closest("[data-ptadd]")) {
-      const box = e.target.closest(".pt-add"), s0 = box.querySelector("[data-ptpick]").value, q = Math.floor(+box.querySelector("[data-ptq]").value || 0);
+      const box = e.target.closest(".pt-add"), s0 = box.querySelector("[data-ptpick]").value, v0 = +box.querySelector("[data-ptq]").value || 0, e0 = usdivList().find((x) => x.s === s0);
+      const q = portU === "w" && e0 ? wonToQ(e0, v0) : Math.round(v0 * 100) / 100;
       portPick = s0;
-      if (q > 0) { const o = PORT.find((x) => x.s === s0); if (o) o.q += q; else PORT.push({ s: s0, q }); savePort(); render(); }
+      if (q > 0) { const o = PORT.find((x) => x.s === s0); if (o) o.q = Math.round((o.q + q) * 100) / 100; else PORT.push({ s: s0, q }); savePort(); render(); }
       else box.querySelector("[data-ptq]").focus();
     }
+    const pu = e.target.closest("[data-ptu]");
+    if (pu) { portU = pu.dataset.ptu; try { localStorage.setItem("sc:usPortU", portU); } catch {} render(); return; }
     const pd = e.target.closest("[data-ptdel]");
     if (pd) { if (!PORT.length) PORT = EXP.map((x) => ({ ...x })); PORT = PORT.filter((x) => x.s !== pd.dataset.ptdel); savePort(); render(); }
     const dvs = e.target.closest("[data-dvs]");

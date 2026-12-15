@@ -3610,3 +3610,8 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .pt-tax b { font-weight: 800; color: var(--text); }
 .pt-tax em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--brand); }
 .dv-tk.long { font-size: 13px !important; line-height: 1.3; letter-spacing: -0.03em; }
+/* 내 포트 넣는 단위 주 | 금액(12-15) */
+.pt-u { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: 10px 0 2px; font-size: 12px; color: var(--muted); }
+.pt-u button { font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text-2); border: 0; background: var(--surface-3); padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.pt-u button[aria-pressed="true"] { background: var(--text); color: var(--surface); }
+.pt-q span { white-space: nowrap; }
