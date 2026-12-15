@@ -117,3 +117,45 @@ export async function econCal(prev, now = Date.now()) {
   console.log(`[美 지표] ${rows.length}건 받음(필드: ${[...keys].join(",")}), 보관 ${out.length}건, 실제 값 ${out.filter((x) => x.a).length}건(FRED로 ${nf}건)`);
   return { at: now, fa: now, list: out };
 }
+
+// 지표 발표를 속보 브리핑에 바로(12-15 사용자 "PPI 리얼 중요한데 어디에도 없네"): 해외 기사 RSS엔 PPI 발표 헤드라인이 안 잡혀 브리핑에서 빠짐
+//  → 실제 값이 채워진 중요(H) 지표는 Claude 없이 숫자 그대로 브리핑 맨 위에 한 건(실제·예상·이전만, 해석 X). 같은 묶음 값이 나중에 더 채워지면 그 글을 고쳐 씀
+const EF_FAM = [["CPI", /\bCPI\b/, "소비자물가지수(CPI)"], ["PPI", /\bPPI\b/, "생산자물가지수(PPI)"], ["고용", /Non-Farm Employment Change|^Unemployment Rate|Average Hourly/, "고용보고서"],
+  ["PCE", /PCE Price|Personal (Income|Spending)/, "개인소비지출(PCE) 물가"], ["소매판매", /Retail Sales/, "소매판매"], ["실업수당", /Unemployment Claims/, "신규 실업수당 청구"],
+  ["GDP", /GDP/, "GDP"], ["ISM 제조업", /ISM Manufacturing/, "ISM 제조업 지수"], ["ISM 서비스업", /ISM Services/, "ISM 서비스업 지수"], ["JOLTS", /JOLTS/, "JOLTS 구인건수"], ["ADP", /^ADP/, "ADP 민간고용"]];
+const EF_KO = { "CPI m/m": "전월비", "CPI y/y": "전년비", "Core CPI m/m": "근원 전월비", "Core CPI y/y": "근원 전년비", "PPI m/m": "전월비", "PPI y/y": "전년비", "Core PPI m/m": "근원 전월비", "Core PPI y/y": "근원 전년비",
+  "Non-Farm Employment Change": "비농업 고용", "Unemployment Rate": "실업률", "Average Hourly Earnings m/m": "시간당 임금 전월비", "PCE Price Index m/m": "전월비", "PCE Price Index y/y": "전년비", "Core PCE Price Index m/m": "근원 전월비", "Core PCE Price Index y/y": "근원 전년비",
+  "Personal Income m/m": "개인소득", "Personal Spending m/m": "개인소비", "Retail Sales m/m": "전월비", "Core Retail Sales m/m": "근원 전월비", "Unemployment Claims": "청구 건수" };
+const efNum = (s) => { const m = String(s || "").replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
+const etMs = (d, hm) => { for (const off of [4, 5]) { const t = Date.parse(`${d}T${hm}:00-0${off}:00`); const e = etParts(t); if (e.d === d && e.hm === hm) return t; } return Date.parse(`${d}T${hm}:00-05:00`); };
+export function econFlash(flash, econ, now = Date.now()) {
+  if (!econ?.list?.length) return flash;
+  const groups = new Map();
+  for (const x of econ.list) {
+    if (!x.t || x.i !== "H") continue;
+    const f = EF_FAM.find((g) => g[1].test(x.n));
+    if (!f) continue;
+    const k = `${x.d}|${x.t}|${f[0]}`;
+    if (!groups.has(k)) groups.set(k, { f, d: x.d, t: x.t, L: [] });
+    groups.get(k).L.push(x);
+  }
+  let list = [...(flash?.list || [])], n = 0;
+  for (const [k, g] of groups) {
+    const at = etMs(g.d, g.t), got = g.L.filter((x) => x.a);
+    if (!got.length || now - at > 6 * 36e5 || now < at) continue; // 발표 뒤 6시간 안만
+    got.sort((a, b) => /^Core/.test(a.n) - /^Core/.test(b.n));
+    const lab = (x) => EF_KO[x.n] || x.n, main = got[0];
+    const lab2 = (x) => lab(x).replace(/^근원 /, `근원 ${g.f[0]} `);
+    const cmp = (x) => { const a = efNum(x.a), f = efNum(x.f); return a == null || f == null ? "" : a === f ? `예상(${x.f})과 같았` : `예상(${x.f})보다 ${a > f ? "높았" : "낮았"}`; };
+    const sent = got.map((x, i) => { const c = cmp(x), subj = i ? `${lab2(x)}는` : `미국 ${g.f[2]} ${lab(x)}가`;
+      return `${subj} ${x.a}${c ? `로 ${c}` : "로 발표됐"}${x.p ? `고 이전 값은 ${x.p}였습니다.` : "습니다."}`; }).join(" ");
+    const t = `${g.f[0]} ${lab(main)} ${main.a}${main.f ? `, 예상 ${main.f}` : ""}`.slice(0, 40);
+    const item = { at: list.find((y) => y.ek === k)?.at || now, t, body: sent.slice(0, 320), mode: "live", src: [], tn: 1, cf: 1, ed: 1, mac: 1, ek: k, en: got.length };
+    const i = list.findIndex((y) => y.ek === k);
+    if (i >= 0) { if (list[i].en === got.length) continue; list[i] = item; } else list.unshift(item);
+    n++;
+  }
+  if (!n) return flash;
+  console.log(`[美 지표] 속보 브리핑 ${n}건 올림/고침`);
+  return { ...(flash || {}), list: list.sort((a, b) => b.at - a.at).slice(0, 30) };
+}
