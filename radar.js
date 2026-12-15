@@ -97,7 +97,8 @@
     // 12-15 '스테이블코인/지역화폐/핀테크'처럼 Claude가 붙인 긴 이름이 카드를 밀어냄 → 묶음 이름도 대표 이름으로(지역화폐/핀테크 → 스테이블코인, PR 574 사용자 결정)
     for (const g of W.RADAR_GROUP?.groups || []) { const nm = canon(g.name) || g.name; if (!gw.get(nm)) gw.set(nm, g.w || ""); for (const x of g.stocks || []) group.set(x, nm); }
     // 장중 Claude 카드 검사(12-15 사용자 "이러면 내가 장중 계속 봐야돼잖아", tools/radarnews.mjs cardCheck): 오늘 재료가 카드 재료와 안 맞는 종목 → 다른 카드(to) 또는 개별(null)
-    const kick = new Map(Object.entries(W.RADAR_GROUP?.out || {}));
+    // 자동 점검 고침(12-15 사용자 "니가 자체적으로 한번씩 점검하게 못하니", radarnews.mjs audit, 5분마다): 카드 검사보다 나중이고 더 꼼꼼하니 같은 종목이면 점검이 이김
+    const kick = new Map([...Object.entries(W.RADAR_GROUP?.out || {}), ...Object.entries(W.RADAR_GROUP?.audit || {}).map(([n, v]) => [n, v?.to || null])]);
     return { group, gw, kick, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec, long };
   }
 
