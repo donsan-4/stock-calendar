@@ -314,6 +314,7 @@ window.NEWS_DATES = {
   "https://www.nocutnews.co.kr/news/6621627": "2026-12-15T05:00",
   "https://www.pinpointnews.co.kr/news/articleView.html?idxno=512292": "2026-12-09T05:07",
   "https://www.pinpointnews.co.kr/news/articleView.html?idxno=513046": "2026-12-10T17:26",
+  "https://www.radiokorea.com/news/article.php?uid=512149": "2026-12-10T06:48",
   "https://www.sedaily.com/article/20122136": "2026-12-03T09:38",
   "https://www.sedaily.com/article/20122814": "2026-12-04T13:48",
   "https://www.sedaily.com/article/20123506": "2026-12-07T10:22",
