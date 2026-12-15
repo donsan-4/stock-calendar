@@ -98,7 +98,7 @@ export function divStats(sym, name, dv, price, today) {
 
 // prev = 이전 market.json usdiv. 12시간 안이면 그대로
 export async function usDiv(prev, now = Date.now()) {
-  if (prev?.at && now - prev.at < 12 * 36e5 && prev.list?.length) return prev;
+  if (prev?.at && now - prev.at < 12 * 36e5 && prev.list?.some((x) => x.m === "kr")) return prev; // 국장이 아직 없으면 바로 다시 받음
   const today = etDay(now), old = new Map((prev?.list || []).map((x) => [x.s, x]));
   const list = [];
   let nq = 0;
