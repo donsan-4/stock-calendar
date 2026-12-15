@@ -113,7 +113,7 @@
     (D.lead.get(n) || []).forEach(add);
     (D.recent.get(n) || []).slice(0, 3).forEach(add);
     const h = D.hist[n]; add(Array.isArray(h) ? h[0] : h);
-    if (nw?.[name]?.th && !/공격|피해|유출|침해|털고|악재|우려/.test(nw[name].title || "") && !FLOWT.test(nw[name].title || "")) add(nw[name].th);
+    if (nw?.[name]?.th && !/공격|피해|유출|침해|털고|악재|우려/.test(nw[name].title || "") && !FLOWT.test(nw[name].title || "") && !(canon(nw[name].th) === "바이오" && m.has("의료AI"))) add(nw[name].th);
     return m;
   }
   function cands(name, D, nw) {
@@ -141,7 +141,9 @@
     if (af?.th) return { lock: canon(af.th), list: [canon(af.th)] };
     const out = new Map();
     const add = (t, w) => { const c = canon(t); if (c) out.set(c, Math.max(out.get(c) || 0, w)); };
-    const newsTh = nw?.[name]?.th && !FLOWT.test(nw[name].title || "") ? canon(nw[name].th) : null; // 수급 나열 기사('외국인 '루닛·카카오'…')는 재료가 아님(12-15 루닛이 증권·금융으로 간 일)
+    let newsTh = nw?.[name]?.th && !FLOWT.test(nw[name].title || "") ? canon(nw[name].th) : null; // 수급 나열 기사('외국인 '루닛·카카오'…')는 재료가 아님(12-15 루닛이 증권·금융으로 간 일)
+    // 12-15 사용자 "루닛은 의료AI": 기사 규칙이 'AI 임상'을 바이오로 붙여도, 시장이 의료AI로 사 온 종목이고 제목이 AI를 말하면 의료AI
+    if (newsTh === "바이오" && mk?.has("의료AI") && /AI|인공지능/i.test(nw[name].title || "")) newsTh = "의료AI";
     (D.lead.get(n) || []).forEach((t, i) => add(t, 1.3 - i * 0.1));
     // 9개월 특징테마 기록: 30일 장마감 다음, 5년 표보다 앞(시장이 최근 그 종목을 산 테마)
     (D.recent.get(n) || []).slice(0, 3).forEach((t, i) => add(t, 1.22 - i * 0.06));
