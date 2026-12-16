@@ -5,3 +5,7 @@ android/app/build/
 android/local.properties
 *.jks
 *.keystore
+__pycache__/
+*.pyc
+.env
+keys.txt

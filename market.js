@@ -218,7 +218,7 @@
     const V = L || U;
     const pct = (v) => `<b class="us-pct${v < 0 ? " dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(2)}%</b>`;
     const row = (k, name, body) => `<div class="mx-row mx-${k}"><span class="mx-k">${name}</span><span class="mx-v">${body}</span></div>`;
-    const LV = { rich: "많음", mid: "보통", dry: "적음" }, lvOf = (r) => r >= 1.2 ? "rich" : r <= 0.8 ? "dry" : "mid";
+    const LV = { rich: "많음", mid: "보통", dry: "적음" }, lvOf = (r) => (r = Math.round(r * 10) / 10) >= 1.2 ? "rich" : r <= 0.8 ? "dry" : "mid"; // 화면에 보이는 소수 한 자리로 판정(1.19배가 "1.2배 보통"으로 보이던 것)
     const vl = (id, nm) => { const v = U.vol?.[id]; if (!v) return ""; const lv = lvOf(v.r); return `<span class="mx-ln"><span class="mx-t">${nm} 거래량 <small class="mx-r${lv === "mid" ? "" : " " + lv}">평소 ${v.r.toFixed(1)}배</small></span><b class="mx-lv ${lv}" title="${nm} 지수 거래량이 직전 60거래일 평균의 ${v.r.toFixed(2)}배 (1.2배 이상 많음, 0.8배 이하 적음)">${LV[lv]}</b></span>`; };
     const qty = U.vol ? `<span class="mx-mk2">${vl("ixic", "나스닥")}${vl("spx", "S&amp;P500")}</span>${L && U.d ? `<small class="usn-k">${dLb(U.d)} 마감 기준</small>` : ""}` : `<span class="mx-e">거래량 기록 준비 중</span>`;
     const stkOf = (n) => (V.stk || []).find((x) => x.k && (x.k === n || n.includes(x.k) || x.k.includes(n)));
@@ -383,10 +383,17 @@
     if (Date.now() - last < 50 * 1000) return;
     last = Date.now();
     try {
+      // 12-15 사용자 "근원 PPI 안 나온다": 브랜치 raw 주소는 GitHub가 최대 5분 묵혀서 새 값이 늦게 보임 → 최신 번호(sha) 고정 주소로(relay.js dsFile), 안 되면 예전처럼
+      if (window.dsFile) { const d = await window.dsFile("market-data", "market.json"); render(d); keep(d); return; }
       const res = await fetch(`${SRC}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" });
-      if (res.ok) render(await res.json());
+      if (res.ok) { const d = await res.json(); render(d); keep(d); }
     } catch {}
   }
+  // 12-15 사용자 "새로고침하면 중간에 뜨는 화면 해결": 자료가 오기 전 '자료를 모으는 중' 빈 칸이 번쩍였음
+  //  → 마지막으로 받은 market.json 을 기기에 두고(sc:mkCache, 12시간) 먼저 그림, 새 자료 오면 그대로 덮음
+  const MK = "sc:mkCache";
+  function keep(d) { (window.requestIdleCallback || setTimeout)(() => { try { localStorage.setItem(MK, JSON.stringify({ at: Date.now(), d })); } catch {} }); }
+  try { const c = JSON.parse(localStorage.getItem(MK) || "null"); if (c?.d && Date.now() - c.at < 12 * 36e5) render(c.d); } catch {}
   load();
   setInterval(() => document.visibilityState === "visible" && load(), 60 * 1000);
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && load());

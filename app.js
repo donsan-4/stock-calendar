@@ -86,10 +86,12 @@
   EVENTS.forEach((e) => { if (e.hot !== false && CORE_RE.test(e.title || "")) e.hot = true; });
   // 미국 일정 한국시간 (12-08 사용자 "매번 FOMC 한국시간 쳐본다"): events.js에 et(미국 동부시각 "14:00" · "장전" · "장후")만 적으면
   // 서머타임까지 자동 계산해 '한국 12.10(목) 04:00'으로 보여줌. 날짜 칸은 그대로 미국 날짜
+  // 12-15 속도 점검: 일정마다 Intl.DateTimeFormat 을 새로 만들던 것(첫 화면 CPU 약 0.17초, 폰 4배 느림 기준) → 한 번 만들어 재사용
+  let NY_FMT = null;
   const etToKst = (date, hm) => {
     const [y, mo, d] = date.split("-").map(Number), [h, mi] = hm.split(":").map(Number);
     const guess = Date.UTC(y, mo - 1, d, h, mi);
-    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+    const p = Object.fromEntries((NY_FMT ||= new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })).formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
     const off = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - guess; // 뉴욕 = UTC + off (-5h / 서머타임 -4h)
     const k = new Date(guess - off + 9 * 3600e3); // 한국 = UTC+9
     const pad = (n) => String(n).padStart(2, "0");
@@ -595,6 +597,33 @@
     ["FOMC", /FOMC|Federal Funds Rate/, /FOMC|기준금리/, 1], ["JOLTS", /JOLTS/, /JOLTS|구인/], ["미시간대 소비자심리", /UoM/, /미시간/]];
   const ecNum = (s) => { const m = String(s || "").replace(/,/g, "").match(/-?\d+(\.\d+)?/); if (!m) return null; let v = +m[0]; if (/K$/i.test(s)) v *= 1e3; else if (/M$/i.test(s)) v *= 1e6; else if (/B$/i.test(s)) v *= 1e9; return v; };
   // 12-11 사용자 "근원 CPI 전월비, CPI 전월비 중복, 깔끔하게": 표 한 개(머리 실제·예상·이전 한 번), 줄 이름에서 일정 제목에 있는 지표 이름(CPI 등)은 뺌
+  // 12-15 사용자 "PPI 아래에 구성 항목을 넣어줘, 근원이랑 등등 사람들이 좀 공부할 수 있게 i 해가지고": 표 아래 ⓘ 누르면 펼쳐지는 짧은 공부 노트
+  const EC_INFO = {
+    PPI: ["생산자물가지수(PPI)는 기업이 물건과 서비스를 팔 때 받는 가격입니다. 소비자 물가보다 한 단계 앞(생산 단계)의 물가예요.", [
+      ["최종수요(헤드라인)", "PPI 전체. 상품이 약 3분의 1, 서비스가 약 3분의 2입니다."],
+      ["근원 PPI", "식품과 에너지를 뺀 값. 날씨와 유가에 크게 흔들리는 걸 빼고 물가의 기본 흐름을 봅니다."],
+      ["식품, 에너지", "달걀, 휘발유처럼 매달 크게 오르내리는 항목이라 따로 떼어 봅니다."],
+      ["무역 서비스(유통 마진)", "도소매 업체가 남기는 마진. PPI만의 항목으로 출렁임이 커서 '식품, 에너지, 무역 제외' 값도 따로 봅니다."],
+      ["왜 중요한가", "기업 원가가 오르면 몇 달 뒤 소비자 가격(CPI)으로 넘어가는 경우가 많고, 의료비, 항공료 같은 일부 항목은 연준이 보는 PCE 물가 계산에 그대로 들어갑니다."]]],
+    CPI: ["소비자물가지수(CPI)는 가계가 사는 물건과 서비스 가격입니다. 시장이 가장 크게 반응하는 물가 지표예요.", [
+      ["헤드라인 CPI", "모든 품목을 합친 값."],
+      ["근원 CPI", "식품과 에너지를 뺀 값. 연준과 시장은 이쪽을 더 중요하게 봅니다."],
+      ["주거비", "집세와 자가 주거비. CPI의 약 3분의 1로 가장 큰 덩어리이고 천천히 움직입니다."],
+      ["서비스, 상품", "의료, 보험, 외식 같은 서비스는 임금과 함께 끈적하게 오르고, 중고차, 가전 같은 상품은 공급에 따라 빨리 바뀝니다."],
+      ["전월비, 전년비", "전월비는 지난달 대비 최근 속도, 전년비는 1년 동안 오른 폭입니다."]]],
+    PCE: ["개인소비지출(PCE) 물가는 연준이 2% 물가 목표를 잴 때 쓰는 공식 지표입니다.", [
+      ["근원 PCE", "식품과 에너지를 뺀 값. 연준이 금리를 정할 때 가장 많이 보는 숫자입니다."],
+      ["CPI와 차이", "주거비 비중이 더 작고 의료비 비중이 더 크며, 사람들이 소비를 바꾸면 품목 비중도 바뀝니다. 그래서 보통 CPI보다 조금 낮게 나옵니다."],
+      ["개인소득, 개인소비", "같은 날 함께 나오는 가계 소득과 지출. 소비가 버티는지 봅니다."]]],
+    고용보고서: ["매달 첫 금요일에 나오는 미국 일자리 성적표입니다.", [
+      ["비농업 고용", "농업을 뺀 일자리가 한 달에 몇 개 늘었는지. 가장 크게 반응하는 숫자입니다."],
+      ["실업률", "일할 의사가 있는 사람 중 일자리가 없는 비율."],
+      ["시간당 임금", "임금이 빨리 오르면 서비스 물가도 따라 오를 수 있어 물가 지표처럼 봅니다."]]],
+    소매판매: ["가게와 온라인에서 팔린 금액으로 미국 소비 경기를 봅니다.", [
+      ["소매판매", "전체 판매액의 전월 대비 변화."],
+      ["근원 소매판매", "자동차를 뺀 값. 값이 큰 자동차 판매에 휘둘리지 않고 소비 흐름을 봅니다."]]],
+  };
+  const ecInfo = (k) => { const I = EC_INFO[k]; return I ? `<details class="ec-info"><summary>ⓘ ${esc(k)} 구성 항목 알아보기</summary><p>${esc(I[0])}</p><dl>${I[1].map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></details>` : ""; };
   function ecRows(L) {
     const fam = EC_FAM.find((f) => L.every((x) => f[1].test(x.n)));
     const lab = (x) => { const k = EC_KO[x.n] || x.n, t = fam ? k.replace(fam[0], "").replace(/\s+/g, " ").trim() : k; return t || k; };
@@ -602,7 +631,7 @@
     return `<span class="ag-ec"><span class="ec-h"><span></span><span>실제</span><span>예상</span><span>이전</span></span>${L.slice().sort((a, b) => /^Core/.test(a.n) - /^Core/.test(b.n)).map((x) => {
       const a = ecNum(x.a), f = ecNum(x.f), dir = a != null && f != null && a !== f ? (a > f ? " up" : " dn") : "";
       return `<span class="ec-r"><span class="ec-n">${esc(lab(x))}</span>${cell(x.a, ` ec-a${dir}`)}${cell(x.f)}${cell(x.p)}</span>`;
-    }).join("")}</span>`;
+    }).join("")}${fam ? ecInfo(fam[0]) : ""}</span>`;
   }
   function ecMerge(d, base, hostOnly = false) { // hostOnly = 국장노트 일정이슈: 있는 일정에 값만 붙이고 새 일정은 안 더함
     const E = (window.MARKET_DATA?.econ?.list || []).filter((x) => x.d === d && !/Auction/.test(x.n) && (EC_KO[x.n] || x.i === "H"));

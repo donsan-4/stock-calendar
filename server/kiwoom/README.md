@@ -10,6 +10,7 @@
 | `run.sh` | cron이 부르는 한 번 실행. `PAUSED` 있으면 안 돎, 같은 작업 겹치면 건너뜀, 시간 제한 |
 | `crontab.txt` | 평일 07:25~23:59 매분 intraday, 15:50·17:50·21:50 movers. `update.sh`가 이대로 덮어씀 |
 | `update.sh` | 10분마다 저장소 받기 → 스크립트 복사 → crontab 갱신 |
+| `src/donsan_tgread.py` | 남의 시황 텔방(시황맨·주덕) 공개 미리보기(t.me/s)를 5분마다 읽어 새 글이 있으면 `tgread_pub.pem`으로 암호화해 movers-data `tgread/<날짜>.enc`. 키움 안 씀. 푸는 건 `tools/tgread/pull.py`(개인키는 프로젝트 비공개 폴더) |
 | `setup.sh` | 처음 한 번 설치(KST, 파이썬 venv, 스왑 1GB, cron). `PAUSED` 상태로 끝남 |
 
 서버 안 위치: `/opt/donsan/kiwoom` (= 노트북 `키움데이터` 폴더 모양: 스크립트 + `keys.txt` + `kiwoom_data/`).

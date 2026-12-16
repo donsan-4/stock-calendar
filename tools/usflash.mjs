@@ -10,7 +10,7 @@ const kstHour = (t) => new Date(t + 9 * 36e5).toISOString().slice(0, 13);
 const r2 = (v) => Math.round(v * 100) / 100;
 // 매크로 속보(12-11 사용자 "이런 지정학 이슈, 매크로 영향 주는 속보는 브리핑에 꼭 넣어줘": 미 하원 이란 전쟁 중단 결의안 → 유가 5% 급락이 브리핑에서 빠짐)
 //  지정학(전쟁, 휴전, 제재), 유가, 금리와 연준, 관세, 정부 셧다운처럼 시장 전체를 움직이는 소식은 점수와 상관없이 브리핑에 넣고, 있으면 제목과 첫 문장으로
-const MACRO = /전쟁|휴전|종전|결의안|공습|미사일|침공|제재|지정학|이란|이스라엘|중동|호르무즈|우크라|러시아|북한|대만 ?해협|유가|원유|OPEC|산유|국채|금리|연준|FOMC|파월|관세|셧다운|부채 ?한도|\bwar\b|ceasefire|truce|sanction|missile|strike on|invasion|geopolit|\bIran|Israel|Middle East|Hormuz|Ukrain|Russia|North Korea|Taiwan Strait|\boil\b|crude|OPEC|Treasur|yields?\b|\bFed\b|Powell|FOMC|rate (cut|hike)|tariff|shutdown|debt ceiling/i;
+const MACRO = /\bCPI\b|\bPPI\b|\bPCE\b|소비자물가|생산자물가|고용보고서|비농업|inflation|payrolls|전쟁|휴전|종전|결의안|공습|미사일|침공|제재|지정학|이란|이스라엘|중동|호르무즈|우크라|러시아|북한|대만 ?해협|유가|원유|OPEC|산유|국채|금리|연준|FOMC|파월|관세|셧다운|부채 ?한도|\bwar\b|ceasefire|truce|sanction|missile|strike on|invasion|geopolit|\bIran|Israel|Middle East|Hormuz|Ukrain|Russia|North Korea|Taiwan Strait|\boil\b|crude|OPEC|Treasur|yields?\b|\bFed\b|Powell|FOMC|rate (cut|hike)|tariff|shutdown|debt ceiling/i;
 export const isMacro = (x) => !!x && (x.b === 1 || MACRO.test(`${x.ko || ""} ${x.en || ""}`));
 const seenAt = (x) => x.fs || x.t;
 // 같은 사건 다시 올리지 않기(12-13 사용자 "주요뉴스 겁나중복": 베트남 무역협정, 중국 AI칩 우회로 차단 기사 두 건으로 17:45~21:12에 10분마다 19번 다시 씀)
@@ -212,7 +212,7 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
     try { done = await retone(list); } catch (e) { console.warn(`[미장 브리핑] 말투 다시 쓰기 실패: ${e.message}`); }
     return { ...prev, list, ...(done ? {} : { rt: now }) };
   }
-  const top = list[0];
+  const top = list.find((x) => !x.ek); // 지표 발표 글(econFlash, ek)은 정시 브리핑 시계에 안 셈
   if (!process.env.ANTHROPIC_API_KEY) return prev || null;
   const last = Math.max(top?.at || 0, prev?.tr || 0); // tr: 새 사실이 없어 Claude가 건너뛴 시각(같은 시간에 또 묻지 않게)
   const since = Math.max(top?.at || 0, now - 3 * 36e5);
@@ -263,6 +263,8 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
     "고를 기사: must 전부 + 시장 전체나 큰 섹터에 영향 있는 기사. 합쳐 최대 3개. 같은 사건을 다룬 기사가 여럿이면 하나만. recent(최근 6시간에 이미 올린 브리핑)에 있는 사건은 새 사실이 없으면 고르지 마라. 고를 게 없으면 {\"skip\":1}.",
     "d는 기사 본문 앞부분(영어)이다. " + FACT + " 기사를 소개하는 말('~짚은 기사네요', '~를 다뤘습니다', '~를 분석했습니다', '어떤 의미인지') 금지. 기사 속 사실 그 자체를 말하라.",
     "d가 비어 있으면 제목에 적힌 사실만 한 문장으로 쓴다. 제목이나 d가 분석, 의견, 질문, 전망형('~의 의미', '~할까', '~해야 할 이유')이라 전할 사실이 없으면 그 기사는 고르지 마라.",
+    "지난 일 다시 쓰기 금지(12-14 점검: 12월 7일 테슬라, 스페이스X 합병 결렬이 일주일 뒤 새 소식처럼 올라옴): d 속 사건이 kstNow보다 이틀 넘게 지난 일이고 그 뒤 새로 나온 사실이 없으면 그 기사는 고르지 마라. 새 사실이 있으면 그 새 사실을 제목과 첫 문장에 쓴다.",
+    "여러 소식을 모은 기사(오늘 알아야 할 N가지, 주간 프리뷰, 선물 동향 모음)는 그중 가장 중요한 사실 하나만 쓴다. 관계없는 소식을 한 제목이나 한 body에 묶지 마라. body에 없는 사실을 제목에 쓰지 마라.",
     "t: 그 기사의 사건 하나, 핵심 숫자가 있으면 넣어서, 26자 이내, 명사형으로 끝냄. 영어면 한국어로.",
     "가운뎃점(·) 금지. 매수, 매도, 추천, 유망, 주목 같은 투자 권유 표현 금지. 이모지 금지.",
     '답은 JSON 하나만: {"list":[{"i":0,"t":"...","body":"..."}]} 또는 {"skip":1}',

@@ -32,6 +32,7 @@ const fromTo = (v) => { const m = String(v).match(/^(.+?)\s*(?:→|->)\s*(.+)$/)
 const fmt = (v, d) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (it) => it.chg / (it.price - it.chg) * 100;
 
+const plain = (t) => String(t ?? "").replace(/\[\[-?(.+?)\]\]/g, "$1").replace(/~~(.+?)~~/g, "$1").replace(/\*\*(.+?)\*\*/g, "$1").replace(/\s*\n\s*/g, " ").trim();
 // ── 블록 종류 (장면 안에서 위→아래 순서대로)
 const B = {
   tag: (t) => `<div class="tagrow"><span class="chip tag" data-b="pop" data-t="${nextT()}">${esc(t)}</span></div>`,
@@ -81,17 +82,28 @@ function pageScene(s) {
   for (const b of blocks) { const k = Object.keys(b)[0]; if (k === "tag") continue; if (!B[k]) throw new Error("모르는 블록: " + k); h += B[k](b[k]); }
   return h;
 }
+// 12-15 사용자 "카드뉴스·영상 첫 슬라이드는 더 자극적으로, 후킹성으로"(1분국장·1분미장 공통): 첫 장 = 어두운 표지 한 장
+//  kicker(빨간 작은 꼬리표) + 큰 후킹 제목(2줄) + 큰 숫자 하나(big) + 아래 한 줄(sub). 첫 프레임부터 다 보임(썸네일·스크롤 멈춤)
+function hookScene(s) {
+  beat = 1; // 첫 강조는 1.2초쯤: 첫 프레임은 이미 다 보이고, 숫자·형광펜이 차례로 팡
+  const kick = s.kicker ? `<div class="hk-kick" data-b="pop" data-t=".35">${esc(s.kicker)}</div>` : "";
+  const title = `<h1 class="hk-t">${md(s.title || "")}</h1>`;
+  let big = "";
+  if (s.big?.v != null) { const v = String(s.big.v), t = nextT(), dn = isDn(v), sg = signed(v) && /\d/.test(v);
+    big = `<div class="hk-big"><div class="k">${esc(s.big.k || "")}</div><div class="v${sg ? (dn ? " dn-t" : " up-t") : ""}" data-b="pulse" data-t="${t}">${sg ? `<i>${arrow(dn)}</i>${esc(abs(v))}` /* 화살표는 첫 프레임부터(썸네일) */ : esc(v)}</div></div>`; }
+  const sub = `<div class="hk-foot"><p class="hk-sub">${md(s.sub || "")}</p><span class="hk-go" data-b="pop" data-t="${nextT()}">1분 정리 →</span></div>`;
+  return `<div class="hk-top"><img src="${LOGO}"><span>${esc(SC.brand || "돈산 국장노트")}</span><span class="hk-lb">${esc(SC.label || "1분 시황")}</span></div><div class="hk-body">${kick}${title}${big}</div>${sub}`;
+}
 const endScene = (s) => `<div class="endw"><div class="lg2"><img src="${LOGO}"></div><h1 class="h1e">${md(s.title || "내일 아침에\n[[다시 뵙겠습니다]]")}</h1><div class="brand">돈산 국장노트 · donsan.kr</div></div>`;
 
 const S = SC.scenes.map((s) => { beat = 0; const kind = s.kind || "page";
-  const h = kind === "numbers" ? numbersScene(s) : kind === "end" ? endScene(s) : pageScene(s);
-  return { len: s.len || (kind === "end" ? 4.4 : Math.max(7.4, 0.7 + 0.5 * beat + 3.2)), h, alt: s.alt || "" }; });
+  const h = kind === "numbers" ? numbersScene(s) : kind === "end" ? endScene(s) : kind === "hook" ? hookScene(s) : pageScene(s);
+  return { len: s.len || (kind === "end" ? 4.4 : kind === "hook" ? 4.2 : Math.max(7.4, 0.7 + 0.5 * beat + 3.2)), h, alt: s.alt || plain(s.title), kind }; });
 let t0 = 0; S.forEach((s) => { s.start = t0; t0 += s.len; }); const TOTAL = t0;
 
 // 세로판 자리: 카드(1080×1350)를 RS배로 줄여 가운데, 위 RY까지 훅 줄. 아래 ~480px은 릴스·틱톡 자막·버튼이 덮는 자리라 비움
 const RS = .88, RW = Math.round(1080 * RS), RH = Math.round(1350 * RS), RX = Math.round((1080 - RW) / 2), RY = 262;
-const plain = (t) => String(t ?? "").replace(/\[\[-?(.+?)\]\]/g, "$1").replace(/~~(.+?)~~/g, "$1").replace(/\*\*(.+?)\*\*/g, "$1").replace(/\s*\n\s*/g, " ").trim();
-const HOOK = plain(SC.hook || SC.title || SC.scenes[0]?.title), REY = [plain(SC.scenes[0]?.eyebrow) || "", "1분 시황"].filter(Boolean).join(" · ");
+const HOOK = plain(SC.hook || SC.title || SC.scenes[0]?.title), REY = [plain(SC.scenes[0]?.kicker || SC.scenes[0]?.eyebrow) || "", "1분 시황"].filter(Boolean).join(" · ");
 const css = `${[["Regular", 400], ["Medium", 500], ["SemiBold", 600], ["Bold", 700], ["ExtraBold", 800]].map(([n, w]) => `@font-face{font-family:P;font-weight:${w};src:url(file://${FD}${n}.woff2)}`).join("")}
 *{margin:0;box-sizing:border-box}body{width:1080px;height:1350px;overflow:hidden;background:#fafaf8;margin:0}#stage{position:absolute;left:0;top:0;width:1080px;height:1350px;overflow:hidden;background:#fafaf8}body,#stage{font-family:P,"Noto Color Emoji";color:#111418;letter-spacing:-.025em;font-feature-settings:"tnum"}
 .top{position:absolute;left:84px;right:84px;top:64px;display:flex;align-items:center;gap:16px;font:600 26px P;color:#8a9099}.top img{width:40px;height:40px;border-radius:9px}.top .r{margin-left:auto}
@@ -120,6 +132,17 @@ h1{font:800 86px/1.18 P;letter-spacing:-.04em}.h1s{font-size:68px;margin-bottom:
 .note{margin-top:50px;background:#fff;border-radius:24px;padding:30px 36px;font:500 40px/1.45 P;color:#3a3f47;box-shadow:0 1px 0 #e9e9e4,0 18px 40px rgba(17,20,24,.06)}.note b{font-weight:800;color:#c8102e}
 .endw{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%;gap:40px}.lg2 img{width:170px;height:170px;border-radius:36px;box-shadow:0 18px 40px rgba(17,20,24,.1)}.h1e{font-size:80px}.brand{font:700 36px P;color:#c8102e}
 .list .row .val:not(.ev){margin-left:auto}
+/* 후킹 표지(첫 장, 12-15): 카드 전체를 덮는 어두운 바탕 + 빨간 빛, 흰 큰 제목, 큰 숫자. 형광펜은 글자색(노랑·하늘)+밑줄로 */
+.sc.hk{left:0;right:0;top:0;bottom:0;z-index:5;padding:64px 84px 76px;justify-content:space-between;color:#fff;background:radial-gradient(900px 620px at 92% 6%,rgba(200,16,46,.55),transparent 62%),radial-gradient(700px 500px at 0% 100%,rgba(200,16,46,.22),transparent 60%),#121417}
+.hk-top{display:flex;align-items:center;gap:16px;font:600 26px P;color:#a9afb8}.hk-top img{width:40px;height:40px;border-radius:9px}.hk-lb{margin-left:auto;font:700 26px P;color:#fff;background:#c8102e;border-radius:999px;padding:8px 20px}
+.hk-body{display:flex;flex-direction:column}
+.hk-kick{align-self:flex-start;font:800 34px P;color:#fff;background:#c8102e;border-radius:12px;padding:10px 22px;margin-bottom:34px;letter-spacing:-.01em}
+.hk-t{font:900 112px/1.14 P;letter-spacing:-.05em;color:#fff;word-break:keep-all}
+.hk .hl{color:#ffe45c}.hk .hl:after{background:#ffe45c;height:9px;bottom:-2px;opacity:.9}.hk .hl.b{color:#8fc0ff}.hk .hl.b:after{background:#8fc0ff}.hk-sub .hl:after{height:5px;bottom:-4px}
+.hk-t .sk{color:#7d838c}.hk-t b{color:#ff5a6a}
+.hk-big{margin-top:56px}.hk-big .k{font:700 34px P;color:#a9afb8;margin-bottom:6px}.hk-big .v{display:flex;align-items:center;gap:8px;font:900 176px/1 P;letter-spacing:-.05em;white-space:nowrap;color:#fff}
+.hk-big .v.up-t{color:#ff4d5e}.hk-big .v.dn-t{color:#5fa0ff}.hk-big .v i{display:inline-flex;width:112px;height:112px}.hk-big .v svg{width:100%;height:100%}.hk-big .v svg path{stroke-width:5}
+.hk-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:30px}.hk-sub{font:600 42px/1.4 P;color:#d4d8de}.hk-sub b{color:#fff;font-weight:800}.hk-go{flex:none;font:800 32px P;color:#121417;background:#fff;border-radius:999px;padding:14px 28px}
 /* 영상 효과(12-07): 위→아래 읽는 순서대로 줄마다 노란빛이 한 번 스치고, 그 줄의 숫자·칩만 한 번 팡·반짝. 반복 없음. 카드(정지)에선 숨김 */
 .pill,.chip,.day{background-image:linear-gradient(105deg,transparent calc(var(--sh,-1)*170% - 70%),rgba(255,255,255,.6) calc(var(--sh,-1)*170% - 50%),transparent calc(var(--sh,-1)*170% - 30%))!important}
 .hl{display:inline-block}.st{position:relative}
@@ -135,7 +158,7 @@ body.reels #rh{display:block;position:absolute;left:${RX}px;right:${RX}px;top:11
 body.reels #rf{display:block;position:absolute;left:0;right:0;top:${RY + RH + 34}px;text-align:center;font:600 28px P;color:#9aa0a8}`;
 const page = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style></head><body>
 <div id="rh"><div class="ey">${esc(REY)}</div><div class="t">${esc(HOOK)}</div></div><div id="rf">돈산 국장노트 · donsan.kr</div><div id="stage"><div class="top"><img src="${LOGO}"><span>돈산 국장노트</span><span class="r">${esc(SC.label || "1분 시황")}</span></div><div class="bar"><i></i></div><div class="flash"></div>
-${S.map((s, i) => `<div class="sc" id="s${i}">${s.h}</div>`).join("")}</div>
+${S.map((s, i) => `<div class="sc${s.kind === "hook" ? " hk" : ""}" id="s${i}">${s.h}</div>`).join("")}</div>
 <script>const S=${JSON.stringify(S.map(({ start, len }) => ({ start, len })))},TOTAL=${TOTAL};
 const cl=x=>Math.max(0,Math.min(1,x)),eo=p=>1-Math.pow(1-p,3),bn=x=>{const n=7.5625,d=2.75;if(x<1/d)return n*x*x;if(x<2/d)return n*(x-=1.5/d)*x+.75;if(x<2.5/d)return n*(x-=2.25/d)*x+.9375;return n*(x-=2.625/d)*x+.984375};
 const sn=x=>Math.sin(Math.PI*cl(x)),ring=(e,k,c)=>{if(k>0&&k<.6){const q=k/.6;e.style.boxShadow='0 0 0 '+(16*eo(q))+'px rgba('+c+','+(.22*(1-q))+')'}else e.style.boxShadow=''};

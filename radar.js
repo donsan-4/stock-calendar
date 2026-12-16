@@ -19,7 +19,8 @@
     [/원전|원자력|SMR/i, "원전"], [/핵융합/, "핵융합"], [/초전도/, "초전도"], [/로봇|휴머노이드|액추에이터/, "로봇"],
     [/유리기판/, "유리기판"], [/소부장/, "반도체 소부장"], [/HBM|반도체|파운드리|웨이퍼|후공정|전공정/i, "반도체"], [/2차전지|이차전지|배터리|리튬|양극재|음극재|전고체/, "2차전지"],
     [/조선|LNG선|선박|해운/, "조선"], [/방산|방위|미사일|탄약/, "방산"], [/우주|위성|발사체|항공우주/, "우주항공"], [/항공주|항공사|(?<!M)LCC|저비용항공/, "항공"],
-    [/바이오|제약|신약|임상|치료제|비만|GLP|헬스케어|의료/i, "바이오"], [/가상자산|스테이블|비트코인|코인|블록체인|STO/i, "가상자산"],
+    [/의료\s?AI|의료\s?인공지능|AI\s?진단|AI\s?판독/i, "의료AI"], // 12-15 사용자 "루닛은 의료AI": '의료'가 바이오 규칙에 먼저 걸려 바이오로 가던 것
+    [/바이오|제약|신약|임상|치료제|비만|GLP|헬스케어|의료/i, "바이오"], [/스테이블|원화코인|지역화폐|전자결제|간편결제|핀테크/, "스테이블코인"], [/가상자산|비트코인|코인|블록체인|STO/i, "가상자산"],
     [/자율주행|전기차|자동차|완성차|SDV/i, "자동차"], [/게임|인터넷|플랫폼/, "인터넷·게임"], [/엔터|K팝|미디어|드라마|콘텐츠/i, "엔터·미디어"],
     [/화장품|뷰티|소비재/, "화장품·소비재"], [/재건|건설|SOC/i, "건설"], [/희토류|광물|게르마늄|구리|아연/, "희토류/광물"], [/남북|대북|북한/, "남북경협"],
     [/수소|연료전지/, "수소"], [/태양광|풍력|신재생/, "신재생에너지"], [/데이터센터|AI|인공지능|GPU|소프트웨어|클라우드/i, "AI·소프트웨어"],
@@ -48,6 +49,7 @@
   const CARD_MIN = 200; // 테마 카드에 넣는 대금 하한(12-14 사용자 "잡주는 빼")
   const MAIN_AMT = 300; // 카드 안 앞줄 대금 하한(12-14 사용자 "테마 카드가 너무 잡주야")
   const NEWS_MIN = 30; // [특징주] 기사 난 종목은 대금 30억↑(상한가는 대금 상관없이)면 레이더 목록에(보통은 등락률 상위 300억↑)
+  const FLOWT = /외국인 ['‘]|기관 ['‘]|순매[수도]/;
   const toMin = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   const base = (n) => n.replace(/\d?우[B-C]?$/, "");
 
@@ -68,7 +70,7 @@
     for (const x of dates) {
       const D = W.LEADERS[x];
       for (const t of [...(D.sectors || []), ...(D.themes || [])]) for (const s of t.stocks || []) {
-        if (!s?.name) continue;
+        if (!s?.name || /개별/.test(t.name || "")) continue; // 12-15 매드업: 장마감 '개별 이슈' 묶음이 테마 후보 1순위로 들어가 곁가지(로봇)로 끌려간 일 → 개별은 테마 아님
         const a = lead.get(s.name) || [];
         const c = canon(t.name);
         if (!a.includes(c)) a.push(c);
@@ -92,16 +94,46 @@
     const sec = new Map();
     for (const [t, names] of Object.entries(W.SECTOR_MAP || {})) for (const n of names) if (!sec.has(n)) sec.set(n, canon(t));
     const group = new Map(), gw = new Map();
-    for (const g of W.RADAR_GROUP?.groups || []) { gw.set(g.name, g.w || ""); for (const x of g.stocks || []) group.set(x, g.name); }
-    return { group, gw, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec, long };
+    // 12-15 '스테이블코인/지역화폐/핀테크'처럼 Claude가 붙인 긴 이름이 카드를 밀어냄 → 묶음 이름도 대표 이름으로(지역화폐/핀테크 → 스테이블코인, PR 574 사용자 결정)
+    for (const g of W.RADAR_GROUP?.groups || []) { const nm = canon(g.name) || g.name; if (!gw.get(nm)) gw.set(nm, g.w || ""); for (const x of g.stocks || []) group.set(x, nm); }
+    // 장중 Claude 카드 검사(12-15 사용자 "이러면 내가 장중 계속 봐야돼잖아", tools/radarnews.mjs cardCheck): 오늘 재료가 카드 재료와 안 맞는 종목 → 다른 카드(to) 또는 개별(null)
+    // 자동 점검 고침(12-15 사용자 "니가 자체적으로 한번씩 점검하게 못하니", radarnews.mjs audit, 5분마다): 카드 검사보다 나중이고 더 꼼꼼하니 같은 종목이면 점검이 이김
+    const kick = new Map([...Object.entries(W.RADAR_GROUP?.out || {}), ...Object.entries(W.RADAR_GROUP?.audit || {}).map(([n, v]) => [n, v?.to || null])]);
+    // 자동 점검이 고친 카드 재료 줄(12-16 사용자 "카드재료줄도 고치게해"): 테마 → 한 줄(빈 줄이면 공통 재료 없음)
+    const aw = new Map(Object.entries(W.RADAR_GROUP?.auditW || {}).map(([k, v]) => [canon(k) || k, typeof v?.w === "string" ? v.w : ""]));
+    return { group, gw, aw, kick, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec, long };
   }
 
   // 종목 하나의 테마 후보 [{th, w}] — w = 처음 기울기(같은 돈이면 어느 후보를 먼저 볼지)
+  // 시장이 최근 그 종목을 실제로 사고판 테마(12-15 사용자 "테마분류는 시장따라 가야된다고"):
+  //  사람 고정·확인분, 30일 장마감 기록, 9개월 특징테마 기록, 자동 [특징주] 분류, 5년 표 첫 칸, 오늘 기사 테마.
+  //  5년 표 둘째 칸 뒤·3년 긴 이력·업종 표·이름 단서는 '옛 곁가지'라 여기 없음 → 오늘 돈이 몰린 테마로 끌려가는 근거가 못 됨
+  //  (12-15 RFHIC 통신장비가 5년 표 둘째 칸 'AI·소프트웨어'로, 매드업이 3년 이력 한 줄 '로봇'으로 끌려간 일)
+  function market(name, D, nw) {
+    const n = D.fix[name] ? name : base(name), m = new Set();
+    const add = (t) => { const c = canon(t); if (c) m.add(c); };
+    add(D.fix[n]); add(D.auto[name]?.th || D.auto[n]?.th);
+    (D.lead.get(n) || []).forEach(add);
+    (D.recent.get(n) || []).slice(0, 3).forEach(add);
+    const h = D.hist[n]; add(Array.isArray(h) ? h[0] : h);
+    if (nw?.[name]?.th && !/공격|피해|유출|침해|털고|악재|우려/.test(nw[name].title || "") && !FLOWT.test(nw[name].title || "") && !(canon(nw[name].th) === "바이오" && m.has("의료AI"))) add(nw[name].th);
+    return m;
+  }
   function cands(name, D, nw) {
+    const mk = market(name, D, nw);
+    const r = cands0(name, D, nw, mk);
+    r.mk = mk;
+    return r;
+  }
+  function cands0(name, D, nw, mk) {
     const n = D.fix[name] ? name : base(name);
+    // Claude 카드 검사에서 '오늘 재료가 이 카드와 안 맞음'으로 빠진 종목: 옮길 카드가 있으면 거기, 없으면 개별
+    if (D.kick?.has(name)) { const to = D.kick.get(name); return to ? { lock: canon(to), list: [canon(to)], grp: 1 } : { lock: null, list: [], kick: 1 }; }
     // 12-14 사용자 "뭐가 더 적합한지를 생각해야돼, 시장 상황에 맞춰서"(미래에셋벤처 = 우주항공·리벨리온·창투사 후보):
     //  고정 기록 순서가 아니라 Claude가 오늘 돈·재료를 보고 후보 중 고른 그날 묶음(radar-group 파일)이 맨 먼저. 사람 고정표·정정은 그 후보이자 Claude가 안 돌 때의 기본값
-    const gp = D.group?.get(name) || D.group?.get(n);
+    let gp = D.group?.get(name) || D.group?.get(n);
+    // 그날 묶음이라도 오늘 자기 기사가 없고 시장 기록에도 없는 테마면 안 받음(옛 곁가지 후보로 묶인 것) → 아래 원래 후보로
+    if (gp && !nw?.[name]?.title && mk.size && !mk.has(canon(gp)) && !(D.fix[n] && canon(D.fix[n]) === canon(gp))) gp = null;
     if (gp) return { lock: gp, list: [gp], grp: 1, fix: D.fix[n] && canon(D.fix[n]) === canon(gp) ? 1 : 0 };
     // 12-14 사용자 "에이디테크놀로지 뉴스 한번 봐봐"(사람 고정 '리벨리온'이 오늘 273억 반도체 계약을 덮음):
     //  오늘 자기 이름이 제목에 있는 기사를 Claude가 핵심 재료(fit 3)로 판정했으면 사람 고정표보다 오늘 재료가 먼저
@@ -112,7 +144,9 @@
     if (af?.th) return { lock: canon(af.th), list: [canon(af.th)] };
     const out = new Map();
     const add = (t, w) => { const c = canon(t); if (c) out.set(c, Math.max(out.get(c) || 0, w)); };
-    const newsTh = nw?.[name]?.th ? canon(nw[name].th) : null;
+    let newsTh = nw?.[name]?.th && !FLOWT.test(nw[name].title || "") ? canon(nw[name].th) : null; // 수급 나열 기사('외국인 '루닛·카카오'…')는 재료가 아님(12-15 루닛이 증권·금융으로 간 일)
+    // 12-15 사용자 "루닛은 의료AI": 기사 규칙이 'AI 임상'을 바이오로 붙여도, 시장이 의료AI로 사 온 종목이고 제목이 AI를 말하면 의료AI
+    if (newsTh === "바이오" && mk?.has("의료AI") && /AI|인공지능/i.test(nw[name].title || "")) newsTh = "의료AI";
     (D.lead.get(n) || []).forEach((t, i) => add(t, 1.3 - i * 0.1));
     // 9개월 특징테마 기록: 30일 장마감 다음, 5년 표보다 앞(시장이 최근 그 종목을 산 테마)
     (D.recent.get(n) || []).slice(0, 3).forEach((t, i) => add(t, 1.22 - i * 0.06));
@@ -221,7 +255,7 @@
         const mo = (t) => (money.get(t) || 0) - (t === x.th ? x.amt : 0);
         const first = x.c.list[0];
         let best = first;
-        for (const t of x.c.list.slice(1)) if (mo(t) >= Math.max(1000, 2 * mo(first)) && mo(t) * (x.c.w.get(t) || 1) > mo(best) * (x.c.w.get(best) || 1)) best = t;
+        for (const t of x.c.list.slice(1)) if ((!x.c.mk?.size || x.c.mk.has(t)) && mo(t) >= Math.max(1000, 2 * mo(first)) && mo(t) * (x.c.w.get(t) || 1) > mo(best) * (x.c.w.get(best) || 1)) best = t;
         if (best !== x.th) { x.th = best; moved++; }
       }
       if (!moved) break;
@@ -262,7 +296,7 @@
       const fit = xs.filter((x) => x.news && x.news.hub && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(x.news.w || x.news.title || "")); // 사람이 테마를 고정한 종목은 그 종목 오늘 기사가 곧 카드 재료(창투사 ← 리벨리온 3000억 투자)
       // 12-14 사용자 "로봇은 다들 튀어오르니까 CES 기대감이 낫지 않냐": 여러 종목이 같이 오르는 카드는 Claude가 고른 테마 공통 재료(radar-theme 파일)가 먼저
       const gwk = D.gw.get(k) && !xs.some((x) => D.gw.get(k).includes(base(x.name))) && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(D.gw.get(k)) ? D.gw.get(k) : ""; // 그날 재료 묶음 이유가 있으면 그게 카드 재료 줄(종목 이름이 든 이유는 개별 재료라 안 씀)
-      const tw0 = gwk ? { w: gwk, link: "" } : (W.RADAR_THEME || {})[k];
+      const tw0 = D.aw?.has(k) ? (D.aw.get(k) ? { w: D.aw.get(k), link: "" } : null) : gwk ? { w: gwk, link: "" } : (W.RADAR_THEME || {})[k]; // 점검이 고친 줄이 맨 먼저
       const tw = tw0?.w && !/약함|없음|뚜렷하지|불분명/.test(tw0.w) && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(tw0.w) && !xs.some((x) => tw0.w.includes(base(x.name))) ? tw0 : null; // 종목 하나 계약·종목 이름 든 줄은 개별 재료 // '공통 재료 약함' 같은 말은 안 보임
       // 12-14 사용자 "자동차에 오리엔트정공 상한가 재료가 붙었는데": 공통 재료가 없을 때 종목 기사로 채우는 건 '관련주'로 부르는 묶음 기사(hub)나 Claude가 그 테마 핵심(fit 3)이라 본 것만. 개별 [특징주]는 종목 줄에만
       const why = (tw?.w ? { name: "", news: { title: tw.w, w: tw.w, link: tw.link } } : null) || (fit.length ? fit.reduce((a, b) => (whyScore(b) > whyScore(a) ? b : a)) : null);
@@ -312,7 +346,11 @@
     bigs.sort((a, b) => b.amt - a.amt);
     ipo.sort((a, b) => b.amt - a.amt);
     solo.push(...ipo);
-    return { date: file.date, t: cur.t, past: past?.t || null, themes, minor, solo, bigs, ipo, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
+    // 12-15 사용자 "실시간조회순위에서는 분류가 돼야지": 카드 대금 하한(cardMin)에 걸려 카드엔 안 뜨는 작은 종목도 엔진이 정한 오늘 테마를 앱 조회순위·카드 검사에 넘김
+    //  (위메이드맥스 106억·마크로젠 86억이 카드에서 빠져 조회순위는 옛 기록 테마로 가던 일). 검사로 빠진 종목(kick)은 null
+    const all = Object.fromEntries(stocks.filter((x) => !x.ipo).map((x) => [x.name, x.c.kick ? null : x.th || null]));
+    const amtOf = Object.fromEntries(stocks.map((x) => [x.name, x.amt]));
+    return { date: file.date, t: cur.t, past: past?.t || null, themes, minor, solo, bigs, ipo, all, amtOf, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
   }
   const clean = (t) => String(t || "").replace(/^(\s*[\[【(〈<][^\]】)〉>]{1,24}[\]】)〉>]\s*)+/, "").replace(/^\s*특징주\s*[:\-·]?\s*/, "").trim();
 

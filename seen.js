@@ -28,12 +28,33 @@
   }
   var tries = 0, wait = setInterval(function () { flush(); if ((window.goatcounter && window.goatcounter.count) || ++tries > 30) clearInterval(wait); }, 1000);
 
+  // 12-14 사용자 "미장은 따로 고트카운트 안 되어 있지 않나": 미장노트도 같은 탭 id(brief 등)를 써서 국장과 섞여 셌음 →
+  //  미장노트를 보는 중이면 이름 앞에 us- 를 붙여 따로 셈(seen-us-tab-brief, stay-us-brief-60s 등). 국장 이름은 그대로
+  function isUs() { return document.documentElement.dataset.note === "us"; }
+  var UST = { brief: "1분미장", index: "ETF투자", news: "주요뉴스", leaders: "주도섹터", events: "일정이슈" };
+  var USCARD = [ // 미장노트 칸 제목 낱말 → 이름(seen-us-…)
+    ["관전 포인트", "brief-card", "1분미장 · 시황 카드"], ["미장 흐름", "brief-card", "1분미장 · 시황 카드"], ["미장 마감", "brief-card", "1분미장 · 시황 카드"],
+    ["돈의 흐름", "brief-flow", "1분미장 · 돈의 흐름"], ["섹터, 종목", "brief-detail", "1분미장 · 섹터, 종목 자세히"],
+    ["미국 지수", "etf-ix", "ETF투자 · 미국 지수"], ["대표 ETF", "etf-list", "ETF투자 · 대표 ETF"],
+    ["적립식", "etf-dca", "ETF투자 · 적립식 계산기"], ["배당", "etf-div", "ETF투자 · 배당 시뮬레이션"],
+    ["속보 브리핑", "news-flash", "주요뉴스 · 속보 브리핑"],
+    ["조회순위", "lead-view", "주도섹터 · 실시간 조회순위"], ["등락률 순위", "lead-gain", "주도섹터 · 등락률 순위"],
+    ["섹터 등락", "lead-sec", "주도섹터 · 섹터 등락"], ["돈 몰린", "lead-mv", "주도섹터 · 돈 몰린 업종"]
+  ];
   function send(key, title, raw) { // raw: 이름·제목 그대로(머문 시간 stay-…)
+    if (isUs()) {
+      key = raw ? key.replace(/^stay-/, "stay-us-") : "us-" + key;
+      title = "미장노트 · " + String(title).replace(/^머문 시간 · /, "머문 시간 · ").replace(/1분요약|지수·수급|당일뉴스|주도테마/, function (m) { for (var k in TAB) if (TAB[k] === m) return UST[k]; return m; });
+    }
     if (sent[key]) return;
     sent[key] = 1;
     queue.push(raw ? [key, title] : ["seen-" + key, "칸 노출 · " + title]);
     flush();
   }
+  // 미장노트를 연 사람(방문당 한 번) + 그때 보고 있던 탭
+  function usOpen() { if (!isUs()) return; send("open", "미장노트 열림"); var b = document.body.dataset.tab; if (b) send("tab-" + b, "탭 열기 · " + (TAB[b] || b)); }
+  new MutationObserver(usOpen).observe(document.documentElement, { attributes: true, attributeFilter: ["data-note"] });
+  setTimeout(usOpen, 1500);
 
   var io = new IntersectionObserver(function (ents) {
     ents.forEach(function (en) {
@@ -93,6 +114,20 @@
       for (var i = 0; i < IXCARD.length; i++) if (txt.indexOf(IXCARD[i][0]) > -1) { watch(h.closest(".ix-card"), "index-" + IXCARD[i][1], "지수·수급 · " + IXCARD[i][2]); break; }
     });
     watch($(".foot"), "footer", "맨 아래");
+    // 12-15 사용자 "오늘 미장 배당탭이랑 등등 다 수정했잖아 그것도 고트카운터에 반영해": 미장노트 칸별 노출(seen-us-<이름>)
+    //  미장노트 칸은 1분마다 다시 그려지므로 제목 낱말로 찾음(제목 바뀌면 여기 낱말도 같이)
+    if (isUs()) document.querySelectorAll("#usnote .usn-box h3, #usnBrief .usn-box h3").forEach(function (h) {
+      var txt = h.textContent, box = h.closest(".usn-box");
+      for (var i = 0; i < USCARD.length; i++) if (txt.indexOf(USCARD[i][0]) > -1) { watch(box.querySelector(".usn-card") || box, USCARD[i][1], USCARD[i][2]); break; }
+    });
+    if (isUs()) {
+      watch($("#usnBrief .usn-mk"), "brief-mk", "1분미장 · 미장 지표");
+      watch($("#usnote .fl-list"), "news-flash", "주요뉴스 · 속보 브리핑");
+      watch($("#usnote .un-row"), "news-list", "주요뉴스 · 기사 목록");
+      watch($("#usnote .usn-ag"), "events-agenda", "일정이슈 · 미국 일정");
+      watch($("#usnote .pt-add"), "div-port", "배당 시뮬레이션 · 내 포트");
+      watch($("#usnote .usn-back"), "brief-end", "1분미장 · 맨 아래");
+    }
   }
 
   // 탭을 열면 한 번: seen-tab-news 처럼 (탭별로 몇 명이 들어가 봤는지)
@@ -117,6 +152,36 @@
     else if (t.closest(".rl-prev > summary")) send("rlprev-open", "전일 자료 접힌 바 펼침");
     else if (t.closest("#rdLive .rd-grid a, #rdLive .rd-grid .card")) send("rdlive-card", "실시간 주도테마 · 카드 누름");
   }, true);
+  // 미장노트 안에서 누른 것(방문당 한 번, 12-15): 배당 시뮬레이션·적립식 계산기·ETF·뉴스·섹터. 이름 앞에 us- 가 붙음(seen-us-div-up 등)
+  document.addEventListener("click", function (e) {
+    if (!isUs()) return;
+    var t = e.target.closest ? e.target : e.target.parentNode, d;
+    if ((d = t.closest("#usnote [data-dvv]"))) send("div-v-" + d.dataset.dvv, "배당 · " + ({ port: "내 포트", up: "다가오는 배당", map: "월별 지도" }[d.dataset.dvv] || d.dataset.dvv) + " 누름");
+    else if ((d = t.closest("#usnote [data-dvmk]"))) send("div-mk-" + d.dataset.dvmk, "배당 · " + (d.dataset.dvmk === "kr" ? "국장" : "미장") + " 누름");
+    else if (t.closest("#usnote [data-dvf]")) send("div-filter", "배당 · 월배당/분기배당 칩 누름");
+    else if (t.closest("#usnote [data-dvs]")) send("div-row", "배당 · 종목 펼침");
+    else if (t.closest("#usnote [data-dvmore]")) send("div-more", "배당 · 더보기 누름");
+    else if (t.closest("#usnote [data-ptadd]")) send("div-port-add", "배당 · 내 포트 담기 누름");
+    else if (t.closest("#usnote [data-ptdel]")) send("div-port-del", "배당 · 내 포트 빼기 누름");
+    else if (t.closest("#usnote [data-dcs],#usnote [data-dcq],#usnote [data-dcy]")) send("dca-use", "적립식 계산기 · 조건 바꿈");
+    else if (t.closest("#usnote [data-eg]")) send("etf-group", "대표 ETF · 분류 칩 누름");
+    else if (t.closest("#usnote [data-etfmore]")) send("etf-more", "대표 ETF · 더보기 누름");
+    else if (t.closest("#usnote .usx-etf")) send("etf-click", "대표 ETF · 종목 누름");
+    else if (t.closest('#usnote [data-nv="list"]')) send("news-v-list", "주요뉴스 · 기사 보기 누름");
+    else if (t.closest("#usnote .fl-list")) send("news-flash-open", "주요뉴스 · 브리핑 펼침");
+    else if (t.closest("#usnote .un-row")) send("news-click", "주요뉴스 · 기사 누름");
+    else if (t.closest("#usnote [data-uspick]")) send("lead-pick", "주도섹터 · 섹터 범례 누름");
+    else if (t.closest("#usnote .uv-row")) send("lead-view-click", "주도섹터 · 조회순위 종목 누름");
+    else if (t.closest("#usnote .ug-row")) send("lead-gain-click", "주도섹터 · 등락률 종목 누름");
+    else if (t.closest("#usnote .usn-ft")) send("fold", "칸 접기/펴기 누름");
+    else if (t.closest("#usnBrief .usb-fold > summary")) send("brief-detail-open", "1분미장 · 섹터, 종목 자세히 펼침");
+  }, true);
+  document.addEventListener("input", function (e) {
+    if (!isUs() || !e.target.closest) return;
+    if (e.target.closest("#usnote [data-dcamt], #usnote .dc-rg")) send("dca-use", "적립식 계산기 · 조건 바꿈");
+    else if (e.target.closest("#usnote [data-ptq], #usnote [data-ptedit]")) send("div-port-qty", "배당 · 내 포트 수량 입력");
+  }, true);
+
   // 실시간 주도테마 되감기 막대를 움직인 사람 (12-08)
   document.addEventListener("input", function (e) { if (e.target.closest && e.target.closest("#rdLive .rl-at")) send("rdlive-rewind", "실시간 주도테마 · 되감기 막대 움직임"); }, true);
 
@@ -154,6 +219,23 @@
         if (on) send("stay-radar-" + x[1], "머문 시간 · 실시간 주도테마 · " + x[2] + "↑", 1);
         else send("stay-leaders-other-" + x[1], "머문 시간 · 주도테마 탭 나머지 칸 · " + x[2] + "↑", 1);
       }
+    });
+  }, 1000);
+  // 미장 배당 시뮬레이션·적립식 계산기 머문 시간(12-15): 그 칸이 화면의 40%↑(칸이 작으면 칸의 60%↑)일 때만 → stay-us-div-…, stay-us-dca-…
+  //  읽는 법: stay-us-div-60s ÷ seen-us-etf-div = 배당 칸을 본 사람 중 1분 넘게 머문 비율
+  var usStay = {};
+  function onScreen(el) {
+    if (!el || !el.offsetHeight) return false;
+    var r = el.getBoundingClientRect(), vh = window.innerHeight || 1, vis = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+    return vis >= Math.min(vh * 0.4, r.height * 0.6);
+  }
+  setInterval(function () {
+    if (!isUs() || document.visibilityState !== "visible" || Date.now() - lastAct > 120000 || document.body.dataset.tab !== "index") return;
+    [["div", ".dv-box", "배당 시뮬레이션"], ["dca", "#usnDcaOut", "적립식 계산기"]].forEach(function (c) {
+      var el = document.querySelector("#usnote " + c[1]); if (c[0] === "dca" && el) el = el.closest(".usn-box");
+      if (!onScreen(el)) return;
+      var s0 = usStay[c[0]] || 0, s1 = s0 + 1; usStay[c[0]] = s1;
+      STAY.forEach(function (x) { if (s0 < x[0] && s1 >= x[0]) send("stay-" + c[0] + "-" + x[1], "머문 시간 · " + c[2] + " · " + x[2] + "↑", 1); });
     });
   }, 1000);
   // 실시간 주도테마 안에서 손댄 것(방문당 한 번): 카드 종목 넘기기(밀기·‹›·점), 테마 수급 버튼, 날짜 알약

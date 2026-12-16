@@ -39,7 +39,7 @@ function pick(rows) {
 //  발표일 d 기준 자료(realtime d)와 전날 기준 자료의 마지막 관측월이 다르면 = 그날 새로 발표된 값
 //  [지표 이름, 시리즈, 계산] mm=전월비 %, yy=전년비 %(원계열), lv=그대로 %, dk=전월 대비 증감(천 명), k=천 단위
 const FR = [["CPI m/m", "CPIAUCSL", "mm"], ["CPI y/y", "CPIAUCNS", "yy"], ["Core CPI m/m", "CPILFESL", "mm"], ["Core CPI y/y", "CPILFENS", "yy"],
-  ["PPI m/m", "PPIFIS", "mm"], ["Non-Farm Employment Change", "PAYEMS", "dk"], ["Unemployment Rate", "UNRATE", "lv"], ["Average Hourly Earnings m/m", "CES0500000003", "mm"],
+  ["PPI m/m", "PPIFIS", "mm"], ["Core PPI m/m", "PPIFES", "mm"], ["Non-Farm Employment Change", "PAYEMS", "dk"], ["Unemployment Rate", "UNRATE", "lv"], ["Average Hourly Earnings m/m", "CES0500000003", "mm"],
   ["Unemployment Claims", "ICSA", "k"], ["PCE Price Index m/m", "PCEPI", "mm"], ["PCE Price Index y/y", "PCEPI", "yy"], ["Core PCE Price Index m/m", "PCEPILFE", "mm"], ["Core PCE Price Index y/y", "PCEPILFE", "yy"],
   ["Personal Income m/m", "PI", "mm"], ["Personal Spending m/m", "PCE", "mm"], ["Retail Sales m/m", "RSAFS", "mm"], ["JOLTS Job Openings", "JTSJOL", "m"]];
 async function asOf(id, d, key) {
@@ -49,10 +49,28 @@ async function asOf(id, d, key) {
   return ((await r.json()).observations || []).filter((o) => o.value !== ".").map((o) => [o.date, +o.value]);
 }
 const dayBefore = (d) => new Date(Date.parse(d) - 864e5).toISOString().slice(0, 10);
+// 12-15 사용자 "왜 반영 안 되냐"(PPI 22:30 발표 뒤에도 실제 '–'): FRED는 발표 뒤 늦게 올라올 때가 있음
+//  → 노동통계국(BLS)이 직접 내는 지표는 BLS 공개 API(키 없음, 하루 25번)에서 먼저 받고, 안 되면 FRED
+const BLS = { CPIAUCSL: "CUSR0000SA0", CPIAUCNS: "CUUR0000SA0", CPILFESL: "CUSR0000SA0L1E", CPILFENS: "CUUR0000SA0L1E", PPIFIS: "WPSFD4", PPIFES: "WPSFD49104",
+  PAYEMS: "CES0000000001", UNRATE: "LNS14000000", CES0500000003: "CES0500000003" };
+const blsMemo = new Map();
+async function blsObs(id) {
+  if (!blsMemo.has(id)) blsMemo.set(id, (async () => {
+    const r = await fetch(`https://api.bls.gov/publicAPI/v1/timeseries/data/${id}`, { headers: { "User-Agent": "Mozilla/5.0 (donsan market bot)" }, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(`BLS ${id} ${r.status}`);
+    const j = await r.json(), D = j?.Results?.series?.[0]?.data;
+    if (j.status !== "REQUEST_SUCCEEDED" || !Array.isArray(D)) throw new Error(`BLS ${id} ${j.status} ${(j.message || []).join(" ").slice(0, 120)}`);
+    return D.filter((o) => /^M(0[1-9]|1[0-2])$/.test(o.period) && o.value !== "-").map((o) => [`${o.year}-${o.period.slice(1)}-01`, +o.value]).sort((a, b) => b[0].localeCompare(a[0]));
+  })());
+  return blsMemo.get(id);
+}
 async function fredActual(x, key) {
   const f = FR.find((r) => r[0] === x.n);
   if (!f) return null;
-  const [now, before] = [await asOf(f[1], x.d, key), await asOf(f[1], dayBefore(x.d), key)];
+  const before = await asOf(f[1], dayBefore(x.d), key);
+  let now = null;
+  if (BLS[f[1]]) try { const b = await blsObs(BLS[f[1]]); if (b.length && b[0][0] > (before[0]?.[0] || "")) { now = b; x.as = "bls"; } } catch (e) { console.warn(`[美 지표] ${e.message}`); }
+  if (!now) now = await asOf(f[1], x.d, key);
   if (!now.length || now[0][0] === before[0]?.[0]) return null; // 그날 새 값 아직 없음
   const v = now[0][1], dec = /PAYEMS|ICSA|JTSJOL/.test(f[1]) ? 0 : 1;
   if (f[2] === "mm") return now[1] ? `${((v / now[1][1] - 1) * 100).toFixed(1)}%` : null;
@@ -69,7 +87,7 @@ async function fillActual(list, now, key) {
   let n = 0;
   for (const x of list) {
     if (x.a || !FR.some((r) => r[0] === x.n) || x.d < cut || x.d > t.d || (x.d === t.d && (!x.t || x.t > t.hm))) continue;
-    try { const a = await fredActual(x, key); if (a) { x.a = a; x.as = "fred"; n++; } } catch (e) { console.warn(`[美 지표] ${x.n}: ${e.message}`); }
+    try { const a = await fredActual(x, key); if (a) { x.a = a; x.as ||= "fred"; n++; } else delete x.as; } catch (e) { console.warn(`[美 지표] ${x.n}: ${e.message}`); }
   }
   return n;
 }
@@ -82,7 +100,7 @@ export async function econCal(prev, now = Date.now()) {
   if (prev?.at && now - prev.at < gap) {
     if (prev.fa && now - prev.fa < 10 * 60e3) return prev;
     const L = prev.list.map((x) => ({ ...x })), n = await fillActual(L, now, process.env.FRED_API_KEY);
-    if (n) console.log(`[美 지표] 실제 값 ${n}건 채움(FRED)`);
+    if (n) console.log(`[美 지표] 실제 값 ${n}건 채움(BLS/FRED)`);
     return { ...prev, fa: now, list: n ? L : prev.list };
   }
   let rows = [], keys = new Set();
@@ -98,4 +116,46 @@ export async function econCal(prev, now = Date.now()) {
   const nf = await fillActual(out, now, process.env.FRED_API_KEY);
   console.log(`[美 지표] ${rows.length}건 받음(필드: ${[...keys].join(",")}), 보관 ${out.length}건, 실제 값 ${out.filter((x) => x.a).length}건(FRED로 ${nf}건)`);
   return { at: now, fa: now, list: out };
+}
+
+// 지표 발표를 속보 브리핑에 바로(12-15 사용자 "PPI 리얼 중요한데 어디에도 없네"): 해외 기사 RSS엔 PPI 발표 헤드라인이 안 잡혀 브리핑에서 빠짐
+//  → 실제 값이 채워진 중요(H) 지표는 Claude 없이 숫자 그대로 브리핑 맨 위에 한 건(실제·예상·이전만, 해석 X). 같은 묶음 값이 나중에 더 채워지면 그 글을 고쳐 씀
+const EF_FAM = [["CPI", /\bCPI\b/, "소비자물가지수(CPI)"], ["PPI", /\bPPI\b/, "생산자물가지수(PPI)"], ["고용", /Non-Farm Employment Change|^Unemployment Rate|Average Hourly/, "고용보고서"],
+  ["PCE", /PCE Price|Personal (Income|Spending)/, "개인소비지출(PCE) 물가"], ["소매판매", /Retail Sales/, "소매판매"], ["실업수당", /Unemployment Claims/, "신규 실업수당 청구"],
+  ["GDP", /GDP/, "GDP"], ["ISM 제조업", /ISM Manufacturing/, "ISM 제조업 지수"], ["ISM 서비스업", /ISM Services/, "ISM 서비스업 지수"], ["JOLTS", /JOLTS/, "JOLTS 구인건수"], ["ADP", /^ADP/, "ADP 민간고용"]];
+const EF_KO = { "CPI m/m": "전월비", "CPI y/y": "전년비", "Core CPI m/m": "근원 전월비", "Core CPI y/y": "근원 전년비", "PPI m/m": "전월비", "PPI y/y": "전년비", "Core PPI m/m": "근원 전월비", "Core PPI y/y": "근원 전년비",
+  "Non-Farm Employment Change": "비농업 고용", "Unemployment Rate": "실업률", "Average Hourly Earnings m/m": "시간당 임금 전월비", "PCE Price Index m/m": "전월비", "PCE Price Index y/y": "전년비", "Core PCE Price Index m/m": "근원 전월비", "Core PCE Price Index y/y": "근원 전년비",
+  "Personal Income m/m": "개인소득", "Personal Spending m/m": "개인소비", "Retail Sales m/m": "전월비", "Core Retail Sales m/m": "근원 전월비", "Unemployment Claims": "청구 건수" };
+const efNum = (s) => { const m = String(s || "").replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
+const etMs = (d, hm) => { for (const off of [4, 5]) { const t = Date.parse(`${d}T${hm}:00-0${off}:00`); const e = etParts(t); if (e.d === d && e.hm === hm) return t; } return Date.parse(`${d}T${hm}:00-05:00`); };
+export function econFlash(flash, econ, now = Date.now()) {
+  if (!econ?.list?.length) return flash;
+  const groups = new Map();
+  for (const x of econ.list) {
+    if (!x.t || x.i !== "H") continue;
+    const f = EF_FAM.find((g) => g[1].test(x.n));
+    if (!f) continue;
+    const k = `${x.d}|${x.t}|${f[0]}`;
+    if (!groups.has(k)) groups.set(k, { f, d: x.d, t: x.t, L: [] });
+    groups.get(k).L.push(x);
+  }
+  let list = [...(flash?.list || [])], n = 0;
+  for (const [k, g] of groups) {
+    const at = etMs(g.d, g.t), got = g.L.filter((x) => x.a);
+    if (!got.length || now - at > 6 * 36e5 || now < at) continue; // 발표 뒤 6시간 안만
+    got.sort((a, b) => /^Core/.test(a.n) - /^Core/.test(b.n));
+    const lab = (x) => EF_KO[x.n] || x.n, main = got[0];
+    const lab2 = (x) => lab(x).replace(/^근원 /, `근원 ${g.f[0]} `);
+    const cmp = (x) => { const a = efNum(x.a), f = efNum(x.f); return a == null || f == null ? "" : a === f ? `예상(${x.f})과 같았` : `예상(${x.f})보다 ${a > f ? "높았" : "낮았"}`; };
+    const sent = got.map((x, i) => { const c = cmp(x), subj = i ? `${lab2(x)}는` : `미국 ${g.f[2]} ${lab(x)}가`;
+      return `${subj} ${x.a}${c ? `로 ${c}` : "로 발표됐"}${x.p ? `고 이전 값은 ${x.p}였습니다.` : "습니다."}`; }).join(" ");
+    const t = `${g.f[0]} ${lab(main)} ${main.a}${main.f ? `, 예상 ${main.f}` : ""}`.slice(0, 40);
+    const item = { at: list.find((y) => y.ek === k)?.at || now, t, body: sent.slice(0, 320), mode: "live", src: [], tn: 1, cf: 1, ed: 1, mac: 1, ek: k, en: got.length };
+    const i = list.findIndex((y) => y.ek === k);
+    if (i >= 0) { if (list[i].en === got.length) continue; list[i] = item; } else list.unshift(item);
+    n++;
+  }
+  if (!n) return flash;
+  console.log(`[美 지표] 속보 브리핑 ${n}건 올림/고침`);
+  return { ...(flash || {}), list: list.sort((a, b) => b.at - a.at).slice(0, 30) };
 }

@@ -154,7 +154,7 @@ async function announce(slot) {
   const quiet = hm >= 2200 || hm < 700;
   if (s.reAnnounce) { await tellOwner(`✅ 고친 본으로 다시 공개했어요 · ${h(label)} (텔방 알림은 안 보냄)\nhttps://donsan.kr/`); push(`1분 시황 다시 공개 ${slot}`);
     try { await sendReels(slot, label); } catch (e) { log("세로판 보내기 실패", e.message); } return; } // 고친 세로판·캡션은 사장님께 다시 보냄(업로드용)
-  if (TOKEN) await tg("sendMessage", { chat_id: CHANNEL, text: `📮 <b>1분 시황 올라왔어요</b> · ${h(label)}\n${h(title)}\n\n카드뉴스·1분 영상 👉 https://donsan.kr/?ref=tg`, parse_mode: "HTML", disable_notification: quiet || undefined });
+  if (TOKEN) await tg("sendMessage", { chat_id: CHANNEL, text: `📮 <b>1분 시황 올라왔어요</b> · ${h(label)}\n${h(title)}\n\n카드뉴스·1분 영상 👉 https://donsan.kr/?ref=tg&d=${String(s.date).replace(/-/g, "").slice(2)}${s.mode === "pre" ? "a" : "p"}`, parse_mode: "HTML", disable_notification: quiet || undefined });
   await tellOwner(`✅ 공개했어요 · 사이트에 카드·영상 확인 후 텔방 알림 보냄 · ${h(label)}\nhttps://donsan.kr/`);
   push(`1분 시황 텔방 알림 ${slot}`);
   try { await sendReels(slot, label); } catch (e) { log("세로판 보내기 실패", e.message); await tellOwner("세로판(릴스·틱톡) 파일 보내기에 실패했어요. 다음 회차에 다시 시도해요."); }

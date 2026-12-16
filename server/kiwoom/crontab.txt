@@ -18,5 +18,7 @@ R=/opt/donsan/repo/server/kiwoom
 40 20 * * 1-5   $R/run.sh flowhist
 # 미장노트 미국 실시간 조회순위(usa01980) — 1분마다, 시각 판단은 스크립트(주말 쉼, 토요일 10시까지)
 * * * * 1-6 $R/run.sh usview
+# 남의 시황 텔방(시황맨·주덕) 공개 미리보기 새 글 → 암호화해 movers-data/tgread/ (1분시황 대본 사실 참고용, 원문 비공개) — 매일 5분마다, 새 글 있을 때만 올림
+2-59/5 * * * *   $R/run.sh tgread
 # 저장소 코드 받아 오기 (PR 머지 → 10분 안에 서버 반영)
 */10 * * * * $R/update.sh >> /opt/donsan/update_log.txt 2>&1
