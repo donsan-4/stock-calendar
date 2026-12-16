@@ -275,7 +275,8 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
     const n = news[x?.i], t = String(x?.t || "").replace(/·/g, ", ").trim(), body = String(x?.body || "").replace(/·/g, ", ").replace(/\s+/g, " ").trim();
     if (!n || seenI.has(x.i) || t.length < 4 || body.length < 15 || META.test(body)) continue;
     seenI.add(x.i);
-    outs.push({ at: now - outs.length * 1000, t: t.slice(0, 40), body: body.slice(0, 320), mode, px, src: [{ ko: n.ko || n.en, en: n.en, url: n.url, s: n.src }], tn: 1, cf: 1, ...(mu.has(n.url) ? { mac: 1 } : {}) });
+    // 12-17 사용자 "시간 왜 이러냐"(정시 배치라 00:00 셋): nt = 기사 시각(발행, 없으면 처음 본 시각), 화면은 이걸 보여 줌
+    outs.push({ at: now - outs.length * 1000, nt: Math.min(n.t || now, seenAt(n) || now, now), t: t.slice(0, 40), body: body.slice(0, 320), mode, px, src: [{ ko: n.ko || n.en, en: n.en, url: n.url, s: n.src }], tn: 1, cf: 1, ...(mu.has(n.url) ? { mac: 1 } : {}) });
     if (outs.length >= 3) break;
   }
   if (!outs.length) { console.log(`[미장 브리핑] 새 사실 없음, 건너뜀(뉴스 ${news.length}건, 속보 ${must.length}건)`); return { ...prev, list, mq: markDone(), mqv: 2, tr: now }; }
