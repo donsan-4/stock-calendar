@@ -24,6 +24,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: 접속 시험(임시)
+        env:
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+        run: node tools/statsprobe.mjs; exit 1
       - name: 지난 CSV 불러오기 (빠진 날만 새로 받게)
         uses: actions/cache/restore@v4
         with:
