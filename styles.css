@@ -3638,33 +3638,38 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .inst-nudge [data-in="open"] { flex: none; border: 0; border-radius: 999px; padding: 7px 12px; background: var(--brand); color: #fff; font-size: 12.5px; font-weight: 700; }
 .inst-nudge [data-in="x"] { flex: none; border: 0; background: none; color: var(--muted); font-size: 15px; padding: 4px 6px; }
 
-/* ── 브리핑 듣기(12-17): 1분시황 맨 위 한 줄 + 아래 탭 위 재생 바(탭 옮겨도 유지). 빨강은 재생 버튼·진행선만 */
-.au-row { display: flex; align-items: center; gap: 12px; margin: -2px 0 12px; padding: 11px 14px 11px 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
-.au-play { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--brand); cursor: pointer; }
-.au-play svg { width: 18px; height: 18px; fill: #fff; }
-.au-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.au-txt b { font-size: 15.5px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
-.au-txt span, .au-len { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.02em; }
-.au-len { flex: none; font-variant-numeric: tabular-nums; }
-.au-eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 11px; margin-right: 6px; vertical-align: -1px; font-style: normal; }
+/* ── 브리핑 듣기(12-17): 1분시황 맨 위 한 줄 알약 + 아래 탭 위 한 줄 재생 바(탭 옮겨도 유지). 12-17 사용자 "깔끔하게" → 카드 그림자·두 줄 없앰 */
+.au-row { display: flex; align-items: center; gap: 10px; width: 100%; margin: -2px 0 12px; padding: 8px 8px 8px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.au-row:hover { background: var(--surface-2); }
+.au-hp { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand); }
+.au-hp svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.au-hp svg rect { fill: currentColor; stroke: none; }
+.au-row b { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.au-len { flex: none; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.au-pb { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--brand); }
+.au-pb svg { width: 14px; height: 14px; fill: #fff; }
+.au-eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; font-style: normal; }
 .au-eq i { width: 3px; height: 4px; background: var(--brand); border-radius: 1px; animation: auEq .9s ease-in-out infinite; }
 .au-eq i:nth-child(2) { animation-delay: -.3s; } .au-eq i:nth-child(3) { animation-delay: -.6s; }
-@keyframes auEq { 0%, 100% { height: 4px; } 50% { height: 11px; } }
+@keyframes auEq { 0%, 100% { height: 4px; } 50% { height: 12px; } }
 @media (prefers-reduced-motion: reduce) { .au-eq i { animation: none; height: 8px; } }
-.au-bar { position: fixed; left: 8px; right: 8px; z-index: 69; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow), 0 0 0 1px var(--line); overflow: hidden; }
+.au-bar { position: fixed; left: 10px; right: 10px; z-index: 69; border-radius: 999px; background: var(--surface); box-shadow: 0 6px 22px -8px rgba(15, 25, 20, .28), 0 0 0 1px var(--line); overflow: hidden; }
 .au-bar[hidden] { display: none; }
-.au-prog { height: 4px; background: var(--surface-3); cursor: pointer; }
+.au-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: transparent; cursor: pointer; }
+.au-prog::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
 .au-prog i { display: block; height: 100%; width: 0; background: var(--brand); transition: width .25s linear; }
-.au-in { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px; }
-.au-ic { flex: none; width: 34px; height: 34px; border-radius: 9px; }
-.au-bt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.au-bt b { font-size: 14px; color: var(--text); letter-spacing: -0.02em; }
-.au-bt span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.au-btn { position: relative; flex: none; width: 38px; height: 38px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }
+.au-in { display: flex; align-items: center; gap: 4px; padding: 5px 6px 5px 5px; }
+.au-bt { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; padding-left: 4px; }
+.au-bt b { font-size: 14px; color: var(--text); letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.au-bt span { flex: none; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.au-btn { position: relative; flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }
 .au-btn:hover { background: var(--surface-2); }
-.au-btn svg { width: 22px; height: 22px; fill: currentColor; }
+.au-btn svg { width: 21px; height: 21px; fill: currentColor; }
 .au-btn svg.au-o { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.au-btn em { position: absolute; top: 14px; font-size: 8px; font-style: normal; font-weight: 700; }
-.au-x { color: var(--muted); } .au-x svg { width: 18px; height: 18px; }
+.au-btn em { position: absolute; top: 14px; font-size: 7.5px; font-style: normal; font-weight: 700; }
+.au-tg { background: var(--brand); color: #fff; }
+.au-tg:hover { background: var(--brand); }
+.au-tg svg { width: 15px; height: 15px; }
+.au-x { color: var(--muted); } .au-x svg { width: 17px; height: 17px; }
 body::after { content: ""; display: block; height: var(--au-bar, 0px); }
-@media (min-width: 901px) { .au-bar { left: auto; right: 20px; width: 400px; } }
+@media (min-width: 901px) { .au-bar { left: auto; right: 20px; width: 380px; } }
