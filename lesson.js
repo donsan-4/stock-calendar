@@ -13,17 +13,22 @@
   let cached = [];
   try { cached = JSON.parse(localStorage.getItem("sc:briefCache") || "[]"); if (!Array.isArray(cached)) cached = []; } catch (e) {}
   let past = merge(cached);
+  // 12-16 점검: 처음 온 사람(기억한 회차 없음)은 손으로 넣은 옛 회차(12-05)가 먼저 그려져 카드 그림 10장(약 300KB)을 받고 잠깐 옛 시황이 보였다가 바뀌었음
+  //  → 자동 회차가 올 때까지(최대 2.5초) 같은 자리만 잡아 두고(안 보이게, 그림 안 받음) 오면 그걸로 그림. 못 받으면 예전처럼 옛 회차
+  let hold = !cached.length && !!window.__briefP;
+  const release = () => { if (!hold) return; hold = false; if (past.length) render(past[0]); };
   // 12-09: 브랜치 raw 주소는 GitHub가 최대 5분 묵혀서 텔방 알림보다 늦게 보였음 → relay.js(중계 서버 최신 번호 → 고정 주소)로 바로 받음
   // index.html 이 app.js 전에 먼저 받기 시작한 것(window.__briefP)이 있으면 그걸 씀
   (window.__briefP || (window.dsFile ? window.dsFile("brief-data", "content.json")
     : fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/brief-data/content.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : []))))
     .then((auto) => {
-      if (!Array.isArray(auto) || !auto.length) return;
+      if (!Array.isArray(auto) || !auto.length) return release();
       try { localStorage.setItem("sc:briefCache", JSON.stringify(auto.slice(0, 20))); } catch (e) {}
       const next = merge(auto);
-      if (next.length === past.length && JSON.stringify(next[0]) === JSON.stringify(past[0])) return;
-      past = next; render(past[0]);
-    }).catch(() => {});
+      if (next.length === past.length && JSON.stringify(next[0]) === JSON.stringify(past[0])) return release();
+      past = next; hold = false; render(past[0]);
+    }).catch(release);
+  if (hold) setTimeout(release, 2500);
   const isPc = () => matchMedia("(min-width: 901px)").matches;
   // 방문한 날 세기 (홈 화면 추가 안내는 세 번째 방문한 날부터, 2차 아이디어 8)
   let visitDays = [];
@@ -39,7 +44,7 @@
   const latest = C === past[0];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const n = C.cards || 0, pad = (i) => String(i).padStart(2, "0");
-  const cards = Array.from({ length: n }, (_, i) => `<li class="ls-card"><img src="${C.dir}${pad(i + 1)}.webp" width="1080" height="1350" alt="${esc((C.alts || [])[i] || `${C.label} ${i + 1}번째 카드`)}" ${i > 1 ? 'loading="lazy" decoding="async"' : i === 0 ? 'fetchpriority="high"' : 'decoding="async"'}></li>`).join("");
+  const cards = Array.from({ length: n }, (_, i) => `<li class="ls-card"><img ${hold ? "data-src" : "src"}="${C.dir}${pad(i + 1)}.webp" width="1080" height="1350" alt="${esc((C.alts || [])[i] || `${C.label} ${i + 1}번째 카드`)}" ${i > 1 ? 'loading="lazy" decoding="async"' : i === 0 ? 'fetchpriority="high"' : 'decoding="async"'}></li>`).join("");
   const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   // 처음 온 사람에게 이 앱이 뭔지 한 줄 (첫 방문 점검 2, 2026-12-06 사용자 확정 문구). ✕ 누르면 다시 안 보임
   let introOff = true; try { introOff = localStorage.getItem("sc:introOff") === "1"; } catch (e) {}
@@ -57,12 +62,13 @@
   })();
   const pick = past.length > 1 ? `<button type="button" class="ls-pick" data-lsarch aria-expanded="${archOpen}" title="지난 1분 시황 보기">${esc(C.label)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : esc(C.label);
   const arch = past.length > 1 && archOpen ? `<ul class="ls-arch">${past.map((c, i) => `<li><button type="button" data-lspick="${i}"${c === C ? ' aria-current="true"' : ""}><b>${esc(c.label)}</b><span>${esc(c.title || "")}</span></button></li>`).join("")}</ul>` : "";
+  box.classList.toggle("ls-hold", hold);
   box.innerHTML = `<div class="ls-head"><h2>${!latest ? "지난 1분 시황" : C.date === k ? "오늘의 1분 시황" : "최근 1분 시황"}</h2><span class="ls-date">${pick}${latest ? `<span class="ls-upnext"> · 다음 시황 <b>${esc(nextTxt)}</b></span>` : ""}</span>
     ${n && C.video ? `<span class="ls-seg" role="group" aria-label="보기 선택"><button data-lsv="cards" aria-pressed="true">카드뉴스 <em>${n}장</em></button><button data-lsv="video" aria-pressed="false">1분 영상 <em>${esc(C.videoLen || "")}</em></button></span>` : ""}</div>
   <div class="ls-body" data-view="cards">
     ${n ? `<div class="ls-cards"><ol class="ls-track" tabindex="0" aria-label="카드뉴스 ${n}장, 옆으로 넘기기">${cards}</ol>
       <div class="ls-nav"><button class="ls-prev" aria-label="이전 카드">${ic("M15 5l-7 7 7 7")}</button><span class="ls-dots">${Array.from({ length: n }, (_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</span><span class="ls-cnt"><b>1</b> / ${n}</span><button class="ls-next" aria-label="다음 카드">${ic("M9 5l7 7-7 7")}</button></div></div>` : ""}
-    ${C.video ? `<div class="ls-video"><video src="${C.dir}${C.video}" poster="${C.dir}${C.poster || ""}" muted loop playsinline preload="none" controls aria-label="${esc(C.label)} 1분 영상 (효과음 있음, 소리는 눌러서 켜기)"></video></div>` : ""}
+    ${C.video ? `<div class="ls-video"><video src="${C.dir}${C.video}" ${hold ? "" : `poster="${C.dir}${C.poster || ""}"`} muted loop playsinline preload="none" controls aria-label="${esc(C.label)} 1분 영상 (효과음 있음, 소리는 눌러서 켜기)"></video></div>` : ""}
   </div>
   <div class="ls-acts"><button type="button" class="ls-act" data-lsshare><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg><span>공유하기</span></button><a class="ls-act" href="https://t.me/donsan4" target="_blank" rel="noopener" data-goatcounter-click="out-telegram-lesson" data-goatcounter-title="1분 시황 아래 텔레그램 버튼"><svg class="tg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.2 2.9 11.4c-.9.4-.9 1.6.1 1.9l4.6 1.4 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.5 4.7 3.5c.6.4 1.4.1 1.6-.6L22.9 5.6c.2-1-.6-1.7-1.4-1.4zM9.2 14.3l8.6-7.6-6.8 8.9-.3 3.2z"/></svg><span>매일 받기(텔레)</span></a></div>`;
   // 홈 화면 추가 안내(2차 아이디어 8): 세 번째 방문한 날부터, 모바일·앱으로 안 연 사람만, 처음 안내와 겹치지 않게, ✕ 누르면 끝
