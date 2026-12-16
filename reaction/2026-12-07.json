@@ -1,10 +1,10 @@
 {
  "date": "2026-12-07",
- "made": "2026-12-15T16:10",
+ "made": "2026-12-16T16:10",
  "note": "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억). inertia = 재료 전 가격 대비 D+1·2·3·5 종가 누적 %(c1~c5)·D0~D5 최고 고가(max5)·D5 종가/D0 종가(hold5)·거래대금 흐름(tv, tvKeep=D1~D3 평균÷D0). mkt0 = 반응일 코스피·코스닥 %와 상승장/보합/하락장, mkt5 = D0~D5 지수 누적 %",
  "count": 76,
- "withCompany": 22,
- "withReaction": 22,
+ "withCompany": 23,
+ "withReaction": 23,
  "news": [
   {
    "t": "2026-12-06T11:26",
@@ -26,18 +26,20 @@
    "title": "삼성전자, 美 데이터센터 냉각업체 인수 막바지…150억弗 빅딜 추진",
    "url": "https://www.mk.co.kr/article/12227043",
    "label0": {
-    "f": 1,
+    "f": 2,
     "c": 2,
     "p": 1,
     "tags": [
+     "f",
      "c"
     ]
    },
    "label": {
-    "f": 1,
+    "f": 2,
     "c": 3,
     "p": 1,
     "tags": [
+     "f",
      "c"
     ],
     "manual": false
@@ -1103,19 +1105,56 @@
    "url": "https://platum.kr/archives/300261",
    "label0": {
     "f": 3,
-    "c": 0,
-    "p": 0,
+    "c": 1,
+    "p": 1,
     "tags": []
    },
    "label": {
     "f": 3,
-    "c": 1,
-    "p": 0,
+    "c": 2,
+    "p": 1,
     "tags": [],
     "manual": false
    },
    "market": false,
-   "companies": []
+   "companies": [
+    {
+     "name": "노타",
+     "code": "486990",
+     "d0": {
+      "open": 0,
+      "high": 2.1,
+      "close": -6.5,
+      "tv": 63,
+      "tvEst": true
+     },
+     "d1": {
+      "open": 0.3,
+      "high": 2,
+      "close": -1.5,
+      "tv": 16,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       63,
+       16,
+       71,
+       26,
+       45,
+       188
+      ],
+      "c1": -7.9,
+      "c2": -2.6,
+      "c3": -3.2,
+      "c5": 11,
+      "max5": 11.5,
+      "hold5": 18.8,
+      "done": true,
+      "tvKeep": 0.6
+     }
+    }
+   ]
   },
   {
    "t": "2026-12-04T10:41",
@@ -2623,13 +2662,13 @@
    "title": "‘마스가’ 바람 타고… K조선 기자재, 美공급망 문 두드린다",
    "url": "https://www.sedaily.com/article/20123236?ref=naver",
    "label0": {
-    "f": 1,
+    "f": 2,
     "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
-    "f": 1,
+    "f": 2,
     "c": 0,
     "p": 0,
     "tags": [],
@@ -3166,13 +3205,13 @@
    "title": "5대 금융지주 \"이익 본 곳이 더\"… 증권사 \"건전성 따져보고\"[증안펀드...",
    "url": "https://www.fnnews.com/news/202612061832126620",
    "label0": {
-    "f": 1,
+    "f": 3,
     "c": 0,
     "p": 0,
     "tags": []
    },
    "label": {
-    "f": 1,
+    "f": 3,
     "c": 0,
     "p": 0,
     "tags": [],
@@ -3201,16 +3240,20 @@
    "title": "K조선 기자재, '마스가' 타고 美 조선 공급망 진입 시동",
    "url": "https://www.etnews.com/20261206000063",
    "label0": {
-    "f": 1,
+    "f": 3,
     "c": 1,
     "p": 0,
-    "tags": []
+    "tags": [
+     "f"
+    ]
    },
    "label": {
-    "f": 1,
+    "f": 3,
     "c": 1,
     "p": 0,
-    "tags": [],
+    "tags": [
+     "f"
+    ],
     "manual": false
    },
    "market": false,
