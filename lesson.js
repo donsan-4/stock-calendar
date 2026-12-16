@@ -49,7 +49,7 @@
   const AU_HP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13.5" width="4.5" height="7" rx="2"/><rect x="16.5" y="13.5" width="4.5" height="7" rx="2"/></svg>';
   // 12-17 사용자 "이렇게 길어야 되나? 돈산 캐스트": 이름은 '돈산 캐스트', 옆에 작게 회차(장전·장후, 지난 날이면 날짜도)
   const auName = () => "시황 캐스트";
-  const auSub = (c) => `${auKind(c)}${c.date === k ? "" : " " + c.label.replace(/\(.\).*$/, "")}`;
+  const auSub = (c) => auKind(c); // 12-17 사용자 "글씨 없어질 건 빼고": 날짜·길이 뺌(길이는 재생 중에만)
   const AU_EQ = '<i class="au-eq" aria-hidden="true"><i></i><i></i><i></i></i>';
   // 12-17 사용자 "깔끔하게 안되려나": 한 줄 알약(헤드폰 · 이름 · 길이 · ▶), 재생 중엔 길이 자리에 진행 시간
   // 12-17 사용자 "듣기 있는 곳 누르면 바 나오게, 돌리기 쓰는 사람 있을까봐": 듣기 시작하면 그 줄 안에 진행선(눌러서 이동)·15초 뒤로.
@@ -64,7 +64,7 @@
       <button type="button" class="au-bk" data-au="back" aria-label="15초 뒤로">${AU_BACK}</button><span class="au-pb">${on ? AU_PAUSE : AU_PLAY}</span>
       <span class="au-rprog" data-au="seek" aria-hidden="true"><i style="width:${act ? auPct() : 0}%"></i></span></div>`;
   }
-  const auMeta = (c) => (AU.C === c && AU.el?.currentTime ? `${auFmt(AU.el.currentTime)} / ${auLen(c)}` : auLen(c));
+  const auMeta = (c) => (AU.C === c && AU.active ? `${auFmt(AU.el.currentTime)} / ${auLen(c)}` : "");
   function auSync() {
     const c = AU.C; if (!c) return;
     const on = auOn(), cur = AU.el.currentTime || 0, dur = AU.el.duration || 0;
@@ -194,7 +194,7 @@
   const pick = past.length > 1 ? `<button type="button" class="ls-pick" data-lsarch aria-expanded="${archOpen}" title="지난 1분 시황 보기">${esc(C.label)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : esc(C.label);
   const arch = past.length > 1 && archOpen ? `<ul class="ls-arch">${past.map((c, i) => `<li><button type="button" data-lspick="${i}"${c === C ? ' aria-current="true"' : ""}><b>${esc(c.label)}</b><span>${esc(c.title || "")}</span></button></li>`).join("")}</ul>` : "";
   box.classList.toggle("ls-hold", hold);
-  box.innerHTML = `<div class="ls-head"><h2>${!latest ? "지난 1분 시황" : C.date === k ? "오늘의 1분 시황" : "최근 1분 시황"}</h2><span class="ls-date">${pick}${latest ? `<span class="ls-upnext"> · 다음 시황 <b>${esc(nextTxt)}</b></span>` : ""}</span>
+  box.innerHTML = `<div class="ls-head"><h2>${!latest ? "지난 1분 시황" : C.date === k ? "오늘의 1분 시황" : "최근 1분 시황"}</h2><span class="ls-date">${pick}${latest ? `<span class="ls-upnext">다음 시황 <b>${esc(nextTxt)}</b></span>` : ""}</span>
     ${n && C.video ? `<span class="ls-seg" role="group" aria-label="보기 선택"><button data-lsv="cards" aria-pressed="true">카드뉴스 <em>${n}장</em></button><button data-lsv="video" aria-pressed="false">1분 영상 <em>${esc(C.videoLen || "")}</em></button></span>` : ""}</div>
   <div class="ls-body" data-view="cards">
     ${n ? `<div class="ls-cards"><ol class="ls-track" tabindex="0" aria-label="카드뉴스 ${n}장, 옆으로 넘기기">${cards}</ol>

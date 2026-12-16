@@ -3658,7 +3658,7 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .au-rprog::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--surface-3); }
 .au-rprog i { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--brand); transition: width .25s linear; }
 .au-rprog i::after, .au-prog i::after { content: ""; position: absolute; right: -7px; bottom: -5.5px; width: 14px; height: 14px; border-radius: 50%; background: var(--brand); box-shadow: 0 1px 4px rgba(0,0,0,.25); transform: scale(0); transition: transform .15s; }
-.au-row.act .au-rprog i::after { transform: scale(.65); }
+
 .au-rprog.drag i, .au-prog.drag i { transition: none; }
 .au-rprog.drag i::after, .au-prog.drag i::after { transform: scale(1); }
 .au-rprog.drag::before, .au-prog.drag::before { height: 5px; }
@@ -3689,3 +3689,6 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .au-x { color: var(--muted); } .au-x svg { width: 17px; height: 17px; }
 body::after { content: ""; display: block; height: var(--au-bar, 0px); }
 @media (min-width: 901px) { .au-bar { left: auto; right: 20px; width: 380px; } }
+/* 12-17 사용자 "다음 시황 우정렬": 날짜 줄에서 '다음 시황'을 오른쪽 끝으로 */
+.ls-date { display: flex; align-items: center; gap: 8px; }
+.ls-upnext { margin-left: auto; white-space: nowrap; }
