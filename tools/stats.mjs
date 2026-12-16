@@ -25,9 +25,10 @@ async function api(p, q) {
   const u = new URL(SITE + "/api/v0" + p);
   Object.entries(q || {}).forEach(([k, v]) => u.searchParams.set(k, v));
   for (let i = 0; i < 4; i++) {
+    await new Promise((s) => setTimeout(s, 1100)); // 사이트 API는 짧은 간격이면 429
     const r = await fetch(u, { headers: { Authorization: "Bearer " + TOKEN, "Content-Type": "application/json" } });
     if (r.status === 429) { await new Promise((s) => setTimeout(s, 3000 * (i + 1))); continue; }
-    if (!r.ok) throw new Error(`${p} ${r.status} ${await r.text()}`);
+    if (!r.ok) throw new Error(`${p}?${u.searchParams} ${r.status} ${await r.text()}`);
     return r.json();
   }
   throw new Error(p + " 429 계속");
