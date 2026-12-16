@@ -94,7 +94,19 @@
     if (row) { auIo = new IntersectionObserver(([e]) => { AU.rowVis = e.isIntersecting; auBarShow(); }, { threshold: 0.6 }); auIo.observe(row); }
     auBarShow();
   }
+  // 12-17 사용자 "바를 클릭하면 좌우로 돌리기·되감기": 진행선을 잡고 좌우로 끌면 그 위치로(손 떼면 이어 재생)
+  function auScrub(line, e) {
+    if (!AU.el?.duration) return;
+    e.preventDefault(); e.stopPropagation();
+    const set = (x) => { const r = line.getBoundingClientRect(); AU.el.currentTime = Math.max(0, Math.min(0.999, (x - r.left) / r.width)) * AU.el.duration; auSync(); };
+    line.classList.add("drag"); try { line.setPointerCapture(e.pointerId); } catch (_) {}
+    set(e.clientX);
+    const mv = (ev) => set(ev.clientX), up = () => { line.classList.remove("drag"); line.removeEventListener("pointermove", mv); line.removeEventListener("pointerup", up); line.removeEventListener("pointercancel", up); AU.scrubAt = Date.now(); };
+    line.addEventListener("pointermove", mv); line.addEventListener("pointerup", up); line.addEventListener("pointercancel", up);
+  }
+  addEventListener("pointerdown", (e) => { const l = e.target.closest?.(".au-rprog, .au-prog"); if (l && (l.classList.contains("au-prog") || AU.active)) auScrub(l, e); }, true);
   function auRowClick(e) {
+    if (Date.now() - (AU.scrubAt || 0) < 400) return; // 끌기 끝난 뒤 따라오는 click 은 무시
     const t = e.target.closest("[data-au]"); if (!t || !AU) return;
     const a = t.dataset.au, c = auEntry();
     if (a === "back" && AU.C === c) { AU.el.currentTime = Math.max(0, AU.el.currentTime - 15); auSync(); }
@@ -121,6 +133,7 @@
       <button type="button" class="au-btn au-x" data-aubar="close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true" class="au-o"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
     document.body.appendChild(b);
     b.addEventListener("click", (e) => {
+      if (Date.now() - (AU.scrubAt || 0) < 400) return;
       const t = e.target.closest("[data-aubar]"); if (!t) return;
       const a = t.dataset.aubar;
       if (a === "toggle") auToggle(AU.C);
