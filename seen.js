@@ -131,6 +131,7 @@
   }
 
   // 탭을 열면 한 번: seen-tab-news 처럼 (탭별로 몇 명이 들어가 봤는지)
+  window.addEventListener("install-nudge", function () { send("install-nudge", "홈 화면 추가 안내 · 보임"); });
   window.addEventListener("tab-change", function (e) { send("tab-" + e.detail, "탭 열기 · " + (TAB[e.detail] || e.detail)); });
 
   // 1분 시황 영상 보기·카드 크게 보기, 매크로 더보기를 누른 사람 (방문당 한 번)
@@ -145,6 +146,8 @@
     else if (t.closest("#ix [data-ixm]")) send("index-mkt", "지수·수급 · 시장 바꿈");
     else if (t.closest("#ix .ix-plot")) send("index-touch", "지수·수급 · 차트 만짐");
     else if (t.closest("#installBtn")) send("install", "홈 화면에 추가 누름");
+    else if (t.closest('#instNudge [data-in="open"]')) send("install-nudge-open", "홈 화면 추가 안내 · 방법 보기 누름");
+    else if (t.closest('#instNudge [data-in="x"]')) send("install-nudge-x", "홈 화면 추가 안내 · 닫음");
     else if (t.closest("#usmk .us-grp:first-child a")) send("usmk-sec", "전일 미장 · 섹터 누름");
     else if (t.closest("#usmk a")) send("usmk-stock", "전일 미장 · 종목 누름");
     else if (t.closest("#rdLive a.all")) send("rdlive-all", "실시간 주도테마 · 전체 보기 누름");
