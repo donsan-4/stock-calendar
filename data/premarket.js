@@ -20,6 +20,8 @@
 window.PREMARKET = {
   "2026-12-17": {
     news: [
+      { theme: "반도체", title: "트럼프 \"시진핑과 AI 안전장치 논의…비첨단 반도체 中과 협력 의향\"", url: "https://www.news1.kr/world/usa-canada/6389530", src: "뉴스1" },
+      { theme: "조선·방산", title: "트럼프 초청에 李 순방 연장…“군함서 상선까지 조선업 협력”", url: "https://www.sedaily.com/article/20127571?ref=naver", src: "서울경제" },
       { theme: "반도체", title: "필라델피아 반도체지수 6% 급등…엔비디아 3.4%·마이크론 7.9%↑", url: "https://www.news1.kr/world/usa-canada/6389523", src: "뉴스1" },
       { theme: "반도체", title: "앤트로픽, AI칩 사려 23조 조달…'엔비디아 금융동맹' 첫 거래", url: "https://www.edaily.co.kr/News/Read?newsId=01246406645679504&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article", src: "이데일리" },
       { theme: "반도체", title: "러트닉 \"삼성 지분 15% 요구 사실무근\"…\"가짜뉴스 사과하라\"", url: "http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612170002&t=NN", src: "한국경제TV" },
