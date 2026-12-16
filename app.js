@@ -1817,7 +1817,7 @@ function liftTitles(root) {
     const same = prev === t;
     if (!same && document.body.classList.contains("cal-open")) $("calToggle").click(); // 탭을 바꾸면 달력은 다시 접기
     document.body.dataset.tab = t;
-    store.set("tab", t);
+    store.set("tab", t); store.set("tabAt", Date.now());
     document.querySelectorAll("#tabbar [data-tab]").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === t ? "page" : "false"));
     if ((t === "brief" || t === "index") && location.hash) { hashOn = false; history.replaceState(null, "", location.pathname + location.search); }
     if (t !== "brief" && t !== "index") {
@@ -2040,7 +2040,33 @@ function liftTitles(root) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 
+  // ── 홈 화면 추가 안내(12-16 사용자 OK): 3일째 온 모바일 사람에게 한 번만, 20초 뒤 아래 탭 위에 작게 ──
+  //  이유: 홍보 없는 날 남는 건 설치앱 사용자인데, 설치 버튼을 본 사람이 2%뿐이었음(12-14~16)
+  const vdays = store.get("vdays", { d: "", n: 0 });
+  if (vdays.d !== todayStr) { vdays.d = todayStr; vdays.n++; store.set("vdays", vdays); }
+  if (!standalone && vdays.n >= 3 && !store.get("instNudge", false) && window.innerWidth <= 720 && !$("installBtn").hidden) {
+    setTimeout(() => {
+      if (store.get("instNudge", false) || (el.pop && !el.pop.hidden)) return;
+      const n = document.createElement("div");
+      n.className = "inst-nudge"; n.id = "instNudge";
+      n.innerHTML = `<span>매일 오시네요! <b>홈 화면에 추가</b>하면 아침에 바로 열려요</span><button type="button" data-in="open">방법 보기</button><button type="button" data-in="x" aria-label="닫기">✕</button>`;
+      document.body.appendChild(n);
+      requestAnimationFrame(() => n.classList.add("on"));
+      window.dispatchEvent(new CustomEvent("install-nudge"));
+      n.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-in]"); if (!b) return;
+        store.set("instNudge", true); n.remove();
+        if (b.dataset.in === "open") openAppSheet($("installBtn"));
+      });
+    }, 20000);
+  }
+
   render();
   // 첫 화면: 공유 링크(#news/날짜 등)로 들어오면 그 탭, 아니면 마지막에 본 탭(처음이면 1분요약)
-  setTab(hashOn ? state.section : store.get("tab", "brief"), { top: true });
+  // 12-16 사용자 OK: 국장 정규장(평일 09:00~15:30)에 새로 열면 주도테마부터 (장중엔 사람들이 주도테마를 가장 많이 열고 오래 봄).
+  //  30분 안에 다시 열면 보던 탭 그대로. 미장노트는 그대로
+  const kNow = new Date(Date.now() + 9 * 3600e3), kMin = kNow.getUTCHours() * 60 + kNow.getUTCMinutes(), kDay = kNow.getUTCDay();
+  const inKrSession = kDay >= 1 && kDay <= 5 && kMin >= 540 && kMin < 930 && document.documentElement.dataset.note !== "us";
+  const recentTab = Date.now() - (store.get("tabAt", 0) || 0) < 30 * 60e3;
+  setTab(hashOn ? state.section : (inKrSession && !recentTab ? "leaders" : store.get("tab", "brief")), { top: true });
 })();
