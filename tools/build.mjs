@@ -203,7 +203,10 @@ async function main() {
   }
 
   const LEADERS = loadWin(rel("data/leaders.js")).LEADERS || {};
-  const dates = Object.keys(LEADERS).sort();
+  // 링크 미리보기는 사람 기록 + 자동 채움(leaders-auto.js, 사람 기록 없는 날만) 중 가장 최근 날로 (12-16 사용자 "전날 거 보이게 돼 있나?")
+  const OG = { ...LEADERS };
+  for (const [k, v] of Object.entries(loadWin(rel("data/leaders-auto.js")).LEADERS || {})) if (!OG[k] && v?.sectors?.length) OG[k] = v;
+  const dates = Object.keys(OG).sort();
   const latest = dates[dates.length - 1];
 
   // 1) 종목코드
@@ -222,9 +225,9 @@ async function main() {
 
   // 2) 링크 미리보기 이미지
   if (latest) {
-    await shot(ogHtml(latest, LEADERS[latest]), 1200, 630, rel("og.png"));
+    await shot(ogHtml(latest, OG[latest]), 1200, 630, rel("og.png"));
     const [, m, d] = latest.split("-").map(Number);
-    const desc = `${m}/${d} 주도섹터: ${LEADERS[latest].sectors.map((s) => `${s.name}(${s.stocks.slice(0, 2).map((x) => x.name).join("·")})`).join(", ")} · 증시 일정·이슈 · 당일뉴스`;
+    const desc = `${m}/${d} 주도섹터: ${OG[latest].sectors.map((s) => `${s.name}(${s.stocks.slice(0, 2).map((x) => x.name).join("·")})`).join(", ")} · 증시 일정·이슈 · 당일뉴스`;
     let html = fs.readFileSync(rel("index.html"), "utf8");
     html = html
       .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${SITE}og.png?v=${latest}$2`)

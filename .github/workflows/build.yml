@@ -3,7 +3,7 @@ name: 미리보기 이미지·종목코드 생성
 on:
   push:
     branches: [main]
-    paths: ["data/leaders.js", "data/premarket.js", "tools/newsdates.mjs", "tools/build.mjs", ".github/workflows/build.yml"]
+    paths: ["data/leaders.js", "data/leaders-auto.js", "data/premarket.js", "tools/newsdates.mjs", "tools/build.mjs", ".github/workflows/build.yml"]
   workflow_dispatch:
 permissions:
   contents: write

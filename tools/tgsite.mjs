@@ -43,7 +43,7 @@ export function contentMsg(now, old) {
   if ((old || []).some((c) => key(c) === key(latest))) return null;
   // 사흘 넘게 지난 회차를 뒤늦게 넣은 건 알리지 않음
   if ((Date.parse(k) - Date.parse(latest.date)) / 864e5 > 3) return null;
-  return `📮 <b>1분 시황 올라왔어요</b> · ${h(latest.label)}\n${h(latest.title || "")}\n\n카드뉴스·1분 영상 👉 https://donsan.kr/?ref=tg`;
+  return `📮 <b>1분 시황 올라왔어요</b> · ${h(latest.label)}\n${h(latest.title || "")}\n\n카드뉴스·1분 영상 👉 https://donsan.kr/?ref=tg&d=${String(latest.date).replace(/-/g, "").slice(2)}${/장후/.test(latest.label || "") ? "p" : "a"}`;
 }
 
 // 내일 핵심 일정: hot(★★★) 이고 그날 시작하는 일정만. FOMC·TSMC·CPI 는 hot 안 적어도 핵심(app.js 와 같은 규칙), hot:false 면 뺌
