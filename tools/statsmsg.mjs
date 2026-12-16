@@ -1,0 +1,36 @@
+// 방문 통계 요약을 사용자 개인 텔레로(12-16): stats.mjs가 만든 CSV(OUT)를 읽어 어제 숫자 + 7일 평균 + 지난주 대비, CSV 파일도 같이.
+//   일방문자 = 홈('/') + 미장노트('/us'). 같은 사람이 둘 다 열면 두 번 셈(대시보드와 같은 기준)
+import fs from "node:fs";
+
+const OUT = process.env.OUT || "stats/daily.csv";
+const BOT = process.env.TELEGRAM_BOT_TOKEN, CHAT = process.env.ALERT_CHAT;
+if (!BOT || !CHAT) { console.error("TELEGRAM_BOT_TOKEN/ALERT_CHAT 없음"); process.exit(1); }
+
+const [head, ...lines] = fs.readFileSync(OUT, "utf8").trim().split("\n");
+const hs = head.split(",");
+const rows = lines.filter(Boolean).map((l) => Object.fromEntries(l.split(",").map((v, i) => [hs[i], hs[i] === "date" ? v : +v || 0])));
+if (!rows.length) throw new Error("CSV 비어 있음");
+const tot = (r) => r.dau + (r.us || 0);
+const last = rows[rows.length - 1];
+const avg = (a) => (a.length ? Math.round(a.reduce((s, r) => s + tot(r), 0) / a.length) : 0);
+const w1 = avg(rows.slice(-7)), w0 = avg(rows.slice(-14, -7));
+const n = (x) => Number(x).toLocaleString("ko-KR");
+const pct = w0 ? Math.round(((w1 - w0) / w0) * 100) : 0;
+const day = (d) => { const t = new Date(d + "T00:00:00Z"); return `${t.getUTCMonth() + 1}.${t.getUTCDate()}(${"일월화수목금토"[t.getUTCDay()]})`; };
+
+const text = [
+  `📊 돈산 방문 ${day(last.date)}`,
+  `일방문자 ${n(tot(last))}명 (국장 ${n(last.dau)}, 미장 ${n(last.us || 0)})`,
+  `7일 평균 ${n(w1)}명${w0 ? ` (그 전 7일 ${n(w0)}명, ${pct >= 0 ? "+" : ""}${pct}%)` : ""}`,
+  `설치앱 ${n(last.ref_pwa)} / 다시 온 기기 ${n(last.visit_ret)} / 처음 온 기기 ${n(last.visit_new)}`,
+  `스레드 ${n(last.ref_threads)} / X ${n(last.ref_x)} / 텔레 ${n(last.ref_telegram)}`,
+  `설치 안내 봄 ${n(last.nudge_show || 0)}, 방법 보기 ${n(last.nudge_open || 0)}`,
+].join("\n");
+
+const api = (m, body) => fetch(`https://api.telegram.org/bot${BOT}/${m}`, { method: "POST", body }).then(async (r) => { const j = await r.json(); if (!j.ok) throw new Error(m + " " + JSON.stringify(j)); return j; });
+const fd = new FormData();
+fd.append("chat_id", CHAT);
+fd.append("caption", text);
+fd.append("document", new Blob([fs.readFileSync(OUT)], { type: "text/csv" }), `donsan-daily-${last.date}.csv`);
+await api("sendDocument", fd);
+console.log(text);

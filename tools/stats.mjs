@@ -18,6 +18,7 @@ const COLS = [
   "tab_brief", "tab_index", "tab_news", "tab_leaders", "tab_events",
   "stay_brief_60s", "stay_brief_3m", "stay_index_60s", "stay_news_60s", "stay_leaders_60s", "stay_events_60s",
   "telegram_click", "share_click", "install_click",
+  "us", "nudge_show", "nudge_open",
 ];
 
 async function api(p, q) {
@@ -73,6 +74,7 @@ async function day(d) {
     stay_news_60s: c("stay-news-60s"), stay_leaders_60s: c("stay-leaders-60s"), stay_events_60s: c("stay-events-60s"),
     telegram_click: c("out-telegram") + c("out-telegram-m") + c("out-telegram-lesson") + c("out-telegram-disclosure"),
     share_click: c("click-share-lesson"), install_click: c("seen-install"),
+    us: c("/us"), nudge_show: c("install-nudge"), nudge_open: c("install-nudge-open"),
   });
   return row;
 }
