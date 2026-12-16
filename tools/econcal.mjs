@@ -41,7 +41,11 @@ function pick(rows) {
 const FR = [["CPI m/m", "CPIAUCSL", "mm"], ["CPI y/y", "CPIAUCNS", "yy"], ["Core CPI m/m", "CPILFESL", "mm"], ["Core CPI y/y", "CPILFENS", "yy"],
   ["PPI m/m", "PPIFIS", "mm"], ["Core PPI m/m", "PPIFES", "mm"], ["Non-Farm Employment Change", "PAYEMS", "dk"], ["Unemployment Rate", "UNRATE", "lv"], ["Average Hourly Earnings m/m", "CES0500000003", "mm"],
   ["Unemployment Claims", "ICSA", "k"], ["PCE Price Index m/m", "PCEPI", "mm"], ["PCE Price Index y/y", "PCEPI", "yy"], ["Core PCE Price Index m/m", "PCEPILFE", "mm"], ["Core PCE Price Index y/y", "PCEPILFE", "yy"],
-  ["Personal Income m/m", "PI", "mm"], ["Personal Spending m/m", "PCE", "mm"], ["Retail Sales m/m", "RSAFS", "mm"], ["Core Retail Sales m/m", "RSFSXMV", "mm"], ["JOLTS Job Openings", "JTSJOL", "m"]];
+  ["Personal Income m/m", "PI", "mm"], ["Personal Spending m/m", "PCE", "mm"], ["Retail Sales m/m", "RSAFS", "mm"], ["Core Retail Sales m/m", "RSFSXMV", "mm"], ["JOLTS Job Openings", "JTSJOL", "m"],
+  // 12-16 사용자 "앞으로도 잘 채워지게 해 주라": 일정에 자주 들어오는 중요 지표를 미리 넣어 둠(근원 PPI, 근원 소매판매처럼 빠지는 일 막기)
+  ["Durable Goods Orders m/m", "DGORDER", "mm"], ["Core Durable Goods Orders m/m", "ADXTNO", "mm"], ["Industrial Production m/m", "INDPRO", "mm"], ["Import Prices m/m", "IR", "mm"],
+  ["Housing Starts", "HOUST", "m"], ["Building Permits", "PERMIT", "m"], ["New Home Sales", "HSN1F", "kk"], ["Employment Cost Index q/q", "ECIALLCIV", "mm"],
+  ["Advance GDP q/q", "A191RL1Q225SBEA", "lv"], ["Prelim GDP q/q", "A191RL1Q225SBEA", "lv", "rev"], ["Final GDP q/q", "A191RL1Q225SBEA", "lv", "rev"]];
 async function asOf(id, d, key) {
   const u = `https://api.stlouisfed.org/fred/series/observations?series_id=${id}&api_key=${key}&file_type=json&realtime_start=${d}&realtime_end=${d}&sort_order=desc&limit=14`;
   const r = await fetch(u, { signal: AbortSignal.timeout(20000) });
@@ -71,15 +75,36 @@ async function fredActual(x, key) {
   let now = null;
   if (BLS[f[1]]) try { const b = await blsObs(BLS[f[1]]); if (b.length && b[0][0] > (before[0]?.[0] || "")) { now = b; x.as = "bls"; } } catch (e) { console.warn(`[美 지표] ${e.message}`); }
   if (!now) now = await asOf(f[1], x.d, key);
-  if (!now.length || now[0][0] === before[0]?.[0]) return null; // 그날 새 값 아직 없음
+  if (!now.length || (now[0][0] === before[0]?.[0] && !(f[3] === "rev" && now[0][1] !== before[0]?.[1]))) return null; // 그날 새 값 아직 없음(잠정치, 확정치는 같은 분기 값이 바뀌면 새 값)
   const v = now[0][1], dec = /PAYEMS|ICSA|JTSJOL/.test(f[1]) ? 0 : 1;
   if (f[2] === "mm") return now[1] ? `${((v / now[1][1] - 1) * 100).toFixed(1)}%` : null;
   if (f[2] === "yy") { const y = now.find((o) => o[0].slice(0, 4) === String(+now[0][0].slice(0, 4) - 1) && o[0].slice(5) === now[0][0].slice(5)); return y ? `${((v / y[1] - 1) * 100).toFixed(1)}%` : null; }
   if (f[2] === "lv") return `${v.toFixed(dec)}%`;
   if (f[2] === "dk") return now[1] ? `${Math.round(v - now[1][1])}K` : null;
   if (f[2] === "k") return `${Math.round(v / 1000)}K`;
+  if (f[2] === "kk") return `${Math.round(v)}K`;
   if (f[2] === "m") return `${(v / 1000).toFixed(2)}M`;
   return null;
+}
+// 재발 방지(12-16): 중요(H) 지표가 발표 뒤에도 실제 값이 비면 개인 텔레(AI 비용 알림 방)로 한 번 알림
+//  계산 목록(FR)에 없는 지표는 발표 30분 뒤, 목록에 있는데 못 받은 지표는 1시간 뒤. 항목에 al 표시해 다시 안 보냄
+const NO_ACT = /FOMC|Federal Funds|Speaks|Auction|UoM|ISM|ADP|PMI|Claims/; // FRED로 실제 값을 못 내는 지표(FOMC, 민간 조사)는 알림 X
+async function tgAlert(text) {
+  console.warn(`[美 지표] ${text}`);
+  const tok = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.AI_ALERT_CHAT;
+  if (!tok || !chat) return;
+  try { await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }), signal: AbortSignal.timeout(8000) }); } catch (e) { console.warn(`[美 지표] 텔레그램 실패: ${e.message}`); }
+}
+async function watchMissing(list, now) {
+  let n = 0;
+  for (const x of list) {
+    if (x.a || x.al || x.i !== "H" || !x.t || NO_ACT.test(x.n)) continue;
+    const late = (now - etMs(x.d, x.t)) / 60e3, inFR = FR.some((r) => r[0] === x.n);
+    if (late < (inFR ? 60 : 30) || late > 3 * 1440) continue;
+    x.al = 1; n++;
+    await tgAlert(inFR ? `미장노트 지표 실제 값 못 받음: ${x.n} (${x.d} ${x.t} ET 발표, ${Math.round(late)}분 지남). BLS, FRED 확인 필요` : `미장노트 지표 실제 값 계산 목록에 없음: ${x.n} (${x.d} ${x.t} ET). tools/econcal.mjs FR에 시리즈 추가 필요`);
+  }
+  return n;
 }
 async function fillActual(list, now, key) {
   if (!key) return 0;
@@ -99,9 +124,9 @@ export async function econCal(prev, now = Date.now()) {
   // 실제 값 채우기는 10분마다 따로(발표 뒤 3일 안, 실제 값 빈 것만)
   if (prev?.at && now - prev.at < gap) {
     if (prev.fa && now - prev.fa < 10 * 60e3) return prev;
-    const L = prev.list.map((x) => ({ ...x })), n = await fillActual(L, now, process.env.FRED_API_KEY);
+    const L = prev.list.map((x) => ({ ...x })), n = await fillActual(L, now, process.env.FRED_API_KEY), w = await watchMissing(L, now);
     if (n) console.log(`[美 지표] 실제 값 ${n}건 채움(BLS/FRED)`);
-    return { ...prev, fa: now, list: n ? L : prev.list };
+    return { ...prev, fa: now, list: n || w ? L : prev.list };
   }
   let rows = [], keys = new Set();
   for (const w of ["thisweek", "nextweek"]) {
@@ -110,10 +135,11 @@ export async function econCal(prev, now = Date.now()) {
   }
   if (!rows.length) return prev ? { ...prev, at: now } : null;
   const m = new Map(list.map((x) => [`${x.d}|${x.n}`, x]));
-  for (const x of rows) { const o = m.get(`${x.d}|${x.n}`); m.set(`${x.d}|${x.n}`, { ...x, a: x.a ?? o?.a ?? null, ...(o?.as && !x.a ? { as: o.as } : {}) }); }
+  for (const x of rows) { const o = m.get(`${x.d}|${x.n}`); m.set(`${x.d}|${x.n}`, { ...x, a: x.a ?? o?.a ?? null, ...(o?.as && !x.a ? { as: o.as } : {}), ...(o?.al ? { al: 1 } : {}) }); }
   const cut = new Date(Date.parse(today) - KEEP_DAYS * 864e5).toISOString().slice(0, 10);
   const out = [...m.values()].filter((x) => x.d >= cut).sort((a, b) => (a.d + (a.t || "")).localeCompare(b.d + (b.t || "")));
   const nf = await fillActual(out, now, process.env.FRED_API_KEY);
+  await watchMissing(out, now);
   console.log(`[美 지표] ${rows.length}건 받음(필드: ${[...keys].join(",")}), 보관 ${out.length}건, 실제 값 ${out.filter((x) => x.a).length}건(FRED로 ${nf}건)`);
   return { at: now, fa: now, list: out };
 }
