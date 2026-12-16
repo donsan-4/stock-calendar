@@ -44,7 +44,7 @@ def write_day(d):
         hhmm = p["at"][11:16].replace(":", "")
         folder = os.path.join(OUT, p["at"][:10])
         os.makedirs(folder, exist_ok=True)
-        head = (f"출처: {p['src']} 텔방 (서버 자동 수집, 글 시각 {p['at'][5:16].replace('T', ' ')} KST"
+        head = (f"출처: {p['src']}{'데일리 기사' if p['src'] == '인포스탁' else ' 텔방'} (서버 자동 수집, 글 시각 {p['at'][5:16].replace('T', ' ')} KST"
                 f"{', 사진 있음' if p.get('photo') else ''}{', 수정됨' if p.get('edited') else ''}). "
                 "원문 비공개, 문장·구성 사용 금지, 사실만.\n\n")
         fp = os.path.join(folder, f"{p['src']}-{hhmm}.md")
