@@ -134,15 +134,25 @@
   let newsG = "all", newsSort = "imp", newsK = null, newsV = "brief";
   const flOpen = new Set();
   // 12-11 사용자 "주요뉴스란을 요약으로만, 어차피 원문 안 봐": 시간대별 브리핑(market.json usflash, tools/usflash.mjs). 기사 목록은 '기사' 칸 뒤로
-  function renderFlash(FL) {
+  // 12-17 사용자 "시간 왜 이러냐": 정시에 몇 건씩 쓰니 쓴 시각(00:00)이 다 같아 보였음 → 기사 시각(nt, 옛 글은 기사 목록에서 주소로 찾음)을 보여 주고 그 순서로
+  function flTime(x, D) {
+    if (x.bf || x.ek) return x.at;
+    const s0 = x.src?.[0] || {}, c = [x.nt];
+    for (const y of D?.usnews?.list || []) if (y.url === s0.url) c.push(y.t, y.fs);
+    for (const h of D?.usnews?.hist || []) if (s0.en && h[2] === s0.en) c.push(h[0]); // 기사 기록 [시각, 티커, 영어 제목]
+    const ok = c.filter((t) => t && t <= x.at && x.at - t < 36 * 36e5); // 기사 갱신으로 시각이 브리핑보다 늦어지면 안 씀
+    return ok.length ? Math.min(...ok) : x.at;
+  }
+  function renderFlash(FL0, D) {
+    const FL = FL0.map((x) => ({ ...x, tm: flTime(x, D) })).sort((a, b) => b.tm - a.tm);
     const now = Date.now(), ago = (t) => { const m = Math.max(1, Math.round((now - t) / 60e3)); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
     // 시각은 하나만(12-11 사용자 "7시인지 19분 전인지 헷갈린다"): 쓴 시각을 분까지, 지난 시간대를 채운 글(bf)은 다룬 시간대 'N시대'
     // 12-12 사용자 "오전 오후 모르겠다, 그냥 17시 이런 식으로" → 브리핑 시각도 24시간제
-    const hr = (x) => { const d = new Date((x.bf ? x.at - 36e5 : x.at) + 9 * 36e5), h = d.getUTCHours(); return x.bf ? `${h}시대` : `${String(h).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+    const hr = (x) => { const d = new Date((x.bf ? x.at - 36e5 : x.tm) + 9 * 36e5), h = d.getUTCHours(); return x.bf ? `${h}시대` : `${String(h).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
     const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
     let last = "";
     return FL.map((x) => {
-      const d = kDay(x.at), sep = d !== last ? `<div class="fl-day">${d === kDay(now) ? "오늘 " : ""}${dLb(d)}</div>` : "";
+      const d = kDay(x.tm), sep = d !== last ? `<div class="fl-day">${d === kDay(now) ? "오늘 " : ""}${dLb(d)}</div>` : "";
       last = d;
       const open = flOpen.has(x.at);
       const src = open && x.src?.length ? `<div class="fl-src">${x.src.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-flash">${esc(s.ko)} <small>${esc(s.s || "")}</small></a>`).join("")}</div>` : "";
@@ -152,7 +162,7 @@
   function renderNews(D) {
     const FL = D.usnews?.src === "en" ? D.usflash?.list || [] : [];
     const sw = FL.length ? `<div class="usn-seg fl-sw" role="group" aria-label="보기">${[["brief", "브리핑"], ["list", "기사"]].map(([k, l]) => `<button type="button" data-nv="${k}" aria-pressed="${newsV === k}">${l}</button>`).join("")}</div>` : "";
-    if (FL.length && newsV === "brief") return `<section class="macro usn-box fl-box">${head("속보 브리핑", sw)}<div class="fl-list">${renderFlash(FL)}</div><p class="usn-note">한 시간마다 그 시간에 나온 해외 기사 제목과 시세를 자동으로 묶어 쓴 브리핑이에요(누르면 전체와 근거 기사). 참고용이며 투자 권유가 아닙니다.</p></section>`;
+    if (FL.length && newsV === "brief") return `<section class="macro usn-box fl-box">${head("속보 브리핑", sw)}<div class="fl-list">${renderFlash(FL, D)}</div><p class="usn-note">해외 기사를 자동으로 요약한 브리핑이에요. 시각은 기사가 나온 한국 시각이고, 누르면 전체와 근거 기사가 보여요. 참고용이며 투자 권유가 아닙니다.</p></section>`;
     return (sw ? `<div class="fl-swrow">${sw}</div>` : "") + renderNewsList(D);
   }
   function renderNewsList(D) {
