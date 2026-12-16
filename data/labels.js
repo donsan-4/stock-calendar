@@ -230,4 +230,13 @@ window.NEWS_LABELS = {
   "https://zdnet.co.kr/view/?no=20261215151251": { f: 0, c: 3, p: 0, note: "12-16 장전 판단: 리벨리온 투자사: 삼성 투자 검토에 이어 계속 회자될 법함" },
   "https://www.etoday.co.kr/news/view/2661135": { f: 0, c: 0, p: 0, note: "12-16 장전 판단: 대형주 증설, 이미 알려진 흐름" },
   "https://n.news.naver.com/mnews/article/421/0009346419": { f: 3, c: 0, p: 0, note: "12-16 장전 판단: SGC에너지: 시총 대비 큰 매각에 AIDC 사업, 신선함" },
+  "https://www.yna.co.kr/view/AKR20261216011251072?input=1195m": { hide: true, note: "12-17 장전 점검: 어제 아침(12-16) 뉴욕 마감 기사, 오늘 밤사이는 나스닥 반등이라 방향 반대" },
+  "https://www.digitaltoday.co.kr/news/articleView.html?idxno=722917": { hide: true, note: "12-17 장전 점검: 어제 오전 기사, 밤사이 엔비디아 반등·트럼프 대중 수출 발언으로 이미 지난 얘기" },
+  "https://www.cbci.co.kr/news/articleView.html?idxno=636963": { hide: true, note: "12-17 장전 점검: 마이크론 실적 예고 기사 중복(뉴스1 하나만)" },
+  "https://view.asiae.co.kr/article/2026121618284305583": { hide: true, note: "12-17 장전 점검: 북 단거리 미사일, 반복 도발이라 시세 영향 없음" },
+  "https://www.ekn.kr/web/view.php?key=20261216022543906": { hide: true, note: "12-17 장전 점검: 어제 아침 기사, 이미 하루 지남" },
+  "http://www.issuenbiz.com/news/articleView.html?idxno=82693": { hide: true, note: "12-17 장전 점검: 삼성전자 시총 대비 가전 공급은 재료 아님" },
+  "https://www.edaily.co.kr/News/Read?newsId=02200886645679176&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article": { hide: true, note: "12-17 장전 점검: 추가 매입 '기대' 추측 기사, 어제 장에서 이미 반영" },
+  "http://www.sisacast.kr/news/articleView.html?idxno=103253": { hide: true, note: "12-17 장전 점검: 대형주 설비 기사, 시세 영향 약함" },
+  "https://www.ajunews.com/view/20261216092843216": { hide: true, note: "12-17 장전 점검: ETF 순자산 기사, 재료 아님" },
 };

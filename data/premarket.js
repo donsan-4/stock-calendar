@@ -18,6 +18,17 @@
  * ============================================================ */
 
 window.PREMARKET = {
+  "2026-12-17": {
+    news: [
+      { theme: "반도체", title: "필라델피아 반도체지수 6% 급등…엔비디아 3.4%·마이크론 7.9%↑", url: "https://www.news1.kr/world/usa-canada/6389523", src: "뉴스1" },
+      { theme: "반도체", title: "앤트로픽, AI칩 사려 23조 조달…'엔비디아 금융동맹' 첫 거래", url: "https://www.edaily.co.kr/News/Read?newsId=01246406645679504&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article", src: "이데일리" },
+      { theme: "반도체", title: "러트닉 \"삼성 지분 15% 요구 사실무근\"…\"가짜뉴스 사과하라\"", url: "http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612170002&t=NN", src: "한국경제TV" },
+      { theme: "관세·통상", title: "[단독]현대스틸·휴스틸·넥스틸...美, 한국산 송유관 반덤핑 관세 0%→2.35%", url: "https://sateconomy.co.kr/news/view/1065623407907535", src: "시사경제" },
+      { theme: "조선·방산", title: "엑슨모빌, 모잠비크에 300억 달러 LNG 투자 임박", url: "https://www.dongponews.net/news/articleView.html?idxno=62345", src: "동포뉴스" },
+      { theme: "2차전지·전기차", title: "[단독] 삼성SDI, 미국서 전기차 LFP 배터리 만든다", url: "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612160083&t=NNv", src: "한국경제TV" },
+      { theme: "원자재", title: "한국주강, 1천억 규모 단조용 잉곳 수주…작년 매출 2.5배", url: "https://www.yna.co.kr/view/AKR20261216144100003?input=1195m", src: "연합뉴스" },
+    ],
+  },
   "2026-12-16": {
     news: [
       { theme: "반도체", title: "엔비디아,결국 中시장 포기하나…수출허용 AI칩도 출하 중단", url: "https://n.news.naver.com/mnews/article/015/0005366135?sid=101", src: "한국경제" },
