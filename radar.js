@@ -284,11 +284,38 @@
     };
     const order = (a, b) => (a.upT && b.upT ? a.upT.localeCompare(b.upT) : a.upT ? -1 : b.upT ? 1 : 0) || b.amt - a.amt;
     const themes = [], solo = [], minor = [], bigs = stocks.filter((x) => x.big);
+    // 아침 카드 유지(12-16 하승훈 싱크: 미래에셋벤처투자가 10시엔 창투사 카드(SV인베·아주IB)였다가 동료가 식자 마감엔 개별이슈로 빠짐):
+    //  오늘 앞 스냅샷(10분 간격)에서 카드 조건(카드 하한↑ 2종목↑, 하나는 5%↑)을 30분↑(3번↑) 넘은 테마는
+    //  그때 카드에 있던 종목 하나만 남아도(5%↑·500억↑) 카드 유지(잠깐 겹친 묶음·작은 종목 하나짜리 카드는 안 만듦).
+    //  테마는 종목 첫 후보(사람 고정표·그날 묶음 반영)로 셈
+    const wasCard = new Map(), wasIn = new Map();
+    if (!PRE) {
+      const cc = new Map(), thOf = (n) => { if (!cc.has(n)) { const c = cands(n, D, nw); cc.set(n, c.lock || c.list[0] || ""); } return cc.get(n); };
+      let lastM = -99;
+      for (const sp of snaps) {
+        const m = toMin(sp.t);
+        if (m < 540 || m >= toMin(cur.t) || m - lastM < 10) continue;
+        lastM = m;
+        const cm = Math.round(CARD_MIN * Math.max(0.3, Math.min(1, (m - 540) / 120))), tg = new Map(), seenN = new Set();
+        for (const r of [...(sp.s || []), ...(sp.up || [])]) {
+          if (!r[1] || seenN.has(r[1]) || ETF.test(r[1]) || r[2] < UP_MIN || r[2] > 31 || r[3] < cm) continue;
+          seenN.add(r[1]);
+          const t = thOf(r[1]); if (!t) continue;
+          if (!tg.has(t)) tg.set(t, []); tg.get(t).push(r);
+        }
+        for (const [t, rs] of tg) if (rs.length >= 2 && rs.some((x) => x[2] >= HOT)) { wasCard.set(t, (wasCard.get(t) || 0) + 1); for (const x of rs) wasIn.set(x[1], (wasIn.get(x[1]) || 0) + 1); }
+      }
+    }
     for (const [k, all] of g) {
-      const xs = all.filter((x) => !x.big && x.amt >= cardMin);
+      let xs = all.filter((x) => !x.big && x.amt >= cardMin);
+      // 소형주 동반 급등(12-16 사용자 동의, 자율주행 퓨런티어·스마트레이더·넥스트칩이 대금 하한 아래라 카드 없음):
+      //  같은 테마 +15%↑ 3종목↑(대금 30억↑, 상한가는 대금 무관)이고 그중 하나는 100억↑이면 대금 하한 아래여도 카드로
+      const surge = all.filter((x) => !x.big && x.rate >= 15 && (x.amt >= NEWS_MIN || x.rate >= LIMIT));
+      if (k && xs.length < 2 && surge.length >= 3 && surge.some((x) => x.amt >= 100)) xs = [...new Set([...xs, ...surge])];
       if (!xs.length) continue;
       // 2종목 이상이고 그중 하나는 5%↑ 올라야 테마 카드(약하게 같이 오른 대형주 묶음 거르기)
-      if (!k || xs.length < 2) { solo.push(...xs.filter((x) => !VW.has(x.code) || x.amt >= 300)); continue; }
+      const keep = k && xs.length === 1 && (wasCard.get(k) || 0) >= 3 && (wasIn.get(xs[0].name) || 0) >= 3 && xs[0].rate >= HOT && xs[0].amt >= 500;
+      if (!k || (xs.length < 2 && !keep)) { solo.push(...xs.filter((x) => !VW.has(x.code) || x.amt >= 300)); continue; }
       rankSort(xs);
       // 12-14 사용자 "2차전지 재료는 LG화학 비만신약 인수? 이게 말이 되냐": 카드 재료 줄은 그 테마와 맞는 기사만.
       //  다른 테마로 잡힌 기사(LG화학 비만신약=바이오)는 안 붙임. 테마 단어가 없는 [특징주] 기사만 예비로(현대모비스 주식매수청구 같은 개별 사유)
