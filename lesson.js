@@ -194,8 +194,8 @@
   const pick = past.length > 1 ? `<button type="button" class="ls-pick" data-lsarch aria-expanded="${archOpen}" title="지난 1분 시황 보기">${esc(C.label)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : esc(C.label);
   const arch = past.length > 1 && archOpen ? `<ul class="ls-arch">${past.map((c, i) => `<li><button type="button" data-lspick="${i}"${c === C ? ' aria-current="true"' : ""}><b>${esc(c.label)}</b><span>${esc(c.title || "")}</span></button></li>`).join("")}</ul>` : "";
   box.classList.toggle("ls-hold", hold);
-  box.innerHTML = `<div class="ls-head"><h2>${latest ? "1분 시황" : "지난 1분 시황"}</h2><span class="ls-date">${pick}${auRow()}</span>
-    ${n && C.video ? `<span class="ls-seg" role="group" aria-label="보기 선택"><button data-lsv="cards" aria-pressed="true">카드뉴스 <em>${n}장</em></button><button data-lsv="video" aria-pressed="false">1분 영상 <em>${esc(C.videoLen || "")}</em></button></span>` : ""}</div>
+  box.innerHTML = `<div class="ls-head"><h2>${latest ? "1분 시황" : "지난 1분 시황"}</h2>${auRow()}<span class="ls-date">${pick}
+    ${n && C.video ? `<span class="ls-seg" role="group" aria-label="보기 선택"><button data-lsv="cards" aria-pressed="true">카드뉴스 <em>${n}장</em></button><button data-lsv="video" aria-pressed="false">1분 영상 <em>${esc(C.videoLen || "")}</em></button></span>` : ""}</span></div>
   <div class="ls-body" data-view="cards">
     ${n ? `<div class="ls-cards"><ol class="ls-track" tabindex="0" aria-label="카드뉴스 ${n}장, 옆으로 넘기기">${cards}</ol>
       <div class="ls-nav"><button class="ls-prev" aria-label="이전 카드">${ic("M15 5l-7 7 7 7")}</button><span class="ls-dots">${Array.from({ length: n }, (_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</span><span class="ls-cnt"><b>1</b> / ${n}</span><button class="ls-next" aria-label="다음 카드">${ic("M9 5l7 7-7 7")}</button></div>${latest ? `<p class="ls-next-note">다음 시황 <b>${esc(nextTxt)}</b></p>` : ""}</div>` : ""}
