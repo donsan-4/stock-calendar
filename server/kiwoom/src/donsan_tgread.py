@@ -9,6 +9,7 @@
 · 12-16 사용자 "오전장 특징주 인포스탁 뜨잖아": 평일 10:50~13:00엔 인포스탁데일리 국장 기사 목록에서
   '[테마시황] 오전장 특징 테마', '[MMDD시황레이더]', '특징주' 제목 기사도 같이 읽어 같은 파일에 넣음(출처 '인포스탁').
   오전장 시황 초안(tools/brief/AM.md)의 뼈대. 역시 사실만 쓰고 문장은 안 옮김.
+· 평일 07:10~09:00에 시황맨 긴 장전 시황 글을 못 받았으면 사장님 개인 텔레로 한 번 알림(premarket_alert, 12-17).
 실행: python kwrun.py donsan_tgread          (cron 5분마다)
       python kwrun.py donsan_tgread --force  (업로드 없이 읽은 글 수·시각만 출력)
 """
@@ -120,6 +121,33 @@ def encrypt(raw):
                        "d": base64.b64encode(body).decode()})
 
 
+def premarket_alert(force=False):
+    """12-17 사용자 "니가 받아서 혼자 하는 게 낫겠다, 손 최대한 안 타게": 평일 07:10~09:00에
+    시황맨 긴 장전 시황 글(06시대, '12월 17일 시황.'처럼 시작)을 아직 못 받았으면 사장님 개인 텔레로 한 번만 알림.
+    받았으면 조용히 넘어감. 사장님은 그날만 글이나 캡처를 보내면 됨."""
+    now = dt.datetime.now(KST)
+    if not force and (now.weekday() >= 5 or not (710 <= now.hour * 100 + now.minute < 900)):
+        return
+    day = now.date().isoformat()
+    flag = os.path.join(DIR, f"{day}.premarket_alerted")
+    if os.path.exists(flag) and not force:
+        return
+    fp = os.path.join(DIR, f"{day}.json")
+    posts = json.load(open(fp, encoding="utf-8"))["posts"] if os.path.exists(fp) else []
+    got = any(q["src"] == "시황맨" and "05:00" <= q["at"][11:16] < "09:00" and "시황" in q["text"][:20] for q in posts)
+    if got:
+        if force:
+            log("장전 확인: 시황맨 긴 장전 글 받음")
+        return
+    import donsan_watch as W  # pandas 무거워서 필요할 때만
+    msg = (f"[돈산] {now:%m-%d %H:%M} 시황맨 장전 시황(긴 글)을 아직 못 받았어요.\n"
+           "서버가 텔방을 못 읽었거나 오늘 글이 늦는 것 같아요.\n"
+           "장전 대본은 이 글 없이 쓰는 중이라, 보실 수 있으면 프로젝트 채팅에 붙여 주세요.")
+    log("시황맨 장전 글 없음 → 개인 텔레 알림")
+    if W.send(msg, W.keys()) or force:
+        open(flag, "w").close()
+
+
 def main():
     force = "--force" in sys.argv
     os.makedirs(DIR, exist_ok=True)
@@ -159,6 +187,11 @@ def main():
             changed.add(day)
             if not old:
                 log(f"새 글 {name} {p['at'][5:16]} {p['text'][:30]!r}")
+    if not force:
+        try:
+            premarket_alert()
+        except Exception as e:  # noqa: BLE001
+            log(f"장전 알림 확인 실패: {e}")
     changed |= {f[:-6] for f in os.listdir(DIR) if f.endswith(".retry")}
     if force or not changed:
         return
