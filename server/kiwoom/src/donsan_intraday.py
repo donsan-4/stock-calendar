@@ -230,6 +230,12 @@ def main():
     token = read_token()
     if token:
         upload(token, "intraday/latest.json", text, f"장중 거래대금 {day} {hm}")
+        # 12-16 앱 최적화(사용자 "키움 파일만 꼬리 방식으로"): 앱이 매분 latest.json 전체(약 1MB)를 받던 것 → 최근 3분만 담은 kw-tail.json을 같이 올림(한투 kis-tail과 같은 방식)
+        try:
+            tail = json.dumps({**data, "snaps": data["snaps"][-3:]}, ensure_ascii=False, separators=(",", ":"))
+            upload(token, "intraday/kw-tail.json", tail, f"장중 거래대금 꼬리 {day} {hm}")
+        except Exception as e:
+            log(f"꼬리 업로드 실패: {e}")
         # 날짜 파일: 15:20~15:35는 매분, 그 뒤(애프터마켓)는 10분마다만 올려 커밋 수를 줄임
         if force or (dt.time(15, 20) <= now.time() <= dt.time(15, 35)) or (now.time() > dt.time(15, 35) and now.minute % 10 == 0):
             upload(token, f"intraday/{day}.json", text, f"장중 거래대금 {day}")
