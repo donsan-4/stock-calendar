@@ -130,11 +130,12 @@ async function makeAm(slot, sc) {
 
 // ── 세로판(인스타 릴스·틱톡): 사장님이 직접 올림(12-07 사용자). 공개 때 파일(원본 화질 그대로 = 문서로)·표지·캡션을 개인 DM으로
 const REELS_TMP = path.join("/tmp", "brief-reels");
-const TAGS = "#주식 #국내주식 #주식시황 #코스피 #코스닥 #주도주 #테마주 #거래대금 #돈산";
+const TAGS = "#주식 #국내주식 #주식시황 #테마주 #주도주"; // 12-17 사용자 고정 양식(태그 5개)
+// 캡션 양식(12-17 사용자 "이거 픽스해서 담부터 이런식으로"): 제목 | 날짜 장전/장후 1분 시황 → 지수 문단 → 첫 이유 문단 → 링크 → 면책 → 태그 5개
 function reelsCaption(sc, label) {
   const paras = String(sc.text || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const body = paras.slice(1, 3).join("\n\n"); // 첫 문단은 제목과 같아서 뺌, 두세 번째 문단만(짧게)
-  return `${sc.title || ""} | ${label} 1분 시황\n\n${body}\n\n전체 카드뉴스·일정은 프로필 링크 donsan.kr\n※ 개인 기록·참고용, 투자 권유 아님\n\n${TAGS}`;
+  return `${sc.title || ""} | ${label} 1분 시황\n\n${body}\n\n국장 실시간 주도테마, 카드뉴스, 일정은 프로필 링크 donsan.kr\n※ 개인 기록·참고용, 투자 권유 아님\n\n${TAGS}`;
 }
 async function sendReels(slot, label) {
   if (!OWNER) return;
