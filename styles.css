@@ -3692,3 +3692,17 @@ body::after { content: ""; display: block; height: var(--au-bar, 0px); }
 /* 12-17 사용자 "다음 시황 우정렬": 날짜 줄에서 '다음 시황'을 오른쪽 끝으로 */
 .ls-date { display: flex; align-items: center; gap: 8px; }
 .ls-upnext { margin-left: auto; white-space: nowrap; }
+/* 12-17 사용자 "나만 난잡해보이냐", "직관적으로": 제목 '1분 시황', 날짜는 글자만, 시황 캐스트는 날짜 줄 오른쪽 작은 알약(재생 중엔 그 줄 아래로 넓게), 다음 시황은 카드 아래 작게 */
+.ls-head { padding-bottom: 8px; }
+.ls-date { width: 100%; flex-wrap: wrap; justify-content: space-between; row-gap: 8px; }
+.ls-pick { border: 0; background: transparent; padding: 0; margin: 0; box-shadow: none; font-size: 15px; font-weight: 700; color: var(--text); }
+.ls-date .au-row { width: auto; margin: 0; padding: 4px 4px 4px 6px; gap: 6px; }
+.ls-date .au-row b { flex: none; font-size: 13.5px; }
+.ls-date .au-row .au-hp, .ls-date .au-row .au-pb { width: 26px; height: 26px; }
+.ls-date .au-row .au-len:empty { display: none; }
+.ls-date .au-row.act { flex-basis: 100%; width: 100%; padding: 8px 8px 8px 10px; gap: 8px; }
+.ls-date .au-row.act b { flex: 1; }
+.ls-next-note { margin: 8px 2px 0; text-align: center; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.ls-next-note b { color: var(--brand); font-weight: 700; }
+.ls-date .au-row .au-hp svg { width: 15px; height: 15px; }
+.ls-date .au-row .au-pb svg { width: 12px; height: 12px; }
