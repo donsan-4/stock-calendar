@@ -1,0 +1,61 @@
+# 방문 통계 매일 쌓기(12-16, 노트북 작업 스케줄러 대신): GoatCounter API로 12-01부터 어제까지 하루 한 줄 CSV를 만들어
+# 사용자 개인 텔레(AI_ALERT_CHAT)로 요약 한 통 + CSV 파일을 보냅니다. 숫자는 공개 저장소에 올리지 않음.
+# · 이 저장소는 cron이 안 켜지는 일이 있어서, market.yml의 '살아 있나 확인'이 매일 한국시간 01시 이후 오늘 실행이 없으면 걸어 줌
+# · 실패하면 개인 텔레로 실패 알림(그날 최대 3번 다시 시도)
+# 시크릿: GOATCOUNTER_TOKEN (donsan.goatcounter.com/user/api 의 읽기 전용 토큰), TELEGRAM_BOT_TOKEN
+name: 방문 통계 매일
+on:
+  schedule:
+    - cron: "10 16 * * *"   # 한국시간 01:10 (보조)
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: stats
+  cancel-in-progress: false
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 지난 CSV 불러오기 (빠진 날만 새로 받게)
+        uses: actions/cache/restore@v4
+        with:
+          path: .stats/daily.csv
+          key: stats-csv-${{ github.run_id }}
+          restore-keys: stats-csv-
+      - name: GoatCounter에서 받기
+        env:
+          GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+          OUT: .stats/daily.csv
+        run: |
+          # 어제는 늘 다시 받음(자정 직후 늦게 들어온 방문 반영)
+          Y=$(TZ=Asia/Seoul date -d yesterday +%F)
+          node tools/stats.mjs
+          node tools/stats.mjs "$Y"
+      - name: CSV 남기기
+        uses: actions/cache/save@v4
+        with:
+          path: .stats/daily.csv
+          key: stats-csv-${{ github.run_id }}
+      - name: 개인 텔레로 요약·파일 보내기
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ALERT_CHAT: "5926081436"
+          OUT: .stats/daily.csv
+        run: node tools/statsmsg.mjs
+      - name: 실패 알림
+        if: ${{ failure() }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          curl -s -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode chat_id=5926081436 \
+            --data-urlencode "text=⚠️ 방문 통계 수집 실패. 오늘 안에 자동으로 다시 시도해요(최대 3번). 원인 보기: ${URL}"

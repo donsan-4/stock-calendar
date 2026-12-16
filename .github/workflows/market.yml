@@ -118,6 +118,15 @@ jobs:
               timeout 30 gh api -X POST "repos/$R/actions/workflows/$w.yml/dispatches" -f ref=main && echo "$w 끊겨 있어 다시 걸었음" || echo "$w 다시 걸기 실패"
             else echo "$w 돌고 있음($n)"; fi
           done
+          # 방문 통계(stats.yml, 12-16): 한국시간 01시 뒤 오늘 성공한 실행이 없으면 걸기(그날 최대 3번)
+          if [ "$(TZ=Asia/Seoul date +%H)" -ge 1 ]; then
+            since=$(date -u -d "TZ=\"Asia/Seoul\" $(TZ=Asia/Seoul date +%F) 00:00" +%FT%TZ)
+            st=$(timeout 30 gh api "repos/$R/actions/workflows/stats.yml/runs?per_page=10&created=>=$since" --jq '[.workflow_runs[]|.conclusion]|"\(length) \([.[]|select(.=="success")]|length) \([.[]|select(.==null)]|length)"' 2>/dev/null || echo "? ? ?")
+            set -- $st
+            if [ "$1" != "?" ] && [ "$2" = "0" ] && [ "$3" = "0" ] && [ "$1" -lt 3 ]; then
+              timeout 30 gh api -X POST "repos/$R/actions/workflows/stats.yml/dispatches" -f ref=main && echo "방문 통계 오늘 실행 걸었음" || echo "방문 통계 걸기 실패"
+            else echo "방문 통계 오늘 실행 $st(전체 성공 진행중)"; fi
+          fi
           # 당일뉴스 자동·재료 반응도 같은 이어달리기(12-14 낮 당일뉴스 자동이 서버 끊김으로 4시간 멈춤). 바로 한 번 돌리지 않고(now=false) 다음 시각부터 잇기
           for w in autonews reaction; do
             n=$(timeout 30 gh api "repos/$R/actions/workflows/$w.yml/runs?per_page=5" --jq '[.workflow_runs[]|select(.status!="completed")]|length' 2>/dev/null || echo "?")
