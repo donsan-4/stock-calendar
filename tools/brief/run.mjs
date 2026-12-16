@@ -7,7 +7,7 @@
 // 이미지·영상은 jsDelivr(커밋 고정 주소)로 받음 — main PR 없이 매일 올라가게.
 // 환경: BD(brief-data 작업 폴더), GH_TOKEN·REPO(올리기), TELEGRAM_BOT_TOKEN, BRIEF_OWNER(사장님 텔레 chat id),
 //       TELEGRAM_CHAT(공개 알림 채널, 기본 @donsan4), ANTHROPIC_API_KEY, NOW(시험용 KST 시각 "2026-12-07T07:06")
-import fs from "node:fs"; import path from "node:path"; import { execFileSync } from "node:child_process"; import { fileURLToPath } from "node:url";
+import fs from "node:fs"; import path from "node:path"; import { execFileSync } from "node:child_process"; import { fileURLToPath } from "node:url"; import { shootAm } from "./am.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, "../..");
 const BD = path.resolve(process.env.BD || "bd"), TOKEN = process.env.TELEGRAM_BOT_TOKEN, OWNER = process.env.BRIEF_OWNER || "";
@@ -80,6 +80,35 @@ async function makeDraft(slot, sc) {
   s.status = "draft"; s.rev = sc.rev || 1; s.made = new Date().toISOString();
   push(`1분 시황 초안 ${slot} (${s.rev})`);
   await sendDraft(slot);
+}
+
+// ── 오전장 시황글(12-16 사용자 "오전장 시황글을 또 하나", "우리 앱화면 붙여서"): 예약 작업 Claude가 incoming/<날짜>-am.json {rev, text} 을 올리면
+//    donsan.kr 화면(종목압축·실시간 주도테마)을 찍어 글과 함께 사장님 DM으로. 사이트·텔방엔 안 올림(사장님이 스레드에 직접 올림).
+//    답장: ㅇㅋ = 확인 끝, 고칠 점 = 고쳐서 다시(예약 작업이 state 의 feedback 보고 rev 올림), 빼 = 끝. 13:30 지나면 끝.
+async function makeAm(slot, sc) {
+  const dir = path.join(BD, "drafts", slot); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "script.json"), JSON.stringify(sc, null, 1));
+  let shots = []; try { shots = await shootAm(dir); } catch (e) { log("오전장 화면 찍기 실패", e.message); }
+  const s = state.slots[slot] || (state.slots[slot] = { date: slot.slice(0, 10), mode: "am", rev: 0 });
+  s.status = "draft"; s.rev = sc.rev || 1; s.made = new Date().toISOString(); s.shots = shots.map((f) => path.basename(f));
+  push(`오전장 시황글 초안 ${slot} (${s.rev})`);
+  if (!OWNER) return;
+  if (shots.length === 1) {
+    const fd = new FormData(); fd.append("chat_id", OWNER); fd.append("photo", new Blob([fs.readFileSync(shots[0])], { type: "image/jpeg" }), path.basename(shots[0])); await tg("sendPhoto", fd, true);
+  } else if (shots.length) {
+    const fd = new FormData(), media = [];
+    shots.forEach((f, j) => { fd.append(`s${j}`, new Blob([fs.readFileSync(f)], { type: "image/jpeg" }), path.basename(f)); media.push({ type: "photo", media: `attach://s${j}` }); });
+    fd.append("chat_id", OWNER); fd.append("media", JSON.stringify(media)); await tg("sendMediaGroup", fd, true);
+  }
+  const txt = `☀️ <b>오전장 시황글 초안</b> · ${dl(s.date)}${s.rev > 1 ? ` (고친 ${s.rev - 1}번째)` : ""}${shots.length ? ` · 앱 화면 ${shots.length}장 위에` : " · 앱 화면은 못 찍었어요"}
+
+<code>${h(sc.text || "").slice(0, 3600)}</code>
+
+` +
+    `👉 글 눌러 복사 → 스레드에 화면이랑 같이 올리면 끝
+👉 고칠 점 답장 = 10분 안에 고쳐서 다시 보냄
+👉 <b>ㅇㅋ</b> 또는 <b>빼</b> = 이번 회차 끝`;
+  await tg("sendMessage", { chat_id: OWNER, text: txt, parse_mode: "HTML", disable_web_page_preview: true });
 }
 
 // ── 세로판(인스타 릴스·틱톡): 사장님이 직접 올림(12-07 사용자). 공개 때 파일(원본 화질 그대로 = 문서로)·표지·캡션을 개인 DM으로
@@ -177,7 +206,14 @@ if (TOKEN) {
       continue;
     }
     const t = m.text.trim(), slot = ACTIVE();
-    if (!slot) { await tellOwner("지금 확인할 초안이 없어요. 다음 초안은 장전 07:05, 장후 15:55쯤 보내드려요."); continue; }
+    if (!slot) { await tellOwner("지금 확인할 초안이 없어요. 다음 초안은 장전 07:05, 오전장 11:50, 장후 15:55쯤 보내드려요."); continue; }
+    if (state.slots[slot].mode === "am") {
+      const s = state.slots[slot];
+      if (/^(ㅇㅋ|ok|오케이|okay|공개|올려|좋아|ㄱㄱ|굿|👍)/i.test(t)) { s.status = "done"; await tellOwner("✅ 확인! 오전장 글은 사장님이 스레드에 올리시면 돼요."); }
+      else if (/^(빼|스킵|skip|취소|안 ?올려)/i.test(t)) { s.status = "skipped"; await tellOwner("알겠어요. 오늘 오전장 글은 여기서 끝."); }
+      else { s.status = "fixing"; (s.feedback ||= []).push({ rev: s.rev, text: t, at: new Date().toISOString() }); save(); await tellOwner("받았어요. 10분 안에 고쳐서 다시 보낼게요."); }
+      continue;
+    }
     // 시험본(<날짜>-test): 미리보기만, 공개·고치기 안 함
     if (state.slots[slot].mode === "test") { state.slots[slot].status = "skipped"; await tellOwner(/^(ㅇㅋ|ok|오케이|공개|좋아|ㄱㄱ|굿|👍)/i.test(t) ? "✅ 확인 완료! 시험본이라 공개는 안 했어요. 실제 초안은 장전 07시쯤, 장후 16시쯤 와요." : `시험본이라 고쳐 보내진 않아요. 실제 초안에 이렇게 답장하면 15분 안에 고쳐서 다시 와요.`); continue; }
     if (/^(ㅇㅋ|ok|오케이|okay|공개|올려|좋아|ㄱㄱ|굿|👍)/i.test(t)) await publish(slot);
@@ -194,6 +230,7 @@ for (const [slot, s] of Object.entries(state.slots)) if (s.announce === "wait") 
 for (const [slot, s] of Object.entries(state.slots)) {
   if (!["draft", "fixing"].includes(s.status)) continue;
   if (s.mode === "test") { if (s.date < today) s.status = "expired"; continue; }
+  if (s.mode === "am") { if (s.date < today || hm >= 1330) s.status = "expired"; continue; } // 오전장 글은 공개가 없어 조용히 끝냄
   const late = s.date < today || (s.mode === "pre" ? hm >= 900 : hm >= 2100);
   if (late) { s.status = "expired"; log("기한 지나 넘김", slot); await tellOwner(`⏰ ${dl(s.date)} ${s.mode === "pre" ? "장전" : "장후"} 초안은 답이 없어 올리지 않았어요.`).catch(() => {}); }
 }
@@ -201,11 +238,11 @@ for (const [slot, s] of Object.entries(state.slots)) {
 // ── ② 새 대본·고친 대본 그리기 (오늘 것만)
 const IN = path.join(BD, "incoming");
 for (const f of fs.existsSync(IN) ? fs.readdirSync(IN).sort() : []) {
-  const slot = f.replace(/\.json$/, ""); if (!/^\d{4}-\d\d-\d\d-(pre|post|test)$/.test(slot) || slot.slice(0, 10) !== today) continue;
+  const slot = f.replace(/\.json$/, ""); if (!/^\d{4}-\d\d-\d\d-(pre|post|test|am)$/.test(slot) || slot.slice(0, 10) !== today) continue;
   let sc; try { sc = JSON.parse(fs.readFileSync(path.join(IN, f), "utf8")); } catch (e) { log("대본 읽기 실패", f, e.message); continue; }
   const s = state.slots[slot], rev = sc.rev || 1;
   if (!s || (["draft", "fixing", "published"].includes(s.status) && rev > s.rev)) { // published: 공개 뒤 고친 대본(예약 작업이 rev 올림) → 다시 초안, "ㅇㅋ" 받으면 덮어씀
-    try { await makeDraft(slot, sc); } catch (e) { log("초안 그리기 실패", slot, e.message); }
+    try { await (slot.endsWith("-am") ? makeAm(slot, sc) : makeDraft(slot, sc)); } catch (e) { log("초안 그리기 실패", slot, e.message); }
   }
 }
 push(`1분 시황 상태 ${today} ${hm}`);

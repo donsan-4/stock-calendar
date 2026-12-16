@@ -6,6 +6,9 @@
 · 공개 채널 웹 미리보기(https://t.me/s/<채널>)만 읽음 — 로그인·텔레 계정 안 씀.
 · 저장소가 공개라 원문은 그대로 안 올림: 저장소의 공개키(server/kiwoom/tgread_pub.pem)로 암호화.
   푸는 개인키는 프로젝트 비공개 폴더에만 있음(tools/tgread/pull.py가 풂). 서버에는 원문이 kiwoom_data/tgread/에 남음.
+· 12-16 사용자 "오전장 특징주 인포스탁 뜨잖아": 평일 10:50~13:00엔 인포스탁데일리 국장 기사 목록에서
+  '[테마시황] 오전장 특징 테마', '[MMDD시황레이더]', '특징주' 제목 기사도 같이 읽어 같은 파일에 넣음(출처 '인포스탁').
+  오전장 시황 초안(tools/brief/AM.md)의 뼈대. 역시 사실만 쓰고 문장은 안 옮김.
 실행: python kwrun.py donsan_tgread          (cron 5분마다)
       python kwrun.py donsan_tgread --force  (업로드 없이 읽은 글 수·시각만 출력)
 """
@@ -56,6 +59,51 @@ def parse(page, ch):
     return out
 
 
+IS_HOST = "https://www.infostockdaily.co.kr"
+IS_LIST = IS_HOST + "/news/articleList.html?sc_section_code=S1N17&view_type=sm"
+IS_PICK = re.compile(r"오전장|시황레이더|특징주|테마시황")
+
+
+def infostock(seen):
+    """인포스탁 국장 기사 목록 → 오늘 올라온 오전장 관련 새 기사 [{id, at, text, photo}]. seen = 이미 받은 idxno"""
+    now = dt.datetime.now(KST)
+    if now.weekday() >= 5 or not (1050 <= now.hour * 100 + now.minute <= 1300):
+        return []
+    r = requests.get(IS_LIST, headers=UA, timeout=30)
+    r.raise_for_status()
+    found = {}
+    for m in re.finditer(r'href="[^"]*articleView\.html\?idxno=(\d+)"[^>]*>(.*?)</a>', r.text, re.S):
+        title = " ".join(clean(m.group(2)).split())
+        if title and IS_PICK.search(title) and m.group(1) not in found:
+            found[m.group(1)] = title
+    out = []
+    for idx, title in list(found.items())[:8]:
+        if int(idx) in seen:
+            continue
+        a = requests.get(f"{IS_HOST}/news/articleView.html?idxno={idx}", headers=UA, timeout=30)
+        a.raise_for_status()
+        at = None
+        pt = re.search(r'article:published_time"\s+content="([^"]+)"', a.text)
+        if pt:
+            try:
+                at = dt.datetime.fromisoformat(pt.group(1)).astimezone(KST)
+            except ValueError:
+                at = None
+        if not at:
+            m2 = re.search(r"입력\s*(\d{4})\.(\d\d)\.(\d\d)\s+(\d\d):(\d\d)", a.text)
+            at = dt.datetime(*map(int, m2.groups()), tzinfo=KST) if m2 else now
+        if at.date() != now.date():
+            continue
+        body = re.search(r'id="article-view-content-div"[^>]*>(.*?)</article>', a.text, re.S)
+        text = clean(re.sub(r"</p>|</div>", "\n\n", re.sub(r"<(script|style|figure)[^>]*>.*?</\1>", "", body.group(1), flags=re.S))) if body else ""
+        if not text:
+            og = re.search(r'og:description"\s+content="([^"]*)"', a.text)
+            text = html.unescape(og.group(1)) if og else ""
+        text = re.sub(r"\n{3,}", "\n\n", text)
+        out.append({"id": int(idx), "at": at.isoformat(timespec="minutes"), "text": f"{title}\n\n{text}"[:6000], "photo": False})
+    return out
+
+
 def encrypt(raw):
     """AES-256 키를 새로 만들어 본문을 잠그고, 그 키는 RSA 공개키(OAEP)로 잠금 → JSON 한 덩어리"""
     key, iv = os.urandom(32), os.urandom(16)
@@ -76,11 +124,17 @@ def main():
     force = "--force" in sys.argv
     os.makedirs(DIR, exist_ok=True)
     changed = set()
-    for ch, name in CHANNELS.items():
+    tp = os.path.join(DIR, f"{dt.datetime.now(KST).date().isoformat()}.json")
+    seen = {int(q["key"].split("/")[1]) for q in (json.load(open(tp, encoding="utf-8"))["posts"] if os.path.exists(tp) else [])
+            if q["key"].startswith("infostock/")}
+    for ch, name in {**CHANNELS, "infostock": "인포스탁"}.items():
         try:
-            r = requests.get(f"https://t.me/s/{ch}", headers=UA, timeout=30)
-            r.raise_for_status()
-            posts = parse(r.text, ch)
+            if ch == "infostock":
+                posts = infostock(seen)
+            else:
+                r = requests.get(f"https://t.me/s/{ch}", headers=UA, timeout=30)
+                r.raise_for_status()
+                posts = parse(r.text, ch)
         except Exception as e:  # noqa: BLE001
             log(f"{name} 읽기 실패: {e}")
             continue
