@@ -64,8 +64,8 @@
       <button type="button" class="au-bk" data-au="back" aria-label="15초 뒤로">${AU_BACK}</button><span class="au-pb">${on ? AU_PAUSE : AU_PLAY}</span>
       <span class="au-rprog" data-au="seek" aria-hidden="true"><i style="width:${act ? auPct() : 0}%"></i></span></div>`;
   }
-  // 12-17 사용자 "오른쪽 화면 상시로": 안 듣고 있어도 0:00 / 길이·15초·진행선이 보이는 펼친 줄 그대로
-  const auMeta = (c) => `${auFmt(AU.C === c && AU.active ? AU.el.currentTime : 0)} / ${auLen(c)}`;
+  // 12-17 사용자 "재생하면 숫자 나오게": 시간·15초·진행선은 재생 중에만(줄 폭은 늘 넓게)
+  const auMeta = (c) => (AU.C === c && AU.active ? `${auFmt(AU.el.currentTime)} / ${auLen(c)}` : "");
   function auSync() {
     const c = AU.C; if (!c) return;
     const on = auOn(), cur = AU.el.currentTime || 0, dur = AU.el.duration || 0;
