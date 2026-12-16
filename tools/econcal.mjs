@@ -41,7 +41,7 @@ function pick(rows) {
 const FR = [["CPI m/m", "CPIAUCSL", "mm"], ["CPI y/y", "CPIAUCNS", "yy"], ["Core CPI m/m", "CPILFESL", "mm"], ["Core CPI y/y", "CPILFENS", "yy"],
   ["PPI m/m", "PPIFIS", "mm"], ["Core PPI m/m", "PPIFES", "mm"], ["Non-Farm Employment Change", "PAYEMS", "dk"], ["Unemployment Rate", "UNRATE", "lv"], ["Average Hourly Earnings m/m", "CES0500000003", "mm"],
   ["Unemployment Claims", "ICSA", "k"], ["PCE Price Index m/m", "PCEPI", "mm"], ["PCE Price Index y/y", "PCEPI", "yy"], ["Core PCE Price Index m/m", "PCEPILFE", "mm"], ["Core PCE Price Index y/y", "PCEPILFE", "yy"],
-  ["Personal Income m/m", "PI", "mm"], ["Personal Spending m/m", "PCE", "mm"], ["Retail Sales m/m", "RSAFS", "mm"], ["JOLTS Job Openings", "JTSJOL", "m"]];
+  ["Personal Income m/m", "PI", "mm"], ["Personal Spending m/m", "PCE", "mm"], ["Retail Sales m/m", "RSAFS", "mm"], ["Core Retail Sales m/m", "RSFSXMV", "mm"], ["JOLTS Job Openings", "JTSJOL", "m"]];
 async function asOf(id, d, key) {
   const u = `https://api.stlouisfed.org/fred/series/observations?series_id=${id}&api_key=${key}&file_type=json&realtime_start=${d}&realtime_end=${d}&sort_order=desc&limit=14`;
   const r = await fetch(u, { signal: AbortSignal.timeout(20000) });
