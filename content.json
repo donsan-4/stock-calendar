@@ -30,7 +30,7 @@
   "ord": 1,
   "label": "12.16(수) 장전",
   "title": "엔비디아 연중 최저, 다우 -1.62%, 야간선물 -1.59%",
-  "dir": "https://cdn.jsdelivr.net/gh/donsan-4/stock-calendar@90300eeaf09c17e91a72a0a207ce678fc652f553/content/2026-12-16-pre/",
+  "dir": "https://cdn.jsdelivr.net/gh/donsan-4/stock-calendar@d9b9cd6634d700b023f0da57bc69e104e00c65ea/content/2026-12-16-pre/",
   "cards": 12,
   "video": "video.mp4",
   "poster": "poster.webp",
@@ -48,7 +48,10 @@
    "16일 美 소매판매, 17일 마이크론 실적과 러트닉 증언, ECB·BOE 금리 결정",
    "제 기준 대금 2~3천억 안 되는 종목은 보지 않음",
    "돈산 국장노트 donsan.kr"
-  ]
+  ],
+  "audio": "audio.mp3",
+  "audioSrt": "audio.srt",
+  "audioLen": "3분 7초"
  },
  {
   "date": "2026-12-15",
