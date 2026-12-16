@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261216-aw";
+  const V = "20261216-fx2";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -249,7 +249,8 @@
     const V = window.VR_NOW;
     if (!V || !FILE || V.date !== FILE.date) return "";
     const cn = (t) => { try { return window.Radar.canon(t) || t; } catch (e) { return t; } };
-    const has = new Set((shown || R.themes).map((t) => cn(t.name)));
+    // 12-16 사용자 "돈작은테마 대금 3000억 넘는데 왜 카드로 안 나오냐": 5번째 이하라 안 보인 레이더 카드까지 빼야 '돈은 작은'이 맞음
+    const has = new Set([...(shown || []), ...(R.themes || []), ...(R.minor || [])].map((t) => cn(t.name)));
     const g = new Map();
     for (const x of V.rows) { if (!x.th) continue; const t = cn(x.th); if (has.has(t)) continue; if (!g.has(t)) g.set(t, []); g.get(t).push(x); }
     const L = [...g.entries()].filter(([, a]) => a.length >= 2 && a.some((x) => x.rate >= 5))

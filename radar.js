@@ -98,7 +98,9 @@
     for (const g of W.RADAR_GROUP?.groups || []) { const nm = canon(g.name) || g.name; if (!gw.get(nm)) gw.set(nm, g.w || ""); for (const x of g.stocks || []) group.set(x, nm); }
     // 장중 Claude 카드 검사(12-15 사용자 "이러면 내가 장중 계속 봐야돼잖아", tools/radarnews.mjs cardCheck): 오늘 재료가 카드 재료와 안 맞는 종목 → 다른 카드(to) 또는 개별(null)
     // 자동 점검 고침(12-15 사용자 "니가 자체적으로 한번씩 점검하게 못하니", radarnews.mjs audit, 5분마다): 카드 검사보다 나중이고 더 꼼꼼하니 같은 종목이면 점검이 이김
-    const kick = new Map([...Object.entries(W.RADAR_GROUP?.out || {}), ...Object.entries(W.RADAR_GROUP?.audit || {}).map(([n, v]) => [n, v?.to || null])]);
+    // 12-16 미래에셋벤처투자(사람 고정 '창투사')를 점검이 AI·소프트웨어로 옮긴 일 → 사람이 테마를 정한 종목은 점검이 다른 카드로 못 옮김(개별로 빼기만 가능)
+    const fixOf = (n) => W.SECTOR_FIX?.[n] || W.SECTOR_FIX?.[base(n)];
+    const kick = new Map([...Object.entries(W.RADAR_GROUP?.out || {}), ...Object.entries(W.RADAR_GROUP?.audit || {}).filter(([n, v]) => !(v?.to && fixOf(n) && canon(v.to) !== canon(fixOf(n)))).map(([n, v]) => [n, v?.to || null])]);
     // 자동 점검이 고친 카드 재료 줄(12-16 사용자 "카드재료줄도 고치게해"): 테마 → 한 줄(빈 줄이면 공통 재료 없음)
     const aw = new Map(Object.entries(W.RADAR_GROUP?.auditW || {}).map(([k, v]) => [canon(k) || k, typeof v?.w === "string" ? v.w : ""]));
     return { group, gw, aw, kick, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec, long };
