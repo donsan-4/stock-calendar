@@ -70,20 +70,20 @@
     const c = solo ? "var(--line-strong)" : COLORS[i] || "var(--line-strong)";
     const head = solo ? `<b>개별이슈</b>` : `<span class="rk">${String(i + 1).padStart(2, "0")}</span><b>${esc(t.name)}</b><span class="sum">${sortBy === "in" && t.inflow != null ? `30분 +${money(t.inflow)}` : sortBy === "pm" && t.aft != null ? `14시~ +${money(t.aft)}` : money(t.sum)}</span>`;
     const spark = !solo && t.spark?.length > 2 ? sparkSvg(t.spark) + `<span class="sp-st${t.cooling ? " cool" : ""}">${t.streak >= 2 ? `<b class="stk-d">${t.streak}일째</b>` : ""}${t.cooling ? "돈 빠지는 중" : t.inflow != null && t.inflow > 0 ? `30분 +${money(t.inflow)}` : ""}</span>` : "";
-    const why = t.why ? (t.why.link ? `<a class="rd-why" href="${esc(t.why.link)}" target="_blank" rel="noopener" title="${esc(t.why.title)}">${esc(t.why.title)}</a>` : `<span class="rd-why">${esc(t.why.title)}</span>`) : "";
+    const why = t.why ? (t.why.link ? `<a class="rd-why" href="${/^https?:\/\//i.test(t.why.link) ? esc(t.why.link) : "#"}" target="_blank" rel="noopener" title="${esc(t.why.title)}">${esc(t.why.title)}</a>` : `<span class="rd-why">${esc(t.why.title)}</span>`) : "";
     const more = xs.length > SHOW ? `<button class="rd-more" data-more="${esc(k)}">${all ? "접기" : `+${xs.length - SHOW}종목`}</button>` : "";
     return `<article class="rd-card${solo ? " solo" : ""}${!solo && i === 0 ? " top" : ""}" style="--tc:${c}"><div class="rd-h">${head}</div>${spark ? `<div class="rd-sp">${spark}</div>` : ""}${why}<ol class="rd-ls">${(all ? xs : xs.slice(0, SHOW)).map((x) => row(x)).join("")}</ol>${more}</article>`;
   }
 
   // 함께 오른 테마(5%↑ 없는 2종목↑ 묶음, 12-08 사용자 "금융은 금융으로 묶어"): 테마 카드 모양, 회색 줄
   function minorCard(t) {
-    const why = t.why ? (t.why.link ? `<a class="rd-why" href="${esc(t.why.link)}" target="_blank" rel="noopener" title="${esc(t.why.title)}">${esc(t.why.title)}</a>` : `<span class="rd-why">${esc(t.why.title)}</span>`) : "";
+    const why = t.why ? (t.why.link ? `<a class="rd-why" href="${/^https?:\/\//i.test(t.why.link) ? esc(t.why.link) : "#"}" target="_blank" rel="noopener" title="${esc(t.why.title)}">${esc(t.why.title)}</a>` : `<span class="rd-why">${esc(t.why.title)}</span>`) : "";
     return `<article class="rd-card solo1 minor" style="--tc:var(--muted)"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${money(t.sum)}</span></div>${why}<ol class="rd-ls">${t.stocks.map((x) => row(x)).join("")}</ol></article>`;
   }
   // 개별이슈(12-08 사용자 "카드로 해줘, 너무 휑하다"): 종목마다 흰 카드 한 장(머리 '개별이슈'+대금, 그 종목 재료 한 줄)
   function soloCard(x) {
     const t = x.news?.title ? Radar.clean(x.news.title) : "";
-    const why = t ? (x.news.link ? `<a class="rd-why" href="${esc(x.news.link)}" target="_blank" rel="noopener" title="${esc(t)}">${esc(t)}</a>` : `<span class="rd-why">${esc(t)}</span>`) : "";
+    const why = t ? (x.news.link ? `<a class="rd-why" href="${/^https?:\/\//i.test(x.news.link) ? esc(x.news.link) : "#"}" target="_blank" rel="noopener" title="${esc(t)}">${esc(t)}</a>` : `<span class="rd-why">${esc(t)}</span>`) : "";
     return `<article class="rd-card solo1" style="--tc:var(--muted)"><div class="rd-h"><b>${esc(x.th || "개별이슈")}</b><span class="sum">${money(x.amt)}</span></div>${why}<ol class="rd-ls">${row(x)}</ol></article>`;
   }
   function render() {
