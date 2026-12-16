@@ -19,6 +19,7 @@ const COLS = [
   "stay_brief_60s", "stay_brief_3m", "stay_index_60s", "stay_news_60s", "stay_leaders_60s", "stay_events_60s",
   "telegram_click", "share_click", "install_click",
   "us", "nudge_show", "nudge_open",
+  "cast_play", "cast_q1", "cast_half", "cast_q3", "cast_end",
 ];
 
 async function api(p, q) {
@@ -76,6 +77,8 @@ async function day(d) {
     telegram_click: c("out-telegram") + c("out-telegram-m") + c("out-telegram-lesson") + c("out-telegram-disclosure"),
     share_click: c("click-share-lesson"), install_click: c("seen-install"),
     us: c("/us"), nudge_show: c("install-nudge"), nudge_open: c("install-nudge-open"),
+    // 시황 캐스트(12-17~): 누른 사람, 25%·50%·75%·끝까지 들은 사람(회차당 1번)
+    cast_play: c("audio-play"), cast_q1: c("audio-q1"), cast_half: c("audio-half"), cast_q3: c("audio-q3"), cast_end: c("audio-end"),
   });
   return row;
 }
