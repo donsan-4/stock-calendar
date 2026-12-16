@@ -194,11 +194,11 @@
   const pick = past.length > 1 ? `<button type="button" class="ls-pick" data-lsarch aria-expanded="${archOpen}" title="지난 1분 시황 보기">${esc(C.label)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : esc(C.label);
   const arch = past.length > 1 && archOpen ? `<ul class="ls-arch">${past.map((c, i) => `<li><button type="button" data-lspick="${i}"${c === C ? ' aria-current="true"' : ""}><b>${esc(c.label)}</b><span>${esc(c.title || "")}</span></button></li>`).join("")}</ul>` : "";
   box.classList.toggle("ls-hold", hold);
-  box.innerHTML = `<div class="ls-head"><h2>${!latest ? "지난 1분 시황" : C.date === k ? "오늘의 1분 시황" : "최근 1분 시황"}</h2><span class="ls-date">${pick}${latest ? `<span class="ls-upnext">다음 시황 <b>${esc(nextTxt)}</b></span>` : ""}</span>
+  box.innerHTML = `<div class="ls-head"><h2>${latest ? "1분 시황" : "지난 1분 시황"}</h2><span class="ls-date">${pick}${auRow()}</span>
     ${n && C.video ? `<span class="ls-seg" role="group" aria-label="보기 선택"><button data-lsv="cards" aria-pressed="true">카드뉴스 <em>${n}장</em></button><button data-lsv="video" aria-pressed="false">1분 영상 <em>${esc(C.videoLen || "")}</em></button></span>` : ""}</div>
   <div class="ls-body" data-view="cards">
     ${n ? `<div class="ls-cards"><ol class="ls-track" tabindex="0" aria-label="카드뉴스 ${n}장, 옆으로 넘기기">${cards}</ol>
-      <div class="ls-nav"><button class="ls-prev" aria-label="이전 카드">${ic("M15 5l-7 7 7 7")}</button><span class="ls-dots">${Array.from({ length: n }, (_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</span><span class="ls-cnt"><b>1</b> / ${n}</span><button class="ls-next" aria-label="다음 카드">${ic("M9 5l7 7-7 7")}</button></div></div>` : ""}
+      <div class="ls-nav"><button class="ls-prev" aria-label="이전 카드">${ic("M15 5l-7 7 7 7")}</button><span class="ls-dots">${Array.from({ length: n }, (_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</span><span class="ls-cnt"><b>1</b> / ${n}</span><button class="ls-next" aria-label="다음 카드">${ic("M9 5l7 7-7 7")}</button></div>${latest ? `<p class="ls-next-note">다음 시황 <b>${esc(nextTxt)}</b></p>` : ""}</div>` : ""}
     ${C.video ? `<div class="ls-video"><video src="${C.dir}${C.video}" ${hold ? "" : `poster="${C.dir}${C.poster || ""}"`} muted loop playsinline preload="none" controls aria-label="${esc(C.label)} 1분 영상 (효과음 있음, 소리는 눌러서 켜기)"></video></div>` : ""}
   </div>
   <div class="ls-acts"><button type="button" class="ls-act" data-lsshare><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg><span>공유하기</span></button><a class="ls-act" href="https://t.me/donsan4" target="_blank" rel="noopener" data-goatcounter-click="out-telegram-lesson" data-goatcounter-title="1분 시황 아래 텔레그램 버튼"><svg class="tg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 4.2 2.9 11.4c-.9.4-.9 1.6.1 1.9l4.6 1.4 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.5 4.7 3.5c.6.4 1.4.1 1.6-.6L22.9 5.6c.2-1-.6-1.7-1.4-1.4zM9.2 14.3l8.6-7.6-6.8 8.9-.3 3.2z"/></svg><span>매일 받기(텔레)</span></a></div>`;
@@ -229,7 +229,7 @@
       });
     }
   }
-  box.querySelector(".ls-head").insertAdjacentHTML("afterend", arch + auRow() + intro + a2hs);
+  box.querySelector(".ls-head").insertAdjacentHTML("afterend", arch + intro + a2hs);
   const auR = box.querySelector(".au-row");
   if (auR) { auR.addEventListener("click", auRowClick); auR.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === auR) { e.preventDefault(); auToggle(auEntry()); } }); }
   auWatch();
