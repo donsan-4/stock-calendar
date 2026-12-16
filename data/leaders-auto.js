@@ -12,15 +12,15 @@
     "stocks": [
      {
       "name": "빅웨이브로보틱스",
-      "rate": 6,
+      "rate": 6.33,
       "high": 19,
-      "amount": 2571
+      "amount": 2574
      },
      {
       "name": "한국피아이엠",
-      "rate": 15.2,
+      "rate": 16.02,
       "high": 24.21,
-      "amount": 1308
+      "amount": 1321
      }
     ]
    }
@@ -35,68 +35,68 @@
    {
     "name": "영광와이케이엠씨",
     "rate": 29.92,
-    "amount": 1066
+    "amount": 1067
    },
    {
     "name": "화성밸브",
-    "rate": 22.3,
-    "amount": 482
+    "rate": 21.79,
+    "amount": 491
    },
    {
     "name": "유수홀딩스",
     "rate": 20.58,
-    "amount": 479,
+    "amount": 480,
     "reason": "유수홀딩스, 사흘째 급등세… 장 초반 20%대 강세"
    },
    {
     "name": "SFA반도체",
-    "rate": 16.53,
-    "amount": 1319,
+    "rate": 17.84,
+    "amount": 1335,
     "reason": "SFA반도체, AI·HBM 후공정 수요 확대 기대감에 19%대 급등"
    },
    {
     "name": "동원파츠",
-    "rate": 16.38,
-    "amount": 350,
+    "rate": 16.87,
+    "amount": 351,
     "reason": "동원파츠, 반도체 대형주 반등 속 소부장 강세에 17%대 급등"
    },
    {
+    "name": "한국피아이엠",
+    "rate": 16.02,
+    "amount": 1321
+   },
+   {
     "name": "웹케시",
-    "rate": 15.25,
-    "amount": 1098,
+    "rate": 15.01,
+    "amount": 1101,
     "reason": "웹케시, 지역화폐 예산 확대 기대감 속 전일 상한가 이어 18%대..."
    },
    {
-    "name": "한국피아이엠",
-    "rate": 15.2,
-    "amount": 1308
-   },
-   {
     "name": "텔레칩스",
-    "rate": 14.36,
-    "amount": 309,
+    "rate": 14.99,
+    "amount": 310,
     "reason": "텔레칩스, 자율주행·온디바이스 AI·시스템반도체 동반 강세..."
    },
    {
     "name": "디아이",
-    "rate": 12.32,
-    "amount": 340,
+    "rate": 12.5,
+    "amount": 341,
     "reason": "디아이, AI·HBM 검사장비 수요 확대 기대감에 12%대 급등"
    },
    {
-    "name": "엑시콘",
-    "rate": 11.28,
-    "amount": 397
+    "name": "세미파이브",
+    "rate": 11.08,
+    "amount": 826
    },
    {
-    "name": "세미파이브",
-    "rate": 11.02,
-    "amount": 824
+    "name": "엑시콘",
+    "rate": 10.94,
+    "amount": 399
    },
    {
     "name": "티엘비",
-    "rate": 10.12,
-    "amount": 422
+    "rate": 10.74,
+    "amount": 426
    }
   ]
  }
