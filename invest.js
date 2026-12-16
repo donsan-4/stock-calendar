@@ -190,8 +190,8 @@
       + `<div class="ix-tb" role="table" aria-label="투자자별 매매 (억원)"><div class="ix-r hd" role="row"><span class="ix-unit">단위 억원</span>${WHO.map(([k, n]) => `<span role="columnheader"><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`
       + `<div class="ix-r net" role="row"><span>순매수</span>${WHO.map(([k]) => `<b class="${cls(last.inv[k][2])}">${sgn(last.inv[k][2])}</b>`).join("")}</div>`
       + (mins >= 10 ? `<div class="ix-r d30" role="row"><span>최근 ${mins}분</span>${WHO.map(([k]) => `<b class="${cls(d30(k))}">${sgn(d30(k))}</b>`).join("")}</div>` : "")
-      + (cpRows ? `<div class="ix-r sub" role="row"><span>시각별 누적</span></div>${cpRows}` : "")
-      + aftRow
+      // 12-16 사용자 "구분되게 살짝 음영": 시각별 누적 묶음(NXT 포함 줄까지)을 옅은 바탕 한 덩어리로
+      + (cpRows || aftRow ? `<div class="ix-cpg">${cpRows ? `<div class="ix-r sub" role="row"><span>시각별 누적</span></div>${cpRows}` : ""}${aftRow}</div>` : "")
       + `<div class="ix-r" role="row"><span>매수${last.u ? " (KRX)" : ""}</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][1])}</b>`).join("")}</div>`
       + `<div class="ix-r" role="row"><span>매도${last.u ? " (KRX)" : ""}</span>${WHO.map(([k]) => `<b>${fmt(last.inv[k][0])}</b>`).join("")}</div></div></div>`
       + futCard

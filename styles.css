@@ -2843,6 +2843,9 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .ix-r.sub > span { font-size: 11.5px; font-weight: 700; color: var(--text-2); }
 .ix-r.cp { border-top-style: dashed; }
 .ix-r.cp > b { font-weight: 700; }
+.ix-cpg { margin: 6px -8px 0; padding: 0 8px 2px; border-radius: 10px; background: color-mix(in srgb, var(--text) 4.5%, transparent); }
+.ix-cpg > .ix-r.sub { border-top: 0; }
+.ix-cpg + .ix-r { margin-top: 6px; }
 .ix-r.cp small { display: block; margin-top: 1px; font-size: 10.5px; font-weight: 600; opacity: .85; }
 .ix-r > b.up { color: var(--up); } .ix-r > b.dn { color: var(--down); }
 .ix-note { margin: 0 2px; font-size: 11px; color: var(--muted); line-height: 1.5; }
