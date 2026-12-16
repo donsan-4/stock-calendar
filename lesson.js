@@ -47,7 +47,9 @@
   const AU_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
   const auOn = () => !!(AU.el && !AU.el.paused);
   const AU_HP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13.5" width="4.5" height="7" rx="2"/><rect x="16.5" y="13.5" width="4.5" height="7" rx="2"/></svg>';
-  const auName = (c) => `${c.date === k ? "오늘" : c.label.replace(/\s*(장전|장후|주말 시황)$/, "")} ${auKind(c)} 브리핑`;
+  // 12-17 사용자 "이렇게 길어야 되나? 돈산 캐스트": 이름은 '돈산 캐스트', 옆에 작게 회차(장전·장후, 지난 날이면 날짜도)
+  const auName = () => "시황 캐스트";
+  const auSub = (c) => `${auKind(c)}${c.date === k ? "" : " " + c.label.replace(/\(.\).*$/, "")}`;
   const AU_EQ = '<i class="au-eq" aria-hidden="true"><i></i><i></i><i></i></i>';
   // 12-17 사용자 "깔끔하게 안되려나": 한 줄 알약(헤드폰 · 이름 · 길이 · ▶), 재생 중엔 길이 자리에 진행 시간
   // 12-17 사용자 "듣기 있는 곳 누르면 바 나오게, 돌리기 쓰는 사람 있을까봐": 듣기 시작하면 그 줄 안에 진행선(눌러서 이동)·15초 뒤로.
@@ -57,8 +59,8 @@
   function auRow() {
     const c = auEntry(); if (!c) return "";
     const on = AU.C === c && auOn(), act = AU.C === c && AU.active;
-    return `<div class="au-row${on ? " on" : ""}${act ? " act" : ""}" data-au="toggle" role="button" tabindex="0" aria-label="${auEsc(auName(c))} 듣기">
-      <span class="au-hp">${on ? AU_EQ : AU_HP}</span><b>${auEsc(auName(c))}<span class="au-sfx"> 듣기</span></b><span class="au-len">${auEsc(auMeta(c))}</span>
+    return `<div class="au-row${on ? " on" : ""}${act ? " act" : ""}" data-au="toggle" role="button" tabindex="0" aria-label="${auEsc(auName(c))} ${auEsc(auSub(c))} 듣기">
+      <span class="au-hp">${on ? AU_EQ : AU_HP}</span><b>${auEsc(auName(c))}<small class="au-sub">${auEsc(auSub(c))}</small></b><span class="au-len">${auEsc(auMeta(c))}</span>
       <button type="button" class="au-bk" data-au="back" aria-label="15초 뒤로">${AU_BACK}</button><span class="au-pb">${on ? AU_PAUSE : AU_PLAY}</span>
       <span class="au-rprog" data-au="seek" aria-hidden="true"><i style="width:${act ? auPct() : 0}%"></i></span></div>`;
   }
@@ -154,11 +156,11 @@
     if (AU.C !== c) {
       AU.C = c; AU.el.src = c.dir + c.audio;
       if ("mediaSession" in navigator) try {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: `${c.label} 브리핑`, artist: "돈산 : 국장노트", artwork: [{ src: "icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] });
+        navigator.mediaSession.metadata = new MediaMetadata({ title: `시황 캐스트 ${c.label}`, artist: "돈산 : 국장노트", artwork: [{ src: "icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] });
         navigator.mediaSession.setActionHandler("seekbackward", () => { AU.el.currentTime = Math.max(0, AU.el.currentTime - 15); });
       } catch (_) {}
     }
-    const b = auBar(); b.querySelector(".au-bt b").textContent = auName(c);
+    const b = auBar(); b.querySelector(".au-bt b").innerHTML = `${auEsc(auName(c))}<small class="au-sub">${auEsc(auSub(c))}</small>`;
     if (auOn()) AU.el.pause();
     else { AU.el.play().catch(() => {}); auCount("play"); AU.active = true; }
     auBarShow(); auSync();
