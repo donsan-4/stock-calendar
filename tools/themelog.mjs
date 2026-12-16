@@ -3,7 +3,7 @@
 //     화면(radar)은 열 때마다 지금 분류로 다시 계산하므로, 분류를 고치면 지난날 숫자도 바뀜 → 여기서 그날 것으로 잠가 둠.
 //     · 시점: 09:30·10:00·11:00·12:00·13:00·14:00·15:30 (한투 1분 스냅샷, 없으면 키움) + 그날 종목별 테마와 정한 근거(map)
 //     · 수급: intraday/inv-날짜.json(마감 잠정) 종목 합계 [개인, 외인, 기관](억)
-//     · 사람 기록: 그날 data/leaders.js 항목(있으면) 그대로
+//     · 사람 기록: 그날 data/leaders.js 항목(있으면) 그대로, 없으면 data/leaders-auto.js 자동 채움(auto:true 표시 그대로)
 //     · 한 번 쓰면 다시 안 씀(이미 있으면 건너뜀)
 //  2) 테마 정정 이력 ledger-data themefix.jsonl — 사람 정정(SECTOR_FIX·themes-auto fix)이 바뀐 것을 덧붙이기만
 //     한 줄: { at(발견 시각), name, before, after, kind(sectormap|auto) }. 장부가 없으면 첫 실행 때 sectormap.js 커밋 기록에서 지난 이력부터 채움(--backfill-fix 로 따로도)
@@ -179,7 +179,9 @@ async function main() {
   }
 
   if (intra?.date !== DAY) { console.log(`테마 일지: ${DAY} 장중 자료 없음 — 건너뜀`); return; }
-  const out = buildDay(DAY, intra, inv, themeWhy, news, (W.LEADERS || {})[DAY]);
+  // 주도주 칸: 사람 기록 우선, 없으면 자동 채움(테마 정하기 W 에는 안 섞음 — 분류가 바뀌지 않게)
+  const autoLead = ((await mainJs("data/leaders-auto.js")).LEADERS || {})[DAY];
+  const out = buildDay(DAY, intra, inv, themeWhy, news, (W.LEADERS || {})[DAY] || autoLead);
   const top = (t) => (out.at[t]?.themes || []).filter((x) => x.name !== "미분류").slice(0, 3).map((x) => `${x.name} ${Math.round(x.amt)}억(${x.share}%)`).join(", ");
   console.log(`테마 일지 ${DAY}: 시점 ${Object.keys(out.at).join(",")} · 종목 ${Object.keys(out.map).length}개 · 미분류 ${Object.values(out.map).filter((x) => !x[1]).length}개`);
   for (const t of Object.keys(out.at)) console.log(`  ${t} ${top(t)}`);
