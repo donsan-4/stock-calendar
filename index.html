@@ -71,7 +71,7 @@
       var u = new URL(location.href);
       for (var i = 0; i < PARAMS.length && !tag; i++) tag = (u.searchParams.get(PARAMS[i]) || "").trim().toLowerCase();
       if (tag) {
-        PARAMS.forEach(function (k) { u.searchParams.delete(k); });
+        PARAMS.forEach(function (k) { u.searchParams.delete(k); }); u.searchParams.delete("d"); /* d = 링크 미리보기 캐시 피하려고 붙인 날짜 꼬리표(12-16) */
         history.replaceState(history.state, "", u.pathname + u.search + u.hash);
       }
     } catch (e) {}
