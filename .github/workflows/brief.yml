@@ -33,6 +33,7 @@ jobs:
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
           sudo apt-get install -y -qq ffmpeg fonts-noto-color-emoji >/dev/null
+          pip install -q edge-tts || echo "edge-tts 설치 실패 — 음성 없이 진행"
       - name: brief-data 브랜치 가져오기 (없으면 새로)
         env:
           GH_TOKEN: ${{ github.token }}

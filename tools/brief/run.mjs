@@ -57,12 +57,28 @@ async function sendDraft(slot) {
   }
   const fd = new FormData(); fd.append("chat_id", OWNER); fd.append("supports_streaming", "true");
   fd.append("video", new Blob([fs.readFileSync(path.join(dir, "video.mp4"))], { type: "video/mp4" }), "video.mp4"); await tg("sendVideo", fd, true);
+  const ai = audioInfo(dir);
+  if (ai) { const fa = new FormData(); fa.append("chat_id", OWNER); fa.append("title", `${dl(s.date)} 브리핑 듣기`); fa.append("performer", "돈산 국장노트"); fa.append("duration", String(Math.round(ai.sec)));
+    fa.append("caption", `🎧 브리핑 듣기 ${ai.len} (사이트 1분시황 맨 위에 같이 올라가요)`);
+    fa.append("audio", new Blob([fs.readFileSync(path.join(dir, "audio.mp3"))], { type: "audio/mpeg" }), `donsan-${slot}.mp3`); await tg("sendAudio", fa, true).catch((e) => log("음성 보내기 실패", e.message)); }
   const test = slot.endsWith("test"), kind = test ? "시험" : slot.endsWith("pre") ? (dow === 6 ? "주말" : "장전") : "장후", until = slot.endsWith("post") ? "21:00" : "09:00";
   const txt = `📝 <b>${kind} 1분 시황 초안</b> · ${dl(s.date)}${s.rev > 1 ? ` (고친 ${s.rev - 1}번째)` : ""}\n<b>${h(sc.title)}</b>\n\n${h(sc.text || "").slice(0, 3000)}\n\n` +
     `👉 <b>ㅇㅋ</b> = 바로 공개\n👉 고칠 점을 그대로 답장 = 고쳐서 다시 보냄 (예: "야간선물 +0.8%", "3번 장면 빼줘")\n👉 <b>빼</b> = 이번엔 안 올림\n${test ? "(시험본이라 실제로 공개되진 않아요)" : `${until}까지 답이 없으면 올리지 않아요.`}`;
   await tg("sendMessage", { chat_id: OWNER, text: txt, parse_mode: "HTML", disable_web_page_preview: true });
 }
 const tellOwner = async (text) => OWNER ? tg("sendMessage", { chat_id: OWNER, text, parse_mode: "HTML", disable_web_page_preview: true }) : null;
+
+// ── 브리핑 듣기 음성(12-17 사용자 "매일 자동으로 가즈아"): 대본에 audio(귀로 듣는 3분 안팎 대본)가 있으면 tts.py 로 audio.mp3·audio.srt
+//    실패해도 카드·영상 초안은 그대로 보냄(음성만 빠짐)
+function makeAudio(sc, dir) {
+  if (!String(sc.audio || "").trim()) return;
+  const tf = path.join("/tmp", `brief-audio-${process.pid}.txt`); fs.writeFileSync(tf, sc.audio);
+  try {
+    const sec = +execFileSync("python3", [path.join(HERE, "tts.py"), tf, dir], { encoding: "utf8", timeout: 10 * 60e3 }).trim().split("\n").pop();
+    if (sec > 0) fs.writeFileSync(path.join(dir, "audio.json"), JSON.stringify({ sec, len: `${Math.floor(sec / 60)}분 ${Math.round(sec % 60)}초` }));
+  } catch (e) { log("음성 만들기 실패", e.message); for (const f of ["audio.mp3", "audio.srt", "audio.json"]) fs.rmSync(path.join(dir, f), { force: true }); }
+}
+const audioInfo = (dir) => { try { return fs.existsSync(path.join(dir, "audio.mp3")) ? JSON.parse(fs.readFileSync(path.join(dir, "audio.json"), "utf8")) : null; } catch { return null; } };
 
 // ── 대본(incoming) → 초안 그리기
 async function makeDraft(slot, sc) {
@@ -72,6 +88,7 @@ async function makeDraft(slot, sc) {
   const mk = path.join("/tmp", "brief-market.json");
   fs.writeFileSync(mk, await (await fetch(`https://raw.githubusercontent.com/${REPO}/market-data/market.json`, { cache: "no-store" })).text());
   node("render.mjs", [sp, mk, dir]);
+  makeAudio(sc, dir);
   // 세로판(릴스·틱톡)은 brief-data 에 안 올림(용량). 공개할 때 사장님께 텔레로 보냄 → /tmp 에 잠깐 둠
   const rd = path.join(REELS_TMP, slot); fs.rmSync(rd, { recursive: true, force: true }); fs.mkdirSync(rd, { recursive: true });
   for (const f of ["reels.mp4", "reels-cover.jpg"]) if (fs.existsSync(path.join(dir, f))) fs.renameSync(path.join(dir, f), path.join(rd, f));
@@ -139,13 +156,14 @@ async function sendReels(slot, label) {
 async function publish(slot) {
   const s = state.slots[slot], src = path.join(BD, "drafts", slot), dst = path.join(BD, "content", slot);
   fs.mkdirSync(dst, { recursive: true });
-  for (const f of fs.readdirSync(src)) if (/\.(webp|mp4)$/.test(f) && !/^reels/.test(f)) fs.copyFileSync(path.join(src, f), path.join(dst, f));
+  for (const f of fs.readdirSync(src)) if (/\.(webp|mp4|mp3|srt)$/.test(f) && !/^reels/.test(f)) fs.copyFileSync(path.join(src, f), path.join(dst, f));
   s.status = "publishing"; push(`1분 시황 공개 파일 ${slot}`);
   const sha = git("rev-parse", "HEAD"), sc = JSON.parse(fs.readFileSync(path.join(src, "script.json"), "utf8")), meta = JSON.parse(fs.readFileSync(path.join(src, "meta.json"), "utf8"));
   const CF = path.join(BD, "content.json"), list = fs.existsSync(CF) ? JSON.parse(fs.readFileSync(CF, "utf8")) : [];
   const kind = s.mode === "pre" ? (new Date(s.date + "T00:00:00Z").getUTCDay() === 6 ? "주말 시황" : "장전") : "장후";
   const entry = { date: s.date, slot, ord: s.mode === "pre" ? 1 : 2, label: `${dl(s.date)} ${kind}`, title: sc.title,
     dir: `https://cdn.jsdelivr.net/gh/${REPO}@${sha}/content/${slot}/`, cards: meta.cards, video: "video.mp4", poster: "poster.webp", videoLen: meta.videoLen, alts: meta.alts };
+  const ai = audioInfo(src); if (ai) Object.assign(entry, { audio: "audio.mp3", audioSrt: "audio.srt", audioLen: ai.len });
   fs.writeFileSync(CF, JSON.stringify([entry, ...list.filter((c) => c.slot !== slot)], null, 1));
   s.status = "published"; s.published = new Date().toISOString(); push(`1분 시황 공개 ${slot}`);
   // 12-09 사용자: 카드뉴스·영상이 사이트에 실제로 보인 뒤에 텔방 알림 → 여기선 표시만 하고, announce() 가 확인되면 보냄(1분마다 다시 확인)
