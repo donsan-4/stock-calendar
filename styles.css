@@ -3718,3 +3718,5 @@ body::after { content: ""; display: block; height: var(--au-bar, 0px); }
 .ls-head .au-row .au-pb { width: 34px; height: 34px; } .ls-head .au-row .au-pb svg { width: 14px; height: 14px; }
 /* 12-17 사용자 "시황 캐스트 옆에 장전 글씨 빼도": 줄·재생 바 모두 이름만 */
 .au-sub { display: none; }
+/* 12-17 사용자 "요 글씨 너무 튄다, 좀 더 라이트 회색": 날짜 고르기 글씨 연하게 */
+.ls-pick { color: var(--muted); font-size: 14px; font-weight: 600; }
