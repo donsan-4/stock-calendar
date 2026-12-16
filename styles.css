@@ -3711,3 +3711,10 @@ body::after { content: ""; display: block; height: var(--au-bar, 0px); }
 .ls-head .au-row.act { order: 4; margin: 4px 0 0; }
 .ls-date { order: 3; flex-basis: 100%; }
 .ls-date .ls-seg { margin-left: auto; }
+/* 12-17 사용자 "오른쪽 화면 상시로": 캐스트 줄은 늘 날짜 줄 아래 넓은 줄(재생 중 모양 그대로) */
+.ls-head .au-row, .ls-head .au-row.act { order: 4; flex-basis: 100%; width: 100%; margin: 4px 0 0; padding: 8px 8px 8px 10px; gap: 8px; border-radius: 16px; }
+.ls-head .au-row b { flex: 1; }
+.ls-head .au-row .au-hp { width: 32px; height: 32px; } .ls-head .au-row .au-hp svg { width: 17px; height: 17px; }
+.ls-head .au-row .au-pb { width: 34px; height: 34px; } .ls-head .au-row .au-pb svg { width: 14px; height: 14px; }
+/* 12-17 사용자 "시황 캐스트 옆에 장전 글씨 빼도": 줄·재생 바 모두 이름만 */
+.au-sub { display: none; }

@@ -42,7 +42,7 @@
   const auEntry = () => past.find((c) => c.audio && c.dir && c.date >= auMin);
   const auKind = (c) => (ord(c) === 1 ? (new Date(c.date + "T00:00:00Z").getUTCDay() === 6 ? "주말" : "장전") : "장후");
   const auFmt = (t) => { t = Math.max(0, Math.round(t || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`; };
-  const auLen = (c) => (AU.C === c && AU.el?.duration ? auFmt(AU.el.duration) : c.audioLen || "");
+  const auLen = (c) => { if (AU.C === c && AU.el?.duration) return auFmt(AU.el.duration); const m = /(\d+)분\s*(\d+)초/.exec(c.audioLen || ""); return m ? `${m[1]}:${m[2].padStart(2, "0")}` : c.audioLen || ""; };
   const AU_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
   const AU_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
   const auOn = () => !!(AU.el && !AU.el.paused);
@@ -64,6 +64,7 @@
       <button type="button" class="au-bk" data-au="back" aria-label="15초 뒤로">${AU_BACK}</button><span class="au-pb">${on ? AU_PAUSE : AU_PLAY}</span>
       <span class="au-rprog" data-au="seek" aria-hidden="true"><i style="width:${act ? auPct() : 0}%"></i></span></div>`;
   }
+  // 12-17 사용자 "재생하면 숫자 나오게": 시간·15초·진행선은 재생 중에만(줄 폭은 늘 넓게)
   const auMeta = (c) => (AU.C === c && AU.active ? `${auFmt(AU.el.currentTime)} / ${auLen(c)}` : "");
   function auSync() {
     const c = AU.C; if (!c) return;
