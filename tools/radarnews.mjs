@@ -598,6 +598,9 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
     if (to) to = ths.has(to) ? to : W.Radar.canon(to) || to;
     if ((to && W.Radar.canon(to) === W.Radar.canon(hit.cur || "")) || (!to && !hit.cur)) continue; // 지금 그대로
     if (!sonnet && audit[o.n]?.by === "s") continue; // Sonnet 고침은 Haiku가 못 뒤집음
+    // 12-16 미래에셋벤처투자 리벨리온→창투사→AI, PS일렉트로닉스 로봇↔개별처럼 5분마다 왔다 갔다 하던 일: Haiku는 30분 안에 고친 종목을 다시 안 건드림
+    const mm = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+    if (!sonnet && audit[o.n]?.t && mm(now) - mm(audit[o.n].t) < 30) continue;
     const fx = W.SECTOR_FIX?.[o.n] || W.SECTOR_FIX?.[o.n.replace(/\d?우[B-C]?$/, "")];
     if (fx && hit.cur && W.Radar.canon(fx) === W.Radar.canon(hit.cur)) continue; // 사람이 정한 테마 카드면 안 뺌
     if (!to && hit.cur && !hit.x.why && hit.x.mkt.includes(hit.cur)) continue; // 기사 없이 시장 기록 테마를 타는 종목은 안 뺌(매드업)
