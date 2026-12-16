@@ -173,7 +173,9 @@ async function main() {
   if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) { console.log("NAVER 키 없음 — 건너뜀"); return; }
   const day = DAY || kDay();
   const latest = await ghRead("intraday/kis-latest.json");
-  const src = DAY ? (await ghRead(`intraday/kis-${DAY}.json`)) || (await ghRead(`intraday/${DAY}.json`)) || (latest?.date === DAY ? latest : null) : latest;
+  let src = DAY ? (await ghRead(`intraday/kis-${DAY}.json`)) || (await ghRead(`intraday/${DAY}.json`)) || (latest?.date === DAY ? latest : null) : latest;
+  // 12-17 사용자 "반도체쪽 재료붙여", "시장을 바라봐": 장전(NXT 프리마켓 08:00~)엔 장중 파일이 어제 것이라 카드 재료 줄이 비었음 → 오늘 프리마켓 파일로
+  if (src?.date !== day && !DAY) { const p = await ghRead("intraday/kis-pre.json"); if (p?.date === day && p.snaps?.length) src = { ...p, src: "pre" }; }
   if (src?.date !== day) { console.log(`${day} 장중 자료 없음 — 건너뜀`); return; }
   const OUT = `intraday/radar-news-${day}.json`;
   const cache = (await ghRead(OUT)) || {};
@@ -260,6 +262,8 @@ async function judge(day, now, cache, names, info, dry) {
 - arts에 이유가 없으면 shared(오늘 다른 종목 [특징주] 제목) 중 이 종목에도 같은 재료가 확실히 해당하는 것을 s로(예: 같은 업종 신약 승인 소식에 비만약주 동반 강세). 확실하지 않으면 a=-1, s=-1.
 - th: 테마 이름. 가능하면 목록(themes)의 이름을 그대로 쓰고, 시장이 'OO 관련주'라 부르는 고유 재료(예: 리벨리온)면 그 이름을 씀. 모르겠으면 null.
 - fit: 고른 기사가 그 테마 움직임을 얼마나 잘 설명하나 3=핵심 재료, 2=관련, 1=약함.
+- 돈이 왜 이 테마로 가는지 시장 흐름으로 봐(12-17 사용자 "시장을 바라봐", "왜 돈이 그렇게 움직이는지"): 오늘 주도 테마(lead)나 간밤 미장 강한 섹터와 같은 수요 사슬로 이어지면 그 연결을 써(u=true).
+  예: 반도체가 주도고 美 데이터센터·전력장비주(GE버노바 등)가 올랐으면 전력설비 카드는 "반도체 강세에 AI 인프라 전력설비 동반 상승"(사용자 문구: "~라" 말고 "~에"). 연결 근거(us·lead)가 없으면 쓰지 마.
 - 시장 맥락(arts에도 us에도 공통 재료가 없을 때만): idx(지수 등락률)와 peers(같은 테마인데 카드 밖 대금 상위 종목의 등락률)를 보고 오늘 시장 속 이 카드의 위치를 사실로만 한 줄 써(k=true, a=-1, u=false).
   예: 하이닉스·삼성전자가 빠지는데 카드 종목만 오르면 "반도체 대형주 조정 속 일부 반도체주 강세", 코스피가 2% 넘게 빠지면 "코스피 급락 속 OO 역행 강세". 오른 이유를 지어내지 마(가격 사실만). 쓸 게 없으면 w="".
 - w: 재료 한 줄, 20자 안팎, 네 말로(기사 문장 복사 금지), 가운뎃점 쓰지 말 것. 추측·전망 말고 사실.
@@ -314,7 +318,8 @@ async function themeJudge(day, now, src, cache, dry) {
   const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   // 12-15 사용자 "뉴스 있으면 붙이고 없으면 지금 시장 상황이 반도체 조정이잖아, '반도체 조정 중 일부 반도체주 강세' 이런 거":
   //  재료 줄이 빈 카드(2종목 카드 포함)도 검사, 공통 재료가 없으면 시장 맥락 한 줄(지수, 같은 테마 대형주 흐름). 빈 줄은 20분마다 다시 봄
-  const cards = (R?.themes || []).filter((t) => t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 3 || (!t.why && t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 1))
+  const pre = src.src === "pre"; // 장전엔 오른 폭이 작아도 재료 줄 빈 카드는 다 봄(12-17 전선/전력설비 +3%대 카드가 비었던 일)
+  const cards = (R?.themes || []).filter((t) => t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 3 || (!t.why && (pre || t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 1)))
     .filter((t) => !tc[t.name] || mins(now) - mins(tc[t.name].t || "00:00") >= (tc[t.name].w ? 60 : 20)).slice(0, 5);
   if (!cards.length) return;
   const LOG = `intraday/radar-ai-${day}.json`;
@@ -348,11 +353,13 @@ async function themeJudge(day, now, src, cache, dry) {
 - 종목 하나의 계약·수주·공급 기사(예: 가온칩스 296억 계약, OO억 검사장비 공급)를 테마 카드 재료로 고르지 마. 그건 그 종목 재료일 뿐. 지금 대금이 큰 대장 종목들이 같이 오른 이유여야 함.
 - 간밤 미장(us: 마감 요약, 강한·약한 섹터)이 그 테마를 미는 게 분명하면(예: 美 반도체지수 급등 → 국장 반도체 동반 강세) u=true로 하고 w에 그걸 써. 이때 a는 그걸 말하는 기사가 arts에 있으면 그 번호, 없으면 -1.
 - arts에도 us에도 근거가 없거나 공통 재료가 약하면 지어내지 말고 a=-1, u=false, w="" ("뚜렷한 재료 없음" 같은 말을 w에 쓰지 마). 기자 추측성 '수혜 기대'만 있는 기사도, 실제로 여러 종목이 같이 오르는 오늘엔 공통 재료로 볼 수 있음(행사·발표 일정 등 사실이 있을 때).
+- 돈이 왜 이 테마로 가는지 시장 흐름으로 봐(12-17 사용자 "시장을 바라봐", "왜 돈이 그렇게 움직이는지"): 오늘 주도 테마(lead)나 간밤 미장 강한 섹터와 같은 수요 사슬로 이어지면 그 연결을 써(u=true).
+  예: 반도체가 주도고 美 데이터센터·전력장비주(GE버노바 등)가 올랐으면 전력설비 카드는 "반도체 강세에 AI 인프라 전력설비 동반 상승"(사용자 문구: "~라" 말고 "~에"). 연결 근거(us·lead)가 없으면 쓰지 마.
 - 시장 맥락(arts에도 us에도 공통 재료가 없을 때만): idx(지수 등락률)와 peers(같은 테마인데 카드 밖 대금 상위 종목의 등락률)를 보고 오늘 시장 속 이 카드의 위치를 사실로만 한 줄 써(k=true, a=-1, u=false).
   예: 하이닉스·삼성전자가 빠지는데 카드 종목만 오르면 "반도체 대형주 조정 속 일부 반도체주 강세", 코스피가 2% 넘게 빠지면 "코스피 급락 속 OO 역행 강세". 오른 이유를 지어내지 마(가격 사실만). 쓸 게 없으면 w="".
 - w: 재료 한 줄, 20자 안팎, 네 말로(기사 문장 복사 금지), 가운뎃점 쓰지 말 것.
 JSON만: {"r":[{"th":"테마","a":번호또는-1,"u":true또는false,"k":true또는false,"w":"한 줄"}]}`;
-  const res = await askJson("레이더 테마 공통 재료", sys, JSON.stringify({ day, us, idx, cards: pack.map(({ _arts, ...x }) => x) }), 1500);
+  const res = await askJson("레이더 테마 공통 재료", sys, JSON.stringify({ day, us, idx, lead: (R?.themes || []).slice(0, 2).map((t) => ({ th: t.name, w: tc[t.name]?.w || t.why || "" })), cards: pack.map(({ _arts, ...x }) => x) }), 1500);
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   for (const p of pack) {
