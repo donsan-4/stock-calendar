@@ -1737,24 +1737,30 @@ function liftTitles(root) {
   });
   // 12-08 앱 최적화(사용자 "앱 구동 최적화 체크"): 한투 장중 파일(kis-latest, 약 800KB)을 매분 통째로 받던 것 →
   //  처음·15분마다·끊겼을 때만 전체, 나머지는 최근 3분만 담은 kis-tail.json(수십 KB)을 받아 이어 붙임. 꼬리가 없거나 이어지지 않으면 전체
-  let KISF = null, KISF_AT = 0;
-  const kisLast = (f) => f?.snaps?.[f.snaps.length - 1]?.t || "";
-  async function kisGet(viaApi) {
-    const full = () => flowGet(FLOW_API.replace("latest.json", "kis-latest.json"), FLOW_RAW.replace("latest.json", "kis-latest.json"), viaApi)
-      .then((f) => { if (f?.snaps) { KISF = f; KISF_AT = Date.now(); } return f; });
-    if (!KISF || Date.now() - KISF_AT > 15 * 60000) return full();
-    const t = await flowGet(FLOW_API.replace("latest.json", "kis-tail.json"), FLOW_RAW.replace("latest.json", "kis-tail.json"), viaApi);
-    if (!t?.snaps?.length || t.date !== KISF.date) return t?.date && t.date < KISF.date ? KISF : full();
-    if (kisLast(t) <= kisLast(KISF)) return KISF; // 새 것 없음 → 같은 객체(다시 계산 안 하게)
-    if (t.snaps[0].t > kisLast(KISF)) return full(); // 사이가 비었음(잠깐 껐다 켬 등)
-    const m = new Map(KISF.snaps.map((x) => [x.t, x]));
-    for (const x of t.snaps) m.set(x.t, x);
-    KISF = { ...t, snaps: [...m.values()].sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0)) };
-    return KISF;
-  }
+  // 12-16 사용자 "키움 파일만 꼬리 방식으로": 키움 장중 latest.json(약 1MB, gzip 130KB)도 같은 방식 — 서버(donsan_intraday.py)가 kw-tail.json(최근 3분)을 같이 올림
+  //  꼬리 파일이 아직 없으면(서버 반영 전 등) 예전처럼 매분 전체
+  const tailGetter = (fullName, tailName) => {
+    let F = null, AT = 0;
+    const last = (f) => f?.snaps?.[f.snaps.length - 1]?.t || "";
+    return async (viaApi) => {
+      const full = () => flowGet(FLOW_API.replace("latest.json", fullName), FLOW_RAW.replace("latest.json", fullName), viaApi)
+        .then((f) => { if (f?.snaps) { F = f; AT = Date.now(); } return f; });
+      if (!F || Date.now() - AT > 15 * 60000) return full();
+      const t = await flowGet(FLOW_API.replace("latest.json", tailName), FLOW_RAW.replace("latest.json", tailName), viaApi);
+      if (!t?.snaps?.length || t.date !== F.date) return t?.date && t.date < F.date ? F : full();
+      if (last(t) <= last(F)) return F; // 새 것 없음 → 같은 객체(다시 계산 안 하게)
+      if (t.snaps[0].t > last(F)) return full(); // 사이가 비었음(잠깐 껐다 켬 등)
+      const m = new Map(F.snaps.map((x) => [x.t, x]));
+      for (const x of t.snaps) m.set(x.t, x);
+      F = { ...t, snaps: [...m.values()].sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0)) };
+      return F;
+    };
+  };
+  const kisGet = tailGetter("kis-latest.json", "kis-tail.json");
+  const kwGet = tailGetter("latest.json", "kw-tail.json");
   function loadFlow() {
     const pre0 = (() => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(); return m < 540; })(); // 09:00 전엔 장중 파일이 어제 것이라 raw로
-    Promise.all([flowGet(FLOW_API, FLOW_RAW, !pre0), kisGet(!pre0)])
+    Promise.all([kwGet(!pre0), kisGet(!pre0)])
       .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); VR_SRC[0] = h; VR_SRC[1] = k; const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); renderViewRank(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
     // 장 시작 전(08:00~09:10)엔 NXT 프리마켓 파일도 읽음
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();

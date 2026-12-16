@@ -1949,6 +1949,7 @@ body[data-section="events"] #calendar { display: none !important; }
  *   모바일: [카드뉴스 | 판서 영상] 전환 / PC: 카드 넘기기 옆에 영상 나란히 (전환 버튼 없음)
  * ============================================================ */
 .lesson { width: 100%; max-width: 1280px; margin: 4px auto 0; padding: 0 24px 22px; }
+.lesson.ls-hold > * { visibility: hidden; } /* 처음 온 사람: 자동 회차 받는 동안 자리만(12-16, lesson.js hold) */
 .ls-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; padding: 0 2px 12px; }
 .ls-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.035em; }
 .ls-date { font-size: 13px; color: var(--muted); font-weight: 600; }
