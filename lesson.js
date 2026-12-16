@@ -50,11 +50,17 @@
   const auName = (c) => `${c.date === k ? "오늘" : c.label.replace(/\s*(장전|장후|주말 시황)$/, "")} ${auKind(c)} 브리핑`;
   const AU_EQ = '<i class="au-eq" aria-hidden="true"><i></i><i></i><i></i></i>';
   // 12-17 사용자 "깔끔하게 안되려나": 한 줄 알약(헤드폰 · 이름 · 길이 · ▶), 재생 중엔 길이 자리에 진행 시간
+  // 12-17 사용자 "듣기 있는 곳 누르면 바 나오게, 돌리기 쓰는 사람 있을까봐": 듣기 시작하면 그 줄 안에 진행선(눌러서 이동)·15초 뒤로.
+  //   아래 재생 바는 그 줄이 화면에 안 보일 때(스크롤·다른 탭)만
+  const AU_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true" class="au-o"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg><em>15</em>';
+  const auPct = () => (AU.el?.duration ? (AU.el.currentTime / AU.el.duration) * 100 : 0);
   function auRow() {
     const c = auEntry(); if (!c) return "";
-    const on = AU.C === c && auOn();
-    return `<button type="button" class="au-row${on ? " on" : ""}" data-auplay aria-label="${auEsc(auName(c))} ${on ? "일시정지" : "듣기"}">
-      <span class="au-hp">${on ? AU_EQ : AU_HP}</span><b>${auEsc(auName(c))} 듣기</b><span class="au-len">${auEsc(auMeta(c))}</span><span class="au-pb">${on ? AU_PAUSE : AU_PLAY}</span></button>`;
+    const on = AU.C === c && auOn(), act = AU.C === c && AU.active;
+    return `<div class="au-row${on ? " on" : ""}${act ? " act" : ""}" data-au="toggle" role="button" tabindex="0" aria-label="${auEsc(auName(c))} 듣기">
+      <span class="au-hp">${on ? AU_EQ : AU_HP}</span><b>${auEsc(auName(c))}<span class="au-sfx"> 듣기</span></b><span class="au-len">${auEsc(auMeta(c))}</span>
+      <button type="button" class="au-bk" data-au="back" aria-label="15초 뒤로">${AU_BACK}</button><span class="au-pb">${on ? AU_PAUSE : AU_PLAY}</span>
+      <span class="au-rprog" data-au="seek" aria-hidden="true"><i style="width:${act ? auPct() : 0}%"></i></span></div>`;
   }
   const auMeta = (c) => (AU.C === c && AU.el?.currentTime ? `${auFmt(AU.el.currentTime)} / ${auLen(c)}` : auLen(c));
   function auSync() {
@@ -63,14 +69,37 @@
     const row = box.querySelector(".au-row");
     if (row && auEntry() === c) {
       if (row.dataset.on !== String(on)) { row.dataset.on = String(on); row.classList.toggle("on", on); row.querySelector(".au-hp").innerHTML = on ? AU_EQ : AU_HP; row.querySelector(".au-pb").innerHTML = on ? AU_PAUSE : AU_PLAY; }
+      row.classList.toggle("act", !!AU.active);
       row.querySelector(".au-len").textContent = auMeta(c);
+      row.querySelector(".au-rprog i").style.width = `${auPct()}%`;
     }
     const bar = AU.bar; if (!bar) return;
-    bar.querySelector(".au-prog i").style.width = dur ? `${(cur / dur) * 100}%` : "0";
+    bar.querySelector(".au-prog i").style.width = `${auPct()}%`;
     bar.querySelector(".au-bt span").textContent = `${auFmt(cur)} / ${dur ? auFmt(dur) : c.audioLen || ""}`;
     const pb = bar.querySelector("[data-aubar=toggle]"); if (pb.dataset.on !== String(on)) { pb.dataset.on = String(on); pb.innerHTML = on ? AU_PAUSE : AU_PLAY; pb.setAttribute("aria-label", on ? "일시정지" : "재생"); }
     // 얼마나 듣나(고트카운터): 시작·절반·끝, 회차마다 한 번씩
     if (dur) for (const [p, key] of [[0.5, "half"], [0.97, "end"]]) if (cur / dur >= p) auCount(key);
+  }
+  // 아래 바: 듣는 중(닫기 전)이고 듣기 줄이 화면에 안 보일 때만
+  function auBarShow() {
+    if (!AU.bar) return;
+    const want = !!AU.active && !AU.rowVis;
+    if (AU.bar.hidden === want) { AU.bar.hidden = !want; }
+    auPlace();
+  }
+  let auIo = null;
+  function auWatch() {
+    if (auIo) auIo.disconnect();
+    const row = box.querySelector(".au-row"); AU.rowVis = false;
+    if (row) { auIo = new IntersectionObserver(([e]) => { AU.rowVis = e.isIntersecting; auBarShow(); }, { threshold: 0.6 }); auIo.observe(row); }
+    auBarShow();
+  }
+  function auRowClick(e) {
+    const t = e.target.closest("[data-au]"); if (!t || !AU) return;
+    const a = t.dataset.au, c = auEntry();
+    if (a === "back" && AU.C === c) { AU.el.currentTime = Math.max(0, AU.el.currentTime - 15); auSync(); }
+    else if (a === "seek" && AU.C === c && AU.active && AU.el.duration) { const r = t.getBoundingClientRect(); AU.el.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * AU.el.duration; auSync(); }
+    else auToggle(c);
   }
   function auCount(key) {
     const id = `${AU.C.slot || AU.C.date}-${key}`; if (AU.sent[id]) return; AU.sent[id] = 1;
@@ -96,7 +125,7 @@
       const a = t.dataset.aubar;
       if (a === "toggle") auToggle(AU.C);
       else if (a === "back") AU.el.currentTime = Math.max(0, AU.el.currentTime - 15);
-      else if (a === "close") { AU.el.pause(); b.hidden = true; auPlace(); }
+      else if (a === "close") { AU.el.pause(); AU.active = false; auBarShow(); }
       else if (a === "seek" && AU.el.duration) { const r = t.getBoundingClientRect(); AU.el.currentTime = ((e.clientX - r.left) / r.width) * AU.el.duration; }
       auSync();
     });
@@ -118,8 +147,8 @@
     }
     const b = auBar(); b.querySelector(".au-bt b").textContent = auName(c);
     if (auOn()) AU.el.pause();
-    else { AU.el.play().catch(() => {}); auCount("play"); b.hidden = false; }
-    auPlace(); auSync();
+    else { AU.el.play().catch(() => {}); auCount("play"); AU.active = true; }
+    auBarShow(); auSync();
   }
   if (past.length) render(past[0]);
   function render(C) {
@@ -186,7 +215,9 @@
     }
   }
   box.querySelector(".ls-head").insertAdjacentHTML("afterend", arch + auRow() + intro + a2hs);
-  box.querySelector("[data-auplay]")?.addEventListener("click", () => auToggle(auEntry()));
+  const auR = box.querySelector(".au-row");
+  if (auR) { auR.addEventListener("click", auRowClick); auR.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === auR) { e.preventDefault(); auToggle(auEntry()); } }); }
+  auWatch();
   box.querySelector("[data-introx]")?.addEventListener("click", (e) => { try { localStorage.setItem("sc:introOff", "1"); } catch (_) {} e.currentTarget.closest(".ls-intro").remove(); });
   box.querySelector("[data-a2hsx]")?.addEventListener("click", (e) => { try { localStorage.setItem("sc:a2hsOff", "1"); } catch (_) {} e.currentTarget.closest(".ls-a2hs").remove(); });
   box.querySelector("[data-a2hs]")?.addEventListener("click", () => document.getElementById("installBtn")?.click());
