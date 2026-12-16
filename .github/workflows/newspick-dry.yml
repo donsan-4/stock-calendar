@@ -1,0 +1,33 @@
+# 당일뉴스 Claude 선별 시험(아무것도 안 올림): tools/newspick.mjs 를 고친 PR에서 그날 07:00 기준으로 다시 골라 로그에만 출력
+# 12-17 사용자 "왜 안 골랐는지 점검하고 로직 다시 고민, 개선해" — 고친 로직이 놓친 기사를 잡는지 머지 전에 확인하는 용도
+name: 당일뉴스 선별 시험
+on:
+  pull_request:
+    paths: ["tools/newspick.mjs", ".github/workflows/newspick-dry.yml"]
+  workflow_dispatch:
+    inputs:
+      at:
+        description: "기준 시각(KST, 예: 2026-12-17T07:00)"
+        default: ""
+permissions:
+  contents: read
+jobs:
+  dry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Claude SDK
+        run: |
+          npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1
+          node -e 'console.log("ANTHROPIC_SDK="+require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)' >> "$GITHUB_ENV"
+      - name: 다시 골라 보기
+        env:
+          AT: ${{ github.event.inputs.at }}
+          DEBUG_RE: "필라델피아 반도체지수|AI칩 사려|송유관|모잠비크|LFP|한국주강|시진핑과 AI|트럼프 초청|10년물|빅쇼트|MSCI ETF|오픈AI, 내년 봄|디지털금융보안국|영국 총리|안전성 확보|통합 대한항공|리마 도착|러트닉|긴축 우려에 하락"
+        run: node tools/newspick.mjs --dry "${AT:-$(TZ=Asia/Seoul date +%F)T07:00}"
