@@ -36,7 +36,7 @@
   let ctrl = null, io = null, archOpen = false;
   // ── 브리핑 듣기(12-17 사용자 "매일 자동으로 가즈아"): 음성 있는 가장 최근 회차(3일 안)를 1분시황 맨 위 한 줄로.
   //    누르면 아래 탭 위에 작은 재생 바가 떠서 다른 탭으로 옮겨도 계속 들림. 음성·자막은 brief-data(audio.mp3·audio.srt)
-  const AU = { el: null, C: null, cues: [], bar: null, sent: {} };
+  const AU = { el: null, C: null, bar: null, sent: {} };
   const auEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const auMin = new Date(Date.parse(k + "T00:00:00Z") - 3 * 864e5).toISOString().slice(0, 10);
   const auEntry = () => past.find((c) => c.audio && c.dir && c.date >= auMin);
@@ -46,29 +46,28 @@
   const AU_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
   const AU_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
   const auOn = () => !!(AU.el && !AU.el.paused);
+  const AU_HP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13.5" width="4.5" height="7" rx="2"/><rect x="16.5" y="13.5" width="4.5" height="7" rx="2"/></svg>';
+  const auName = (c) => `${c.date === k ? "오늘" : c.label.replace(/\s*(장전|장후|주말 시황)$/, "")} ${auKind(c)} 브리핑`;
+  const AU_EQ = '<i class="au-eq" aria-hidden="true"><i></i><i></i><i></i></i>';
+  // 12-17 사용자 "깔끔하게 안되려나": 한 줄 알약(헤드폰 · 이름 · 길이 · ▶), 재생 중엔 길이 자리에 진행 시간
   function auRow() {
     const c = auEntry(); if (!c) return "";
-    const mine = AU.C === c, on = mine && auOn();
-    return `<div class="au-row${on ? " on" : ""}"><button type="button" class="au-play" data-auplay aria-label="${on ? "일시정지" : "재생"}">${on ? AU_PAUSE : AU_PLAY}</button>
-      <div class="au-txt"><b>${on ? '<i class="au-eq" aria-hidden="true"><i></i><i></i><i></i></i>' : ""}${c.date === k ? "오늘" : auEsc(c.label.replace(/\s*(장전|장후|주말 시황)$/, ""))} ${auKind(c)} 브리핑 듣기</b><span>${auEsc(on ? auCue() || c.title || "" : c.title || "")}</span></div>
-      <span class="au-len">${mine && AU.el?.currentTime ? `${auFmt(AU.el.currentTime)} / ` : ""}${auEsc(auLen(c))}</span></div>`;
+    const on = AU.C === c && auOn();
+    return `<button type="button" class="au-row${on ? " on" : ""}" data-auplay aria-label="${auEsc(auName(c))} ${on ? "일시정지" : "듣기"}">
+      <span class="au-hp">${on ? AU_EQ : AU_HP}</span><b>${auEsc(auName(c))} 듣기</b><span class="au-len">${auEsc(auMeta(c))}</span><span class="au-pb">${on ? AU_PAUSE : AU_PLAY}</span></button>`;
   }
-  function auCue() { const t = AU.el?.currentTime || 0; let x = ""; for (const q of AU.cues) { if (q.s <= t + 0.05) x = q.t; else break; } return x; }
+  const auMeta = (c) => (AU.C === c && AU.el?.currentTime ? `${auFmt(AU.el.currentTime)} / ${auLen(c)}` : auLen(c));
   function auSync() {
     const c = AU.C; if (!c) return;
-    const on = auOn(), cur = AU.el.currentTime || 0, dur = AU.el.duration || 0, cue = auCue();
+    const on = auOn(), cur = AU.el.currentTime || 0, dur = AU.el.duration || 0;
     const row = box.querySelector(".au-row");
     if (row && auEntry() === c) {
-      row.classList.toggle("on", on);
-      const pb = row.querySelector(".au-play"); if (pb.dataset.on !== String(on)) { pb.dataset.on = String(on); pb.innerHTML = on ? AU_PAUSE : AU_PLAY; pb.setAttribute("aria-label", on ? "일시정지" : "재생"); }
-      const b = row.querySelector(".au-txt b"), eq = b.querySelector(".au-eq");
-      if (on && !eq) b.insertAdjacentHTML("afterbegin", '<i class="au-eq" aria-hidden="true"><i></i><i></i><i></i></i>'); else if (!on && eq) eq.remove();
-      row.querySelector(".au-txt span").textContent = (on && cue) || c.title || "";
-      row.querySelector(".au-len").textContent = `${cur ? auFmt(cur) + " / " : ""}${auLen(c)}`;
+      if (row.dataset.on !== String(on)) { row.dataset.on = String(on); row.classList.toggle("on", on); row.querySelector(".au-hp").innerHTML = on ? AU_EQ : AU_HP; row.querySelector(".au-pb").innerHTML = on ? AU_PAUSE : AU_PLAY; }
+      row.querySelector(".au-len").textContent = auMeta(c);
     }
     const bar = AU.bar; if (!bar) return;
     bar.querySelector(".au-prog i").style.width = dur ? `${(cur / dur) * 100}%` : "0";
-    bar.querySelector(".au-bt span").textContent = `${auFmt(cur)} / ${dur ? auFmt(dur) : c.audioLen || ""}${cue ? " · " + cue : ""}`;
+    bar.querySelector(".au-bt span").textContent = `${auFmt(cur)} / ${dur ? auFmt(dur) : c.audioLen || ""}`;
     const pb = bar.querySelector("[data-aubar=toggle]"); if (pb.dataset.on !== String(on)) { pb.dataset.on = String(on); pb.innerHTML = on ? AU_PAUSE : AU_PLAY; pb.setAttribute("aria-label", on ? "일시정지" : "재생"); }
     // 얼마나 듣나(고트카운터): 시작·절반·끝, 회차마다 한 번씩
     if (dur) for (const [p, key] of [[0.5, "half"], [0.97, "end"]]) if (cur / dur >= p) auCount(key);
@@ -88,9 +87,8 @@
     if (AU.bar) return AU.bar;
     const b = document.createElement("div");
     b.className = "au-bar"; b.hidden = true; b.setAttribute("role", "region"); b.setAttribute("aria-label", "브리핑 재생");
-    b.innerHTML = `<div class="au-prog" data-aubar="seek"><i></i></div><div class="au-in"><img class="au-ic" src="icons/apple-touch-icon.png" alt="" width="34" height="34"><div class="au-bt"><b></b><span></span></div>
+    b.innerHTML = `<div class="au-prog" data-aubar="seek"><i></i></div><div class="au-in"><button type="button" class="au-btn au-tg" data-aubar="toggle" aria-label="재생">${AU_PLAY}</button><div class="au-bt"><b></b><span></span></div>
       <button type="button" class="au-btn" data-aubar="back" aria-label="15초 뒤로"><svg viewBox="0 0 24 24" aria-hidden="true" class="au-o"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg><em>15</em></button>
-      <button type="button" class="au-btn" data-aubar="toggle" aria-label="재생">${AU_PLAY}</button>
       <button type="button" class="au-btn au-x" data-aubar="close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true" class="au-o"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
     document.body.appendChild(b);
     b.addEventListener("click", (e) => {
@@ -112,17 +110,13 @@
       for (const ev of ["timeupdate", "play", "pause", "ended", "loadedmetadata"]) AU.el.addEventListener(ev, auSync);
     }
     if (AU.C !== c) {
-      AU.C = c; AU.cues = []; AU.el.src = c.dir + c.audio;
-      if (c.audioSrt) fetch(c.dir + c.audioSrt).then((r) => (r.ok ? r.text() : "")).then((t) => {
-        const sec = (x) => { const m = x.match(/(\d+):(\d+):(\d+)[,.](\d+)/); return m ? +m[1] * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000 : 0; };
-        AU.cues = t.split(/\r?\n\r?\n/).map((blk) => { const L = blk.trim().split(/\r?\n/); const i = L.findIndex((l) => l.includes("-->")); return i < 0 ? null : { s: sec(L[i]), t: L.slice(i + 1).join(" ") }; }).filter(Boolean);
-      }).catch(() => {});
+      AU.C = c; AU.el.src = c.dir + c.audio;
       if ("mediaSession" in navigator) try {
         navigator.mediaSession.metadata = new MediaMetadata({ title: `${c.label} 브리핑`, artist: "돈산 : 국장노트", artwork: [{ src: "icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] });
         navigator.mediaSession.setActionHandler("seekbackward", () => { AU.el.currentTime = Math.max(0, AU.el.currentTime - 15); });
       } catch (_) {}
     }
-    const b = auBar(); b.querySelector(".au-bt b").textContent = `${auKind(c)} 브리핑 ${c.label.replace(/\s*(장전|장후|주말 시황)$/, "")}`;
+    const b = auBar(); b.querySelector(".au-bt b").textContent = auName(c);
     if (auOn()) AU.el.pause();
     else { AU.el.play().catch(() => {}); auCount("play"); b.hidden = false; }
     auPlace(); auSync();
