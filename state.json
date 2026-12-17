@@ -223,14 +223,15 @@
   "2026-12-17-post": {
    "date": "2026-12-17",
    "mode": "post",
-   "rev": 4,
-   "status": "published",
-   "made": "2026-12-17T08:29:58.343Z",
+   "rev": 5,
+   "status": "draft",
+   "made": "2026-12-17T10:21:56.327Z",
    "published": "2026-12-17T08:31:12.633Z",
    "announce": "sent",
    "dir": "https://cdn.jsdelivr.net/gh/donsan-4/stock-calendar@d8f21e3b6cc44e94328a53c8de137c8789b5d620/content/2026-12-17-post/",
    "cards": 11,
-   "announced": "2026-12-17T08:32:25.799Z"
+   "announced": "2026-12-17T08:32:25.799Z",
+   "reAnnounce": true
   }
  },
  "candidates": [
