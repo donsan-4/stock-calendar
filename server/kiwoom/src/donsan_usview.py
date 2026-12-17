@@ -26,8 +26,8 @@ GBODY = {"stex_tp": "0", "inds_cd": "000", "inds_cls_tp": "0", "sort_tp": "1", "
 # (키움 등락률 순위엔 시총이 없어 주가+대금으로 거름)
 REG_MIN, EXT_MIN = 50.0, 20.0  # 백만 USD
 MIN_PRICE = 5.0  # USD
-# 12-18 사용자 "시총 1조로" → 시총 $7억↑(약 1조 원) (키움 순위엔 시총이 없어 나스닥 공개 스크리너로 받아 12시간 보관)
-MIN_MCAP = 700e6  # USD
+# 12-18 사용자 "시총기준 4000억 하자" → 시총 $2.75억↑(약 4천억 원) (키움 순위엔 시총이 없어 나스닥 공개 스크리너로 받아 12시간 보관)
+MIN_MCAP = 275e6  # USD
 MCAP_FILE = os.path.join(DIR, "us_mcap.json")
 MCAP_URL = "https://api.nasdaq.com/api/screener/stocks?tableonly=true&download=true"
 
@@ -167,7 +167,7 @@ def main():
             g, _, _ = k.post(URL, GTR, GBODY)
             grows = gain_rows(g, 60) if isinstance(g, dict) else []
         mc = mcap_map(now)
-        # 시총 $7억 미만은 뺌. 나스닥 목록에 없는 티커(새 상장 등)는 남김
+        # 시총 약 4천억 원 미만은 뺌. 나스닥 목록에 없는 티커(새 상장 등)는 남김
         grows = [r for r in grows if (r[7] or 0) >= lim and (not mc or r[1].upper() not in mc or mc[r[1].upper()] >= MIN_MCAP)][:30]
         for i, r in enumerate(grows):
             r[0] = i + 1
