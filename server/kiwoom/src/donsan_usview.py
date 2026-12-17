@@ -22,7 +22,10 @@ GTR = "usa20910"
 GBODY = {"stex_tp": "0", "inds_cd": "000", "inds_cls_tp": "0", "sort_tp": "1", "stk_tp": "1", "stk_cnd": "0",
          "pric_cnd": "0", "trde_prica_cnd": "300", "trde_qty_tp": "0"}
 # 12-11 사용자 "너무 적은 거 아냐? 미장인데" → 정규장 $5천만↑(약 650억), 프리·애프터 $300만↑(약 39억), 낮춰서 채우기 없음
-REG_MIN, EXT_MIN = 50.0, 3.0  # 백만 USD
+# 12-18 사용자 "잡주들만 있어서 대금기준 타이트하게" → 프리·애프터 $2천만↑(약 290억)로 올리고, 1분시황 '전일 미장'과 같이 주가 $5↑만
+# (키움 등락률 순위엔 시총이 없어 주가+대금으로 거름)
+REG_MIN, EXT_MIN = 50.0, 20.0  # 백만 USD
+MIN_PRICE = 5.0  # USD
 
 
 def us_regular(now):
@@ -81,12 +84,12 @@ def num(x):
 
 
 def gain_rows(d, cap=30):
-    """[rank, tk, 한글명, 영문명, 가격, 등락률, 거래량, 거래대금(백만 USD), 거래소] — $1 이상만, 30개"""
+    """[rank, tk, 한글명, 영문명, 가격, 등락률, 거래량, 거래대금(백만 USD), 거래소] — 주가 $5 이상만"""
     out = []
     for r in (d.get("result_list") or []):
         tk = (r.get("stk_cd") or "").strip()
         p, rt, q = num(r.get("cur_prc")), num(r.get("flu_rt")), num(r.get("trde_qty"))
-        if not tk or p is None or p < 1 or rt is None:
+        if not tk or p is None or abs(p) < MIN_PRICE or rt is None:
             continue
         if str(r.get("pred_pre_sig") or "") in ("4", "5") and rt > 0:
             rt = -rt
