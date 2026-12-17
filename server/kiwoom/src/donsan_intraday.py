@@ -136,6 +136,18 @@ def extra(k, api_id, body, name, path="/api/dostk/rkinfo"):
         log(f"{name} 실패: {e}"); return []
 
 
+def view_rank(k):
+    """실시간 조회순위(ka00198) 30초 간격. 20개가 안 오면(12-18 08:01 NXT 프리 첫 1분에 12개만 와서 13~20위가 빈칸) 1분 간격 순위로 뒤를 채움."""
+    view = extra(k, "ka00198", {"qry_tp": "5"}, "view", "/api/dostk/stkinfo")[:30]  # 5 = 30초 간격(사용자 HTS 실시간조회순위 화면 설정과 같음, 12-07). 1=1분, 2=10분, 3=1시간, 4=당일
+    if len(view) < 20:
+        seen = {v[0] for v in view}
+        more = [v for v in extra(k, "ka00198", {"qry_tp": "1"}, "view1", "/api/dostk/stkinfo") if v[0] not in seen]
+        if more:
+            log(f"조회순위 30초 {len(view)}개뿐 → 1분 순위로 {min(len(more), 20 - len(view))}개 채움")
+        view = (view + more)[:30]
+    return view
+
+
 HIGH_MIN_AMT = 900  # 이 거래대금(억) 이상 종목만 고가 조회 (화면 조건 최소 1,000억대)
 
 
@@ -169,7 +181,7 @@ def main():
         # 20시 뒤 / 장전: 조회순위(ka00198)만 받아 view(pre)-날짜.json에 쌓고 intraday/kw-view.json(kw-pre.json)으로 올림
         tag, fname, label = ("pre", "kw-pre.json", "장전") if pre else ("view", "kw-view.json", "20시 뒤")
         k = kiwoom()
-        view = extra(k, "ka00198", {"qry_tp": "5"}, "view", "/api/dostk/stkinfo")[:30]
+        view = view_rank(k)
         if not view:
             log(f"{now.strftime('%H:%M')} {label} 조회순위 비어 있음")
             return
@@ -211,7 +223,7 @@ def main():
           "updown_incls": "1", "pric_cnd": "0", "trde_prica_cnd": "0", "stex_tp": "3"}
     up = [r for r in extra(k, "ka10027", rb, "up") if r[3] >= 30][:30]
     dn = [r for r in extra(k, "ka10027", {**rb, "sort_tp": "3"}, "down") if r[3] >= 30][:30]
-    view = extra(k, "ka00198", {"qry_tp": "5"}, "view", "/api/dostk/stkinfo")[:30]  # 5 = 30초 간격(사용자 HTS 실시간조회순위 화면 설정과 같음, 12-07). 1=1분, 2=10분, 3=1시간, 4=당일
+    view = view_rank(k)
     day, hm = now.strftime("%Y-%m-%d"), now.strftime("%H:%M")
     path = os.path.join(DIR, f"{day}.json")
     try:
