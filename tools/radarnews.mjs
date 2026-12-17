@@ -328,7 +328,7 @@ async function themeJudge(day, now, src, cache, dry) {
   //  재료 줄이 빈 카드(2종목 카드 포함)도 검사, 공통 재료가 없으면 시장 맥락 한 줄(지수, 같은 테마 대형주 흐름). 빈 줄은 20분마다 다시 봄
   const pre = src.src === "pre"; // 장전엔 오른 폭이 작아도 재료 줄 빈 카드는 다 봄(12-17 전선/전력설비 +3%대 카드가 비었던 일)
   const cards = (R?.themes || []).filter((t) => t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 3 || (!t.why && (pre || t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 1)))
-    .filter((t) => !tc[t.name] || mins(now) - mins(tc[t.name].t || "00:00") >= (tc[t.name].w ? 60 : 20)).slice(0, 5);
+    .filter((t) => !tc[t.name]?.fix && (!tc[t.name] || mins(now) - mins(tc[t.name].t || "00:00") >= (tc[t.name].w ? 60 : 20))).slice(0, 5); // 12-17 사용자 "카드재료에 4대은행 해킹 써줘": 사람이 고정(fix)한 재료 줄은 엔진이 안 덮음
   if (!cards.length) return;
   const LOG = `intraday/radar-ai-${day}.json`;
   const led = (dry ? null : await ghRead(LOG)) || { calls: 0 };
