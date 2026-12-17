@@ -62,6 +62,7 @@ def parse(page, ch):
 
 IS_HOST = "https://www.infostockdaily.co.kr"
 IS_LIST = IS_HOST + "/news/articleList.html?sc_section_code=S1N17&view_type=sm"
+STATUS = {}  # 12-17: 인포스탁 목록을 읽었는지(기사 수만, 본문 없음) → movers-data/tgread/infostock-status.json
 IS_PICK = re.compile(r"오전장|시황레이더|특징주|테마시황")
 
 
@@ -77,6 +78,8 @@ def infostock(seen):
         title = " ".join(clean(m.group(2)).split())
         if title and IS_PICK.search(title) and m.group(1) not in found:
             found[m.group(1)] = title
+    listed = len(set(re.findall(r"articleView\.html\?idxno=(\d+)", r.text)))
+    STATUS.update(t=now.isoformat(timespec="minutes"), listed=listed, matched=len(found))
     out = []
     for idx, title in list(found.items())[:8]:
         if int(idx) in seen:
@@ -165,6 +168,8 @@ def main():
                 posts = parse(r.text, ch)
         except Exception as e:  # noqa: BLE001
             log(f"{name} 읽기 실패: {e}")
+            if ch == "infostock":
+                STATUS.update(t=dt.datetime.now(KST).isoformat(timespec="minutes"), err=str(e)[:200])
             continue
         if force:
             log(f"{name}: {len(posts)}개 " + ", ".join(p["at"][5:16] for p in posts[-8:]))
@@ -193,11 +198,21 @@ def main():
         except Exception as e:  # noqa: BLE001
             log(f"장전 알림 확인 실패: {e}")
     changed |= {f[:-6] for f in os.listdir(DIR) if f.endswith(".retry")}
-    if force or not changed:
+    if force or not (changed or STATUS):
         return
     tok = read_token()
     if not tok:
         log("GITHUB_TOKEN 없음"); return
+    sp = os.path.join(DIR, "infostock-status.json")
+    last = json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else {}
+    same = {k: v for k, v in last.items() if k != "t"} == {k: v for k, v in STATUS.items() if k != "t"} and last.get("t", "")[:10] == STATUS.get("t", "")[:10]
+    if STATUS and tok and not same:  # 숫자가 바뀌었거나 그날 첫 확인일 때만 올림(커밋 줄이기)
+        json.dump(STATUS, open(sp, "w", encoding="utf-8"), ensure_ascii=False)
+        try:
+            upload(tok, "tgread/infostock-status.json", json.dumps(STATUS, ensure_ascii=False), "인포스탁 목록 확인")
+        except Exception as e:  # noqa: BLE001
+            log(f"인포스탁 상태 올리기 실패: {e}")
+    log(f"인포스탁 목록 {STATUS}") if STATUS else None
     for day in sorted(changed):
         raw = open(os.path.join(DIR, f"{day}.json"), "rb").read()
         try:
