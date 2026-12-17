@@ -188,6 +188,14 @@ async function main() {
   // 조회순위(한투 마지막 스냅샷 + 키움 latest)에서 3%↑ 오른 종목도 — 앱 조회순위 테마도 '오늘 특징주 뉴스 테마'를 먼저 쓰게(12-08 사용자)
   const kw = DAY ? null : await ghRead("intraday/latest.json");
   for (const f of [src, kw]) { const sn = (f?.date === day ? f.snaps || [] : []).filter((x) => x.view?.length).pop(); for (const r of sn?.view || []) if (r[2] >= 3 && !best.has(r[1])) best.set(r[1], 0); }
+  // 12-17 사용자 "아시아나idt 실시간조회순위 찾아서 넣어": 15:40 뒤 NXT 애프터에 튄 종목(16:37 공시로 +20%)은 재료가 안 붙었음 →
+  //  장 끝난 뒤엔 애프터 조회순위(kis-view.json)와 NXT 애프터 레이더(kis-after.json)의 오른 종목도 후보로
+  if (!DAY && kHM() >= "15:30") {
+    const kv = await ghRead("intraday/kis-view.json").catch(() => null);
+    for (const r of (kv?.date === day ? (kv.snaps || []).at(-1)?.view : null) || []) if (r[2] >= 3 && !best.has(r[1])) best.set(r[1], 0);
+    const ka = await ghRead("intraday/kis-after.json").catch(() => null);
+    for (const r of (ka?.date === day ? (ka.snaps || []).at(-1)?.s : null) || []) if (r[2] >= 5 && r[3] >= 300) best.set(r[1], Math.max(best.get(r[1]) || 0, r[3]));
+  }
   const now = kHM(), mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   try { await sweep(day, cache, DAY ? "15:30" : now, [...best.keys()]); } catch (e) { console.log(`[특징주] 훑기 실패: ${e.message}`); }
   // 12-14 사용자 "화신정공 이 뉴스로 갔다고"(11:25에 못 찾고 11:38 기사가 나옴): 10%↑·대금 300억↑인데 재료 못 찾은 종목은 30분 말고 10분마다 다시
