@@ -608,12 +608,14 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
     // 12-16 미래에셋벤처투자 리벨리온→창투사→AI, PS일렉트로닉스 로봇↔개별처럼 5분마다 왔다 갔다 하던 일: Haiku는 30분 안에 고친 종목을 다시 안 건드림
     const mm = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
     if (!sonnet && audit[o.n]?.t && mm(now) - mm(audit[o.n].t) < 30) continue;
+    // 12-17 LG전자·현대모비스 로봇→개별(10시대)→로봇(11시대)처럼 30분 지나 되돌리던 일: Haiku는 앞선 점검이 옮기기 전 자리로 되돌리지 않음(Sonnet만)
+    if (!sonnet && audit[o.n] && "prev" in audit[o.n] && W.Radar.canon(to || "") === W.Radar.canon(audit[o.n].prev || "")) continue;
     const fx = W.SECTOR_FIX?.[o.n] || W.SECTOR_FIX?.[o.n.replace(/\d?우[B-C]?$/, "")];
     if (fx && hit.cur && W.Radar.canon(fx) === W.Radar.canon(hit.cur)) continue; // 사람이 정한 테마 카드면 안 뺌
     if (fx && to && W.Radar.canon(fx) !== W.Radar.canon(to)) continue; // 사람이 정한 테마와 다른 카드로는 안 옮김(12-16 미래에셋벤처투자 창투사→AI 오류)
     if (!to && hit.cur && !hit.x.why && hit.x.mkt.includes(hit.cur)) continue; // 기사 없이 시장 기록 테마를 타는 종목은 안 뺌(매드업)
     if (!to && !hit.cur) continue;
-    audit[o.n] = { to, t: now, by: sonnet ? "s" : "h", ...(typeof o.r === "string" && o.r.trim() ? { r: o.r.replace(/·/g, ", ").trim().slice(0, 30) } : {}) };
+    audit[o.n] = { to, t: now, by: sonnet ? "s" : "h", prev: hit.cur || null, ...(typeof o.r === "string" && o.r.trim() ? { r: o.r.replace(/·/g, ", ").trim().slice(0, 30) } : {}) };
     done.push(`${o.n}: ${hit.cur || "개별"}→${to || "개별"}${audit[o.n].r ? ` (${audit[o.n].r})` : ""}`);
   }
   // 남의 기사가 재료 줄에 붙은 종목(12-15 레인보우로보틱스=에스피지 배당, 삼현=ETF 시황 모음, 엘리스=네오사피엔스): 그 기사를 떼고 링크를 nb에 남겨 다시 안 붙게
