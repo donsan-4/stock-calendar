@@ -27,7 +27,8 @@ GBODY = {"stex_tp": "0", "inds_cd": "000", "inds_cls_tp": "0", "sort_tp": "1", "
 # 12-18 사용자 "장중+애프터 합쳐서 거래대금 2000억 이상, 시총 4000억 이상" → 키움 거래량은 당일 누적(정규장+애프터)이라
 # 정규장·애프터 모두 $1.37억↑(약 2천억 원). 프리장은 그날 거래가 막 시작돼 $2천만↑ 유지
 # 12-18 사용자 "거래대금은 표기만 하고 등락률로 줄세우는거지" → 대금은 거르지 않고 표시만. 키움 요청엔 거래 없는 종목만 빼는 $300만 바닥
-GAIN_FLOOR = 3.0  # 백만 USD
+# 12-18 사용자 "4000억 때 사서 1조대 팔고 싶은 인베스터는?"(시총 4천억 유지) + 거래 얇은 종목(LIS 대금 60억에 +33%) 거르기 → 당일 누적 대금 약 100억↑
+GAIN_FLOOR = 6.85  # 백만 USD
 MIN_PRICE = 5.0  # USD
 # 12-18 사용자 "시총기준 4000억 하자" → 시총 $2.75억↑(약 4천억 원) (키움 순위엔 시총이 없어 GitHub가 만든 나스닥 시총표 us-mcap.json을 받아 12시간 보관)
 MIN_MCAP = 275e6  # USD
@@ -178,8 +179,8 @@ def main():
         lim = GAIN_FLOOR
         mc = mcap_map(now)
 
-        def keep(r):  # 시총 약 4천억 원↑ (주가 $5↑는 gain_rows에서) (나스닥 목록에 없는 티커(새 상장 등)는 남김)
-            return (r[7] or 0) >= lim and (not mc or r[1].upper() not in mc or mc[r[1].upper()] >= MIN_MCAP)
+        def keep(r):  # 대금 약 100억↑, 시총 약 4천억 원↑ (주가 $5↑는 gain_rows에서)
+            return (r[7] or 0) >= lim and (not mc or mc.get(r[1].upper(), 0) >= MIN_MCAP)  # 12-18: 시총표에 없는 종목도 뺌
 
         def fetch(body):
             # 12-18: 키움은 한 번에 20여 줄만 줘서 시총·주가로 거르면 몇 개 안 남음 → 다음 쪽(cont-yn)까지 최대 10쪽, 30개 찰 때까지
@@ -193,7 +194,7 @@ def main():
                     break
             return g, got
 
-        g, grows = fetch(GBODY)  # 거래대금 $300만↑(1만 USD 단위 300), 상승률순
+        g, grows = fetch({**GBODY, "trde_prica_cnd": str(int(lim * 100))})  # 거래대금 1만 USD 단위, 상승률순
         grows = [r for r in grows if keep(r)][:30]
         for i, r in enumerate(grows):
             r[0] = i + 1
