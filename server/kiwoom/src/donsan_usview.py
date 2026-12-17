@@ -29,10 +29,10 @@ GBODY = {"stex_tp": "0", "inds_cd": "000", "inds_cls_tp": "0", "sort_tp": "1", "
 # 12-18 사용자 "거래대금은 표기만 하고 등락률로 줄세우는거지" → 대금은 거르지 않고 표시만. 키움 요청엔 거래 없는 종목만 빼는 $300만 바닥
 GAIN_FLOOR = 3.0  # 백만 USD
 MIN_PRICE = 5.0  # USD
-# 12-18 사용자 "시총기준 4000억 하자" → 시총 $2.75억↑(약 4천억 원) (키움 순위엔 시총이 없어 나스닥 공개 스크리너로 받아 12시간 보관)
+# 12-18 사용자 "시총기준 4000억 하자" → 시총 $2.75억↑(약 4천억 원) (키움 순위엔 시총이 없어 GitHub가 만든 나스닥 시총표 us-mcap.json을 받아 12시간 보관)
 MIN_MCAP = 275e6  # USD
 MCAP_FILE = os.path.join(DIR, "us_mcap.json")
-MCAP_URL = "https://api.nasdaq.com/api/screener/stocks?tableonly=true&download=true"
+MCAP_URL = "https://api.github.com/repos/donsan-4/stock-calendar/contents/us-mcap.json?ref=market-data"
 
 
 def mcap_map(now):
@@ -46,26 +46,25 @@ def mcap_map(now):
     except Exception:  # noqa: BLE001
         pass
     try:
+        # 12-18: 서버에서 나스닥 직접 요청은 응답이 없어서, GitHub Actions(market 작업)가 올린 market-data/us-mcap.json 을 읽음
         import requests
-        r = requests.get(MCAP_URL, timeout=30, headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
-            "Accept": "application/json", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"})
-        mc = {}
-        for row in ((r.json().get("data") or {}).get("rows") or []):
-            v = num(row.get("marketCap"))
-            if row.get("symbol") and v:
-                mc[row["symbol"].strip().upper()] = v
+        tok = read_token()
+        h = {"Accept": "application/vnd.github.raw"}
+        if tok:
+            h["Authorization"] = f"Bearer {tok}"
+        r = requests.get(MCAP_URL, timeout=30, headers=h)
+        mc = (r.json() or {}).get("mc") or {}
         if len(mc) < 1000:
-            raise RuntimeError(f"시총 {len(mc)}개뿐")
+            raise RuntimeError(f"시총 {len(mc)}개뿐 (HTTP {r.status_code})")
         with open(MCAP_FILE, "w", encoding="utf-8") as fp:
             json.dump({"at": int(now.timestamp()), "mc": mc}, fp)
-        log(f"시총 {len(mc)}개 받음 (나스닥)")
+        log(f"시총 {len(mc)}개 받음 (market-data)")
         return mc
     except Exception as e:  # noqa: BLE001
-        log(f"시총 받기 실패: {e} → 지난 자료 {len(old.get('mc') or {})}개, 1시간 뒤 다시")
-        try:  # 매분 30초씩 기다리지 않게 1시간 뒤에 다시 시도
+        log(f"시총 받기 실패: {e} → 지난 자료 {len(old.get('mc') or {})}개, 10분 뒤 다시")
+        try:  # 매분 기다리지 않게 10분 뒤에 다시 시도
             with open(MCAP_FILE, "w", encoding="utf-8") as fp:
-                json.dump({"at": int(now.timestamp()) - 11 * 3600, "mc": old.get("mc") or {}}, fp)
+                json.dump({"at": int(now.timestamp()) - 12 * 3600 + 600, "mc": old.get("mc") or {}}, fp)
         except Exception:  # noqa: BLE001
             pass
         return old.get("mc") or {}
