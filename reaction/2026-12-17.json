@@ -1,0 +1,2038 @@
+{
+ "date": "2026-12-17",
+ "made": "2026-12-17T16:10",
+ "note": "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억). inertia = 재료 전 가격 대비 D+1·2·3·5 종가 누적 %(c1~c5)·D0~D5 최고 고가(max5)·D5 종가/D0 종가(hold5)·거래대금 흐름(tv, tvKeep=D1~D3 평균÷D0). mkt0 = 반응일 코스피·코스닥 %와 상승장/보합/하락장, mkt5 = D0~D5 지수 누적 %",
+ "count": 48,
+ "withCompany": 19,
+ "withReaction": 19,
+ "news": [
+  {
+   "t": "2026-12-17T06:32",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "증시·정책",
+   "title": "반도체 랠리에 일제히 반등…나스닥 1.48%↑",
+   "url": "https://www.news1.kr/world/usa-canada/6389522",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-17T05:27",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "금리·환율",
+   "title": "미국 국채금리 상승…10년물 4.9% 육박, 30년물 5.3% 근접",
+   "url": "https://www.news1.kr/world/international-economy/6389516",
+   "label0": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": true,
+   "companies": []
+  },
+  {
+   "t": "2026-12-17T06:41",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "반도체",
+   "title": "'빅쇼트' 버리, 반토막 엔비디아 하락 베팅 전량 청산…급반등 대비",
+   "url": "https://www.news1.kr/world/international-economy/6389524",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T17:38",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "증시·정책",
+   "title": "한국 증시 흔드는 MSCI ETF 분배금",
+   "url": "https://n.news.naver.com/mnews/article/015/0005366539",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-17T04:26",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "AI·데이터센터",
+   "title": "오픈AI, 내년 봄 IPO 추진설…2월 증권신고서 공개 검토",
+   "url": "https://biz.sbs.co.kr/article/20000353296?division=NAVER",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T16:06",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "금감원, AI 해킹 대응할 '디지털금융보안국' 신설",
+   "url": "https://imnews.imbc.com/news/2026/econo/article/10001050_36932.html",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T19:16",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "영국 총리 \"AI 해킹에 은행 인출 막힐 수도\"",
+   "url": "https://zdnet.co.kr/view/?no=20261216191653",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T21:12",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "LNG·강관",
+   "title": "정상 면전서 또 '알래스카'…김정관 \"추가 납입 의도 묻겠다\"",
+   "url": "https://news.kbs.co.kr/news/pc/view/view.do?ncd=8740741&ref=A",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T21:50",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "자동차",
+   "title": "EU 테슬라 자율주행 허용에도 한국은 \"안전성 확보해야\"(종합)",
+   "url": "https://www.yna.co.kr/view/AKR20261216186400003?input=1195m",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-17T06:01",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "항공",
+   "title": "아시아나 품은 '통합 대한항공' 오늘 날갯짓…항공산업 새 시대",
+   "url": "https://www.yna.co.kr/view/AKR20261216154000003?input=1195m",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "대한항공",
+     "code": "003490",
+     "d0": {
+      "open": -0.2,
+      "high": 0.8,
+      "close": -2.6,
+      "tv": 601,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       601
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-17T05:00",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "조선·방산",
+   "title": "李대통령, 리마 도착…페루 新정부와 방산·AI 협력 논의",
+   "url": "https://www.yna.co.kr/view/AKR20261216090300001?input=1195m",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-17T06:54",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "반도체",
+   "title": "트럼프 \"시진핑과 AI 안전장치 논의…비첨단 반도체 中과 협력 의향\"",
+   "url": "https://www.news1.kr/world/usa-canada/6389530",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T17:50",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "조선·방산",
+   "title": "트럼프 초청에 李 순방 연장…“군함서 상선까지 조선업 협력”",
+   "url": "https://www.sedaily.com/article/20127571?ref=naver",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-17T06:35",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "반도체",
+   "title": "필라델피아 반도체지수 6% 급등…엔비디아 3.4%·마이크론 7.9%↑",
+   "url": "https://www.news1.kr/world/usa-canada/6389523",
+   "label0": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-17T05:46",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "반도체",
+   "title": "앤트로픽, AI칩 사려 23조 조달…'엔비디아 금융동맹' 첫 거래",
+   "url": "https://www.edaily.co.kr/News/Read?newsId=01246406645679504&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-17T14:55",
+   "timing": "장중",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "반도체",
+   "title": "러트닉 \"삼성 지분 15% 요구 사실무근\"…\"가짜뉴스 사과하라\"",
+   "url": "http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612170002&t=NN",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T23:30",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "LNG·강관",
+   "title": "[단독]현대스틸·휴스틸·넥스틸...美, 한국산 송유관 반덤핑 관세 0%→2.35%",
+   "url": "https://sateconomy.co.kr/news/view/1065623407907535",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "넥스틸",
+     "code": "092790",
+     "d0": {
+      "open": -0.6,
+      "high": 1,
+      "close": 0,
+      "tv": 53,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       53
+      ]
+     }
+    },
+    {
+     "name": "휴스틸",
+     "code": "005010",
+     "d0": {
+      "open": -1.2,
+      "high": 0.3,
+      "close": -0.2,
+      "tv": 6,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       6
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-17T06:48",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "LNG·강관",
+   "title": "엑슨모빌, 모잠비크에 300억 달러 LNG 투자 임박",
+   "url": "https://www.dongponews.net/news/articleView.html?idxno=62345",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 2,
+    "tags": [
+     "f",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 2,
+    "tags": [
+     "f",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-17T03:05",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "2차전지·전기차",
+   "title": "[단독] 삼성SDI, 미국서 전기차 LFP 배터리 만든다",
+   "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612160083&t=NNv",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "삼성SDI",
+     "code": "006400",
+     "d0": {
+      "open": 0.3,
+      "high": 0.9,
+      "close": -2,
+      "tv": 1644,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       1644
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-16T15:58",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "manual",
+   "shown": true,
+   "theme": "원자재",
+   "title": "한국주강, 1천억 규모 단조용 잉곳 수주…작년 매출 2.5배",
+   "url": "https://www.yna.co.kr/view/AKR20261216144100003?input=1195m",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 2,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 2,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "한국주강",
+     "code": "025890",
+     "d0": {
+      "open": 4.5,
+      "high": 4.7,
+      "close": -1.2,
+      "tv": 8,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       8
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-17T06:05",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "증시·정책",
+   "title": "[속보] 뉴욕증시 3대 지수 상승 마감…나스닥 +1.48%·S&P +1.17%",
+   "url": "https://biz.sbs.co.kr/article_hub/20000353312?division=NAVER",
+   "label0": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": true,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T23:40",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "애플,마이크론과 11.5조원 규모 특수메모리 공급계약 체결",
+   "url": "https://www.hankyung.com/article/202612164924i",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 3,
+    "tags": [
+     "f",
+     "c",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 3,
+    "tags": [
+     "f",
+     "c",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-17T01:56",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "삼성전자, 美 텍사스 반도체 투자 1330억 달러로 확대",
+   "url": "https://www.newspim.com/news/view/20261217000029",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 2,
+    "tags": [
+     "f",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 2,
+    "tags": [
+     "f",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "삼성전자",
+     "code": "005930",
+     "d0": {
+      "open": 3.4,
+      "high": 3.5,
+      "close": 2.3,
+      "tv": 29778,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       29778
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-17T06:46",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "마이크론 실적발표…삼전닉스 향방은?",
+   "url": "https://www.cbci.co.kr/news/articleView.html?idxno=636963",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": true
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-17T00:33",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "자동차",
+   "title": "머스크 설득 2년만에… EU, 테슬라 자율주행 허용",
+   "url": "https://www.chosun.com/economy/auto/2026/12/17/Q2NOV2R6EBCMHGJSD7PS7OEJ4Q/?utm_source=naver&utm_medium=referral&utm_campaign=naver-news",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T10:36",
+   "timing": "장중",
+   "base": "2026-12-16",
+   "next": "2026-12-17",
+   "mkt0": {
+    "kospi": 0.6,
+    "kosdaq": -1.1,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "전력·에너지",
+   "title": "HD건설기계, 美 발전엔진 9300억원 수주…AI 전력시장 공략 속도",
+   "url": "https://www.press9.kr/news/articleView.html?idxno=90279",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 2,
+    "tags": [
+     "f",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 2,
+    "tags": [
+     "f",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "HD건설기계",
+     "code": "267270",
+     "d0": {
+      "open": -1.8,
+      "high": 4,
+      "close": 2.8,
+      "tv": 214,
+      "tvEst": true
+     },
+     "d1": {
+      "open": 1.5,
+      "high": 2.5,
+      "close": 0.7,
+      "tv": 217,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       214,
+       217
+      ],
+      "c1": 3.6
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-17T06:06",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "지정학·유가",
+   "title": "[속보] 국제유가, 급등⋯WTI 2.97%↑",
+   "url": "https://www.etoday.co.kr/news/view/2661905",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-17T06:14",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "지정학·유가",
+   "title": "北, 서해로 근거리 탄도미사일 발사…한미정상회담 발표 직후",
+   "url": "http://www.yonhapnewstv.co.kr/news/MYH20261217061408X2j",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T20:21",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "금리·환율",
+   "title": "미국 금리 인상 언제 멈출까…골드만삭스 “내년 1월” 전망 앞당겨",
+   "url": "https://news.kbs.co.kr/news/pc/view/view.do?ncd=8740731&ref=A",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T16:31",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "금리·환율",
+   "title": "달러·원 환율 1350원 마감…외인 9거래일 연속 '팔자'(종합)",
+   "url": "https://www.news1.kr/finance/market-exr/6389115",
+   "label0": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": true,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T15:50",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "증시·정책",
+   "title": "코스피, 간신히 반등해 5,000선 사수",
+   "url": "https://www.yna.co.kr/view/PYH20261216173200013?input=1196m",
+   "label0": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": true,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T14:20",
+   "timing": "장중",
+   "base": "2026-12-16",
+   "next": "2026-12-17",
+   "mkt0": {
+    "kospi": 0.6,
+    "kosdaq": -1.1,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "AI·데이터센터",
+   "title": "네이버, AI 에이전트 '버드' …\"외부 서비스 제휴 확대\"",
+   "url": "https://www.koreareport.co.kr/news/articleView.html?idxno=56026",
+   "label0": {
+    "f": 0,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 0,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-17T02:20",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "AI·데이터센터",
+   "title": "카카오, AI 에이전트 커머스 플랫폼 공개",
+   "url": "http://www.issuenbiz.com/news/articleView.html?idxno=82740",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "카카오",
+     "code": "035720",
+     "d0": {
+      "open": 0.3,
+      "high": 0.7,
+      "close": -2.4,
+      "tv": 586,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       586
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-16T11:20",
+   "timing": "장중",
+   "base": "2026-12-16",
+   "next": "2026-12-17",
+   "mkt0": {
+    "kospi": 0.6,
+    "kosdaq": -1.1,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "로봇",
+   "title": "현대차그룹 보스턴다이나믹스, 美 택배 배송에 '스팟' 투입",
+   "url": "https://www.press9.kr/news/articleView.html?idxno=90286",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T13:10",
+   "timing": "장중",
+   "base": "2026-12-16",
+   "next": "2026-12-17",
+   "mkt0": {
+    "kospi": 0.6,
+    "kosdaq": -1.1,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "여행·레저",
+   "title": "대한항공, 통합 항공사 AOC 승인…17일 '통합 대한항공' 출범",
+   "url": "https://view.asiae.co.kr/article/2026121613104934696",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "대한항공",
+     "code": "003490",
+     "d0": {
+      "open": -1.1,
+      "high": 1.8,
+      "close": -0.5,
+      "tv": 648,
+      "tvEst": true
+     },
+     "d1": {
+      "open": -0.2,
+      "high": 0.8,
+      "close": -2.6,
+      "tv": 601,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       648,
+       601
+      ],
+      "c1": -3.1
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-16T18:21",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "TSMC, '삼성 안방' 텍사스에 반도체공장 짓는다",
+   "url": "https://www.hankyung.com/article/2026121646411",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 1,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 1,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T08:30",
+   "timing": "장전",
+   "base": "2026-12-16",
+   "next": "2026-12-17",
+   "mkt0": {
+    "kospi": 0.6,
+    "kosdaq": -1.1,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "삼성전자, 미국 5위 주택 건설사 '메리티지 홈즈'와 가전 독점 공급 계약",
+   "url": "https://www.shinailbo.co.kr/news/articleView.html?idxno=5095587",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "삼성전자",
+     "code": "005930",
+     "d0": {
+      "open": -2.6,
+      "high": 1.8,
+      "close": 1.6,
+      "tv": 26621
+     },
+     "d1": {
+      "open": 3.4,
+      "high": 3.5,
+      "close": 2.3,
+      "tv": 29778,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       26621,
+       29778
+      ],
+      "c1": 4
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-16T08:17",
+   "timing": "장전",
+   "base": "2026-12-16",
+   "next": "2026-12-17",
+   "mkt0": {
+    "kospi": 0.6,
+    "kosdaq": -1.1,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "전력·에너지",
+   "title": "[모닝 리포트] HD현대일렉트릭, 5919억 증설…\"긍정적 업황 장기화\"",
+   "url": "https://www.newspim.com/news/view/20261216000092",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "HD현대일렉트릭",
+     "code": "267260",
+     "d0": {
+      "open": -3.3,
+      "high": 5.1,
+      "close": 4.5,
+      "tv": 892
+     },
+     "d1": {
+      "open": 2.8,
+      "high": 4.9,
+      "close": 3,
+      "tv": 1286,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       892,
+       1286
+      ],
+      "c1": 7.6
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-16T17:58",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "기판·MLCC",
+   "title": "카메라 넘어 AI 기판으로…LG이노텍 3조 승부수",
+   "url": "https://www.sentv.co.kr/article/view/sentv202612160077",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "LG이노텍",
+     "code": "011070",
+     "d0": {
+      "open": 2.9,
+      "high": 3.5,
+      "close": 2.5,
+      "tv": 292,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       292
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-16T08:20",
+   "timing": "장전",
+   "base": "2026-12-16",
+   "next": "2026-12-17",
+   "mkt0": {
+    "kospi": 0.6,
+    "kosdaq": -1.1,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": true,
+   "theme": "조선·방산",
+   "title": "한화오션, 22년 만에 중형 가스운반선 시장 재진입…2척 수주",
+   "url": "https://www.pinpointnews.co.kr/news/articleView.html?idxno=514591",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "한화오션",
+     "code": "042660",
+     "d0": {
+      "open": -1.8,
+      "high": 4.5,
+      "close": 3.1,
+      "tv": 348,
+      "tvEst": true
+     },
+     "d1": {
+      "open": 1,
+      "high": 1,
+      "close": -1.7,
+      "tv": 254,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       348,
+       254
+      ],
+      "c1": 1.4
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-16T18:09",
+   "timing": "장후",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "조선·방산",
+   "title": "李대통령 \"페루는 중요한 미래 파트너…잠수함 공동 개발·핵심광물 협...",
+   "url": "https://view.asiae.co.kr/article/2026121618090855701",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-16T08:29",
+   "timing": "장전",
+   "base": "2026-12-16",
+   "next": "2026-12-17",
+   "mkt0": {
+    "kospi": 0.6,
+    "kosdaq": -1.1,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "바이오",
+   "title": "셀트리온, 자가면역질환 신약 비임상 결과 첫 공개…피하주사 개발 가능...",
+   "url": "https://www.hankyung.com/article/202612162565i",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "셀트리온",
+     "code": "068270",
+     "d0": {
+      "open": -1.2,
+      "high": 0.2,
+      "close": -1.2,
+      "tv": 795
+     },
+     "d1": {
+      "open": 0.5,
+      "high": 1.2,
+      "close": 0.5,
+      "tv": 573,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       795,
+       573
+      ],
+      "c1": -0.7
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-17T03:38",
+   "timing": "장전",
+   "base": "2026-12-17",
+   "next": null,
+   "mkt0": {
+    "kospi": 2.3,
+    "kosdaq": 1.5,
+    "mood": "상승장"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "바이오",
+   "title": "한미약품, '투스페티닙' 3제 병용 임상 1/2상 결과 발표",
+   "url": "http://www.bizwnews.com/news/articleView.html?idxno=155494",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "한미약품",
+     "code": "128940",
+     "d0": {
+      "open": 0.3,
+      "high": 4,
+      "close": 1.7,
+      "tv": 203,
+      "tvEst": true
+     },
+     "d1": null,
+     "inertia": {
+      "tv": [
+       203
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-16T08:38",
+   "timing": "장전",
+   "base": "2026-12-16",
+   "next": "2026-12-17",
+   "mkt0": {
+    "kospi": 0.6,
+    "kosdaq": -1.1,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "전력·에너지",
+   "title": "한전KPS, 체코 원전 시운전정비 계약…'원전 정비' 유럽시장 공략 가속",
+   "url": "http://www.hansbiz.co.kr/news/articleView.html?idxno=894630",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "한전KPS",
+     "code": "051600",
+     "d0": {
+      "open": -0.6,
+      "high": 0.7,
+      "close": 0.7,
+      "tv": 21,
+      "tvEst": true
+     },
+     "d1": {
+      "open": -0.3,
+      "high": 0.3,
+      "close": -0.4,
+      "tv": 15,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       21,
+       15
+      ],
+      "c1": 0.3
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-16T10:05",
+   "timing": "장중",
+   "base": "2026-12-16",
+   "next": "2026-12-17",
+   "mkt0": {
+    "kospi": 0.6,
+    "kosdaq": -1.1,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "바이오",
+   "title": "아스트라제네카, 美 리듬 최대 15조원에 인수…LG화학 비만약 ‘주목’",
+   "url": "https://www.edaily.co.kr/News/Read?newsId=02417366645679176&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 3,
+    "tags": [
+     "f",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 3,
+    "tags": [
+     "f",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "LG화학",
+     "code": "051910",
+     "d0": {
+      "open": -2,
+      "high": 5.9,
+      "close": 4.5,
+      "tv": 880
+     },
+     "d1": {
+      "open": 0.2,
+      "high": 1.3,
+      "close": 0.4,
+      "tv": 453,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       880,
+       453
+      ],
+      "c1": 4.9
+     }
+    },
+    {
+     "name": "아스트",
+     "code": "067390",
+     "d0": {
+      "open": -0.8,
+      "high": 28.7,
+      "close": 0.4,
+      "tv": 4,
+      "tvEst": true
+     },
+     "d1": {
+      "open": -0.2,
+      "high": -0.2,
+      "close": -7.4,
+      "tv": 5,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       4,
+       5
+      ],
+      "c1": -7.1
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-16T14:39",
+   "timing": "장중",
+   "base": "2026-12-16",
+   "next": "2026-12-17",
+   "mkt0": {
+    "kospi": 0.6,
+    "kosdaq": -1.1,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "로봇",
+   "title": "버넥트, 서울특별시와 10억원 규모 화재순찰로봇 및 통합관제시스템 구매 계약",
+   "url": "https://www.datatooza.com/article/2026121614392174652ef352e09_80",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "버넥트",
+     "code": "438700",
+     "d0": {
+      "open": -0.4,
+      "high": 27.7,
+      "close": 15.6,
+      "tv": 112,
+      "tvEst": true
+     },
+     "d1": {
+      "open": -0.2,
+      "high": 13.7,
+      "close": 3.2,
+      "tv": 58,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       112,
+       58
+      ],
+      "c1": 19.3
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-16T14:22",
+   "timing": "장중",
+   "base": "2026-12-16",
+   "next": "2026-12-17",
+   "mkt0": {
+    "kospi": 0.6,
+    "kosdaq": -1.1,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "로봇",
+   "title": "한국피아이엠, 무상증자로 주권매매거래정지",
+   "url": "https://www.datatooza.com/article/20261216142222344452ef3aaeaf_80",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "한국피아이엠",
+     "code": "448900",
+     "d0": {
+      "open": -2.3,
+      "high": 22.9,
+      "close": 12.5,
+      "tv": 1174
+     },
+     "d1": {
+      "open": -1.5,
+      "high": 4,
+      "close": -4.6,
+      "tv": 996,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       1174,
+       996
+      ],
+      "c1": 7.3
+     }
+    }
+   ]
+  },
+  {
+   "t": "2026-12-16T14:32",
+   "timing": "장중",
+   "base": "2026-12-16",
+   "next": "2026-12-17",
+   "mkt0": {
+    "kospi": 0.6,
+    "kosdaq": -1.1,
+    "mood": "보합"
+   },
+   "source": "auto",
+   "shown": false,
+   "theme": "반도체",
+   "title": "세미파이브 10.62% 상승…2137만달러 규모 반도체 설계 계약",
+   "url": "https://www.job-post.co.kr/news/articleView.html?idxno=245696",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [
+     "f"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "세미파이브",
+     "code": "490470",
+     "d0": {
+      "open": -2.8,
+      "high": 14.2,
+      "close": 10.1,
+      "tv": 785
+     },
+     "d1": {
+      "open": 1.7,
+      "high": 11.3,
+      "close": 8.5,
+      "tv": 522,
+      "tvEst": true
+     },
+     "inertia": {
+      "tv": [
+       785,
+       522
+      ],
+      "c1": 19.4
+     }
+    }
+   ]
+  }
+ ]
+}
