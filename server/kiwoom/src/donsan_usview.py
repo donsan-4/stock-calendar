@@ -173,14 +173,27 @@ def main():
     try:
         reg = not us_pre(now)  # 정규장·애프터(당일 누적) vs 프리장
         lim = REG_MIN if reg else EXT_MIN
-        g, _, _ = k.post(URL, GTR, {**GBODY, "trde_prica_cnd": str(int(lim * 100))})  # 1만 USD 단위
-        grows = gain_rows(g, 60) if isinstance(g, dict) else []
-        if reg and not grows:  # 키움이 5000 조건을 안 받으면 300으로 받아 아래에서 거름
-            g, _, _ = k.post(URL, GTR, GBODY)
-            grows = gain_rows(g, 60) if isinstance(g, dict) else []
         mc = mcap_map(now)
-        # 시총 약 4천억 원 미만은 뺌. 나스닥 목록에 없는 티커(새 상장 등)는 남김
-        grows = [r for r in grows if (r[7] or 0) >= lim and (not mc or r[1].upper() not in mc or mc[r[1].upper()] >= MIN_MCAP)][:30]
+
+        def keep(r):  # 대금 문턱 + 시총 약 4천억 원↑ (나스닥 목록에 없는 티커(새 상장 등)는 남김)
+            return (r[7] or 0) >= lim and (not mc or r[1].upper() not in mc or mc[r[1].upper()] >= MIN_MCAP)
+
+        def fetch(body):
+            # 12-18: 키움은 한 번에 20여 줄만 줘서 시총·주가로 거르면 몇 개 안 남음 → 다음 쪽(cont-yn)까지 최대 5쪽, 30개 찰 때까지
+            got, seen, cont, nk = [], set(), "N", ""
+            for _ in range(5):
+                g, cont, nk = k.post(URL, GTR, body, cont, nk) if cont == "Y" else k.post(URL, GTR, body)
+                for r in (gain_rows(g, 200) if isinstance(g, dict) else []):
+                    if r[1] not in seen:
+                        seen.add(r[1]); got.append(r)
+                if cont != "Y" or not nk or sum(1 for r in got if keep(r)) >= 30:
+                    break
+            return g, got
+
+        g, grows = fetch({**GBODY, "trde_prica_cnd": str(int(lim * 100))})  # 1만 USD 단위
+        if reg and not grows:  # 키움이 큰 대금 조건을 안 받으면 300으로 받아 아래에서 거름
+            g, grows = fetch(GBODY)
+        grows = [r for r in grows if keep(r)][:30]
         for i, r in enumerate(grows):
             r[0] = i + 1
         if force:
