@@ -130,7 +130,7 @@ async function makeAm(slot, sc) {
 
 // ── 세로판(인스타 릴스·틱톡): 사장님이 직접 올림(12-07 사용자). 공개 때 파일(원본 화질 그대로 = 문서로)·표지·캡션을 개인 DM으로
 const REELS_TMP = path.join("/tmp", "brief-reels");
-const TAGS = "#주식 #국내주식 #주식시황 #코스피 #코스닥 #주도주 #테마주 #거래대금 #돈산";
+const TAGS = "#주식 #국내주식 #주식시황 #주도테마 #돈산"; // 12-18 사용자 지정 5개
 function reelsCaption(sc, label) {
   const paras = String(sc.text || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const body = paras.slice(1, 3).join("\n\n"); // 첫 문단은 제목과 같아서 뺌, 두세 번째 문단만(짧게)
@@ -149,7 +149,7 @@ async function sendReels(slot, label) {
   fd.append("document", new Blob([fs.readFileSync(path.join(rd, "reels.mp4"))], { type: "video/mp4" }), `donsan-${slot}.mp4`); await tg("sendDocument", fd, true);
   if (fs.existsSync(path.join(rd, "reels-cover.jpg"))) { const f2 = new FormData(); f2.append("chat_id", OWNER); f2.append("caption", "표지(커버)로 쓰세요");
     f2.append("document", new Blob([fs.readFileSync(path.join(rd, "reels-cover.jpg"))], { type: "image/jpeg" }), `donsan-${slot}-cover.jpg`); await tg("sendDocument", f2, true); }
-  await tg("sendMessage", { chat_id: OWNER, text: `📝 캡션(길게 눌러 복사)\n\n<code>${h(reelsCaption(sc, label))}</code>`, parse_mode: "HTML" });
+  await tg("sendMessage", { chat_id: OWNER, text: reelsCaption(sc, label) });
 }
 
 // ── 공개: drafts → content/<slot>/ 올리고, 그 커밋 주소로 content.json 에 회차 추가, 채널 알림
