@@ -2069,4 +2069,11 @@ function liftTitles(root) {
   const inKrSession = kDay >= 1 && kDay <= 5 && kMin >= 540 && kMin < 930 && document.documentElement.dataset.note !== "us";
   const recentTab = Date.now() - (store.get("tabAt", 0) || 0) < 30 * 60e3;
   setTab(hashOn ? state.section : (inKrSession && !recentTab ? "leaders" : store.get("tab", "brief")), { top: true });
+  // 12-17 속도 점검(사용자 "앱이 버벅여"): 당일뉴스 탭을 처음 누를 때 재료 라벨(신연확) 계산이 폰에서 약 0.7~0.9초 걸려 멈칫함
+  //  → 첫 화면이 다 그려진 뒤 폰이 쉬는 틈에 미리 계산해 둠(결과는 snpCache에 그대로, 화면은 안 바뀜)
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+  //  달력 칸(기사 수·테마)도 날짜마다 같은 계산을 쓰므로 최근 40일치를 최신부터 하루씩 나눠서
+  const warm = newsDates.filter((d) => d <= latestNews && d >= ymd(addDays(parse(latestNews), -40))).reverse();
+  const warmNext = () => { const d = warm.shift(); if (!d) return; try { if (PREMARKET[d]) snpOf(d); } catch (e) {} idle(warmNext, { timeout: 4000 }); };
+  setTimeout(() => idle(warmNext, { timeout: 8000 }), 2500);
 })();

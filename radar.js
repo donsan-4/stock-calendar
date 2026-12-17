@@ -418,13 +418,21 @@
   //  ① 30분 새 유입 1,000억↑이면서 테마 대금의 20%↑(갑자기 몰림)  ② 새 테마가 1위로  ③ 같은 테마 두 번째·세 번째… 상한가(종목마다 한 번).  ①②는 같은 테마·같은 종류 60분에 한 번만
   // 12-08 사용자 OK: 12시 이후엔 돈이 덜 돌아서 유입 기준 500억, 2위 바뀜도 기록
   const ALERT_IN = 1000, ALERT_IN_PM = 500, ALERT_GAP = 60;
+  // 12-17 속도 점검: 스냅샷마다 build를 다시 돌려 폰에서 1분마다 약 1초 멈춤 → 같은 계산을 조각내 돌릴 수 있게 generator로(결과는 똑같음)
+  //  alerts()는 예전처럼 한 번에 끝까지, 앱(radar-live.js)은 alertsGen으로 25ms씩 나눠 돌림
   function alerts(file, W, nw, at) {
+    const g = alertsGen(file, W, nw, at); let r;
+    do r = g.next(); while (!r.done);
+    return r.value;
+  }
+  function* alertsGen(file, W, nw, at) {
     const times = (file?.snaps || []).filter((x) => x.s?.length && x.t >= "09:05" && (!at || x.t <= at)).map((x) => x.t);
     const out = [], last = new Map();
     let prevTop = null, c2 = null, n2 = 0, rep2 = null, last2 = null;
     const upSeen = new Map();
     for (const t of times) {
       const R = build(file, W, nw, t);
+      yield;
       if (!R) continue;
       const fire = (th, kind, text) => {
         const k = th + "|" + kind, l = last.get(k);
@@ -464,5 +472,5 @@
     return out;
   }
 
-  G.Radar = { build, compare, canon, alerts, dict, cands, clean };
+  G.Radar = { build, compare, canon, alerts, alertsGen, dict, cands, clean };
 })(typeof window !== "undefined" ? window : globalThis);
