@@ -82,8 +82,8 @@ const samples = fs.readdirSync(path.join(HERE, "samples")).filter((f) => f.endsW
   .map((f) => `### ${f}\n${fs.readFileSync(path.join(HERE, "samples", f), "utf8")}`).join("\n\n");
 const SPEC = `## 출력 형식 (JSON 하나만, 앞뒤 설명 없이)
 {"label": "1분 시황 · ${dlabel(today).replace(/\(.\)/, "")}", "title": "표지 제목 한 줄(사이트 목록용)", "text": "텔레그램용 줄글 시황(샘플 말투, 짧은 문단, 15~30줄)",
- "sources": ["참고한 기사 URL", ...],${mode === "pre" ? `
- "audio": "브리핑 듣기 대본(귀로 듣는 3분 안팎, 1,200~1,900자). 규칙은 style.md '브리핑 듣기 대본'",` : ""}
+ "sources": ["참고한 기사 URL", ...],${mode === "pre" || mode === "post" ? `
+ "audio": "브리핑 듣기 대본(귀로 듣는 3분 안팎, 1,200~1,900자). 규칙은 style.md '브리핑 듣기 대본'${mode === "post" ? "(장후 흐름)" : ""}",` : ""}
  "scenes": [ 장면, ... ]}
 장면 종류:
 - {"kind":"hook","kicker":"빨간 꼬리표 2~8자","title":"후킹 제목(\\n로 2줄, 한 줄 9자 안팎)","big":{"k":"숫자 이름","v":"-3.07%"},"sub":"아래 한 줄(궁금증 남기기)","alt":"요약 한 문장"}  ← 반드시 맨 첫 장면. 규칙은 style.md '첫 장(후킹 표지)'
@@ -128,10 +128,10 @@ function check(sc) {
     if (!hk.big?.v) err.push("hook 큰 숫자(big) 없음");
   }
   if (mode === "pre" && !JSON.stringify(sc).includes("EWY")) err.push("장전인데 EWY 장면이 없음");
-  // 12-17 사용자 "매일 자동으로 가즈아": 장전엔 브리핑 듣기 대본(audio) 필수
-  if (mode === "pre") {
+  // 12-17 사용자 "매일 자동으로 가즈아": 장전엔 브리핑 듣기 대본(audio) 필수. 같은 날 "장후도 ㅇㅇ 오케이" → 장후도 필수
+  if (mode === "pre" || mode === "post") {
     const au = String(sc.audio || "").trim(), n = au.replace(/\s/g, "").length;
-    if (!au) err.push("장전인데 audio(브리핑 듣기 대본)가 없음");
+    if (!au) err.push(`${mode === "pre" ? "장전" : "장후"}인데 audio(브리핑 듣기 대본)가 없음`);
     else {
       if (n < 900 || n > 2300) err.push(`audio 길이 ${n}자(공백 빼고 900~2300자, 3분 안팎)`);
       if (/\[\[|\]\]|~~|\*\*/.test(au)) err.push("audio 에 강조 표시([[ ]] ~~ **)가 있음(귀로 듣는 글)");
