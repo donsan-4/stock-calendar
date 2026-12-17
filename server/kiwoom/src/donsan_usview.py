@@ -41,8 +41,11 @@ def mcap_map(now):
     try:
         with open(MCAP_FILE, encoding="utf-8") as fp:
             old = json.load(fp)
-        if now.timestamp() - old.get("at", 0) < 12 * 3600:
-            return old.get("mc") or {}
+        if old.get("mc") and now.timestamp() - old.get("at", 0) < 12 * 3600:
+            return old["mc"]
+        # 비어 있으면(지난번 실패) 10분 지나면 다시 받음 (12-18: 옛 코드의 실패 기록이 1시간 막던 것 고침)
+        if not old.get("mc") and now.timestamp() - os.path.getmtime(MCAP_FILE) < 600:
+            return {}
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -63,8 +66,9 @@ def mcap_map(now):
     except Exception as e:  # noqa: BLE001
         log(f"시총 받기 실패: {e} → 지난 자료 {len(old.get('mc') or {})}개, 10분 뒤 다시")
         try:  # 매분 기다리지 않게 10분 뒤에 다시 시도
-            with open(MCAP_FILE, "w", encoding="utf-8") as fp:
-                json.dump({"at": int(now.timestamp()) - 12 * 3600 + 600, "mc": old.get("mc") or {}}, fp)
+            if not old.get("mc"):
+                with open(MCAP_FILE, "w", encoding="utf-8") as fp:
+                    json.dump({"at": 0, "mc": {}}, fp)
         except Exception:  # noqa: BLE001
             pass
         return old.get("mc") or {}
