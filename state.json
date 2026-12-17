@@ -227,10 +227,10 @@
    "status": "published",
    "made": "2026-12-17T10:21:56.327Z",
    "published": "2026-12-17T10:56:24.120Z",
-   "announce": "wait",
+   "announce": "sent",
    "dir": "https://cdn.jsdelivr.net/gh/donsan-4/stock-calendar@50452f6bb119730ee8eb68a03fc13386e998d25f/content/2026-12-17-post/",
    "cards": 11,
-   "announced": "2026-12-17T08:32:25.799Z",
+   "announced": "2026-12-17T10:57:42.254Z",
    "reAnnounce": true
   }
  },
