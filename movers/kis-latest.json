@@ -1,7 +1,7 @@
 {
  "date": "2026-12-17",
  "source": "kis",
- "made": "2026-12-17T16:05:30",
+ "made": "2026-12-17T16:35:18",
  "min_amt_eok": 100,
  "n_stocks": 2656,
  "top_rate": [
@@ -18,64 +18,55 @@
    "code": "053800",
    "name": "안랩",
    "market": "KOSDAQ",
-   "close": 313000,
-   "ret": 27.76,
-   "high_ret": 28.37,
-   "amt_eok": 3815.1
-  },
-  {
-   "code": "273060",
-   "name": "와이즈버즈",
-   "market": "KOSDAQ",
-   "close": 8740,
-   "ret": 26.12,
-   "high_ret": 28.43,
-   "amt_eok": 113.6
+   "close": 313500,
+   "ret": 27.96,
+   "high_ret": 29.39,
+   "amt_eok": 3863
   },
   {
    "code": "136540",
    "name": "윈스테크넷",
    "market": "KOSDAQ",
-   "close": 23600,
-   "ret": 26.07,
+   "close": 23950,
+   "ret": 27.94,
    "high_ret": 29.81,
-   "amt_eok": 1594.8
+   "amt_eok": 1612.1
+  },
+  {
+   "code": "273060",
+   "name": "와이즈버즈",
+   "market": "KOSDAQ",
+   "close": 8730,
+   "ret": 25.97,
+   "high_ret": 28.43,
+   "amt_eok": 113.8
   },
   {
    "code": "0091L0",
    "name": "엔키화이트햇",
    "market": "KOSDAQ",
-   "close": 81300,
-   "ret": 25.66,
+   "close": 81100,
+   "ret": 25.35,
    "high_ret": 29.98,
-   "amt_eok": 9913
+   "amt_eok": 10066.7
   },
   {
    "code": "122640",
    "name": "예스티",
    "market": "KOSDAQ",
-   "close": 30600,
-   "ret": 19.3,
+   "close": 30650,
+   "ret": 19.49,
    "high_ret": 20.66,
-   "amt_eok": 314.8
+   "amt_eok": 317.8
   },
   {
    "code": "059090",
    "name": "미코",
    "market": "KOSDAQ",
-   "close": 25250,
-   "ret": 18.27,
+   "close": 25200,
+   "ret": 18.03,
    "high_ret": 21.08,
-   "amt_eok": 656.2
-  },
-  {
-   "code": "0147B0",
-   "name": "래블업",
-   "market": "KOSDAQ",
-   "close": 17820,
-   "ret": 17.55,
-   "high_ret": 26.32,
-   "amt_eok": 666.7
+   "amt_eok": 660.4
   },
   {
    "code": "170790",
@@ -87,40 +78,58 @@
    "amt_eok": 142.3
   },
   {
+   "code": "042510",
+   "name": "라온시큐어",
+   "market": "KOSDAQ",
+   "close": 28150,
+   "ret": 16.56,
+   "high_ret": 19.67,
+   "amt_eok": 666.4
+  },
+  {
    "code": "025770",
    "name": "한국정보통신",
    "market": "KOSDAQ",
-   "close": 11930,
-   "ret": 16.5,
+   "close": 11920,
+   "ret": 16.41,
    "high_ret": 24.41,
-   "amt_eok": 1247.7
+   "amt_eok": 1265
+  },
+  {
+   "code": "0147B0",
+   "name": "래블업",
+   "market": "KOSDAQ",
+   "close": 17620,
+   "ret": 16.23,
+   "high_ret": 26.32,
+   "amt_eok": 676.6
   },
   {
    "code": "001450",
    "name": "현대해상",
    "market": "KOSPI",
-   "close": 44500,
-   "ret": 15.14,
+   "close": 44600,
+   "ret": 15.39,
    "high_ret": 17.85,
-   "amt_eok": 652.1
-  },
-  {
-   "code": "042510",
-   "name": "라온시큐어",
-   "market": "KOSDAQ",
-   "close": 27650,
-   "ret": 14.49,
-   "high_ret": 17.81,
-   "amt_eok": 621.9
+   "amt_eok": 652.6
   },
   {
    "code": "032620",
    "name": "GC메디아이",
    "market": "KOSDAQ",
-   "close": 4055,
-   "ret": 13.59,
+   "close": 4095,
+   "ret": 14.71,
    "high_ret": 16.11,
-   "amt_eok": 139
+   "amt_eok": 139.9
+  },
+  {
+   "code": "095610",
+   "name": "테스",
+   "market": "KOSDAQ",
+   "close": 101500,
+   "ret": 14.69,
+   "high_ret": 14.8,
+   "amt_eok": 371.9
   },
   {
    "code": "053610",
@@ -129,52 +138,52 @@
    "close": 81500,
    "ret": 13.19,
    "high_ret": 13.89,
-   "amt_eok": 104.1
-  },
-  {
-   "code": "115180",
-   "name": "큐리언트",
-   "market": "KOSDAQ",
-   "close": 20950,
-   "ret": 13.18,
-   "high_ret": 16.96,
-   "amt_eok": 148.5
-  },
-  {
-   "code": "095610",
-   "name": "테스",
-   "market": "KOSDAQ",
-   "close": 99800,
-   "ret": 12.77,
-   "high_ret": 13.22,
-   "amt_eok": 367.2
+   "amt_eok": 104.2
   },
   {
    "code": "033340",
    "name": "좋은사람들",
    "market": "KOSDAQ",
-   "close": 2660,
-   "ret": 12.47,
+   "close": 2670,
+   "ret": 12.9,
    "high_ret": 26.43,
-   "amt_eok": 172.5
-  },
-  {
-   "code": "092870",
-   "name": "엑시콘",
-   "market": "KOSDAQ",
-   "close": 71100,
-   "ret": 11.79,
-   "high_ret": 15.41,
-   "amt_eok": 661.4
+   "amt_eok": 172.7
   },
   {
    "code": "000370",
    "name": "한화손해보험",
    "market": "KOSPI",
-   "close": 7270,
-   "ret": 11.33,
+   "close": 7330,
+   "ret": 12.25,
    "high_ret": 15.16,
-   "amt_eok": 161.3
+   "amt_eok": 162
+  },
+  {
+   "code": "115180",
+   "name": "큐리언트",
+   "market": "KOSDAQ",
+   "close": 20750,
+   "ret": 12.1,
+   "high_ret": 16.96,
+   "amt_eok": 148.7
+  },
+  {
+   "code": "092870",
+   "name": "엑시콘",
+   "market": "KOSDAQ",
+   "close": 70800,
+   "ret": 11.32,
+   "high_ret": 15.41,
+   "amt_eok": 664.4
+  },
+  {
+   "code": "271160",
+   "name": "하나에어로",
+   "market": "KOSDAQ",
+   "close": 7440,
+   "ret": 11.21,
+   "high_ret": 17.64,
+   "amt_eok": 866.2
   },
   {
    "code": "456010",
@@ -184,15 +193,6 @@
    "ret": 10.99,
    "high_ret": 11.3,
    "amt_eok": 458
-  },
-  {
-   "code": "271160",
-   "name": "하나에어로",
-   "market": "KOSDAQ",
-   "close": 7420,
-   "ret": 10.91,
-   "high_ret": 17.64,
-   "amt_eok": 860.2
   },
   {
    "code": "203650",
@@ -213,31 +213,40 @@
    "amt_eok": 102.4
   },
   {
-   "code": "347850",
-   "name": "디앤디파마텍",
-   "market": "KOSDAQ",
-   "close": 37250,
-   "ret": 9.88,
-   "high_ret": 11.21,
-   "amt_eok": 497.7
+   "code": "181710",
+   "name": "NHN",
+   "market": "KOSPI",
+   "close": 68000,
+   "ret": 10.03,
+   "high_ret": 10.19,
+   "amt_eok": 142.4
   },
   {
-   "code": "490470",
-   "name": "세미파이브",
+   "code": "253590",
+   "name": "네오셈",
    "market": "KOSDAQ",
-   "close": 18350,
-   "ret": 9.75,
-   "high_ret": 12.68,
-   "amt_eok": 514.9
+   "close": 13750,
+   "ret": 9.82,
+   "high_ret": 11.42,
+   "amt_eok": 240
   },
   {
    "code": "054920",
    "name": "한컴위드",
    "market": "KOSDAQ",
-   "close": 6610,
-   "ret": 9.62,
+   "close": 6620,
+   "ret": 9.78,
    "high_ret": 12.77,
-   "amt_eok": 411.9
+   "amt_eok": 442.5
+  },
+  {
+   "code": "347850",
+   "name": "디앤디파마텍",
+   "market": "KOSDAQ",
+   "close": 37200,
+   "ret": 9.73,
+   "high_ret": 11.21,
+   "amt_eok": 500.5
   },
   {
    "code": "140410",
@@ -249,58 +258,40 @@
    "amt_eok": 188
   },
   {
+   "code": "490470",
+   "name": "세미파이브",
+   "market": "KOSDAQ",
+   "close": 18320,
+   "ret": 9.57,
+   "high_ret": 12.68,
+   "amt_eok": 519.1
+  },
+  {
    "code": "419050",
    "name": "삼기에너지솔루션즈",
    "market": "KOSDAQ",
-   "close": 1742,
-   "ret": 9.35,
+   "close": 1739,
+   "ret": 9.17,
    "high_ret": 25.24,
-   "amt_eok": 459.9
-  },
-  {
-   "code": "181710",
-   "name": "NHN",
-   "market": "KOSPI",
-   "close": 67500,
-   "ret": 9.22,
-   "high_ret": 10.03,
-   "amt_eok": 141.9
-  },
-  {
-   "code": "253590",
-   "name": "네오셈",
-   "market": "KOSDAQ",
-   "close": 13660,
-   "ret": 9.11,
-   "high_ret": 11.42,
-   "amt_eok": 237.8
-  },
-  {
-   "code": "240810",
-   "name": "원익IPS",
-   "market": "KOSDAQ",
-   "close": 77600,
-   "ret": 8.99,
-   "high_ret": 10.81,
-   "amt_eok": 842
+   "amt_eok": 462.4
   },
   {
    "code": "319660",
    "name": "피에스케이",
    "market": "KOSDAQ",
-   "close": 92400,
-   "ret": 8.83,
+   "close": 92500,
+   "ret": 8.95,
    "high_ret": 9.19,
-   "amt_eok": 252.6
+   "amt_eok": 253.4
   },
   {
-   "code": "064760",
-   "name": "티씨케이",
+   "code": "240810",
+   "name": "원익IPS",
    "market": "KOSDAQ",
-   "close": 185000,
-   "ret": 8.38,
-   "high_ret": 9.26,
-   "amt_eok": 119.5
+   "close": 77400,
+   "ret": 8.71,
+   "high_ret": 10.81,
+   "amt_eok": 847.5
   },
   {
    "code": "000810",
@@ -309,7 +300,7 @@
    "close": 561000,
    "ret": 8.3,
    "high_ret": 8.88,
-   "amt_eok": 724.2
+   "amt_eok": 724.4
   },
   {
    "code": "310210",
@@ -318,7 +309,7 @@
    "close": 201000,
    "ret": 8.18,
    "high_ret": 14.37,
-   "amt_eok": 470.7
+   "amt_eok": 471.6
   },
   {
    "code": "041460",
@@ -330,40 +321,49 @@
    "amt_eok": 130.7
   },
   {
-   "code": "066570",
-   "name": "LG전자",
-   "market": "KOSPI",
-   "close": 161700,
-   "ret": 7.94,
-   "high_ret": 8.28,
-   "amt_eok": 1658.1
-  },
-  {
    "code": "486990",
    "name": "노타",
    "market": "KOSDAQ",
-   "close": 18920,
-   "ret": 7.87,
+   "close": 18950,
+   "ret": 8.04,
    "high_ret": 9.41,
-   "amt_eok": 123.7
+   "amt_eok": 124.2
+  },
+  {
+   "code": "064760",
+   "name": "티씨케이",
+   "market": "KOSDAQ",
+   "close": 184200,
+   "ret": 7.91,
+   "high_ret": 9.26,
+   "amt_eok": 119.5
   },
   {
    "code": "232140",
    "name": "와이씨",
    "market": "KOSDAQ",
-   "close": 17030,
-   "ret": 7.51,
+   "close": 17070,
+   "ret": 7.77,
    "high_ret": 10.48,
-   "amt_eok": 518.7
+   "amt_eok": 520.7
   },
   {
-   "code": "311320",
-   "name": "지오엘리먼트",
+   "code": "066570",
+   "name": "LG전자",
+   "market": "KOSPI",
+   "close": 161200,
+   "ret": 7.61,
+   "high_ret": 8.28,
+   "amt_eok": 1669.1
+  },
+  {
+   "code": "328130",
+   "name": "루닛",
    "market": "KOSDAQ",
-   "close": 5750,
-   "ret": 7.48,
-   "high_ret": 22.62,
-   "amt_eok": 182.1
+   "close": 18900,
+   "ret": 7.57,
+   "high_ret": 9.22,
+   "amt_eok": 329.6
   }
  ],
  "top_amount": [
@@ -374,79 +374,79 @@
    "close": 178500,
    "ret": 2.59,
    "high_ret": 4.02,
-   "amt_eok": 29690.6
+   "amt_eok": 29755.7
   },
   {
    "code": "000660",
    "name": "SK하이닉스",
    "market": "KOSPI",
-   "close": 1223000,
-   "ret": 4,
+   "close": 1222000,
+   "ret": 3.91,
    "high_ret": 5.78,
-   "amt_eok": 28826.6
+   "amt_eok": 28862.8
   },
   {
    "code": "0091L0",
    "name": "엔키화이트햇",
    "market": "KOSDAQ",
-   "close": 81300,
-   "ret": 25.66,
+   "close": 81100,
+   "ret": 25.35,
    "high_ret": 29.98,
-   "amt_eok": 9913
+   "amt_eok": 10066.7
   },
   {
    "code": "005935",
    "name": "삼성전자우",
    "market": "KOSPI",
-   "close": 151800,
-   "ret": 3.2,
+   "close": 152100,
+   "ret": 3.4,
    "high_ret": 4.01,
-   "amt_eok": 5373.4
+   "amt_eok": 5404.9
   },
   {
    "code": "009150",
    "name": "삼성전기",
    "market": "KOSPI",
-   "close": 974000,
-   "ret": 2.96,
+   "close": 977000,
+   "ret": 3.28,
    "high_ret": 5.5,
-   "amt_eok": 4343.3
+   "amt_eok": 4360.6
   },
   {
    "code": "053800",
    "name": "안랩",
    "market": "KOSDAQ",
-   "close": 313000,
-   "ret": 27.76,
-   "high_ret": 28.37,
-   "amt_eok": 3815.1
+   "close": 313500,
+   "ret": 27.96,
+   "high_ret": 29.39,
+   "amt_eok": 3863
   },
   {
    "code": "402340",
    "name": "SK스퀘어",
    "market": "KOSPI",
-   "close": 721000,
-   "ret": 2.56,
+   "close": 719000,
+   "ret": 2.28,
    "high_ret": 5.55,
-   "amt_eok": 3367.9
+   "amt_eok": 3371.9
   },
   {
    "code": "064400",
    "name": "LG씨엔에스",
    "market": "KOSPI",
-   "close": 98600,
-   "ret": 6.83,
+   "close": 98500,
+   "ret": 6.72,
    "high_ret": 7.26,
-   "amt_eok": 2965.5
+   "amt_eok": 3000.9
   },
   {
    "code": "018260",
    "name": "삼성에스디에스",
    "market": "KOSPI",
-   "close": 291500,
-   "ret": 6.97,
+   "close": 292000,
+   "ret": 7.16,
    "high_ret": 8.26,
-   "amt_eok": 2077.2
+   "amt_eok": 2086.4
   },
   {
    "code": "263860",
@@ -461,100 +461,100 @@
    "code": "066570",
    "name": "LG전자",
    "market": "KOSPI",
-   "close": 161700,
-   "ret": 7.94,
+   "close": 161200,
+   "ret": 7.61,
    "high_ret": 8.28,
-   "amt_eok": 1658.1
+   "amt_eok": 1669.1
   },
   {
    "code": "006400",
    "name": "삼성SDI",
    "market": "KOSPI",
-   "close": 475500,
-   "ret": -2.06,
+   "close": 476000,
+   "ret": -1.96,
    "high_ret": 0.93,
-   "amt_eok": 1637
+   "amt_eok": 1639
   },
   {
    "code": "136540",
    "name": "윈스테크넷",
    "market": "KOSDAQ",
-   "close": 23600,
-   "ret": 26.07,
+   "close": 23950,
+   "ret": 27.94,
    "high_ret": 29.81,
-   "amt_eok": 1594.8
+   "amt_eok": 1612.1
   },
   {
    "code": "028050",
    "name": "삼성E&A",
    "market": "KOSPI",
-   "close": 68500,
-   "ret": 5.38,
+   "close": 68600,
+   "ret": 5.54,
    "high_ret": 6.62,
-   "amt_eok": 1334.5
+   "amt_eok": 1339.8
   },
   {
    "code": "267260",
    "name": "HD현대일렉트릭",
    "market": "KOSPI",
-   "close": 549000,
-   "ret": 3.78,
+   "close": 550000,
+   "ret": 3.97,
    "high_ret": 5.67,
-   "amt_eok": 1287.4
+   "amt_eok": 1289
   },
   {
    "code": "025770",
    "name": "한국정보통신",
    "market": "KOSDAQ",
-   "close": 11930,
-   "ret": 16.5,
+   "close": 11920,
+   "ret": 16.41,
    "high_ret": 24.41,
-   "amt_eok": 1247.7
+   "amt_eok": 1265
   },
   {
    "code": "036930",
    "name": "주성엔지니어링",
    "market": "KOSDAQ",
-   "close": 153300,
-   "ret": 2.61,
+   "close": 153700,
+   "ret": 2.88,
    "high_ret": 4.22,
-   "amt_eok": 1242.5
+   "amt_eok": 1256.5
   },
   {
    "code": "105560",
    "name": "KB금융",
    "market": "KOSPI",
-   "close": 137100,
-   "ret": 1.03,
+   "close": 137300,
+   "ret": 1.18,
    "high_ret": 1.99,
-   "amt_eok": 1207.8
+   "amt_eok": 1208.2
   },
   {
    "code": "035420",
    "name": "NAVER",
    "market": "KOSPI",
-   "close": 148800,
-   "ret": 0.74,
+   "close": 148600,
+   "ret": 0.61,
    "high_ret": 1.35,
-   "amt_eok": 1138.7
+   "amt_eok": 1144
   },
   {
    "code": "012330",
    "name": "현대모비스",
    "market": "KOSPI",
-   "close": 390000,
-   "ret": 2.09,
+   "close": 388500,
+   "ret": 1.7,
    "high_ret": 3.14,
-   "amt_eok": 1095.7
+   "amt_eok": 1098.9
   },
   {
    "code": "090710",
    "name": "휴림로봇",
    "market": "KOSDAQ",
-   "close": 7420,
-   "ret": 6.3,
+   "close": 7460,
+   "ret": 6.88,
    "high_ret": 15.9,
-   "amt_eok": 1031.6
+   "amt_eok": 1035.1
   },
   {
    "code": "277810",
@@ -563,7 +563,7 @@
    "close": 550000,
    "ret": -1.79,
    "high_ret": 0.89,
-   "amt_eok": 997.5
+   "amt_eok": 1000.2
   },
   {
    "code": "448900",
@@ -581,7 +581,7 @@
    "close": 178300,
    "ret": 4.09,
    "high_ret": 4.85,
-   "amt_eok": 927.2
+   "amt_eok": 931.7
   },
   {
    "code": "005380",
@@ -590,7 +590,16 @@
    "close": 264500,
    "ret": -0.56,
    "high_ret": 1.5,
-   "amt_eok": 864.6
+   "amt_eok": 869.3
+  },
+  {
+   "code": "271160",
+   "name": "하나에어로",
+   "market": "KOSDAQ",
+   "close": 7440,
+   "ret": 11.21,
+   "high_ret": 17.64,
+   "amt_eok": 866.2
   },
   {
    "code": "086790",
@@ -599,16 +608,7 @@
    "close": 106900,
    "ret": 0.56,
    "high_ret": 1.79,
-   "amt_eok": 861
-  },
-  {
-   "code": "271160",
-   "name": "하나에어로",
-   "market": "KOSDAQ",
-   "close": 7420,
-   "ret": 10.91,
-   "high_ret": 17.64,
-   "amt_eok": 860.2
+   "amt_eok": 861.9
   },
   {
    "code": "0035S0",
@@ -617,7 +617,7 @@
    "close": 32100,
    "ret": 0.16,
    "high_ret": 5.93,
-   "amt_eok": 854.2
+   "amt_eok": 857.8
   },
   {
    "code": "012450",
@@ -626,25 +626,25 @@
    "close": 635000,
    "ret": -3.05,
    "high_ret": 1.22,
-   "amt_eok": 848.4
+   "amt_eok": 849.6
   },
   {
    "code": "240810",
    "name": "원익IPS",
    "market": "KOSDAQ",
-   "close": 77600,
-   "ret": 8.99,
+   "close": 77400,
+   "ret": 8.71,
    "high_ret": 10.81,
-   "amt_eok": 842
+   "amt_eok": 847.5
   },
   {
    "code": "345290",
    "name": "영광와이케이엠씨",
    "market": "KOSDAQ",
-   "close": 9510,
-   "ret": 0,
+   "close": 9520,
+   "ret": 0.11,
    "high_ret": 6.83,
-   "amt_eok": 816.5
+   "amt_eok": 819.5
   },
   {
    "code": "034730",
@@ -653,7 +653,7 @@
    "close": 560000,
    "ret": 2,
    "high_ret": 5.65,
-   "amt_eok": 807.3
+   "amt_eok": 807.5
   },
   {
    "code": "353200",
@@ -662,7 +662,7 @@
    "close": 85200,
    "ret": 1.55,
    "high_ret": 4.65,
-   "amt_eok": 770.2
+   "amt_eok": 777.6
   },
   {
    "code": "027360",
@@ -671,7 +671,7 @@
    "close": 4140,
    "ret": 3.24,
    "high_ret": 10.72,
-   "amt_eok": 740.5
+   "amt_eok": 742.6
   },
   {
    "code": "000810",
@@ -680,52 +680,52 @@
    "close": 561000,
    "ret": 8.3,
    "high_ret": 8.88,
-   "amt_eok": 724.2
+   "amt_eok": 724.4
   },
   {
    "code": "010120",
    "name": "LS ELECTRIC",
    "market": "KOSPI",
-   "close": 151200,
-   "ret": 2.72,
+   "close": 150800,
+   "ret": 2.45,
    "high_ret": 4.55,
-   "amt_eok": 696.7
+   "amt_eok": 702.8
   },
   {
    "code": "222800",
    "name": "심텍",
    "market": "KOSDAQ",
-   "close": 109800,
-   "ret": 4.87,
+   "close": 109900,
+   "ret": 4.97,
    "high_ret": 6.59,
-   "amt_eok": 694.3
+   "amt_eok": 702.3
   },
   {
    "code": "298040",
    "name": "효성중공업",
    "market": "KOSPI",
-   "close": 2189000,
-   "ret": 2.91,
+   "close": 2191000,
+   "ret": 3.01,
    "high_ret": 4.98,
-   "amt_eok": 691.7
+   "amt_eok": 693.3
   },
   {
    "code": "000150",
    "name": "두산",
    "market": "KOSPI",
-   "close": 625000,
-   "ret": 7.2,
+   "close": 627000,
+   "ret": 7.55,
    "high_ret": 8.06,
-   "amt_eok": 685.5
+   "amt_eok": 687.5
   },
   {
    "code": "373220",
    "name": "LG에너지솔루션",
    "market": "KOSPI",
-   "close": 358500,
-   "ret": -0.28,
+   "close": 358000,
+   "ret": -0.42,
    "high_ret": 1.39,
-   "amt_eok": 682.2
+   "amt_eok": 682.6
   }
  ],
  "market_amt_eok": {
