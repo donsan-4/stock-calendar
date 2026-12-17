@@ -24,7 +24,9 @@ GBODY = {"stex_tp": "0", "inds_cd": "000", "inds_cls_tp": "0", "sort_tp": "1", "
 # 12-11 사용자 "너무 적은 거 아냐? 미장인데" → 정규장 $5천만↑(약 650억), 프리·애프터 $300만↑(약 39억), 낮춰서 채우기 없음
 # 12-18 사용자 "잡주들만 있어서 대금기준 타이트하게" → 프리·애프터 $2천만↑(약 290억)로 올리고, 1분시황 '전일 미장'과 같이 주가 $5↑만
 # (키움 등락률 순위엔 시총이 없어 주가+대금으로 거름)
-REG_MIN, EXT_MIN = 50.0, 20.0  # 백만 USD
+# 12-18 사용자 "장중+애프터 합쳐서 거래대금 2000억 이상, 시총 4000억 이상" → 키움 거래량은 당일 누적(정규장+애프터)이라
+# 정규장·애프터 모두 $1.37억↑(약 2천억 원). 프리장은 그날 거래가 막 시작돼 $2천만↑ 유지
+REG_MIN, EXT_MIN = 137.0, 20.0  # 백만 USD (EXT_MIN = 프리장)
 MIN_PRICE = 5.0  # USD
 # 12-18 사용자 "시총기준 4000억 하자" → 시총 $2.75억↑(약 4천억 원) (키움 순위엔 시총이 없어 나스닥 공개 스크리너로 받아 12시간 보관)
 MIN_MCAP = 275e6  # USD
@@ -77,6 +79,16 @@ def us_regular(now):
         et = now.astimezone(dt.timezone(dt.timedelta(hours=-5)))
     m = et.hour * 60 + et.minute
     return et.weekday() < 5 and 570 <= m < 960
+
+
+def us_pre(now):
+    """미국 프리장(동부 09:30 전)인지. 정규장 뒤 애프터는 당일 누적이라 정규장 문턱을 씀"""
+    try:
+        from zoneinfo import ZoneInfo
+        et = now.astimezone(ZoneInfo("America/New_York"))
+    except Exception:  # noqa: BLE001
+        et = now.astimezone(dt.timezone(dt.timedelta(hours=-5)))
+    return et.hour * 60 + et.minute < 570
 
 
 def log(msg):
@@ -159,7 +171,7 @@ def main():
     # 등락률 순위 (실패해도 조회순위는 올림)
     gsnap = None
     try:
-        reg = us_regular(now)
+        reg = not us_pre(now)  # 정규장·애프터(당일 누적) vs 프리장
         lim = REG_MIN if reg else EXT_MIN
         g, _, _ = k.post(URL, GTR, {**GBODY, "trde_prica_cnd": str(int(lim * 100))})  # 1만 USD 단위
         grows = gain_rows(g, 60) if isinstance(g, dict) else []
@@ -172,7 +184,7 @@ def main():
         for i, r in enumerate(grows):
             r[0] = i + 1
         if force:
-            log(f"등락률: {'정규장' if reg else '프리·애프터'} ${lim:g}백만↑ 시총표 {len(mc)}개 {len(grows)}줄")
+            log(f"등락률: {'정규장·애프터' if reg else '프리장'} ${lim:g}백만↑ 시총표 {len(mc)}개 {len(grows)}줄")
         if grows:
             gsnap = {"at": snap["at"], "source": "kiwoom usa20910 (1분)",
                      "fields": ["rank", "tk", "name", "ename", "price", "rate", "qty", "dvM", "ex"], "rows": grows}
