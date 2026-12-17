@@ -183,19 +183,19 @@ def main():
             return (r[7] or 0) >= lim and (not mc or mc.get(r[1].upper(), 0) >= MIN_MCAP)  # 12-18: 시총표에 없는 종목도 뺌
 
         def fetch(body):
-            # 12-18: 키움은 한 번에 20여 줄만 줘서 시총·주가로 거르면 몇 개 안 남음 → 다음 쪽(cont-yn)까지 최대 10쪽, 30개 찰 때까지
+            # 12-18: 키움은 한 번에 20여 줄만 줘서 시총·주가로 거르면 몇 개 안 남음 → 다음 쪽(cont-yn)까지 최대 15쪽, 50개 찰 때까지(12-18 사용자 "50위까지")
             got, seen, cont, nk = [], set(), "N", ""
-            for _ in range(10):
+            for _ in range(15):
                 g, cont, nk = k.post(URL, GTR, body, cont, nk) if cont == "Y" else k.post(URL, GTR, body)
                 for r in (gain_rows(g, 200) if isinstance(g, dict) else []):
                     if r[1] not in seen:
                         seen.add(r[1]); got.append(r)
-                if cont != "Y" or not nk or sum(1 for r in got if keep(r)) >= 30:
+                if cont != "Y" or not nk or sum(1 for r in got if keep(r)) >= 50:
                     break
             return g, got
 
         g, grows = fetch({**GBODY, "trde_prica_cnd": str(int(lim * 100))})  # 거래대금 1만 USD 단위, 상승률순
-        grows = [r for r in grows if keep(r)][:30]
+        grows = [r for r in grows if keep(r)][:50]
         for i, r in enumerate(grows):
             r[0] = i + 1
         if force:
