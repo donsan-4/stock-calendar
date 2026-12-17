@@ -1,0 +1,500 @@
+{
+ "date": "2026-12-17",
+ "source": "kiwoom-rest",
+ "made": "2026-12-17T16:10:54",
+ "min_amt_eok": 100,
+ "market_amt_eok": {
+  "KOSPI": 33577,
+  "KOSDAQ": 132
+ },
+ "top_rate": [
+  {
+   "code": "001450",
+   "name": "현대해상",
+   "market": "KOSPI",
+   "close": 44500.0,
+   "ret": 14.54,
+   "high_ret": 17.25,
+   "amt_eok": 652.0
+  },
+  {
+   "code": "000370",
+   "name": "한화손해보험",
+   "market": "KOSPI",
+   "close": 7270.0,
+   "ret": 10.99,
+   "high_ret": 14.81,
+   "amt_eok": 161.0
+  },
+  {
+   "code": "000650",
+   "name": "천일고속",
+   "market": "KOSPI",
+   "close": 228500.0,
+   "ret": 10.12,
+   "high_ret": 18.55,
+   "amt_eok": 102.4
+  },
+  {
+   "code": "000810",
+   "name": "삼성화재",
+   "market": "KOSPI",
+   "close": 562000.0,
+   "ret": 8.7,
+   "high_ret": 9.09,
+   "amt_eok": 724.2
+  },
+  {
+   "code": "000150",
+   "name": "두산",
+   "market": "KOSPI",
+   "close": 628000.0,
+   "ret": 6.98,
+   "high_ret": 7.33,
+   "amt_eok": 685.5
+  },
+  {
+   "code": "000660",
+   "name": "SK하이닉스",
+   "market": "KOSPI",
+   "close": 1224000.0,
+   "ret": 3.82,
+   "high_ret": 5.51,
+   "amt_eok": 28811.2
+  },
+  {
+   "code": "000990",
+   "name": "DB하이텍",
+   "market": "KOSPI",
+   "close": 80500.0,
+   "ret": 1.64,
+   "high_ret": 2.65,
+   "amt_eok": 135.0
+  },
+  {
+   "code": "000720",
+   "name": "현대건설",
+   "market": "KOSPI",
+   "close": 76700.0,
+   "ret": 1.19,
+   "high_ret": 1.98,
+   "amt_eok": 161.5
+  },
+  {
+   "code": "000250",
+   "name": "삼천당제약",
+   "market": "KOSDAQ",
+   "close": 197300.0,
+   "ret": 1.13,
+   "high_ret": 4.31,
+   "amt_eok": 122.7
+  },
+  {
+   "code": "000500",
+   "name": "가온전선",
+   "market": "KOSPI",
+   "close": 240000.0,
+   "ret": 0.84,
+   "high_ret": 2.31,
+   "amt_eok": 177.0
+  },
+  {
+   "code": "001820",
+   "name": "삼화콘덴서",
+   "market": "KOSPI",
+   "close": 93400.0,
+   "ret": 0.11,
+   "high_ret": 3.54,
+   "amt_eok": 144.9
+  },
+  {
+   "code": "000700",
+   "name": "유수홀딩스",
+   "market": "KOSPI",
+   "close": 12830.0,
+   "ret": 0.0,
+   "high_ret": 0.08,
+   "amt_eok": 166.2
+  },
+  {
+   "code": "001440",
+   "name": "대한전선",
+   "market": "KOSPI",
+   "close": 20450.0,
+   "ret": -0.73,
+   "high_ret": 1.7,
+   "amt_eok": 178.9
+  },
+  {
+   "code": "000270",
+   "name": "기아",
+   "market": "KOSPI",
+   "close": 95200.0,
+   "ret": -1.24,
+   "high_ret": 0.83,
+   "amt_eok": 573.5
+  }
+ ],
+ "top_amount": [
+  {
+   "code": "000660",
+   "name": "SK하이닉스",
+   "market": "KOSPI",
+   "close": 1224000.0,
+   "ret": 3.82,
+   "high_ret": 5.51,
+   "amt_eok": 28811.2
+  },
+  {
+   "code": "000810",
+   "name": "삼성화재",
+   "market": "KOSPI",
+   "close": 562000.0,
+   "ret": 8.7,
+   "high_ret": 9.09,
+   "amt_eok": 724.2
+  },
+  {
+   "code": "000150",
+   "name": "두산",
+   "market": "KOSPI",
+   "close": 628000.0,
+   "ret": 6.98,
+   "high_ret": 7.33,
+   "amt_eok": 685.5
+  },
+  {
+   "code": "001450",
+   "name": "현대해상",
+   "market": "KOSPI",
+   "close": 44500.0,
+   "ret": 14.54,
+   "high_ret": 17.25,
+   "amt_eok": 652.0
+  },
+  {
+   "code": "000270",
+   "name": "기아",
+   "market": "KOSPI",
+   "close": 95200.0,
+   "ret": -1.24,
+   "high_ret": 0.83,
+   "amt_eok": 573.5
+  },
+  {
+   "code": "001440",
+   "name": "대한전선",
+   "market": "KOSPI",
+   "close": 20450.0,
+   "ret": -0.73,
+   "high_ret": 1.7,
+   "amt_eok": 178.9
+  },
+  {
+   "code": "000500",
+   "name": "가온전선",
+   "market": "KOSPI",
+   "close": 240000.0,
+   "ret": 0.84,
+   "high_ret": 2.31,
+   "amt_eok": 177.0
+  },
+  {
+   "code": "000700",
+   "name": "유수홀딩스",
+   "market": "KOSPI",
+   "close": 12830.0,
+   "ret": 0.0,
+   "high_ret": 0.08,
+   "amt_eok": 166.2
+  },
+  {
+   "code": "000720",
+   "name": "현대건설",
+   "market": "KOSPI",
+   "close": 76700.0,
+   "ret": 1.19,
+   "high_ret": 1.98,
+   "amt_eok": 161.5
+  },
+  {
+   "code": "000370",
+   "name": "한화손해보험",
+   "market": "KOSPI",
+   "close": 7270.0,
+   "ret": 10.99,
+   "high_ret": 14.81,
+   "amt_eok": 161.0
+  },
+  {
+   "code": "001820",
+   "name": "삼화콘덴서",
+   "market": "KOSPI",
+   "close": 93400.0,
+   "ret": 0.11,
+   "high_ret": 3.54,
+   "amt_eok": 144.9
+  },
+  {
+   "code": "000990",
+   "name": "DB하이텍",
+   "market": "KOSPI",
+   "close": 80500.0,
+   "ret": 1.64,
+   "high_ret": 2.65,
+   "amt_eok": 135.0
+  },
+  {
+   "code": "000250",
+   "name": "삼천당제약",
+   "market": "KOSDAQ",
+   "close": 197300.0,
+   "ret": 1.13,
+   "high_ret": 4.31,
+   "amt_eok": 122.7
+  },
+  {
+   "code": "000650",
+   "name": "천일고속",
+   "market": "KOSPI",
+   "close": 228500.0,
+   "ret": 10.12,
+   "high_ret": 18.55,
+   "amt_eok": 102.4
+  },
+  {
+   "code": "000100",
+   "name": "유한양행",
+   "market": "KOSPI",
+   "close": 74900.0,
+   "ret": -0.4,
+   "high_ret": 0.66,
+   "amt_eok": 97.9
+  },
+  {
+   "code": "000880",
+   "name": "한화",
+   "market": "KOSPI",
+   "close": 90800.0,
+   "ret": 0.78,
+   "high_ret": 1.89,
+   "amt_eok": 91.7
+  },
+  {
+   "code": "002380",
+   "name": "KCC",
+   "market": "KOSPI",
+   "close": 450500.0,
+   "ret": 1.35,
+   "high_ret": 3.04,
+   "amt_eok": 87.7
+  },
+  {
+   "code": "001040",
+   "name": "CJ",
+   "market": "KOSPI",
+   "close": 121600.0,
+   "ret": -0.98,
+   "high_ret": 0.57,
+   "amt_eok": 59.7
+  },
+  {
+   "code": "000120",
+   "name": "CJ대한통운",
+   "market": "KOSPI",
+   "close": 67400.0,
+   "ret": -5.6,
+   "high_ret": -3.22,
+   "amt_eok": 49.9
+  },
+  {
+   "code": "002710",
+   "name": "TCC스틸",
+   "market": "KOSPI",
+   "close": 10780.0,
+   "ret": -8.26,
+   "high_ret": -8.26,
+   "amt_eok": 34.0
+  },
+  {
+   "code": "000815",
+   "name": "삼성화재우",
+   "market": "KOSPI",
+   "close": 375000.0,
+   "ret": 4.17,
+   "high_ret": 4.17,
+   "amt_eok": 29.8
+  },
+  {
+   "code": "001430",
+   "name": "세아베스틸지주",
+   "market": "KOSPI",
+   "close": 37100.0,
+   "ret": -1.59,
+   "high_ret": 1.33,
+   "amt_eok": 27.6
+  },
+  {
+   "code": "002790",
+   "name": "아모레퍼시픽홀딩스",
+   "market": "KOSPI",
+   "close": 28750.0,
+   "ret": -0.35,
+   "high_ret": 0.0,
+   "amt_eok": 26.6
+  },
+  {
+   "code": "001120",
+   "name": "LX인터내셔널",
+   "market": "KOSPI",
+   "close": 32650.0,
+   "ret": -0.31,
+   "high_ret": 0.92,
+   "amt_eok": 25.8
+  },
+  {
+   "code": "000155",
+   "name": "두산우",
+   "market": "KOSPI",
+   "close": 223000.0,
+   "ret": 3.96,
+   "high_ret": 4.2,
+   "amt_eok": 24.2
+  },
+  {
+   "code": "001740",
+   "name": "SK네트웍스",
+   "market": "KOSPI",
+   "close": 5660.0,
+   "ret": -0.53,
+   "high_ret": 1.23,
+   "amt_eok": 22.7
+  },
+  {
+   "code": "001210",
+   "name": "금호전기",
+   "market": "KOSPI",
+   "close": 6770.0,
+   "ret": -1.31,
+   "high_ret": 2.19,
+   "amt_eok": 18.5
+  },
+  {
+   "code": "001800",
+   "name": "오리온홀딩스",
+   "market": "KOSPI",
+   "close": 24400.0,
+   "ret": -1.41,
+   "high_ret": 0.0,
+   "amt_eok": 17.4
+  },
+  {
+   "code": "000240",
+   "name": "한국앤컴퍼니",
+   "market": "KOSPI",
+   "close": 21850.0,
+   "ret": 1.16,
+   "high_ret": 1.62,
+   "amt_eok": 17.2
+  },
+  {
+   "code": "002320",
+   "name": "한진",
+   "market": "KOSPI",
+   "close": 19900.0,
+   "ret": -0.75,
+   "high_ret": 0.25,
+   "amt_eok": 17.1
+  },
+  {
+   "code": "000640",
+   "name": "동아제약",
+   "market": "KOSPI",
+   "close": 107000.0,
+   "ret": 1.42,
+   "high_ret": 1.9,
+   "amt_eok": 16.9
+  },
+  {
+   "code": "000210",
+   "name": "DL",
+   "market": "KOSPI",
+   "close": 44750.0,
+   "ret": -2.08,
+   "high_ret": 1.42,
+   "amt_eok": 15.9
+  },
+  {
+   "code": "000080",
+   "name": "하이트진로",
+   "market": "KOSPI",
+   "close": 16310.0,
+   "ret": -0.06,
+   "high_ret": 0.67,
+   "amt_eok": 13.3
+  },
+  {
+   "code": "000400",
+   "name": "롯데손해보험",
+   "market": "KOSPI",
+   "close": 2650.0,
+   "ret": 0.76,
+   "high_ret": 0.95,
+   "amt_eok": 12.8
+  },
+  {
+   "code": "002020",
+   "name": "코오롱",
+   "market": "KOSPI",
+   "close": 19580.0,
+   "ret": -0.61,
+   "high_ret": 4.06,
+   "amt_eok": 12.0
+  },
+  {
+   "code": "001510",
+   "name": "SK증권",
+   "market": "KOSPI",
+   "close": 1803.0,
+   "ret": 1.29,
+   "high_ret": 2.64,
+   "amt_eok": 10.3
+  },
+  {
+   "code": "001680",
+   "name": "대상",
+   "market": "KOSPI",
+   "close": 16000.0,
+   "ret": -0.5,
+   "high_ret": 0.31,
+   "amt_eok": 10.1
+  },
+  {
+   "code": "001720",
+   "name": "신영증권",
+   "market": "KOSPI",
+   "close": 131700.0,
+   "ret": 1.7,
+   "high_ret": 1.7,
+   "amt_eok": 9.9
+  },
+  {
+   "code": "000490",
+   "name": "대동",
+   "market": "KOSPI",
+   "close": 3825.0,
+   "ret": -2.42,
+   "high_ret": 0.77,
+   "amt_eok": 9.8
+  },
+  {
+   "code": "001200",
+   "name": "유진투자증권",
+   "market": "KOSPI",
+   "close": 3600.0,
+   "ret": 1.41,
+   "high_ret": 1.41,
+   "amt_eok": 9.0
+  }
+ ]
+}
