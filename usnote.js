@@ -4,6 +4,8 @@
 (() => {
   "use strict";
   const root = document.documentElement;
+  // 12-18 사용자 "종목 클릭 시 시총 등 종목 요약정보가 나옵니다 안내 1회": 한 번 누르거나 ×로 닫으면 다시 안 보임
+  let usdHintSeen = (() => { try { return !!localStorage.getItem("sc:usdHint"); } catch { return true; } })();
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const W = ["일", "월", "화", "수", "목", "금", "토"];
@@ -254,7 +256,7 @@
     const gWhen = KG ? `<span class="usn-live">실시간</span> ${kHm(KG.at)} 기준 <small class="usn-int">1분마다</small>` : when;
     // 12-18 사용자 "필터 기준 어디 하나 적어놔줘" → "위에 꼭 있어야 하나?" → 아래 안내문에만
     const gNote = KG ? "키움증권 미국주식 전일대비 등락률 상위(1분)예요. 주가 $5 이상, 시총 4천억 이상만 등락률 순으로 보여 주고 거래대금은 참고로 적었어요. ETF는 빼고, 거래대금은 장중과 장후(애프터장)를 합친 당일 누적이에요. 시총은 나스닥 자료로 하루 두 번 확인해요." : "많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 미국 정규장(한국 23:30~06:00, 서머타임엔 22:30~05:00) 중 10분마다 바뀌고, 장 밖엔 전날 마감 기준이에요.";
-    const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", gWhen)}<div class="ug-top"><div class="ug-tl">${gBar}</div><div class="ug-hd" aria-hidden="true"><span>등락률</span><span>거래대금</span></div></div><div class="ug-list">${gRows}</div>${gn.length > 10 && !usPick ? moreBtn("gn", gOpen, gn.length - 10) : ""}<p class="usn-note">${gNote} 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
+    const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", gWhen)}${usdHintSeen ? "" : `<p class="ug-hint">종목을 누르면 시총, PER 같은 요약 정보가 나와요<button type="button" class="ug-hint-x" aria-label="안내 닫기">×</button></p>`}<div class="ug-top"><div class="ug-tl">${gBar}</div><div class="ug-hd" aria-hidden="true"><span>등락률</span><span>거래대금</span></div></div><div class="ug-list">${gRows}</div>${gn.length > 10 && !usPick ? moreBtn("gn", gOpen, gn.length - 10) : ""}<p class="usn-note">${gNote} 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
     return viewBox() + gnBox + mvBox + secBox;
   }
 
@@ -581,7 +583,10 @@
     const name = /[가-힣]/.test(nm || "") ? nm : d?.n || nm || tk;
     const body = d?.ko ? `<p class="usd-ko">${esc(d.ko)}</p>` : d?.en ? `<p class="usd-en" lang="en">${esc(d.en)}</p>` : `<p class="usd-en">${DESC ? "아직 소개를 못 모은 회사예요. 몇 분 뒤 다시 눌러 보세요." : "소개를 불러오는 중이에요."}</p>`;
     const meta = [d?.c, US_FIX[tk] || IND[tk] || d?.k, d?.mc ? `시총 ${mcap(d.mc)}` : ""].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
-    return `<div class="usd-h"><b>${esc(name)}</b><small>${esc(tk)}</small><button type="button" class="usd-x" aria-label="닫기">×</button></div>${pxB}${body}${meta ? `<div class="usd-m">${meta}</div>` : ""}<a class="usd-go" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-desc">야후 파이낸스에서 보기 ↗</a>`;
+    // 12-18 사용자 "PE랑 PBR PSR까지": stockanalysis 지난 12개월 기준, 값 없으면(적자 등) –
+    const vf = (x) => (x == null ? "–" : x >= 1000 ? Math.round(x).toLocaleString("en-US") : x.toFixed(1));
+    const val = d && (d.pe != null || d.pb != null || d.ps != null) ? `<div class="usd-v"><span>PER <b>${vf(d.pe)}</b></span><span>PBR <b>${vf(d.pb)}</b></span><span>PSR <b>${vf(d.ps)}</b></span></div>` : "";
+    return `<div class="usd-h"><b>${esc(name)}</b><small>${esc(tk)}</small><button type="button" class="usd-x" aria-label="닫기">×</button></div>${pxB}${body}${meta ? `<div class="usd-m">${meta}</div>` : ""}${val}<a class="usd-go" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-desc">야후 파이낸스에서 보기 ↗</a>`;
   }
   function place(a) {
     const r = a.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, w = Math.min(300, vw - 24);
@@ -604,6 +609,8 @@
     popFor = a;
     pop.innerHTML = popHtml(tk, nm);
     pop.hidden = false;
+    // 등락률 순위 안내(12-18): 종목을 한 번 눌러 봤으면 다시 안 보임
+    if (!usdHintSeen) { usdHintSeen = true; try { localStorage.setItem("sc:usdHint", "1"); } catch {} document.querySelectorAll(".ug-hint").forEach((x) => x.remove()); }
     place(a);
     loadDesc().then(() => { if (popFor === a && !pop.hidden) { pop.innerHTML = popHtml(tk, nm); place(a); } });
     window.goatcounter?.count?.({ path: "usn-desc-open", event: true });
@@ -611,6 +618,7 @@
   function hidePop() { if (pop) pop.hidden = true; popFor = null; }
   // 폰: 누르면 말풍선(다시 누르면 닫힘), 이동은 말풍선 안 링크로. PC: 올리면 말풍선, 누르면 원래대로 야후
   document.addEventListener("click", (e) => {
+    if (e.target.closest(".ug-hint-x")) { usdHintSeen = true; try { localStorage.setItem("sc:usdHint", "1"); } catch {} document.querySelectorAll(".ug-hint").forEach((x) => x.remove()); return; }
     const a = e.target.closest("#usnote [data-usd]");
     if (a && (!canHover || a.classList.contains("dv-tk"))) { e.preventDefault(); e.stopPropagation(); if (popFor === a && !pop.hidden) hidePop(); else showPop(a); return; }
     if (pop && !pop.hidden && !e.target.closest(".usd-pop")) hidePop();
