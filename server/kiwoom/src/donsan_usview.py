@@ -81,6 +81,29 @@ def us_regular(now):
     return et.weekday() < 5 and 570 <= m < 960
 
 
+def et_min(now):
+    """미국 동부 시각(0시부터 분)"""
+    try:
+        from zoneinfo import ZoneInfo
+        et = now.astimezone(ZoneInfo("America/New_York"))
+    except Exception:  # noqa: BLE001
+        et = now.astimezone(dt.timezone(dt.timedelta(hours=-5)))
+    return et.hour * 60 + et.minute
+
+
+def gain_min(now):
+    """12-18 사용자 "장초반 2000억 넘는 건 무리" → 대금 문턱(백만 USD)을 개장 뒤 시간에 따라 올림.
+    프리장 $2천만, 개장~30분 약 500억, ~1시간 약 1,000억, 그 뒤(애프터 포함) 약 2,000억"""
+    m = et_min(now)
+    if m < 570:
+        return EXT_MIN
+    if m < 600:
+        return 34.0
+    if m < 630:
+        return 68.0
+    return REG_MIN
+
+
 def us_pre(now):
     """미국 프리장(동부 09:30 전)인지. 정규장 뒤 애프터는 당일 누적이라 정규장 문턱을 씀"""
     try:
@@ -172,7 +195,7 @@ def main():
     gsnap = None
     try:
         reg = not us_pre(now)  # 정규장·애프터(당일 누적) vs 프리장
-        lim = REG_MIN if reg else EXT_MIN
+        lim = gain_min(now)
         mc = mcap_map(now)
 
         def keep(r):  # 대금 문턱 + 시총 약 4천억 원↑ (나스닥 목록에 없는 티커(새 상장 등)는 남김)
