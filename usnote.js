@@ -230,7 +230,7 @@
     // 12-10 사용자 "한글 좀 넣어줄까, 옆에라도": 키움 usa20910(1분, 한글 이름) 우선, 15분 넘게 끊기면 나스닥 자료로
     const indOf = { ...(U.ind || {}), ...Object.fromEntries((V.gn || []).filter((g) => g[2]).map((g) => [g[0], g[2]])), ...US_FIX }; // 사람 정정 US_FIX가 등락률 순위에도 먹게 처음부터 덮음
     const KG = GAIN && Date.now() - GAIN.at < 15 * 60e3 ? GAIN : null;
-    const gn = KG ? KG.rows.slice(0, 20).map(([, tk, nm, en, p, rt, , dv]) => [tk, nm && nm !== tk ? nm : en, indOf[tk] || "", rt, dv, p]) : V.gn || [];
+    const gn = KG ? KG.rows.slice(0, 50).map(([, tk, nm, en, p, rt, , dv]) => [tk, nm && nm !== tk ? nm : en, indOf[tk] || "", rt, dv, p]) : V.gn || [];
     // 섹터 색(12-10 사용자 "국장 테마별처럼 미장은 섹터별로"): 등락률 순위에 많은 섹터부터 국장 조회순위와 같은 파스텔 12색, 막대·범례 누르면 그 섹터만
     const cnt = new Map();
     for (const g of gn) if (g[2]) cnt.set(g[2], (cnt.get(g[2]) || 0) + 1);
