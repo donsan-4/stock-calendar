@@ -525,7 +525,7 @@ async function viewRank() {
 }
 
 // ── NXT 애프터마켓(15:40~20:00) 레이더 자료 (12-08 사용자 "넥장도 해야지", "다 넥장 nxt krx 다 돌아야돼") → intraday/kis-after.json
-//    대금 = KRX 정규장 마감 대금(kis-latest 마지막 스냅샷) + 그 뒤 NXT에서 더 들어온 대금(NXT 누적 − 처음 본 값 base0)
+//    대금 = KRX 정규장 마감 대금(kis-latest 마지막 스냅샷) + NXT 오늘 누적 대금 전체(프리·정규 시간·애프터) = KRX+NXT 통합. 'after'(애프터 유입 합)만 NXT 누적 − 처음 본 값 base0
 //    등락률·현재가 = NXT 현재(NXT에 없는 종목은 KRX 마감 값 그대로). 고가·시가·저가 막대는 정규장 값.
 //    kis-latest(종목압축·거래대금 줄)는 안 건드림. 앱 레이더는 kis-latest 뒤에 이 파일 스냅샷을 이어 붙여 씀
 async function asnap() {
@@ -545,17 +545,17 @@ async function asnap() {
   const miss = codes.filter((c) => !krx.has(c));
   const krp = new Map(miss.length ? (await multiPrice(miss.map((code) => ({ code })), "J")).map((x) => [x.code, x]) : []);
   const prev = await ghRead("intraday/kis-after.json");
-  const data = prev && prev.date === day ? prev : { date: day, source: "kis NXT after (KRX 마감 + NXT 애프터)", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], base0: {}, snaps: [] };
+  const data = prev && prev.date === day ? prev : { date: day, source: "kis NXT after (KRX 마감 + NXT 오늘 누적 = 통합)", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], base0: {}, snaps: [] };
   const rows = [];
   for (const code of codes) {
     const k = krx.get(code), q = nxp.get(code), j = krp.get(code);
     const nAmt = q?.amt_eok || 0;
     if (q && !(code in data.base0)) data.base0[code] = nAmt;
-    const add = q ? Math.max(0, nAmt - data.base0[code]) : 0;
     const kAmt = k ? k[3] : j?.amt_eok || 0;
     const live = q && q.close > 0;
     const rate = live ? q.ret : k ? k[2] : j?.ret ?? 0;
-    rows.push([code, names.get(code), rate, r1(kAmt + add), k?.[4] ?? j?.high_ret ?? null, k?.[5] ?? null, k?.[6] ?? null, live ? q.close : k?.[7] ?? j?.close ?? null]);
+    // 12-17 사용자(안랩 KRX 3,805억 + NXT 3,822억 = 통합 7,627억인데 앱엔 4천억대): NXT 낮 거래(프리+정규 시간)까지 다 더해 KRX+NXT 통합 대금으로
+    rows.push([code, names.get(code), rate, r1(kAmt + (q ? nAmt : 0)), k?.[4] ?? j?.high_ret ?? null, k?.[5] ?? null, k?.[6] ?? null, live ? q.close : k?.[7] ?? j?.close ?? null]);
   }
   rows.sort((a, b) => b[3] - a[3]);
   const s = rows.slice(0, 90);
