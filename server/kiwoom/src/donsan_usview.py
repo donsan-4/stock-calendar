@@ -26,6 +26,46 @@ GBODY = {"stex_tp": "0", "inds_cd": "000", "inds_cls_tp": "0", "sort_tp": "1", "
 # (키움 등락률 순위엔 시총이 없어 주가+대금으로 거름)
 REG_MIN, EXT_MIN = 50.0, 20.0  # 백만 USD
 MIN_PRICE = 5.0  # USD
+# 12-18 사용자 "시총 1조로" → 시총 $7억↑(약 1조 원) (키움 순위엔 시총이 없어 나스닥 공개 스크리너로 받아 12시간 보관)
+MIN_MCAP = 700e6  # USD
+MCAP_FILE = os.path.join(DIR, "us_mcap.json")
+MCAP_URL = "https://api.nasdaq.com/api/screener/stocks?tableonly=true&download=true"
+
+
+def mcap_map(now):
+    """{티커: 시총 USD}. 12시간 안 받은 게 있으면 그대로, 실패하면 지난 파일, 그것도 없으면 {} (시총 조건 건너뜀)"""
+    old = {}
+    try:
+        with open(MCAP_FILE, encoding="utf-8") as fp:
+            old = json.load(fp)
+        if now.timestamp() - old.get("at", 0) < 12 * 3600:
+            return old.get("mc") or {}
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import requests
+        r = requests.get(MCAP_URL, timeout=30, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
+            "Accept": "application/json", "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"})
+        mc = {}
+        for row in ((r.json().get("data") or {}).get("rows") or []):
+            v = num(row.get("marketCap"))
+            if row.get("symbol") and v:
+                mc[row["symbol"].strip().upper()] = v
+        if len(mc) < 1000:
+            raise RuntimeError(f"시총 {len(mc)}개뿐")
+        with open(MCAP_FILE, "w", encoding="utf-8") as fp:
+            json.dump({"at": int(now.timestamp()), "mc": mc}, fp)
+        log(f"시총 {len(mc)}개 받음 (나스닥)")
+        return mc
+    except Exception as e:  # noqa: BLE001
+        log(f"시총 받기 실패: {e} → 지난 자료 {len(old.get('mc') or {})}개, 1시간 뒤 다시")
+        try:  # 매분 30초씩 기다리지 않게 1시간 뒤에 다시 시도
+            with open(MCAP_FILE, "w", encoding="utf-8") as fp:
+                json.dump({"at": int(now.timestamp()) - 11 * 3600, "mc": old.get("mc") or {}}, fp)
+        except Exception:  # noqa: BLE001
+            pass
+        return old.get("mc") or {}
 
 
 def us_regular(now):
@@ -126,11 +166,13 @@ def main():
         if reg and not grows:  # 키움이 5000 조건을 안 받으면 300으로 받아 아래에서 거름
             g, _, _ = k.post(URL, GTR, GBODY)
             grows = gain_rows(g, 60) if isinstance(g, dict) else []
-        grows = [r for r in grows if (r[7] or 0) >= lim][:30]  # 거래대금 문턱은 여기서 한 번 더 확인
+        mc = mcap_map(now)
+        # 시총 $7억 미만은 뺌. 나스닥 목록에 없는 티커(새 상장 등)는 남김
+        grows = [r for r in grows if (r[7] or 0) >= lim and (not mc or r[1].upper() not in mc or mc[r[1].upper()] >= MIN_MCAP)][:30]
         for i, r in enumerate(grows):
             r[0] = i + 1
         if force:
-            log(f"등락률: {'정규장' if reg else '프리·애프터'} ${lim:g}백만↑ {len(grows)}줄")
+            log(f"등락률: {'정규장' if reg else '프리·애프터'} ${lim:g}백만↑ 시총표 {len(mc)}개 {len(grows)}줄")
         if grows:
             gsnap = {"at": snap["at"], "source": "kiwoom usa20910 (1분)",
                      "fields": ["rank", "tk", "name", "ename", "price", "rate", "qty", "dvM", "ex"], "rows": grows}
