@@ -207,7 +207,7 @@
     return `${sum}<section class="macro usn-box">${head(EN ? "해외 주요뉴스" : "밤사이 미장 뉴스", seg)}${chips}${kChips}<div class="un-list">${list || `<p class="usn-empty">${L.length ? "이 칸엔 기사가 없어요." : "해외 기사를 모으는 중이에요. 5분마다 채워져요."}</p>`}</div><p class="usn-note">${note}</p></section>`;
   }
 
-  let gOpen = false, mvOpen = false;
+  let gN = 10, mvOpen = false; // 12-18 사용자 "10개 보여주고 10개 더보기, 또 10개 더보기"
   const moreBtn = (k, open, n) => `<button type="button" class="usn-more" data-umore="${k}" aria-expanded="${open}">${open ? "접기" : `+${n}개 더보기`}</button>`;
   // ── 주도섹터: 섹터 ETF 24개 등락 + 돈 몰린 업종(+5% 이상 종목 거래대금 합) ──
   function renderSector(D) {
@@ -253,12 +253,12 @@
     // 12-10 사용자 "거래대금이 눈에 잘 안 들어온다": 거래대금은 오른쪽 등락률 아래 굵게. 12-10 사용자 "너무 다 글씨가 잘려": 두 줄로. 윗줄 = 한글 이름(크게) + 티커, 아랫줄 = 섹터 알약 · 가격 · 거래대금. 한글 이름이 없으면(나스닥 자료) 티커가 크게
     const hasKo = (t) => /[가-힣]/.test(t || "");
     // 12-10 사용자 "10등까지만 보이게 하고 접기" (섹터 범례로 고르면 다 보임)
-    const gShow = gOpen || usPick ? gn : gn.slice(0, 10);
+    const gShow = usPick ? gn : gn.slice(0, gN);
     const gRows = gShow.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-gain" data-usd="${esc(s)}" data-usn="${esc(n)}"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><span class="ug-l1">${hasKo(n) ? `<b>${esc(n)}</b><small>${esc(s)}</small>` : `<b>${esc(s)}</b><small>${esc(n)}</small>`}</span><span class="ug-l2">${k ? `<em class="us-ind"${SC.has(k) ? ` style="--vc:${SC.get(k)}"` : ""}>${esc(k)}</em>` : ""}<span>$${p}</span></span></span><span class="ug-r"><i class="${cls(pct)}">${sg(pct)}</i>${dvm != null ? `<b class="ug-amt">${amt(dvm)}</b>` : ""}</span></a>`).join("");
     const gWhen = KGlive ? `<span class="usn-live">실시간</span> ${kHm(KG.at)} 기준 <small class="usn-int">1분마다</small>` : KG ? `${dLb(kDay(KG.at))} ${kHm(KG.at)} 마지막 기준 <small class="usn-int">프리장 열리면 1분마다</small>` : when;
     // 12-18 사용자 "필터 기준 어디 하나 적어놔줘" → "위에 꼭 있어야 하나?" → 아래 안내문에만
     const gNote = KG ? "키움증권 미국주식 전일대비 등락률 상위(1분)예요. 주가 $5 이상, 시총 4천억 이상, 거래대금 300억 이상만 등락률 순으로 보여 줘요. ETF는 빼고, 거래대금은 장중과 장후(애프터장)를 합친 당일 누적이에요. 시총은 나스닥 자료로 하루 두 번 확인해요." : "많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 미국 정규장(한국 23:30~06:00, 서머타임엔 22:30~05:00) 중 10분마다 바뀌고, 장 밖엔 전날 마감 기준이에요.";
-    const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", gWhen)}${usdHintSeen ? "" : `<p class="ug-hint">종목을 누르면 시총, PER 같은 요약 정보가 나와요<button type="button" class="ug-hint-x" aria-label="안내 닫기">×</button></p>`}<div class="ug-top"><div class="ug-tl">${gBar}</div><div class="ug-hd" aria-hidden="true"><span>등락률</span><span>거래대금</span></div></div><div class="ug-list">${gRows}</div>${gn.length > 10 && !usPick ? moreBtn("gn", gOpen, gn.length - 10) : ""}<p class="usn-note">${gNote} 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
+    const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", gWhen)}${usdHintSeen ? "" : `<p class="ug-hint">종목을 누르면 시총, PER 같은 요약 정보가 나와요<button type="button" class="ug-hint-x" aria-label="안내 닫기">×</button></p>`}<div class="ug-top"><div class="ug-tl">${gBar}</div><div class="ug-hd" aria-hidden="true"><span>등락률</span><span>거래대금</span></div></div><div class="ug-list">${gRows}</div>${gn.length > 10 && !usPick ? `<button type="button" class="usn-more" data-umore="gn" aria-expanded="${gN >= gn.length}">${gN >= gn.length ? "접기" : `+${Math.min(10, gn.length - gN)}개 더보기`}</button>` : ""}<p class="usn-note">${gNote} 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
     return viewBox() + gnBox + mvBox + secBox;
   }
 
@@ -503,7 +503,7 @@
     const fl = e.target.closest("[data-fl]");
     if (fl && !e.target.closest("a")) { const k = +fl.dataset.fl; flOpen.has(k) ? flOpen.delete(k) : flOpen.add(k); render(); }
     const um = e.target.closest("[data-umore]");
-    if (um) { if (um.dataset.umore === "gn") gOpen = !gOpen; else mvOpen = !mvOpen; render(); }
+    if (um) { if (um.dataset.umore === "gn") gN = gN >= (GAIN?.rows?.length || 50) || um.getAttribute("aria-expanded") === "true" ? 10 : gN + 10; else mvOpen = !mvOpen; render(); }
     const dc = e.target.closest("[data-dcs],[data-dcq],[data-dcy]");
     if (dc) { if (dc.dataset.dcs) dcaS = dc.dataset.dcs; if (dc.dataset.dcq) dcaAmt = +dc.dataset.dcq; if (dc.dataset.dcy) dcaY = +dc.dataset.dcy; render(); }
     const nk = e.target.closest("[data-nk]");
