@@ -79,7 +79,10 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         NotificationCenter.default.addObserver(self, selector: #selector(becameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(wentBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
 
-        if let u = Push.pendingURL { Push.pendingURL = nil; load(u) } else { load(AppInfo.site) }
+        // 시작 주소: 알림을 눌러 켰으면 그 주소, 시험용 실행 인자(-startURL, 스크린샷 작업)가 있으면 그 주소(돈산만)
+        if let u = Push.pendingURL { Push.pendingURL = nil; load(u) }
+        else if let s = UserDefaults.standard.string(forKey: "startURL"), let u = URL(string: s), AppInfo.hosts.contains(u.host ?? "") { load(u) }
+        else { load(AppInfo.site) }
     }
 
     private func load(_ url: URL) {
