@@ -128,3 +128,6 @@
 {"at":"2026-12-17T19:30:34","name":"티엘비","before":null,"after":"반도체","kind":"auto"}
 {"at":"2026-12-17T19:30:34","name":"코미코","before":null,"after":"반도체","kind":"auto"}
 {"at":"2026-12-17T19:30:34","name":"미코","before":null,"after":"반도체","kind":"auto"}
+{"at":"2026-12-18T19:30:38","name":"삼현","before":null,"after":"로봇","kind":"sectormap"}
+{"at":"2026-12-18T19:30:38","name":"LS ELECTRIC","before":null,"after":"전선/전력설비","kind":"sectormap"}
+{"at":"2026-12-18T19:30:38","name":"LS ELECTRIC","before":null,"after":"전선/전력설비","kind":"auto"}
