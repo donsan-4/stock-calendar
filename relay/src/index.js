@@ -7,11 +7,15 @@
  * 주소(전부 GET, 누구나 읽기만):
  *   /v1/head    → {"b":{"movers-data":"<sha>", "disclosure-data":"<sha>", ...}, "at":<ms>, "age":<ms>}  자료 브랜치(*-data) 최신 번호 한 번에
  *   /v1/health  → "ok"
- * 앞으로 같은 자리에 붙일 것(예약): /v1/push/…(푸시 알림), /v1/me(회원), /v1/sub(유료 확인). 경로 앞 /v1 은 앱과의 약속이라 바꾸지 말 것.
+ *   /v1/push/…  → 푸시 알림(아이폰 앱 APNs + 웹·안드로이드 Web Push) — relay/src/push.js 맨 위 설명
+ * 앞으로 같은 자리에 붙일 것(예약): /v1/me(회원), /v1/sub(유료 확인). 경로 앞 /v1 은 앱과의 약속이라 바꾸지 말 것.
  *
  * 최신 번호 얻는 법: git 기본 주소(info/refs) — GitHub API 가 아니라 한도 60번과 무관, 인증 불필요.
  *   실패하면 GitHub API(시크릿 GH_TOKEN 이 있으면 시간당 5천 번)로, 그것도 안 되면 마지막으로 알던 값(stale:true)을 줌.
  */
+import { PushHub, verifyGithub } from "./push.js";
+export { PushHub };
+
 const REPO = "donsan-4/stock-calendar";
 const FRESH_MS = 5000; // 이 시간 안엔 GitHub 에 다시 안 물음(이 지역 서버 안에서 공유)
 const STALE_MAX = 10 * 60e3; // GitHub 가 안 될 때 옛 값을 줄 수 있는 최대 나이
@@ -22,7 +26,8 @@ let inflight = null;
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
   "Access-Control-Max-Age": "86400",
 };
 const json = (obj, status = 200, maxAge = 3) => new Response(JSON.stringify(obj), {
@@ -78,11 +83,24 @@ async function head(env) {
   }
 }
 
+// 푸시: 보내기(/send)만 인증(GitHub Actions OIDC 또는 Worker 시크릿 PUSH_ADMIN_KEY), 나머지는 한 곳(PushHub)에 그대로 넘김
+async function push(req, env, pathname) {
+  if (!env.PUSH) return json({ error: "push off" }, 503, 0);
+  if (pathname === "/v1/push/send") {
+    const tok = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const admin = env.PUSH_ADMIN_KEY && tok.length > 20 && tok === env.PUSH_ADMIN_KEY;
+    if (!admin && !(await verifyGithub(tok))) return json({ error: "auth" }, 401, 0);
+  }
+  const r = await env.PUSH.get(env.PUSH.idFromName("hub")).fetch(req);
+  return new Response(r.body, { status: r.status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": pathname.endsWith("/latest") ? "public, max-age=5" : "no-store" } });
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "method" }, 405);
     const { pathname } = new URL(req.url);
+    if (pathname.startsWith("/v1/push/")) return push(req, env, pathname);
+    if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "method" }, 405);
     if (pathname === "/v1/health" || pathname === "/") return new Response("ok", { headers: { ...cors, "Cache-Control": "no-store" } });
     if (pathname === "/v1/head") {
       try {

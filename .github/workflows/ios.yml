@@ -1,0 +1,91 @@
+name: 아이폰 앱 만들기
+# donsan.kr 을 감싼 아이폰 앱(ios/ 폴더, Swift + XcodeGen)을 깃허브 맥 서버에서 빌드한다. 사용자 PC(윈도우)엔 맥이 필요 없음.
+# · PR: 서명 없이 시뮬레이터용으로 '컴파일만' 확인
+# · Actions 탭 → "아이폰 앱 만들기" → Run workflow: 서명 + 앱스토어 커넥트(TestFlight)에 바로 업로드
+#   빌드 번호 = 이 워크플로 실행 번호(자동으로 1씩 커짐). 화면 버전은 ios/project.yml 의 MARKETING_VERSION
+# 시크릿(저장소 Settings → Secrets and variables → Actions):
+#   APPLE_TEAM_ID  애플 개발자 팀 ID(10자리)
+#   ASC_KEY_ID · ASC_ISSUER_ID · ASC_KEY_P8   앱스토어 커넥트 API 키(권한 '관리'(Admin)) — .p8 파일 내용을 통째로
+#   → 인증서·프로비저닝 프로파일은 애플 클라우드 서명이 알아서 만듦(따로 안 넣어도 됨)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+concurrency:
+  group: ios-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: 프로젝트 만들기(XcodeGen)
+        working-directory: ios
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: 컴파일 확인(서명 X)
+        working-directory: ios
+        run: |
+          xcodebuild -version
+          xcodebuild build -project Donsan.xcodeproj -scheme Donsan -configuration Release \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO | tail -40
+          exit ${PIPESTATUS[0]}
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: 시크릿 확인
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          miss=""
+          [ -z "$TEAM" ] && miss="$miss APPLE_TEAM_ID"
+          [ -z "$KID" ] && miss="$miss ASC_KEY_ID"
+          [ -z "$ISS" ] && miss="$miss ASC_ISSUER_ID"
+          [ -z "$P8" ] && miss="$miss ASC_KEY_P8"
+          if [ -n "$miss" ]; then echo "::error::시크릿이 아직 없어요:$miss (저장소 Settings → Secrets and variables → Actions)"; exit 1; fi
+          printf '%s\n' "$P8" | tr -d '\r' > "$RUNNER_TEMP/AuthKey.p8"
+          grep -q "BEGIN PRIVATE KEY" "$RUNNER_TEMP/AuthKey.p8" || { echo "::error::ASC_KEY_P8 에 .p8 파일 내용을 '-----BEGIN PRIVATE KEY-----' 줄부터 끝까지 통째로 넣어 주세요"; exit 1; }
+      - name: 프로젝트 만들기(XcodeGen)
+        working-directory: ios
+        run: brew install xcodegen >/dev/null && xcodegen generate
+      - name: 아카이브(서명)
+        working-directory: ios
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          TEAM=$(printf '%s' "$TEAM" | tr -d '\r\n\t "'"'"'')
+          xcodebuild -version
+          xcodebuild archive -project Donsan.xcodeproj -scheme Donsan -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Donsan.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" | tail -60
+          exit ${PIPESTATUS[0]}
+      - name: 앱스토어 커넥트에 업로드
+        working-directory: ios
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          TEAM=$(printf '%s' "$TEAM" | tr -d '\r\n\t "'"'"'')
+          sed "s/TEAM_ID_PLACEHOLDER/$TEAM/" ExportOptions.plist > "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Donsan.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/out" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" | tail -60
+          code=${PIPESTATUS[0]}
+          [ $code -eq 0 ] && echo "### 업로드 완료: 빌드 번호 ${{ github.run_number }} — 10~30분 뒤 앱스토어 커넥트 TestFlight 에 보여요" >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - name: 키 파일 지우기
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"

@@ -3,6 +3,7 @@
  * ------------------------------------------------------------
  *  cd tools && npm install && node build.mjs          ← og.png + data/codes.js + index.html 메타 갱신
  *  node build.mjs --icons                              ← 앱 아이콘(icons/*.png) 다시 만들기
+ *  node build.mjs --ios-icon                           ← 아이폰 앱 아이콘(ios/…/AppIcon-1024.png) 다시 만들기
  *
  * GitHub Actions(.github/workflows/build.yml)가 data/ 가 바뀔 때마다 자동 실행합니다.
  * 크롬 경로는 CHROME_PATH 환경변수로 지정 (없으면 playwright 기본 경로).
@@ -184,6 +185,11 @@ async function main() {
     console.log("✓", path.relative(ROOT, out));
   };
 
+  if (process.argv.includes("--ios-icon")) { // 아이폰 앱(ios/) 아이콘 1024: 꽉 찬 사각(모서리는 iOS가 깎음), 투명 X
+    await shot(iconHtml(1024, { apple: true }), 1024, 1024, rel("ios/Donsan/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png"));
+    await browser.close();
+    return;
+  }
   if (process.argv.includes("--icons")) {
     fs.mkdirSync(rel("icons"), { recursive: true });
     await shot(iconHtml(192), 192, 192, rel("icons/icon-192.png"), true);
