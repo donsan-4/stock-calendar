@@ -25,6 +25,8 @@ async function targets(date) {
   return [...names];
 }
 const hitNames = (items, names) => names.filter((n) => items.some((x) => x.title.includes(n)));
+// 고른 기사 중 그날 실제 돈 든 종목(고가 +10%·대금 300억↑)이 제목에 있는 기사 수
+const hitItems = (items, names) => items.filter((x) => names.some((n) => x.title.includes(n))).length;
 
 const st = await get(`${RAW}/disclosure-data/tgnews.json`).catch(() => null);
 if (st?.listed) listed(st.listed);
@@ -41,7 +43,7 @@ for (const date of process.argv.slice(2)) {
   const ovE = (items) => human.filter((h) => items.some((x) => sameStory(h, x) || sameEvent(h.title, x.title) || similar(h.title, x.title) >= 0.33)).length;
   const inPool = human.filter((h) => log.live.some((x) => sameStory(h, x))).length;
   const T = await targets(date);
-  const row = { date, human: human.length, inPool, old: { n: log.shown.length, sync: ov(log.shown), ev: ovE(log.shown), money: hitNames(log.shown, T).length }, nw: { n: ai.news.length, sync: ov(ai.news), ev: ovE(ai.news), money: hitNames(ai.news, T).length }, targets: T.length };
+  const row = { date, human: human.length, inPool, old: { n: log.shown.length, sync: ov(log.shown), ev: ovE(log.shown), money: hitNames(log.shown, T).length, hitArt: hitItems(log.shown, T) }, nw: { n: ai.news.length, sync: ov(ai.news), ev: ovE(ai.news), money: hitNames(ai.news, T).length, hitArt: hitItems(ai.news, T) }, targets: T.length };
   rows.push(row);
   console.log(`\n=== ${date} 사람 ${row.human}건(후보에 ${inPool}) | 옛 ${row.old.n}건 싱크 ${row.old.sync}(사건 ${row.old.ev}) 돈종목 ${row.old.money}/${T.length} | 새 ${row.nw.n}건 싱크 ${row.nw.sync}(사건 ${row.nw.ev}) 돈종목 ${row.nw.money}/${T.length}`);
   console.log("돈 든 종목:", T.join(", "));
@@ -54,4 +56,5 @@ for (const date of process.argv.slice(2)) {
 const sum = (f) => rows.reduce((a, r) => a + f(r), 0);
 const H = sum((r) => r.human);
 console.log(`\n### 합계(사람 목록 있는 날) 사람 ${H}건 · 후보에 ${sum((r) => r.inPool)} | 옛 싱크 ${sum((r) => r.old.sync)} (${Math.round(100 * sum((r) => r.old.sync) / H)}%) · 새 싱크 ${sum((r) => r.nw.sync)} (${Math.round(100 * sum((r) => r.nw.sync) / H)}%) | 같은 사건 옛 ${sum((r) => r.old.ev)} (${Math.round(100 * sum((r) => r.old.ev) / H)}%) · 새 ${sum((r) => r.nw.ev)} (${Math.round(100 * sum((r) => r.nw.ev) / H)}%) | 돈 종목 옛 ${sum((r) => r.old.money)} · 새 ${sum((r) => r.nw.money)} / ${sum((r) => r.targets)}`);
+console.log(`### 반응: 고른 기사 중 그날 돈 든 종목 기사 옛 ${sum((r) => r.old.hitArt)}/${sum((r) => r.old.n)} · 새 ${sum((r) => r.nw.hitArt)}/${sum((r) => r.nw.n)}`);
 console.log("EVALJSON " + JSON.stringify(rows));

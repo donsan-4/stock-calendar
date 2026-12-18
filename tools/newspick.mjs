@@ -140,6 +140,25 @@ export async function rejectExamples(date, n = 3) {
   return out.slice(-30);
 }
 
+// 반응 예시(12-18 사용자 "여태까지 뉴스 쌓은 게 있는데 주가 반응 있을 만한 뉴스는 니가 보면 알지 않어?"):
+//  movers-data backtest/newsreact/날짜.json(우리가 올린 기사 → 그날 제목 종목 반응)에서 오늘 전 날짜만
+//  움직인 기사 = 제목 종목 고가 +10%↑·대금 평소 2배↑, 반응 없던 기사 = 고가 +3% 미만·대금 1.2배 미만
+export async function reactionExamples(date, days = 12) {
+  const up = [], dn = [];
+  for (let k = 1; k <= days + 6 && up.length + dn.length < 400; k++) {
+    const d = new Date(Date.parse(date + "T00:00:00Z") - k * 864e5).toISOString().slice(0, 10);
+    try {
+      const r = await fetch(`https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/backtest/newsreact/${d}.json`, { signal: AbortSignal.timeout(10000) });
+      if (!r.ok) continue;
+      for (const x of (await r.json()).news || []) for (const c of x.cos || []) {
+        if (c.h >= 10 && c.amtX >= 2) up.push(`${x.title} → ${c.name} 고가 +${Math.round(c.h)}%`);
+        else if (c.h < 3 && c.amtX < 1.2) dn.push(`${x.title} → ${c.name} 고가 ${c.h >= 0 ? "+" : ""}${c.h.toFixed(1)}%`);
+      }
+    } catch { /* 없음 */ }
+  }
+  return { up: [...new Set(up)].slice(0, 40), dn: [...new Set(dn)].slice(0, 30) };
+}
+
 // ctx: { date, moved:Set, hot:[테마], total, bigTotal }
 // 12-18 사용자 "40건이어도 되는데 선별이 중요해" → 기본 40건, 큰 날 45건
 export async function aiPick(ranked, { date, moved = new Set(), hot = [], total = 40, bigTotal = 45, rejects = null } = {}) {
@@ -180,7 +199,7 @@ ${RULES}
   2) slot "상장사": 그 밖의 국내 작은 상장사 첫 공급·양산·수주·공급망 진입·인가·합병·임상 ${SLOT.상장사}건 안팎
   3) slot "빅테크": 美 빅테크·반도체(엔비디아·마이크론·애플·스페이스X·필라델피아 반도체지수·삼성/하이닉스 대형 투자) ${SLOT.빅테크}건 안팎
   4) slot "매크로": 뉴욕증시·금리·환율·유가·지정학·美 대통령 경제 발언·관세·수급 이벤트 ${SLOT.매크로}건 안팎
-  상장사 재료(1·2칸)는 다 넣을 수 없으니 세 기준으로 거른다(12-18 사용자): ① 최근 주도 테마(위 '최근 10거래일 주도 테마'·'최근 주도 종목')와 이어지는가 ② 회사 크기 대비 재료 크기(작은 회사의 첫 공급·양산·대형 수주·글로벌 공급망 진입은 O, 대형주의 흔한 계약·작은 금액은 X) ③ 처음 나온 소식인가(rep:1 = 30시간 전에 이미 나온 소식이면 새 사실이 없는 한 X, 홍보·포부 기사 X). 셋 중 ①을 가장 무겁게, ②·③은 꼭 통과.
+  상장사 재료(1·2칸)는 다 넣을 수 없으니 세 기준으로 거른다(12-18 사용자): ① 최근 주도 테마(위 '최근 10거래일 주도 테마'·'최근 주도 종목')와 이어지는가 ② 회사 크기 대비 재료 크기(작은 회사의 첫 공급·양산·대형 수주·글로벌 공급망 진입은 O, 대형주의 흔한 계약·작은 금액은 X) ③ 처음 나온 소식인가(rep:1 = 30시간 전에 이미 나온 소식이면 새 사실이 없는 한 X, 홍보·포부 기사 X). ②·③은 꼭 통과, ①은 이어지면 우선(최근 주도 테마가 아니어도 ②가 크면 넣음).
   한 칸이 모자라면 다른 칸으로 채우되, 홍보성·추측 기사로 자리를 채우지 않는다(차라리 적게). 그날 시장 전체를 흔드는 큰 이슈가 있으면 big:true 로 ${bigTotal}건까지.
 - 목록은 g(1차 등급, 2=꼭 볼 것) 높은 순, 같은 등급 안에서 n(같은 소식을 다룬 기사 수) 많은 순. n이 적어도 g=2거나 맥락상 중요한 기사(밤사이 후속 발언·수급 이벤트·금리)는 넣을 것. 여러 언론이 크게 다룬 확정 사실(빅테크 신제품 출시, 대기업 투자·인수 완료, 대형 계약·수주)은 관련 테마 전체를 움직이므로 반드시 넣을 것. 놓치면 안 되는 게 1순위, 잡기사를 빼는 게 2순위.
 - 같은 소식(같은 회사·같은 사건)은 한 건만, 제목이 가장 구체적인 것으로.
@@ -189,7 +208,8 @@ ${RULES}
 - tg: 텔레그램 채널 '장전 핵심 뉴스'에 보낼 가장 중요한 7~8건이면 true.
 ${mc.ex.length ? `- 참고: 사람 트레이더가 최근 실제로 고른 기사 제목(이런 결의 기사를 고름):\n  ${mc.ex.join("\n  ")}\n` : ""}결과는 JSON 하나만: {"big":false,"items":[{"i":번호,"slot":"주도"|"상장사"|"빅테크"|"매크로","lane":"시장"|"재료","theme":"테마","tg":true|false}]}`;
   const rej = rejects || await rejectExamples(date);
-  const sys2 = sys.replace("결과는 JSON 하나만:", `${rej.length ? `- 참고: 자동이 올렸지만 사람 트레이더가 고르지 않은 기사 제목(이런 결은 뺌):\n  ${rej.join("\n  ")}\n` : ""}결과는 JSON 하나만:`);
+  const rx = await reactionExamples(date);
+  const sys2 = sys.replace("결과는 JSON 하나만:", `${rej.length ? `- 참고: 자동이 올렸지만 사람 트레이더가 고르지 않은 기사 제목(이런 결은 뺌):\n  ${rej.join("\n  ")}\n` : ""}${rx.up.length ? `- 우리 기록에서 실제로 그날 제목 종목 주가가 크게 움직인 기사(이런 결을 고름):\n  ${rx.up.join("\n  ")}\n` : ""}${rx.dn.length ? `- 우리 기록에서 올렸지만 제목 종목이 반응 없던 기사(이런 결은 뺌):\n  ${rx.dn.join("\n  ")}\n` : ""}결과는 JSON 하나만:`);
   const r = await askJson("당일뉴스 최종", sys2, JSON.stringify(short), 12000);
   if (!r?.items?.length) return null;
   const limit = r.big ? bigTotal : total, out = [], seen = new Set();
