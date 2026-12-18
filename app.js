@@ -2005,7 +2005,9 @@ function liftTitles(root) {
   }
 
   // ── 홈 화면에 추가 ──
-  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  // 아이폰 앱(ios/, WKWebView) 안이면 window.DS_NATIVE 가 있음 → '앱 설치' 자리를 '알림'(앱 알림 설정 열기)으로
+  const native = window.DS_NATIVE && typeof window.DS_NATIVE.settings === "function" ? window.DS_NATIVE : null;
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone || !!native;
   let installEvt = null;
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
   window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; toast("홈 화면에 추가했어요"); });
@@ -2039,9 +2041,16 @@ function liftTitles(root) {
       card.style.top = (r.top > window.innerHeight / 2 ? Math.max(12, r.top - card.offsetHeight - 8) : r.bottom + 8) + "px";
     }
   };
-  $("installBtn").addEventListener("click", () => openAppSheet());
+  if (native) {
+    const ib = $("installBtn");
+    ib.hidden = false;
+    ib.setAttribute("aria-label", "알림 설정"); ib.title = "알림 설정";
+    ib.querySelector("svg").innerHTML = '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>';
+    ib.querySelector(".ib-lbl").textContent = "알림";
+  }
+  $("installBtn").addEventListener("click", () => (native ? native.settings() : openAppSheet()));
   const appLink = $("appSignupLink");
-  if (appLink) { if (su && !su.done()) appLink.hidden = false; appLink.addEventListener("click", (e) => { e.preventDefault(); openAppSheet(appLink); }); }
+  if (appLink) { if (su && !su.done() && !native) appLink.hidden = false; appLink.addEventListener("click", (e) => { e.preventDefault(); openAppSheet(appLink); }); }
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }

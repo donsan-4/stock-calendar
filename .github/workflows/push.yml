@@ -1,0 +1,41 @@
+name: 푸시 보내기
+# 손으로 푸시 알림 시험·발송(아이폰 앱 + 웹·안드로이드 앱). '미리보기만'을 켜면 실제로 안 보내고 받을 사람 수만 셈.
+# 자동 발송은 다른 워크플로에서 tools/push.mjs 를 부르면 됨(permissions: id-token: write 필요)
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "종류"
+        type: choice
+        options: [brief, alert, event]
+        default: alert
+      title:
+        description: "제목"
+        required: true
+      body:
+        description: "내용"
+        default: ""
+      url:
+        description: "누르면 열 주소(donsan.kr 만)"
+        default: "https://donsan.kr/?ref=push"
+      dry:
+        description: "미리보기만(안 보냄)"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: 보내기
+        env:
+          TOPIC: ${{ inputs.topic }}
+          TITLE: ${{ inputs.title }}
+          BODY: ${{ inputs.body }}
+          URL: ${{ inputs.url }}
+        run: node tools/push.mjs --topic "$TOPIC" --title "$TITLE" --body "$BODY" --url "$URL" ${{ inputs.dry && '--dry' || '' }}

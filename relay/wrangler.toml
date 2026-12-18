@@ -6,3 +6,12 @@ workers_dev = true
 
 # 나중에 api.donsan.kr 로 옮길 때(donsan.kr 이 Cloudflare DNS 에 있을 때만) 아래 주석을 풀면 됨
 # routes = [{ pattern = "api.donsan.kr", custom_domain = true }]
+
+# 푸시 알림 구독 목록·보낸 알림 기록(SQLite Durable Object, 무료 요금제 가능) — relay/src/push.js
+[[durable_objects.bindings]]
+name = "PUSH"
+class_name = "PushHub"
+
+[[migrations]]
+tag = "v1-push"
+new_sqlite_classes = ["PushHub"]
