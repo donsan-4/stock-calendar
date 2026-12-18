@@ -260,8 +260,9 @@
    "date": "2026-12-18",
    "mode": "post",
    "rev": 2,
-   "status": "publishing",
-   "made": "2026-12-18T08:06:18.211Z"
+   "status": "published",
+   "made": "2026-12-18T08:06:18.211Z",
+   "published": "2026-12-18T10:38:38.255Z"
   }
  },
  "candidates": [
