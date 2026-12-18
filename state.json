@@ -244,6 +244,17 @@
    "dir": "https://cdn.jsdelivr.net/gh/donsan-4/stock-calendar@6f57bf1e25f5a9bc27279881403c9cf6a3507280/content/2026-12-18-pre/",
    "cards": 13,
    "announced": "2026-12-17T21:35:51.255Z"
+  },
+  "2026-12-18-am": {
+   "date": "2026-12-18",
+   "mode": "am",
+   "rev": 1,
+   "status": "draft",
+   "made": "2026-12-18T02:48:02.437Z",
+   "shots": [
+    "1-종목압축.jpg",
+    "2-실시간주도테마.jpg"
+   ]
   }
  },
  "candidates": [
