@@ -811,7 +811,7 @@ function liftTitles(root) {
         <div class="ld2-h"><span class="ld2-th"><i></i>${esc(s.name)}</span><span class="ld2-tag">주도${i + 1}</span></div>
         <ul class="ld2-st">${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
         ${s.reason ? `<p class="ld2-r">${esc(s.reason)}</p>` : ""}
-      </section>`).join("")}</div><p class="krx-note">주도주는 등락률이 아니라 거래대금(돈) 기준 · 시세는 KRX 정규장 종가 기준 · NXT 애프터마켓 미반영</p>`;
+      </section>`).join("")}</div><p class="krx-note">주도주는 등락률이 아니라 거래대금(돈) 기준 · 등락률은 KRX 정규장 종가 · 대금은 KRX+NXT 통합</p>`;
 
     // 코멘트 안의 '---' 한 줄 = 여기까지 보이고 나머지는 '더 보기'로 접기
     if (L.comment) {
@@ -1597,7 +1597,7 @@ function liftTitles(root) {
       + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span></p>`
       + (staleNote ? `<p class="fl-warn">${staleNote}</p>` : "")
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
-      + `<p class="fl-note"><span>${prev && !late ? "9시 장 시작 후 오늘 종목으로 바뀝니다 · " : ""}5분마다 갱신 · KRX 정규장 기준(NXT 미반영) · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p>${amN ? `<p class="fl-am-row"><span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span></p>` : ""}</div>`;
+      + `<p class="fl-note"><span>${prev && !late ? "9시 장 시작 후 오늘 종목으로 바뀝니다 · " : ""}5분마다 갱신 · 대금은 KRX+NXT 통합(장 끝난 뒤엔 NXT 애프터마켓 포함) · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p>${amN ? `<p class="fl-am-row"><span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span></p>` : ""}</div>`;
     box.classList.toggle("open", fo);
     box.hidden = false;
     placeFlow();
