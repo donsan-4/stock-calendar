@@ -108,8 +108,9 @@
     if (tot) $("rdMix").innerHTML = `<div class="mx-bar">${themes.map((t, i) => val(t) > 0 ? `<i style="flex:${val(t)};--tc:${COLORS[i] || "var(--line-strong)"}"></i>` : "").join("")}${sortBy === "sum" && R.solo.length ? `<i class="etc" style="flex:${R.solo.reduce((a, x) => a + x.amt, 0)}"></i>` : ""}</div>`
       + `<div class="mx-lg">${themes.slice(0, 5).map((t, i) => `<span style="--tc:${COLORS[i]}"><i></i>${esc(t.name)} <b>${Math.round((val(t) / tot) * 100)}%</b></span>`).join("")}</div>`;
     $("rdGrid").innerHTML = themes.map((t, i) => card(t, i)).join("") + (R.minor || []).map(minorCard).join("") + R.solo.map(soloCard).join("");
-    $("rdBigSec").hidden = !R.bigs.length;
-    $("rdBig").innerHTML = R.bigs.map((x) => `<span>${stk(x)}<span class="r">+${x.rate.toFixed(1)}%</span> <span class="a">${money(x.amt)}</span></span>`).join("");
+    const BG = [...(R.mega?.stocks || []), ...R.bigs]; // 12-18 반도체 대형주(R.mega)도 이 칸에
+    $("rdBigSec").hidden = !BG.length;
+    $("rdBig").innerHTML = BG.map((x) => `<span>${stk(x)}<span class="r${x.rate < 0 ? " dn" : ""}">${x.rate > 0 ? "+" : ""}${x.rate.toFixed(1)}%</span> <span class="a">${money(x.amt)}</span></span>`).join("");
     // 종가 고가권(14:30부터): 주도 테마 안에서 고가 근처에 머무는 종목
     const NH = R.t >= "14:30" ? R.nearHigh : [];
     $("rdNhSec").hidden = !NH.length;
