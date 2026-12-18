@@ -30,6 +30,7 @@ export function clusterPool(ranked) {
 const RULES = `맨 위 기준(12-18 사용자): "딱 보고 대중이 봤을 때도 혹하는 기사". 제목만 읽고 개인 투자자가 '어, 이거 오르겠는데?' 하고 기대감(상승 기대 심리)이 드는가.
   혹함 예: 자화전자 '글로벌 휴머노이드 TOP3' 동시 입성 임박, 메타 최고 파트너사 1위로 매드업 선정, 엔비디아 12% 폭등, 4대 은행 다 해킹, 삼기 휴머노이드 프레임 6배 추가 수주, 한국피아이엠 美 휴머노이드 소재 양산.
   안 혹함 예: 보험사 해약환급금준비금 제도 세부, 지방 산단 예산, 정책 기금 출범 일반론, 대기업 계열사 지분 정리, 홍보성 포부·행사 기사.
+왜 고르나(지니어스G 4년 반 치에서 읽은 이유): 사람은 그때 시장을 끌고 가는 내러티브(시황)의 키워드를 따라 고른다. 큰 사건 → 그 사건 때문에 국내에서 수혜·반사이익을 볼 회사로 이어지는 기사를 고른다(예: 중동 헬륨 공급 우려 → 국내 헬륨 추출 기술 회사, AI 데이터센터 전력 병목 → 전력 부품 공급망 진입 회사, 금융권 AI 해킹 사태 → 보안주, 젠슨 황 방한 → 로봇·AI, 中 희토류 통제 → 희토류 재활용). 그래서 아래 '지금 시황 키워드'와 이어지는 기사, 그 키워드의 국내 수혜 회사 기사를 먼저 본다.
 그다음 기준: "이 뉴스가 한국 증시(코스피·코스닥)의 어느 종목·테마 주가를 움직일 수 있나". 트레이더가 장 시작 전에 꼭 알아야 할 뉴스만.
 - 시장 칸: 뉴욕증시 마감·美 특징주·필라델피아 반도체지수, 美 금리·연준, 유가·원자재, 환율·관세·수출통제, 지정학(전쟁·휴전·제재·중동·북한 도발·셧다운). 매크로를 움직이는 지정학 속보는 꼭 넣음.
 - 재료 칸: 상장사 단위 재료(수주·공급계약·첫 공급·양산·인수합병·지분 투자 완료·임상·허가·기술이전·자사주), 빅테크 큰 소식(엔비디아·오픈AI·앤트로픽·테슬라 신제품·출시·실적)과 그 수혜 테마, 정부 돈 정책(증안펀드·밸류업·세액공제). 어제 돈이 들어온 종목(mv 표시)의 새 재료는 우선. 작은 상장사의 의미 있는 첫 공급·채택은 큰 회사의 흔한 소식보다 우선.
@@ -103,7 +104,8 @@ export function marketContext(date) {
 }
 
 // 칸 배분(12-18 사용자 "자리를 정해 두기 … 이게 진짜 중요하다고"): 기본 40건 = 주도 테마 공급망 12 + 작은 상장사 재료 12 + 美 빅테크·반도체 8 + 매크로·지정학 8
-export const SLOT = { 주도: 12, 상장사: 12, 빅테크: 8, 매크로: 8 };
+//  → 12-18 사용자 "퍼센티지를 니가 매기지 말고": 칸은 종류 표시로만 쓰고 건수는 정하지 않음(그날 시황 따라 AI가 정함)
+export const SLOT = { 주도: 1, 상장사: 1, 빅테크: 1, 매크로: 1 };
 
 // 규칙 점수 상위(그룹 앞쪽 = liveFill 점수 순) 중 '어제 주도 테마의 국내 상장사 재료' 또는 '어제 움직인 종목 재료'를 골라 AI 결과에 없으면 되살림
 const MAT = /수주|공급|계약|양산|납품|진입|입성|합병|인수|증설|투자|특허|인가|허가|승인|라이선스|기술이전|기술수출|임상|3상|첫|최초|독점|협력|파트너|채택|선정|통과/;
@@ -143,6 +145,24 @@ export async function rejectExamples(date, n = 3) {
   return out.slice(-30);
 }
 
+// 지금 시황 키워드(12-18 사용자 "왜 이 기사를, 왜 이 키워드를 골랐나가 핵심", "키워드 위주로, 시황 위주로"):
+//  지니어스G 4년 반 치를 달별로 보니 고른 기사는 그때 시장을 끌던 내러티브의 키워드를 따라감
+//  (25-10 희토류·APEC·조선 / 26-03 이란·호르무즈·헬륨 / 26-06 젠슨·피지컬AI·MLCC / 26-10~11 해킹·앤트로픽·데이터센터 / 26-12 양자내성암호·휴머노이드·공급망)
+//  → 최근 10일 사람이 고른 기사 제목에서 '오늘 후보 전체보다 유난히 자주 나온 낱말'을 뽑아 지금 시황 키워드로 씀(정해 둔 목록 아님, 매일 바뀜)
+const KSTOP = new Set("기자 뉴스 단독 속보 종합 오늘 올해 내년 전년 대비 관련 국내 글로벌 최대 확대 추진 강화 개발 시장 기업 사업 위해 통해 이후 지난 최근 가장 위한 대한 따른 것으로 규모 억원 조원 만에".split(" "));
+export const kwToks = (t) => { const out = new Set(); for (let w of String(t).replace(/\[[^\]]*\]|\([^)]*\)/g, " ").match(/[가-힣A-Za-z0-9]+/g) || []) { w = w.replace(/(은|는|이|가|을|를|의|에|에서|으로|로|와|과|도|만|까지|부터|한|된|하는)$/, ""); if (w.length >= 2 && !KSTOP.has(w) && !/^\d+$/.test(w)) out.add(w); } return out; };
+export function marketKeywords(date, pool, days = 10) {
+  const P = loadWin("data/premarket.js").PREMARKET || {};
+  const ds = Object.keys(P).filter((d) => d < date).sort().slice(-days);
+  const pc = new Map(), dayOf = new Map(); let pn = 0;
+  for (const d of ds) for (const n of P[d].news || []) { pn++; for (const w of kwToks(n.title)) { pc.set(w, (pc.get(w) || 0) + 1); (dayOf.get(w) || dayOf.set(w, new Set()).get(w)).add(d); } }
+  const cc = new Map(); for (const x of pool) for (const w of kwToks(x.title)) cc.set(w, (cc.get(w) || 0) + 1);
+  const N = pool.length || 1;
+  return [...pc].filter(([w, k]) => k >= 3 && dayOf.get(w).size >= 2)
+    .map(([w, k]) => [w, (k / pn) / (((cc.get(w) || 0) + 3) / N)]).filter(([, r]) => r >= 3)
+    .sort((a, b) => b[1] - a[1]).slice(0, 40).map(([w]) => w);
+}
+
 // 반응 예시(12-18 사용자 "여태까지 뉴스 쌓은 게 있는데 주가 반응 있을 만한 뉴스는 니가 보면 알지 않어?"):
 //  movers-data backtest/newsreact/날짜.json(우리가 올린 기사 → 그날 제목 종목 반응)에서 오늘 전 날짜만
 //  움직인 기사 = 제목 종목 고가 +10%↑·대금 평소 2배↑, 반응 없던 기사 = 고가 +3% 미만·대금 1.2배 미만. 12-18 사용자 "반응이 있었다 없었다는 니가 알 수가 없을 거야" → 정답이 아니라 참고 예시로만
@@ -169,8 +189,9 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   const groups = clusterPool(dropStaleWraps(ranked));
   const mc = marketContext(date);
   const dow = WD[new Date(`${date}T00:00:00Z`).getUTCDay()];
+  const mkw = marketKeywords(date, ranked);
   const hotAll = [...new Set([...hot, ...mc.hotThemes, ...mc.recentThemes.map((x) => x.replace(/\(\d+일\)$/, ""))])];
-  const ctx = `오늘은 ${date}(${dow}) 한국 장 시작 전.${dow === "일" ? " 일요일판: 주말 사이 미장·지정학·매크로와 월요일 국장에 영향 줄 재료 위주." : ""}${hotAll.length ? ` 어제 주도 테마: ${hotAll.join(", ")}.` : ""}${mc.recentThemes.length ? ` 최근 10거래일 주도 테마(주도한 날 수): ${mc.recentThemes.join(", ")}.` : ""}${mc.recentStocks.length ? ` 최근 주도 종목: ${mc.recentStocks.join(", ")}.` : ""}${moved.size ? ` 어제 돈 들어온 종목: ${[...moved].slice(0, 40).join(", ")}.` : ""}${mc.why.length ? `\n어제(${mc.day}) 국장 테마별 오른 이유(이 재료의 후속 뉴스가 오늘 기대 심리를 만든다):\n- ${mc.why.join("\n- ")}` : ""}`;
+  const ctx = `오늘은 ${date}(${dow}) 한국 장 시작 전.${dow === "일" ? " 일요일판: 주말 사이 미장·지정학·매크로와 월요일 국장에 영향 줄 재료 위주." : ""}${hotAll.length ? ` 어제 주도 테마: ${hotAll.join(", ")}.` : ""}${mc.recentThemes.length ? ` 최근 10거래일 주도 테마(주도한 날 수): ${mc.recentThemes.join(", ")}.` : ""}${mc.recentStocks.length ? ` 최근 주도 종목: ${mc.recentStocks.join(", ")}.` : ""}${mkw.length ? `\n지금 시황 키워드(최근 사람이 고른 기사에 유난히 자주 나온 낱말, 매일 바뀜): ${mkw.join(", ")}.` : ""}${moved.size ? ` 어제 돈 들어온 종목: ${[...moved].slice(0, 40).join(", ")}.` : ""}${mc.why.length ? `\n어제(${mc.day}) 국장 테마별 오른 이유(이 재료의 후속 뉴스가 오늘 기대 심리를 만든다):\n- ${mc.why.join("\n- ")}` : ""}`;
   // 점수 상위 묶음은 1차를 건너뛰고 바로 후보로(규칙이 잘 잡는 시장 기사 등), 나머지는 Haiku가 훑음
   const ids = await screen(groups, ctx, mc.ex);
   if (!ids) return null;
@@ -184,6 +205,10 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   // 최종 후보: 규칙 상위 60 + 확정 소식 + 1차 a등급 전부 + b등급은 규칙 점수 순으로 채워 많아야 SHORT_MAX개(예전엔 1,300개라 최종 모델이 n 많은 것만 봄)
   const SHORT_MAX = 420;
   const base = [...new Set([...groups.slice(0, 60).map((_, i) => i), ...mustOne, ...[...ids].filter(([, g]) => g === 2).map(([i]) => i)])];
+  // 시황 키워드가 든 묶음은 1차 등급이 없어도 최종 후보로(키워드 수 많은 순 최대 120)
+  const kwSet = new Set(mkw);
+  const kwIdx = groups.map((g, i) => [i, [...kwToks(g.lead.title)].filter((w) => kwSet.has(w)).length]).filter(([i, k]) => k >= 1 && !base.includes(i)).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 120).map(([i]) => i);
+  base.push(...kwIdx);
   const rest = [...ids].filter(([i, g]) => g === 1 && !base.includes(i)).map(([i]) => i).sort((a, b) => a - b);
   const shortIdx = [...base, ...rest].slice(0, Math.max(SHORT_MAX, base.length));
   const grade = (i) => ids.get(i) || (i < 60 || mustOne.includes(i) ? 1 : 0);
@@ -197,11 +222,11 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   short.sort((a, b) => b.g - a.g || b.n - a.n);
   const sys = `너는 한국 주식 단타 트레이더다. 장 시작 전 '당일뉴스' 목록을 최종으로 고른다. ${ctx}
 ${RULES}
-- 자리부터 나눈다(12-18 사용자 "이게 진짜 중요하다고"). 기본 ${total}건을 네 칸에 나눠 채우고, 칸마다 slot 으로 표시:
-  1) slot "주도": 어제 돈이 몰린 주도 테마(${hotAll.join(", ") || "어제 주도 테마"})의 공급망·수주·후속 기사 ${SLOT.주도}건 안팎. 테마마다 여러 건, 상장사 이름이 제목 앞에 오는 구체적 재료 우선
-  2) slot "상장사": 그 밖의 국내 작은 상장사 첫 공급·양산·수주·공급망 진입·인가·합병·임상 ${SLOT.상장사}건 안팎
-  3) slot "빅테크": 美 빅테크·반도체(엔비디아·마이크론·애플·스페이스X·필라델피아 반도체지수·삼성/하이닉스 대형 투자) ${SLOT.빅테크}건 안팎
-  4) slot "매크로": 뉴욕증시·금리·환율·유가·지정학·美 대통령 경제 발언·관세·수급 이벤트 ${SLOT.매크로}건 안팎
+- 자리 종류(12-18 사용자 "이게 진짜 중요하다고", 단 "퍼센티지를 니가 매기지 말고"): 기본 ${total}건을 아래 네 종류로 채우되 몇 건씩인지는 정하지 않는다. 그날 시황이 어디에 쏠렸는지에 따라 정한다. 칸마다 slot 으로 표시:
+  1) slot "주도": 어제 돈이 몰린 주도 테마(${hotAll.join(", ") || "어제 주도 테마"})의 공급망·수주·후속 기사. 테마마다 여러 건, 상장사 이름이 제목 앞에 오는 구체적 재료 우선
+  2) slot "상장사": 그 밖의 국내 작은 상장사 첫 공급·양산·수주·공급망 진입·인가·합병·임상
+  3) slot "빅테크": 美 빅테크·반도체(엔비디아·마이크론·애플·스페이스X·필라델피아 반도체지수·삼성/하이닉스 대형 투자)
+  4) slot "매크로": 뉴욕증시·금리·환율·유가·지정학·美 대통령 경제 발언·관세·수급 이벤트
   상장사 재료(1·2칸)는 다 넣을 수 없으니 세 기준으로 거른다(12-18 사용자): ① 최근 주도 테마(위 '최근 10거래일 주도 테마'·'최근 주도 종목')와 이어지는가 ② 회사 크기 대비 재료 크기(작은 회사의 첫 공급·양산·대형 수주·글로벌 공급망 진입은 O, 대형주의 흔한 계약·작은 금액은 X) ③ 처음 나온 소식인가(rep:1 = 30시간 전에 이미 나온 소식이면 새 사실이 없는 한 X, 홍보·포부 기사 X). ②·③은 꼭 통과, ①은 이어지면 우선(최근 주도 테마가 아니어도 ②가 크면 넣음).
   한 칸이 모자라면 다른 칸으로 채우되, 홍보성·추측 기사로 자리를 채우지 않는다(차라리 적게). 그날 시장 전체를 흔드는 큰 이슈가 있으면 big:true 로 ${bigTotal}건까지.
 - 목록은 g(1차 등급, 2=꼭 볼 것) 높은 순, 같은 등급 안에서 n(같은 소식을 다룬 기사 수) 많은 순. n이 적어도 g=2거나 맥락상 중요한 기사(밤사이 후속 발언·수급 이벤트·금리)는 넣을 것. 여러 언론이 크게 다룬 확정 사실(빅테크 신제품 출시, 대기업 투자·인수 완료, 대형 계약·수주)은 관련 테마 전체를 움직이므로 반드시 넣을 것. 놓치면 안 되는 게 1순위, 잡기사를 빼는 게 2순위.
@@ -220,7 +245,6 @@ ${mc.ex.length ? `- 참고: 사람 트레이더가 최근 실제로 고른 기�
   for (const it of r.items) {
     const g = groups[it.i];
     const sl = SLOT[it.slot] ? it.slot : (it.lane === "시장" ? "매크로" : "상장사");
-    if ((slotN[sl] || 0) >= SLOT[sl] + 4) continue;   // 한 칸이 자리를 다 먹지 않게(홍보성 기사가 자리 차지 방지)
     if (!g || !shortIdx.includes(it.i) || seen.has(it.i) || out.length >= limit) continue;
     if (out.some((o) => sameEvent(o.title, g.lead.title) || similar(o.title, g.lead.title) >= 0.55)) continue;
     seen.add(it.i);
