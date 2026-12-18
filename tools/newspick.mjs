@@ -8,6 +8,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { askJson } from "./claude.mjs";
+import zlib from "node:zlib";
+import { createDecipheriv } from "node:crypto";
+import { newsType } from "./newslabels.mjs";
 import { similar, movedNames } from "./autonews.mjs";
 import { sameEvent, sameDeal, liveFill, leadWords, listed, sectorOf, krListed } from "./tgnews.mjs";
 
@@ -163,6 +166,41 @@ export function marketKeywords(date, pool, days = 10) {
     .sort((a, b) => b[1] - a[1]).slice(0, 40).map(([w]) => w);
 }
 
+// 지니어스G 4년 반 고른 기사(12-18 사용자 "예시라는 게 지니어스G 거잖아", "얼마나 많이 줘야 하냐"):
+//  비공개 자료라 GENIUS_KEY(저장소 시크릿)로 암호화해 movers-data genius/picks.enc 에 둠. 행 = [날짜, 제목, 유형, 표현]
+let GEN = null;
+export async function loadGenius() {
+  if (GEN) return GEN;
+  const k = process.env.GENIUS_KEY; if (!k) return (GEN = []);
+  try {
+    const b = Buffer.from(await (await fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/genius/picks.enc", { signal: AbortSignal.timeout(30000) })).arrayBuffer());
+    const d = createDecipheriv("aes-256-gcm", Buffer.from(k.trim(), "base64"), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28));
+    GEN = JSON.parse(zlib.gunzipSync(Buffer.concat([d.update(b.subarray(28)), d.final()])).toString());
+  } catch (e) { console.log("지니어스G 자료 못 읽음", e.message); GEN = []; }
+  return GEN;
+}
+const noCo = (ty) => String(ty || "기타").split("+").filter((x) => x !== "회사").join("+") || "기타";
+// 유형 배수: 최근 1년 지니어스G가 고른 유형 비율 ÷ 오늘 후보의 유형 비율(1보다 크면 사람이 더 자주 고르는 유형)
+export function typeLift(gen, date, groups) {
+  const from = new Date(Date.parse(date + "T00:00:00Z") - 365 * 864e5).toISOString().slice(0, 10);
+  const g = gen.filter((r) => r[0] < date && r[0] >= from), gc = new Map(), pc = new Map(), ge = new Map(), pe = new Map();
+  for (const r of g) { const t = noCo(r[2]); gc.set(t, (gc.get(t) || 0) + 1); for (const e of String(r[3] || "").split("·").filter(Boolean)) ge.set(e, (ge.get(e) || 0) + 1); }
+  for (const x of groups) { const nt = newsType(x.lead.title); x.ty = nt; const t = noCo(nt.type); pc.set(t, (pc.get(t) || 0) + 1); for (const e of nt.expr) pe.set(e, (pe.get(e) || 0) + 1); }
+  const G = g.length || 1, P = groups.length || 1;
+  const lift = (m1, m2, k) => ((m1.get(k) || 0) + 1) / G / (((m2.get(k) || 0) + 5) / P);
+  for (const x of groups) { let v = Math.log(lift(gc, pc, noCo(x.ty.type))); for (const e of x.ty.expr) v += 0.5 * Math.log(lift(ge, pe, e)); x.tl = +v.toFixed(2); }
+}
+// 비슷한 시황이던 과거 날: 오늘 후보 상위 제목의 낱말과 그날 지니어스G 고른 제목 낱말이 많이 겹친 날 3일
+export function similarDays(gen, date, groups, mkw = [], n = 3, per = 30) {
+  const T = new Map();
+  for (const g of groups.slice(0, 300)) for (const w of kwToks(g.lead.title)) T.set(w, (T.get(w) || 0) + 1);
+  for (const w of mkw) T.set(w, (T.get(w) || 0) + 5);
+  const top = new Set([...T].sort((a, b) => b[1] - a[1]).slice(0, 150).map(([w]) => w));
+  const byDay = new Map(); for (const r of gen) if (r[0] < date) (byDay.get(r[0]) || byDay.set(r[0], []).get(r[0])).push(r);
+  const sc = [...byDay].map(([d, rs]) => { let s = 0; for (const r of rs) for (const w of kwToks(r[1])) if (top.has(w)) s++; return [d, s / Math.sqrt(rs.length), rs]; }).sort((a, b) => b[1] - a[1]).slice(0, n);
+  return sc.map(([d, , rs]) => ({ d, titles: rs.map((r) => r[1]).slice(0, per) }));
+}
+
 // 반응 예시(12-18 사용자 "여태까지 뉴스 쌓은 게 있는데 주가 반응 있을 만한 뉴스는 니가 보면 알지 않어?"):
 //  movers-data backtest/newsreact/날짜.json(우리가 올린 기사 → 그날 제목 종목 반응)에서 오늘 전 날짜만
 //  움직인 기사 = 제목 종목 고가 +10%↑·대금 평소 2배↑, 반응 없던 기사 = 고가 +3% 미만·대금 1.2배 미만. 12-18 사용자 "반응이 있었다 없었다는 니가 알 수가 없을 거야" → 정답이 아니라 참고 예시로만
@@ -190,10 +228,13 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   const mc = marketContext(date);
   const dow = WD[new Date(`${date}T00:00:00Z`).getUTCDay()];
   const mkw = marketKeywords(date, ranked);
+  const gen = await loadGenius();
+  if (gen.length) typeLift(gen, date, groups);
+  const simDays = gen.length ? similarDays(gen, date, groups, mkw) : [];
   const hotAll = [...new Set([...hot, ...mc.hotThemes, ...mc.recentThemes.map((x) => x.replace(/\(\d+일\)$/, ""))])];
   const ctx = `오늘은 ${date}(${dow}) 한국 장 시작 전.${dow === "일" ? " 일요일판: 주말 사이 미장·지정학·매크로와 월요일 국장에 영향 줄 재료 위주." : ""}${hotAll.length ? ` 어제 주도 테마: ${hotAll.join(", ")}.` : ""}${mc.recentThemes.length ? ` 최근 10거래일 주도 테마(주도한 날 수): ${mc.recentThemes.join(", ")}.` : ""}${mc.recentStocks.length ? ` 최근 주도 종목: ${mc.recentStocks.join(", ")}.` : ""}${mkw.length ? `\n지금 시황 키워드(최근 사람이 고른 기사에 유난히 자주 나온 낱말, 매일 바뀜): ${mkw.join(", ")}.` : ""}${moved.size ? ` 어제 돈 들어온 종목: ${[...moved].slice(0, 40).join(", ")}.` : ""}${mc.why.length ? `\n어제(${mc.day}) 국장 테마별 오른 이유(이 재료의 후속 뉴스가 오늘 기대 심리를 만든다):\n- ${mc.why.join("\n- ")}` : ""}`;
   // 점수 상위 묶음은 1차를 건너뛰고 바로 후보로(규칙이 잘 잡는 시장 기사 등), 나머지는 Haiku가 훑음
-  const ids = await screen(groups, ctx, mc.ex);
+  const ids = await screen(groups, ctx, [...mc.ex, ...simDays.flatMap((x) => x.titles.slice(0, 20))]);
   if (!ids) return null;
   // 안전장치(12-13 사용자 "진짜 중요한 걸 놓치면 안 돼"): 1차가 흔들려도 ① 규칙 점수 상위 60 ② 같은 회사·빅네임 이야기를 여러 언론이 다룬 확정 소식(주어 기준 4건↑)은 무조건 최종 후보로
   const subj = (t) => (String(t).replace(/^\[[^\]]{1,12}\]\s*/, "").match(/^['"‘“]?([^\s,…·'"’”]{2,12})[,\s]/) || [])[1] || "";
@@ -209,6 +250,8 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   const kwSet = new Set(mkw);
   const kwIdx = groups.map((g, i) => [i, [...kwToks(g.lead.title)].filter((w) => kwSet.has(w)).length]).filter(([i, k]) => k >= 1 && !base.includes(i)).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 120).map(([i]) => i);
   base.push(...kwIdx);
+  // 사람이 4년 반 동안 후보보다 유난히 자주 고른 유형(배수 큰 순) 최대 120
+  if (gen.length) base.push(...groups.map((g, i) => [i, g.tl || 0]).filter(([i, v]) => v >= 1 && !base.includes(i)).sort((a, b) => b[1] - a[1]).slice(0, 120).map(([i]) => i));
   const rest = [...ids].filter(([i, g]) => g === 1 && !base.includes(i)).map(([i]) => i).sort((a, b) => a - b);
   const shortIdx = [...base, ...rest].slice(0, Math.max(SHORT_MAX, base.length));
   const grade = (i) => ids.get(i) || (i < 60 || mustOne.includes(i) ? 1 : 0);
@@ -218,7 +261,7 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   const newest = Math.max(...ranked.map((x) => Date.parse(x.t + ":00+09:00")).filter(Number.isFinite));
   const old = ranked.filter((x) => newest - Date.parse(x.t + ":00+09:00") > 30 * 3600e3);
   const rep = (t) => old.some((x) => x.title !== t && similar(x.title, t) >= 0.45) ? { rep: 1 } : {};
-  const short = shortIdx.map((i) => ({ i, g: grade(i), ...rep(groups[i].lead.title), t: groups[i].lead.t.slice(5, 16), title: groups[i].lead.title, src: groups[i].lead.src || "", n: cover(groups[i].lead.title), sector: groups[i].lead.sector, ...(groups[i].lead.mv ? { mv: groups[i].lead.mv } : {}) }));
+  const short = shortIdx.map((i) => ({ i, g: grade(i), ...rep(groups[i].lead.title), t: groups[i].lead.t.slice(5, 16), title: groups[i].lead.title, src: groups[i].lead.src || "", n: cover(groups[i].lead.title), ...(groups[i].ty ? { ty: noCo(groups[i].ty.type), tl: groups[i].tl } : {}), sector: groups[i].lead.sector, ...(groups[i].lead.mv ? { mv: groups[i].lead.mv } : {}) }));
   short.sort((a, b) => b.g - a.g || b.n - a.n);
   const sys = `너는 한국 주식 단타 트레이더다. 장 시작 전 '당일뉴스' 목록을 최종으로 고른다. ${ctx}
 ${RULES}
@@ -236,7 +279,8 @@ ${RULES}
 - 순서는 중요한 것부터. items 는 ${total + 20}건까지 중요한 순으로 내도 된다(같은 사건이 겹치면 뒤에서 잘라 씀).
 - theme 은 다음 중 하나: ${THEMES.join(", ")}. 지금 시장이 그 종목을 사고파는 테마로(업종이 아니라).
 - tg: 텔레그램 채널 '장전 핵심 뉴스'에 보낼 가장 중요한 7~8건이면 true.
-${mc.ex.length ? `- 참고: 사람 트레이더가 최근 실제로 고른 기사 제목(이런 결의 기사를 고름):\n  ${mc.ex.join("\n  ")}\n` : ""}결과는 JSON 하나만: {"big":false,"items":[{"i":번호,"slot":"주도"|"상장사"|"빅테크"|"매크로","lane":"시장"|"재료","theme":"테마","tg":true|false}]}`;
+- ty = 기사 유형(빅테크+실적, 삼성·하이닉스+M&A·지분 등), tl = 그 유형을 사람(지니어스G 4년 반)이 후보보다 얼마나 더 자주 골랐나(로그, 클수록 더 자주). 참고 신호.
+${simDays.length ? `- ★ 오늘과 시황이 비슷했던 과거 날, 지니어스G(4년 반 매일 장전뉴스를 고른 트레이더)가 실제로 고른 기사 제목. 이 사람이 비슷한 시황에서 무엇에 끌렸는지 보고 오늘 후보에서 같은 결을 고른다:\n${simDays.map((x) => `  [${x.d}]\n  ${x.titles.join("\n  ")}`).join("\n")}\n` : ""}${mc.ex.length ? `- 참고: 사람 트레이더가 최근 실제로 고른 기사 제목(이런 결의 기사를 고름):\n  ${mc.ex.join("\n  ")}\n` : ""}결과는 JSON 하나만: {"big":false,"items":[{"i":번호,"slot":"주도"|"상장사"|"빅테크"|"매크로","lane":"시장"|"재료","theme":"테마","tg":true|false}]}`;
   const rej = rejects || await rejectExamples(date);
   const rx = await reactionExamples(date);
   const sys2 = sys.replace("결과는 JSON 하나만:", `${rej.length ? `- 참고: 자동이 올렸지만 사람 트레이더가 고르지 않은 기사 제목(이런 결은 뺌):\n  ${rej.join("\n  ")}\n` : ""}${rx.up.length ? `- 참고만(시장 상황 따라 다름): 우리 기록에서 그날 제목 종목이 크게 움직인 기사:\n  ${rx.up.join("\n  ")}\n` : ""}${rx.dn.length ? `- 참고만(반응 없었다고 무조건 뺄 기사는 아님, 혹하는지가 기준): 우리 기록에서 제목 종목이 반응 없던 기사:\n  ${rx.dn.join("\n  ")}\n` : ""}결과는 JSON 하나만:`);

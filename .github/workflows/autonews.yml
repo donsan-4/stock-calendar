@@ -69,6 +69,7 @@ jobs:
         if: steps.wait.outputs.collect == 'yes'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GENIUS_KEY: ${{ secrets.GENIUS_KEY }}
         run: |
           if [ -n "$ANTHROPIC_API_KEY" ]; then
             npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1 \
@@ -79,6 +80,7 @@ jobs:
         if: steps.wait.outputs.collect == 'yes'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GENIUS_KEY: ${{ secrets.GENIUS_KEY }}
           # AI 하루 상한(tools/claude.mjs): market-data 장부를 읽어 오늘 상한을 넘었으면 Claude를 안 부름. 이 실행 비용(약 $0.1)은 로그·news-log 에만 남음
           AI_DAILY_USD: "2"
           AI_COST_FILE: /tmp/ai-cost.json
