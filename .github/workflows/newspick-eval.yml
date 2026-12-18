@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 40
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      NEWSPICK_SCREEN_MODEL: ${{ vars.NEWSPICK_SCREEN_MODEL || '' }}
+      NEWSPICK_SCREEN_MODEL: claude-sonnet-5-5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
