@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 20
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GENIUS_KEY: ${{ secrets.GENIUS_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
