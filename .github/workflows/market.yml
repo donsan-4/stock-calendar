@@ -14,7 +14,7 @@ on:
   push:
     # main만 (작업 브랜치 push가 main 이어달리기를 취소하던 문제, 12-10)
     branches: [main]
-    paths: ["tools/market.mjs", "tools/usmarket.mjs", "tools/usnews.mjs", "tools/usnewsen.mjs", "tools/usdesc.mjs", "tools/usdiv.mjs", "tools/claude.mjs", "tools/usbrief.mjs", "tools/econcal.mjs", "tools/usflash.mjs", "tools/usfix.json", ".github/workflows/market.yml"]
+    paths: ["tools/market.mjs", "tools/usmarket.mjs", "tools/usnews.mjs", "tools/usnewsen.mjs", "tools/usdesc.mjs", "tools/usdiv.mjs", "tools/usmcap.mjs", "tools/claude.mjs", "tools/usbrief.mjs", "tools/econcal.mjs", "tools/usflash.mjs", "tools/usfix.json", ".github/workflows/market.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -67,6 +67,7 @@ jobs:
             git fetch -q origin market-data 2>/dev/null || { echo "[$i] market-data 받기 실패"; continue; }
             git show FETCH_HEAD:market.json > /tmp/old.json 2>/dev/null || echo "{}" > /tmp/old.json
             git show FETCH_HEAD:us-desc.json > /tmp/old-desc.json 2>/dev/null || echo "{}" > /tmp/old-desc.json
+            git show FETCH_HEAD:us-mcap.json > /tmp/old-mcap.json 2>/dev/null || echo "{}" > /tmp/old-mcap.json
             # AI 비용 장부: 이번 실행 첫 판에만 브랜치에서 받고, 그다음은 이 실행이 쌓은 걸 그대로 씀
             [ -f /tmp/ai-cost.json ] || git show FETCH_HEAD:ai-cost.json > /tmp/ai-cost.json 2>/dev/null || echo "{}" > /tmp/ai-cost.json
             cp /tmp/ai-cost.json /tmp/ai-cost-before.json
@@ -79,16 +80,19 @@ jobs:
             # 미장 회사 소개 말풍선(12-10): 화면에 나오는 티커 중 소개 없는 것만 채움. 0 = 새로 채움, 그 밖 = 예전 파일 그대로
             DESC=0
             if timeout 120 node tools/usdesc.mjs /tmp/out/us-desc.json /tmp/old-desc.json /tmp/us-view.json /tmp/us-gain.json /tmp/out/market.json; then DESC=1; else cp /tmp/old-desc.json /tmp/out/us-desc.json; fi
+            # 미장 시총표(12-18, 서버 등락률 순위 시총 필터용): 12시간마다 새로. 0 = 새로 받음
+            MCAP=0
+            timeout 60 node tools/usmcap.mjs /tmp/out/us-mcap.json /tmp/old-mcap.json && MCAP=1 || { [ -s /tmp/out/us-mcap.json ] || cp /tmp/old-mcap.json /tmp/out/us-mcap.json; }
             # 시세(items)와 공포탐욕 점수가 그대로면 올리지 않음 (주말·장 마감 시간 불필요한 커밋 방지)
             cp /tmp/ai-cost.json /tmp/out/ai-cost.json
-            if [ "$DESC" = 0 ] && cmp -s /tmp/ai-cost.json /tmp/ai-cost-before.json && node -e 'const f=require("fs");const o=JSON.parse(f.readFileSync("/tmp/old.json")),n=JSON.parse(f.readFileSync("/tmp/out/market.json")),k=(j)=>JSON.stringify([j.items,j.extra,j.fng&&j.fng.score,j.fred&&[j.fred.netliq,j.fred.hy],j.fng&&j.fng.pc,j.money,j.us,j.usnews,j.usbrief,j.usnsum,j.econ&&j.econ.list,j.usflash&&j.usflash.list]);process.exit(k(o)===k(n)?0:1)'; then
+            if [ "$DESC" = 0 ] && [ "$MCAP" = 0 ] && cmp -s /tmp/ai-cost.json /tmp/ai-cost-before.json && node -e 'const f=require("fs");const o=JSON.parse(f.readFileSync("/tmp/old.json")),n=JSON.parse(f.readFileSync("/tmp/out/market.json")),k=(j)=>JSON.stringify([j.items,j.extra,j.fng&&j.fng.score,j.fred&&[j.fred.netliq,j.fred.hy],j.fng&&j.fng.pc,j.money,j.us,j.usnews,j.usbrief,j.usnsum,j.econ&&j.econ.list,j.usflash&&j.usflash.list]);process.exit(k(o)===k(n)?0:1)'; then
               echo "[$i] 변동 없음 — 업로드 생략"; continue
             fi
             ( cd /tmp/out
               git init -q -b market-data
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git add market.json us-desc.json ai-cost.json
+              git add market.json us-desc.json ai-cost.json us-mcap.json
               git commit -q -m "시장 지표 $(date -u +%FT%TZ)"
               git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" market-data ) && echo "[$i] 업로드 완료"
           done

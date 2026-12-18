@@ -22,7 +22,58 @@ GTR = "usa20910"
 GBODY = {"stex_tp": "0", "inds_cd": "000", "inds_cls_tp": "0", "sort_tp": "1", "stk_tp": "1", "stk_cnd": "0",
          "pric_cnd": "0", "trde_prica_cnd": "300", "trde_qty_tp": "0"}
 # 12-11 사용자 "너무 적은 거 아냐? 미장인데" → 정규장 $5천만↑(약 650억), 프리·애프터 $300만↑(약 39억), 낮춰서 채우기 없음
-REG_MIN, EXT_MIN = 50.0, 3.0  # 백만 USD
+# 12-18 사용자 "잡주들만 있어서 대금기준 타이트하게" → 프리·애프터 $2천만↑(약 290억)로 올리고, 1분시황 '전일 미장'과 같이 주가 $5↑만
+# (키움 등락률 순위엔 시총이 없어 주가+대금으로 거름)
+# 12-18 사용자 "장중+애프터 합쳐서 거래대금 2000억 이상, 시총 4000억 이상" → 키움 거래량은 당일 누적(정규장+애프터)이라
+# 정규장·애프터 모두 $1.37억↑(약 2천억 원). 프리장은 그날 거래가 막 시작돼 $2천만↑ 유지
+# 12-18 사용자 "거래대금은 표기만 하고 등락률로 줄세우는거지" → 대금은 거르지 않고 표시만. 키움 요청엔 거래 없는 종목만 빼는 $300만 바닥
+# 12-18 사용자 "4000억 때 사서 1조대 팔고 싶은 인베스터는?"(시총 4천억 유지) + 거래 얇은 종목(LIS 대금 60억에 +33%) 거르기 → 당일 누적 대금 약 100억↑
+# 12-18 09:06 사용자 "대금필터 200억하자" → 09:17 "300억으로 하자"
+GAIN_FLOOR = 20.5  # 백만 USD (약 300억 원)
+MIN_PRICE = 5.0  # USD
+# 12-18 사용자 "시총기준 4000억 하자" → 시총 $2.75억↑(약 4천억 원) (키움 순위엔 시총이 없어 GitHub가 만든 나스닥 시총표 us-mcap.json을 받아 12시간 보관)
+MIN_MCAP = 275e6  # USD
+MCAP_FILE = os.path.join(DIR, "us_mcap.json")
+MCAP_URL = "https://api.github.com/repos/donsan-4/stock-calendar/contents/us-mcap.json?ref=market-data"
+
+
+def mcap_map(now):
+    """{티커: 시총 USD}. 12시간 안 받은 게 있으면 그대로, 실패하면 지난 파일, 그것도 없으면 {} (시총 조건 건너뜀)"""
+    old = {}
+    try:
+        with open(MCAP_FILE, encoding="utf-8") as fp:
+            old = json.load(fp)
+        if old.get("mc") and now.timestamp() - old.get("at", 0) < 12 * 3600:
+            return old["mc"]
+        # 비어 있으면(지난번 실패) 10분 지나면 다시 받음 (12-18: 옛 코드의 실패 기록이 1시간 막던 것 고침)
+        if not old.get("mc") and now.timestamp() - os.path.getmtime(MCAP_FILE) < 600:
+            return {}
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        # 12-18: 서버에서 나스닥 직접 요청은 응답이 없어서, GitHub Actions(market 작업)가 올린 market-data/us-mcap.json 을 읽음
+        import requests
+        tok = read_token()
+        h = {"Accept": "application/vnd.github.raw"}
+        if tok:
+            h["Authorization"] = f"Bearer {tok}"
+        r = requests.get(MCAP_URL, timeout=30, headers=h)
+        mc = (r.json() or {}).get("mc") or {}
+        if len(mc) < 1000:
+            raise RuntimeError(f"시총 {len(mc)}개뿐 (HTTP {r.status_code})")
+        with open(MCAP_FILE, "w", encoding="utf-8") as fp:
+            json.dump({"at": int(now.timestamp()), "mc": mc}, fp)
+        log(f"시총 {len(mc)}개 받음 (market-data)")
+        return mc
+    except Exception as e:  # noqa: BLE001
+        log(f"시총 받기 실패: {e} → 지난 자료 {len(old.get('mc') or {})}개, 10분 뒤 다시")
+        try:  # 매분 기다리지 않게 10분 뒤에 다시 시도
+            if not old.get("mc"):
+                with open(MCAP_FILE, "w", encoding="utf-8") as fp:
+                    json.dump({"at": 0, "mc": {}}, fp)
+        except Exception:  # noqa: BLE001
+            pass
+        return old.get("mc") or {}
 
 
 def us_regular(now):
@@ -34,6 +85,16 @@ def us_regular(now):
         et = now.astimezone(dt.timezone(dt.timedelta(hours=-5)))
     m = et.hour * 60 + et.minute
     return et.weekday() < 5 and 570 <= m < 960
+
+
+def us_pre(now):
+    """미국 프리장(동부 09:30 전)인지. 정규장 뒤 애프터는 당일 누적이라 정규장 문턱을 씀"""
+    try:
+        from zoneinfo import ZoneInfo
+        et = now.astimezone(ZoneInfo("America/New_York"))
+    except Exception:  # noqa: BLE001
+        et = now.astimezone(dt.timezone(dt.timedelta(hours=-5)))
+    return et.hour * 60 + et.minute < 570
 
 
 def log(msg):
@@ -81,12 +142,12 @@ def num(x):
 
 
 def gain_rows(d, cap=30):
-    """[rank, tk, 한글명, 영문명, 가격, 등락률, 거래량, 거래대금(백만 USD), 거래소] — $1 이상만, 30개"""
+    """[rank, tk, 한글명, 영문명, 가격, 등락률, 거래량, 거래대금(백만 USD), 거래소] — 주가 $5 이상만"""
     out = []
     for r in (d.get("result_list") or []):
         tk = (r.get("stk_cd") or "").strip()
         p, rt, q = num(r.get("cur_prc")), num(r.get("flu_rt")), num(r.get("trde_qty"))
-        if not tk or p is None or p < 1 or rt is None:
+        if not tk or p is None or abs(p) < MIN_PRICE or rt is None:
             continue
         if str(r.get("pred_pre_sig") or "") in ("4", "5") and rt > 0:
             rt = -rt
@@ -116,18 +177,30 @@ def main():
     # 등락률 순위 (실패해도 조회순위는 올림)
     gsnap = None
     try:
-        reg = us_regular(now)
-        lim = REG_MIN if reg else EXT_MIN
-        g, _, _ = k.post(URL, GTR, {**GBODY, "trde_prica_cnd": str(int(lim * 100))})  # 1만 USD 단위
-        grows = gain_rows(g, 60) if isinstance(g, dict) else []
-        if reg and not grows:  # 키움이 5000 조건을 안 받으면 300으로 받아 아래에서 거름
-            g, _, _ = k.post(URL, GTR, GBODY)
-            grows = gain_rows(g, 60) if isinstance(g, dict) else []
-        grows = [r for r in grows if (r[7] or 0) >= lim][:30]  # 거래대금 문턱은 여기서 한 번 더 확인
+        lim = GAIN_FLOOR
+        mc = mcap_map(now)
+
+        def keep(r):  # 대금 약 300억↑, 시총 약 4천억 원↑ (주가 $5↑는 gain_rows에서)
+            return (r[7] or 0) >= lim and (not mc or mc.get(r[1].upper(), 0) >= MIN_MCAP)  # 12-18: 시총표에 없는 종목도 뺌
+
+        def fetch(body):
+            # 12-18: 키움은 한 번에 20여 줄만 줘서 시총·주가로 거르면 몇 개 안 남음 → 다음 쪽(cont-yn)까지 최대 15쪽, 50개 찰 때까지(12-18 사용자 "50위까지")
+            got, seen, cont, nk = [], set(), "N", ""
+            for _ in range(15):
+                g, cont, nk = k.post(URL, GTR, body, cont, nk) if cont == "Y" else k.post(URL, GTR, body)
+                for r in (gain_rows(g, 200) if isinstance(g, dict) else []):
+                    if r[1] not in seen:
+                        seen.add(r[1]); got.append(r)
+                if cont != "Y" or not nk or sum(1 for r in got if keep(r)) >= 50:
+                    break
+            return g, got
+
+        g, grows = fetch({**GBODY, "trde_prica_cnd": str(int(lim * 100))})  # 거래대금 1만 USD 단위, 상승률순
+        grows = [r for r in grows if keep(r)][:50]
         for i, r in enumerate(grows):
             r[0] = i + 1
         if force:
-            log(f"등락률: {'정규장' if reg else '프리·애프터'} ${lim:g}백만↑ {len(grows)}줄")
+            log(f"등락률: 대금 ${lim:g}백만↑(바닥) 시총표 {len(mc)}개 {len(grows)}줄")
         if grows:
             gsnap = {"at": snap["at"], "source": "kiwoom usa20910 (1분)",
                      "fields": ["rank", "tk", "name", "ename", "price", "rate", "qty", "dvM", "ex"], "rows": grows}

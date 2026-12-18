@@ -17,10 +17,11 @@ git fetch -q origin main && git checkout -q origin/main
 python3 tools/tgread/pull.py 1
 ```
 - 인포스탁 기사: `/mnt/project-files/돈산시황-시험/받은시황/<오늘>/인포스탁-<HHMM>.md` (키움 서버가 평일 10:50~13:00 5분마다 받음).
+  인포스탁 '[테마시황] 오전장 특징 테마', '시황레이더'는 **매일 나오는 연재가 아님**(12-16엔 있었고 12-17엔 없었음). 서버가 목록을 제대로 읽고 있는지는 `$B/../tgread/infostock-status.json`(`t` 확인 시각, `listed` 목록 기사 수, `matched` 오전장 관련 수)로 확인. `listed` 가 0이면 수집이 고장, `matched` 가 0이면 그날 기사가 없는 것.
   아직 없고 11:58 전이면 `send_later` 로 5분 뒤 다시. 11:58이 지나도 없으면 웹 검색("인포스탁데일리 오전장 특징 테마 <M월 D일>")으로 찾아보고, 그래도 없으면 돈산 자료만으로 씁니다.
 - 같은 폴더의 주덕 장중 글(09~12시)도 사실 참고만.
 - 돈산 자료 (`B=https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data`):
-  - `$B/intraday/kis-<오늘>.json` → `snaps` 마지막(지금 시각) 항목 `s` = [코드, 이름, 등락률, 거래대금(억), 고가등락률, …]. 오늘 파일이 없거나 snaps가 비었으면 **휴장일이니 쓰지 않고 끝냅니다.**
+  - `$B/intraday/kis-latest.json` → `date` 가 오늘이 아니거나 `snaps` 가 비었으면 **휴장일이니 쓰지 않고 끝냅니다.** `snaps` 마지막(지금 시각) 항목 `s` = [코드, 이름, 등락률, 거래대금(억), 고가등락률, …]. (`kis-<오늘>.json` 은 15:20 뒤에야 생겨서 오전엔 못 씀, 12-17)
   - `$B/intraday/radar-group-<오늘>.json` (테마 묶음과 이유), `radar-theme-<오늘>.json`, `radar-news-<오늘>.json` (종목별 오늘 재료 기사)
   - 지수: `https://raw.githubusercontent.com/donsan-4/stock-calendar/market-data/market.json` (코스피·코스닥 값이 오래됐으면 웹 검색으로 오전 지수 확인, 기준 시각을 붙임)
 - 숫자·사실은 전부 지금 자료나 검색으로 확인한 것만. 학습 지식으로 단정 금지.

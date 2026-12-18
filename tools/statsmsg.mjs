@@ -22,9 +22,10 @@ const text = [
   `📊 돈산 방문 ${day(last.date)}`,
   `일방문자 ${n(tot(last))}명 (국장 ${n(last.dau)}, 미장 ${n(last.us || 0)})`,
   `7일 평균 ${n(w1)}명${w0 ? ` (그 전 7일 ${n(w0)}명, ${pct >= 0 ? "+" : ""}${pct}%)` : ""}`,
-  `설치앱 ${n(last.ref_pwa)} / 다시 온 기기 ${n(last.visit_ret)} / 처음 온 기기 ${n(last.visit_new)}`,
+  `설치앱 ${n(last.ref_pwa + (last.ref_pwa_us || 0))} (국장 ${n(last.ref_pwa)}, 미장 ${n(last.ref_pwa_us || 0)}) / 다시 온 기기 ${n(last.visit_ret)} / 처음 온 기기 ${n(last.visit_new)}`,
   `스레드 ${n(last.ref_threads)} / X ${n(last.ref_x)} / 텔레 ${n(last.ref_telegram)}`,
   `설치 안내 봄 ${n(last.nudge_show || 0)}, 방법 보기 ${n(last.nudge_open || 0)}`,
+  ...(last.cast_play ? [`시황 캐스트 누름 ${n(last.cast_play)}, 25% ${n(last.cast_q1 || 0)}, 절반 ${n(last.cast_half || 0)}, 75% ${n(last.cast_q3 || 0)}, 끝까지 ${n(last.cast_end || 0)}`] : []),
 ].join("\n");
 
 const api = (m, body) => fetch(`https://api.telegram.org/bot${BOT}/${m}`, { method: "POST", body }).then(async (r) => { const j = await r.json(); if (!j.ok) throw new Error(m + " " + JSON.stringify(j)); return j; });

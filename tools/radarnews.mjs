@@ -173,7 +173,9 @@ async function main() {
   if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) { console.log("NAVER 키 없음 — 건너뜀"); return; }
   const day = DAY || kDay();
   const latest = await ghRead("intraday/kis-latest.json");
-  const src = DAY ? (await ghRead(`intraday/kis-${DAY}.json`)) || (await ghRead(`intraday/${DAY}.json`)) || (latest?.date === DAY ? latest : null) : latest;
+  let src = DAY ? (await ghRead(`intraday/kis-${DAY}.json`)) || (await ghRead(`intraday/${DAY}.json`)) || (latest?.date === DAY ? latest : null) : latest;
+  // 12-17 사용자 "반도체쪽 재료붙여", "시장을 바라봐": 장전(NXT 프리마켓 08:00~)엔 장중 파일이 어제 것이라 카드 재료 줄이 비었음 → 오늘 프리마켓 파일로
+  if (src?.date !== day && !DAY) { const p = await ghRead("intraday/kis-pre.json"); if (p?.date === day && p.snaps?.length) src = { ...p, src: "pre" }; }
   if (src?.date !== day) { console.log(`${day} 장중 자료 없음 — 건너뜀`); return; }
   const OUT = `intraday/radar-news-${day}.json`;
   const cache = (await ghRead(OUT)) || {};
@@ -186,6 +188,14 @@ async function main() {
   // 조회순위(한투 마지막 스냅샷 + 키움 latest)에서 3%↑ 오른 종목도 — 앱 조회순위 테마도 '오늘 특징주 뉴스 테마'를 먼저 쓰게(12-08 사용자)
   const kw = DAY ? null : await ghRead("intraday/latest.json");
   for (const f of [src, kw]) { const sn = (f?.date === day ? f.snaps || [] : []).filter((x) => x.view?.length).pop(); for (const r of sn?.view || []) if (r[2] >= 3 && !best.has(r[1])) best.set(r[1], 0); }
+  // 12-17 사용자 "아시아나idt 실시간조회순위 찾아서 넣어": 15:40 뒤 NXT 애프터에 튄 종목(16:37 공시로 +20%)은 재료가 안 붙었음 →
+  //  장 끝난 뒤엔 애프터 조회순위(kis-view.json)와 NXT 애프터 레이더(kis-after.json)의 오른 종목도 후보로
+  if (!DAY && kHM() >= "15:30") {
+    const kv = await ghRead("intraday/kis-view.json").catch(() => null);
+    for (const r of (kv?.date === day ? (kv.snaps || []).at(-1)?.view : null) || []) if (r[2] >= 3 && !best.has(r[1])) best.set(r[1], 0);
+    const ka = await ghRead("intraday/kis-after.json").catch(() => null);
+    for (const r of (ka?.date === day ? (ka.snaps || []).at(-1)?.s : null) || []) if (r[2] >= 5 && r[3] >= 300) best.set(r[1], Math.max(best.get(r[1]) || 0, r[3]));
+  }
   const now = kHM(), mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   try { await sweep(day, cache, DAY ? "15:30" : now, [...best.keys()]); } catch (e) { console.log(`[특징주] 훑기 실패: ${e.message}`); }
   // 12-14 사용자 "화신정공 이 뉴스로 갔다고"(11:25에 못 찾고 11:38 기사가 나옴): 10%↑·대금 300억↑인데 재료 못 찾은 종목은 30분 말고 10분마다 다시
@@ -260,6 +270,8 @@ async function judge(day, now, cache, names, info, dry) {
 - arts에 이유가 없으면 shared(오늘 다른 종목 [특징주] 제목) 중 이 종목에도 같은 재료가 확실히 해당하는 것을 s로(예: 같은 업종 신약 승인 소식에 비만약주 동반 강세). 확실하지 않으면 a=-1, s=-1.
 - th: 테마 이름. 가능하면 목록(themes)의 이름을 그대로 쓰고, 시장이 'OO 관련주'라 부르는 고유 재료(예: 리벨리온)면 그 이름을 씀. 모르겠으면 null.
 - fit: 고른 기사가 그 테마 움직임을 얼마나 잘 설명하나 3=핵심 재료, 2=관련, 1=약함.
+- 돈이 왜 이 테마로 가는지 시장 흐름으로 봐(12-17 사용자 "시장을 바라봐", "왜 돈이 그렇게 움직이는지"): 오늘 주도 테마(lead)나 간밤 미장 강한 섹터와 같은 수요 사슬로 이어지면 그 연결을 써(u=true).
+  예: 반도체가 주도고 美 데이터센터·전력장비주(GE버노바 등)가 올랐으면 전력설비 카드는 "반도체 강세에 AI 인프라 전력설비 동반 상승"(사용자 문구: "~라" 말고 "~에"). 연결 근거(us·lead)가 없으면 쓰지 마.
 - 시장 맥락(arts에도 us에도 공통 재료가 없을 때만): idx(지수 등락률)와 peers(같은 테마인데 카드 밖 대금 상위 종목의 등락률)를 보고 오늘 시장 속 이 카드의 위치를 사실로만 한 줄 써(k=true, a=-1, u=false).
   예: 하이닉스·삼성전자가 빠지는데 카드 종목만 오르면 "반도체 대형주 조정 속 일부 반도체주 강세", 코스피가 2% 넘게 빠지면 "코스피 급락 속 OO 역행 강세". 오른 이유를 지어내지 마(가격 사실만). 쓸 게 없으면 w="".
 - w: 재료 한 줄, 20자 안팎, 네 말로(기사 문장 복사 금지), 가운뎃점 쓰지 말 것. 추측·전망 말고 사실.
@@ -314,8 +326,9 @@ async function themeJudge(day, now, src, cache, dry) {
   const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
   // 12-15 사용자 "뉴스 있으면 붙이고 없으면 지금 시장 상황이 반도체 조정이잖아, '반도체 조정 중 일부 반도체주 강세' 이런 거":
   //  재료 줄이 빈 카드(2종목 카드 포함)도 검사, 공통 재료가 없으면 시장 맥락 한 줄(지수, 같은 테마 대형주 흐름). 빈 줄은 20분마다 다시 봄
-  const cards = (R?.themes || []).filter((t) => t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 3 || (!t.why && t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 1))
-    .filter((t) => !tc[t.name] || mins(now) - mins(tc[t.name].t || "00:00") >= (tc[t.name].w ? 60 : 20)).slice(0, 5);
+  const pre = src.src === "pre"; // 장전엔 오른 폭이 작아도 재료 줄 빈 카드는 다 봄(12-17 전선/전력설비 +3%대 카드가 비었던 일)
+  const cards = (R?.themes || []).filter((t) => t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 3 || (!t.why && (pre || t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 1)))
+    .filter((t) => !tc[t.name]?.fix && (!tc[t.name] || mins(now) - mins(tc[t.name].t || "00:00") >= (tc[t.name].w ? 60 : 20))).slice(0, 5); // 12-17 사용자 "카드재료에 4대은행 해킹 써줘": 사람이 고정(fix)한 재료 줄은 엔진이 안 덮음
   if (!cards.length) return;
   const LOG = `intraday/radar-ai-${day}.json`;
   const led = (dry ? null : await ghRead(LOG)) || { calls: 0 };
@@ -348,11 +361,13 @@ async function themeJudge(day, now, src, cache, dry) {
 - 종목 하나의 계약·수주·공급 기사(예: 가온칩스 296억 계약, OO억 검사장비 공급)를 테마 카드 재료로 고르지 마. 그건 그 종목 재료일 뿐. 지금 대금이 큰 대장 종목들이 같이 오른 이유여야 함.
 - 간밤 미장(us: 마감 요약, 강한·약한 섹터)이 그 테마를 미는 게 분명하면(예: 美 반도체지수 급등 → 국장 반도체 동반 강세) u=true로 하고 w에 그걸 써. 이때 a는 그걸 말하는 기사가 arts에 있으면 그 번호, 없으면 -1.
 - arts에도 us에도 근거가 없거나 공통 재료가 약하면 지어내지 말고 a=-1, u=false, w="" ("뚜렷한 재료 없음" 같은 말을 w에 쓰지 마). 기자 추측성 '수혜 기대'만 있는 기사도, 실제로 여러 종목이 같이 오르는 오늘엔 공통 재료로 볼 수 있음(행사·발표 일정 등 사실이 있을 때).
+- 돈이 왜 이 테마로 가는지 시장 흐름으로 봐(12-17 사용자 "시장을 바라봐", "왜 돈이 그렇게 움직이는지"): 오늘 주도 테마(lead)나 간밤 미장 강한 섹터와 같은 수요 사슬로 이어지면 그 연결을 써(u=true).
+  예: 반도체가 주도고 美 데이터센터·전력장비주(GE버노바 등)가 올랐으면 전력설비 카드는 "반도체 강세에 AI 인프라 전력설비 동반 상승"(사용자 문구: "~라" 말고 "~에"). 연결 근거(us·lead)가 없으면 쓰지 마.
 - 시장 맥락(arts에도 us에도 공통 재료가 없을 때만): idx(지수 등락률)와 peers(같은 테마인데 카드 밖 대금 상위 종목의 등락률)를 보고 오늘 시장 속 이 카드의 위치를 사실로만 한 줄 써(k=true, a=-1, u=false).
   예: 하이닉스·삼성전자가 빠지는데 카드 종목만 오르면 "반도체 대형주 조정 속 일부 반도체주 강세", 코스피가 2% 넘게 빠지면 "코스피 급락 속 OO 역행 강세". 오른 이유를 지어내지 마(가격 사실만). 쓸 게 없으면 w="".
 - w: 재료 한 줄, 20자 안팎, 네 말로(기사 문장 복사 금지), 가운뎃점 쓰지 말 것.
 JSON만: {"r":[{"th":"테마","a":번호또는-1,"u":true또는false,"k":true또는false,"w":"한 줄"}]}`;
-  const res = await askJson("레이더 테마 공통 재료", sys, JSON.stringify({ day, us, idx, cards: pack.map(({ _arts, ...x }) => x) }), 1500);
+  const res = await askJson("레이더 테마 공통 재료", sys, JSON.stringify({ day, us, idx, lead: (R?.themes || []).slice(0, 2).map((t) => ({ th: t.name, w: tc[t.name]?.w || t.why || "" })), cards: pack.map(({ _arts, ...x }) => x) }), 1500);
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   for (const p of pack) {
@@ -574,7 +589,7 @@ async function audit() {
 판단 기준은 업종·본업이 아니라 '오늘 시장이 그 종목을 무슨 재료로 사고 있나'다(현대차가 로봇 재료로 오르면 로봇).
 종목 근거: why = 오늘 오른 이유 기사(약한 기사는 이미 뺌, 없으면 null), mkt = 시장이 최근 그 종목을 실제로 사고판 테마들(특징테마·장마감 기록).
 잡을 실수 세 가지:
-1. 카드에 잘못 들어간 종목: why가 카드 재료(w)·같은 카드 동료들의 why와 다른 재료를 말함(예: 로봇 카드인데 why가 실적·자기 계약·유증·액면병합). → 맞는 다른 카드(to) 또는 개별(to=null).
+1. 카드에 잘못 들어간 종목: why가 카드 재료(w)·같은 카드 동료들의 why와 다른 재료를 말함(예: 로봇 카드인데 why가 실적·유증·액면병합·다른 업종 계약). → 맞는 다른 카드(to) 또는 개별(to=null). 단 그 카드 업종 안의 자기 재료(반도체 카드의 반도체 장비 계약·시설투자·양산 공급, 전력설비 카드의 변압기 생산투자)는 같은 테마의 개별 재료라 카드에 그대로 둬(빼지 마). 테마가 같이 오르는 날 대장주를 자기 기사가 있다고 빼면 안 된다(12-17 한미반도체·심텍·테스 오류).
 2. 카드에서 빠진 주도 종목: solo(개별 이슈로 빠진 종목) 중 why나 mkt가 어떤 카드 재료와 확실히 맞고 대금(amt, 억)이 큰 종목 → 그 카드(to).
 3. 성격이 둘인 종목(예: 의료AI = 바이오이자 AI, 순찰로봇 = 로봇이자 AI)이 오늘 기사·시황이 같이 묶어 부르는 쪽과 다른 카드에 있음 → 오늘 묶어 부르는 쪽 카드로.
 고치지 말 것:
@@ -601,12 +616,14 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
     // 12-16 미래에셋벤처투자 리벨리온→창투사→AI, PS일렉트로닉스 로봇↔개별처럼 5분마다 왔다 갔다 하던 일: Haiku는 30분 안에 고친 종목을 다시 안 건드림
     const mm = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
     if (!sonnet && audit[o.n]?.t && mm(now) - mm(audit[o.n].t) < 30) continue;
+    // 12-17 LG전자·현대모비스 로봇→개별(10시대)→로봇(11시대)처럼 30분 지나 되돌리던 일: Haiku는 앞선 점검이 옮기기 전 자리로 되돌리지 않음(Sonnet만)
+    if (!sonnet && audit[o.n] && "prev" in audit[o.n] && W.Radar.canon(to || "") === W.Radar.canon(audit[o.n].prev || "")) continue;
     const fx = W.SECTOR_FIX?.[o.n] || W.SECTOR_FIX?.[o.n.replace(/\d?우[B-C]?$/, "")];
     if (fx && hit.cur && W.Radar.canon(fx) === W.Radar.canon(hit.cur)) continue; // 사람이 정한 테마 카드면 안 뺌
     if (fx && to && W.Radar.canon(fx) !== W.Radar.canon(to)) continue; // 사람이 정한 테마와 다른 카드로는 안 옮김(12-16 미래에셋벤처투자 창투사→AI 오류)
     if (!to && hit.cur && !hit.x.why && hit.x.mkt.includes(hit.cur)) continue; // 기사 없이 시장 기록 테마를 타는 종목은 안 뺌(매드업)
     if (!to && !hit.cur) continue;
-    audit[o.n] = { to, t: now, by: sonnet ? "s" : "h", ...(typeof o.r === "string" && o.r.trim() ? { r: o.r.replace(/·/g, ", ").trim().slice(0, 30) } : {}) };
+    audit[o.n] = { to, t: now, by: sonnet ? "s" : "h", prev: hit.cur || null, ...(typeof o.r === "string" && o.r.trim() ? { r: o.r.replace(/·/g, ", ").trim().slice(0, 30) } : {}) };
     done.push(`${o.n}: ${hit.cur || "개별"}→${to || "개별"}${audit[o.n].r ? ` (${audit[o.n].r})` : ""}`);
   }
   // 남의 기사가 재료 줄에 붙은 종목(12-15 레인보우로보틱스=에스피지 배당, 삼현=ETF 시황 모음, 엘리스=네오사피엔스): 그 기사를 떼고 링크를 nb에 남겨 다시 안 붙게

@@ -122,8 +122,8 @@ jobs:
               if [ "$(hm)" -ge 0940 ] && [ "$(hm)" -lt 1535 ]; then node tools/kis.mjs inv est || echo "[$i] 수급 추정 실패"; elif [ "$(hm)" -ge 1550 ] && [ "$(hm)" -lt 1900 ]; then node tools/kis.mjs inv close || echo "[$i] 수급 마감 실패"; fi   # 매분 불러도 kis.mjs가 이미 받은 시각이면 바로 끝(12-09: 09:40이 이어달리기 틈에 빠졌던 것)
               # 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 매분(12-08 사용자 "조회순위는 계속 변하잖아"), 새 미분류가 없으면 검색 안 함, 실패해도 수집은 계속
               if [ "$(hm)" -ge 0800 ]; then node tools/autotheme.mjs || true; fi
-              # 레이더 '오늘 왜 오르나' 뉴스(radar.html) — 3분마다, 15:40까지
-              if [ "$(hm)" -ge 0903 ] && [ "$(hm)" -lt 1540 ] && [ $(( i % 3 )) -eq 1 ]; then node tools/radarnews.mjs || true; fi
+              # 레이더 '오늘 왜 오르나' 뉴스(radar.html) — 3분마다, 20:00까지(12-17: NXT 애프터 급등주도 재료, 사용자 원칙 "nxt krx 다 돌아야돼")
+              if [ "$(hm)" -ge 0800 ] && [ "$(hm)" -lt 2000 ] && [ $(( i % 3 )) -eq 1 ]; then node tools/radarnews.mjs || true; fi   # 12-17: 장전(08:00~)도 카드 재료 줄(사용자 "시장을 바라봐")
               # 레이더 자동 점검(12-15 사용자 "니가 자체적으로 한번씩 점검하게 못하니", "장중 5분도 가능?"): 08:00~20:00 5분마다 Haiku,
               #  정규장(09:00~15:30)은 30분마다 Sonnet 크로스체크도. 고침은 radar-group audit → 화면 바로 반영(tools/radarnews.mjs audit)
               mm=$((10#$(TZ=Asia/Seoul date +%M)))

@@ -1674,9 +1674,11 @@ function liftTitles(root) {
       const seen = new Set(rows.map((x) => x.code));
       const same = VR_SRC.find((f) => f && f.date === vDate && (f.snaps || []).includes(snap));
       // 같은 파일 직전 스냅샷은 15분 안쪽만(12-09 16:04 사용자 "이거 왜 비어" — kis-view에 남은 아침 08시대 장전 순위(등락률 빈칸)가 오후에 채움으로 들어옴)
-      const near = (x) => mins({ snap }) - mins({ snap: x }) <= 15;
+      // 지금 순위에 등락률이 있으면 등락률이 전부 0인 순위(NXT 개장 전 08:00 이전)로는 안 채움(12-18 08:01 사용자 "왜 안 나오냐" — 13~20위가 07:59 옛 순위·빈칸)
+      const hasRate = (x) => (x.view || []).some((r) => r[2]);
+      const near = (x) => mins({ snap }) - mins({ snap: x }) <= 15 && (!hasRate(snap) || hasRate(x));
       const pools = [...(same ? same.snaps.filter((x) => x !== snap && x.view?.length && x.t <= snap.t && near(x)).reverse().map((x) => x.view) : []),
-        ...cands.filter((c) => c.date === vDate && c.snap !== snap).map((c) => c.snap.view)];
+        ...cands.filter((c) => c.date === vDate && c.snap !== snap && (!hasRate(snap) || hasRate(c.snap))).map((c) => c.snap.view)];
       for (const v of pools) for (const [code, name, rate, a] of v) {
         if (rows.length >= 20) break;
         if (seen.has(code) || VR_ETF.test(name)) continue;
@@ -1694,7 +1696,11 @@ function liftTitles(root) {
     if (snap.t < "09:00") {
       const ex = new Map();
       VR_SRC.filter((f) => f && f.date === vDate).forEach((f) => (f.snaps || []).slice(-3).forEach((sn) => (sn.vexp || []).forEach(([c, r]) => ex.set(c, r))));
-      rows.forEach((x) => { if (!x.rate) x.rate = ex.has(x.code) ? ex.get(x.code) : null; });
+      // NXT 프리(08:00~) 등락률이 다른 스냅샷(거래대금·등락률 순위, 조회순위)에 있으면 그 값 먼저
+      const nx = new Map();
+      if (snap.t >= "08:00") VR_SRC.filter((f) => f && f.date === vDate).flatMap((f) => (f.snaps || []).filter((x) => x.t >= "08:00" && x.t <= snap.t).slice(-3)).sort((x, y) => y.t.localeCompare(x.t))
+        .forEach((sn) => ["s", "up", "dn", "view"].forEach((k) => (sn[k] || []).forEach((r) => { if (r[2] && !nx.has(r[0])) nx.set(r[0], r[2]); })));
+      rows.forEach((x) => { if (!x.rate) x.rate = nx.has(x.code) ? nx.get(x.code) : ex.has(x.code) ? ex.get(x.code) : null; });
     }
     const cnt = new Map();
     rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });
@@ -2069,4 +2075,11 @@ function liftTitles(root) {
   const inKrSession = kDay >= 1 && kDay <= 5 && kMin >= 540 && kMin < 930 && document.documentElement.dataset.note !== "us";
   const recentTab = Date.now() - (store.get("tabAt", 0) || 0) < 30 * 60e3;
   setTab(hashOn ? state.section : (inKrSession && !recentTab ? "leaders" : store.get("tab", "brief")), { top: true });
+  // 12-17 속도 점검(사용자 "앱이 버벅여"): 당일뉴스 탭을 처음 누를 때 재료 라벨(신연확) 계산이 폰에서 약 0.7~0.9초 걸려 멈칫함
+  //  → 첫 화면이 다 그려진 뒤 폰이 쉬는 틈에 미리 계산해 둠(결과는 snpCache에 그대로, 화면은 안 바뀜)
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+  //  달력 칸(기사 수·테마)도 날짜마다 같은 계산을 쓰므로 최근 40일치를 최신부터 하루씩 나눠서
+  const warm = newsDates.filter((d) => d <= latestNews && d >= ymd(addDays(parse(latestNews), -40))).reverse();
+  const warmNext = () => { const d = warm.shift(); if (!d) return; try { if (PREMARKET[d]) snpOf(d); } catch (e) {} idle(warmNext, { timeout: 4000 }); };
+  setTimeout(() => idle(warmNext, { timeout: 8000 }), 2500);
 })();

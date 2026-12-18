@@ -325,7 +325,7 @@
       const fit = xs.filter((x) => x.news && x.news.hub && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(x.news.w || x.news.title || "")); // 사람이 테마를 고정한 종목은 그 종목 오늘 기사가 곧 카드 재료(창투사 ← 리벨리온 3000억 투자)
       // 12-14 사용자 "로봇은 다들 튀어오르니까 CES 기대감이 낫지 않냐": 여러 종목이 같이 오르는 카드는 Claude가 고른 테마 공통 재료(radar-theme 파일)가 먼저
       const gwk = D.gw.get(k) && !xs.some((x) => D.gw.get(k).includes(base(x.name))) && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(D.gw.get(k)) ? D.gw.get(k) : ""; // 그날 재료 묶음 이유가 있으면 그게 카드 재료 줄(종목 이름이 든 이유는 개별 재료라 안 씀)
-      const tw0 = D.aw?.has(k) ? (D.aw.get(k) ? { w: D.aw.get(k), link: "" } : null) : gwk ? { w: gwk, link: "" } : (W.RADAR_THEME || {})[k]; // 점검이 고친 줄이 맨 먼저
+      const tw0 = (W.RADAR_THEME || {})[k]?.fix ? W.RADAR_THEME[k] : D.aw?.has(k) ? (D.aw.get(k) ? { w: D.aw.get(k), link: "" } : null) : gwk ? { w: gwk, link: "" } : (W.RADAR_THEME || {})[k]; // 사람이 고정한 줄(fix, 12-17 사용자 "카드재료에 4대은행 해킹 써줘") > 점검이 고친 줄
       const tw = tw0?.w && !/약함|없음|뚜렷하지|불분명/.test(tw0.w) && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(tw0.w) && !xs.some((x) => tw0.w.includes(base(x.name))) ? tw0 : null; // 종목 하나 계약·종목 이름 든 줄은 개별 재료 // '공통 재료 약함' 같은 말은 안 보임
       // 12-14 사용자 "자동차에 오리엔트정공 상한가 재료가 붙었는데": 공통 재료가 없을 때 종목 기사로 채우는 건 '관련주'로 부르는 묶음 기사(hub)나 Claude가 그 테마 핵심(fit 3)이라 본 것만. 개별 [특징주]는 종목 줄에만
       const why = (tw?.w ? { name: "", news: { title: tw.w, w: tw.w, link: tw.link } } : null) || (fit.length ? fit.reduce((a, b) => (whyScore(b) > whyScore(a) ? b : a)) : null);
@@ -418,13 +418,21 @@
   //  ① 30분 새 유입 1,000억↑이면서 테마 대금의 20%↑(갑자기 몰림)  ② 새 테마가 1위로  ③ 같은 테마 두 번째·세 번째… 상한가(종목마다 한 번).  ①②는 같은 테마·같은 종류 60분에 한 번만
   // 12-08 사용자 OK: 12시 이후엔 돈이 덜 돌아서 유입 기준 500억, 2위 바뀜도 기록
   const ALERT_IN = 1000, ALERT_IN_PM = 500, ALERT_GAP = 60;
+  // 12-17 속도 점검: 스냅샷마다 build를 다시 돌려 폰에서 1분마다 약 1초 멈춤 → 같은 계산을 조각내 돌릴 수 있게 generator로(결과는 똑같음)
+  //  alerts()는 예전처럼 한 번에 끝까지, 앱(radar-live.js)은 alertsGen으로 25ms씩 나눠 돌림
   function alerts(file, W, nw, at) {
+    const g = alertsGen(file, W, nw, at); let r;
+    do r = g.next(); while (!r.done);
+    return r.value;
+  }
+  function* alertsGen(file, W, nw, at) {
     const times = (file?.snaps || []).filter((x) => x.s?.length && x.t >= "09:05" && (!at || x.t <= at)).map((x) => x.t);
     const out = [], last = new Map();
     let prevTop = null, c2 = null, n2 = 0, rep2 = null, last2 = null;
     const upSeen = new Map();
     for (const t of times) {
       const R = build(file, W, nw, t);
+      yield;
       if (!R) continue;
       const fire = (th, kind, text) => {
         const k = th + "|" + kind, l = last.get(k);
@@ -464,5 +472,5 @@
     return out;
   }
 
-  G.Radar = { build, compare, canon, alerts, dict, cands, clean };
+  G.Radar = { build, compare, canon, alerts, alertsGen, dict, cands, clean };
 })(typeof window !== "undefined" ? window : globalThis);

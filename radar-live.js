@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261216-sg";
+  const V = "20261218-ip";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -131,12 +131,35 @@
     // 12-08 사용자 "시간 바 밀리는 느낌": 알림 계산이 한 번에 ~0.3초(스냅샷마다 레이더 다시 계산) → 자료당 한 번만 계산하고 되감기 땐 그 시각까지만 거름(결과 같음 확인)
     // 1분마다 같은 자료를 새로 받아도(장 끝난 뒤 등) 내용이 같으면 다시 계산 안 함
     const key = `${f.date}|${lastT(f)}|${f.snaps?.length}|${news ? JSON.stringify(news).length : 0}|${window.AUTO_TH ? Object.keys(window.AUTO_TH).length : 0}`;
-    if (ALC.key !== key) { let all = []; try { all = window.Radar.alerts(f, window, news) || []; } catch (e) {} ALC = { key, all }; }
-    const AL = (at ? ALC.all.filter((a) => a.t <= at) : ALC.all.slice()).reverse();
+    // 12-17 속도 점검(사용자 "앱이 버벅여"): 이 계산이 자료가 바뀔 때마다(장중 1분마다) 폰에서 약 0.9초 화면을 멈춰 세움
+    //  → 뒤에서 25ms씩 나눠 계산하고, 끝나면 다시 그림. 그동안은 바로 앞 기록(같은 날짜일 때만)을 그대로 보여 줌
+    if (ALC.key !== key) {
+      if (!window.Radar.alertsGen) { let all = []; try { all = window.Radar.alerts(f, window, news) || []; } catch (e) {} ALC = { key, all }; }
+      else runAlerts(f, news, key);
+    }
+    const all = ALC.key.split("|")[0] === f.date ? ALC.all : [];
+    const AL = (at ? all.filter((a) => a.t <= at) : all.slice()).reverse();
     if (!AL.length) return "";
     const li = (a, i) => `<li class="k-${a.kind}${i >= AL_SHOW ? " fx" : ""}"><span class="t">${esc(a.t)}</span><span class="x">${esc(a.text)}</span></li>`;
     return `<h3 class="sx-h rl-al-h">테마 히스토리 <span class="badge">${AL.length}건</span></h3><div class="card rl-al"><ol class="rd-al">${AL.map(li).join("")}</ol>`
       + (AL.length > AL_SHOW ? `<details class="rl-more"><summary>+${AL.length - AL_SHOW}개 더보기</summary><ol class="rd-al">${AL.slice(AL_SHOW).map((a) => li(a, 0)).join("")}</ol></details>` : "") + `</div>`;
+  }
+  let ALJ = null;
+  function runAlerts(f, news, key) {
+    if (ALJ === key) return;
+    ALJ = key;
+    let it = null;
+    try { it = window.Radar.alertsGen(f, window, news); } catch (e) {}
+    const step = () => {
+      if (ALJ !== key) return; // 더 새 자료로 계산이 다시 시작됨
+      const s = performance.now(); let r = { done: true, value: [] };
+      try { if (it) do r = it.next(); while (!r.done && performance.now() - s < 25); } catch (e) { r = { done: true, value: [] }; }
+      if (!r.done) { setTimeout(step, 0); return; }
+      ALC = { key, all: r.value || [] }; ALJ = null;
+      const re = () => { if (busy) { setTimeout(re, 200); return; } if (ALC.key !== key) return; html = compose(); paint(); };
+      re();
+    };
+    setTimeout(step, 0);
   }
   // 돈 비중 막대(12-08 사용자 "이건 왜 없어졌나"): radar.html과 같은 막대+범례, 개별이슈는 회색
   function mix(R) {
@@ -228,6 +251,9 @@
     if (L[0] === c && L.length > 1) [L[0], L[1]] = [L[1], L[0]]; // 1위 카드는 테마 자리(신규상장은 대금이 커도 2번째부터)
     return L.slice(0, CARDS);
   }
+  // 12-18 사용자 "왜 신규상장이 두번째여", "대금으로 보면 아니자니": 빈칸 채운 카드(조회순위 반도체 2.7조 등)가 신규상장(1,083억)보다 뒤에 붙던 것
+  //  → 1위(레이더 테마 카드)는 그대로, 2번째부터는 채운 카드까지 모두 대금 순
+  const bySum = (out) => (out.length > 1 ? [out[0], ...out.slice(1).sort((a, b) => b.sum - a.sum)] : out);
   function fillCards(R) {
     const cn = (t) => { try { return window.Radar.canon(t) || t; } catch (e) { return t; } };
     const out = withIpo(R), has = new Set(out.map((t) => cn(t.name)));
@@ -243,7 +269,7 @@
     const sg = new Map();
     for (const x of R.solo || []) { if (x.ipo) continue; const t = x.th || x.name; if (!sg.has(t)) sg.set(t, []); sg.get(t).push(x); }
     [...sg.entries()].sort((p, q) => q[1].reduce((s, x) => s + x.amt, 0) - p[1].reduce((s, x) => s + x.amt, 0)).forEach(([t, a]) => add({ name: t, sum: a.reduce((s, x) => s + x.amt, 0), stocks: a, why: a[0].news ? { title: a[0].news.title, link: a[0].news.link } : null }));
-    return out;
+    return bySum(out);
   }
   function watch(R, shown) {
     const V = window.VR_NOW;

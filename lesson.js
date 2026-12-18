@@ -81,7 +81,7 @@
     bar.querySelector(".au-bt span").textContent = `${auFmt(cur)} / ${dur ? auFmt(dur) : c.audioLen || ""}`;
     const pb = bar.querySelector("[data-aubar=toggle]"); if (pb.dataset.on !== String(on)) { pb.dataset.on = String(on); pb.innerHTML = on ? AU_PAUSE : AU_PLAY; pb.setAttribute("aria-label", on ? "일시정지" : "재생"); }
     // 얼마나 듣나(고트카운터): 시작·절반·끝, 회차마다 한 번씩
-    if (dur) for (const [p, key] of [[0.5, "half"], [0.97, "end"]]) if (cur / dur >= p) auCount(key);
+    if (dur) for (const [p, key] of [[0.25, "q1"], [0.5, "half"], [0.75, "q3"], [0.97, "end"]]) if (cur / dur >= p) auCount(key);
   }
   // 아래 바: 듣는 중(닫기 전)이고 듣기 줄이 화면에 안 보일 때만
   function auBarShow() {

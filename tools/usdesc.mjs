@@ -50,6 +50,19 @@ async function nasdaqProfile(sym) {
   };
 }
 
+// 밸류에이션(12-18 사용자 "PE랑 PBR PSR까지 나오면 대박"): stockanalysis.com 종목 통계 페이지의 PE Ratio, PB Ratio, PS Ratio(지난 12개월 기준)
+//  하루 한 번, 화면에 나온 티커만. 적자 등으로 값이 없으면 빈칸
+const VAL_MAX = 15, VAL_AGE = 20 * 36e5;
+async function valuation(sym) {
+  const r = await fetch(`https://stockanalysis.com/stocks/${sym.toLowerCase()}/statistics/`, { headers: { "User-Agent": UA, Accept: "text/html" }, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const t = (await r.text()).replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ");
+  const pick = (lb) => { const m = new RegExp(`\\b${lb}\\s+(-?[\\d,]+\\.?\\d*|n/a)`, "i").exec(t); const v = m && m[1] !== "n/a" ? +m[1].replace(/,/g, "") : null; return Number.isFinite(v) ? v : null; };
+  const v = { pe: pick("PE Ratio"), pb: pick("PB Ratio"), ps: pick("PS Ratio") };
+  if (v.pe == null && v.pb == null && v.ps == null && !/PS Ratio/i.test(t)) throw new Error(`표 못 찾음(${t.length}자)`);
+  return v;
+}
+
 // Claude 한 줄 요약: 여러 회사를 한 번에, 티커 → 한글 한 줄(40자 안팎)
 async function koLines(items) {
   if (!items.length) return {};
@@ -63,22 +76,29 @@ async function koLines(items) {
 // prev: 지난 us-desc.json, want: 화면에 나오는 티커들(ETF 제외)
 export async function usDesc(prev, want, now = Date.now()) {
   const d = { ...(prev?.d || {}) };
-  const need = [...new Set(want)].filter((s) => s && /^[A-Z][A-Z0-9.]{0,6}$/.test(s) && (!d[s] || (d[s].miss && now - d[s].at > 7 * 864e5))).slice(0, MAX_NEW);
+  const need = [...new Set(want)].filter((s) => s && /^[A-Z][A-Z0-9.]{0,6}$/.test(s) && (!(d[s]?.en || d[s]?.miss) || (d[s].miss && now - d[s].at > 7 * 864e5))).slice(0, MAX_NEW);
   const got = [];
   for (const s of need) {
-    try { const p = await nasdaqProfile(s); if (p) got.push({ s, ...p }); else d[s] = { miss: 1, at: now }; }
+    try { const p = await nasdaqProfile(s); if (p) got.push({ s, ...p }); else d[s] = { ...(d[s] || {}), miss: 1, at: now }; }
     catch (e) { console.warn(`[미장 소개] ${s}: ${e.message}`); }
   }
   // 한글 요약: 이번에 받은 것 + 예전에 영어만 있던 것(키를 나중에 넣은 경우) 조금씩
   const old = Object.entries(d).filter(([, v]) => v.en && !v.ko && (v.kt || 0) < 2).slice(0, MAX_NEW - got.length).map(([s, v]) => ({ s, n: v.n, _full: v.en }));
   const ko = await koLines([...got, ...old]);
-  for (const { s, _full, ...v } of got) d[s] = { ...v, ...(ko[s] ? { ko: ko[s] } : {}), at: now };
+  for (const { s, _full, ...v } of got) d[s] = { ...(d[s] || {}), ...v, ...(ko[s] ? { ko: ko[s] } : {}), at: now };
   const gotAny = Object.keys(ko).length > 0; // 12-12 비용: 응답이 왔는데도 빠진 회사는 2번까지만 다시
   for (const x of old) if (ko[x.s]) d[x.s] = { ...d[x.s], ko: ko[x.s] }; else if (gotAny) d[x.s] = { ...d[x.s], kt: (d[x.s].kt || 0) + 1 };
   for (const x of got) if (!ko[x.s] && gotAny && d[x.s]) d[x.s].kt = 1;
+  // 밸류에이션: 화면 티커 중 하루 안 된 것만(나스닥 소개가 없는 회사도 따로 담음)
+  let vN = 0;
+  for (const s of [...new Set(want)].filter((s) => s && /^[A-Z][A-Z0-9.]{0,6}$/.test(s) && !(d[s]?.vt && now - d[s].vt < VAL_AGE)).slice(0, VAL_MAX)) {
+    try { const v = await valuation(s); d[s] = { ...(d[s] || {}), ...v, vt: now }; vN++; }
+    catch (e) { console.warn(`[미장 밸류] ${s}: ${e.message}`); d[s] = { ...(d[s] || {}), vt: now - VAL_AGE + 6 * 36e5 }; } // 실패하면 6시간 뒤 다시
+  }
+  if (vN) console.log(`[미장 밸류] ${vN}개 PER/PBR/PSR`);
   const ks = Object.keys(d);
   const keep = ks.length > KEEP ? Object.fromEntries(ks.slice(-KEEP).map((k) => [k, d[k]])) : d;
-  return { at: now, d: keep, changed: got.length > 0 || Object.keys(ko).length > 0 };
+  return { at: now, d: keep, changed: got.length > 0 || Object.keys(ko).length > 0 || vN > 0 };
 }
 
 // 단독 실행: node tools/usdesc.mjs <out.json> <old.json> <us-view.json> <us-gain.json> <market.json>
