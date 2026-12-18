@@ -79,7 +79,7 @@
       </a>`).join("") : `<p class="usn-empty">ETF 자료를 모으는 중이에요. 미국 장 마감 뒤에 채워져요.</p>`;
     const etfBox = `<section class="macro usn-box">${head("대표 ETF", LE ? `<span class="usn-live">장중</span> ${kHm(isLive(U).at)} 기준 <small class="usn-int">10분마다</small>` : E[0]?.d ? `${dLb(E[0].d)} 마감` : "")}${gChips}<div class="usx-etfs" data-swipe="etf">${etf}</div>${E2.length > 4 ? `<button type="button" class="usn-more" data-etfmore aria-expanded="${etfMore}">${etfMore ? "접기" : `+${E2.length - 4}개 더보기`}</button>` : ""}<p class="usn-note">매달 적립 = 최근 12개월 동안 매달 첫 거래일에 같은 금액을 샀다면 지금 수익률(분배금 재투자 가정). 지난 기록으로 계산한 참고용 통계이며 투자 권유가 아닙니다.</p></section>`;
     // 순서(12-15 사용자 "처음 보는 사람 입장에서"): 대표 ETF → 적립식 계산기 → 배당 달력 → 배당 계산
-    return etfBox + ixBox + divBox(D);
+    return (window.usGuideBtn?.() || "") + etfBox + ixBox + divBox(D);
   }
 
   // ── 적립식 계산기: 매달 첫 거래일에 같은 금액(분배금 재투자). 계산은 여기서, 자료는 market.json us.dca(m = [월, 그달 첫 거래일 수정가], now = 지금 수정가) ──
