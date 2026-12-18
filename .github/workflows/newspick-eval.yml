@@ -3,7 +3,7 @@ name: 당일뉴스 선별 되짚기
 on:
   push:
     branches: ["claude/**"]
-    paths: ["tools/newspick.mjs", "tools/newspick-eval.mjs", ".github/workflows/newspick-eval.yml"]
+    paths: ["tools/newspick.mjs", "tools/newspick-eval.mjs", "tools/newsscore.mjs", ".github/workflows/newspick-eval.yml"]
   workflow_dispatch:
     inputs:
       days:

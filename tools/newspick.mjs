@@ -222,6 +222,9 @@ export async function reactionExamples(date, days = 12) {
 
 // ctx: { date, moved:Set, hot:[테마], total, bigTotal }
 // 12-18 사용자 "40건이어도 되는데 선별이 중요해" → 기본 40건, 큰 날 45건
+// 회사 재료가 아니어도 시장 전체가 보는 기사(중앙은행·금리 결정, 신규 상장일)
+const MARKET_MUST = /연준|FOMC|파월|ECB|BOJ|일본은행|日銀|일은|한은|한국은행|기준금리|금리 (인상|인하|동결)|국채 ?금리|증시 데뷔|상장 첫날|코스닥 상장|코스피 상장|신규 상장|공모가 확정|수요예측|일반청약/;
+const BIG_SKIP = /특징주|\[오늘증시\]|마감|시황|장 ?초반|장중|주가|↑|↓|\d%\s?(상승|하락|올라|뛰|껑충|급등|급락)/;
 export async function aiPick(ranked, { date, moved = new Set(), hot = [], total = 40, bigTotal = 45, rejects = null } = {}) {
   if (!process.env.ANTHROPIC_API_KEY) return null;
   const groups = clusterPool(dropStaleWraps(ranked));
@@ -252,6 +255,8 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   base.push(...kwIdx);
   // 사람이 4년 반 동안 후보보다 유난히 자주 고른 유형(배수 큰 순) 최대 120
   if (gen.length) base.push(...groups.map((g, i) => [i, g.tl || 0]).filter(([i, v]) => v >= 1 && !base.includes(i)).sort((a, b) => b[1] - a[1]).slice(0, 120).map(([i]) => i));
+  // 시장 기사 지키기(12-18 혼마 목록: BOJ 금리 7,252위·다비오 상장일 4,365위로 규칙 점수가 회사 재료 위주라 묻힘) → 중앙은행·금리·신규 상장일 기사 묶음은 최종 후보로(묶음 큰 순 40)
+  base.push(...groups.map((g, i) => [i, g]).filter(([i, g]) => !base.includes(i) && MARKET_MUST.test(g.lead.title)).sort((a, b) => (b[1].n || 1) - (a[1].n || 1)).slice(0, 40).map(([i]) => i));
   const rest = [...ids].filter(([i, g]) => g === 1 && !base.includes(i)).map(([i]) => i).sort((a, b) => a - b);
   const shortIdx = [...base, ...rest].slice(0, Math.max(SHORT_MAX, base.length));
   const grade = (i) => ids.get(i) || (i < 60 || mustOne.includes(i) ? 1 : 0);
@@ -315,6 +320,20 @@ ${simDays.length ? `- ★ 오늘과 시황이 비슷했던 과거 날, 지니어
     }
     out.push(x);
   }
+  // 큰 사건 지키기(12-18 채점 '놓침'): 후보에서 여러 언론(n 6↑)이 다룬 확정 소식이 화면에 하나도 없으면 가장 많이 다뤄진 기사 하나를 넣음(최대 6건, 반응·특징주 기사 제외)
+  const bigAdd = [];
+  for (const y of [...short].filter((y) => y.n >= 6 && !BIG_SKIP.test(y.title)).sort((a, b) => b.n - a.n)) {
+    if (bigAdd.length >= 6) break;
+    const t = y.title;
+    if ([...out, ...bigAdd].some((o) => sameEvent(o.title, t) || similar(o.title, t) >= 0.25 || sameDeal(o.title, t))) continue;
+    const x = groups[y.i].lead, mkt = MARKET_MUST.test(t) || /뉴욕증시|나스닥|금리|환율|유가|관세|트럼프/.test(t);
+    bigAdd.push({ theme: x.sector === "기타" ? "미분류" : x.sector, title: x.title, url: x.url, ...(x.src ? { src: x.src } : {}), date: x.t, lane: mkt ? "시장" : "재료", slot: mkt ? "매크로" : "상장사", bigEv: true });
+  }
+  for (const x of bigAdd) {
+    if (out.length >= cap) { let k = -1; for (let j = out.length - 1; j >= 0; j--) if (!out[j].kept && !out[j].moved && !out[j].bigEv) { k = j; break; } if (k < 0) break; out.splice(k, 1); }
+    out.push(x);
+  }
+  if (bigAdd.length) console.log(`[당일뉴스 큰 사건] ${bigAdd.length}건 넣음: ${bigAdd.map((x) => x.title.slice(0, 18)).join(" / ")}`);
   if (added.length) console.log(`[당일뉴스 지키기] 규칙 상위 주도 테마 재료 ${added.length}건 되살림: ${added.map((x) => x.title.slice(0, 18)).join(" / ")}`);
   console.log(`[당일뉴스 최종] 후보 묶음 ${groups.length}개 → 1차 ${shortIdx.length}개 → 최종 ${out.length}건${r.big ? " (큰 이슈 날)" : ""}, 텔방 ${out.filter((x) => x.tg).length}건`);
   return { news: out, big: !!r.big || out.length > total, shortlist: short.length, groups: groups.length, short, a: short.filter((x) => x.g === 2).length };
