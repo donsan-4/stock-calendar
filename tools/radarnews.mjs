@@ -605,7 +605,7 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
   const res = await askJson(sonnet ? "레이더 점검 정밀" : "레이더 점검", sys, JSON.stringify({ day, now, cards, solo, news, themeNews: Object.fromEntries(Object.entries(tc).filter(([, v]) => v?.w).map(([k, v]) => [k, v.w])) }), 8000); // 12-15: 3,000토큰이면 Haiku 응답이 잘려(JSON 없음) 5분 점검 대부분이 헛돎
   const names = new Map([...cards.flatMap((c) => c.stocks.map((x) => [x.n, { cur: c.th, x }])), ...solo.map((x) => [x.n, { cur: null, x }])]);
   const ths = new Set(cards.map((c) => c.th));
-  const audit = { ...(G.audit || {}) }, done = [];
+  const audit = { ...(G.audit || {}) }, done = [], keepArt = [];
   for (const o of (res?.fix || []).slice(0, AUDIT_MAX)) {
     const hit = names.get(o?.n);
     if (!hit) continue;
@@ -628,12 +628,14 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
     // 12-18 한화오션 조선→보안(함정 수주 보안 기사 하나로): Haiku는 시장 기록 테마(mkt) 카드에 있는 종목을 mkt에 없는 카드로 못 옮김(빼기·mkt 안 옮기기만, 다른 카드로는 Sonnet만)
     if (!sonnet && to && hit.cur && hit.x.mkt.map((t) => W.Radar.canon(t)).includes(W.Radar.canon(hit.cur)) && !hit.x.mkt.map((t) => W.Radar.canon(t)).includes(W.Radar.canon(to))) continue;
     if (!to && hit.cur && !hit.x.why && hit.x.mkt.includes(hit.cur)) continue; // 기사 없이 시장 기록 테마를 타는 종목은 안 뺌(매드업)
+    // 12-18 에이프릴바이오(+14%, 바이오 동반 상승)를 최대주주 담보계약 정정 공시 하나로 바이오→개별로 뺀 일, 사용자 "같이 둬도 되지 않냐 바이오": 시장 기록 테마가 지금 카드와 같은 종목은 빼지 않고 무관한 기사만 뗌
+    if (!to && hit.cur && hit.x.mkt.map((t) => W.Radar.canon(t)).includes(W.Radar.canon(hit.cur))) { if (hit.x.why) keepArt.push(o.n); continue; }
     if (!to && !hit.cur) continue;
     audit[o.n] = { to, t: now, by: sonnet ? "s" : "h", prev: hit.cur || null, ...(typeof o.r === "string" && o.r.trim() ? { r: o.r.replace(/·/g, ", ").trim().slice(0, 30) } : {}) };
     done.push(`${o.n}: ${hit.cur || "개별"}→${to || "개별"}${audit[o.n].r ? ` (${audit[o.n].r})` : ""}`);
   }
   // 남의 기사가 재료 줄에 붙은 종목(12-15 레인보우로보틱스=에스피지 배당, 삼현=ETF 시황 모음, 엘리스=네오사피엔스): 그 기사를 떼고 링크를 nb에 남겨 다시 안 붙게
-  const bad = (Array.isArray(res?.bad) ? res.bad : []).filter((n) => typeof n === "string" && names.has(n) && cache[n]?.title && !cache[n].fix).slice(0, AUDIT_MAX);
+  const bad = [...new Set([...(Array.isArray(res?.bad) ? res.bad : []), ...keepArt])].filter((n) => typeof n === "string" && names.has(n) && cache[n]?.title && !cache[n].fix).slice(0, AUDIT_MAX);
   if (bad.length) {
     console.log(`남의 기사 뗌: ${bad.map((n) => `${n}(${cache[n].title.slice(0, 30)})`).join(", ")}`);
     if (!DRY && GH) {
