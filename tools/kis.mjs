@@ -337,7 +337,7 @@ async function snap() {
     }
     if (ks && toM(hm) - toM(ks.t) <= 3) {
       const ka = new Map();
-      for (const r of [...(ks.up || []), ...(ks.s || [])]) if (r[1] && r[3] > 0) ka.set(r[1], r[3]);
+      for (const r of [...(ks.up || []), ...(ks.s || [])]) if (r[1] && r[3] > 0) ka.set(r[1], Math.max(ka.get(r[1]) || 0, r[3]));
       const bad = [];
       let n = 0;
       for (const L of [s, up, up2, dn, view, vw, nws]) for (const r of L) {
@@ -350,6 +350,15 @@ async function snap() {
       if (bad.length) console.log(`대금 대조: ${bad.length}/${n}종목 키움 통합으로 바로잡음 · ${bad.slice(0, 5).map((b) => `${b[0]} ${b[1]}→${b[2]}억`).join(", ")}`);
     }
   } catch (e) { console.log(`대금 대조 실패: ${e.message}`); }
+  // 12-18 사용자 "왜 두 개 대금 달라"(다비오 카드 6,878억 vs 조회순위 9,351억): 같은 종목인데 대금 순위 API와 등락률·조회 API 값이 다름
+  //  (상장 첫날 시초가 단일가 거래가 한쪽에만 들어간 것으로 보임, 키움도 같은 차이) → 한 스냅샷 안에서는 종목마다 가장 큰 대금 하나로 통일
+  {
+    const mx = new Map();
+    for (const L of [s, up, up2, dn, view, vw, nws]) for (const r of L) if (r[3] != null) mx.set(r[0], Math.max(mx.get(r[0]) || 0, r[3]));
+    for (const [c, a] of vamt) mx.set(c, Math.max(mx.get(c) || 0, a));
+    for (const L of [s, up, up2, dn, view, vw, nws]) for (const r of L) if (mx.has(r[0])) r[3] = mx.get(r[0]);
+    for (const r of vamt) r[1] = mx.get(r[0]);
+  }
   s.sort((a, b) => b[3] - a[3]);
   let mkt = null, inv = null;
   try { mkt = await marketAmt(); } catch (e) { console.log(`시장 거래대금 실패: ${e.message}`); }
