@@ -323,6 +323,18 @@ async function snap() {
   try {
     const kw = await ghRead("intraday/latest.json");
     const ks = kw && kw.date === day ? (kw.snaps || []).at(-1) : null;
+    // 12-18 사용자 "대금 안 뜨는 거 수정"(매드업·KBI동양철관 '–'): 수집이 도는 1분 사이 키움 조회순위에 새로 들어온 종목은 대금이 없었음
+    //  → 쓰기 직전에 키움 조회순위를 다시 보고 빠진 종목만 KRX+NXT 대금을 받아 vamt에 붙임
+    if (ks?.view?.length) {
+      const have = new Set([s, up, up2, dn, view, vw, nws].flat().map((r) => r[0]).concat(vamt.map((r) => r[0])));
+      const late = [...new Set(ks.view.map((r) => r[0]).filter((c) => c && !have.has(c)))].slice(0, 30);
+      if (late.length) {
+        const [kp, np] = await Promise.all([multiPrice(late.map((code) => ({ code }))), multiPrice(late.map((code) => ({ code })), "NX")]);
+        const na = new Map(np.filter((x) => x.amt_eok > 0).map((x) => [x.code, x.amt_eok]));
+        for (const x of kp) if (x.amt_eok > 0 || na.has(x.code)) vamt.push([x.code, r1((x.amt_eok || 0) + (na.get(x.code) || 0))]);
+        console.log(`늦게 들어온 키움 조회순위 ${late.length}종목 대금 채움`);
+      }
+    }
     if (ks && toM(hm) - toM(ks.t) <= 3) {
       const ka = new Map();
       for (const r of [...(ks.up || []), ...(ks.s || [])]) if (r[1] && r[3] > 0) ka.set(r[1], r[3]);
