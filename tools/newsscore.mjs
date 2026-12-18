@@ -2,7 +2,7 @@
 //  놓침 = 남의 목록(premarket.js 그날) 중 '큰 사건'(후보에서 여러 기사가 다룬 소식)을 아침 화면이 빠뜨린 수
 //  선점 = 그날 돈 든 종목(고가 +10%·대금 300억↑) 중 아침 후보에 기사가 있던 종목 / 그중 화면이 잡은 종목
 //  잡음 = 화면에 올린 회사 기사 중 그 회사도 바구니도 조용했던 기사(고가 3% 미만·대금 평소 1.2배 미만, newsreact 기록)
-// 사용: node tools/newsscore.mjs 2026-12-17 [2026-12-18 ...] (news-log shown = 그날 아침 자동 화면 기준)
+// 사용: node tools/newsscore.mjs [날짜 ...] [--send] (날짜 없으면 오늘, news-log shown = 그날 아침 자동 화면 기준)
 import fs from "node:fs";
 import { sameEvent } from "./tgnews.mjs";
 import { similar } from "./autonews.mjs";
@@ -51,15 +51,27 @@ export async function scoreDate(date, items = null) {
 
 export const fmtScore = (s) => `놓침 ${s.missed.length}/${s.big} · 선점 ${s.caught.length}/${s.inPool.length}(돈 든 종목 ${s.money}) · 잡음 ${s.noise ? `${s.noise.length}/${s.n}` : "아직(장 마감 뒤)"}`;
 
+// 매일: 장 마감 뒤 뉴스 반응 기록(kis.yml newsreact) 다음에 'node tools/newsscore.mjs --send' → 오늘 채점을 개인 텔레(AI_ALERT_CHAT)로
 if (process.argv[1]?.endsWith("newsscore.mjs")) {
   const { listed } = await import("./tgnews.mjs");
   const st = await get(`${RAW}/disclosure-data/tgnews.json`).catch(() => null);
   if (st?.listed) listed(st.listed);
-  for (const date of process.argv.slice(2)) {
-    const s = await scoreDate(date);
-    console.log(`\n=== ${date} ${fmtScore(s)}`);
-    for (const h of s.missed) console.log("  놓침:", h.title.slice(0, 60));
-    console.log("  선점:", s.caught.join(", ") || "-", "| 못 잡음:", s.inPool.filter((n) => !s.caught.includes(n)).join(", ") || "-");
-    for (const x of s.noise || []) console.log("  잡음:", x.title.slice(0, 60));
+  const send = process.argv.includes("--send");
+  let dates = process.argv.slice(2).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x));
+  if (!dates.length) dates = [new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)];
+  for (const date of dates) {
+    const s = await scoreDate(date).catch((e) => { console.log(date, "채점 못 함:", e.message); return null; });
+    if (!s) continue;
+    const lines = [`📰 당일뉴스 채점 ${date} (아침 자동 화면 ${s.n}건)`, fmtScore(s)];
+    if (!s.big) lines.push("남의 목록이 없거나 큰 사건이 없어 놓침은 못 잼");
+    for (const h of s.missed) lines.push(`놓침: ${h.title.slice(0, 50)}`);
+    lines.push(`선점: ${s.caught.join(", ") || "-"} | 못 잡음: ${s.inPool.filter((n) => !s.caught.includes(n)).join(", ") || "-"}`);
+    for (const x of s.noise || []) lines.push(`잡음: ${x.title.slice(0, 50)}`);
+    console.log("\n" + lines.join("\n"));
+    const tok = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.AI_ALERT_CHAT;
+    if (send && tok && chat) {
+      const r = await fetch(`https://api.telegram.org/bot${tok}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chat_id: chat, text: lines.join("\n"), disable_web_page_preview: true }), signal: AbortSignal.timeout(8000) }).catch(() => null);
+      console.log(r?.ok ? "텔레그램 보냄" : "텔레그램 실패");
+    }
   }
 }
