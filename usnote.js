@@ -229,7 +229,9 @@
     // 등락률 순위 (12-10 사용자 "미장에서도 단타"): 등락률 큰 순 20 (나스닥 공개 스크리너, 장중 10분마다)
     // 12-10 사용자 "한글 좀 넣어줄까, 옆에라도": 키움 usa20910(1분, 한글 이름) 우선, 15분 넘게 끊기면 나스닥 자료로
     const indOf = { ...(U.ind || {}), ...Object.fromEntries((V.gn || []).filter((g) => g[2]).map((g) => [g[0], g[2]])), ...US_FIX }; // 사람 정정 US_FIX가 등락률 순위에도 먹게 처음부터 덮음
-    const KG = GAIN && Date.now() - GAIN.at < 15 * 60e3 ? GAIN : null;
+    // 12-18 사용자 "이거 왜 영어로 나와?": 애프터장 끝(한국 10시쯤) 뒤 키움 자료가 멈추면 15분 지나 나스닥 영어 목록(그것도 지난 날)으로 바뀌던 것
+    //  → 키움 마지막 목록(애프터장까지 당일 누적)을 다음 프리장 자료가 올 때까지 20시간 그대로 보여 줌
+    const KG = GAIN && Date.now() - GAIN.at < 20 * 36e5 ? GAIN : null, KGlive = KG && Date.now() - KG.at < 15 * 60e3;
     const gn = KG ? KG.rows.slice(0, 50).map(([, tk, nm, en, p, rt, , dv]) => [tk, nm && nm !== tk ? nm : en, indOf[tk] || "", rt, dv, p]) : V.gn || [];
     // 섹터 색(12-10 사용자 "국장 테마별처럼 미장은 섹터별로"): 등락률 순위에 많은 섹터부터 국장 조회순위와 같은 파스텔 12색, 막대·범례 누르면 그 섹터만
     const cnt = new Map();
@@ -253,7 +255,7 @@
     // 12-10 사용자 "10등까지만 보이게 하고 접기" (섹터 범례로 고르면 다 보임)
     const gShow = gOpen || usPick ? gn : gn.slice(0, 10);
     const gRows = gShow.map(([s, n, k, pct, dvm, p], i) => `<a class="ug-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-gain" data-usd="${esc(s)}" data-usn="${esc(n)}"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><span class="ug-l1">${hasKo(n) ? `<b>${esc(n)}</b><small>${esc(s)}</small>` : `<b>${esc(s)}</b><small>${esc(n)}</small>`}</span><span class="ug-l2">${k ? `<em class="us-ind"${SC.has(k) ? ` style="--vc:${SC.get(k)}"` : ""}>${esc(k)}</em>` : ""}<span>$${p}</span></span></span><span class="ug-r"><i class="${cls(pct)}">${sg(pct)}</i>${dvm != null ? `<b class="ug-amt">${amt(dvm)}</b>` : ""}</span></a>`).join("");
-    const gWhen = KG ? `<span class="usn-live">실시간</span> ${kHm(KG.at)} 기준 <small class="usn-int">1분마다</small>` : when;
+    const gWhen = KGlive ? `<span class="usn-live">실시간</span> ${kHm(KG.at)} 기준 <small class="usn-int">1분마다</small>` : KG ? `${kDay(KG.at) === kDay(Date.now()) ? "" : `${dLb(kDay(KG.at))} `}${kHm(KG.at)} 마지막 기준 <small class="usn-int">프리장 열리면 1분마다</small>` : when;
     // 12-18 사용자 "필터 기준 어디 하나 적어놔줘" → "위에 꼭 있어야 하나?" → 아래 안내문에만
     const gNote = KG ? "키움증권 미국주식 전일대비 등락률 상위(1분)예요. 주가 $5 이상, 시총 4천억 이상, 거래대금 300억 이상만 등락률 순으로 보여 줘요. ETF는 빼고, 거래대금은 장중과 장후(애프터장)를 합친 당일 누적이에요. 시총은 나스닥 자료로 하루 두 번 확인해요." : "많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 미국 정규장(한국 23:30~06:00, 서머타임엔 22:30~05:00) 중 10분마다 바뀌고, 장 밖엔 전날 마감 기준이에요.";
     const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", gWhen)}${usdHintSeen ? "" : `<p class="ug-hint">종목을 누르면 시총, PER 같은 요약 정보가 나와요<button type="button" class="ug-hint-x" aria-label="안내 닫기">×</button></p>`}<div class="ug-top"><div class="ug-tl">${gBar}</div><div class="ug-hd" aria-hidden="true"><span>등락률</span><span>거래대금</span></div></div><div class="ug-list">${gRows}</div>${gn.length > 10 && !usPick ? moreBtn("gn", gOpen, gn.length - 10) : ""}<p class="usn-note">${gNote} 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
@@ -384,7 +386,7 @@
   let VIEW = null, GAIN = null, viewAt = 0;
   // 12-15 새로고침 번쩍임: 조회순위·등락률 마지막 값을 기기에 두고(sc:usView, 12시간) 먼저 그림
   const UV = "sc:usView";
-  try { const c = JSON.parse(localStorage.getItem(UV) || "null"); if (c && Date.now() - c.at < 12 * 36e5) { VIEW = c.v || null; GAIN = c.g || null; } } catch {}
+  try { const c = JSON.parse(localStorage.getItem(UV) || "null"); if (c && Date.now() - c.at < 20 * 36e5) { VIEW = c.v || null; GAIN = c.g || null; } } catch {}
   const keepView = () => { try { localStorage.setItem(UV, JSON.stringify({ at: Date.now(), v: VIEW, g: GAIN })); } catch {} };
   // 조회순위 이름 줄이기(12-10 "글씨가 잘려"): '미국 ' 앞말, ETF 운용사 이름 빼기 (SOXL 미국 반도체 3배 디렉시온 ETF → 반도체 3배 ETF)
   const short = (t) => String(t || "").replace(/^미국\s+/, "").replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " ").replace(/\s*\(ADR\)/, "").replace(/\s+(테크놀로지스?|코퍼레이션|인코퍼레이티드|홀딩스)$/, "").replace(/인버스\s*(\d)배/, "숏$1배").replace(/레버리지\s*(\d)배/, "$1배").replace(/(\d배)\s*ETF$/, "$1").replace(/\s+/g, " ").trim();
