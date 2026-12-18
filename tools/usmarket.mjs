@@ -129,7 +129,8 @@ async function sectorPct(chart, live = false) {
       let day = etParts(t1 * 1000).d;
       // 장중(live): 진행 중인 오늘 봉은 종가가 비어 있을 수 있어 meta 현재가로 (오늘 봉이 빠졌으면 마지막 봉 = 전일 종가)
       const px = r.meta?.regularMarketPrice, mt = r.meta?.regularMarketTime;
-      if (live && typeof px === "number" && px > 0 && mt) {
+      // 12-18: 마감 뒤에도 야후 일봉 마지막 종가가 비어 하루 전(12-16) 값이 나오던 것 → 장 밖에서도 meta가 더 새 날이면 meta로
+      if (typeof px === "number" && px > 0 && mt) {
         const mday = etParts(mt * 1000).d;
         if (mday > day) { c0 = c1; c1 = px; day = mday; } else if (mday === day) c1 = px;
       }
