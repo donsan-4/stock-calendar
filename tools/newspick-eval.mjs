@@ -4,7 +4,8 @@
 import fs from "node:fs";
 import { aiPick } from "./newspick.mjs";
 import { movedNames } from "./autonews.mjs";
-import { leadWords, listed, movedIn } from "./tgnews.mjs";
+import { leadWords, listed, movedIn, sameEvent } from "./tgnews.mjs";
+import { similar } from "./autonews.mjs";
 import { sameStory } from "./newsrecall.mjs";
 
 const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar";
@@ -36,11 +37,13 @@ for (const date of process.argv.slice(2)) {
   if (!ai) { console.log(date, "선별 실패"); continue; }
   const human = (P[date]?.news || []);
   const ov = (items) => human.filter((h) => items.some((x) => sameStory(h, x))).length;
+  // 같은 사건(느슨): 같은 회사·사건 낱말 겹침 — '우리은행 해킹'과 '4대 은행 해킹'처럼 기사만 다른 것
+  const ovE = (items) => human.filter((h) => items.some((x) => sameStory(h, x) || sameEvent(h.title, x.title) || similar(h.title, x.title) >= 0.33)).length;
   const inPool = human.filter((h) => log.live.some((x) => sameStory(h, x))).length;
   const T = await targets(date);
-  const row = { date, human: human.length, inPool, old: { n: log.shown.length, sync: ov(log.shown), money: hitNames(log.shown, T).length }, nw: { n: ai.news.length, sync: ov(ai.news), money: hitNames(ai.news, T).length }, targets: T.length };
+  const row = { date, human: human.length, inPool, old: { n: log.shown.length, sync: ov(log.shown), ev: ovE(log.shown), money: hitNames(log.shown, T).length }, nw: { n: ai.news.length, sync: ov(ai.news), ev: ovE(ai.news), money: hitNames(ai.news, T).length }, targets: T.length };
   rows.push(row);
-  console.log(`\n=== ${date} 사람 ${row.human}건(후보에 ${inPool}) | 옛 ${row.old.n}건 싱크 ${row.old.sync} 돈종목 ${row.old.money}/${T.length} | 새 ${row.nw.n}건 싱크 ${row.nw.sync} 돈종목 ${row.nw.money}/${T.length}`);
+  console.log(`\n=== ${date} 사람 ${row.human}건(후보에 ${inPool}) | 옛 ${row.old.n}건 싱크 ${row.old.sync}(사건 ${row.old.ev}) 돈종목 ${row.old.money}/${T.length} | 새 ${row.nw.n}건 싱크 ${row.nw.sync}(사건 ${row.nw.ev}) 돈종목 ${row.nw.money}/${T.length}`);
   console.log("돈 든 종목:", T.join(", "));
   console.log("새로 맞힌 돈 종목:", hitNames(ai.news, T).join(", "), "| 옛:", hitNames(log.shown, T).join(", "));
   for (const h of human) { const a = ai.news.some((x) => sameStory(h, x)), o = log.shown.some((x) => sameStory(h, x)), s = ai.short.some((x) => sameStory(h, x)); console.log(`${a ? "✅" : s ? "▫️최종후보" : "✗"}${o ? "(옛✅)" : ""} ${h.title.slice(0, 60)}`); }
@@ -50,5 +53,5 @@ for (const date of process.argv.slice(2)) {
 }
 const sum = (f) => rows.reduce((a, r) => a + f(r), 0);
 const H = sum((r) => r.human);
-console.log(`\n### 합계(사람 목록 있는 날) 사람 ${H}건 · 후보에 ${sum((r) => r.inPool)} | 옛 싱크 ${sum((r) => r.old.sync)} (${Math.round(100 * sum((r) => r.old.sync) / H)}%) · 새 싱크 ${sum((r) => r.nw.sync)} (${Math.round(100 * sum((r) => r.nw.sync) / H)}%) | 돈 종목 옛 ${sum((r) => r.old.money)} · 새 ${sum((r) => r.nw.money)} / ${sum((r) => r.targets)}`);
+console.log(`\n### 합계(사람 목록 있는 날) 사람 ${H}건 · 후보에 ${sum((r) => r.inPool)} | 옛 싱크 ${sum((r) => r.old.sync)} (${Math.round(100 * sum((r) => r.old.sync) / H)}%) · 새 싱크 ${sum((r) => r.nw.sync)} (${Math.round(100 * sum((r) => r.nw.sync) / H)}%) | 같은 사건 옛 ${sum((r) => r.old.ev)} (${Math.round(100 * sum((r) => r.old.ev) / H)}%) · 새 ${sum((r) => r.nw.ev)} (${Math.round(100 * sum((r) => r.nw.ev) / H)}%) | 돈 종목 옛 ${sum((r) => r.old.money)} · 새 ${sum((r) => r.nw.money)} / ${sum((r) => r.targets)}`);
 console.log("EVALJSON " + JSON.stringify(rows));
