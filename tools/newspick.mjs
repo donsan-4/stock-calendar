@@ -43,14 +43,14 @@ const RULES = `기준은 하나: "이 뉴스가 한국 증시(코스피·코스�
 - 핵심은 '상승 기대 심리': 장 시작 전 참여자가 "오늘 어디가 오르겠다"고 기대하게 만드는 뉴스. 밤사이 미장 결과 → 어제 주도 재료의 후속 → 금리·환율·수급 → 오늘 일정 → 종목 재료 순으로 맥락을 읽고 고름.`;
 
 // ② 빠른 훑기: 묶음 대표 제목 목록 → 고를 만한 id
-async function screen(groups, ctx) {
+async function screen(groups, ctx, ex = []) {
   const CH = 400, picked = new Map();
   const jobs = [];
   for (let k = 0; k < groups.length; k += CH) {
     const part = groups.slice(k, k + CH).map((g, j) => ({ i: k + j, t: g.lead.t.slice(5, 16), title: g.lead.title, n: g.n, ...(g.lead.mv ? { mv: g.lead.mv } : {}) }));
     // 12-17: 예전엔 '고를 만한 것'을 한 덩어리로 받아 최종 후보가 1,300개가 넘었고(최종 모델이 n 많은 것만 봄) 혼마 목록 11건 중 9건이 후보에 있고도 빠짐
     //  → a(꼭 넣어야 할 것)·b(넣을 만한 것) 두 등급으로 받아, 최종 단계엔 a 전부 + b 일부만 넘김
-    const sys = `너는 한국 주식 단타 트레이더의 장전 뉴스 1차 선별 담당이다. ${ctx}\n${RULES}\n주어진 목록을 두 등급으로 고른다. a = 트레이더가 장 전에 꼭 봐야 할 것(많아도 12개), b = 넣을 만한 것(많아도 25개). 나머지는 버림. n은 같은 소식 기사 수. 결과는 JSON 하나만: {"a":[번호,...],"b":[번호,...]}`;
+    const sys = `너는 한국 주식 단타 트레이더의 장전 뉴스 1차 선별 담당이다. ${ctx}\n${RULES}\n${ex.length ? `사람 트레이더가 최근 실제로 고른 기사 제목(이런 결은 놓치지 말 것):\n  ${ex.join("\n  ")}\n` : ""}주어진 목록을 두 등급으로 고른다. a = 트레이더가 장 전에 꼭 봐야 할 것(많아도 15개), b = 넣을 만한 것(많아도 40개). 나머지는 버림. 1차는 놓치지 않는 게 목적이라, 국내 상장사 이름이 제목 앞에 오는 구체적 재료(수주·공급·첫 양산·공급망 진입·특허·인가·합병·임상·투자)는 애매해도 b에 넣는다. n은 같은 소식 기사 수. 결과는 JSON 하나만: {"a":[번호,...],"b":[번호,...]}`;
     jobs.push(askJson("당일뉴스 1차", sys, JSON.stringify(part), 12000));
   }
   const res = await Promise.all(jobs);
@@ -138,7 +138,7 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   const hotAll = [...new Set([...hot, ...mc.hotThemes])];
   const ctx = `오늘은 ${date}(${dow}) 한국 장 시작 전.${dow === "일" ? " 일요일판: 주말 사이 미장·지정학·매크로와 월요일 국장에 영향 줄 재료 위주." : ""}${hotAll.length ? ` 어제 주도 테마: ${hotAll.join(", ")}.` : ""}${moved.size ? ` 어제 돈 들어온 종목: ${[...moved].slice(0, 40).join(", ")}.` : ""}${mc.why.length ? `\n어제(${mc.day}) 국장 테마별 오른 이유(이 재료의 후속 뉴스가 오늘 기대 심리를 만든다):\n- ${mc.why.join("\n- ")}` : ""}`;
   // 점수 상위 묶음은 1차를 건너뛰고 바로 후보로(규칙이 잘 잡는 시장 기사 등), 나머지는 Haiku가 훑음
-  const ids = await screen(groups, ctx);
+  const ids = await screen(groups, ctx, mc.ex);
   if (!ids) return null;
   // 안전장치(12-13 사용자 "진짜 중요한 걸 놓치면 안 돼"): 1차가 흔들려도 ① 규칙 점수 상위 60 ② 같은 회사·빅네임 이야기를 여러 언론이 다룬 확정 소식(주어 기준 4건↑)은 무조건 최종 후보로
   const subj = (t) => (String(t).replace(/^\[[^\]]{1,12}\]\s*/, "").match(/^['"‘“]?([^\s,…·'"’”]{2,12})[,\s]/) || [])[1] || "";
@@ -148,7 +148,7 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   const must = groups.map((g, i) => [g, i]).filter(([g]) => subjN.get(subj(g.lead.title)) >= 4 && FACT.test(g.lead.title) && !/\?|기대감|가능성/.test(g.lead.title)).map(([, i]) => i);
   const seenSubj = new Map(), mustOne = must.filter((i) => { const k = subj(groups[i].lead.title); const c = seenSubj.get(k) || 0; if (c >= 6) return false; seenSubj.set(k, c + 1); return true; });
   // 최종 후보: 규칙 상위 60 + 확정 소식 + 1차 a등급 전부 + b등급은 규칙 점수 순으로 채워 많아야 SHORT_MAX개(예전엔 1,300개라 최종 모델이 n 많은 것만 봄)
-  const SHORT_MAX = 280;
+  const SHORT_MAX = 420;
   const base = [...new Set([...groups.slice(0, 60).map((_, i) => i), ...mustOne, ...[...ids].filter(([, g]) => g === 2).map(([i]) => i)])];
   const rest = [...ids].filter(([i, g]) => g === 1 && !base.includes(i)).map(([i]) => i).sort((a, b) => a - b);
   const shortIdx = [...base, ...rest].slice(0, Math.max(SHORT_MAX, base.length));
