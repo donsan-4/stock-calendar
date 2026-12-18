@@ -1,0 +1,70 @@
+name: 아이폰 앱 화면 찍기
+# 아이폰이 없어도 앱 화면을 확인하고 앱스토어 스크린샷(6.9인치 1320x2868)을 얻는 작업.
+# 맥 서버의 아이폰 시뮬레이터에 앱을 띄워 찍고, 결과 PNG 를 ios-shots 브랜치에 올림(Actions 아티팩트로도 받을 수 있음)
+# 실행: Actions → "아이폰 앱 화면 찍기" → Run workflow
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/ios-shots.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: ios-shots
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: 프로젝트 만들기·시뮬레이터용 빌드
+        working-directory: ios
+        run: |
+          brew install xcodegen >/dev/null && xcodegen generate
+          xcodebuild build -project Donsan.xcodeproj -scheme Donsan -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO | tail -5
+          exit ${PIPESTATUS[0]}
+      - name: 시뮬레이터 켜기(가장 큰 아이폰)
+        run: |
+          xcrun simctl list devices available
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          c=[(rt,x) for rt,xs in d.items() if "iOS" in rt for x in xs]
+          c.sort(key=lambda t:(t[0], "Pro Max" in t[1]["name"], t[1]["name"]))
+          pm=[t for t in c if "Pro Max" in t[1]["name"]] or c
+          print(pm[-1][1]["udid"])')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -name 'Donsan.app' -type d | head -1)
+          xcrun simctl install "$UDID" "$APP"
+      - name: 찍기
+        run: |
+          mkdir -p shots
+          shot() { xcrun simctl io "$UDID" screenshot --type=png "shots/$1.png"; echo "✓ $1"; }
+          xcrun simctl launch "$UDID" kr.donsan.app; sleep 12; shot 0-처음-고지
+          xcrun simctl terminate "$UDID" kr.donsan.app
+          xcrun simctl spawn "$UDID" defaults write kr.donsan.app disclaimerOK -bool YES
+          for p in "1-1분시황|https://donsan.kr/?ref=ios-shot" "2-주도테마|https://donsan.kr/?ref=ios-shot#leaders" "3-당일뉴스|https://donsan.kr/?ref=ios-shot#news" "4-일정이슈|https://donsan.kr/?ref=ios-shot#events"; do
+            n="${p%%|*}"; u="${p#*|}"
+            xcrun simctl launch "$UDID" kr.donsan.app -startURL "$u"; sleep 20; shot "$n"
+            xcrun simctl terminate "$UDID" kr.donsan.app
+          done
+          xcrun simctl ui "$UDID" appearance dark
+          xcrun simctl launch "$UDID" kr.donsan.app -startURL "https://donsan.kr/?ref=ios-shot#leaders"; sleep 20; shot 5-주도테마-다크
+          sips -g pixelWidth -g pixelHeight shots/1-1분시황.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-shots
+          path: shots/
+          retention-days: 30
+      - name: ios-shots 브랜치에 올리기
+        run: |
+          cd shots
+          git init -q -b ios-shots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "아이폰 앱 화면 ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-shots
