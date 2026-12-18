@@ -618,6 +618,10 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
     if (!sonnet && audit[o.n]?.t && mm(now) - mm(audit[o.n].t) < 30) continue;
     // 12-17 LG전자·현대모비스 로봇→개별(10시대)→로봇(11시대)처럼 30분 지나 되돌리던 일: Haiku는 앞선 점검이 옮기기 전 자리로 되돌리지 않음(Sonnet만)
     if (!sonnet && audit[o.n] && "prev" in audit[o.n] && W.Radar.canon(to || "") === W.Radar.canon(audit[o.n].prev || "")) continue;
+    // 12-18 두산 반도체→개별(12:42)→반도체(14:12), 현대건설 원전→개별→원전: 정밀 점검도 같은 날 정밀 점검이 옮긴 종목을 옮기기 전 자리로 되돌리지 않음
+    if (sonnet && audit[o.n]?.by === "s" && "prev" in audit[o.n] && W.Radar.canon(to || "") === W.Radar.canon(audit[o.n].prev || "")) continue;
+    // 이유엔 '개별'이라 쓰고 카드로 옮기는 모순 답(12-18 현대건설 "기사는 정비수주라 개별" → to 원전)은 버림
+    if (to && typeof o.r === "string" && /개별/.test(o.r)) continue;
     const fx = W.SECTOR_FIX?.[o.n] || W.SECTOR_FIX?.[o.n.replace(/\d?우[B-C]?$/, "")];
     if (fx && hit.cur && W.Radar.canon(fx) === W.Radar.canon(hit.cur)) continue; // 사람이 정한 테마 카드면 안 뺌
     if (fx && to && W.Radar.canon(fx) !== W.Radar.canon(to)) continue; // 사람이 정한 테마와 다른 카드로는 안 옮김(12-16 미래에셋벤처투자 창투사→AI 오류)
