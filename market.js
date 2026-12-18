@@ -255,7 +255,7 @@
     const brief = B?.lines?.length ? `<section class="usn-box usb"><div class="mc-head"><h3>${esc(B.t)}</h3><span class="mc-time">${kst(B.at).hm} 정리</span></div><ol class="usb-l">${B.lines.map((x) => `<li>${md(x)}</li>`).join("")}</ol></section>` : "";
     const foot = `<p class="usn-foot">지연 시세이며 참고용이고 투자 권유가 아닙니다.</p><button type="button" class="usn-back" data-note-to="kr">국장노트로 가기</button>`;
     const foldOpen = host.querySelector(".usb-fold")?.open; // 1분마다 다시 그려도 펼친 상태 유지
-    host.innerHTML = head + brief + mk + flow + lists + foot;
+    host.innerHTML = head + (window.usGuideLine?.() || "") + brief + mk + flow + lists + foot;
     if (foldOpen) host.querySelector(".usb-fold")?.setAttribute("open", "");
     usnOut(host);
   }
