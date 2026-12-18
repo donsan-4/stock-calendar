@@ -3724,3 +3724,7 @@ body::after { content: ""; display: block; height: var(--au-bar, 0px); }
 .au-sub { display: none; }
 /* 12-17 사용자 "요 글씨 너무 튄다, 좀 더 라이트 회색": 날짜 고르기 글씨 연하게 */
 .ls-pick { color: var(--muted); font-size: 14px; font-weight: 600; }
+/* 12-18 사용자 "줄바꿈 신경써줘": 좁은 폰에서 칸 제목(등락률 순위)은 한 줄로, 기준 시각 문구가 대신 줄을 바꿈 */
+.usn-fh .usn-ft { flex-shrink: 0; }
+.usn-fh .usn-ft h3 { white-space: nowrap; }
+.usn-fh .mc-time { min-width: 0; white-space: normal; text-align: right; line-height: 1.45; }
