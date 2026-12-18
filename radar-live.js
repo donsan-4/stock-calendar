@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261217-spd2";
+  const V = "20261218-ip";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -251,6 +251,9 @@
     if (L[0] === c && L.length > 1) [L[0], L[1]] = [L[1], L[0]]; // 1위 카드는 테마 자리(신규상장은 대금이 커도 2번째부터)
     return L.slice(0, CARDS);
   }
+  // 12-18 사용자 "왜 신규상장이 두번째여", "대금으로 보면 아니자니": 빈칸 채운 카드(조회순위 반도체 2.7조 등)가 신규상장(1,083억)보다 뒤에 붙던 것
+  //  → 1위(레이더 테마 카드)는 그대로, 2번째부터는 채운 카드까지 모두 대금 순
+  const bySum = (out) => (out.length > 1 ? [out[0], ...out.slice(1).sort((a, b) => b.sum - a.sum)] : out);
   function fillCards(R) {
     const cn = (t) => { try { return window.Radar.canon(t) || t; } catch (e) { return t; } };
     const out = withIpo(R), has = new Set(out.map((t) => cn(t.name)));
@@ -266,7 +269,7 @@
     const sg = new Map();
     for (const x of R.solo || []) { if (x.ipo) continue; const t = x.th || x.name; if (!sg.has(t)) sg.set(t, []); sg.get(t).push(x); }
     [...sg.entries()].sort((p, q) => q[1].reduce((s, x) => s + x.amt, 0) - p[1].reduce((s, x) => s + x.amt, 0)).forEach(([t, a]) => add({ name: t, sum: a.reduce((s, x) => s + x.amt, 0), stocks: a, why: a[0].news ? { title: a[0].news.title, link: a[0].news.link } : null }));
-    return out;
+    return bySum(out);
   }
   function watch(R, shown) {
     const V = window.VR_NOW;
