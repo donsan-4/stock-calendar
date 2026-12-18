@@ -308,6 +308,17 @@ async function snap() {
   let nws = [];
   try { nws = await newsRows(day, [...s, ...up, ...dn].map((r) => r[0])); } catch (e) { console.log(`[특징주] 종목 시세 실패: ${e.message}`); }
   // 12-18 사용자 "삼현 거래대금 뭐냐", "이건 진짜 틀리면 안 된다고": 키움 통합 1,391억인데 앱 390억 — 순위 API는 KRX 대금만 줌
+  // 12-18 다비오 대금이 두 개(6,988 vs 10,222억) → 한투 현재가로 확인하니 정답 7,503억(KRX=통합, NXT 미상장). 등락률 순위 API는 누적 대금을 안 줘서
+  //  rateRank가 '거래량×현재가'로 추정 → 오른 종목일수록 부풀려짐(다비오 3,469만주×29,500원=1.02조). 등락률 줄(up·up2·dn)도 멀티시세 실제 누적 대금으로 바꿈
+  try {
+    const real = new Map(s.map((r) => [r[0], r[3]]));
+    for (const L of [view, vw, nws]) for (const r of L) if (r[3] != null && !real.has(r[0])) real.set(r[0], r[3]);
+    const need = [...new Set([up, up2, dn].flat().map((r) => r[0]).filter((c) => !real.has(c)))];
+    if (need.length) for (const x of await multiPrice(need.map((code) => ({ code })))) real.set(x.code, x.amt_eok);
+    let n = 0;
+    for (const L of [up, up2, dn]) for (const r of L) if (real.has(r[0])) { r[3] = real.get(r[0]); n++; }
+    console.log(`등락률 줄 실제 대금으로 ${n}종목`);
+  } catch (e) { console.log(`등락률 줄 실제 대금 실패(추정값 그대로): ${e.message}`); }
   //  → 행마다 NXT 오늘 누적 대금(프리 08:00~·정규 시간)을 더해 KRX+NXT 통합 대금으로(애프터 asnap과 같은 기준). 등락률·현재가는 KRX 그대로
   try {
     const rowsAll = [s, up, up2, dn, view, vw, nws];
@@ -337,7 +348,7 @@ async function snap() {
     }
     if (ks && toM(hm) - toM(ks.t) <= 3) {
       const ka = new Map();
-      for (const r of [...(ks.up || []), ...(ks.s || [])]) if (r[1] && r[3] > 0) ka.set(r[1], Math.max(ka.get(r[1]) || 0, r[3]));
+      for (const r of ks.s || []) if (r[1] && r[3] > 0) ka.set(r[1], r[3]); // 키움도 등락률 순위 대금은 추정(거래량×가격)이라 대금 순위(s) 값만 정답으로
       const bad = [];
       let n = 0;
       for (const L of [s, up, up2, dn, view, vw, nws]) for (const r of L) {
@@ -350,8 +361,7 @@ async function snap() {
       if (bad.length) console.log(`대금 대조: ${bad.length}/${n}종목 키움 통합으로 바로잡음 · ${bad.slice(0, 5).map((b) => `${b[0]} ${b[1]}→${b[2]}억`).join(", ")}`);
     }
   } catch (e) { console.log(`대금 대조 실패: ${e.message}`); }
-  // 12-18 사용자 "왜 두 개 대금 달라"(다비오 카드 6,878억 vs 조회순위 9,351억): 같은 종목인데 대금 순위 API와 등락률·조회 API 값이 다름
-  //  (상장 첫날 시초가 단일가 거래가 한쪽에만 들어간 것으로 보임, 키움도 같은 차이) → 한 스냅샷 안에서는 종목마다 가장 큰 대금 하나로 통일
+  // 12-18 사용자 "왜 두 개 대금 달라": 위에서 등락률 줄도 실제 누적 대금으로 바꿨고, 받은 시각 차이(몇 초)만 남으니 종목마다 가장 최근(큰) 값 하나로 통일
   {
     const mx = new Map();
     for (const L of [s, up, up2, dn, view, vw, nws]) for (const r of L) if (r[3] != null) mx.set(r[0], Math.max(mx.get(r[0]) || 0, r[3]));
@@ -1348,7 +1358,17 @@ async function tgflow(test = false) {
 
 const cmd = process.argv[2] || "probe";
 try {
-  if (cmd === "snap") await snap();
+  if (cmd === "amtprobe") { // 12-18 대금 정답 확인: 한 종목 대금을 API마다 찍어 봄(names에 코드)
+    await token();
+    const code = process.argv[3] || "005930";
+    for (const mk of ["J", "NX", "UN"]) {
+      try { const o = (await get("/uapi/domestic-stock/v1/quotations/inquire-price", "FHKST01010100", { FID_COND_MRKT_DIV_CODE: mk, FID_INPUT_ISCD: code })).output || {}; console.log(`현재가 ${mk}: 가격 ${o.stck_prpr} 누적거래량 ${o.acml_vol} 누적대금 ${o.acml_tr_pbmn} (${r1(num(o.acml_tr_pbmn) / 1e8)}억) 시가 ${o.stck_oprc}`); } catch (e) { console.log(`현재가 ${mk} 실패: ${e.message}`); }
+      try { const m = await multiPrice([{ code }], mk); console.log(`멀티 ${mk}: ${JSON.stringify(m[0] || null)}`); } catch (e) { console.log(`멀티 ${mk} 실패: ${e.message}`); }
+    }
+    try { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-daily-price", "FHKST01010400", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code, FID_PERIOD_DIV_CODE: "D", FID_ORG_ADJ_PRC: "0" }); const d = (j.output || [])[0] || {}; console.log(`일별 J 오늘: ${JSON.stringify(d)}`); } catch (e) { console.log(`일별 실패: ${e.message}`); }
+    try { const a = (await amountRank()).find((x) => x.code === code); console.log(`대금순위 행: ${JSON.stringify(a || null)}`); } catch (e) { console.log(`대금순위 실패: ${e.message}`); }
+    try { const a = (await rateRank("0")).find((x) => x.code === code); console.log(`등락률순위 행: ${JSON.stringify(a || null)}`); } catch (e) { console.log(`등락률순위 실패: ${e.message}`); }
+  } else if (cmd === "snap") await snap();
   else if (cmd === "pre") await pre();
   else if (cmd === "history") await history(process.argv[3]);
   else if (cmd === "close") await close();
