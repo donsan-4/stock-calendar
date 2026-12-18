@@ -1,4 +1,4 @@
-// 당일뉴스 선별 되짚기(12-18 사용자 "16%면 못 쓰는 수준"): 그날 후보 기록(news-log live)으로 새 선별을 다시 돌려
+// 당일뉴스 선별 되짚기 (12-18 사용자 "16%면 못 쓰는 수준"): 그날 후보 기록(news-log live)으로 새 선별을 다시 돌려
 // ① 사람 목록(data/premarket.js 그날) 같은 소식 겹침 ② 그날 실제 돈 든 종목(movers 고가 +10%·대금 300억↑) 이름 맞힘을 옛 선별(기록 shown)과 비교
 //   node tools/newspick-eval.mjs 2026-12-14 2026-12-15 …   (ANTHROPIC_API_KEY 필요, 아무것도 안 올림)
 import fs from "node:fs";
