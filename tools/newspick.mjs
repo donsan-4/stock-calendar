@@ -222,6 +222,8 @@ export async function reactionExamples(date, days = 12) {
 
 // ctx: { date, moved:Set, hot:[테마], total, bigTotal }
 // 12-18 사용자 "40건이어도 되는데 선별이 중요해" → 기본 40건, 큰 날 45건
+// 회사 재료가 아니어도 시장 전체가 보는 기사(중앙은행·금리 결정, 신규 상장일)
+const MARKET_MUST = /연준|FOMC|파월|ECB|BOJ|일본은행|日銀|일은|한은|한국은행|기준금리|금리 (인상|인하|동결)|국채 ?금리|증시 데뷔|상장 첫날|코스닥 상장|코스피 상장|신규 상장|공모가 확정|수요예측|일반청약/;
 export async function aiPick(ranked, { date, moved = new Set(), hot = [], total = 40, bigTotal = 45, rejects = null } = {}) {
   if (!process.env.ANTHROPIC_API_KEY) return null;
   const groups = clusterPool(dropStaleWraps(ranked));
@@ -252,6 +254,8 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   base.push(...kwIdx);
   // 사람이 4년 반 동안 후보보다 유난히 자주 고른 유형(배수 큰 순) 최대 120
   if (gen.length) base.push(...groups.map((g, i) => [i, g.tl || 0]).filter(([i, v]) => v >= 1 && !base.includes(i)).sort((a, b) => b[1] - a[1]).slice(0, 120).map(([i]) => i));
+  // 시장 기사 지키기(12-18 혼마 목록: BOJ 금리 7,252위·다비오 상장일 4,365위로 규칙 점수가 회사 재료 위주라 묻힘) → 중앙은행·금리·신규 상장일 기사 묶음은 최종 후보로(묶음 큰 순 40)
+  base.push(...groups.map((g, i) => [i, g]).filter(([i, g]) => !base.includes(i) && MARKET_MUST.test(g.lead.title)).sort((a, b) => (b[1].n || 1) - (a[1].n || 1)).slice(0, 40).map(([i]) => i));
   const rest = [...ids].filter(([i, g]) => g === 1 && !base.includes(i)).map(([i]) => i).sort((a, b) => a - b);
   const shortIdx = [...base, ...rest].slice(0, Math.max(SHORT_MAX, base.length));
   const grade = (i) => ids.get(i) || (i < 60 || mustOne.includes(i) ? 1 : 0);

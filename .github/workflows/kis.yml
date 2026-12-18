@@ -99,7 +99,7 @@ jobs:
           if [ "$MODE" = open930 ]; then node tools/kis.mjs open930 $NAMES; exit $?; fi   # 9:30 초반 돈 몰림 백테스트(names에 '시작일 종목수' 시험용)
           if [ "$MODE" = closebet ]; then node tools/kis.mjs closebet $NAMES; exit $?; fi
           if [ "$MODE" = nwstest ]; then node tools/kis.mjs nwstest $NAMES; exit $?; fi
-          if [ "$MODE" = newsreact ]; then node tools/kis.mjs newsreact $NAMES; rc=$?; node tools/kis.mjs outcome $NAMES || echo "결과 장부 실패(다음 날 다시)"; exit $rc; fi   # 뉴스 반응 기록 뒤 재료 결과 장부(tools/outcome.mjs)
+          if [ "$MODE" = newsreact ]; then node tools/kis.mjs newsreact $NAMES; rc=$?; node tools/kis.mjs outcome $NAMES || echo "결과 장부 실패(다음 날 다시)"; [ -z "$NAMES" ] && { node tools/newsscore.mjs --send || echo "당일뉴스 채점 실패"; }; exit $rc; fi   # 뉴스 반응 기록 뒤 재료 결과 장부(tools/outcome.mjs)
           if [ "$MODE" = outcome ]; then node tools/kis.mjs outcome $NAMES; exit $?; fi   # 결과 장부만(names에 '시작일 끝일'이면 지난날 채우기)
           if [ "$MODE" = hshbars ]; then node tools/kis.mjs hshbars $NAMES; exit $?; fi
           if [ "$MODE" = longbars ]; then node tools/kis.mjs longbars $NAMES; exit $?; fi   # 긴 기간 일봉 묶음(tools/bars-names.json, names에 시작일)
