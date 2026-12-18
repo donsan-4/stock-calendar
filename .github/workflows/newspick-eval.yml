@@ -1,0 +1,32 @@
+# 당일뉴스 선별 되짚기(아무것도 안 올림): 지난 후보 기록으로 새 선별을 다시 돌려 사람 목록·돈 든 종목과 겹침을 옛 선별과 비교
+name: 당일뉴스 선별 되짚기
+on:
+  push:
+    branches: ["claude/project-thread-fxnmif"]
+    paths: ["tools/newspick.mjs", "tools/newspick-eval.mjs", ".github/workflows/newspick-eval.yml"]
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "날짜들(공백)"
+        default: "2026-12-14 2026-12-15 2026-12-16 2026-12-17 2026-12-18"
+permissions:
+  contents: read
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Claude SDK
+        run: |
+          npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1
+          node -e 'console.log("ANTHROPIC_SDK="+require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)' >> "$GITHUB_ENV"
+      - name: 되짚기
+        env:
+          DAYS: ${{ github.event.inputs.days }}
+        run: node tools/newspick-eval.mjs ${DAYS:-2026-12-14 2026-12-15 2026-12-16 2026-12-17 2026-12-18}
