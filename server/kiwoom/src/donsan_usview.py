@@ -97,6 +97,58 @@ def us_pre(now):
     return et.hour * 60 + et.minute < 570
 
 
+def us_et(now):
+    try:
+        from zoneinfo import ZoneInfo
+        return now.astimezone(ZoneInfo("America/New_York"))
+    except Exception:  # noqa: BLE001
+        return now.astimezone(dt.timezone(dt.timedelta(hours=-5)))
+
+
+def us_closed(now):
+    """미국 애프터 끝(동부 20:00)~프리 시작(04:00) = 한국 낮 주간거래 시간.
+    12-18 사용자(카드 '주간거래엔 어젯밤 목록 유지'): 이때 등락률 순위는 새로 안 올리고 어젯밤 마지막 목록을 둠"""
+    m = us_et(now).hour * 60 + us_et(now).minute
+    return m >= 1200 or m < 240
+
+
+GAIN_FIX = os.path.join(DIR, "us_gain_restored")
+
+
+def restore_gain(tok, now):
+    """주간거래 때 올라간 목록(12-18 낮 앤트로픽 한 줄)을 어젯밤 마지막 목록으로 한 번 되돌림 (주간거래 시간마다 한 번)"""
+    import requests
+    et = us_et(now)
+    end = et.replace(hour=20, minute=0, second=0, microsecond=0)
+    if et.hour < 20:
+        end -= dt.timedelta(days=1)
+    key = end.strftime("%Y%m%d")
+    try:
+        if open(GAIN_FIX, encoding="utf-8").read().strip() == key:
+            return
+    except Exception:  # noqa: BLE001
+        pass
+    h = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {tok}"}
+    base = "https://api.github.com/repos/donsan-4/stock-calendar"
+    until = (end + dt.timedelta(minutes=5)).astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        cs = requests.get(f"{base}/commits", params={"sha": "movers-data", "path": "intraday/us-gain.json", "until": until, "per_page": 1},
+                          headers=h, timeout=30).json()
+        sha = cs[0]["sha"]
+        r = requests.get(f"{base}/contents/intraday/us-gain.json", params={"ref": sha},
+                         headers={**h, "Accept": "application/vnd.github.raw"}, timeout=30)
+        g = r.json()
+        if not g.get("rows"):
+            raise RuntimeError("빈 목록")
+        upload(tok, "intraday/us-gain.json", json.dumps(g, ensure_ascii=False, separators=(",", ":")),
+               f"미국 등락률 어젯밤 목록으로 ({key})")
+        log(f"등락률: 주간거래 시간 → 어젯밤 목록 {len(g['rows'])}줄로 되돌림")
+    except Exception as e:  # noqa: BLE001
+        log(f"등락률 되돌리기 실패: {e}")
+    with open(GAIN_FIX, "w", encoding="utf-8") as fp:
+        fp.write(key)
+
+
 def log(msg):
     print(f"[{dt.datetime.now(KST):%m-%d %H:%M:%S}] {msg}", flush=True)
 
@@ -176,7 +228,10 @@ def main():
             "fields": ["rank", "tk", "name", "price", "rate", "chg", "ex"], "rows": rows[:30]}
     # 등락률 순위 (실패해도 조회순위는 올림)
     gsnap = None
+    closed = us_closed(now) and not force
     try:
+        if closed:
+            raise StopIteration
         lim = GAIN_FLOOR
         mc = mcap_map(now)
 
@@ -206,6 +261,8 @@ def main():
                      "fields": ["rank", "tk", "name", "ename", "price", "rate", "qty", "dvM", "ex"], "rows": grows}
         else:
             log(f"등락률 0줄: return_code={g.get('return_code') if isinstance(g, dict) else '?'} {str(g.get('return_msg', '') if isinstance(g, dict) else '')[:80]}")
+    except StopIteration:
+        pass
     except Exception as e:  # noqa: BLE001
         log(f"등락률 실패: {e}")
     if force:
@@ -217,7 +274,9 @@ def main():
     if not tok:
         log("GITHUB_TOKEN 없음"); return
     upload(tok, "intraday/us-view.json", json.dumps(snap, ensure_ascii=False, separators=(",", ":")), f"미국 조회순위 {now:%m-%d %H:%M}")
-    if gsnap:
+    if closed:
+        restore_gain(tok, now)
+    elif gsnap:
         upload(tok, "intraday/us-gain.json", json.dumps(gsnap, ensure_ascii=False, separators=(",", ":")), f"미국 등락률 {now:%m-%d %H:%M}")
 
 
