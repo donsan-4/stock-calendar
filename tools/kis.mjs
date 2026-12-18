@@ -1348,7 +1348,17 @@ async function tgflow(test = false) {
 
 const cmd = process.argv[2] || "probe";
 try {
-  if (cmd === "snap") await snap();
+  if (cmd === "amtprobe") { // 12-18 대금 정답 확인: 한 종목 대금을 API마다 찍어 봄(names에 코드)
+    await token();
+    const code = process.argv[3] || "005930";
+    for (const mk of ["J", "NX", "UN"]) {
+      try { const o = (await get("/uapi/domestic-stock/v1/quotations/inquire-price", "FHKST01010100", { FID_COND_MRKT_DIV_CODE: mk, FID_INPUT_ISCD: code })).output || {}; console.log(`현재가 ${mk}: 가격 ${o.stck_prpr} 누적거래량 ${o.acml_vol} 누적대금 ${o.acml_tr_pbmn} (${r1(num(o.acml_tr_pbmn) / 1e8)}억) 시가 ${o.stck_oprc}`); } catch (e) { console.log(`현재가 ${mk} 실패: ${e.message}`); }
+      try { const m = await multiPrice([{ code }], mk); console.log(`멀티 ${mk}: ${JSON.stringify(m[0] || null)}`); } catch (e) { console.log(`멀티 ${mk} 실패: ${e.message}`); }
+    }
+    try { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-daily-price", "FHKST01010400", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code, FID_PERIOD_DIV_CODE: "D", FID_ORG_ADJ_PRC: "0" }); const d = (j.output || [])[0] || {}; console.log(`일별 J 오늘: ${JSON.stringify(d)}`); } catch (e) { console.log(`일별 실패: ${e.message}`); }
+    try { const a = (await amountRank()).find((x) => x.code === code); console.log(`대금순위 행: ${JSON.stringify(a || null)}`); } catch (e) { console.log(`대금순위 실패: ${e.message}`); }
+    try { const a = (await rateRank("0")).find((x) => x.code === code); console.log(`등락률순위 행: ${JSON.stringify(a || null)}`); } catch (e) { console.log(`등락률순위 실패: ${e.message}`); }
+  } else if (cmd === "snap") await snap();
   else if (cmd === "pre") await pre();
   else if (cmd === "history") await history(process.argv[3]);
   else if (cmd === "close") await close();
