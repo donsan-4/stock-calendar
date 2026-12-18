@@ -1,10 +1,15 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "kr.donsan.app",
-    "sha256_cert_fingerprints": [
-      "A4:F3:4D:4A:09:9F:B1:46:E3:39:E0:52:40:E3:32:03:77:04:21:3E:BE:EA:89:3B:3D:C0:68:00:0D:56:BE:CD"
-    ]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "kr.donsan.app",
+      "sha256_cert_fingerprints": [
+        "41:9A:2B:FA:71:09:F3:BF:47:2F:BB:14:7D:27:73:53:AF:EB:5B:09:49:F9:A9:D1:E4:7A:62:C7:F7:FF:6A:62",
+        "A4:F3:4D:4A:09:9F:B1:46:E3:39:E0:52:40:E3:32:03:77:04:21:3E:BE:EA:89:3B:3D:C0:68:00:0D:56:BE:CD"
+      ]
+    }
   }
-}]
+]
