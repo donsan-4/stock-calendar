@@ -2,7 +2,7 @@
 name: 당일뉴스 선별 되짚기
 on:
   push:
-    branches: ["claude/project-thread-fxnmif"]
+    branches: ["claude/**"]
     paths: ["tools/newspick.mjs", "tools/newspick-eval.mjs", ".github/workflows/newspick-eval.yml"]
   workflow_dispatch:
     inputs:
@@ -17,7 +17,6 @@ jobs:
     timeout-minutes: 40
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      NEWSPICK_SCREEN_MODEL: claude-sonnet-5-5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
