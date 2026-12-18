@@ -10,7 +10,7 @@ donsan.kr 화면 + 앱에서만 되는 것(푸시 알림·알림 종류 설정·
 - 아이콘: `node tools/build.mjs --ios-icon` 으로 다시 만들 수 있음(투명 X 필수)
 
 ## 처음 한 번 사용자가 할 일 (순서대로)
-1. 애플 개발자 프로그램 가입(연 129,000원, 본인 확인 1~2일): developer.apple.com/programs/enroll — 개인으로 가입하면 스토어 판매자 이름이 본인 실명
+1. 애플 개발자 프로그램 가입(연 99달러, 원화 금액은 가입 화면에 표시, 자동 갱신): 아이폰 Apple Developer 앱에서 가입하면 신분증 촬영으로 빠름. 이중 인증 켜진 Apple 계정 필요. 개인으로 가입하면 스토어 판매자 이름이 본인 실명
 2. 앱스토어 커넥트 → 앱 → 새 앱: 플랫폼 iOS, 이름, 기본 언어 한국어, 번들 ID `kr.donsan.app`, SKU `donsan-ios`
 3. 앱스토어 커넥트 → 사용자 및 액세스 → 통합 → App Store Connect API → 팀 키 만들기(권한 **관리**) → .p8 받기(한 번만 받아짐)
 4. developer.apple.com → Certificates, IDs & Profiles → Keys → + → Apple Push Notifications service(APNs) 체크 → .p8 받기
