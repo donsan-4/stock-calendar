@@ -7,7 +7,7 @@
   const ALT = ["미국 주식, 오늘 처음이세요? 계좌, 환전, 거래 시간, 첫 종목, 세금 5가지", "계좌: 증권사 앱 설치, 비대면 계좌 개설, 해외주식 거래 신청", "환전: 원화로 주문하면 증권사가 알아서 바꿔 줘요. 환율도 수익에 들어가요", "거래 시간(겨울, 한국 시각): 프리장 18:00~23:30, 본장 23:30~06:00, 애프터장 06:00~10:00, 주간거래 낮", "국장과 다른 점: 상한가 하한가 없음, 소수점 거래, 티커", "첫 종목: S&P500, 나스닥100 따라가는 ETF, 적립식", "세금: 팔아서 번 돈 1년 250만 원 넘는 부분 22%, 배당 15%", "한 장 정리"];
   const done = () => { try { return localStorage.getItem("sc:usGuideDone") === "1"; } catch { return false; } };
   window.usGuideLine = () => done() ? "" : `<button type="button" class="ug-line" data-usguide="line" data-goatcounter-click="usguide-open-line"><span class="ug-ic" aria-hidden="true">🇺🇸</span><span class="ug-t"><b>미장 처음이세요?</b><small>5가지만 알면 오늘 밤 시작해요</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
-  window.usGuideBtn = () => `<button type="button" class="ug-line ug-etf" data-usguide="etf" data-goatcounter-click="usguide-open-etf"><span class="ug-ic" aria-hidden="true">🧭</span><span class="ug-t"><b>미장 첫걸음</b><small>계좌부터 세금까지 카드 8장</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
+  window.usGuideBtn = () => `<button type="button" class="ug-line ug-etf" data-usguide="etf" data-goatcounter-click="usguide-open-etf"><span class="ug-ic" aria-hidden="true">🧭</span><span class="ug-t"><b>미장 첫걸음</b><small>계좌부터 세금까지 간단 요약</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
 
   // 12-18 사용자 "아래 버튼 버벅인다"(삼성 브라우저): 네이티브 스크롤+스냅을 smooth로 움직이면 중간 scroll 이벤트가 번호를 되돌리고,
   // 버튼은 두 번 탭 확대 대기가 있었음 → transform으로 직접 넘기고(손가락 따라 끌기), 버튼은 touch-action: manipulation
