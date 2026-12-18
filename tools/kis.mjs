@@ -307,6 +307,38 @@ async function snap() {
   } catch (e) { console.log(`키움 조회순위 대금 실패: ${e.message}`); }
   let nws = [];
   try { nws = await newsRows(day, [...s, ...up, ...dn].map((r) => r[0])); } catch (e) { console.log(`[특징주] 종목 시세 실패: ${e.message}`); }
+  // 12-18 사용자 "삼현 거래대금 뭐냐", "이건 진짜 틀리면 안 된다고": 키움 통합 1,391억인데 앱 390억 — 순위 API는 KRX 대금만 줌
+  //  → 행마다 NXT 오늘 누적 대금(프리 08:00~·정규 시간)을 더해 KRX+NXT 통합 대금으로(애프터 asnap과 같은 기준). 등락률·현재가는 KRX 그대로
+  try {
+    const rowsAll = [s, up, up2, dn, view, vw, nws];
+    const codes = [...new Set(rowsAll.flat().map((r) => r[0]).concat(vamt.map((r) => r[0])))];
+    const nxa = new Map((await multiPrice(codes.map((code) => ({ code })), "NX")).filter((x) => x.amt_eok > 0).map((x) => [x.code, x.amt_eok]));
+    for (const L of rowsAll) for (const r of L) if (nxa.has(r[0]) && r[3] != null) r[3] = r1(r[3] + nxa.get(r[0]));
+    for (const r of vamt) if (nxa.has(r[0])) r[1] = r1(r[1] + nxa.get(r[0]));
+    console.log(`NXT 대금 더함 ${nxa.size}/${codes.length}종목`);
+  } catch (e) { console.log(`NXT 대금 실패(KRX만): ${e.message}`); }
+  // 실시간 대조(12-18 사용자 "이거 실시간으로 체크해라"): 키움 서버(intraday/latest.json, ka10032 = KRX+NXT 통합 대금)와 매분 비교,
+  //  우리 값이 5% 넘게 작으면(키움 값은 최대 3분 묵을 수 있어 작은 쪽만) 키움 값으로 바로잡고 snapshot.amtchk에 남김(점검 알림이 읽음). 키움 자료가 3분 넘게 묵었으면 대조 안 함
+  let amtchk = null;
+  try {
+    const kw = await ghRead("intraday/latest.json");
+    const ks = kw && kw.date === day ? (kw.snaps || []).at(-1) : null;
+    if (ks && toM(hm) - toM(ks.t) <= 3) {
+      const ka = new Map();
+      for (const r of [...(ks.up || []), ...(ks.s || [])]) if (r[1] && r[3] > 0) ka.set(r[1], r[3]);
+      const bad = [];
+      let n = 0;
+      for (const L of [s, up, up2, dn, view, vw, nws]) for (const r of L) {
+        const k = ka.get(r[1]);
+        if (k == null || r[3] == null) continue;
+        n++;
+        if (r[3] < k * 0.95) { if (!bad.some((b) => b[0] === r[1])) bad.push([r[1], r[3], k]); r[3] = k; }
+      }
+      amtchk = { kt: ks.t, n, bad: bad.length, ex: bad.sort((a, b) => b[2] - a[2]).slice(0, 10) };
+      if (bad.length) console.log(`대금 대조: ${bad.length}/${n}종목 키움 통합으로 바로잡음 · ${bad.slice(0, 5).map((b) => `${b[0]} ${b[1]}→${b[2]}억`).join(", ")}`);
+    }
+  } catch (e) { console.log(`대금 대조 실패: ${e.message}`); }
+  s.sort((a, b) => b[3] - a[3]);
   let mkt = null, inv = null;
   try { mkt = await marketAmt(); } catch (e) { console.log(`시장 거래대금 실패: ${e.message}`); }
   try { inv = await investors(); } catch (e) { console.log(`투자자 수급 실패: ${e.message}`); }
@@ -317,7 +349,7 @@ async function snap() {
 
   const prev = await ghRead("intraday/kis-latest.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], snaps: [] };
-  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(up2.length ? { up2 } : {}), ...(vamt.length ? { vamt } : {}), ...(vw.length ? { vw } : {}), ...(nws.length ? { nws } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}) }]), hm);
+  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(up2.length ? { up2 } : {}), ...(vamt.length ? { vamt } : {}), ...(vw.length ? { vw } : {}), ...(nws.length ? { nws } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}), ...(amtchk ? { amtchk } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
   await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);
