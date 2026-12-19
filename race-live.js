@@ -6,7 +6,7 @@
  *  12-19 사용자: 실시간 주도테마·실시간 주도주는 무료 베타, 추후 유료 전환 예정을 미리 알림
  */
 (() => {
-  const V = "20261219-emb5";
+  const V = "20261219-emb6";
   let loading = null;
   // 스타일이 먼저 붙어야 이름표 폭을 재서 경기장 안에 맞춤(안 그러면 끝 이름표가 칸 밖으로 잘림)
   function deps() {
@@ -26,7 +26,7 @@
     </div>
     <div class="rc-ctl card"><div class="row"><span id="rcAtT"></span><div class="rc-sw"><input type="range" id="rcAt" min="540" max="1200" value="1200" aria-label="시각" /><div class="rc-tk" id="rcTk"></div></div><button type="button" class="rc-play" id="rcPlay">▶ 다시보기</button></div></div>
     <div class="rc-box card">
-      <div class="th">지금 돈이 가는 테마</div>
+      <div class="th">지금 돈이 가는 테마<span>입장 기준 대금 500억+ · 등락률 8%+</span></div>
       <div id="rcThb"></div>
       
       <div class="track" id="rcTrk"><div class="toast" id="rcToast"></div></div>
