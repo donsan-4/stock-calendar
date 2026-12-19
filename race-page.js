@@ -1,7 +1,7 @@
 /* 실시간 주도주 중계(race.html) — 12-19 '실시간주도주-시안'(다시보기 영상)을 실시간 자료로 옮김
  *  자료: 키움 통합(KRX+NXT) 5분/1분 스냅샷 movers-data intraday/latest.json(+kw-tail.json, 1분), 지난 날 intraday/날짜.json
  *        키움이 오늘 자료가 아니면 한투 kis-latest(+kis-tail, 15:31 뒤 kis-after) — 12-18부터 한투도 통합 대금
- *  규칙(12-19 사용자 확정): 09:10부터 대금 500억↑+고가 8%↑ 입장(그날 유지). 단계(고가, 한 번 오르면 유지) 예선 8 / 본선 10 / 준결승 15 / 결승 20(대금 미달) / 주도주 확정 = 12시 전 고가 20% + 대금 1,500억(12-19 사용자, 오후 확정 없음)
+ *  규칙(12-19 사용자 확정): 09:10부터 대금 500억↑+고가 8%↑ 입장(그날 유지). 단계(고가, 한 번 오르면 유지) 예선 8 / 본선 10 / 준결승 15 / 결승 20(대금 미달) / 결승 진출 = 12시 전 고가 15% + 대금 1,500억, 주도주 확정 = 결승 진출 뒤 고가 20% + 대금 2,000억(12-19 사용자)
  *  순위: 확정 > 준결승 이상+대금 1,000억 > 나머지(지금 8% 아래면 맨 아래 묶음), 묶음 안에선 누적 대금. 3~5등은 5분 유지돼야 자리 바꿈
  *  화면: 1·2등 대결 카드(일봉 막대·돈싸움) / 지금 돈이 가는 테마 / 경기장 레인(가로 = 등락률 비선형, 꼬리 = 대금) / 경기 기록 / 경기 결과
  *  매수 신호 아님: '확정'은 돈이 몰렸다는 사실 표시, 추천·매수 말투 금지
@@ -24,10 +24,10 @@
   const PAL = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6", "#5DBCC0", "#8798E3", "#D08BD6", "#A8B16A"];
   const STN = ["", "예선", "본선", "준결승", "결승 · 대금 미달", "주도주 확정"];
   const KN = [[0, 0], [8, .18], [10, .3], [15, .5], [20, .7], [30, 1]];
-  // 12-19 사용자 "압축해야 돼, 그날의 주도주" → 확정은 12시 전(오전) 고가 20% + 대금 1,500억만. 12시 뒤엔 확정 없음
-  //  (12-07 한컴위드처럼 오후에 터진 종목은 '결승 · 12시 지남'). 12-03~18 시뮬 확정 43→20개
-  const needA = (m) => (m < 720 ? CF_A : Infinity);
-  const lvOf = (hi, a, m) => (hi >= 20 && a >= needA(m) ? 5 : hi >= 20 ? 4 : hi >= 15 ? 3 : hi >= 10 ? 2 : 1);
+  // 12-19 사용자 "그날의 주도주, 누가 봐도 강한 놈": 12시 전 고가 15% + 대금 1,500억 = 결승 진출(q),
+  //  그 뒤(오전·오후 상관없이) 결승선 고가 20% + 누적 대금 2,000억이면 주도주 확정("그놈들이 2,000억 터져야 인정").
+  //  12시 전 결승 진출 못 한 종목은 확정 없음(12-07 한컴위드처럼 오후에 터진 종목은 '12시 지남'). 12-03~18 시뮬 확정 43→16개
+  const lvOf = (hi, a, m, q) => (q && hi >= 20 && a >= 2000 ? 5 : q || hi >= 20 ? 4 : hi >= 15 ? 3 : hi >= 10 ? 2 : 1);
   // 받은 자료는 화면을 다시 만들어도(앱 탭 이동·날짜 바꿈) 그대로 씀
   const CACHE = { full: null, at: 0, days: null };
   // 12-19 사용자 "앱 칸에서 바로 볼 수 있게": race.html 과 앱 주도테마 탭(#rcLive) 둘 다 이 화면을 씀 → 화면이 새로 생길 때마다 boot()
@@ -116,13 +116,14 @@
     for (const c in D.enter) { if (tm(D.enter[c]) > m) continue; const v = val(c, m); if (!v) continue; live.push({ c, r: v[0], a: v[1], hi: v[2] }); }
     for (const x of live) {
       const s = st[x.c] || (st[x.c] = { max: 0 });
-      const lv = lvOf(x.hi, x.a, m);
+      if (!s.q && m < 720 && x.hi >= 15 && x.a >= CF_A) s.q = 1;
+      const lv = lvOf(x.hi, x.a, m, s.q);
       if (lv > s.max) {
         s.max = lv; if (lv === 5) s.cm = m;
         if (m >= 550) {
           const n = esc(D.names[x.c]);
           if (lv === 5) ev.push({ m, k: "cf", c: x.c, t: `<b>${n}</b> 주도주 확정`, s: `대금 ${fmtA(x.a)} · 고가 +${x.hi.toFixed(1)}%` });
-          else if (lv === 4) ev.push({ m, t: `<b>${n}</b> 결승 진출(20%), 대금 미달` });
+          else if (lv === 4) ev.push({ m, t: s.q ? `<b>${n}</b> 결승 진출(12시 전 15% + 1,500억)` : `<b>${n}</b> 20% 돌파, ${m < 720 ? "대금 미달" : "12시 지남"}` });
           else if (lv === 3) ev.push({ m, t: `<b>${n}</b> 준결승 진출(15%)` });
         }
       }
@@ -163,7 +164,7 @@
     });
   }
   // 12-19 사용자 "대기보다 대금 미달·등락률 미달": 대금은 채웠는데 20%를 못 넘으면 '등락률 미달'
-  function badge(c, a, m) { const lv = SIM.st[c]?.max || 1; const t = lv < 4 && a != null && a >= needA(m) ? `${STN[lv]} · 등락률 미달` : lv === 4 && m >= 720 ? "결승 · 12시 지남" : STN[lv]; return `<span class="badge s${Math.max(1, lv - 1)}">${t}</span>` + (D.isNew.has(c) ? '<span class="badge nw">신규 상장</span>' : ""); }
+  function badge(c, a, m) { const lv = SIM.st[c]?.max || 1; const s = SIM.st[c] || {}; const hi = val(c, m)?.[2] ?? 0; const t = lv === 4 ? (s.q ? (hi < 20 ? "결승 · 등락률 미달" : "결승 · 대금 미달") : m < 720 ? "결승 · 대금 미달" : "결승 · 12시 지남") : STN[lv]; return `<span class="badge s${Math.max(1, lv - 1)}">${t}</span>` + (D.isNew.has(c) ? '<span class="badge nw">신규 상장</span>' : ""); }
   // 일봉 막대(레이더 카드식): 가운데 점선 = 전일 종가, 몸통 = 시가→지금, 검은 세로선 = 고가, ±30%
   function dayBar(c, m) {
     const v = val(c, m); if (!v) return "";
@@ -248,7 +249,7 @@
     return `<h4>${dLabel(D.date)} 마감 (NXT 20:00 포함)</h4><div class="h">오늘의 경기 결과</div>`
       + live.slice(0, 3).map((x, i) => `<div class="row" style="border-left:5px solid ${tcol(x.c)}"><div><div class="rk">${i + 1}등${TH(x.c) ? " · " + esc(TH(x.c)) : ""}</div><div class="n">${x.r >= 29.5 && !D.isNew.has(x.c) ? '<span class="up">상</span>' : ""}${esc(D.names[x.c])}</div><div style="margin-top:4px">${badge(x.c, x.a, SIM.m)}</div></div><div class="m"><em${x.r < 0 ? ' class="dn"' : ""}>${sg(x.r)}</em><br>${fmtA(x.a)}</div></div>`).join("")
       + (ar.length ? `<div class="tm">오늘 돈이 간 테마</div><div class="tb">${ar.map((a) => `<i style="width:${(a[1] / tot) * 100}%;background:${TC[a[0]] || "#c4c7cc"}"></i>`).join("")}</div><div class="tl">${ar.map((a) => `<span style="color:${TC[a[0]] || "#c4c7cc"}">■</span> <b>${esc(a[0])}</b> ${fmtA(a[1])}`).join("&nbsp;&nbsp;")}</div>` : "")
-      + `<div class="note">주도주 확정 순서: ${conf.map((c) => esc(D.names[c]) + " " + fmtT(st[c].cm)).join(", ") || "없음(12시 전 20% + 1,500억 종목 없음)"}${nn.length ? "<br>" + nn.join(", ") + "은 상장 첫날이라 신규 상장 표시" : ""}</div>`;
+      + `<div class="note">주도주 확정 순서: ${conf.map((c) => esc(D.names[c]) + " " + fmtT(st[c].cm)).join(", ") || "없음(12시 전 15% + 1,500억 → 20% + 2,000억 종목 없음)"}${nn.length ? "<br>" + nn.join(", ") + "은 상장 첫날이라 신규 상장 표시" : ""}</div>`;
   }
 
   // ── 자료 받기 ─────────────────────────────
