@@ -59,7 +59,9 @@ async function fromGit() {
 
 async function fromApi(env) {
   const h = { "User-Agent": "donsan-relay", Accept: "application/vnd.github.sha" };
-  if (env.GH_TOKEN) h.Authorization = `Bearer ${env.GH_TOKEN}`;
+  // 12-20: 토큰 없으면 Worker 공용 IP 한도(시간 60번)에 걸림 → 비공개 저장소 토큰(DATA_TOKEN, 공개 저장소 읽기는 늘 가능)으로 시간 5천 번
+  const tok = env.GH_TOKEN || env.DATA_TOKEN;
+  if (tok) h.Authorization = `Bearer ${tok}`;
   const out = {};
   await Promise.all(API_BRANCHES.map(async (br) => {
     const r = await fetch(`https://api.github.com/repos/${REPO}/commits/${br}`, { headers: h });
