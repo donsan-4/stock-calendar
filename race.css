@@ -121,11 +121,11 @@
 .rc-wrap .rc-tk button { position: absolute; top: 0; transform: translateX(-50%); padding: 0 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 10.5px; font-weight: 700; line-height: 14px; cursor: pointer; font-variant-numeric: tabular-nums; }
 .rc-wrap .rc-tk button::before { content: ""; position: absolute; left: 50%; top: -5px; width: 1px; height: 4px; background: var(--line-strong); }
 .rc-wrap .rc-tk button.lo { top: 14px; }
-.rc-wrap .rc-tk button.lo::before { top: -19px; height: 18px; }
+.rc-wrap .rc-tk button.lo::before { top: -19px; height: 4px; } /* 아랫줄은 막대 밑 짧은 눈금만(긴 선이 윗줄 글자에 겹침) */
 /* 12-19 사용자 "5등까지 한 화면에": 앱 칸은 줄 간격 48px·이름표 작게·시간 막대 한 줄 */
-.rc-emb .track { height: 202px; }
-.rc-emb .lane { height: 30px; }
-.rc-emb .pill { top: 2px; padding: 1px 8px; font-size: 11.5px; line-height: 18px; }
+.rc-emb .track { height: 246px; }
+.rc-emb .lane { height: 42px; }
+.rc-emb .pill { top: 20px; padding: 0 7px; font-size: 11px; line-height: 18px; }
 .rc-emb .pill .a { font-size: 10.5px; }
 .rc-emb .rc-vs { padding: 12px 14px 10px; }
 .rc-emb .rc-ctl { padding: 10px 12px 4px; }
