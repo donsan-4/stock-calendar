@@ -25,11 +25,13 @@ const dlabel = (d) => { const x = new Date(d + "T00:00:00Z"); return `${x.getUTC
 const addDays = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 
 // ── 자료 모으기
-const [market, mvKiwoom, mvKis, tg] = await Promise.all([
+const [market, mvKiwoom, mvKis, tg, kwIntra] = await Promise.all([
   getJson(`${RAW}/market-data/market.json`), getJson(`${RAW}/movers-data/movers/latest.json`), getJson(`${RAW}/movers-data/movers/kis-latest.json`), getJson(`${RAW}/disclosure-data/tgnews.json`),
+  getJson(`${RAW}/movers-data/intraday/latest.json`),
 ]);
-// 장마감 거래대금: 한투(15:45쯤)·키움(16:30쯤) 중 날짜가 최신인 것, 같으면 키움
-const movers = [mvKiwoom, mvKis].filter((m) => m?.date).sort((a, b) => b.date.localeCompare(a.date) || (a.source === "kis") - (b.source === "kis"))[0];
+// 장마감 거래대금: 한투(15:45쯤)·키움(16:10쯤) 중 날짜가 최신인 것, 같으면 한투(12-17: 키움 movers는 시장 합계가 틀리고
+// 16시 넘어 NXT 애프터 가격이 섞임 → 한투를 바탕(KRX 종가·시장 합계)으로 두고 종목 대금만 아래에서 키움 통합으로 덮음)
+const movers = [mvKiwoom, mvKis].filter((m) => m?.date).sort((a, b) => b.date.localeCompare(a.date) || (b.source === "kis") - (a.source === "kis"))[0];
 const LEADERS = loadWin("leaders.js", "LEADERS") || {}, PRE = loadWin("premarket.js", "PREMARKET") || {}, EVENTS = loadWin("events.js", "EVENTS") || [];
 const lastLeaderDay = Object.keys(LEADERS).filter((d) => (mode === "post" ? d <= today : d < today)).sort().pop();
 const L = lastLeaderDay ? LEADERS[lastLeaderDay] : null;
@@ -52,9 +54,22 @@ if (market) {
   if (mac.length) { ctx.push(`\n## 밤사이 매크로 속보 (지정학, 유가, 금리, 관세, 정책. 해외 기사 제목 번역)`); for (const x of mac) ctx.push(`- ${new Date(x.t + 9 * 3600e3).toISOString().slice(11, 16)} ${x.b ? "[속보] " : ""}${x.ko} (${x.src})`); }
 }
 if (movers) {
-  const top = (movers.top_amount || movers.top_rate || []).slice().sort((a, b) => b.amt_eok - a.amt_eok).slice(0, 20);
-  ctx.push(`\n## 국장 거래대금 상위 (${movers.date}, 억·등락률)`);
-  if (movers.market_amt_eok) ctx.push(`- 그날 시장 거래대금: 코스피 ${movers.market_amt_eok.KOSPI}억, 코스닥 ${movers.market_amt_eok.KOSDAQ}억`);
+  // 12-17 사용자 "안랩이 4천억이 맞아?": 한투 종목 대금은 KRX만이라 NXT 거래 많은 종목(안랩 3,805억 vs 통합 7,627억)이 반토막.
+  // 사장님이 보는 키움앱·장마감표는 KRX+NXT 통합 → 키움 장중 스냅샷(ka10032) 15:35 값으로 종목 대금을 덮음. 등락률도 그 시각 값(= KRX 종가, 한투 자료가 장 뒤 다시 받히면 NXT 애프터 가격이 섞임).
+  let all = (movers.top_amount || movers.top_rate || []).map((x) => ({ ...x })), basis = movers.source === "kis" ? "KRX 정규장만" : "키움";
+  const kwSnap = kwIntra?.date === movers.date ? (kwIntra.snaps || []).filter((x) => x.t <= "15:35").pop() : null;
+  if (kwSnap && kwSnap.t >= "15:30") {
+    const byCode = new Map(all.map((x) => [x.code, x])), byName = new Map(all.map((x) => [x.name, x]));
+    for (const [code, name, rate, amt] of kwSnap.s || []) {
+      const x = byCode.get(code) || byName.get(name);
+      if (x) { x.amt_eok = Math.round(amt); if (rate != null) x.ret = rate; } else all.push({ code, name, ret: rate, amt_eok: Math.round(amt) });
+    }
+    basis = `KRX+NXT 통합(키움 ${kwSnap.t}), 등락률은 KRX 종가`;
+  }
+  const top = all.sort((a, b) => b.amt_eok - a.amt_eok).slice(0, 20);
+  ctx.push(`\n## 국장 거래대금 상위 (${movers.date}, 억·등락률, 종목 대금 기준: ${basis})`);
+  if (movers.market_amt_eok) ctx.push(`- 그날 시장 거래대금(KRX 정규장, 60일 평균과 같은 기준): 코스피 ${movers.market_amt_eok.KOSPI}억, 코스닥 ${movers.market_amt_eok.KOSDAQ}억`);
+  ctx.push(`- 5천억↑ 종목(통합 기준): ${top.filter((x) => x.amt_eok >= 5000).map((x) => x.name).join(", ") || "없음"}. 대본에 종목 대금을 쓸 땐 'NXT 포함'을 밝힌다`);
   ctx.push(top.map((x) => `${x.name} ${x.amt_eok}억 ${x.ret >= 0 ? "+" : ""}${x.ret}%`).join(", "));
 }
 if (L) {
