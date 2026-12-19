@@ -129,6 +129,8 @@
   }
   function cands0(name, D, nw, mk) {
     const n = D.fix[name] ? name : base(name);
+    // 12-15 사용자 "키움 오전장 특징주 그게 키가 될 듯, 바로 재분류": 인포스탁 오전장 특징주(radar-is 파일 → 뉴스 is:1)에 테마가 있으면 그게 정답, 사람 고정표(SECTOR_FIX) 종목이 아니면 다른 모든 후보보다 먼저(사람 기록이 늘 우선)
+    if (nw?.[name]?.is && nw[name].th && !D.fix[n]) { const c = canon(nw[name].th); return { lock: c, list: [c], is: 1 }; }
     // Claude 카드 검사에서 '오늘 재료가 이 카드와 안 맞음'으로 빠진 종목: 옮길 카드가 있으면 거기, 없으면 개별
     if (D.kick?.has(name)) { const to = D.kick.get(name); return to ? { lock: canon(to), list: [canon(to)], grp: 1 } : { lock: null, list: [], kick: 1 }; }
     // 12-14 사용자 "뭐가 더 적합한지를 생각해야돼, 시장 상황에 맞춰서"(미래에셋벤처 = 우주항공·리벨리온·창투사 후보):
