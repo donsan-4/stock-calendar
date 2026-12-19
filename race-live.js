@@ -24,6 +24,7 @@
       <div class="tug"><i class="a" id="rcTa"></i><i class="b" id="rcTb"></i></div>
       <div class="tugl"><span id="rcTal"></span><span>돈싸움 (누적 대금)</span><span id="rcTbl"></span></div>
     </div>
+    <div class="rc-ctl card"><div class="rc-sw"><input type="range" id="rcAt" min="540" max="1200" value="1200" aria-label="시각" /><div class="rc-tk" id="rcTk"></div></div><div class="row"><span id="rcAtT"></span><button type="button" class="rc-play" id="rcPlay">▶ 다시보기</button></div></div>
     <div class="rc-box card">
       <div class="th">지금 돈이 가는 테마<span>+8% 이상 종목 대금</span></div>
       <div id="rcThb"></div>
@@ -32,7 +33,6 @@
     </div>
     <div class="rc-log card"><h4>경기 기록</h4><div id="rcLog"></div></div>
     <div class="rc-end card" id="rcEnd" hidden></div>
-    <div class="rc-ctl card"><div class="rc-sw"><input type="range" id="rcAt" min="540" max="1200" value="1200" aria-label="시각" /><div class="rc-tk" id="rcTk"></div></div><div class="row"><span id="rcAtT"></span><button type="button" class="rc-play" id="rcPlay">▶ 다시보기</button></div></div>
     <p class="rc-note">대금 500억+, 8%부터 입장 · 확정 = 고가 20% + 대금 1,500억 · KRX+NXT 통합 · 15:30 뒤 NXT 연장전 · 매수·매도 권유가 아닙니다</p>
   </div>`;
   async function render() {
