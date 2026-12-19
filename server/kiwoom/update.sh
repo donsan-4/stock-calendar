@@ -3,6 +3,8 @@
 set -uo pipefail
 H=/opt/donsan; R=$H/repo; W=$H/kiwoom
 B=$(cat $H/branch 2>/dev/null || echo main)
+# 12-20: 시세 원자료 보관 단계 설정(tools/md-config.json)도 받기 — donsan_movers.md_config 가 읽음
+git -C $R sparse-checkout list 2>/dev/null | grep -qx tools || git -C $R sparse-checkout add tools 2>/dev/null
 git -C $R fetch -q --depth 1 origin "$B" && git -C $R reset -q --hard FETCH_HEAD || { echo "[$(date '+%m-%d %H:%M')] git 받기 실패"; }
 chmod +x $R/server/kiwoom/*.sh 2>/dev/null
 mkdir -p $W/kiwoom_data
