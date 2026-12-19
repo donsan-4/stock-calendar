@@ -169,7 +169,7 @@
     return `<div class="dbar"><i class="mid"></i><i class="wk" style="left:${P(lo)}%;width:${P(hi) - P(lo)}%"></i><i class="bd" style="left:${P(Math.min(o, v[0]))}%;width:${Math.max(0.8, Math.abs(P(v[0]) - P(o)))}%;background:${k}"></i><i class="hm" style="left:${P(hi)}%"></i></div><div class="spk">일봉 · 시가 ${sg(o)} · 고가 ${sg(hi)}</div>`;
   }
   const side = (x, i, m) => x
-    ? `<div class="rk">${i}등${TH(x.c) ? ` · <i style="background:${tcol(x.c)}"></i> ${esc(TH(x.c))}` : ""}</div>${EMB ? `<div class="nmr"><div class="nm">${esc(D.names[x.c])}</div>${dayBar(x.c, m)}</div>` : `<div class="nm">${esc(D.names[x.c])}</div>`}<div><span class="rate${x.r < 0 ? " dn" : ""}">${sg(x.r)}</span> <span class="amt">${fmtA(x.a)}</span></div>${badge(x.c)}${EMB ? "" : dayBar(x.c, m)}`
+    ? `${EMB ? '<div class="nmr">' : ""}<div class="rk">${i}등${TH(x.c) ? ` · <i style="background:${tcol(x.c)}"></i> ${esc(TH(x.c))}` : ""}</div>${EMB ? `${dayBar(x.c, m)}</div>` : ""}<div class="nm">${esc(D.names[x.c])}</div><div><span class="rate${x.r < 0 ? " dn" : ""}">${sg(x.r)}</span> <span class="amt">${fmtA(x.a)}</span></div>${badge(x.c)}${EMB ? "" : dayBar(x.c, m)}`
     : `<div class="rk">${i}등</div><div class="nm wait">대기 중</div>`;
 
   let playing = false, showAllLog = false;
