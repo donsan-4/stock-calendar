@@ -102,7 +102,7 @@
 .rc-wrap.playing .lane, .rc-wrap.playing .tail, .rc-wrap.playing .dot, .rc-wrap.playing .pill, .rc-wrap.playing .tug i, .rc-wrap.playing .tbar i { transition: none; }
 @media (max-width: 420px) {
   .rc-wrap .rc-head h2 { font-size: 22px; } .rc-wrap .rc-clock .t { font-size: 28px; } .rc-wrap .nm { font-size: 18px; } .rc-wrap .rate { font-size: 15px; }
-  .rc-wrap .pill { font-size: 11.5px; padding: 3px 7px; } .rc-wrap .pill .a { display: none; }
+  .rc-wrap .pill { font-size: 11.5px; padding: 3px 7px; } .rc-wrap .pill .a { margin-left: 4px; } /* 12-19 사용자: 좁은 폰도 대금 회색으로 */
 }
 /* 앱 styles.css 와 이름 겹침(.rk 는 flex, .ev 는 flex·12.5px) → 여기서 덮음 */
 .rc-wrap .rk { display: block; }
@@ -162,3 +162,12 @@
 /* 확정·역전 알림 줄이 눈금 글자(본선 10% 등)를 덮음 → 경기장 위에 자리를 따로 둠 */
 .rc-emb .track { margin-top: 34px; }
 .rc-emb .toast { top: -34px; height: 26px; font-size: 12px; }
+/* 12-19 사용자 "헷갈려" → 기준 세 줄 */
+.rc-wrap .rc-rules { margin: 12px 4px 0; padding: 10px 12px; list-style: none; border-radius: 10px; background: rgba(0,0,0,.035); font-size: 12px; line-height: 1.7; color: var(--text); }
+:root[data-theme="dark"] .rc-wrap .rc-rules { background: rgba(255,255,255,.05); }
+.rc-wrap .rc-rules b { font-weight: 800; }
+.rc-emb .rc-rules { margin-top: 10px; }
+.rc-wrap .ev em { font-style: normal; color: #e11d2e; font-weight: 800; margin-left: 2px; }
+.rc-wrap .ev .am { color: var(--muted); font-weight: 600; margin-left: 2px; }
+.rc-wrap .ev .tg { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-left: 6px; }
+.rc-wrap .ev .tg.on { color: inherit; font-weight: 800; }
