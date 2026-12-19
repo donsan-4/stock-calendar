@@ -6,6 +6,7 @@
 // 사용법: NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET=... GH_TOKEN=... node tools/radarnews.mjs [dry] [YYYY-MM-DD(지난 날 다시 채우기)]
 import { THEME_KW } from "./autotheme.mjs";
 import { askJson } from "./claude.mjs";
+import { todayList, articleText, parseRadar } from "./infostock.mjs";
 import fs from "node:fs";
 import vm from "node:vm";
 import path from "node:path";
@@ -229,6 +230,7 @@ async function main() {
     }
     await sleep(250);
   }
+  try { await infostock(day, now, src, cache, DRY || !GH); } catch (e) { console.log(`인포스탁 오전장 특징주 실패: ${e.message}`); }
   // 12-14 사용자 "니가 그 정도는 볼 수 있잖아": 규칙은 후보 모으기만, 마지막 고르기(이 종목이 왜 오르나·어느 테마 재료인가)는 Claude가 기사를 읽고 판단
   const last = (src.snaps || []).at(-1) || {};
   const info = new Map();
@@ -440,6 +442,7 @@ async function groupJudge(day, now, src, cache, dry) {
 - 한 종목은 한 테마에만. 대금(amt, 억)이 큰 종목이 테마를 정하는 중심.
 - 한 종목이 여러 테마에 걸리면(cands: 시장에서 그 종목을 불러 온 테마 후보들, 사람이 붙인 것 포함) 기록 순서가 아니라 오늘 시장 상황에 가장 맞는 테마로. 같은 후보를 가진 종목들이 오늘 같이 오르고 그 재료 기사가 있으면 그 테마(예: 미래에셋벤처투자 = 우주항공, 리벨리온, 창투사 후보 → 리벨리온 투자 소식에 창투사들이 같이 오르는 날이면 창투사, 스페이스X 소식에 우주주가 같이 오르는 날이면 우주항공).
 - 테마 이유는 정책·법안·지정학 사실(policy: 오늘 법안 통과, 규제 완화, 종전 기대 같은 기사 제목)을 먼저 확인해. 예: 美 바이오시밀러 규제완화 법안 상원 통과 → 바이오, 미-이란·러-우 종전 기대 → '전후 재건'(철강, 건설기계, 건설 종목을 한 테마로).
+- infostock(있으면): 증권정보 전문사 인포스탁의 오늘 오전장 특징주(stocks: 종목, 테마, 이유)와 오전 테마 강약(theme). 사람이 시장을 보고 쓴 정답에 가까우니 그 종목의 테마와 재료는 이것을 따르고, 같은 재료로 오른 다른 종목도 그 테마로 묶어.
 - w는 30자 안팎, 네 말로, 가운뎃점 쓰지 말 것.
 JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"groups":[{"name":"테마","w":"이유 한 줄","stocks":["종목",...]}]}`;
   // 12-14 하승훈 비교: '전후 재건'(종전 기대)·바이오(美 규제완화 법안) 같은 정책·지정학 재료를 못 봄 → 그날 정책·법안·종전 기사 제목도 같이 줌
@@ -449,7 +452,7 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"grou
     try { for (const it of await news(q)) if (it.pub.slice(0, 16) >= from && !policy.some((p) => p.link === it.link)) policy.push(it); } catch (e) { console.log(`정책 기사 실패(${q}): ${e.message}`); }
     await sleep(250);
   }
-  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, us, policy: policy.slice(0, 30).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), examples: hshExamples(W, day), themeNews: Object.fromEntries(Object.entries((await ghRead(`intraday/radar-theme-${day}.json`)) || {}).filter(([, v]) => v.w).map(([k, v]) => [k, v.w])), news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), stocks: stocks.sort((a, b) => b.amt - a.amt).slice(0, 70) }), 8000); // 12-14: 3,000토큰에서 JSON이 잘려 실패
+  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, us, policy: policy.slice(0, 30).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), examples: hshExamples(W, day), themeNews: Object.fromEntries(Object.entries((await ghRead(`intraday/radar-theme-${day}.json`)) || {}).filter(([, v]) => v.w).map(([k, v]) => [k, v.w])), infostock: IS_HINT, news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), stocks: stocks.sort((a, b) => b.amt - a.amt).slice(0, 70) }), 8000); // 12-14: 3,000토큰에서 JSON이 잘려 실패
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   const names = new Set(stocks.map((x) => x.n)), used = new Set();
@@ -664,6 +667,72 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
   const cur = (await ghRead(GF)) || {}; // 그사이 묶음이 새로 써졌을 수 있어 다시 읽고 audit만 바꿈
   const aw = (cur.auditWarn || []).concat(warn.map((w) => ({ t: now, by: sonnet ? "s" : "h", w }))).slice(-40);
   await ghWrite(GF, JSON.stringify({ ...cur, audit: { ...(cur.audit || {}), ...Object.fromEntries(Object.entries(audit).filter(([n]) => !cur.audit?.[n] || audit[n].t === now)) }, auditWarn: aw, ...(Object.keys(cw).length || cur.auditW ? { auditW: { ...(cur.auditW || {}), ...cw } } : {}) }), `레이더 자동 점검 ${day} ${now}`);
+}
+
+// 인포스탁 오전장 특징주(12-15 사용자 "키움증권 오전장 특징주 나오잖아", "그게 키가 될 듯, 그 시간대 확인해서 바로 재분류")
+//  인포스탁데일리 '[MMDD시황레이더]'(보통 11:20~11:45) + '[테마시황]'(10:50쯤)을 10:40~15:40에 5분마다 RSS로 확인(tools/infostock.mjs)
+//  새 글이 뜨면: 오른 종목마다 테마·재료 한 줄을 Claude가 우리 말로 정해 레이더 뉴스(cache)에 '정답'으로 넣음
+//   → { is:1, fix:1, ai:1, fit:3 } 이라 규칙·Claude 재판정이 덮지 않고, radar.js는 사람 고정표(SECTOR_FIX) 종목만 빼고 이 테마로 먼저 잠금(사람 기록이 늘 우선)
+//   테마시황 요약과 종목 정답은 그날 재료 묶음(groupJudge)에 infostock으로 넘겨 같은 재료 종목도 같이 묶이게
+//  저장 intraday/radar-is-날짜.json { t, radar:{link,pub}, theme:{link,pub,w}, stocks:{ 종목: {code, th, w, dir} } }(원문 문장 저장 X)
+let IS_HINT = null;
+async function infostock(day, now, src, cache, dry) {
+  if (DAY) return;
+  const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  const OUT = `intraday/radar-is-${day}.json`;
+  const st = (await ghRead(OUT)) || { stocks: {} };
+  const apply = () => {
+    for (const [n, x] of Object.entries(st.stocks || {})) {
+      if (x.dir < 0) continue;
+      cache[n] = { t: x.t || now, title: `[인포스탁 오전장 특징주] ${n}`, link: st.radar?.link, pub: (st.radar?.pub || "").replace(" ", "T"), ...(x.th ? { th: x.th } : {}), ai: 1, fit: 3, ...(x.w ? { w: x.w } : {}), is: 1, fix: 1 };
+    }
+    const ss = Object.entries(st.stocks || {}).filter(([, x]) => x.dir >= 0).map(([n, x]) => ({ n, th: x.th || null, w: x.w || "" }));
+    IS_HINT = ss.length || st.theme?.w ? { theme: st.theme?.w || null, stocks: ss } : null;
+  };
+  apply();
+  if (mins(now) < mins("10:40") || mins(now) > mins("15:40")) return;
+  if (st.radar && st.theme) return; // 둘 다 받음
+  if (st.t && mins(now) - mins(st.t) < 5) return;
+  const { radar, theme } = await todayList(day);
+  st.t = now;
+  const newRadar = !st.radar && radar[0], newTheme = !st.theme && theme[0];
+  if (!newRadar && !newTheme) { if (!dry) await ghWrite(OUT, JSON.stringify(st), `인포스탁 확인 ${day} ${now}`).catch(() => {}); console.log("인포스탁: 새 글 없음"); return; }
+  // 오늘 장중 자료의 코드→이름(레이더와 같은 이름으로 넣기)
+  const byCode = new Map();
+  for (const sn of src.snaps || []) for (const k of ["s", "up", "nws", "view"]) for (const r of sn[k] || []) if (r[0] && r[1]) byCode.set(String(r[0]).replace(/^A/, ""), { n: r[1], rate: r[2], amt: r[3] });
+  let rows = [], themeTxt = "";
+  if (newRadar) rows = parseRadar(await articleText(newRadar.link)).map((x) => ({ ...x, n: byCode.get(x.code)?.n || x.n, rate: byCode.get(x.code)?.rate ?? null }));
+  if (newTheme) themeTxt = (await articleText(newTheme.link)).replace(/^\[[^\]]*\]\s*/, "").slice(0, 900);
+  console.log(`인포스탁: ${newRadar ? `시황레이더 ${newRadar.pub} ${rows.length}종목(${rows.map((x) => `${x.n}${x.dir < 0 ? "↓" : ""}`).join(", ")})` : ""} ${newTheme ? `테마시황 ${newTheme.pub}` : ""}`);
+  let res = null;
+  if (process.env.ANTHROPIC_API_KEY) {
+    const LOG = `intraday/radar-ai-${day}.json`;
+    const led = (dry ? null : await ghRead(LOG)) || { calls: 0 };
+    if (led.calls < AI_MAX) {
+      const themesToday = [...new Set(Object.values(cache).map((v) => v?.th).filter(Boolean))];
+      const sys = `너는 한국 주식 단타 트레이더의 장중 보조다. 증권정보 전문사 인포스탁의 오늘 오전장 특징주(stocks: 종목, 이유 제목, 본문 앞부분)와 오전 테마 시황(themeTxt)을 읽고 정리한다.
+- 종목마다 th: 지금 시장이 그 재료로 그 종목을 사고파는 테마 이름(업종 말고 재료 기준, 짧게). 가능하면 themes 목록 이름을 그대로, 목록에 없으면 시장이 부르는 이름. 테마와 무관한 개별 이유(실적 전망, 목표가, 거래재개 등)면 null.
+- 종목마다 w: 오르는(내리는) 이유 한 줄, 20자 안팎, 네 말로 줄여 쓰기(기사 문장 복사 금지), 가운뎃점 쓰지 말 것, 사실만.
+- theme: themeTxt가 있으면 오전 테마 강약 한 줄, 40자 안팎, 네 말로(예: "AI 챗봇 로봇 강세, 반도체 전력 약세"). 없으면 "".
+JSON만: {"r":[{"n":"종목","th":"테마"|null,"w":"한 줄"}],"theme":""}`;
+      res = await askJson("인포스탁 오전장 특징주", sys, JSON.stringify({ day, themes: [...new Set([...THEME_NAMES, ...themesToday])], stocks: rows.map((x) => ({ n: x.n, rate: x.rate, why: x.why, body: x.body.slice(0, 300) })), themeTxt }), 2000);
+      led.calls++;
+      if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
+    }
+  }
+  if (newRadar) {
+    st.radar = { link: newRadar.link, pub: newRadar.pub };
+    for (const x of rows) {
+      const r = (res?.r || []).find((y) => y.n === x.n) || {};
+      const th = typeof r.th === "string" && r.th.trim() ? r.th.trim().slice(0, 20) : x.dir >= 0 ? kwTheme(x.why) : null;
+      const w = typeof r.w === "string" ? r.w.replace(/·/g, ", ").trim().slice(0, 40) : "";
+      st.stocks[x.n] = { code: x.code, dir: x.dir, t: now, ...(th ? { th } : {}), ...(w ? { w } : {}) };
+    }
+  }
+  if (newTheme) st.theme = { link: newTheme.link, pub: newTheme.pub, w: typeof res?.theme === "string" ? res.theme.replace(/·/g, ", ").trim().slice(0, 60) : "" };
+  apply();
+  console.log(`인포스탁 반영: ${Object.entries(st.stocks).map(([n, x]) => `${n}=${x.th || "-"}(${x.w || ""})`).join(" / ")}${st.theme?.w ? ` · 테마시황 ${st.theme.w}` : ""}`);
+  if (!dry) await ghWrite(OUT, JSON.stringify(st), `인포스탁 오전장 특징주 ${day} ${now}`);
 }
 
 export const __test = { judge, groupJudge, cardCheck, audit, engine, CAND, setSwept: (a) => { SWEPT = a; } }; // 시험용
