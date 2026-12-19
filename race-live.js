@@ -1,12 +1,12 @@
 /* 주도테마 탭 '실시간 주도주 BETA' 칸 — 실시간 주도테마(테마 히스토리 포함) 바로 밑
  *  12-19 사용자 "그냥 앱칸에서 바로 볼 수 있게 하자, 또 뭐 누르게 하지 말고"
- *   → race.html 중계(1·2등 대결·돈싸움·테마 막대·경기장·경기 기록·마감 결과·시간 막대·다시보기)를 칸 안에 통째로
+ *   → race.html 중계(1·2등 대결·테마 막대·경기장·경기 기록·마감 결과·시간 막대·다시보기)를 칸 안에 통째로
  *   날짜는 실시간 주도테마처럼 빨강 바 안 흰 알약(select #rcDate)
  *  화면·규칙 코드는 race-page.js(window.raceBoot) 하나를 같이 씀, 스타일은 race.css(.rc-wrap 안으로만 적용)
  *  12-19 사용자: 실시간 주도테마·실시간 주도주는 무료 베타, 추후 유료 전환 예정을 미리 알림
  */
 (() => {
-  const V = "20261219-log"
+  const V = "20261219-tug"
   let loading = null;
   // 스타일이 먼저 붙어야 이름표 폭을 재서 경기장 안에 맞춤(안 그러면 끝 이름표가 칸 밖으로 잘림)
   function deps() {
@@ -21,8 +21,6 @@
     <p class="rc-empty" id="rcEmpty" hidden></p>
     <div class="rc-vs card" id="rcVs">
       <div class="vsrow"><div class="side" id="rcA"></div><div class="vsx">VS</div><div class="side r" id="rcB"></div></div>
-      <div class="tug"><i class="a" id="rcTa"></i><i class="b" id="rcTb"></i></div>
-      <div class="tugl"><span id="rcTal"></span><span>돈싸움 (누적 대금)</span><span id="rcTbl"></span></div>
     </div>
     <div class="rc-ctl card"><div class="row"><span id="rcAtT"></span><div class="rc-sw"><input type="range" id="rcAt" min="540" max="1200" value="1200" aria-label="시각" /><div class="rc-tk" id="rcTk"></div></div><button type="button" class="rc-play" id="rcPlay">▶ 다시보기</button></div></div>
     <div class="rc-box card">
