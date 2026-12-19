@@ -75,6 +75,8 @@ jobs:
           KIS_TOKEN_FILE: .kis/token.bin
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
+          # 12-20 시세 원자료 비공개 저장소(tools/md.mjs·md-config.json) — 없으면 예전처럼 공개 브랜치만
+          DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
           MODE: ${{ inputs.mode || 'relay' }}
           CHROME_PATH: /usr/bin/google-chrome
           KIS_DEBUG: ${{ inputs.mode == 'closetest' && '1' || '' }}

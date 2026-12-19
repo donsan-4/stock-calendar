@@ -12,7 +12,7 @@
 
 실행: python donsan_movers.py      (장 마감 후, 예: 15:50 작업 스케줄러)
 """
-import os, sys, json, base64, datetime as dt
+import os, sys, json, time, base64, datetime as dt
 import requests
 import pandas as pd
 import collector as C
@@ -78,17 +78,67 @@ def build(day=None, frames=None):
                  "top_rate": up.to_dict("records"), "top_amount": amt.to_dict("records")}
 
 
-def upload(token, path, text, msg):
-    url = f"https://api.github.com/repos/{REPO}/contents/{path}"
+def _put(repo, token, path, b64, msg):
+    url = f"https://api.github.com/repos/{repo}/contents/{path}"
     h = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
     r = requests.get(url, headers=h, params={"ref": BRANCH}, timeout=20)
     sha = r.json().get("sha") if r.status_code == 200 else None
-    body = {"message": msg, "branch": BRANCH, "content": base64.b64encode(text.encode("utf-8")).decode()}
+    body = {"message": msg, "branch": BRANCH, "content": b64}
     if sha:
         body["sha"] = sha
-    r = requests.put(url, headers=h, json=body, timeout=30)
+    r = requests.put(url, headers=h, json=body, timeout=60)
     if r.status_code not in (200, 201):
         raise RuntimeError(f"GitHub 업로드 실패 HTTP {r.status_code}: {r.json().get('message')}")
+
+
+# 12-20 시세 원자료 비공개 저장소(시세 재배포 위험 줄이기): 저장소 tools/md-config.json 단계대로 공개·비공개 두 곳에 올림.
+#  keys.txt 에 DATA_TOKEN= 줄(비공개 저장소 Contents 읽기·쓰기 토큰)이 없으면 예전과 똑같이 공개 저장소만.
+def read_key(name):
+    try:
+        for ln in open(os.path.join(HERE, "keys.txt"), encoding="utf-8-sig"):
+            if ln.strip().upper().startswith(name + "="):
+                return ln.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return None
+
+
+def md_config():
+    for p in (os.path.join(HERE, "..", "repo", "tools", "md-config.json"),  # 서버: /opt/donsan/kiwoom → /opt/donsan/repo
+              os.path.join(HERE, "..", "..", "..", "tools", "md-config.json")):  # 저장소 안에서 바로 돌릴 때
+        try:
+            return json.load(open(p, encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+    return {}
+
+
+def md_targets(token):
+    """[(이름, 저장소, 토큰), …] 기준(primary) 먼저"""
+    c = md_config()
+    dtok = read_key("DATA_TOKEN")
+    priv = ("비공개", c.get("repo"), dtok) if (c.get("private") and c.get("repo") and dtok) else None
+    pub = ("공개", REPO, token) if (c.get("public", True) is not False or not priv) else None
+    order = [priv, pub] if (c.get("primary") == "private" and priv) else [pub, priv]
+    return [t for t in order if t and t[2]]
+
+
+def upload(token, path, text, msg):
+    b64 = base64.b64encode(text if isinstance(text, bytes) else text.encode("utf-8")).decode()
+    ts = md_targets(token)
+    if not ts:
+        return
+    _put(ts[0][1], ts[0][2], path, b64, msg)  # 기준 쪽 실패 = 예전처럼 오류
+    for name, repo, tok in ts[1:]:  # 다른 쪽은 되는 만큼(충돌이면 두 번 더)
+        for i in range(3):
+            try:
+                _put(repo, tok, path, b64, msg)
+                break
+            except Exception as e:  # noqa: BLE001
+                if "409" not in str(e) or i == 2:
+                    print(f"({name} 저장소 업로드 실패, 계속: {e})")
+                    break
+                time.sleep(2 + 2 * i)
 
 
 KST = dt.timezone(dt.timedelta(hours=9))

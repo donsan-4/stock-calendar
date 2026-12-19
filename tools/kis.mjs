@@ -13,6 +13,7 @@
 // 환경 변수: KIS_APP_KEY, KIS_APP_SECRET (GitHub Secrets), GH_TOKEN, REPO, KIS_TOKEN_FILE(토큰 캐시, 암호화 저장)
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { mdJson, mdWrite, mdList } from "./md.mjs";
 
 const HOST = "https://openapi.koreainvestment.com:9443";
 const KEY = process.env.KIS_APP_KEY, SECRET = process.env.KIS_APP_SECRET;
@@ -235,25 +236,13 @@ async function nasdaqFut() {
 // ── GitHub movers-data 브랜치 읽기·쓰기 (노트북 키움도 같은 브랜치에 올리므로 contents API로 파일 단위만) ──
 const ghH = () => ({ authorization: `Bearer ${GH}`, "x-github-api-version": "2022-11-28", "user-agent": "donsan-kis" });
 async function ghRead(path, branch = BRANCH) {
+  if (branch === BRANCH) return mdJson(path, "donsan-kis"); // movers-data = 공개·비공개 두 곳(tools/md.mjs)
   const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${branch}`, { headers: { ...ghH(), accept: "application/vnd.github.raw" } });
   if (!r.ok) return null;
   try { return JSON.parse(await r.text()); } catch { return null; }
 }
-async function ghWrite(path, text, message) {
-  if (!GH) { console.log(`(GH_TOKEN 없음 — ${path} 업로드 생략)`); return; }
-  for (let i = 0; i < 4; i++) {
-    const g = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${BRANCH}`, { headers: ghH() });
-    const sha = g.ok ? (await g.json()).sha : undefined;
-    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
-      method: "PUT", headers: { ...ghH(), "content-type": "application/json" },
-      body: JSON.stringify({ message, branch: BRANCH, content: Buffer.from(text).toString("base64"), ...(sha ? { sha } : {}) }),
-    });
-    if (r.ok) return;
-    if (r.status !== 409 && r.status !== 422) throw new Error(`업로드 실패 ${path} HTTP ${r.status}`);
-    await sleep(1500 * (i + 1)); // 키움 업로드와 겹치면 잠깐 쉬고 다시
-  }
-  throw new Error(`업로드 충돌 반복 ${path}`);
-}
+// 12-20: movers-data 는 공개 저장소 + 비공개 저장소(DATA_TOKEN 있을 때) 같이 — tools/md.mjs
+const ghWrite = (path, text, message) => mdWrite(path, text, message, "donsan-kis");
 
 // 오늘이 거래일인지: 삼성전자 일별 시세 첫 줄 날짜가 오늘이면 장이 열린 날 (휴장일에 어제 순위를 오늘로 적지 않게)
 async function tradingToday() {
@@ -1123,8 +1112,8 @@ async function newsreact(arg = "") {
     console.log(`${d}: 기사 ${J.count} (장전 ${J.news.filter((x) => x.group === "장전").length}·장중 ${J.news.filter((x) => x.group === "장중").length}) · 테마 결과 ${withTheme} · 분봉 반응 ${withReact} · 시장 ${J.mkt.mood}`);
   }
   // 요약 다시 만들기(쌓인 날 전부)
-  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/backtest/newsreact?ref=${BRANCH}`, { headers: ghH() });
-  const files = r.ok ? (await r.json()).map((x) => x.name).filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort() : [];
+  const ls = await mdList("backtest/newsreact", "donsan-kis");
+  const files = Array.isArray(ls) ? ls.map((x) => x.name).filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort() : [];
   const dayData = [];
   for (const f of files) { const j = await ghRead(`backtest/newsreact/${f}`); if (j?.news) dayData.push(j); }
   if (!dayData.length) return;

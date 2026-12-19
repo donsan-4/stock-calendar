@@ -61,6 +61,15 @@ jobs:
           printf '%s' "$APNS_KEY_P8" | tr -d '\r' | npx --yes wrangler@4 secret put APNS_KEY_P8
           printf '%s' "$APNS_KEY_ID" | tr -d '\r\n\t "' | npx --yes wrangler@4 secret put APNS_KEY_ID
           printf '%s' "$APPLE_TEAM_ID" | tr -d '\r\n\t "' | npx --yes wrangler@4 secret put APPLE_TEAM_ID
+      - name: 시세 원자료 비공개 저장소 읽기 토큰 넣기(GitHub 시크릿 DATA_TOKEN 있을 때만, relay/src/md.js)
+        working-directory: relay
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
+        run: |
+          if [ -z "$DATA_TOKEN" ]; then echo "DATA_TOKEN 없음 → 건너뜀(화면은 공개 브랜치 그대로)"; exit 0; fi
+          printf '%s' "$DATA_TOKEN" | tr -d '\r\n\t "' | npx --yes wrangler@4 secret put DATA_TOKEN
       - name: 주소 찾기·점검
         id: url
         env:

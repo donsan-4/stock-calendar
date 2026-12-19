@@ -330,8 +330,7 @@
     if (DAYS) return;
     DAYS = [kDay()];
     try {
-      const r = await fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data");
-      if (r.ok) for (const f of await r.json()) { const m = f.name.match(/^(?:kis-)?(\d{4}-\d{2}-\d{2})\.json$/); if (m && !DAYS.includes(m[1])) DAYS.push(m[1]); }
+      for (const name of await (window.dsList ? window.dsList("intraday") : fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data").then((r) => (r.ok ? r.json() : [])).then((a) => a.map((x) => x.name)))) { const m = name.match(/^(?:kis-)?(\d{4}-\d{2}-\d{2})\.json$/); if (m && !DAYS.includes(m[1])) DAYS.push(m[1]); }
     } catch (e) {}
     DAYS.sort().reverse();
   }

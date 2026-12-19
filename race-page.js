@@ -281,8 +281,7 @@
     if (CACHE.days) return CACHE.days.slice();
     const out = new Set([kDay()]);
     try {
-      const r = await fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data");
-      if (r.ok) for (const f of await r.json()) { const mm = f.name.match(/^(\d{4}-\d{2}-\d{2})\.json$/); if (mm) out.add(mm[1]); }
+      for (const name of await (window.dsList ? window.dsList("intraday") : fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data").then((r) => (r.ok ? r.json() : [])).then((a) => a.map((x) => x.name)))) { const mm = name.match(/^(\d{4}-\d{2}-\d{2})\.json$/); if (mm) out.add(mm[1]); }
     } catch {}
     // 목록 API 한도(IP당 시간 60번)에 걸리면 최근 평일 15일로(없는 날은 열 때 '자료 없음')
     if (out.size < 2) for (let i = 1, n = 0; n < 15 && i < 30; i++) { const x = new Date(Date.now() + 9 * 3600e3 - i * 864e5); const w = x.getUTCDay(); if (w && w < 6) { out.add(x.toISOString().slice(0, 10)); n++; } }

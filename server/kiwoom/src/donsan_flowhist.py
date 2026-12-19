@@ -62,14 +62,13 @@ def upload(path, raw, msg):
     tok = read_key("GITHUB_TOKEN")
     if not tok:
         print("GITHUB_TOKEN 없음 → 업로드 건너뜀"); return False
-    url = f"https://api.github.com/repos/{REPO}/contents/{path}"
-    h = {"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"}
-    r = requests.get(url, headers=h, params={"ref": BRANCH}, timeout=20)
-    body = {"message": msg, "branch": BRANCH, "content": base64.b64encode(raw).decode()}
-    if r.status_code == 200: body["sha"] = r.json().get("sha")
-    r = requests.put(url, headers=h, json=body, timeout=60)
-    print(f"업로드 {path}: HTTP {r.status_code}")
-    return r.status_code in (200, 201)
+    # 12-20: 공개·비공개 두 곳(donsan_movers.upload, tools/md-config.json 단계대로)
+    from donsan_movers import upload as md_upload
+    try:
+        md_upload(tok, path, raw, msg)
+        print(f"업로드 {path}: 완료"); return True
+    except Exception as e:  # noqa: BLE001
+        print(f"업로드 {path}: 실패 {e}"); return False
 
 
 def main():
