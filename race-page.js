@@ -1,0 +1,353 @@
+/* 실시간 주도주 중계(race.html) — 12-19 '실시간주도주-시안'(다시보기 영상)을 실시간 자료로 옮김
+ *  자료: 키움 통합(KRX+NXT) 5분/1분 스냅샷 movers-data intraday/latest.json(+kw-tail.json, 1분), 지난 날 intraday/날짜.json
+ *        키움이 오늘 자료가 아니면 한투 kis-latest(+kis-tail, 15:31 뒤 kis-after) — 12-18부터 한투도 통합 대금
+ *  규칙(12-19 사용자 확정): 09:10부터 대금 500억↑+고가 8%↑ 입장(그날 유지). 단계(고가, 한 번 오르면 유지) 예선 8 / 본선 10 / 준결승 15 / 결승 20(대금 대기) / 주도주 확정 = 20%+1,500억
+ *  순위: 확정 > 준결승 이상+대금 1,000억 > 나머지(지금 8% 아래면 맨 아래 묶음), 묶음 안에선 누적 대금. 3~5등은 5분 유지돼야 자리 바꿈
+ *  화면: 1·2등 대결 카드(일봉 막대·돈싸움) / 지금 돈이 가는 테마 / 경기장 레인(가로 = 등락률 비선형, 꼬리 = 대금) / 경기 기록 / 경기 결과
+ *  매수 신호 아님: '확정'은 돈이 몰렸다는 사실 표시, 추천·매수 말투 금지
+ */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
+  const get = (p) => (window.dsMovers ? window.dsMovers(p) : fetch(`${RAW}${p}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null))).catch(() => null);
+  const kst = () => new Date(Date.now() + 9 * 3600e3);
+  const kDay = () => kst().toISOString().slice(0, 10);
+  const nowM = () => { const d = kst(); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+  const tm = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+  const fmtT = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(Math.floor(m % 60)).padStart(2, "0");
+  const fmtA = (a) => (a >= 10000 ? (a / 10000).toFixed(1) + "조" : Math.round(a).toLocaleString() + "억");
+  const sg = (r) => (r >= 0 ? "+" : "") + r.toFixed(1) + "%";
+  const dLabel = (d) => { const x = new Date(d + "T00:00:00Z"); return `${x.getUTCMonth() + 1}.${x.getUTCDate()}(${"일월화수목금토"[x.getUTCDay()]})`; };
+  const START = 540, END = 1200; // 09:00 ~ 20:00(NXT 애프터 = 연장전)
+  const ENTER_A = 500, ENTER_H = 8, CF_A = 1500;
+  const PAL = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6", "#5DBCC0", "#8798E3", "#D08BD6", "#A8B16A"];
+  const STN = ["", "예선", "본선", "준결승", "결승 · 대금 대기", "주도주 확정"];
+  const KN = [[0, 0], [8, .18], [10, .3], [15, .5], [20, .7], [30, 1]];
+  const lvOf = (hi, a) => (hi >= 20 && a >= CF_A ? 5 : hi >= 20 ? 4 : hi >= 15 ? 3 : hi >= 10 ? 2 : 1);
+
+  // ── 자료 → 종목별 누적 값 표(D) ─────────────────────────────
+  // 스냅샷 줄: 키움 [code,name,rate,amt,high_rate] / 한투 [code,name,rate,amt,high,open,low,price] / 등락률 순위 줄 up·up2 [code,name,rate,amt]
+  function build(file, date) {
+    const names = {}, enter = {}, last = {}, mx = {}, op = {}, mn = {}, snaps = [];
+    for (const sn of file.snaps || []) {
+      const t = sn.t; if (!t || t < "09:00" || t > "20:00") continue;
+      const rows = new Map();
+      for (const k of ["s", "up", "up2"]) for (const r of sn[k] || []) if (Array.isArray(r) && r.length >= 4 && !rows.has(r[0])) rows.set(r[0], r);
+      for (const [c, r] of rows) {
+        const rate = +r[2], amt = +r[3]; if (!isFinite(rate) || !isFinite(amt)) continue;
+        const hi = Math.max(r[4] != null ? +r[4] : rate, rate);
+        if (!(c in op)) op[c] = r[5] != null ? +r[5] : rate;
+        mn[c] = Math.min(mn[c] ?? 99, r[6] != null ? +r[6] : rate, rate);
+        if (!enter[c] && amt >= ENTER_A && hi >= ENTER_H) { enter[c] = t; names[c] = r[1]; }
+        if (enter[c]) { mx[c] = Math.max(mx[c] ?? -99, hi); last[c] = [rate, amt, mx[c], mn[c]]; }
+      }
+      const v = {}; for (const c in last) v[c] = last[c].slice();
+      snaps.push({ m: tm(t), v });
+    }
+    const isNew = new Set(Object.keys(enter).filter((c) => snaps.some((s) => (s.v[c] || [0])[0] > 31))); // 상장 첫날(+30% 넘음)
+    return { date, names, enter, open: op, snaps, isNew, theme: themeMap(names, isNew) };
+  }
+
+  // 테마: 그날 레이더 묶음(radar-group) → 사람 표(SECTOR_FIX) → 업종 표(SECTOR_MAP). '양자암호/보안' 같은 건 보안으로
+  let GROUP = null;
+  const canon = (n) => (/보안|양자/.test(n) ? "보안" : String(n).split("/")[0]);
+  function themeMap(names, isNew) {
+    const byName = {};
+    for (const g of GROUP?.groups || []) for (const n of g.stocks || []) if (!byName[n]) byName[n] = canon(g.name);
+    const fix = window.SECTOR_FIX || {}, map = window.SECTOR_MAP || {};
+    const out = {};
+    for (const c in names) {
+      const n = names[c];
+      let t = byName[n] || (fix[n] && canon(fix[n])) || "";
+      if (!t) for (const k in map) if ((map[k] || []).includes(n)) { t = canon(k); break; }
+      if (!t && isNew.has(c)) t = "신규상장";
+      out[c] = t;
+    }
+    return out;
+  }
+
+  // ── 경기 진행(시뮬레이션) ─────────────────────────────
+  let D = null, S = [], TC = {};
+  function val(c, m) {
+    if (!S.length) return null;
+    let lo = 0, hi = S.length - 1;
+    if (m <= S[0].m) lo = 0; else { while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (S[mid].m <= m) lo = mid; else hi = mid - 1; } }
+    const a = S[lo], b = S[Math.min(lo + 1, S.length - 1)];
+    const va = a.v[c]; if (!va) return null;
+    const vb = b.v[c] || va;
+    const f = b.m > a.m ? Math.min(1, Math.max(0, (m - a.m) / (b.m - a.m))) : 0;
+    return [va[0] + (vb[0] - va[0]) * f, va[1] + (vb[1] - va[1]) * f, va[2], va[3]];
+  }
+  const TH = (c) => (D?.theme || {})[c] || "";
+  const tcol = (c) => TC[TH(c) || "개별"] || "#c4c7cc";
+  function colors() {
+    const g = {}, lastS = S[S.length - 1]; if (!lastS) return {};
+    for (const c in D.enter) { const v = lastS.v[c]; const t = TH(c); if (v && t) g[t] = (g[t] || 0) + v[1]; }
+    const o = {}; Object.entries(g).sort((a, b) => b[1] - a[1]).forEach(([t], i) => (o[t] = PAL[i] || "#c4c7cc")); o["개별"] = "#c4c7cc";
+    return o;
+  }
+
+  let SIM = null;
+  function simReset() { SIM = { st: {}, events: [], lastTop: [], rest: null, cand: null, m: START - 1, live: [], order: [], otDone: false }; }
+  // m 시각까지 진행(분 단위 판단 + 마지막에 소수 시각)
+  function advance(mEnd) {
+    if (!SIM || mEnd < SIM.m) simReset();
+    let m = Math.floor(SIM.m) + 1;
+    for (; m <= Math.floor(mEnd); m++) tick(m);
+    if (mEnd !== Math.floor(mEnd)) tick(mEnd, true);
+    SIM.m = mEnd;
+  }
+  function tick(m, frac) {
+    const st = SIM.st, ev = SIM.events;
+    if (m > 930 && !SIM.otDone && !frac) { SIM.otDone = true; ev.push({ m: 930, t: "<b>정규장 마감</b> · 연장전(NXT) 시작" }); }
+    const live = [];
+    for (const c in D.enter) { if (tm(D.enter[c]) > m) continue; const v = val(c, m); if (!v) continue; live.push({ c, r: v[0], a: v[1], hi: v[2] }); }
+    for (const x of live) {
+      const s = st[x.c] || (st[x.c] = { max: 0 });
+      const lv = lvOf(x.hi, x.a);
+      if (lv > s.max) {
+        s.max = lv; if (lv === 5) s.cm = m;
+        if (m >= 550) {
+          const n = esc(D.names[x.c]);
+          if (lv === 5) ev.push({ m, k: "cf", c: x.c, t: `<b>${n}</b> 주도주 확정`, s: `대금 ${fmtA(x.a)} · 고가 +${x.hi.toFixed(1)}%` });
+          else if (lv === 4) ev.push({ m, t: `<b>${n}</b> 결승 진출(20%), 대금 대기` });
+          else if (lv === 3) ev.push({ m, t: `<b>${n}</b> 준결승 진출(15%)` });
+        }
+      }
+    }
+    const tier = (x) => { const l = st[x.c].max; if (x.r < ENTER_H) return 1; return l === 5 ? 3 : l >= 3 && x.a >= 1000 ? 2 : 1; };
+    live.sort((p, q) => tier(q) - tier(p) || q.a - p.a);
+    const top = live.slice(0, 2).map((x) => x.c);
+    if (m >= 550 && SIM.lastTop.length && !frac) {
+      if (top[0] && top[0] !== SIM.lastTop[0]) ev.push({ m, k: "flip", c: top[0], t: `<b>${esc(D.names[top[0]])}</b> 1등 역전`, s: `<em>${sg(live[0].r)}</em> · ${fmtA(live[0].a)}` });
+      else if (top[1] && top[1] !== SIM.lastTop[1]) ev.push({ m, t: `<b>${esc(D.names[top[1]])}</b> 2등 올라옴` });
+    }
+    if (m >= 550 && !frac) SIM.lastTop = top;
+    // 3~5등은 같은 순서가 5분 유지돼야 바꿈(12-19 "정신없어 보임")
+    const des = live.slice(0, 5).map((x) => x.c), top2 = des.slice(0, 2), rest0 = des.slice(2);
+    if (!SIM.rest || SIM.rest.some((c) => top2.includes(c)) || (SIM.rest.length < rest0.length && !SIM.cand)) SIM.rest = rest0;
+    const k = rest0.join();
+    if (k !== SIM.rest.join()) { if (SIM.cand && SIM.cand.k === k) { if (m - SIM.cand.t >= 5) { SIM.rest = rest0; SIM.cand = null; } } else SIM.cand = { k, t: m }; } else SIM.cand = null;
+    const ord = [...top2, ...SIM.rest.filter((c) => !top2.includes(c) && live.some((x) => x.c === c))];
+    for (const c of rest0) if (ord.length < 5 && !ord.includes(c)) ord.push(c);
+    SIM.live = live; SIM.order = ord;
+  }
+
+  // ── 화면 ─────────────────────────────
+  const trk = $("rcTrk");
+  let W = 0, lanes = {};
+  function X(r) { r = Math.max(0, Math.min(30, r)); for (let i = 1; i < KN.length; i++) { const [a, pa] = KN[i - 1], [b, pb] = KN[i]; if (r <= b) return (pa + ((r - a) / (b - a)) * (pb - pa)) * W; } return W; }
+  function drawLines() {
+    W = trk.clientWidth || 300;
+    trk.classList.toggle("narrow", W < 420);
+    trk.querySelectorAll(".zone,.vl,.vlab").forEach((e) => e.remove());
+    [[8, 10, "rgba(127,127,127,.04)"], [10, 15, "rgba(127,127,127,.07)"], [15, 20, "rgba(127,127,127,.10)"], [20, 30, "rgba(127,127,127,.14)"]].forEach(([a, b, c]) => {
+      const z = document.createElement("div"); z.className = "zone"; z.style.left = X(a) + "px"; z.style.width = X(b) - X(a) + "px"; z.style.background = c; trk.prepend(z);
+    });
+    [[8, "예선 8%"], [10, "본선 10%"], [15, "준결승 15%"], [20, "결승 20%"], [30, "상한가"]].forEach(([p, l]) => {
+      const x = X(p);
+      const v = document.createElement("div"); v.className = "vl" + (p === 20 ? " fin" : ""); v.style.left = x + "px"; trk.prepend(v);
+      const t = document.createElement("div"); t.className = "vlab" + (p === 20 ? " fin" : "") + (W < 420 && (p === 10 || p === 20) ? " lo" : ""); t.style.left = Math.min(Math.max(x, 18), W - 18) + "px"; t.textContent = l; trk.prepend(t);
+    });
+  }
+  function badge(c) { const lv = SIM.st[c]?.max || 1; return `<span class="badge s${Math.max(1, lv - 1)}">${STN[lv]}</span>` + (D.isNew.has(c) ? '<span class="badge nw">신규 상장</span>' : ""); }
+  // 일봉 막대(레이더 카드식): 가운데 점선 = 전일 종가, 몸통 = 시가→지금, 검은 세로선 = 고가, ±30%
+  function dayBar(c, m) {
+    const v = val(c, m); if (!v) return "";
+    const o = D.open[c] ?? v[0], hi = Math.max(v[2], v[0]), lo = Math.min(v[3] ?? v[0], v[0], o);
+    const P = (r) => (((Math.max(-30, Math.min(30, r)) + 30) / 60) * 100);
+    const k = v[0] >= o ? "#d0313b" : "#2563eb";
+    return `<div class="dbar"><i class="mid"></i><i class="wk" style="left:${P(lo)}%;width:${P(hi) - P(lo)}%"></i><i class="bd" style="left:${P(Math.min(o, v[0]))}%;width:${Math.max(0.8, Math.abs(P(v[0]) - P(o)))}%;background:${k}"></i><i class="hm" style="left:${P(hi)}%"></i></div><div class="spk">일봉 · 시가 ${sg(o)} · 고가 ${sg(hi)}</div>`;
+  }
+  const side = (x, i, m) => x
+    ? `<div class="rk">${i}등${TH(x.c) ? ` · <i style="background:${tcol(x.c)}"></i> ${esc(TH(x.c))}` : ""}</div><div class="nm">${esc(D.names[x.c])}</div><div><span class="rate${x.r < 0 ? " dn" : ""}">${sg(x.r)}</span> <span class="amt">${fmtA(x.a)}</span></div>${badge(x.c)}${dayBar(x.c, m)}`
+    : `<div class="rk">${i}등</div><div class="nm wait">대기 중</div>`;
+
+  let playing = false, showAllLog = false;
+  function render(m, opt = {}) {
+    if (!D) return;
+    advance(m);
+    const live = SIM.live, st = SIM.st;
+    $("rcClk").textContent = fmtT(Math.min(m, END));
+    const isToday = D.date === kDay();
+    const onAir = isToday && !opt.rewind && nowM() >= START && nowM() <= END + 2;
+    $("rcDay").innerHTML = `<span class="live${onAir || playing ? "" : " off"}"></span>${m > 930 ? "연장전 · NXT " : ""}${dLabel(D.date)}${playing ? " 다시보기" : ""}`;
+    // 1·2등
+    $("rcA").innerHTML = side(live[0], 1, m); $("rcB").innerHTML = side(live[1], 2, m);
+    const sa = live[0]?.a || 0, sb = live[1]?.a || 0, tot = sa + sb || 1;
+    $("rcTa").style.width = (sa / tot) * 100 + "%"; $("rcTb").style.width = (sb / tot) * 100 + "%";
+    $("rcTal").textContent = live[0] ? `${D.names[live[0].c]} ${Math.round((sa / tot) * 100)}%` : "";
+    $("rcTbl").textContent = live[1] ? `${Math.round((sb / tot) * 100)}% ${D.names[live[1].c]}` : "";
+    // 지금 돈이 가는 테마(+8% 이상 종목 대금, 상위 3)
+    {
+      const g = {}; const up = live.filter((x) => x.r >= ENTER_H); up.forEach((x) => { const t = TH(x.c) || "개별"; g[t] = (g[t] || 0) + x.a; });
+      const ar = Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 3), t2 = up.reduce((s, x) => s + x.a, 0) || 1;
+      $("rcThb").innerHTML = ar.length
+        ? `<div class="tbar">${ar.map((a) => `<i style="width:${(a[1] / t2) * 100}%;background:${TC[a[0]] || "#c4c7cc"}"></i>`).join("")}</div><div class="tlab">${ar.map((a) => `<span><b style="color:${TC[a[0]] || "#c4c7cc"}">■</b> ${esc(a[0])} ${Math.round((a[1] / t2) * 100)}%</span>`).join("")}</div>`
+        : `<div class="tbar"></div><div class="tlab" style="color:var(--muted)">아직 +8% 넘은 종목 없음</div>`;
+    }
+    // 경기장
+    const byc = {}; live.forEach((x) => (byc[x.c] = x));
+    const show = SIM.order.map((c) => byc[c]).filter(Boolean), seen = new Set(show.map((x) => x.c));
+    const smooth = playing;
+    show.forEach((x, i) => {
+      let L = lanes[x.c]; const ty = i * 62 + 26;
+      if (!L) { L = lanes[x.c] = { y: ty, el: document.createElement("div") }; L.el.className = "lane"; L.el.innerHTML = '<div class="lrk"></div><div class="tail"></div><div class="dot"></div><div class="pill"></div>'; trk.appendChild(L.el); }
+      L.y = smooth ? L.y + (ty - L.y) * 0.2 : ty; L.el.style.top = L.y + "px"; L.el.style.opacity = 1;
+      L.el.querySelector(".lrk").textContent = String(i + 1).padStart(2, "0");
+      const nw = D.isNew.has(x.c), xr = nw ? W : Math.max(6, X(x.r)), cf = st[x.c]?.max === 5, tc = tcol(x.c);
+      const tl = L.el.querySelector(".tail"); tl.style.width = xr + "px"; tl.style.height = Math.max(4, Math.min(26, Math.sqrt(x.a) / 4.2)) + "px"; tl.style.background = `linear-gradient(90deg,${tc}00,${tc}cc)`;
+      const b10 = val(x.c, m - 10), sur = !nw && !!(b10 && x.r - b10[0] >= 4); // 상장 첫날은 상한가·급상승 표시 X(가격 제한 다름)
+      const p = L.el.querySelector(".pill");
+      p.className = "pill" + (cf ? " cf" : "") + (sur ? " sur" : "") + (TOAST && TOAST.c === x.c ? " hl" : "");
+      p.innerHTML = `${x.r >= 29.5 && !nw ? '<span class="up">상</span>' : ""}${esc(D.names[x.c])}<em${x.r < 0 ? ' class="dn"' : ""}>${sg(x.r)}</em><span class="a">${fmtA(x.a)}</span>${nw ? '<span class="a">신규</span>' : ""}${sur ? '<span class="sg">급상승</span>' : ""}`;
+      const d = L.el.querySelector(".dot"); d.style.left = xr + "px"; d.className = "dot" + (cf ? " cf" : "") + (sur ? " sur" : ""); d.style.background = tc;
+      const pw = p.offsetWidth; p.style.left = Math.max(-4, Math.min(W - pw + 4, xr - pw / 2)) + "px";
+    });
+    for (const c in lanes) if (!seen.has(c)) lanes[c].el.style.opacity = 0;
+    // 한 줄 알림(확정·1등 역전): 실시간은 10분, 다시보기는 12분(경기 시각) 동안
+    const key = [...SIM.events].reverse().find((e) => e.k && m - e.m <= (playing ? 12 : 10));
+    TOAST = key || null;
+    const tE = $("rcToast");
+    if (key) { tE.innerHTML = `<span class="k">${key.k === "cf" ? "주도주 확정" + (TH(key.c) ? " · " + esc(TH(key.c)) : "") : "1등 역전"}</span><span class="n">${esc(D.names[key.c])}</span><span class="s">${key.s || ""}</span>`; tE.classList.add("on"); }
+    else tE.classList.remove("on");
+    // 경기 기록
+    const evs = SIM.events.slice().reverse(), n = showAllLog ? evs.length : 4;
+    $("rcLog").innerHTML = (evs.slice(0, n).map((e) => `<div class="ev"><span class="tm">${fmtT(e.m)}</span>${e.t}</div>`).join("") || '<div class="ev" style="color:var(--muted)">09:10 경기 시작</div>')
+      + (evs.length > 4 && !playing ? `<button type="button" class="more" id="rcMore">${showAllLog ? "접기" : `전체 ${evs.length}개 보기`}</button>` : "");
+    // 경기 결과: 지난 날짜거나 20:00 지난 오늘, 다시보기는 끝에 도착했을 때
+    const lastM = S.length ? S[S.length - 1].m : START;
+    const done = !playing && m >= lastM && (!isToday || nowM() > END);
+    const end = $("rcEnd"); end.hidden = !done;
+    if (done) end.innerHTML = result(live, m);
+    if (!opt.keepSlider) { $("rcAt").value = Math.round(m); }
+    $("rcAtT").textContent = fmtT(Math.min(m, END));
+  }
+  let TOAST = null;
+  function result(live) {
+    const st = SIM.st;
+    const conf = Object.keys(st).filter((c) => st[c].max === 5).sort((a, b) => st[a].cm - st[b].cm);
+    const g = {}; live.filter((x) => x.r >= ENTER_H).forEach((x) => { const t = TH(x.c) || "개별"; g[t] = (g[t] || 0) + x.a; });
+    const ar = Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 4), tot = ar.reduce((s, a) => s + a[1], 0) || 1;
+    const nn = live.filter((x) => D.isNew.has(x.c)).map((x) => esc(D.names[x.c]));
+    return `<h4>${dLabel(D.date)} 마감 (NXT 20:00 포함)</h4><div class="h">오늘의 경기 결과</div>`
+      + live.slice(0, 3).map((x, i) => `<div class="row" style="border-left:5px solid ${tcol(x.c)}"><div><div class="rk">${i + 1}등${TH(x.c) ? " · " + esc(TH(x.c)) : ""}</div><div class="n">${x.r >= 29.5 && !D.isNew.has(x.c) ? '<span class="up">상</span>' : ""}${esc(D.names[x.c])}</div><div style="margin-top:4px">${badge(x.c)}</div></div><div class="m"><em${x.r < 0 ? ' class="dn"' : ""}>${sg(x.r)}</em><br>${fmtA(x.a)}</div></div>`).join("")
+      + (ar.length ? `<div class="tm">오늘 돈이 간 테마</div><div class="tb">${ar.map((a) => `<i style="width:${(a[1] / tot) * 100}%;background:${TC[a[0]] || "#c4c7cc"}"></i>`).join("")}</div><div class="tl">${ar.map((a) => `<span style="color:${TC[a[0]] || "#c4c7cc"}">■</span> <b>${esc(a[0])}</b> ${fmtA(a[1])}`).join("&nbsp;&nbsp;")}</div>` : "")
+      + `<div class="note">주도주 확정 순서: ${conf.map((c) => esc(D.names[c]) + " " + fmtT(st[c].cm)).join(", ") || "없음"}${nn.length ? "<br>" + nn.join(", ") + "은 상장 첫날이라 신규 상장 표시" : ""}</div>`;
+  }
+
+  // ── 자료 받기 ─────────────────────────────
+  const lastT = (f) => f?.snaps?.at(-1)?.t || "";
+  function merge(f, t) {
+    if (!f || !t?.snaps?.length || t.date !== f.date || lastT(t) <= lastT(f)) return f;
+    const mp = new Map(f.snaps.map((x) => [x.t, x])); for (const x of t.snaps) mp.set(x.t, x);
+    return { ...f, snaps: [...mp.values()].sort((a, b) => (a.t < b.t ? -1 : 1)) };
+  }
+  let FULL = null, FULL_AT = 0;
+  async function loadToday() {
+    const d = kDay();
+    // 키움 통합: 15분마다 전체, 그 사이엔 최근 3분(kw-tail)만 이어 붙임
+    if (!FULL || FULL.date !== d || Date.now() - FULL_AT > 15 * 60000) { const f = await get("intraday/latest.json"); if (f?.date === d) { FULL = f; FULL_AT = Date.now(); } }
+    if (FULL?.date === d) { FULL = merge(FULL, await get("intraday/kw-tail.json")); return FULL; }
+    // 키움이 비면 한투(통합)
+    let k = await get("intraday/kis-latest.json");
+    if (k?.date !== d) return null;
+    k = merge(k, await get("intraday/kis-tail.json"));
+    if (nowM() >= 931) { const a = await get("intraday/kis-after.json"); if (a?.date === d) { const lt = lastT(k); k = { ...k, snaps: [...k.snaps, ...a.snaps.filter((x) => x.t > lt && x.s?.length)] }; } }
+    return k;
+  }
+  async function loadDay(d) {
+    const f = d === kDay() ? await loadToday() : (await get(`intraday/${d}.json`)) || (await get(`intraday/kis-${d}.json`));
+    if (!f || f.date !== d) return false;
+    GROUP = await get(`intraday/radar-group-${d}.json`);
+    D = build(f, d); S = D.snaps; TC = colors();
+    return S.length > 0 && Object.keys(D.enter).length > 0;
+  }
+  async function dates() {
+    const out = new Set([kDay()]);
+    try {
+      const r = await fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data");
+      if (r.ok) for (const f of await r.json()) { const mm = f.name.match(/^(\d{4}-\d{2}-\d{2})\.json$/); if (mm) out.add(mm[1]); }
+    } catch {}
+    // 목록 API 한도(IP당 시간 60번)에 걸리면 최근 평일 15일로(없는 날은 열 때 '자료 없음')
+    if (out.size < 2) for (let i = 1, n = 0; n < 15 && i < 30; i++) { const x = new Date(Date.now() + 9 * 3600e3 - i * 864e5); const w = x.getUTCDay(); if (w && w < 6) { out.add(x.toISOString().slice(0, 10)); n++; } }
+    return [...out].sort().reverse();
+  }
+
+  // ── 조작: 날짜·되감기·다시보기 ─────────────────────────────
+  let DAYS = [], cur = null, follow = true;
+  const sel = $("rcDate"), at = $("rcAt");
+  function resetLanes() { for (const c in lanes) lanes[c].el.remove(); lanes = {}; SIM = null; }
+  async function open(d, keepM) {
+    stop();
+    const ok = await loadDay(d);
+    $("rcEmpty").hidden = ok;
+    if (!ok) {
+      // 오늘 경기 전(09:10 전)·휴장: 마지막 경기 결과를 보여 줌
+      if (d === kDay()) { let p = null; for (const x of DAYS.filter((y) => y < d).slice(0, 5)) if (await loadDay(x)) { p = x; break; } if (p) { cur = p; sel.value = p; $("rcEmpty").hidden = false; $("rcEmpty").textContent = "오늘 경기는 09:10에 시작해요. 아래는 지난 경기예요."; } else { $("rcEmpty").textContent = "자료가 없어요."; return; } }
+      else { $("rcEmpty").textContent = "이 날은 자료가 없어요."; return; }
+    } else cur = d;
+    resetLanes(); drawLines();
+    const lastM = S[S.length - 1].m;
+    at.min = START; at.max = Math.max(lastM, START + 1);
+    follow = true;
+    render(keepM != null ? Math.min(keepM, lastM) : lastM);
+  }
+  sel.addEventListener("change", () => open(sel.value));
+  at.addEventListener("input", () => {
+    if (!D) return; stop();
+    const v = +at.value, lastM = S[S.length - 1].m;
+    follow = v >= lastM;
+    render(v, { keepSlider: true, rewind: !follow });
+  });
+  // 다시보기: 09:00부터 끝까지 약 40초. 정규장은 천천히, 연장전은 빠르게, 확정·1등 역전에서 1.2초 멈춤
+  let raf = 0, pm = 0, pause = 0, prevT = 0, seenEv = 0;
+  function stop() { if (!playing) return; playing = false; cancelAnimationFrame(raf); document.querySelector(".rc-wrap").classList.remove("playing"); $("rcPlay").textContent = "▶ 다시보기"; }
+  function frame(ts) {
+    if (!playing) return;
+    const dt = Math.min(0.1, (ts - (prevT || ts)) / 1000); prevT = ts;
+    const lastM = S[S.length - 1].m;
+    if (pause > 0) pause -= dt; else pm += dt * (pm > 930 ? 40 : 15);
+    if (pm >= lastM) { pm = lastM; stop(); render(pm); return; }
+    render(pm);
+    const n = SIM.events.length;
+    if (SIM.events.slice(seenEv).some((e) => e.k)) pause = 1.2;
+    seenEv = n;
+    raf = requestAnimationFrame(frame);
+  }
+  $("rcPlay").addEventListener("click", () => {
+    if (!D) return;
+    if (playing) { stop(); return; }
+    resetLanes(); drawLines();
+    playing = true; follow = false; pm = START; pause = 0.6; prevT = 0; seenEv = 0; showAllLog = false;
+    document.querySelector(".rc-wrap").classList.add("playing"); $("rcPlay").textContent = "■ 멈춤";
+    raf = requestAnimationFrame(frame);
+  });
+  document.addEventListener("click", (e) => { if (e.target.id === "rcMore") { showAllLog = !showAllLog; render(SIM.m, { rewind: !follow }); } });
+  window.addEventListener("resize", () => { if (!D) return; const w = trk.clientWidth; if (w && Math.abs(w - W) > 2) { drawLines(); if (!playing) render(SIM.m, { rewind: !follow }); } });
+  $("themeBtn")?.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("sc:theme", JSON.stringify(next)); } catch {}
+  });
+
+  // 실시간: 1분마다(자료 올라오는 :32초 뒤) 새로 받아 끝으로 따라감. 되감기·다시보기·지난 날짜 보는 중엔 그대로
+  async function refresh() {
+    if (document.hidden || playing || !follow || cur !== kDay()) return;
+    const m = nowM(); if (m < START - 10 || m > END + 5) return;
+    if (await loadDay(cur)) { TC = colors(); const lastM = S[S.length - 1].m; at.max = Math.max(lastM, START + 1); render(lastM); }
+  }
+  setInterval(refresh, 60000);
+
+  (async () => {
+    DAYS = await dates();
+    sel.innerHTML = DAYS.map((d) => `<option value="${d}">${dLabel(d)}${d === kDay() ? " 오늘" : ""}</option>`).join("");
+    const q = new URLSearchParams(location.search).get("d");
+    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q) && !DAYS.includes(q)) { DAYS.push(q); DAYS.sort().reverse(); sel.innerHTML += `<option value="${q}">${dLabel(q)}</option>`; }
+    const d = q && DAYS.includes(q) ? q : DAYS[0];
+    sel.value = d;
+    await open(d);
+    if (new URLSearchParams(location.search).has("play")) $("rcPlay").click();
+  })();
+})();

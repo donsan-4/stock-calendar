@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>실시간 주도주 중계 (BETA) · 돈산 국장노트</title>
+  <!-- 12-19 사용자 "이거 지금 구축해서 넣을 수 있냐": 실시간 주도주(1등 vs 2등 돈의 흐름 중계) 공개 전 시험 페이지. 검색 X, 메인 링크 X -->
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#f3f4f1" />
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="styles.css?v=20261210-c1" />
+    <link rel="stylesheet" href="race.css?v=20261219-1" />
+  <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body class="trend-page race-page">
+  <header class="masthead">
+    <div class="mast-inner">
+      <div class="mast-top">
+        <a class="sub-back" href="./" aria-label="돈산 국장노트로 돌아가기" title="돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+        <a class="brand" href="./" title="돌아가기">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /><path class="won" d="M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8" /><path class="won" d="M40.8 43.4H50.8" /></svg>
+          </span>
+          <div class="brand-text">
+            <span class="eyebrow">Donsan · K-Market Note</span>
+            <h1><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><span class="bt-sub">국장노트</span></h1>
+          </div>
+        </a>
+        <div class="mast-tools">
+          <button class="theme-btn" id="themeBtn" aria-label="다크 모드 전환" title="라이트/다크 전환">
+            <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+            <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap rc-wrap">
+    <div class="rc-head">
+      <div><h2>실시간 주도주 <span class="rc-beta">BETA · 유료 전환 예정</span></h2><p class="rc-sub">돈의 흐름 중계 · 대금 500억+, 8%부터 입장 · 확정 = 20% + 1,500억</p></div>
+      <div class="rc-clock"><div class="d" id="rcDay"></div><div class="t" id="rcClk">--:--</div></div>
+    </div>
+    <p class="rc-empty" id="rcEmpty" hidden></p>
+    <div class="rc-vs card" id="rcVs">
+      <div class="vsrow"><div class="side" id="rcA"></div><div class="vsx">VS</div><div class="side r" id="rcB"></div></div>
+      <div class="tug"><i class="a" id="rcTa"></i><i class="b" id="rcTb"></i></div>
+      <div class="tugl"><span id="rcTal"></span><span>돈싸움 (누적 대금)</span><span id="rcTbl"></span></div>
+    </div>
+    <div class="rc-box card">
+      <div class="th">지금 돈이 가는 테마<span>지금 +8% 이상 종목 대금 기준</span></div>
+      <div id="rcThb"></div>
+      <div class="th" style="margin-top:12px">경기장<span>가로 = 지금 등락률 · 꼬리 = 대금</span></div>
+      <div class="track" id="rcTrk"><div class="toast" id="rcToast"></div></div>
+    </div>
+    <div class="rc-log card"><h4>경기 기록</h4><div id="rcLog"></div></div>
+    <div class="rc-end card" id="rcEnd" hidden></div>
+    <div class="rc-ctl card">
+      <div class="row"><select id="rcDate" aria-label="날짜"></select><button type="button" class="rc-play" id="rcPlay">▶ 다시보기</button></div>
+      <div class="row"><input type="range" id="rcAt" min="540" max="1200" value="1200" aria-label="시각" /><span id="rcAtT"></span></div>
+    </div>
+    <p class="rc-note">거래대금은 KRX+NXT 통합(키움) 기준, 1분마다 갱신. 단계는 그날 고가 기준이며 한 번 오르면 유지돼요. 순위 = 주도주 확정 → 준결승(15%) 이상 + 대금 1,000억 → 나머지, 같은 묶음 안에선 누적 대금 순. 지금 등락률이 8% 아래로 내려가면 아래 묶음으로 내려가요. 15:30 뒤는 NXT 애프터마켓(연장전). 투자 참고용 정보이며 매수·매도 권유가 아닙니다.</p>
+  </main>
+  <script src="data/sectormap.js?v=20261218-ls"></script>
+  <script src="data/relay-config.js"></script>
+  <script src="relay.js?v=20261209-r1"></script>
+  <script src="race-page.js?v=20261219-1"></script>
+</body>
+</html>

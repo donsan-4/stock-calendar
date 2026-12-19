@@ -754,6 +754,10 @@ function liftTitles(root) {
       const rl = document.createElement("section"); rl.className = "rd-live"; rl.id = "rdLive"; rl.hidden = true; rl.setAttribute("aria-label", "실시간 주도테마 베타");
       el.detail.prepend(rl);
       if (typeof window.renderRadarLive === "function") window.renderRadarLive();
+      // 실시간 주도주 BETA(12-19 사용자 "오픈되게 해서 넣자"): 실시간 주도테마 바로 밑, 1등 vs 2등 돈의 흐름 중계(전체는 race.html)
+      const rc = document.createElement("section"); rc.className = "rd-live rc-live"; rc.id = "rcLive"; rc.hidden = true; rc.setAttribute("aria-label", "실시간 주도주 베타");
+      rl.after(rc);
+      if (typeof window.renderRaceLive === "function") window.renderRaceLive();
       rdDayP = typeof window.setRadarDay === "function" ? window.setRadarDay(state.selected, isLdToday(state.selected)).catch(() => {}) : null;
     }
     // 당일뉴스: 재료 성격(빨강) 줄을 날짜 줄 위로 — 1분시황처럼 '롤링 줄 → 빨강 포인트' 바로 이어지게 (2026-12-06 사용자 "레드가 딱 맞게")
@@ -767,6 +771,8 @@ function liftTitles(root) {
     // 실시간 주도테마 BETA는 날짜 줄보다도 위(12-08 사용자 "실시간이 위로 가야 돼" — 날짜와 상관없는 '지금' 칸)
     const rl0 = el.detail.querySelector(":scope > #rdLive");
     if (rl0) el.detail.prepend(rl0);
+    const rc0 = el.detail.querySelector(":scope > #rcLive");
+    if (rl0 && rc0) rl0.after(rc0);
     // 테마별 실시간 조회순위는 그보다도 위, 탭 맨 위(12-08 사용자 "이거 맨 위로")
     const vr0 = el.detail.querySelector(":scope > #viewRank");
     if (vr0) el.detail.prepend(vr0);

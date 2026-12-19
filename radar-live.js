@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261218-ip";
+  const V = "20261219-rc3";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -360,6 +360,7 @@
       if (k !== rdThKey) { rdThKey = k; window.RD_TH = m; setTimeout(() => window.dispatchEvent(new Event("rd-th")), 0); }
     }
     return `<div class="vr-h rl-h"><h3>실시간 주도테마</h3><span class="bt">BETA</span><span class="vr-t rl-tt">${ttl(R)}</span><span class="fl-live rl-dot"${dotOn() ? "" : " hidden"} title="1분마다 갱신"><i></i></span>${dayPick()}<a class="all" href="radar.html${DAY ? `?d=${DAY}` : ""}" aria-label="전체 보기">전체 ›</a></div>`
+      + `<p class="rl-pay">지금은 무료 베타예요 · 실시간 주도테마와 실시간 주도주는 추후 유료로 전환될 예정이에요</p>`
       + (hintSeen() ? "" : `<p class="rl-hint">◀ 밀어서 지난 흐름 보기</p>`)
       + `<div class="rd-time rl-time"><span class="rl-t0">${esc(ts[0] || "09:00")}</span><div class="rl-sw"><input type="range" class="rl-at" min="0" max="${ts.length - 1}" value="${atIdx < 0 ? ts.length - 1 : atIdx}" aria-label="시각" />${tks(ts)}</div></div>`
       + `<div class="rl-body">${body(R, at)}</div>`;

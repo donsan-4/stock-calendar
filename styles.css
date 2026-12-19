@@ -3761,3 +3761,45 @@ html.ug-lock, html.ug-lock body { overflow: hidden; }
 .ug-pv, .ug-nx { min-width: 44px; height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: rgba(255, 255, 255, .14); color: #fff; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
 .ug-pv:disabled { opacity: .3; }
 .ug-nx.end { background: var(--brand); font-size: 15px; }
+
+/* 실시간 주도테마·주도주 '무료 베타 · 추후 유료 전환 예정' 알림(12-19 사용자 "미리 알려놔야지") */
+.rl-pay { margin: -4px 4px 10px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+/* 실시간 주도주 BETA(race-live.js, 12-19) — 실시간 주도테마 바로 밑, 누르면 race.html 전체 중계 */
+#rcLive { margin: 0 0 14px; }
+#rcLive .rl-h { box-sizing: border-box; min-height: 40px; padding: 5px 6px 5px 14px; border-radius: 12px; margin: 0 0 10px; gap: 6px; }
+#rcLive .rl-h .bt { font-size: 10px; font-weight: 800; letter-spacing: .08em; color: var(--brand, #a8202f); background: #fff; padding: 1px 6px; border-radius: 999px; }
+#rcLive .rl-h .vr-t { font-size: 12px; font-variant-numeric: tabular-nums; }
+#rcLive .rl-h .all { margin-left: auto; padding-right: 6px; font-size: 12.5px; font-weight: 700; color: #fff; text-decoration: none; white-space: nowrap; }
+.rcl { display: block; padding: 14px 14px 10px; color: var(--text); text-decoration: none; font-variant-numeric: tabular-nums; }
+.rcl-vs { display: grid; grid-template-columns: 1fr 28px 1fr; align-items: start; }
+.rcl-s { min-width: 0; } .rcl-s.r { text-align: right; }
+.rcl-rk { font-size: 11px; font-weight: 700; color: var(--muted); }
+.rcl-nm { font-size: 19px; font-weight: 800; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rcl-nm.wait { color: var(--line-strong); }
+.rcl-r { font-size: 16px; font-weight: 800; color: var(--up); } .rcl-r.dn { color: var(--down); }
+.rcl-a { font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.rcl-x { font-size: 12px; font-weight: 800; color: var(--muted); text-align: center; padding-top: 20px; }
+.rcl-b { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px; margin-top: 4px; background: rgba(127,127,127,.1); color: var(--muted); }
+.rcl-b.s2 { background: #e6eefc; color: #2b5bb8; } .rcl-b.s3 { background: #fdf1d8; color: #9a6400; } .rcl-b.s4 { background: var(--solid); color: var(--on-solid); } .rcl-b.nw { background: #f1ecfb; color: #6b46c1; margin-left: 3px; }
+:root[data-theme="dark"] .rcl-b.s2 { background: #16233d; color: #8fb3f5; } :root[data-theme="dark"] .rcl-b.s3 { background: #33270f; color: #f0c46a; } :root[data-theme="dark"] .rcl-b.nw { background: #251c3a; color: #b9a2f0; }
+.rcl-up { display: inline-block; font-size: 10.5px; font-weight: 800; color: #fff; background: #d0313b; border-radius: 5px; padding: 0 4px; margin-right: 4px; vertical-align: 2px; }
+.rcl-tug { display: flex; height: 9px; border-radius: 99px; overflow: hidden; margin-top: 12px; background: var(--line); }
+.rcl-tug i { display: block; height: 100%; } .rcl-tug .p { background: var(--solid); } .rcl-tug .q { background: var(--silver); }
+.rcl-tl { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 4px; white-space: nowrap; }
+.rcl-rest { list-style: none; margin: 10px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); }
+.rcl-rest li { display: flex; align-items: baseline; gap: 8px; font-size: 13px; line-height: 1.75; white-space: nowrap; }
+.rcl-rest .k { width: 18px; font-size: 12px; font-weight: 800; color: var(--muted); }
+.rcl-rest b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rcl-rest em { font-style: normal; font-weight: 800; color: var(--up); } .rcl-rest em.dn { color: var(--down); }
+.rcl-rest .a { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.rcl-rest .cf { font-size: 10px; font-weight: 800; background: var(--solid); color: var(--on-solid); border-radius: 99px; padding: 0 6px; }
+.rcl-go { margin-top: 8px; text-align: right; font-size: 12.5px; font-weight: 700; color: var(--brand, #a8202f); }
+.rcl-empty { margin: 4px 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+.rcl-note { margin: 6px 4px 0; font-size: 11px; color: var(--muted); }
+/* 실시간 주도주 시간 막대(12-19 사용자 "앱 칸에도 시간 bar") — 실시간 주도테마 되감기 막대와 같은 모양 */
+.rcl-time { display: flex; align-items: center; gap: 10px; margin: 2px 6px 12px; }
+.rcl-time input { flex: 1; width: 100%; height: 4px; accent-color: var(--brand); }
+.rcl-time input::-webkit-slider-thumb { width: 22px; height: 22px; }
+.rcl-time .rl-t0 { flex: none; font-size: 11.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rcl-now { flex: none; min-width: 0; font-size: 12px; font-weight: 800; color: var(--brand); cursor: pointer; white-space: nowrap; }
+.rcl-now:empty { display: none; }
