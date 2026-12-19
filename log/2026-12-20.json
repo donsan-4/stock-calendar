@@ -1,13 +1,14 @@
 {
  "date": "2026-12-20",
- "runAt": "2026-12-20T07:00",
+ "runAt": "2026-12-20T07:40",
  "window": {
   "from": "2026-12-18T15:30",
-  "to": "2026-12-20T07:00"
+  "to": "2026-12-20T07:40"
  },
  "pickPerTheme": 3,
  "runs": [
-  "2026-12-20T07:00"
+  "2026-12-20T07:00",
+  "2026-12-20T07:40"
  ],
  "themes": [
   {
@@ -17,8 +18,8 @@
     "코스피",
     "증시 정책"
    ],
-   "fetched": 820,
-   "clusters": 9,
+   "fetched": 847,
+   "clusters": 10,
    "interest": {
     "ratio": 0.11,
     "keywords": {
@@ -38,12 +39,12 @@
      "src": "연합뉴스",
      "t": "2026-12-18T15:32",
      "first": "2026-12-18T15:32",
-     "last": "2026-12-19T19:44",
-     "size": 84,
-     "outlets": 59,
+     "last": "2026-12-20T07:22",
+     "size": 85,
+     "outlets": 60,
      "exclusive": false,
      "breaking": true,
-     "score": 12.614,
+     "score": 12.661,
      "picked": false,
      "material": [],
      "companies": [],
@@ -61,10 +62,10 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 59곳"
+        "같은 날 언론사 60곳"
        ],
        "p": [
-        "언론사 59곳"
+        "언론사 60곳"
        ]
       }
      },
@@ -160,11 +161,11 @@
      "t": "2026-12-18T15:40",
      "first": "2026-12-18T15:40",
      "last": "2026-12-18T16:02",
-     "size": 3,
-     "outlets": 3,
+     "size": 5,
+     "outlets": 5,
      "exclusive": false,
      "breaking": false,
-     "score": 4.2,
+     "score": 5.47,
      "picked": false,
      "material": [],
      "companies": [],
@@ -302,6 +303,44 @@
     },
     {
      "rank": 8,
+     "title": "[투자전략]코스피 산타랠리 관문…한국 수출·미국 물가 주목",
+     "url": "https://www.jasm.co.kr/news/view/328620/?sc=Naver",
+     "src": "jasm.co.kr",
+     "t": "2026-12-20T05:46",
+     "first": "2026-12-20T05:46",
+     "last": "2026-12-20T07:14",
+     "size": 2,
+     "outlets": 2,
+     "exclusive": false,
+     "breaking": false,
+     "score": 3.17,
+     "picked": false,
+     "material": [
+      "투자·증설"
+     ],
+     "companies": [],
+     "snp": {
+      "f": 3,
+      "c": 0,
+      "p": 0,
+      "total": 3,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "최근 7일 안에 없던 첫 재료"
+       ],
+       "c": [],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 9,
      "title": "마이크론 6.19% 하락에도 뉴욕증시 사흘째 상승 마감",
      "url": "https://www.gukjenews.com/news/articleView.html?idxno=3786915",
      "src": "gukjenews.com",
@@ -337,7 +376,7 @@
      "reaction": null
     },
     {
-     "rank": 9,
+     "rank": 10,
      "title": "코스피 자사주 매입 결정액 102조원·소각 94조원 육박…주주환원 확대...",
      "url": "https://www.ppss.kr/news/articleView.html?idxno=327481",
      "src": "ppss.kr",
@@ -387,8 +426,8 @@
     "SK하이닉스",
     "삼성전자 메모리"
    ],
-   "fetched": 2524,
-   "clusters": 43,
+   "fetched": 2554,
+   "clusters": 41,
    "interest": {
     "ratio": 0.2,
     "keywords": {
@@ -409,42 +448,44 @@
    "candidates": [
     {
      "rank": 1,
-     "title": "[속보]삼성전자 0.50%↓, SK하이닉스 0.08%↑ 마감",
-     "url": "https://www.newsis.com/view/NISX20261218_0003915304",
-     "src": "뉴시스",
-     "t": "2026-12-18T15:34",
-     "first": "2026-12-18T15:34",
-     "last": "2026-12-20T06:02",
-     "size": 25,
-     "outlets": 24,
+     "title": "SK하이닉스, 정부와 용인 반도체 클러스터 상생협력 강화",
+     "url": "https://www.thelec.kr/news/articleView.html?idxno=67062",
+     "src": "디일렉",
+     "t": "2026-12-18T16:02",
+     "first": "2026-12-18T15:36",
+     "last": "2026-12-20T00:20",
+     "size": 22,
+     "outlets": 22,
      "exclusive": false,
-     "breaking": true,
-     "score": 10.088,
-     "picked": false,
-     "material": [],
+     "breaking": false,
+     "score": 9.447,
+     "picked": true,
+     "material": [
+      "정책·규제"
+     ],
      "companies": [
-      "SK하이닉스",
-      "삼성전자"
+      "SK하이닉스"
      ],
      "snp": {
-      "f": 0,
-      "c": 2,
+      "f": 2,
+      "c": 3,
       "p": 1,
-      "total": 3,
-      "pick": false,
+      "total": 6,
+      "pick": true,
       "top": false,
       "main": "c",
       "market": false,
       "why": {
        "f": [
-        "같은 소식 2일째"
+        "새 소식 (관련 기사는 전에도 있음)"
        ],
        "c": [
-        "같은 날 언론사 24곳",
-        "같은 회사 소식 6일째 이어짐"
+        "이어지기 쉬운 재료 유형",
+        "같은 날 언론사 22곳",
+        "같은 회사 소식 5일째 이어짐"
        ],
        "p": [
-        "언론사 24곳"
+        "언론사 22곳"
        ]
       }
      },
@@ -453,6 +494,48 @@
     },
     {
      "rank": 2,
+     "title": "내년 메모리 호황 주춤하나…씨티, 삼성전자·SK하이닉스 목표가 하향",
+     "url": "https://www.ajunews.com/view/20261218153841276",
+     "src": "아주경제",
+     "t": "2026-12-18T16:08",
+     "first": "2026-12-18T15:38",
+     "last": "2026-12-20T06:02",
+     "size": 20,
+     "outlets": 19,
+     "exclusive": false,
+     "breaking": false,
+     "score": 9.144,
+     "picked": true,
+     "material": [],
+     "companies": [
+      "SK하이닉스",
+      "삼성전자"
+     ],
+     "snp": {
+      "f": 1,
+      "c": 2,
+      "p": 0,
+      "total": 3,
+      "pick": false,
+      "top": false,
+      "main": "c",
+      "market": false,
+      "why": {
+       "f": [
+        "전에 나온 소식"
+       ],
+       "c": [
+        "같은 날 언론사 19곳",
+        "같은 회사 소식 6일째 이어짐"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 3,
      "title": "삼성전기, 엔비디아 ‘루빈’ 기판 내년 양산…샘플 투입식 개최",
      "url": "https://www.edaily.co.kr/News/Read?newsId=03975366645679832&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
      "src": "이데일리",
@@ -499,7 +582,7 @@
      "reaction": null
     },
     {
-     "rank": 3,
+     "rank": 4,
      "title": "[속보]美반도체 훈풍에도…코스피, 혼조세 끝에 약보합·코스닥 강세",
      "url": "https://www.edaily.co.kr/News/Read?newsId=03309526645679832&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
      "src": "이데일리",
@@ -538,7 +621,7 @@
      "reaction": null
     },
     {
-     "rank": 4,
+     "rank": 5,
      "title": "[경기도 정책 브리핑]용인 SK하이닉스 방류수 수질기준 강화…고삼저수...",
      "url": "https://www.nspna.com/news/?mode=view&newsid=841477",
      "src": "NSP통신",
@@ -582,7 +665,7 @@
      "reaction": null
     },
     {
-     "rank": 5,
+     "rank": 6,
      "title": "SK하이닉스, 친환경 행보...방류수 관리 강화·탄소 제거 산업 육성",
      "url": "https://www.techm.kr/news/articleView.html?idxno=158490",
      "src": "테크M",
@@ -613,50 +696,6 @@
         "새 소식 (관련 기사는 전에도 있음)"
        ],
        "c": [
-        "같은 날 언론사 12곳",
-        "같은 회사 소식 5일째 이어짐"
-       ],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 6,
-     "title": "SK하이닉스, 정부와 용인 반도체 클러스터 상생협력 강화",
-     "url": "https://www.thelec.kr/news/articleView.html?idxno=67062",
-     "src": "디일렉",
-     "t": "2026-12-18T16:02",
-     "first": "2026-12-18T15:36",
-     "last": "2026-12-19T15:56",
-     "size": 12,
-     "outlets": 12,
-     "exclusive": false,
-     "breaking": false,
-     "score": 7.701,
-     "picked": true,
-     "material": [
-      "정책·규제"
-     ],
-     "companies": [
-      "SK하이닉스"
-     ],
-     "snp": {
-      "f": 2,
-      "c": 3,
-      "p": 0,
-      "total": 5,
-      "pick": true,
-      "top": false,
-      "main": "c",
-      "market": false,
-      "why": {
-       "f": [
-        "새 소식 (관련 기사는 전에도 있음)"
-       ],
-       "c": [
-        "이어지기 쉬운 재료 유형",
         "같은 날 언론사 12곳",
         "같은 회사 소식 5일째 이어짐"
        ],
@@ -712,56 +751,13 @@
     },
     {
      "rank": 8,
-     "title": "[전자는 지금] SK하이닉스, 용인 클러스터 방류수 관리 강화…정부·지...",
-     "url": "https://dealsite.co.kr/articles/174966",
-     "src": "딜사이트",
-     "t": "2026-12-18T17:26",
-     "first": "2026-12-18T15:36",
-     "last": "2026-12-20T00:20",
-     "size": 11,
-     "outlets": 11,
-     "exclusive": false,
-     "breaking": false,
-     "score": 7.27,
-     "picked": false,
-     "material": [
-      "정책·규제"
-     ],
-     "companies": [
-      "SK하이닉스"
-     ],
-     "snp": {
-      "f": 2,
-      "c": 2,
-      "p": 0,
-      "total": 4,
-      "pick": false,
-      "top": false,
-      "main": "c",
-      "market": false,
-      "why": {
-       "f": [
-        "새 소식 (관련 기사는 전에도 있음)"
-       ],
-       "c": [
-        "같은 날 언론사 11곳",
-        "같은 회사 소식 5일째 이어짐"
-       ],
-       "p": []
-      }
-     },
-     "label": null,
-     "reaction": null
-    },
-    {
-     "rank": 9,
      "title": "엔비디아 이사회, 의회 서한서 \"젠슨황 복귀 어쩔 수 없었다\"",
      "url": "https://www.yna.co.kr/view/AKR20261220002000091?input=1195m",
      "src": "연합뉴스",
      "t": "2026-12-20T03:28",
      "first": "2026-12-20T03:28",
-     "last": "2026-12-20T06:47",
-     "size": 9,
+     "last": "2026-12-20T07:07",
+     "size": 10,
      "outlets": 9,
      "exclusive": false,
      "breaking": false,
@@ -795,7 +791,7 @@
      "reaction": null
     },
     {
-     "rank": 10,
+     "rank": 9,
      "title": "삼성전자 올해 글로벌 D램 매출 1위 탈환 전망, SK하이닉스에 점유율 10...",
      "url": "https://www.businesspost.co.kr/BP?command=article_view&num=454862",
      "src": "비즈니스포스트",
@@ -807,7 +803,7 @@
      "exclusive": false,
      "breaking": false,
      "score": 6.84,
-     "picked": true,
+     "picked": false,
      "material": [
       "실적"
      ],
@@ -831,6 +827,44 @@
        "c": [
         "같은 날 언론사 8곳",
         "같은 회사 소식 6일째 이어짐"
+       ],
+       "p": []
+      }
+     },
+     "label": null,
+     "reaction": null
+    },
+    {
+     "rank": 10,
+     "title": "충북도, '반도체 클러스터 지정' 위해 지자체·기업과 맞손",
+     "url": "https://www.yna.co.kr/view/AKR20261218134100064?input=1195m",
+     "src": "연합뉴스",
+     "t": "2026-12-18T16:11",
+     "first": "2026-12-18T16:11",
+     "last": "2026-12-19T08:10",
+     "size": 8,
+     "outlets": 8,
+     "exclusive": false,
+     "breaking": false,
+     "score": 6.74,
+     "picked": false,
+     "material": [],
+     "companies": [],
+     "snp": {
+      "f": 3,
+      "c": 1,
+      "p": 0,
+      "total": 4,
+      "pick": false,
+      "top": false,
+      "main": "f",
+      "market": false,
+      "why": {
+       "f": [
+        "최근 7일 안에 없던 첫 재료"
+       ],
+       "c": [
+        "같은 날 언론사 8곳"
        ],
        "p": []
       }
@@ -1059,7 +1093,7 @@
     "오픈AI",
     "AI 인프라"
    ],
-   "fetched": 1796,
+   "fetched": 1819,
    "clusters": 13,
    "interest": {
     "ratio": 0.15,
@@ -1481,7 +1515,7 @@
     "연료전지",
     "ESS"
    ],
-   "fetched": 523,
+   "fetched": 532,
    "clusters": 1,
    "interest": {
     "ratio": 0.15,
@@ -1559,10 +1593,10 @@
     "리튬",
     "전고체"
    ],
-   "fetched": 217,
+   "fetched": 224,
    "clusters": 2,
    "interest": {
-    "ratio": 0.16,
+    "ratio": 0.17,
     "keywords": {
      "battery": {
       "last24h": 9,
@@ -1577,9 +1611,9 @@
       "days": 7
      },
      "lithium": {
-      "last24h": 4,
+      "last24h": 5,
       "avg7d": 37,
-      "ratio": 0.11,
+      "ratio": 0.14,
       "days": 7
      }
     }
@@ -1676,7 +1710,7 @@
     "휴머노이드",
     "로봇"
    ],
-   "fetched": 689,
+   "fetched": 697,
    "clusters": 9,
    "interest": {
     "ratio": 0.12,
@@ -2041,7 +2075,7 @@
     "비만치료제",
     "바이오 FDA"
    ],
-   "fetched": 639,
+   "fetched": 656,
    "clusters": 7,
    "interest": {
     "ratio": 0.26,
@@ -2340,7 +2374,7 @@
     "LNG선",
     "잠수함"
    ],
-   "fetched": 2066,
+   "fetched": 2075,
    "clusters": 8,
    "interest": {
     "ratio": 0.13,
@@ -2367,12 +2401,12 @@
      "src": "연합뉴스",
      "t": "2026-12-18T16:34",
      "first": "2026-12-18T16:34",
-     "last": "2026-12-19T17:54",
-     "size": 39,
-     "outlets": 28,
+     "last": "2026-12-20T07:28",
+     "size": 40,
+     "outlets": 29,
      "exclusive": false,
      "breaking": true,
-     "score": 10.516,
+     "score": 10.614,
      "picked": false,
      "material": [],
      "companies": [],
@@ -2390,10 +2424,10 @@
         "새 소식 (관련 기사는 전에도 있음)"
        ],
        "c": [
-        "같은 날 언론사 28곳"
+        "같은 날 언론사 29곳"
        ],
        "p": [
-        "언론사 28곳"
+        "언론사 29곳"
        ]
       }
      },
@@ -2684,7 +2718,7 @@
     "스페이스X",
     "위성 발사"
    ],
-   "fetched": 185,
+   "fetched": 189,
    "clusters": 6,
    "interest": {
     "ratio": 0.53,
@@ -2943,15 +2977,15 @@
     "해킹",
     "정보보안"
    ],
-   "fetched": 755,
-   "clusters": 21,
+   "fetched": 761,
+   "clusters": 23,
    "interest": {
     "ratio": 0.3,
     "keywords": {
      "quantum": {
-      "last24h": 19,
+      "last24h": 20,
       "avg7d": 49,
-      "ratio": 0.39,
+      "ratio": 0.41,
       "days": 7
      },
      "security": {
@@ -3359,8 +3393,8 @@
     "북한",
     "우크라이나"
    ],
-   "fetched": 1659,
-   "clusters": 35,
+   "fetched": 1696,
+   "clusters": 37,
    "interest": {
     "ratio": 0,
     "keywords": {
@@ -3381,11 +3415,11 @@
      "t": "2026-12-19T06:29",
      "first": "2026-12-19T06:16",
      "last": "2026-12-19T21:05",
-     "size": 25,
-     "outlets": 20,
+     "size": 24,
+     "outlets": 19,
      "exclusive": false,
      "breaking": true,
-     "score": 9.585,
+     "score": 9.444,
      "picked": false,
      "material": [
       "정책·규제"
@@ -3394,9 +3428,9 @@
      "snp": {
       "f": 3,
       "c": 1,
-      "p": 1,
-      "total": 5,
-      "pick": true,
+      "p": 0,
+      "total": 4,
+      "pick": false,
       "top": false,
       "main": "f",
       "market": false,
@@ -3405,11 +3439,9 @@
         "최근 7일 안에 없던 첫 재료"
        ],
        "c": [
-        "같은 날 언론사 20곳"
+        "같은 날 언론사 19곳"
        ],
-       "p": [
-        "언론사 20곳"
-       ]
+       "p": []
       }
      },
      "label": null,
@@ -3782,7 +3814,7 @@
     "국채 금리",
     "연준"
    ],
-   "fetched": 695,
+   "fetched": 707,
    "clusters": 5,
    "interest": null,
    "candidates": [
@@ -3832,11 +3864,11 @@
      "t": "2026-12-18T16:00",
      "first": "2026-12-18T15:38",
      "last": "2026-12-19T13:18",
-     "size": 11,
-     "outlets": 11,
+     "size": 10,
+     "outlets": 10,
      "exclusive": false,
      "breaking": false,
-     "score": 7.67,
+     "score": 7.419,
      "picked": false,
      "material": [
       "가격·수급"
@@ -3856,7 +3888,7 @@
         "전에 나온 소식"
        ],
        "c": [
-        "같은 날 언론사 11곳"
+        "같은 날 언론사 10곳"
        ],
        "p": []
       }
@@ -3994,7 +4026,7 @@
     "관세",
     "통상"
    ],
-   "fetched": 1188,
+   "fetched": 1201,
    "clusters": 17,
    "interest": {
     "ratio": 0.37,
@@ -4166,8 +4198,8 @@
     },
     {
      "rank": 5,
-     "title": "'한·일 산업통상 장관회의'",
-     "url": "https://www.news1.kr/photos/8271173",
+     "title": "김정관 장관, 한·일 산업통상 장관회의",
+     "url": "https://www.news1.kr/photos/8271174",
      "src": "뉴스1",
      "t": "2026-12-18T16:30",
      "first": "2026-12-18T16:30",
@@ -4406,7 +4438,7 @@
     "가상자산",
     "스테이블코인"
    ],
-   "fetched": 620,
+   "fetched": 623,
    "clusters": 4,
    "interest": {
     "ratio": 0.36,
@@ -4575,6 +4607,16 @@
  ],
  "shown": [
   {
+   "theme": "관세·통상",
+   "title": "[속보] 트럼프, 무역적자 불만 표하며 주한미군 철수 가능성 거론",
+   "url": "https://www.yna.co.kr/view/AKR20261219013300071?input=1195m",
+   "src": "연합뉴스",
+   "date": "2026-12-19T06:46",
+   "lane": "시장",
+   "slot": "매크로",
+   "tg": true
+  },
+  {
    "theme": "반도체",
    "title": "뉴욕증시, 인공지능 반도체 주도해 3대 지수 동반 상승…나스닥 4.14%↑",
    "url": "https://www.betanews.net/article/view/beta202612190012",
@@ -4582,44 +4624,6 @@
    "date": "2026-12-19T20:00",
    "lane": "시장",
    "slot": "매크로",
-   "tg": true
-  },
-  {
-   "theme": "증시·정책",
-   "title": "[뉴욕증시] 다우 +1.23%, 나스닥 +1.92%, S&P500 +1.46%",
-   "url": "https://biz.sbs.co.kr/article_hub/20000353844?division=NAVER",
-   "src": "SBS Biz",
-   "date": "2026-12-19T06:12",
-   "lane": "시장",
-   "slot": "매크로"
-  },
-  {
-   "theme": "양자·보안",
-   "title": "해킹 폭증에 국가 사이버 보안체계 개편...\"AI로 AI 방어\"",
-   "url": "https://www.ytn.co.kr/_ln/0102_202612182214056543",
-   "src": "YTN",
-   "date": "2026-12-18T22:14",
-   "lane": "재료",
-   "slot": "주도"
-  },
-  {
-   "theme": "양자·보안",
-   "title": "\"JP모건 내년 7월 PQC 전환 목표\"…사이버보안주 줄상승",
-   "url": "https://www.yna.co.kr/view/AKR20261219014800009?input=1195m",
-   "src": "연합뉴스",
-   "date": "2026-12-19T07:13",
-   "lane": "재료",
-   "slot": "주도",
-   "tg": true
-  },
-  {
-   "theme": "양자·보안",
-   "title": "10월엔 막아냈던 우리, 두 달 만에 뚫려···4대 시중은행 모두 해킹 피...",
-   "url": "https://www.womaneconomy.co.kr/news/articleView.html?idxno=262510",
-   "src": "womaneconomy.co.kr",
-   "date": "2026-12-19T17:30",
-   "lane": "재료",
-   "slot": "주도",
    "tg": true
   },
   {
@@ -4633,133 +4637,44 @@
    "tg": true
   },
   {
-   "theme": "양자·보안",
-   "title": "NSA 경고에 MS 암호 전환 시계 2년 당겼다",
-   "url": "https://www.econovill.com/news/articleView.html?idxno=761548",
-   "src": "이코노믹리뷰",
-   "date": "2026-12-19T12:22",
-   "lane": "시장",
-   "slot": "주도"
-  },
-  {
-   "theme": "양자·보안",
-   "title": "해킹범 징역 최대 20년…정부, 보안 AI 도입·해킹 처벌 강화",
-   "url": "https://www.sedaily.com/article/20128725?ref=naver",
-   "src": "서울경제",
-   "date": "2026-12-19T10:17",
-   "lane": "시장",
-   "slot": "주도"
-  },
-  {
-   "theme": "관세·통상",
-   "title": "[속보]트럼프 “韓무역흑자에 美는 군사적 퍼주기만”…주한미군 철수...",
-   "url": "https://www.munhwa.com/article/11639861?ref=naver",
-   "src": "문화일보",
-   "date": "2026-12-19T07:11",
-   "lane": "시장",
-   "slot": "매크로",
-   "tg": true
-  },
-  {
    "theme": "조선·방산",
-   "title": "[속보] 한미 정상, 군함 건조 등 조선 협력 가속화…트럼프, 북미 대화 ...",
-   "url": "https://www.sidae.com/article/2026121912214929646",
-   "src": "sidae.com",
-   "date": "2026-12-19T12:27",
+   "title": "[속보] 李 대통령, 트럼프와 정상회담…\"조선협력 구체적 성과에 노력\"",
+   "url": "https://news.tf.co.kr/read/ptoday/2403185.htm",
+   "src": "tf.co.kr",
+   "date": "2026-12-19T12:29",
    "lane": "시장",
    "slot": "매크로",
    "tg": true
   },
   {
-   "theme": "지정학·유가",
-   "title": "트럼프 “내년 김정은 만날 듯”…남북관계 돌파구 열리나",
-   "url": "https://www.ekn.kr/web/view.php?key=20261219020035647",
-   "src": "에너지경제",
-   "date": "2026-12-19T12:40",
-   "lane": "시장",
-   "slot": "매크로"
+   "theme": "양자·보안",
+   "title": "\"JP모건 내년 7월 PQC 전환 목표\"…사이버보안주 줄상승",
+   "url": "https://www.yna.co.kr/view/AKR20261219014800009?input=1195m",
+   "src": "연합뉴스",
+   "date": "2026-12-19T07:13",
+   "lane": "재료",
+   "slot": "주도",
+   "tg": true
   },
   {
-   "theme": "반도체",
-   "title": "마이크론, 사상 최대 실적에도 장중 11%↓…메모리주 약세",
-   "url": "https://www.yna.co.kr/view/AKR20261219010300009?input=1195m",
-   "src": "연합뉴스",
-   "date": "2026-12-19T06:25",
-   "lane": "시장",
-   "slot": "빅테크",
+   "theme": "양자·보안",
+   "title": "[이슈플러스] 4대 시중은행 다 뚫렸다…AI 해킹 '비상'",
+   "url": "https://news.dealsitetv.com/articles/180258",
+   "src": "dealsitetv.com",
+   "date": "2026-12-18T16:02",
+   "lane": "재료",
+   "slot": "주도",
    "tg": true
   },
   {
    "theme": "반도체",
-   "title": "엔비디아 주가 12% 급등…러트닉, 중국 반도체 수출 통제와 황 CEO 옹호",
-   "url": "https://www.fntoday.co.kr/news/articleView.html?idxno=408834",
-   "src": "fntoday.co.kr",
-   "date": "2026-12-18T22:04",
-   "lane": "시장",
-   "slot": "빅테크"
-  },
-  {
-   "theme": "반도체",
-   "title": "마이크론 CEO \"2027~2028년 D램 수요, 공급 크게 웃돌 것\"",
-   "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4450396",
-   "src": "연합인포맥스",
-   "date": "2026-12-19T00:02",
-   "lane": "시장",
-   "slot": "빅테크"
-  },
-  {
-   "theme": "우주항공",
-   "title": "스페이스X, 20일 스타십 16차 발사…로켓 완전 재사용 도전",
-   "url": "https://www.thefairnews.co.kr/news/articleView.html?idxno=98165",
-   "src": "더페어",
-   "date": "2026-12-19T00:00",
-   "lane": "시장",
-   "slot": "빅테크"
-  },
-  {
-   "theme": "지정학·유가",
-   "title": "국제 유가 하루만에 4% 넘게 치솟아… 이란의 유조선 8척 공격에 공급 우...",
-   "url": "https://www.donga.com/news/Economy/article/all/20261218/135228732/2",
-   "src": "동아일보",
-   "date": "2026-12-19T01:42",
-   "lane": "시장",
-   "slot": "매크로"
-  },
-  {
-   "theme": "금리·환율",
-   "title": "日, 31년 만에 최고금리…엔화 반등 신호탄 될까",
-   "url": "https://www.dt.co.kr/article/12101434?ref=naver",
-   "src": "디지털타임스",
-   "date": "2026-12-20T05:41",
-   "lane": "시장",
-   "slot": "매크로"
-  },
-  {
-   "theme": "금리·환율",
-   "title": "뉴욕 연은 총재 \"물가 압력, 공급서 수요로…금리 더 높여야\"",
-   "url": "https://www.newspim.com/news/view/20261219000016",
-   "src": "뉴스핌",
-   "date": "2026-12-19T02:23",
-   "lane": "시장",
-   "slot": "매크로"
-  },
-  {
-   "theme": "지정학·유가",
-   "title": "이란, 호르무즈 '무단 통과' 선박 제재 감면 검토…연내 시정 조건",
-   "url": "https://www.news1.kr/world/middleeast-africa/6392216",
-   "src": "뉴스1",
-   "date": "2026-12-19T06:01",
-   "lane": "시장",
-   "slot": "매크로"
-  },
-  {
-   "theme": "증시·정책",
-   "title": "外人 11거래일 연속 '셀 코리아' 12조 순매도 … 코스피, 마이크론 실망...",
-   "url": "https://biz.newdaily.co.kr/site/data/html/2026/12/18/2026121850235.html",
-   "src": "newdaily.co.kr",
-   "date": "2026-12-18T16:02",
-   "lane": "시장",
-   "slot": "매크로"
+   "title": "삼성전기, 엔비디아 '루빈' 시험대..세종서 샘플 투입",
+   "url": "https://kpenews.com/View.aspx?No=4366424",
+   "src": "kpenews.com",
+   "date": "2026-12-19T18:12",
+   "lane": "재료",
+   "slot": "주도",
+   "tg": true
   },
   {
    "theme": "로봇",
@@ -4772,20 +4687,128 @@
    "tg": true
   },
   {
-   "theme": "로봇",
-   "title": "보스턴다이내믹스 아틀라스, 현대차 미국 공장서 100번 중 98번 성공",
-   "url": "https://www.jemin.com/news/articleView.html?idxno=853278",
+   "theme": "반도체",
+   "title": "마이크론, 호실적에도 주가 6.2% 급락…중국 반도체 수요·수출 규제 우...",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=853112",
    "src": "jemin.com",
-   "date": "2026-12-19T17:38",
+   "date": "2026-12-19T07:24",
+   "lane": "시장",
+   "slot": "빅테크"
+  },
+  {
+   "theme": "반도체",
+   "title": "美, 中 반도체 우회 공급 차단…47곳 수출통제 명단 추가",
+   "url": "https://www.fnnews.com/news/202612190604234412",
+   "src": "파이낸셜뉴스",
+   "date": "2026-12-19T06:06",
+   "lane": "시장",
+   "slot": "매크로"
+  },
+  {
+   "theme": "지정학·유가",
+   "title": "국제 유가 하루만에 4% 넘게 치솟아… 이란의 유조선 8척 공격에 공급 우...",
+   "url": "https://www.donga.com/news/Economy/article/all/20261218/135228732/2",
+   "src": "동아일보",
+   "date": "2026-12-19T01:42",
+   "lane": "시장",
+   "slot": "매크로"
+  },
+  {
+   "theme": "금리·환율",
+   "title": "AI 열풍이 금리 인상 부르나…뉴욕 연은 총재 \"추가 긴축 필요할 수도“",
+   "url": "https://www.etoday.co.kr/news/view/2662935",
+   "src": "이투데이",
+   "date": "2026-12-19T08:58",
+   "lane": "시장",
+   "slot": "매크로"
+  },
+  {
+   "theme": "금리·환율",
+   "title": "일본은행, 기준금리 1.5%로 인상...31년 만에 최고",
+   "url": "http://www.choicenews.co.kr/news/articleView.html?idxno=174169",
+   "src": "초이스경제",
+   "date": "2026-12-19T08:40",
+   "lane": "시장",
+   "slot": "매크로"
+  },
+  {
+   "theme": "조선·방산",
+   "title": "HD현대, 페루와 잠수함 공동 건조…2027년 착수 목표로 속도",
+   "url": "http://digitalchosun.dizzo.com/site/data/html_dir/2026/12/18/2026121880171.html",
+   "src": "digitalchosun.dizzo.com",
+   "date": "2026-12-18T16:04",
    "lane": "재료",
    "slot": "주도"
   },
   {
-   "theme": "로봇",
-   "title": "보스턴다이내믹스, 아틀라스 공장 작업 속도 2배 높인다",
-   "url": "https://www.digitaltoday.co.kr/news/articleView.html?idxno=723969",
-   "src": "디지털투데이",
-   "date": "2026-12-19T08:20",
+   "theme": "지정학·유가",
+   "title": "[오늘의 아시아] 한미 마러라고 정상회담·미중 무역휴전 연장 협의·필...",
+   "url": "http://kor.theasian.asia/archives/426658",
+   "src": "kor.theasian.asia",
+   "date": "2026-12-20T05:20",
+   "lane": "시장",
+   "slot": "매크로"
+  },
+  {
+   "theme": "반도체",
+   "title": "트럼프, 900억달러 적자 정조준…한국, 'LNG·반도체' 카드 정면 돌파(종...",
+   "url": "http://www.newstomato.com/ReadNews.aspx?no=1324800&inflow=N",
+   "src": "뉴스토마토",
+   "date": "2026-12-19T15:46",
+   "lane": "시장",
+   "slot": "매크로"
+  },
+  {
+   "theme": "양자·보안",
+   "title": "[美증시 특징주] 양자테마 '양자내성암호' 도입 기대감에 불기둥…아이...",
+   "url": "https://www.mediapen.com/news/view/1145934",
+   "src": "미디어펜",
+   "date": "2026-12-19T08:36",
+   "lane": "재료",
+   "slot": "주도"
+  },
+  {
+   "theme": "양자·보안",
+   "title": "NSA 경고에 빨라진 시계…MS, 하이브리드 암호 전환 2년 앞당겼다",
+   "url": "https://www.g-enews.com/view.php?ud=202612191744238925fda4f5ab74_1",
+   "src": "글로벌이코노믹",
+   "date": "2026-12-20T05:02",
+   "lane": "시장",
+   "slot": "빅테크"
+  },
+  {
+   "theme": "양자·보안",
+   "title": "금융권, 양자컴퓨터 위협에 공동 대응…양자내성암호 전환 논의",
+   "url": "https://www.yna.co.kr/view/AKR20261219054300002?input=1195m",
+   "src": "연합뉴스",
+   "date": "2026-12-20T06:55",
+   "lane": "재료",
+   "slot": "주도"
+  },
+  {
+   "theme": "양자·보안",
+   "title": "휴네시온, AI 파운데이션 기반 의료 네트워크 위협탐지 플랫폼 공동 개...",
+   "url": "https://zdnet.co.kr/view/?no=20261219220316",
+   "src": "지디넷코리아",
+   "date": "2026-12-19T22:04",
+   "lane": "재료",
+   "slot": "주도"
+  },
+  {
+   "theme": "양자·보안",
+   "title": "해킹 공포 올라탄 엔키화이트햇…“단기 급등 과도, 실적 달성이 관건”",
+   "url": "https://www.ekn.kr/web/view.php?key=20261218028215405",
+   "src": "에너지경제",
+   "date": "2026-12-19T05:10",
+   "lane": "재료",
+   "slot": "주도"
+  },
+  {
+   "theme": "양자·보안",
+   "title": "코스피 빠질 때 혼자 527% 폭등…안랩에 무슨 일이",
+   "url": "https://www.joongang.co.kr/article/25488996",
+   "src": "중앙일보",
+   "date": "2026-12-19T06:00",
    "lane": "재료",
    "slot": "주도"
   },
@@ -4800,37 +4823,55 @@
   },
   {
    "theme": "로봇",
-   "title": "LG전자, 서울대와 '피지컬 AI 연구센터' 만든다…로봇 원천기술 확보",
-   "url": "https://www.apnews.kr/news/articleView.html?idxno=3054373",
-   "src": "apnews.kr",
-   "date": "2026-12-19T14:46",
+   "title": "보스턴다이내믹스 아틀라스, 현대차 미국 공장서 100번 중 98번 성공",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=853278",
+   "src": "jemin.com",
+   "date": "2026-12-19T17:38",
    "lane": "재료",
    "slot": "주도"
   },
   {
-   "theme": "반도체",
-   "title": "대덕전자, 반도체 기판에 또 5000억원 투자 공시…올해만 총 1.8조원",
-   "url": "https://www.thelec.kr/news/articleView.html?idxno=67079",
-   "src": "디일렉",
-   "date": "2026-12-18T18:06",
+   "theme": "로봇",
+   "title": "로봇주 된 현대모비스, 기아 시총 턱밑 추격",
+   "url": "https://www.hankyung.com/article/2026121894701",
+   "src": "한국경제",
+   "date": "2026-12-18T17:29",
    "lane": "재료",
    "slot": "주도"
   },
   {
    "theme": "철강·화학",
-   "title": "포스코퓨처엠, 글로벌 배터리·완성차 기업서 4209억 규모 음극재 공급...",
-   "url": "https://www.getnews.co.kr/news/articleView.html?idxno=891315",
-   "src": "getnews.co.kr",
-   "date": "2026-12-19T11:08",
+   "title": "포스코퓨처엠, 4200억원 음극재 공급계약 체결",
+   "url": "https://www.sidae.com/article/2026121817380558077",
+   "src": "sidae.com",
+   "date": "2026-12-18T17:40",
    "lane": "재료",
    "slot": "주도"
   },
   {
-   "theme": "조선·방산",
-   "title": "HD현대重, 페루와 잠수함 2척 공동 건조",
-   "url": "https://www.chosun.com/economy/industry-company/2026/12/19/LIOEIOL3LVCQVN6RWMF2AK5NHQ/?utm_source=naver&utm_medium=referral&utm_campaign=naver-news",
-   "src": "조선일보",
-   "date": "2026-12-19T00:36",
+   "theme": "바이오",
+   "title": "비만치료제 기술이전 기대감 확산, 제약·바이오주 18일 강세 마감",
+   "url": "https://www.gokorea.kr/news/articleView.html?idxno=889785",
+   "src": "gokorea.kr",
+   "date": "2026-12-18T17:14",
+   "lane": "재료",
+   "slot": "주도"
+  },
+  {
+   "theme": "바이오",
+   "title": "FDA, 최초 GLP-1ㆍ아밀린 복합제 '글렘웨이' 승인",
+   "url": "http://www.newsmp.com/news/articleView.html?idxno=260027",
+   "src": "newsmp.com",
+   "date": "2026-12-18T16:26",
+   "lane": "재료",
+   "slot": "주도"
+  },
+  {
+   "theme": "기판·MLCC",
+   "title": "대덕전자, 5040억원 규모 반도체용 제품 생산 설비 투자 결정",
+   "url": "https://www.datatooza.com/article/20261218161621305952ef391b93_80",
+   "src": "데이터투자",
+   "date": "2026-12-18T16:16",
    "lane": "재료",
    "slot": "상장사"
   },
@@ -4844,38 +4885,11 @@
    "slot": "상장사"
   },
   {
-   "theme": "양자·보안",
-   "title": "잇단 은행권 해킹에 들썩이는 보안株…다우데이타 상한가[코주부]",
-   "url": "https://www.sedaily.com/article/20128558?ref=naver",
-   "src": "서울경제",
-   "date": "2026-12-19T07:01",
-   "lane": "재료",
-   "slot": "주도"
-  },
-  {
-   "theme": "양자·보안",
-   "title": "[이 주의 차트in] 해킹 막으려 해킹한다… 시장이 주목한 엔키화이트햇",
-   "url": "https://www.pressman.kr/news/articleView.html?idxno=105037",
-   "src": "pressman.kr",
-   "date": "2026-12-18T17:18",
-   "lane": "재료",
-   "slot": "주도"
-  },
-  {
-   "theme": "양자·보안",
-   "title": "휴네시온, AI 파운데이션 기반 의료 네트워크 위협탐지 플랫폼 공동 개...",
-   "url": "https://zdnet.co.kr/view/?no=20261219220316",
-   "src": "지디넷코리아",
-   "date": "2026-12-19T22:04",
-   "lane": "재료",
-   "slot": "주도"
-  },
-  {
-   "theme": "반도체",
-   "title": "원익머트리얼즈, SK하이닉스와 EUV 주석 박막 특허 공동 출원",
-   "url": "https://zdnet.co.kr/view/?no=20261220024538",
-   "src": "지디넷코리아",
-   "date": "2026-12-20T02:46",
+   "theme": "철강·화학",
+   "title": "고려아연, 페루 광산기업과 10년 구매계약…“원료 공급망 강화”",
+   "url": "https://www.segye.com/newsView/20261218511912?OutUrl=naver",
+   "src": "세계일보",
+   "date": "2026-12-19T10:17",
    "lane": "재료",
    "slot": "상장사"
   },
@@ -4889,6 +4903,15 @@
    "slot": "상장사"
   },
   {
+   "theme": "전력·에너지",
+   "title": "산일전기, 유럽 BESS·신재생 변압기 공급 단일계약 체결",
+   "url": "https://www.topstarnews.net/news/articleView.html?idxno=16304384",
+   "src": "topstarnews.net",
+   "date": "2026-12-19T00:06",
+   "lane": "재료",
+   "slot": "상장사"
+  },
+  {
    "theme": "우주항공",
    "title": "[종목+] 인텔리안테크, 美 위성 안테나 초도 물량 연내 공급 완료",
    "url": "https://www.newspim.com/news/view/20261218000629",
@@ -4898,58 +4921,66 @@
    "slot": "상장사"
   },
   {
-   "theme": "반도체",
-   "title": "제너셈, 약 80억 원 규모 반도체 후공정 장비 공급계약 체결",
-   "url": "https://www.the-stock.kr/news/articleView.html?idxno=34134",
-   "src": "the-stock.kr",
-   "date": "2026-12-18T17:40",
-   "lane": "재료",
-   "slot": "상장사"
+   "theme": "증시·정책",
+   "title": "11일간 11조 팔아치운 외국인…내년 코스피 향방 가른다",
+   "url": "http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612200002&t=NN",
+   "src": "한국경제TV",
+   "date": "2026-12-20T07:32",
+   "lane": "시장",
+   "slot": "매크로"
   },
   {
-   "theme": "조선·방산",
-   "title": "모로코, 현대로템 철도 2조 9500억 원 확정…방산은 협의 단계, 협정 협...",
-   "url": "https://www.g-enews.com/view.php?ud=202612190701071976fbbec65dfb_1",
-   "src": "글로벌이코노믹",
-   "date": "2026-12-19T08:00",
-   "lane": "재료",
-   "slot": "상장사"
+   "theme": "증시·정책",
+   "title": "코스피 반등 발목잡는 추가 긴축 우려…PCE 물가에 촉각",
+   "url": "https://www.news1.kr/finance/market-exr/6392098",
+   "src": "뉴스1",
+   "date": "2026-12-20T06:00",
+   "lane": "시장",
+   "slot": "매크로"
   },
   {
-   "theme": "자동차",
-   "title": "EU, 테슬라 FSD 개방…한국 승인 영향 주나 [김기혁의 테슬라월드]",
-   "url": "https://www.sedaily.com/article/20128638?ref=naver",
-   "src": "서울경제",
-   "date": "2026-12-19T20:01",
-   "lane": "재료",
+   "theme": "우주항공",
+   "title": "스페이스X, 20일 스타십 16차 발사…로켓 완전 재사용 도전",
+   "url": "https://www.thefairnews.co.kr/news/articleView.html?idxno=98165",
+   "src": "더페어",
+   "date": "2026-12-19T00:00",
+   "lane": "시장",
    "slot": "빅테크"
   },
   {
-   "theme": "전력·에너지",
-   "title": "산일전기, 유럽 BESS·신재생 변압기 공급 단일계약 체결",
-   "url": "https://www.topstarnews.net/news/articleView.html?idxno=16304384",
-   "src": "topstarnews.net",
-   "date": "2026-12-19T00:06",
-   "lane": "재료",
-   "slot": "주도",
-   "kept": true
+   "theme": "금리·환율",
+   "title": "[채권-마감] 금리 상승…美 국채 금리 급등·外人 대거 매도",
+   "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4450378",
+   "src": "연합인포맥스",
+   "date": "2026-12-18T19:00",
+   "lane": "시장",
+   "slot": "매크로"
+  },
+  {
+   "theme": "반도체",
+   "title": "엔비디아, 2027년 성장 제동 걸리나…AI 데이터센터 투자 전망 40% 급감",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=853418",
+   "src": "jemin.com",
+   "date": "2026-12-20T07:08",
+   "lane": "시장",
+   "slot": "빅테크"
   }
  ],
  "ai": {
-  "groups": 3384,
-  "shortlist": 555,
-  "a": 120,
+  "groups": 3437,
+  "shortlist": 551,
+  "a": 114,
   "n": 39,
   "short": [
    {
     "g": 2,
-    "n": 40,
-    "title": "[뉴스특보] 트럼프, 주한미군 철수 위협하며 美의 무역적자 해소 압박"
+    "n": 38,
+    "title": "[속보] 트럼프, 무역적자 불만 표하며 주한미군 철수 가능성 거론"
    },
    {
     "g": 2,
     "n": 12,
-    "title": "SK하이닉스, 20조원 자사주 매입 완료"
+    "title": "트럼프, 대미 무역적자 압박…관세·3500억달러 투자 이행 '변수'"
    },
    {
     "g": 2,
@@ -4963,28 +4994,18 @@
    },
    {
     "g": 2,
-    "n": 9,
-    "title": "트럼프 “내년 김정은 만날 듯”…남북관계 돌파구 열리나"
+    "n": 10,
+    "title": "[속보] 李 대통령, 트럼프와 정상회담…\"조선협력 구체적 성과에 노력\""
    },
    {
     "g": 2,
-    "n": 9,
-    "title": "무역적자에 주한미군 철수 위협…전작권 전환도 감축 명분 되나"
+    "n": 10,
+    "title": "일본은행, 기준금리 1.5%로 인상...31년 만에 최고"
    },
    {
     "g": 2,
     "n": 9,
     "title": "[속보] 한미 정상, 군함 건조 등 조선 협력 가속화…트럼프, 북미 대화 ..."
-   },
-   {
-    "g": 2,
-    "n": 9,
-    "title": "日, 31년 만에 최고금리…엔화 반등 신호탄 될까"
-   },
-   {
-    "g": 2,
-    "n": 8,
-    "title": "이 대통령·트럼프 정상회담 전날 대미투자 1호에 10조원 추가 송금"
    },
    {
     "g": 2,
@@ -4998,38 +5019,23 @@
    },
    {
     "g": 2,
-    "n": 8,
-    "title": "HD현대重, 페루와 잠수함 2척 공동 건조"
+    "n": 7,
+    "title": "백악관, 3500억달러 투자 압박...주한미군 철수도 거론"
    },
    {
     "g": 2,
     "n": 7,
-    "title": "백악관, 한미회담 81분 앞두고 \"韓 3500억달러 대미 투자\"…트럼프 성과..."
+    "title": "트럼프 또 '대미 무역흑자' 지적…관세·대미투자 추가 압박 '촉각'"
    },
    {
     "g": 2,
     "n": 7,
-    "title": "마이크론, 사상 최대 실적에도 장중 11%↓…메모리주 약세"
+    "title": "韓美 정상, 군함 건조 등 조선협력 강화…무역적자 문제도 협의 지속"
    },
    {
     "g": 2,
     "n": 7,
-    "title": "[속보] 위성락 \"李대통령, 트럼프에 핵잠·원자력 협의 가속화 위한 협..."
-   },
-   {
-    "g": 2,
-    "n": 7,
-    "title": "트럼프, 韓 무역흑자에 '불공정'…관세·대미투자 압박 커지나"
-   },
-   {
-    "g": 2,
-    "n": 7,
-    "title": "[서학개미 레이더] 앤트로픽 주가 일주일 27%↑…시총 2조 달러 뚫었다"
-   },
-   {
-    "g": 2,
-    "n": 7,
-    "title": "한미 정상회담서 무역·군사 지원 문제 제기…트럼프 \"거래 계속 못 해..."
+    "title": "[오늘의 아시아] 한미 마러라고 정상회담·미중 무역휴전 연장 협의·필..."
    },
    {
     "g": 2,
@@ -5043,43 +5049,18 @@
    },
    {
     "g": 2,
-    "n": 6,
-    "title": "삼성 1천330억弗·SK 440억弗…트럼프 무역적자 압박에 꺼낸 한국의 카드"
-   },
-   {
-    "g": 2,
-    "n": 6,
-    "title": "한미 정상, 조선 협력 의지 재확인⋯美 무역적자 문제도 부각"
-   },
-   {
-    "g": 2,
-    "n": 6,
-    "title": "한미 정상, 핵잠·조선 협력 확대 공감…무역적자 지속 협의"
-   },
-   {
-    "g": 2,
-    "n": 6,
-    "title": "AI 해킹 AI로 막는다‥최대 20년 징역"
-   },
-   {
-    "g": 2,
-    "n": 6,
-    "title": "통상본부장 \"美와 비관세 장벽 집중 논의\"… 디지털 규제 압박 대응"
+    "n": 5,
+    "title": "고려아연, 페루 광산기업과 10년 구매계약…“원료 공급망 강화”"
    },
    {
     "g": 2,
     "n": 5,
-    "title": "포스코퓨처엠, 글로벌 배터리·완성차 기업서 4209억 규모 음극재 공급..."
+    "title": "앤트로픽 주가 12% 급등…시가총액 첫 2조달러 돌파"
    },
    {
     "g": 2,
     "n": 5,
-    "title": "대덕전자, 반도체 기판에 또 5000억원 투자 공시…올해만 총 1.8조원"
-   },
-   {
-    "g": 2,
-    "n": 5,
-    "title": "마이크론 “내년 HBM 물량 완판”…20년 만에 미국 내 패키징 팹 짓는다"
+    "title": "AI 열풍이 금리 인상 부르나…뉴욕 연은 총재 \"추가 긴축 필요할 수도“"
    },
    {
     "g": 2,
@@ -5089,12 +5070,17 @@
    {
     "g": 2,
     "n": 5,
-    "title": "트럼프, 900억달러 적자 정조준…한국, 'LNG·반도체' 카드 정면 돌파(종..."
+    "title": "오늘 한미정상회담‥핵잠수함 등 안보 현안 논의"
    },
    {
     "g": 2,
     "n": 5,
-    "title": "일본, 기준금리 1.25→1.5% 인상…미국·유럽 이어 글로벌 긴축 가속"
+    "title": "HD현대, 페루와 잠수함 공동 건조…2027년 착수 목표로 속도"
+   },
+   {
+    "g": 2,
+    "n": 5,
+    "title": "트럼프, 900억달러 적자 정조준…한국, 'LNG·반도체' 카드 정면 돌파(종..."
    },
    {
     "g": 2,
@@ -5104,7 +5090,7 @@
    {
     "g": 2,
     "n": 4,
-    "title": "DL이앤씨, 부천 중동역서측 7595억원 규모 수주"
+    "title": "마이크론, 호실적에도 주가 6.2% 급락…중국 반도체 수요·수출 규제 우..."
    },
    {
     "g": 2,
@@ -5114,17 +5100,7 @@
    {
     "g": 2,
     "n": 4,
-    "title": "美 상무부, 엔비디아 파트너 등 51곳 수출 통제 명단 추가"
-   },
-   {
-    "g": 2,
-    "n": 4,
     "title": "韓美 정상, 핵추진잠수함·원자력 협력 가속...조선협력·북미대화 공조"
-   },
-   {
-    "g": 2,
-    "n": 4,
-    "title": "이재명 \"우리 힘으로 방어\"…트럼프 \"적자 계속되면 미군 철수\""
    },
    {
     "g": 2,
@@ -5134,17 +5110,27 @@
    {
     "g": 2,
     "n": 4,
+    "title": "최윤범 고려아연 회장, 페루서 '10년 장기 원료 공급계약' 체결"
+   },
+   {
+    "g": 2,
+    "n": 4,
     "title": "美, 中 반도체 우회 공급 차단…47곳 수출통제 명단 추가"
    },
    {
     "g": 2,
     "n": 4,
-    "title": "해킹범 징역 최대 20년…정부, 보안 AI 도입·해킹 처벌 강화"
+    "title": "[이슈플러스] 4대 시중은행 다 뚫렸다…AI 해킹 '비상'"
    },
    {
     "g": 2,
     "n": 4,
     "title": "李대통령 “페루와 잠수함 공동건조… 방산·광물 전방위 협력”"
+   },
+   {
+    "g": 2,
+    "n": 3,
+    "title": "마이크론 호실적에도 시간외 하락…울프스피드 36% 폭등·모더나 9% 상승"
    },
    {
     "g": 2,
@@ -5159,7 +5145,22 @@
    {
     "g": 2,
     "n": 3,
-    "title": "앤트로픽, 상장 한달만에 나스닥100 입성…JP모건 \"25조원 매수 수요\""
+    "title": "현대차, 피지컬AI 역대급 투자…GPU 5만장으로 로봇·자율차 학습"
+   },
+   {
+    "g": 2,
+    "n": 3,
+    "title": "이란, 승인 없이 호르무즈 통과한 선박에 연말까지 시정하면 제재 감면..."
+   },
+   {
+    "g": 2,
+    "n": 3,
+    "title": "정부, 대미투자 1호 텍사스 발전사업에 76억달러 추가 송금"
+   },
+   {
+    "g": 2,
+    "n": 3,
+    "title": "[속보] 트럼프, 주한미군에 \"적자 유지하며 이 상태로 유지할 수 없어\""
    },
    {
     "g": 2,
@@ -5169,7 +5170,7 @@
    {
     "g": 2,
     "n": 3,
-    "title": "트럼프 \"러트닉·베선트, 엔비디아 칩 대중 수출 규제 이견 해소\""
+    "title": "[美증시 특징주] 양자테마 '양자내성암호' 도입 기대감에 불기둥…아이..."
    },
    {
     "g": 2,
@@ -5180,6 +5181,11 @@
     "g": 2,
     "n": 3,
     "title": "JP모건 다이먼이 꺼낸 내년 7월 PQC 도입 시한…은행권 보안 시계가 빨라..."
+   },
+   {
+    "g": 2,
+    "n": 3,
+    "title": "트럼프 \"러트닉·베선트, 엔비디아 칩 대중 수출 규제 이견 해소\""
    },
    {
     "g": 2,
@@ -5199,27 +5205,17 @@
    {
     "g": 2,
     "n": 3,
+    "title": "현대차, 10조원 투입'새만금 AIDC' 건립 본궤도 올랐다"
+   },
+   {
+    "g": 2,
+    "n": 3,
     "title": "이란, 호르무즈 '무단 통과' 선박 제재 감면 검토…연내 시정 조건"
    },
    {
     "g": 2,
     "n": 3,
-    "title": "EU, 한국산 車부품 '유럽산' 인정 또 불발…한시적 중재안도 난항"
-   },
-   {
-    "g": 2,
-    "n": 3,
-    "title": "이란, 호르무즈 '불법 통항' 선박에 제재 감면 시사"
-   },
-   {
-    "g": 2,
-    "n": 3,
     "title": "10월엔 막아냈던 우리, 두 달 만에 뚫려···4대 시중은행 모두 해킹 피..."
-   },
-   {
-    "g": 2,
-    "n": 3,
-    "title": "앤스로픽 시가총액 2조 달러 돌파…나스닥100 편입에 추가 상승 기대"
    },
    {
     "g": 2,
@@ -5234,11 +5230,6 @@
    {
     "g": 2,
     "n": 3,
-    "title": "뉴욕 연은 총재 \"물가 압력, 공급서 수요로…금리 더 높여야\""
-   },
-   {
-    "g": 2,
-    "n": 3,
     "title": "外人 11거래일 연속 '셀 코리아' 12조 순매도 … 코스피, 마이크론 실망..."
    },
    {
@@ -5249,12 +5240,12 @@
    {
     "g": 2,
     "n": 2,
-    "title": "한컴·아이티센·안랩, 양자컴퓨터 시대 대비…PQC 상용화 속도"
+    "title": "뉴욕증시 급반등에 '산타랠리' 기대…코스피도 연말 상승장 열릴까"
    },
    {
     "g": 2,
     "n": 2,
-    "title": "스페이스X, 20일 스타십 16차 발사…로켓 완전 재사용 도전"
+    "title": "NSA 경고에 빨라진 시계…MS, 하이브리드 암호 전환 2년 앞당겼다"
    },
    {
     "g": 2,
@@ -5274,32 +5265,12 @@
    {
     "g": 2,
     "n": 2,
+    "title": "[속보]트럼프 “한국, 미국 상대 막대한 무역흑자···시정 안 되면 미..."
+   },
+   {
+    "g": 2,
+    "n": 2,
     "title": "금융권 '약한 고리' 파고드는 AI 해킹… 금감원, 실전 훈련 정례화 주문"
-   },
-   {
-    "g": 2,
-    "n": 2,
-    "title": "미, 중국산 자동차 금지 법안 하원도 통과... 한국 자동차에 어떤 영향..."
-   },
-   {
-    "g": 2,
-    "n": 2,
-    "title": "[속보]마이크론 8%대 하락, 엔비디아도 약세…테슬라 4%대 상승 '엇갈린..."
-   },
-   {
-    "g": 2,
-    "n": 2,
-    "title": "\"해킹 뚫릴수록 반도체 더 필요하다\"…'53만전자' 초유의 전망에 개미들..."
-   },
-   {
-    "g": 2,
-    "n": 2,
-    "title": "보스턴다이내믹스, 아틀라스 공장 작업 속도 2배 높인다"
-   },
-   {
-    "g": 2,
-    "n": 2,
-    "title": "韓, 트럼프 '대미 무역흑자' 지적에 美에너지 추가 구매 추진"
    },
    {
     "g": 2,
@@ -5309,17 +5280,22 @@
    {
     "g": 2,
     "n": 2,
-    "title": "NSA 경고에 MS 암호 전환 시계 2년 당겼다"
+    "title": "엔비디아 주가 10% 반등에도 매출 전망·수출 통제 우려는 여전"
    },
    {
     "g": 2,
     "n": 2,
-    "title": "해킹 폭증에 국가 사이버 보안체계 개편...\"AI로 AI 방어\""
+    "title": "EU, 한국산 자동차 부품 '유럽산' 인정 또 무산…21일 막판 협상"
    },
    {
     "g": 2,
     "n": 2,
-    "title": "외국인, 반도체 투톱 5.3조 팔았다…개인·기관은 삼성전자 매수"
+    "title": "엔비디아, 시가총액 2조 4,700억 달러 감소…AI 반도체 성장 신화 시험대"
+   },
+   {
+    "g": 2,
+    "n": 2,
+    "title": "[시세] 테슬라 4.6%·팔란티어 4.9% 상승"
    },
    {
     "g": 2,
@@ -5329,7 +5305,7 @@
    {
     "g": 2,
     "n": 2,
-    "title": "마이크론 1분기 매출 636억달러·순이익 472억달러…자사주 매입 한도 720억달러로 증액"
+    "title": "4대 시중은행 해킹 피해 잇따라…금융위, 5대 지주·은행 소집"
    },
    {
     "g": 2,
@@ -5339,7 +5315,7 @@
    {
     "g": 2,
     "n": 2,
-    "title": "외국인, 11월 국내 주식 20조원 순매도"
+    "title": "청와대 \"李-트럼프, 조선 협력 성과 위한 노력 가속화하기로\""
    },
    {
     "g": 2,
@@ -5349,7 +5325,12 @@
    {
     "g": 2,
     "n": 1,
-    "title": "삼성전기, 가격 주도권 시험대..3조원대 장기계약 물량 공급 개시"
+    "title": "삼성 181조 투자에 핵잠·전작권 협상 탄력…북미 대화도 물꼬 트나"
+   },
+   {
+    "g": 2,
+    "n": 1,
+    "title": "코스피 빠질 때 혼자 527% 폭등…안랩에 무슨 일이"
    },
    {
     "g": 2,
@@ -5369,17 +5350,7 @@
    {
     "g": 2,
     "n": 1,
-    "title": "백악관, 회담 직전 투자 유치 성과 부각… “李대통령 만나 계속 성과 ..."
-   },
-   {
-    "g": 2,
-    "n": 1,
     "title": "美 필라델피아반도체 레버리지 ETF 33.48%↑…천연가스 인버스 ETN 20%대 ..."
-   },
-   {
-    "g": 2,
-    "n": 1,
-    "title": "잇단 은행권 해킹에 들썩이는 보안株…다우데이타 상한가[코주부]"
    },
    {
     "g": 2,
@@ -5389,17 +5360,12 @@
    {
     "g": 2,
     "n": 1,
-    "title": "뉴욕증시 급반등에 '산타랠리' 기대…코스피도 연말 상승장 열릴까"
+    "title": "美, AI 칩 우회 공급망 틀어막는다 … '젠슨황 내연녀 소유' 메가스피드..."
    },
    {
     "g": 2,
     "n": 1,
     "title": "러트닉 3시간 청문회 뒤 엔비디아 주가 12% 가까이 올랐다…상원은 이사..."
-   },
-   {
-    "g": 2,
-    "n": 1,
-    "title": "나스닥100, 21일 개장 전 앤트로픽 넣고 코어위브 뺀다…5곳 교체"
    },
    {
     "g": 2,
@@ -5414,7 +5380,7 @@
    {
     "g": 2,
     "n": 1,
-    "title": "[속보] 靑 “美측과 핵잠 협상 재개되는 단계…조만간 만나 협의 가속화..."
+    "title": "마이크로소프트, 암호화 전환 2년 앞당겨…AI 안전법도 촉구"
    },
    {
     "g": 2,
@@ -5424,7 +5390,22 @@
    {
     "g": 2,
     "n": 1,
+    "title": "로봇주 된 현대모비스, 기아 시총 턱밑 추격"
+   },
+   {
+    "g": 2,
+    "n": 1,
     "title": "앤스로픽, 3억주 보호예수 뚫고 시총 2조달러…1월 5일 또 3억주 풀린다"
+   },
+   {
+    "g": 2,
+    "n": 1,
+    "title": "美10년물 금리가 4% 아래로 간다? 월가 베팅 급증 이유는"
+   },
+   {
+    "g": 2,
+    "n": 1,
+    "title": "코스피 반등 발목잡는 추가 긴축 우려…PCE 물가에 촉각"
    },
    {
     "g": 2,
@@ -5439,16 +5420,6 @@
    {
     "g": 2,
     "n": 1,
-    "title": "모로코, 현대로템 철도 2조 9500억 원 확정…방산은 협의 단계, 협정 협..."
-   },
-   {
-    "g": 2,
-    "n": 1,
-    "title": "OPEC·비OPEC 가릴 것 없이 증산…내년 유가 70$/B 내외"
-   },
-   {
-    "g": 2,
-    "n": 1,
     "title": "KLA 이틀 새 8.5% 올랐다…152달러선에서 장비주 강세 이어가"
    },
    {
@@ -5459,12 +5430,47 @@
    {
     "g": 2,
     "n": 1,
-    "title": "독일·사우디 등 8개국 \"호르무즈 상선 공격 중단하라\""
+    "title": "JP모건 \"연말 주식 1400억달러 매수 수요\"...12조 팔아치운 외국인 돌아..."
    },
    {
     "g": 2,
     "n": 1,
-    "title": "플레어 네트워크, 양자내성 서명 전환 추진… 2027년 2분기 목표"
+    "title": "피규어 AI 로봇, BMW 차량 3만대 생산 도왔다…공장 실증 마쳤다"
+   },
+   {
+    "g": 2,
+    "n": 1,
+    "title": "어질리티 로보틱스 주가 하루 21% 뛰었다…창고 로봇 디지트 확장 기대"
+   },
+   {
+    "g": 2,
+    "n": 1,
+    "title": "러트닉 \"베선트 탓\"… 청문회서 드러난 美 반도체 정책 내홍"
+   },
+   {
+    "g": 2,
+    "n": 1,
+    "title": "모건스탠리 \"내년 한국 성장률 4% 육박할 수도\"…반도체 호황 2028년까지"
+   },
+   {
+    "g": 2,
+    "n": 1,
+    "title": "[채권마감] 이틀째 약세, 미금리 급등+외인 선물 이틀째 매도"
+   },
+   {
+    "g": 2,
+    "n": 1,
+    "title": "진화한 아틀라스 ‘실전 투입’ 준비…LG도 두 발 로봇 공략"
+   },
+   {
+    "g": 2,
+    "n": 1,
+    "title": "\"이란 주장 호르무즈 기뢰 충돌, 미사일·드론 공격일 가능성\""
+   },
+   {
+    "g": 2,
+    "n": 1,
+    "title": "11일간 11조 팔아치운 외국인…내년 코스피 향방 가른다"
    },
    {
     "g": 2,
@@ -5474,12 +5480,12 @@
    {
     "g": 2,
     "n": 1,
-    "title": "미중 반도체 협력 합의…트럼프 \"첨단칩은 제외\""
+    "title": "4대 은행 뚫리고 행안부 'AI 실험실'도 해킹…멈추지 않는 보안 사고"
    },
    {
     "g": 2,
     "n": 1,
-    "title": "[서학개미 레이더] 미 국채 10년물 4.98%…‘네 마녀의 날’ 겹친 오늘 ..."
+    "title": "AI 해킹, 은행 내부 연결 통로까지 노렸다…보안 점검 확대 필요"
    },
    {
     "g": 2,
@@ -5489,17 +5495,27 @@
    {
     "g": 2,
     "n": 1,
-    "title": "4대 은행 뚫리고 행안부 'AI 실험실'도 해킹…멈추지 않는 보안 사고"
+    "title": "미중 반도체 협력 합의…트럼프 \"첨단칩은 제외\""
    },
    {
     "g": 2,
     "n": 1,
-    "title": "[증시 UP&DOWN] 코스피 5200선 안착 시도…삼성물산·네이버 등 주목"
+    "title": "비만치료제 기술이전 기대감 확산, 제약·바이오주 18일 강세 마감"
    },
    {
     "g": 2,
     "n": 1,
-    "title": "AMD, 512.84달러 상승 마감…주간 22% 급등에 월가 목표주가 650달러 제시"
+    "title": "EU 철강 쿼터 개편…한국산 유지·포스코 베트남 법인 청신호"
+   },
+   {
+    "g": 2,
+    "n": 1,
+    "title": "[서학개미 레이더] 미 국채 10년물 4.98%…‘네 마녀의 날’ 겹친 오늘 ..."
+   },
+   {
+    "g": 2,
+    "n": 1,
+    "title": "WSJ \"미 대형 은행 해킹에 '북·중·러 배후'‥AI 이용 사이버 공격\""
    },
    {
     "g": 2,
@@ -5509,7 +5525,7 @@
    {
     "g": 2,
     "n": 1,
-    "title": "미, AI 칩 유출 47곳 추가 제재...일 기업 3곳 포함"
+    "title": "뉴욕 연은 총재 \"AI發 수요 충격…통화정책 약간 더 제약적이어야\""
    },
    {
     "g": 2,
@@ -5520,21 +5536,6 @@
     "g": 2,
     "n": 1,
     "title": "대만 반도체 우회 수출 조사 착수…미국, 12개 기업·개인 무역 제한"
-   },
-   {
-    "g": 2,
-    "n": 1,
-    "title": "은행 금융사고는 30% 줄었는데…'해킹' 비상"
-   },
-   {
-    "g": 2,
-    "n": 1,
-    "title": "AI 열풍에 미국 투자자 자산 쏠림…주가 하락 땐 소비시장까지 충격 우..."
-   },
-   {
-    "g": 2,
-    "n": 1,
-    "title": "러시아, 북한 KN-30 탄도미사일 하르키우 공습 정황"
    },
    {
     "g": 2,
@@ -5575,6 +5576,11 @@
     "g": 1,
     "n": 12,
     "title": "SK네트웍스, 통합물류 기업 FSK L&S 1280억원에 인수"
+   },
+   {
+    "g": 1,
+    "n": 12,
+    "title": "SK하이닉스, 20조원 자사주 매입 완료"
    },
    {
     "g": 1,
@@ -5649,6 +5655,11 @@
    {
     "g": 1,
     "n": 9,
+    "title": "트럼프 “내년 김정은 만날 듯”…남북관계 돌파구 열리나"
+   },
+   {
+    "g": 1,
+    "n": 9,
     "title": "백악관, 한미정상회담 맞아 ‘470조원 대미 투자’ 트럼프 성과로 부각"
    },
    {
@@ -5699,17 +5710,12 @@
    {
     "g": 1,
     "n": 7,
-    "title": "백악관, 3500억달러 투자 압박...주한미군 철수도 거론"
+    "title": "백악관, 한미회담 81분 앞두고 \"韓 3500억달러 대미 투자\"…트럼프 성과..."
    },
    {
     "g": 1,
     "n": 7,
     "title": "F&F, 테일러메이드 인수 접고 1조원대 투자금 회수"
-   },
-   {
-    "g": 1,
-    "n": 7,
-    "title": "트럼프 또 '대미 무역흑자' 지적…관세·대미투자 추가 압박 '촉각'"
    },
    {
     "g": 1,
@@ -5784,6 +5790,11 @@
    {
     "g": 1,
     "n": 5,
+    "title": "포스코퓨처엠, 글로벌 배터리·완성차 기업서 4209억 규모 음극재 공급..."
+   },
+   {
+    "g": 1,
+    "n": 5,
     "title": "삼성전기 찾은 엔비디아 경영진…‘루빈’ 기판 양산 속도전"
    },
    {
@@ -5799,6 +5810,11 @@
    {
     "g": 1,
     "n": 5,
+    "title": "대덕전자, 반도체 기판에 또 5000억원 투자 공시…올해만 총 1.8조원"
+   },
+   {
+    "g": 1,
+    "n": 5,
     "title": "삼성 180조 美 투자 승부수…SK하이닉스도 고객 곁으로 가나"
    },
    {
@@ -5810,16 +5826,6 @@
     "g": 1,
     "n": 5,
     "title": "LH, 2030년까지 전세임대주택 19만1000호 공급…수도권에 10만8000호 이상"
-   },
-   {
-    "g": 1,
-    "n": 5,
-    "title": "고려아연, 페루 광산기업과 10년 구매계약…“원료 공급망 강화”"
-   },
-   {
-    "g": 1,
-    "n": 5,
-    "title": "앤트로픽 주가 12% 급등…시가총액 첫 2조달러 돌파"
    },
    {
     "g": 1,
@@ -5869,6 +5875,11 @@
    {
     "g": 1,
     "n": 4,
+    "title": "DL이앤씨, 부천 중동역서측 7595억원 규모 수주"
+   },
+   {
+    "g": 1,
+    "n": 4,
     "title": "DL이앤씨, '중동역서측 도심공공복합사업' 시공사 선정…1906가구 e편한..."
    },
    {
@@ -5890,11 +5901,6 @@
     "g": 1,
     "n": 4,
     "title": "현대차 '새만금 투자' 약속에서 실행으로"
-   },
-   {
-    "g": 1,
-    "n": 4,
-    "title": "마이크론, 호실적에도 주가 6.2% 급락…중국 반도체 수요·수출 규제 우..."
    },
    {
     "g": 1,
@@ -5973,26 +5979,6 @@
    },
    {
     "g": 1,
-    "n": 4,
-    "title": "트럼프, 쿡 연준 이사 해임 사유 묻자 \"무능해…금리 내려야\""
-   },
-   {
-    "g": 1,
-    "n": 4,
-    "title": "미국·유럽·일본까지 금리 인상 행렬…글로벌 긴축 다시 시작됐다"
-   },
-   {
-    "g": 1,
-    "n": 4,
-    "title": "금리 노선 다른 쿡 연준 이사 정조준…트럼프 \"해임하고 싶다\""
-   },
-   {
-    "g": 1,
-    "n": 3,
-    "title": "마이크론 호실적에도 시간외 하락…울프스피드 36% 폭등·모더나 9% 상승"
-   },
-   {
-    "g": 1,
     "n": 3,
     "title": "HBM 만들수록 귀해지는 D램…삼성·SK하이닉스 증설에도 공급난 계속"
    },
@@ -6015,11 +6001,6 @@
     "g": 1,
     "n": 3,
     "title": "구글, 저가형 고효율 모델 '제미나이 헬륨' 출시…코딩·대량 업무용"
-   },
-   {
-    "g": 1,
-    "n": 3,
-    "title": "현대차, 피지컬AI 역대급 투자…GPU 5만장으로 로봇·자율차 학습"
    },
    {
     "g": 1,
@@ -6074,17 +6055,7 @@
    {
     "g": 1,
     "n": 3,
-    "title": "이란, 승인 없이 호르무즈 통과한 선박에 연말까지 시정하면 제재 감면..."
-   },
-   {
-    "g": 1,
-    "n": 3,
     "title": "대우건설, 매출 24.46% 규모 Papua LNG 중앙처리시설 공사 수주"
-   },
-   {
-    "g": 1,
-    "n": 3,
-    "title": "정부, 대미투자 1호 텍사스 발전사업에 76억달러 추가 송금"
    },
    {
     "g": 1,
@@ -6109,17 +6080,17 @@
    {
     "g": 1,
     "n": 3,
-    "title": "양자컴퓨터 공포 속 일주일새 19% 오른 카이아…양자내성암호 선제 대응..."
-   },
-   {
-    "g": 1,
-    "n": 3,
-    "title": "[美증시 특징주] 양자테마 '양자내성암호' 도입 기대감에 불기둥…아이..."
+    "title": "앤트로픽, 상장 한달만에 나스닥100 입성…JP모건 \"25조원 매수 수요\""
    },
    {
     "g": 1,
     "n": 3,
     "title": "현대차그룹 '피지컬AI 본색'… GPU 5만장, 로봇·자율주행 맹훈련"
+   },
+   {
+    "g": 1,
+    "n": 3,
+    "title": "13조 ‘피지컬AI 밸리’ 구축…모빌리티·로봇 혁신 허브로"
    },
    {
     "g": 1,
@@ -6140,6 +6111,11 @@
     "g": 1,
     "n": 2,
     "title": "“메모리 없어서 못판다” 역대급 실적 마이크론의 자신감…“삼전닉스..."
+   },
+   {
+    "g": 1,
+    "n": 2,
+    "title": "한컴·아이티센·안랩, 양자컴퓨터 시대 대비…PQC 상용화 속도"
    },
    {
     "g": 1,
@@ -6175,6 +6151,11 @@
     "g": 1,
     "n": 2,
     "title": "파나셀바이오텍, 와튼젤리 엑소좀 앰플 '셀시그널' 출시"
+   },
+   {
+    "g": 1,
+    "n": 2,
+    "title": "스페이스X, 20일 스타십 16차 발사…로켓 완전 재사용 도전"
    },
    {
     "g": 1,
@@ -6249,6 +6230,11 @@
    {
     "g": 1,
     "n": 2,
+    "title": "엔비디아, 2027년 성장 제동 걸리나…AI 데이터센터 투자 전망 40% 급감"
+   },
+   {
+    "g": 1,
+    "n": 2,
     "title": "FDA, 최초 GLP-1ㆍ아밀린 복합제 '글렘웨이' 승인"
    },
    {
@@ -6280,6 +6266,11 @@
     "g": 1,
     "n": 2,
     "title": "SK스퀘어, 비핵심 계열사 정리 속도…AI·반도체 투자에 집중"
+   },
+   {
+    "g": 1,
+    "n": 2,
+    "title": "엔비디아, 5000달러 투자 시 2027년 말 6950달러 도달 전망"
    },
    {
     "g": 1,
@@ -6359,12 +6350,12 @@
    {
     "g": 1,
     "n": 2,
-    "title": "NSA 경고에 빨라진 시계…MS, 하이브리드 암호 전환 2년 앞당겼다"
+    "title": "NSA 경고에 MS 암호 전환 시계 2년 당겼다"
    },
    {
     "g": 1,
     "n": 2,
-    "title": "국고채 금리 일제히 상승…3년물 연 3.543%"
+    "title": "HD현대중공업, 2조원 규모 페루 잠수함 사업 도전…K방산 남미 시장 확대"
    },
    {
     "g": 1,
@@ -6494,6 +6485,11 @@
    {
     "g": 1,
     "n": 1,
+    "title": "기아 PV5, 글로벌 담배 공룡 '필립모리스' 뚫었다…필리핀 첫 수주"
+   },
+   {
+    "g": 1,
+    "n": 1,
     "title": "[단독] 이혜영 대위변제 40억 실체는 미궁 속..\"이상민 사업투자자\"→사..."
    },
    {
@@ -6509,7 +6505,7 @@
    {
     "g": 1,
     "n": 1,
-    "title": "삼성 181조 투자에 핵잠·전작권 협상 탄력…북미 대화도 물꼬 트나"
+    "title": "베트남 꽝찌성 96MW 풍력발전 착공…TKG태광 \"태양광도 추가 투자\""
    },
    {
     "g": 1,
@@ -6554,6 +6550,11 @@
    {
     "g": 1,
     "n": 1,
+    "title": "삼성전기, 가격 주도권 시험대..3조원대 장기계약 물량 공급 개시"
+   },
+   {
+    "g": 1,
+    "n": 1,
     "title": "“반도체 기판 공급난에 증설 본격화…삼성·LG 나란히 베트남 향한 이..."
    },
    {
@@ -6590,11 +6591,6 @@
     "g": 1,
     "n": 1,
     "title": "[속보]위성락 \"거의 2시간에 걸쳐 한미 정상회담 일정..비공개 회담은 ..."
-   },
-   {
-    "g": 1,
-    "n": 1,
-    "title": "코스피 빠질 때 혼자 527% 폭등…안랩에 무슨 일이"
    },
    {
     "g": 1,
@@ -6679,17 +6675,17 @@
    {
     "g": 1,
     "n": 1,
-    "title": "엔비디아, 5000달러 투자 시 2027년 말 6950달러 도달 전망"
-   },
-   {
-    "g": 1,
-    "n": 1,
     "title": "정부 “투자금 10조원 추가 송금”… 첫 삽 뜨기도 전 사업비 45% 투입 논..."
    },
    {
     "g": 1,
     "n": 1,
     "title": "애플, 올해 빅테크 주가 상승률 1위…AI 투자 경쟁 속 실적 중심 성장 돋..."
+   },
+   {
+    "g": 1,
+    "n": 1,
+    "title": "현대차 정의선, 체코 전기차 생산 둔화에도 1조대 투자…유럽 전동화 '..."
    },
    {
     "g": 1,
@@ -6844,7 +6840,27 @@
    {
     "g": 1,
     "n": 1,
+    "title": "백악관, 회담 직전 투자 유치 성과 부각… “李대통령 만나 계속 성과 ..."
+   },
+   {
+    "g": 1,
+    "n": 1,
     "title": "글로벌 바이오의약품 시장 2029년 1조달러 돌파 전망…中 성장률 1위"
+   },
+   {
+    "g": 1,
+    "n": 1,
+    "title": "글로벌 ESS 10대 중 9대가 LFP…삼성SDI·LG엔솔 반격 시작되나"
+   },
+   {
+    "g": 1,
+    "n": 1,
+    "title": "산일전기, 유럽 BESS·신재생 변압기 공급 단일계약 체결"
+   },
+   {
+    "g": 1,
+    "n": 1,
+    "title": "다원넥스뷰, 1만5350원으로 후퇴…117억 원 장비 공급계약 공시"
    },
    {
     "g": 1,
@@ -6859,27 +6875,12 @@
    {
     "g": 1,
     "n": 1,
-    "title": "[사이언스 스코프]2027년, 양자컴퓨터는 슈퍼컴퓨터와 무엇을 풀까"
-   },
-   {
-    "g": 1,
-    "n": 1,
-    "title": "로봇도 할부·리스로 산다…우리금융캐피탈, 로봇금융 시장 진출"
-   },
-   {
-    "g": 1,
-    "n": 1,
-    "title": "LG엔솔, 日상용차 교두보 확보…이스즈 계약으로 포트폴리오 다변화 성..."
-   },
-   {
-    "g": 1,
-    "n": 1,
-    "title": "글로벌 ESS 10대 중 9대가 LFP…삼성SDI·LG엔솔 반격 시작되나"
-   },
-   {
-    "g": 1,
-    "n": 1,
     "title": "데이타솔루션, 국내 주요 금융기관과 241억원 규모 소프트웨어 공급 계약"
+   },
+   {
+    "g": 1,
+    "n": 1,
+    "title": "대한항공 독점 깨려 탄생한 아시아나… 38년 만에 한 지붕 아래로"
    },
    {
     "g": 1,
@@ -6889,62 +6890,27 @@
    {
     "g": 1,
     "n": 1,
-    "title": "[GAM]반토막 난 버티브 '과매도' ① 전력·냉각 인프라 표준...수주잔고..."
-   },
-   {
-    "g": 1,
-    "n": 1,
-    "title": "유럽연합 철강 무관세 물량 1월부터 새 배정…유럽산 재반입 적용 범위..."
-   },
-   {
-    "g": 1,
-    "n": 1,
     "title": "이틀 새 15%↑ \"바닥 다졌나\"…반도체지수 포착된 새 신호"
    },
    {
     "g": 1,
     "n": 1,
-    "title": "현대위아, 덩치 줄이고 미래 키운다…열관리·로봇 '비밀 병기'"
+    "title": "밀러 \"전세계 첨단 반도체 절반 美서 생산하는 궤도 진입\""
    },
    {
     "g": 1,
     "n": 1,
-    "title": "LIG D&A, 방산 넘어 우주로…2천 3백억 '아리랑 8호' 탑재체 품어"
+    "title": "기업의 양자컴퓨터 연구 문턱 낮춘다…‘큐브릿지’ 공개"
    },
    {
     "g": 1,
     "n": 1,
-    "title": "자동차 할부만 한다고?…이젠 ‘공장 로봇’도 할부·리스한다"
+    "title": "보스턴다이나믹스, 기술 실증 넘어 로봇 사업 본격화"
    },
    {
     "g": 1,
     "n": 1,
-    "title": "피규어 AI 로봇, BMW 차량 3만대 생산 도왔다…공장 실증 마쳤다"
-   },
-   {
-    "g": 1,
-    "n": 1,
-    "title": "어질리티 로보틱스 주가 하루 21% 뛰었다…창고 로봇 디지트 확장 기대"
-   },
-   {
-    "g": 1,
-    "n": 1,
-    "title": "진화한 아틀라스 ‘실전 투입’ 준비…LG도 두 발 로봇 공략"
-   },
-   {
-    "g": 1,
-    "n": 1,
-    "title": "보령 이어 JW중외·동아ST도 우주로…신약개발 새 무대 열다"
-   },
-   {
-    "g": 1,
-    "n": 1,
-    "title": "설비투자 부담 낮춘다… 삼성전자, 글로벌 통신장비 시장 공략"
-   },
-   {
-    "g": 1,
-    "n": 1,
-    "title": "美, AI 칩 우회 공급망 틀어막는다 … '젠슨황 내연녀 소유' 메가스피드..."
+    "title": "G20도 'AI 재앙' 경고…거품 터지면 韓 최대 타격?"
    },
    {
     "g": 1,
@@ -6954,7 +6920,12 @@
    {
     "g": 1,
     "n": 1,
-    "title": "트럼프, 연이틀 연준 압박…\"美 금리 세계서 가장 낮은 수준 돼야\""
+    "title": "여전한 외국인 순매도...美연준 추가긴축 우려 덜고 투심 반전될까"
+   },
+   {
+    "g": 1,
+    "n": 1,
+    "title": "美 연준 고위 인사, '인플레이션 심리' 고착화 경고"
    },
    {
     "g": 1,
@@ -6962,19 +6933,14 @@
     "title": "[단독] 랜섬웨어 조직 킬린, 국내 코스닥 상장사 반도체 장비기업 해킹..."
    },
    {
-    "g": 1,
-    "n": 1,
-    "title": "유럽중앙은행, 이란 전쟁발 인플레이션에 기준금리 추가 인상"
-   },
-   {
-    "g": 1,
-    "n": 1,
-    "title": "자사주 매입 한도 완화 한달…코스피 상장사 5곳 활용에 그쳐"
+    "g": 0,
+    "n": 8,
+    "title": "새만금에 10조 규모 AI 데이터센터 추진…현대차, 자율주행·로봇 산업 ..."
    },
    {
     "g": 0,
     "n": 8,
-    "title": "새만금에 10조 규모 AI 데이터센터 추진…현대차, 자율주행·로봇 산업 ..."
+    "title": "[거래소 기관] SK하이닉스 현대모비스 폭풍매수...삼성SDI 삼성전자 대량..."
    },
    {
     "g": 0,
@@ -6998,11 +6964,6 @@
    },
    {
     "g": 0,
-    "n": 5,
-    "title": "AI 열풍이 금리 인상 부르나…뉴욕 연은 총재 \"추가 긴축 필요할 수도“"
-   },
-   {
-    "g": 0,
     "n": 4,
     "title": "[분석] '비관세' 겨냥한 박정성 통상본부장 방미…디지털·자동차 현안..."
    },
@@ -7018,8 +6979,33 @@
    },
    {
     "g": 0,
+    "n": 4,
+    "title": "트럼프, 쿡 연준 이사 해임 사유 묻자 \"무능해…금리 내려야\""
+   },
+   {
+    "g": 0,
+    "n": 4,
+    "title": "미국·유럽·일본까지 금리 인상 행렬…글로벌 긴축 다시 시작됐다"
+   },
+   {
+    "g": 0,
+    "n": 4,
+    "title": "금리 노선 다른 쿡 연준 이사 정조준…트럼프 \"해임하고 싶다\""
+   },
+   {
+    "g": 0,
+    "n": 3,
+    "title": "양자컴퓨터 공포 속 일주일새 19% 오른 카이아…양자내성암호 선제 대응..."
+   },
+   {
+    "g": 0,
     "n": 3,
     "title": "화웨이, 내년 AI 반도체 200만 개 공급 도전…엔비디아 빈자리 노린다"
+   },
+   {
+    "g": 0,
+    "n": 3,
+    "title": "삼성SDI, AI 데이터센터 전력 수요 정조준…BBU 시장 공략 가속"
    },
    {
     "g": 0,
@@ -7030,6 +7016,11 @@
     "g": 0,
     "n": 3,
     "title": "[코인뉴스] 비트코인, 양자컴퓨터 시대엔 어떻게 지킬까"
+   },
+   {
+    "g": 0,
+    "n": 3,
+    "title": "LH, 전세임대 5년간 19.1만가구 공급···청년 주거 지원 확대"
    },
    {
     "g": 0,
@@ -7045,6 +7036,11 @@
     "g": 0,
     "n": 3,
     "title": "미국·유럽 이어 일본도 금리 인상…긴축 속도는 엇갈려"
+   },
+   {
+    "g": 0,
+    "n": 3,
+    "title": "BIS, 한은 이전 논란에 원칙론 강조…“중앙은행, 정치적 간섭서 벗어나..."
    },
    {
     "g": 0,
@@ -7069,7 +7065,7 @@
    {
     "g": 0,
     "n": 2,
-    "title": "체코, 내년 철도 예산 4.6조원 '역대 최대'…배터리 열차도 늘린다"
+    "title": "국고채 금리 일제히 상승…3년물 연 3.543%"
    },
    {
     "g": 0,
@@ -7159,22 +7155,7 @@
    {
     "g": 0,
     "n": 1,
-    "title": "中의 한국산 제품 수입 7.7% 늘어...반도체·배터리 소재 성장 주도"
-   },
-   {
-    "g": 0,
-    "n": 1,
-    "title": "산일전기, 유럽 BESS·신재생 변압기 공급 단일계약 체결"
-   },
-   {
-    "g": 0,
-    "n": 1,
-    "title": "기아 EV4, 배터리 용량 같은데 주행거리 114㎞ 차이…독일서 드러난 전비..."
-   },
-   {
-    "g": 0,
-    "n": 1,
-    "title": "다원넥스뷰, 1만5350원으로 후퇴…117억 원 장비 공급계약 공시"
+    "title": "삼성SDI, 美 단독공장 핵심장비…'필에너지 vs. 티더블유'"
    },
    {
     "g": 0,
@@ -7190,11 +7171,6 @@
     "g": 0,
     "n": 1,
     "title": "메모리 품귀 올라탄 中 … 창신, D램 점유율 10% 육박·삼성은 1위 탈환"
-   },
-   {
-    "g": 0,
-    "n": 1,
-    "title": "호남대 기계자동차학과, 현대차서 전기차 배터리 기증받아"
    },
    {
     "g": 0,
@@ -7244,17 +7220,7 @@
    {
     "g": 0,
     "n": 1,
-    "title": "LG화학, 美 전자담배 배터리 폭발 소송 '첩첩산중'…거액 배상금 부담 가..."
-   },
-   {
-    "g": 0,
-    "n": 1,
     "title": "휴리엇로보틱스, ‘2026 대한민국 중소·중견기업 대상’ AI 로봇 기술혁..."
-   },
-   {
-    "g": 0,
-    "n": 1,
-    "title": "리튬 가격 하락은 포스코퓨처엠 엘앤에프 에코프로비엠에 악재, 배터리..."
    },
    {
     "g": 0,
@@ -7294,6 +7260,11 @@
    {
     "g": 0,
     "n": 1,
+    "title": "[사이언스 스코프]2027년, 양자컴퓨터는 슈퍼컴퓨터와 무엇을 풀까"
+   },
+   {
+    "g": 0,
+    "n": 1,
     "title": "삼성 TV, 퐁피두센터 한화 '기계 기억: 우주' 전시에 활용...AI 아트 구현"
    },
    {
@@ -7304,12 +7275,22 @@
    {
     "g": 0,
     "n": 1,
+    "title": "로봇도 할부·리스로 산다…우리금융캐피탈, 로봇금융 시장 진출"
+   },
+   {
+    "g": 0,
+    "n": 1,
     "title": "[단독] 예보, 캄코시티 매각 임박...'절반 이하 헐값 매각' 우려"
    },
    {
     "g": 0,
     "n": 1,
     "title": "AI 함장이 되어 우주 문명을 이끈다! '워드롬 테크노크라시' 오픈 베타 ..."
+   },
+   {
+    "g": 0,
+    "n": 1,
+    "title": "LG엔솔, 日상용차 교두보 확보…이스즈 계약으로 포트폴리오 다변화 성..."
    },
    {
     "g": 0,
@@ -7349,12 +7330,17 @@
    {
     "g": 0,
     "n": 1,
-    "title": "대한항공 독점 깨려 탄생한 아시아나… 38년 만에 한 지붕 아래로"
+    "title": "[GAM]반토막 난 버티브 '과매도' ① 전력·냉각 인프라 표준...수주잔고..."
    },
    {
     "g": 0,
     "n": 1,
     "title": "[현장] '오! 로봇: 전설의 정비공' 시연기, 고전 메카 액션의 향수"
+   },
+   {
+    "g": 0,
+    "n": 1,
+    "title": "유럽연합 철강 무관세 물량 1월부터 새 배정…유럽산 재반입 적용 범위..."
    },
    {
     "g": 0,
@@ -7394,22 +7380,17 @@
    {
     "g": 0,
     "n": 1,
-    "title": "그룹14, 美 배터리 소재 공장 완공 초읽기…내년 중반 상업 생산 돌입"
+    "title": "현대위아, 덩치 줄이고 미래 키운다…열관리·로봇 '비밀 병기'"
+   },
+   {
+    "g": 0,
+    "n": 1,
+    "title": "LIG D&A, 방산 넘어 우주로…2천 3백억 '아리랑 8호' 탑재체 품어"
    },
    {
     "g": 0,
     "n": 1,
     "title": "아이크래프트, 1만 원선 회복…장비 대금 마련에 170억 원 단기차입 결..."
-   },
-   {
-    "g": 0,
-    "n": 1,
-    "title": "투자유치에서 환경감독으로 급선회한 헝가리, 한국 배터리 현지 운영의..."
-   },
-   {
-    "g": 0,
-    "n": 1,
-    "title": "배터리 설계 2주서 하루로…AI 도입하니 ‘데이터 가공’이 발목"
    },
    {
     "g": 0,
@@ -7434,12 +7415,12 @@
    {
     "g": 0,
     "n": 1,
-    "title": "와이더랩, 글로벌 AI 표준 합류…전자문서 신뢰 인프라 구축"
+    "title": "자동차 할부만 한다고?…이젠 ‘공장 로봇’도 할부·리스한다"
    },
    {
     "g": 0,
     "n": 1,
-    "title": "전동킥보드 배터리 화재 1~2분 만에 진압…전국 첫 소화수조 개발됐다"
+    "title": "와이더랩, 글로벌 AI 표준 합류…전자문서 신뢰 인프라 구축"
    },
    {
     "g": 0,
@@ -7469,11 +7450,6 @@
    {
     "g": 0,
     "n": 1,
-    "title": "밀러 \"전세계 첨단 반도체 절반 美서 생산하는 궤도 진입\""
-   },
-   {
-    "g": 0,
-    "n": 1,
     "title": "버추익스, 스트리터빌과 선급 매입 계약 변경…현금 상환 청구 가능 시점 6개월 연장"
    },
    {
@@ -7499,17 +7475,12 @@
    {
     "g": 0,
     "n": 1,
-    "title": "유럽 전기차 배터리 94% 韓·中산…K배터리, 현지 생산 넘어 공급망 경쟁"
+    "title": "中의 한국산 제품 수입 7.7% 늘어...반도체·배터리 소재 성장 주도"
    },
    {
     "g": 0,
     "n": 1,
-    "title": "드론·무인차량 확산…K-배터리 방산시장 노린다"
-   },
-   {
-    "g": 0,
-    "n": 1,
-    "title": "나주시, 245억원 규모 사용후 배터리 종합관리센터 유치 본격화"
+    "title": "보령 이어 JW중외·동아ST도 우주로…신약개발 새 무대 열다"
    },
    {
     "g": 0,
@@ -7539,7 +7510,37 @@
    {
     "g": 0,
     "n": 1,
-    "title": "기업의 양자컴퓨터 연구 문턱 낮춘다…‘큐브릿지’ 공개"
+    "title": "정책금융 260조 시대..첨단산업 키우고 지방에 107조 공급"
+   },
+   {
+    "g": 0,
+    "n": 1,
+    "title": "포스텍, 로봇 판단 속도 80배 높이고 악조건 영상 인식 기술 개발"
+   },
+   {
+    "g": 0,
+    "n": 1,
+    "title": "산은·기은·기보·신보, 올해 정책금융 264.5조원 공급…연간 목표 초과..."
+   },
+   {
+    "g": 0,
+    "n": 1,
+    "title": "교실에서 로봇 개발까지…충남교육 AI 전환 가속"
+   },
+   {
+    "g": 0,
+    "n": 1,
+    "title": "부산대, 이차전지 산업 수요 맞춘 연구인재 육성 나서"
+   },
+   {
+    "g": 0,
+    "n": 1,
+    "title": "부산, G20 유치에 관광·마이스 업계 결집…민관 협력체 가동"
+   },
+   {
+    "g": 0,
+    "n": 1,
+    "title": "베트남, 중고 디지털 기술 제품 수입금지 시행규칙 공포"
    },
    {
     "g": 0,
@@ -7609,17 +7610,22 @@
    {
     "g": 0,
     "n": 1,
+    "title": "설비투자 부담 낮춘다… 삼성전자, 글로벌 통신장비 시장 공략"
+   },
+   {
+    "g": 0,
+    "n": 1,
     "title": "노동부, 삼전·하이닉스 등 반도체 5개사 안전투자 확대 요청"
    },
    {
     "g": 0,
     "n": 1,
-    "title": "수주잔고 5배 '5.6조'…NICE신평, 한화엔진 등급전망 '긍정적' 상향"
+    "title": "\"삼성 지분 요구?\" \"엔비디아 주가 급등!\" 공화당 등 돌리더니 '격노 청..."
    },
    {
     "g": 0,
     "n": 1,
-    "title": "\"삼성 지분 요구?\" \"엔비디아 주가 급등!\" 공화당 등 돌리더니 '격노 청..."
+    "title": "수주잔고 5배 '5.6조'…NICE신평, 한화엔진 등급전망 '긍정적' 상향"
    },
    {
     "g": 0,
@@ -7644,11 +7650,6 @@
    {
     "g": 0,
     "n": 1,
-    "title": "여전한 외국인 순매도...美연준 추가긴축 우려 덜고 투심 반전될까"
-   },
-   {
-    "g": 0,
-    "n": 1,
     "title": "“금리만 결정하는 줄 알았는데요”…한은, 사상 초유 파업 돌입하면 무..."
    },
    {
@@ -7665,11 +7666,6 @@
     "g": 0,
     "n": 1,
     "title": "[뉴욕환시] 달러, '연준이 가장 매파' 인식에 강세…기술주 랠리 가세"
-   },
-   {
-    "g": 0,
-    "n": 1,
-    "title": "美 연준 고위 인사, '인플레이션 심리' 고착화 경고"
    },
    {
     "g": 0,
@@ -7704,6 +7700,11 @@
    {
     "g": 0,
     "n": 1,
+    "title": "트럼프, 연이틀 연준 압박…\"美 금리 세계서 가장 낮은 수준 돼야\""
+   },
+   {
+    "g": 0,
+    "n": 1,
     "title": "사라토가 인베스트먼트, 자회사 신용시설 가산금리 인하…약정 종료일 2029년 12월로 연장"
    },
    {
@@ -7715,6 +7716,16 @@
     "g": 0,
     "n": 1,
     "title": "한은 노조, 29년 만에 청와대 앞 집결…\"내일은 금리도 좌우\""
+   },
+   {
+    "g": 0,
+    "n": 1,
+    "title": "유럽중앙은행, 이란 전쟁발 인플레이션에 기준금리 추가 인상"
+   },
+   {
+    "g": 0,
+    "n": 1,
+    "title": "자사주 매입 한도 완화 한달…코스피 상장사 5곳 활용에 그쳐"
    }
   ]
  },
@@ -8738,6 +8749,16 @@
    "sector": "반도체",
    "s": 4,
    "r": 32.32
+  },
+  {
+   "t": "2026-12-20T07:30",
+   "title": "150조 빅딜까지 등장…삼성전자도 뛰어든 ‘빛의 반도체’, 수주·M&A 경...",
+   "url": "https://biz.heraldcorp.com/article/10974477?ref=naver",
+   "src": "헤럴드경제",
+   "why": "빅네임",
+   "sector": "반도체",
+   "s": 10,
+   "r": 32.31
   },
   {
    "t": "2026-12-19T02:00",
@@ -9970,6 +9991,16 @@
    "r": 28.42
   },
   {
+   "t": "2026-12-20T07:01",
+   "title": "軍 '로봇개' 입찰 3파전 예고…라이온로보틱스, 현대로템·LIG에 도전장",
+   "url": "http://www.inews24.com/view/2039196",
+   "src": "아이뉴스24",
+   "why": "기업",
+   "sector": "로봇",
+   "s": 2.5,
+   "r": 28.42
+  },
+  {
    "t": "2026-12-19T06:32",
    "title": "마이크로봇 메디컬, &#039;리버티&#039; 유럽 CE 마크 승인 예정 시점 2027년 2분기로 변경",
    "url": "https://www.datatooza.com/article/20261219063236643852ef3f6394_80",
@@ -10138,6 +10169,16 @@
    "sector": "기타",
    "s": 4.5,
    "r": 27.82
+  },
+  {
+   "t": "2026-12-20T07:22",
+   "title": "베트남 꽝찌성 96MW 풍력발전 착공…TKG태광 \"태양광도 추가 투자\"",
+   "url": "https://www.the-today.com/news/articleView.html?idxno=95434",
+   "src": "the-today.com",
+   "why": "기업",
+   "sector": "전력·에너지",
+   "s": 4,
+   "r": 27.81
   },
   {
    "t": "2026-12-19T09:28",
@@ -12450,6 +12491,16 @@
    "r": 23.96
   },
   {
+   "t": "2026-12-20T07:01",
+   "title": "스페이스X '스타링크', 달리는 차에서도 쓴다…韓 B2C 시장 공략",
+   "url": "https://www.etnews.com/20261218000418",
+   "src": "전자신문",
+   "why": "빅네임",
+   "sector": "우주항공",
+   "s": 4,
+   "r": 23.95
+  },
+  {
    "t": "2026-12-19T20:01",
    "title": "EU, 테슬라 FSD 개방…한국 승인 영향 주나 [김기혁의 테슬라월드]",
    "url": "https://www.sedaily.com/article/20128638?ref=naver",
@@ -12867,6 +12918,16 @@
    "why": "기업",
    "sector": "기타",
    "s": 4,
+   "r": 23.43
+  },
+  {
+   "t": "2026-12-20T07:02",
+   "title": "“이젠 자립해 오빠인 침착맨에게 도움도 주고 싶어요”",
+   "url": "https://woman.donga.com/3/all/12/6506335/1",
+   "src": "동아일보",
+   "why": "기업",
+   "sector": "바이오",
+   "s": 2.5,
    "r": 23.43
   },
   {
@@ -13370,6 +13431,16 @@
    "r": 22.74
   },
   {
+   "t": "2026-12-20T07:05",
+   "title": "北 김정은, '연말 전원회의' 2일차 회의서 연설…세부 내용은 비공개",
+   "url": "https://www.news1.kr/nk/politics-diplomacy/6392575",
+   "src": "뉴스1",
+   "why": "테마",
+   "sector": "지정학·유가",
+   "s": 1,
+   "r": 22.74
+  },
+  {
    "t": "2026-12-19T23:46",
    "title": "넥슨 '아주르 프로밀리아', 미나모토 치요 출시 효과로 갤럭시 스토어 ...",
    "url": "https://www.gamechosun.co.kr/webzine/article/view.php?no=229334",
@@ -13787,6 +13858,16 @@
    "why": "빅네임",
    "sector": "기타",
    "s": 4,
+   "r": 22.27
+  },
+  {
+   "t": "2026-12-20T07:02",
+   "title": "[뉴욕증시-주간전망] 산타 랠리 기대 속 PCE 인플레 지표 주목",
+   "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4450479",
+   "src": "연합인포맥스",
+   "why": "해외",
+   "sector": "증시·정책",
+   "s": 2,
    "r": 22.27
   },
   {
@@ -14670,6 +14751,16 @@
    "r": 21.22
   },
   {
+   "t": "2026-12-20T07:07",
+   "title": "[증시전망대] ‘산타랠리’ 분수령 맞은 코스피…23일 美 PCE ‘촉각’",
+   "url": "https://www.dt.co.kr/article/12101444?ref=naver",
+   "src": "디지털타임스",
+   "why": "테마",
+   "sector": "증시·정책",
+   "s": 1,
+   "r": 21.22
+  },
+  {
    "t": "2026-12-19T06:26",
    "title": "[SPO 현장] 동탄·광교서 집부터 구하는 모레노…'북한 때문에 美 재택 ...",
    "url": "https://www.spotvnews.co.kr/news/articleView.html?idxno=1025829",
@@ -14997,6 +15088,16 @@
    "why": "기업",
    "sector": "기타",
    "s": 4,
+   "r": 20.81
+  },
+  {
+   "t": "2026-12-20T07:27",
+   "title": "지난주 5000선 지킨 코스피…연말 산타 랠리 가능할까 [주간전망]",
+   "url": "https://www.hankyung.com/article/2026121896566",
+   "src": "한국경제",
+   "why": "테마",
+   "sector": "증시·정책",
+   "s": 1,
    "r": 20.81
   },
   {
@@ -15475,6 +15576,16 @@
    "url": "http://www.weeklytoday.com/news/articleView.html?idxno=806201",
    "src": "weeklytoday.com",
    "why": "기업",
+   "sector": "자동차",
+   "s": 2.5,
+   "r": 20.43
+  },
+  {
+   "t": "2026-12-20T07:02",
+   "title": "자동차 산업 위기 외면하는 정부 … '캐시카우 하이브리드' 세제혜택 종...",
+   "url": "https://biz.newdaily.co.kr/site/data/html/2026/12/18/2026121850100.html",
+   "src": "newdaily.co.kr",
+   "why": "정책",
    "sector": "자동차",
    "s": 2.5,
    "r": 20.43
@@ -16430,6 +16541,16 @@
    "r": 19.53
   },
   {
+   "t": "2026-12-20T07:30",
+   "title": "산타도 못 피한 관세와의 전쟁…50년 만의 '토이플레이션'",
+   "url": "https://news.jtbc.co.kr/article/NB12333864?influxDiv=NAVER",
+   "src": "JTBC",
+   "why": "매크로",
+   "sector": "관세·통상",
+   "s": 1,
+   "r": 19.53
+  },
+  {
    "t": "2026-12-19T20:44",
    "title": "호르무즈해협서 유조선 2척, 기뢰 충돌해 화재 목발…IRGC",
    "url": "https://www.newsis.com/view/NISX20261219_0003916080",
@@ -16680,6 +16801,16 @@
    "r": 19.27
   },
   {
+   "t": "2026-12-20T07:16",
+   "title": "\"샤넬지갑, 日보다 면세점이 저렴\"…환율하락에 내국인 수요 회복",
+   "url": "https://www.yna.co.kr/view/AKR20261219041100030?input=1195m",
+   "src": "연합뉴스",
+   "why": "기업",
+   "sector": "여행·레저",
+   "s": 2.5,
+   "r": 19.27
+  },
+  {
    "t": "2026-12-18T17:38",
    "title": "[세계 이주민의 날] 기본급 깎고 저성과자 해고, HD현대중공업의 '나쁜...",
    "url": "https://www.labortoday.co.kr/news/articleView.html?idxno=238336",
@@ -16840,6 +16971,16 @@
    "r": 19.06
   },
   {
+   "t": "2026-12-20T07:36",
+   "title": "앤트로픽, 中 ‘AI 베끼기’ 차단했는데…美 개발자들이 뿔났다, 왜?",
+   "url": "https://www.kmib.co.kr/article/20261220500045",
+   "src": "국민일보",
+   "why": "빅네임",
+   "sector": "AI·데이터센터",
+   "s": 4,
+   "r": 19.06
+  },
+  {
    "t": "2026-12-18T16:52",
    "title": "자동차 만들고 남은 폐기물도 다시 자원으로... 기아 오토랜드 화성의 ...",
    "url": "https://www.insight.co.kr/news/586740",
@@ -16950,6 +17091,16 @@
    "r": 18.98
   },
   {
+   "t": "2026-12-20T07:14",
+   "title": "팔란티어 창업자 피터 틸, AI 인프라에 승부수…아마존·반도체에 자산...",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=853419",
+   "src": "jemin.com",
+   "why": "빅네임",
+   "sector": "반도체",
+   "s": 4,
+   "r": 18.95
+  },
+  {
    "t": "2026-12-18T21:03",
    "title": "바이러, 경영진에 일회성 성과연동주식 &#039;런치 어워드&#039; 부여…마그로 목표가치 1300만 달러",
    "url": "https://www.datatooza.com/article/20261218210331747252ef35f552_80",
@@ -17048,6 +17199,16 @@
    "sector": "기타",
    "s": 4,
    "r": 18.87
+  },
+  {
+   "t": "2026-12-20T07:02",
+   "title": "GS칼텍스 인도법인, 공급망 데이터 기반 '스코프 3' 감축 방안 논의",
+   "url": "https://www.theguru.co.kr/news/article.html?no=111293",
+   "src": "더구루",
+   "why": "기업",
+   "sector": "기타",
+   "s": 4,
+   "r": 18.83
   },
   {
    "t": "2026-12-18T16:28",
@@ -18160,6 +18321,16 @@
    "r": 17.8
   },
   {
+   "t": "2026-12-20T07:02",
+   "title": "[더벨]네오사피엔스, 김태수·이응곤 각자대표 체제로 전환",
+   "url": "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612170817361960102285",
+   "src": "더벨",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": 17.8
+  },
+  {
    "t": "2026-12-19T09:01",
    "title": "환자 몸속 '이것' 3000개로 트리를…대만 병원 조형물 화제",
    "url": "http://www.yonhapnewstv.co.kr/news/AKR20261218140042WTL",
@@ -18178,6 +18349,16 @@
    "sector": "반도체",
    "s": 4,
    "r": 17.77
+  },
+  {
+   "t": "2026-12-20T07:32",
+   "title": "'내 손안의 AI 비서' 춘추전국시대…오픈AI·피클부터 네이버·카카오까...",
+   "url": "https://www.theguru.co.kr/news/article.html?no=111287",
+   "src": "더구루",
+   "why": "빅네임",
+   "sector": "AI·데이터센터",
+   "s": 4,
+   "r": 17.76
   },
   {
    "t": "2026-12-19T06:01",
@@ -18540,6 +18721,16 @@
    "r": 17.35
   },
   {
+   "t": "2026-12-20T07:08",
+   "title": "엔비디아, 2027년 성장 제동 걸리나…AI 데이터센터 투자 전망 40% 급감",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=853418",
+   "src": "jemin.com",
+   "why": "빅네임",
+   "sector": "반도체",
+   "s": 8,
+   "r": 17.35
+  },
+  {
    "t": "2026-12-18T19:50",
    "title": "“대만이 엔비디아 칩 대중 밀반입 중심”…미 국무부, 6개월 전 경고",
    "url": "https://www.hani.co.kr/arti/international/international_general/1292696.html",
@@ -18747,6 +18938,16 @@
    "why": "빅네임",
    "sector": "반도체",
    "s": 4,
+   "r": 17.18
+  },
+  {
+   "t": "2026-12-20T07:30",
+   "title": "캐시 우드 “테슬라 2031년 목표가 4,400달러”…월가선 고평가 경고",
+   "url": "https://www.g-enews.com/view.php?ud=20261220070401194e250e8e188_1",
+   "src": "글로벌이코노믹",
+   "why": "빅네임",
+   "sector": "자동차",
+   "s": 6,
    "r": 17.18
   },
   {
@@ -19230,6 +19431,16 @@
    "r": 16.84
   },
   {
+   "t": "2026-12-20T07:26",
+   "title": "유니온머티리얼 2%대 상승…희토류·핵심광물주 대체로 올라",
+   "url": "https://www.cbci.co.kr/news/articleView.html?idxno=637843",
+   "src": "cbci.co.kr",
+   "why": "매크로",
+   "sector": "기타",
+   "s": 1,
+   "r": 16.82
+  },
+  {
    "t": "2026-12-19T13:49",
    "title": "[속보]靑, 트럼프 무역적자 거론에 \"반도체 투자 포함 에너지 구매, 기존...",
    "url": "https://www.mt.co.kr/politics/2026/12/19/2026121913475871346",
@@ -19256,6 +19467,16 @@
    "src": "tongilnews.com",
    "why": "테마",
    "sector": "지정학·유가",
+   "s": 2.5,
+   "r": 16.79
+  },
+  {
+   "t": "2026-12-20T07:26",
+   "title": "동물용 진정제 인체 오남용…FDA, 검출 의료기기 첫 허가",
+   "url": "https://www.medipana.com/news/articleView.html?idxno=424608",
+   "src": "메디파나뉴스",
+   "why": "테마",
+   "sector": "바이오",
    "s": 2.5,
    "r": 16.79
   },
@@ -19980,6 +20201,16 @@
    "r": 16.09
   },
   {
+   "t": "2026-12-20T07:24",
+   "title": "LG에너지솔루션, 폴란드 ESS 1GWh 돌파…공정률 80% 시운전 돌입",
+   "url": "https://www.g-enews.com/view.php?ud=2026122007165118702bd56fbc3c_1",
+   "src": "글로벌이코노믹",
+   "why": "빅네임",
+   "sector": "전력·에너지",
+   "s": 4,
+   "r": 16.09
+  },
+  {
    "t": "2026-12-18T21:06",
    "title": "서울사이버대, 로레알프로페셔널과 산학협력",
    "url": "https://www.naeil.com/news/read/612962?ref=naver",
@@ -20037,6 +20268,16 @@
    "why": "거래",
    "sector": "바이오",
    "s": 7.5,
+   "r": 16.03
+  },
+  {
+   "t": "2026-12-20T07:02",
+   "title": "경영권 분쟁에 뉴진스가 잃어버린 시간 [.txt]",
+   "url": "https://www.hani.co.kr/arti/culture/culture_general/1292758.html",
+   "src": "한겨레",
+   "why": "거래",
+   "sector": "기타",
+   "s": 4,
    "r": 16.03
   },
   {
@@ -20247,6 +20488,16 @@
    "why": "단독·속보",
    "sector": "관세·통상",
    "s": 4,
+   "r": 15.86
+  },
+  {
+   "t": "2026-12-20T07:02",
+   "title": "[AT 인사이드]④바이오시밀러 넘어 신약으로…셀트리온, '퀀텀 리프' 시...",
+   "url": "https://www.asiatime.co.kr/article/20261218500326",
+   "src": "asiatime.co.kr",
+   "why": "기업",
+   "sector": "바이오",
+   "s": 2.5,
    "r": 15.86
   },
   {
@@ -22410,6 +22661,16 @@
    "r": 14.36
   },
   {
+   "t": "2026-12-20T07:08",
+   "title": "테슬라 테라팹 연구용 팹 비용, 8개월 만에 30억에서 80억 달러로 167% 뛰...",
+   "url": "https://www.wikitree.co.kr/articles/1184716",
+   "src": "wikitree.co.kr",
+   "why": "빅네임",
+   "sector": "자동차",
+   "s": 6,
+   "r": 14.36
+  },
+  {
    "t": "2026-12-18T17:06",
    "title": "와이더랩, 글로벌 AI 표준 합류…전자문서 신뢰 인프라 구축",
    "url": "http://www.bizwnews.com/news/articleView.html?idxno=155800",
@@ -22817,6 +23078,16 @@
    "why": "매크로",
    "sector": "기타",
    "s": 1,
+   "r": 14.04
+  },
+  {
+   "t": "2026-12-20T07:01",
+   "title": "“임상 1상 신약에 2조 베팅”…‘특허절벽’ 앞둔 빅파마의 쇼핑 경쟁...",
+   "url": "https://www.sedaily.com/article/20128561?ref=naver",
+   "src": "서울경제",
+   "why": "테마",
+   "sector": "바이오",
+   "s": 3,
    "r": 14.04
   },
   {
@@ -23420,6 +23691,16 @@
    "r": 13.57
   },
   {
+   "t": "2026-12-20T07:20",
+   "title": "AMD·마벨테크놀로지, AI 반도체 판도 흔든다…2027년 성장 경쟁 본격화",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=853422",
+   "src": "jemin.com",
+   "why": "빅네임",
+   "sector": "반도체",
+   "s": 4,
+   "r": 13.57
+  },
+  {
    "t": "2026-12-18T17:10",
    "title": "EU 보호무역, 한국 차 부품까지 덮치나",
    "url": "https://www.econovill.com/news/articleView.html?idxno=761519",
@@ -23898,6 +24179,16 @@
    "sector": "기타",
    "s": 3,
    "r": 13.26
+  },
+  {
+   "t": "2026-12-20T07:00",
+   "title": "[증시 프리즘] 산타랠리 기대 되살아난 美증시…코스피는 외국인 매도·...",
+   "url": "https://www.moneystorm.kr/news/articleView.html?idxno=9809",
+   "src": "moneystorm.kr",
+   "why": "해외",
+   "sector": "증시·정책",
+   "s": 2,
+   "r": 13.25
   },
   {
    "t": "2026-12-19T02:34",
@@ -25490,6 +25781,16 @@
    "r": 12.15
   },
   {
+   "t": "2026-12-20T07:36",
+   "title": "캔턴 네트워크(CC), 양자내성 서명 'ML-DSA-65' 메인넷 가동…11일 만에 ...",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=853425",
+   "src": "jemin.com",
+   "why": "테마",
+   "sector": "양자·보안",
+   "s": 1,
+   "r": 12.14
+  },
+  {
    "t": "2026-12-18T17:40",
    "title": "[줌인] 효성티앤에스, 英 ATM 2위 기업 인수…기기 판매 넘어 운영 수익...",
    "url": "http://www.dailypop.kr/news/articleView.html?idxno=106037",
@@ -25850,6 +26151,16 @@
    "r": 11.86
   },
   {
+   "t": "2026-12-20T07:02",
+   "title": "건설ENG PQ 기준 개선 추진 본격화… 청년 고용 가점 등 수술대",
+   "url": "https://news.mtn.co.kr/article/2026122000021418393",
+   "src": "머니투데이방송",
+   "why": "기업",
+   "sector": "건설·인프라",
+   "s": 2.5,
+   "r": 11.85
+  },
+  {
    "t": "2026-12-19T09:01",
    "title": "수입 전기 중고차 판매 1위는 테슬라 모델3…모델Y 2위",
    "url": "https://www.dailian.co.kr/news/view/1729362/?sc=Naver",
@@ -25857,6 +26168,16 @@
    "why": "빅네임",
    "sector": "자동차",
    "s": 4,
+   "r": 11.84
+  },
+  {
+   "t": "2026-12-20T07:10",
+   "title": "현대차 정의선, 체코 전기차 생산 둔화에도 1조대 투자…유럽 전동화 '...",
+   "url": "https://www.shinailbo.co.kr/news/articleView.html?idxno=5095546",
+   "src": "shinailbo.co.kr",
+   "why": "빅네임",
+   "sector": "2차전지·전기차",
+   "s": 10,
    "r": 11.84
   },
   {
@@ -27080,6 +27401,16 @@
    "r": 10.92
   },
   {
+   "t": "2026-12-20T07:01",
+   "title": "기아 스포티지, 미국서 기아 단일차종 첫 연간 20만대 눈앞",
+   "url": "https://www.yna.co.kr/view/AKR20261218001400003?input=1195m",
+   "src": "연합뉴스",
+   "why": "기업",
+   "sector": "자동차",
+   "s": 2.5,
+   "r": 10.91
+  },
+  {
    "t": "2026-12-19T08:14",
    "title": "미래대응기금 39조 4,000억 원, 사업 집행 전 연기금투자풀에 맡긴다",
    "url": "https://www.jemin.com/news/articleView.html?idxno=853128",
@@ -27308,6 +27639,16 @@
    "sector": "금융",
    "s": -1.5,
    "r": 10.7
+  },
+  {
+   "t": "2026-12-20T07:22",
+   "title": "코브라, 사토시 비트코인(BTC) 110만개 이동이 최선이라며…동결·재산권...",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=853421",
+   "src": "jemin.com",
+   "why": "기업",
+   "sector": "가상자산",
+   "s": 2.5,
+   "r": 10.69
   },
   {
    "t": "2026-12-18T18:19",
@@ -27920,6 +28261,16 @@
    "r": 10.3
   },
   {
+   "t": "2026-12-20T07:01",
+   "title": "[2026결산/배터리] EV 보릿고개 뚫은 '북미 ESS' 승부수… K-배터리 3사 ...",
+   "url": "https://www.ddaily.co.kr/page/view/2026121414362961844",
+   "src": "디지털데일리",
+   "why": "기업",
+   "sector": "전력·에너지",
+   "s": 2.5,
+   "r": 10.3
+  },
+  {
    "t": "2026-12-20T06:35",
    "title": "AI 투자붐 지속이 '돈줄죄기' 근거…딜레마 직면한 증시",
    "url": "https://www.yna.co.kr/view/AKR20261219049000008?input=1195m",
@@ -28257,6 +28608,16 @@
    "why": "기업",
    "sector": "철강·화학",
    "s": 2.5,
+   "r": 9.99
+  },
+  {
+   "t": "2026-12-20T07:32",
+   "title": "11일간 11조 팔아치운 외국인…내년 코스피 향방 가른다",
+   "url": "http://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612200002&t=NN",
+   "src": "한국경제TV",
+   "why": "테마",
+   "sector": "증시·정책",
+   "s": 3,
    "r": 9.99
   },
   {
@@ -28607,6 +28968,16 @@
    "why": "테마",
    "sector": "철강·화학",
    "s": 3,
+   "r": 9.75
+  },
+  {
+   "t": "2026-12-20T07:06",
+   "title": "상급종합병원 소요병상 첫 감축…병원계 '반발'",
+   "url": "https://dailymedi.com/news/news_view.php?wr_id=943670",
+   "src": "dailymedi.com",
+   "why": "거래",
+   "sector": "기타",
+   "s": 5.5,
    "r": 9.75
   },
   {
@@ -30140,6 +30511,16 @@
    "r": 8.59
   },
   {
+   "t": "2026-12-20T07:02",
+   "title": "[AT 인사이드]③국내 4조·미국 1.4조 투자…서정진 ‘판’ 키운다",
+   "url": "https://www.asiatime.co.kr/article/20261218500347",
+   "src": "asiatime.co.kr",
+   "why": "거래",
+   "sector": "기타",
+   "s": 7.5,
+   "r": 8.57
+  },
+  {
    "t": "2026-12-19T09:00",
    "title": "\"2억 코인 빚, 원금 6%만 갚는다\"…채무조정에 부글부글",
    "url": "https://www.thepublic.kr/news/articleView.html?idxno=332211",
@@ -31150,6 +31531,16 @@
    "r": 7.77
   },
   {
+   "t": "2026-12-20T07:30",
+   "title": "국내 신용평가사, LG전자 신용등급 전망 잇따라 상향",
+   "url": "https://www.yna.co.kr/view/AKR20261218136000003?input=1195m",
+   "src": "연합뉴스",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
+   "r": 7.76
+  },
+  {
    "t": "2026-12-18T15:42",
    "title": "20년 인프라 끊은 고려아연… 영풍 실적 추락, ‘의도된 조업 차질’ 때...",
    "url": "https://www.livesnews.com/news/article.html?no=67258",
@@ -31297,6 +31688,16 @@
    "why": "테마",
    "sector": "증시·정책",
    "s": 1,
+   "r": 7.69
+  },
+  {
+   "t": "2026-12-20T07:36",
+   "title": "BTS '아리랑'·실리카겔, 영국 NME 선정 올해의 앨범 50선에 나란히 이름...",
+   "url": "https://www.betanews.net/article/view/beta202612200001",
+   "src": "betanews.net",
+   "why": "기업",
+   "sector": "기타",
+   "s": 4,
    "r": 7.69
   },
   {
@@ -31577,6 +31978,16 @@
    "why": "빅네임",
    "sector": "반도체",
    "s": 6,
+   "r": 7.42
+  },
+  {
+   "t": "2026-12-20T07:01",
+   "title": "지금이 저가매수 타이밍?…코스피 4800~5800 [주간 증시 전망]",
+   "url": "https://www.dailian.co.kr/news/view/1729470/?sc=Naver",
+   "src": "데일리안",
+   "why": "테마",
+   "sector": "증시·정책",
+   "s": 1,
    "r": 7.42
   },
   {
@@ -32336,6 +32747,16 @@
    "src": "뉴스1",
    "why": "기업",
    "sector": "여행·레저",
+   "s": 2.5,
+   "r": 6.69
+  },
+  {
+   "t": "2026-12-20T07:10",
+   "title": "포스코·현대제철 탄소비용 내년 2.7배↑…'탄소와의 전쟁' 새 국면",
+   "url": "https://www.news1.kr/industry/general-industry/6391900",
+   "src": "뉴스1",
+   "why": "기업",
+   "sector": "철강·화학",
    "s": 2.5,
    "r": 6.69
   },
@@ -33610,6 +34031,16 @@
    "r": 5.51
   },
   {
+   "t": "2026-12-20T07:06",
+   "title": "헝가리 배터리 조사 14건·가동 중단 5건…한국 11조 투자 흔들",
+   "url": "https://www.g-enews.com/view.php?ud=2026122006472635162bd56fbc3c_1",
+   "src": "글로벌이코노믹",
+   "why": "거래",
+   "sector": "2차전지·전기차",
+   "s": 7.5,
+   "r": 5.51
+  },
+  {
    "t": "2026-12-18T15:40",
    "title": "보스턴다이나믹스, 기술 실증 넘어 로봇 사업 본격화",
    "url": "https://www.wikileaks-kr.org/news/articleView.html?idxno=196550",
@@ -33846,6 +34277,16 @@
    "src": "newdaily.co.kr",
    "why": "매크로",
    "sector": "가상자산",
+   "s": 1,
+   "r": 5.32
+  },
+  {
+   "t": "2026-12-20T07:24",
+   "title": "배당 여력 확대 기대에 보험주 '활짝'…실제 환원은 미지수",
+   "url": "https://www.newsway.co.kr/news/view?ud=2026121816474626261",
+   "src": "newsway.co.kr",
+   "why": "테마",
+   "sector": "금융",
    "s": 1,
    "r": 5.32
   },
@@ -34510,6 +34951,16 @@
    "r": 4.68
   },
   {
+   "t": "2026-12-20T07:20",
+   "title": "'오렌시아' 바이오시밀러 美 허가 제동…인도 닥터레디스 CRL 수령",
+   "url": "https://www.medipana.com/news/articleView.html?idxno=424607",
+   "src": "메디파나뉴스",
+   "why": "테마",
+   "sector": "바이오",
+   "s": 2.5,
+   "r": 4.67
+  },
+  {
    "t": "2026-12-18T17:04",
    "title": "업비트·빗썸, 시빅(CVC)·아하토큰(AHT) 상장폐지…내년 1월 18일 거래 ...",
    "url": "https://www.jemin.com/news/articleView.html?idxno=852890",
@@ -34987,6 +35438,16 @@
    "why": "거래",
    "sector": "기타",
    "s": 7.5,
+   "r": 4.27
+  },
+  {
+   "t": "2026-12-20T07:22",
+   "title": "[N2 포커스] 대형 저축은행 주식 한도 2배로…자본력에 달린 투자여력",
+   "url": "https://www.news2day.co.kr/article/20261217500330",
+   "src": "news2day.co.kr",
+   "why": "테마",
+   "sector": "금융",
+   "s": 2.5,
    "r": 4.27
   },
   {
@@ -35970,6 +36431,16 @@
    "r": 3.34
   },
   {
+   "t": "2026-12-20T07:30",
+   "title": "게임 개발에 AI 어디까지…코딩엔 적극, 그림·음악엔 신중",
+   "url": "https://www.yna.co.kr/view/AKR20261218131500017?input=1195m",
+   "src": "연합뉴스",
+   "why": "테마",
+   "sector": "게임·엔터",
+   "s": 1,
+   "r": 3.34
+  },
+  {
    "t": "2026-12-18T17:18",
    "title": "해킹범 최고 20년刑…피해은닉 기업엔 매출 3% 과징금",
    "url": "https://www.mk.co.kr/article/12237956",
@@ -36248,6 +36719,16 @@
    "sector": "반도체",
    "s": 2.5,
    "r": 2.96
+  },
+  {
+   "t": "2026-12-20T07:32",
+   "title": "새해 은행 대출 한도 새로 잡힌다…5대 은행 1조5천억원 여유",
+   "url": "https://www.gokorea.kr/news/articleView.html?idxno=889863",
+   "src": "gokorea.kr",
+   "why": "테마",
+   "sector": "금융",
+   "s": 3,
+   "r": 2.94
   },
   {
    "t": "2026-12-18T16:41",
@@ -36578,6 +37059,16 @@
    "sector": "기타",
    "s": 4.5,
    "r": 2.62
+  },
+  {
+   "t": "2026-12-20T07:09",
+   "title": "中, ‘자동차 수출 연간 1000만대 시대’ 열었다 [김규환의 핸디 차이나...",
+   "url": "https://www.dailian.co.kr/news/view/1729358/?sc=Naver",
+   "src": "데일리안",
+   "why": "테마",
+   "sector": "자동차",
+   "s": 1,
+   "r": 2.61
   },
   {
    "t": "2026-12-18T15:58",
@@ -36927,6 +37418,16 @@
    "why": "해외",
    "sector": "반도체",
    "s": 2,
+   "r": 2.22
+  },
+  {
+   "t": "2026-12-20T07:02",
+   "title": "불가리아, EU 재정규칙 위반 첫 벌금 위기…1997년 도입 후 처음",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=853417",
+   "src": "jemin.com",
+   "why": "기업",
+   "sector": "기타",
+   "s": 2.5,
    "r": 2.22
   },
   {
@@ -37428,6 +37929,16 @@
    "sector": "양자·보안",
    "s": -3,
    "r": 1.75
+  },
+  {
+   "t": "2026-12-20T07:32",
+   "title": "월가, 2027년 미국 증시 대반등 기대…S&P500 평균 목표치 8,500 제시",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=853424",
+   "src": "jemin.com",
+   "why": "해외",
+   "sector": "증시·정책",
+   "s": 2,
+   "r": 1.71
   },
   {
    "t": "2026-12-19T13:16",
@@ -38078,6 +38589,16 @@
    "sector": "게임·엔터",
    "s": 2.5,
    "r": 0.89
+  },
+  {
+   "t": "2026-12-20T07:28",
+   "title": "日, 核 잠수함 도입 검토·방위비 54% 증액… 美 “환영”",
+   "url": "https://biz.chosun.com/international/international_general/2026/12/20/XQ2VZJ3GRRCQNDBHKCEMLKWMX4/?utm_source=naver&utm_medium=original&utm_campaign=biz",
+   "src": "조선비즈",
+   "why": "테마",
+   "sector": "조선·방산",
+   "s": 1,
+   "r": 0.88
   },
   {
    "t": "2026-12-18T16:36",
@@ -39640,6 +40161,16 @@
    "r": -1.42
   },
   {
+   "t": "2026-12-20T07:33",
+   "title": "금리 인상 충격 9개월 뒤 최대…내년 봄이 두렵다[고금리 경고등]③",
+   "url": "https://www.news1.kr/finance/general-finance/6392024",
+   "src": "뉴스1",
+   "why": "테마",
+   "sector": "금리·환율",
+   "s": 1,
+   "r": -1.44
+  },
+  {
    "t": "2026-12-19T11:08",
    "title": "538조원 평가손실 쌓인 비트코인…연말 추가 하락 '경고등'",
    "url": "http://www.hansbiz.co.kr/news/articleView.html?idxno=896274",
@@ -41120,6 +41651,16 @@
    "r": -4.92
   },
   {
+   "t": "2026-12-20T07:02",
+   "title": "[약가 45%의 경제학㊦] 규제 피해 '화장품·반려동물'로…제약사의 영토...",
+   "url": "https://www.theguru.co.kr/news/article.html?no=111154",
+   "src": "더구루",
+   "why": "테마",
+   "sector": "바이오",
+   "s": 1,
+   "r": -4.93
+  },
+  {
    "t": "2026-12-19T19:14",
    "title": "망고네트워크(MGO), 비트겟서 입출금 재개…중단 공지 1시간 57분 뒤",
    "url": "https://www.jemin.com/news/articleView.html?idxno=853303",
@@ -41388,6 +41929,16 @@
    "sector": "여행·레저",
    "s": 3,
    "r": -5.92
+  },
+  {
+   "t": "2026-12-20T07:00",
+   "title": "화순군, 제3차 고속도로 건설계획 3개 노선 반영…7조8167억원 규모",
+   "url": "https://www.shinailbo.co.kr/news/articleView.html?idxno=5096788",
+   "src": "shinailbo.co.kr",
+   "why": "테마",
+   "sector": "건설·인프라",
+   "s": 3,
+   "r": -5.95
   },
   {
    "t": "2026-12-19T00:24",
@@ -42309,5 +42860,16 @@
    "s": 4,
    "r": -23.97
   }
+ ],
+ "tgSent": "2026-12-20T07:52",
+ "tgPicked": [
+  "https://www.yna.co.kr/view/AKR20261219013300071?input=1195m",
+  "https://www.betanews.net/article/view/beta202612190012",
+  "https://it.chosun.com/news/articleView.html?idxno=3000000003791",
+  "https://news.tf.co.kr/read/ptoday/2403185.htm",
+  "https://www.yna.co.kr/view/AKR20261219014800009?input=1195m",
+  "https://news.dealsitetv.com/articles/180258",
+  "https://kpenews.com/View.aspx?No=4366424",
+  "https://www.sedaily.com/article/20128724?ref=naver"
  ]
 }
