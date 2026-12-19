@@ -98,6 +98,8 @@
 .rc-wrap #rcAtT { font-size: 13px; font-weight: 800; min-width: 44px; text-align: right; }
 .rc-wrap .rc-note { font-size: 11.5px; color: var(--muted); line-height: 1.65; margin: 14px 4px 0; }
 .race-page .playing .lane, .race-page .playing .tail, .race-page .playing .dot, .race-page .playing .pill, .race-page .playing .tug i, .race-page .playing .tbar i { transition: none; }
+/* 12-19 앱 칸도 다시보기 중엔 CSS 움직임 끔(매 프레임 위치를 직접 줘서, 0.9초 움직임이 겹치면 줄이 뭉쳐 보였음) */
+.rc-wrap.playing .lane, .rc-wrap.playing .tail, .rc-wrap.playing .dot, .rc-wrap.playing .pill, .rc-wrap.playing .tug i, .rc-wrap.playing .tbar i { transition: none; }
 @media (max-width: 420px) {
   .rc-wrap .rc-head h2 { font-size: 22px; } .rc-wrap .rc-clock .t { font-size: 28px; } .rc-wrap .nm { font-size: 18px; } .rc-wrap .rate { font-size: 15px; }
   .rc-wrap .pill { font-size: 11.5px; padding: 3px 7px; } .rc-wrap .pill .a { display: none; }
@@ -154,3 +156,9 @@
 /* 12-19 사용자 "최대한 쓸데없는 걸 다 빼": 앱 칸은 신규 상장 배지(테마 줄에 이미 '신규상장')·설명 글 뺌 */
 .rc-emb .rc-vs .badge.nw { display: none; }
 .rc-emb .tl + .track, .rc-emb #rcThb { margin-bottom: 10px; }
+/* 12-19 사용자 캡처: 2등 이름 '한국정보...' 잘림 → 일봉 막대는 '1등 · 테마' 줄 옆으로, 이름은 한 줄 전부 */
+.rc-emb .nmr .rk { min-width: 0; flex: 0 1 auto; }
+.rc-emb .nm { font-size: 18px; }
+/* 확정·역전 알림 줄이 눈금 글자(본선 10% 등)를 덮음 → 경기장 위에 자리를 따로 둠 */
+.rc-emb .track { margin-top: 34px; }
+.rc-emb .toast { top: -34px; height: 26px; font-size: 12px; }
