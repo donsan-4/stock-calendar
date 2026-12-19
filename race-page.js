@@ -200,7 +200,7 @@
     const show = SIM.order.map((c) => byc[c]).filter(Boolean), seen = new Set(show.map((x) => x.c));
     const smooth = playing;
     show.forEach((x, i) => {
-      let L = lanes[x.c]; const ty = i * (EMB ? 36 : 62) + 26; // 앱 칸은 줄 간격 좁게(12-19 사용자 "5등까지 한 화면에")
+      let L = lanes[x.c]; const ty = i * (EMB ? 44 : 62) + 26; // 앱 칸은 줄 간격 좁게(12-19 사용자 "5등까지 한 화면에")
       if (!L) { L = lanes[x.c] = { y: ty, el: document.createElement("div") }; L.el.className = "lane"; L.el.innerHTML = '<div class="lrk"></div><div class="tail"></div><div class="dot"></div><div class="pill"></div>'; trk.appendChild(L.el); }
       L.y = smooth ? L.y + (ty - L.y) * 0.2 : ty; L.el.style.top = L.y + "px"; L.el.style.opacity = 1;
       L.el.querySelector(".lrk").textContent = String(i + 1).padStart(2, "0");
@@ -212,9 +212,8 @@
       p.innerHTML = `${x.r >= 29.5 && !nw ? '<span class="up">상</span>' : ""}${esc(D.names[x.c])}<em${x.r < 0 ? ' class="dn"' : ""}>${sg(x.r)}</em><span class="a">${fmtA(x.a)}</span>${nw ? '<span class="a">신규</span>' : ""}${sur ? '<span class="sg">급상승</span>' : ""}`;
       const d = L.el.querySelector(".dot"); d.style.left = xr + "px"; d.className = "dot" + (cf ? " cf" : "") + (sur ? " sur" : ""); d.style.background = tc;
       const pw = p.offsetWidth;
-      // 앱 칸(12-19 사용자 "아직 짤림"): 이름표를 점 오른쪽 옆에(자리 없으면 왼쪽) → 한 줄 36px로 1~5등이 폰 한 화면에
-      if (EMB) p.style.left = (xr + 10 + pw <= W + 4 ? xr + 10 : Math.max(-4, xr - 10 - pw)) + "px";
-      else p.style.left = Math.max(-4, Math.min(W - pw + 4, xr - pw / 2)) + "px";
+      // 12-19 사용자 "옆에 붙어 왼쪽 오른쪽 옮겨 다니는 것보다 아래가 낫다" → 앱 칸도 점 바로 아래 가운데(줄 44px)
+      p.style.left = Math.max(-4, Math.min(W - pw + 4, xr - pw / 2)) + "px";
     });
     for (const c in lanes) if (!seen.has(c)) lanes[c].el.style.opacity = 0;
     // 한 줄 알림(확정·1등 역전): 실시간은 10분, 다시보기는 12분(경기 시각) 동안
