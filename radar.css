@@ -220,7 +220,8 @@ a.rd-why:hover { color: var(--text); }
 .rl-nv:disabled { display: none !important; }
 @media (hover: hover) and (pointer: fine) { .rd-card:hover .rl-nv { display: grid; place-items: center; } }
 /* 좁은 폰(380px↓)에서 'NXT 16:48'처럼 시각이 길어지면 '전체 ›'가 밀려 나감 → BETA 표시만 숨김 */
-@media (max-width: 380px) { #rdLive .rl-h .bt { display: none; } }
+/* 12-19 사용자 "실시간 주도테마에도 BETA": 좁은 폰에서도 숨기지 않고 작게 */
+@media (max-width: 380px) { #rdLive .rl-h .bt { font-size: 9px; padding: 1px 4px; letter-spacing: .04em; } }
 
 /* 테마 수급 칸(12-08): 테마마다 한 줄, 가운데 0선 · 순매수 빨강 → · 순매도 파랑 ← */
 #rdLive .rl-flow { padding: 10px 14px 8px; }

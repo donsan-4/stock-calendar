@@ -25,6 +25,14 @@
   const STN = ["", "예선", "본선", "준결승", "결승 · 대금 대기", "주도주 확정"];
   const KN = [[0, 0], [8, .18], [10, .3], [15, .5], [20, .7], [30, 1]];
   const lvOf = (hi, a) => (hi >= 20 && a >= CF_A ? 5 : hi >= 20 ? 4 : hi >= 15 ? 3 : hi >= 10 ? 2 : 1);
+  // 받은 자료는 화면을 다시 만들어도(앱 탭 이동·날짜 바꿈) 그대로 씀
+  const CACHE = { full: null, at: 0, days: null };
+  // 12-19 사용자 "앱 칸에서 바로 볼 수 있게": race.html 과 앱 주도테마 탭(#rcLive) 둘 다 이 화면을 씀 → 화면이 새로 생길 때마다 boot()
+  function boot() {
+  const TRK = document.getElementById("rcTrk");
+  if (!TRK || TRK.dataset.on) return; // 같은 화면에 두 번 붙지 않게
+  TRK.dataset.on = "1";
+  const EMB = !document.body.classList.contains("race-page"); // 앱 주도테마 탭 안(빨강 바에 날짜 알약·시각)
 
   // ── 자료 → 종목별 누적 값 표(D) ─────────────────────────────
   // 스냅샷 줄: 키움 [code,name,rate,amt,high_rate] / 한투 [code,name,rate,amt,high,open,low,price] / 등락률 순위 줄 up·up2 [code,name,rate,amt]
@@ -139,7 +147,7 @@
   let W = 0, lanes = {};
   function X(r) { r = Math.max(0, Math.min(30, r)); for (let i = 1; i < KN.length; i++) { const [a, pa] = KN[i - 1], [b, pb] = KN[i]; if (r <= b) return (pa + ((r - a) / (b - a)) * (pb - pa)) * W; } return W; }
   function drawLines() {
-    W = trk.clientWidth || 300;
+    W = trk.clientWidth || 0; // 숨은 채면 0 → 보이는 순간 refit 이 다시 그림
     trk.classList.toggle("narrow", W < 420);
     trk.querySelectorAll(".zone,.vl,.vlab").forEach((e) => e.remove());
     [[8, 10, "rgba(127,127,127,.04)"], [10, 15, "rgba(127,127,127,.07)"], [15, 20, "rgba(127,127,127,.10)"], [20, 30, "rgba(127,127,127,.14)"]].forEach(([a, b, c]) => {
@@ -172,7 +180,7 @@
     $("rcClk").textContent = fmtT(Math.min(m, END));
     const isToday = D.date === kDay();
     const onAir = isToday && !opt.rewind && nowM() >= START && nowM() <= END + 2;
-    $("rcDay").innerHTML = `<span class="live${onAir || playing ? "" : " off"}"></span>${m > 930 ? "연장전 · NXT " : ""}${dLabel(D.date)}${playing ? " 다시보기" : ""}`;
+    $("rcDay").innerHTML = `<span class="live${onAir || playing ? "" : " off"}"></span>${m > 930 ? (EMB ? "NXT " : "연장전 · NXT ") : ""}${EMB ? "" : dLabel(D.date)}${playing && !EMB ? " 다시보기" : ""}`;
     // 1·2등
     $("rcA").innerHTML = side(live[0], 1, m); $("rcB").innerHTML = side(live[1], 2, m);
     const sa = live[0]?.a || 0, sb = live[1]?.a || 0, tot = sa + sb || 1;
@@ -244,12 +252,11 @@
     const mp = new Map(f.snaps.map((x) => [x.t, x])); for (const x of t.snaps) mp.set(x.t, x);
     return { ...f, snaps: [...mp.values()].sort((a, b) => (a.t < b.t ? -1 : 1)) };
   }
-  let FULL = null, FULL_AT = 0;
   async function loadToday() {
     const d = kDay();
     // 키움 통합: 15분마다 전체, 그 사이엔 최근 3분(kw-tail)만 이어 붙임
-    if (!FULL || FULL.date !== d || Date.now() - FULL_AT > 15 * 60000) { const f = await get("intraday/latest.json"); if (f?.date === d) { FULL = f; FULL_AT = Date.now(); } }
-    if (FULL?.date === d) { FULL = merge(FULL, await get("intraday/kw-tail.json")); return FULL; }
+    if (!CACHE.full || CACHE.full.date !== d || Date.now() - CACHE.at > 15 * 60000) { const f = await get("intraday/latest.json"); if (f?.date === d) { CACHE.full = f; CACHE.at = Date.now(); } }
+    if (CACHE.full?.date === d) { CACHE.full = merge(CACHE.full, await get("intraday/kw-tail.json")); return CACHE.full; }
     // 키움이 비면 한투(통합)
     let k = await get("intraday/kis-latest.json");
     if (k?.date !== d) return null;
@@ -258,13 +265,14 @@
     return k;
   }
   async function loadDay(d) {
-    const f = d === kDay() ? await loadToday() : (await get(`intraday/${d}.json`)) || (await get(`intraday/kis-${d}.json`));
+    const f = d === kDay() ? await loadToday() : (CACHE[d] ||= (await get(`intraday/${d}.json`)) || (await get(`intraday/kis-${d}.json`)));
     if (!f || f.date !== d) return false;
     GROUP = await get(`intraday/radar-group-${d}.json`);
     D = build(f, d); S = D.snaps; TC = colors();
     return S.length > 0 && Object.keys(D.enter).length > 0;
   }
   async function dates() {
+    if (CACHE.days) return CACHE.days.slice();
     const out = new Set([kDay()]);
     try {
       const r = await fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data");
@@ -272,7 +280,7 @@
     } catch {}
     // 목록 API 한도(IP당 시간 60번)에 걸리면 최근 평일 15일로(없는 날은 열 때 '자료 없음')
     if (out.size < 2) for (let i = 1, n = 0; n < 15 && i < 30; i++) { const x = new Date(Date.now() + 9 * 3600e3 - i * 864e5); const w = x.getUTCDay(); if (w && w < 6) { out.add(x.toISOString().slice(0, 10)); n++; } }
-    return [...out].sort().reverse();
+    return (CACHE.days = [...out].sort().reverse()).slice();
   }
 
   // ── 조작: 날짜·되감기·다시보기 ─────────────────────────────
@@ -290,10 +298,27 @@
     } else cur = d;
     resetLanes(); drawLines();
     const lastM = S[S.length - 1].m;
-    at.min = START; at.max = Math.max(lastM, START + 1);
+    at.min = START; at.max = Math.max(lastM, START + 1); ticks();
     follow = true;
     render(keepM != null ? Math.min(keepM, lastM) : lastM);
   }
+  // 12-19 사용자: 시간 막대 눈금 9:30(주도주 거의 확정)·12:00(오전장 마감)·14:40(종베 검토)·15:20(장 마감)·18:00·19:00(종베러 NXT)
+  const TKS = ["09:30", "12:00", "14:40", "15:20", "18:00", "19:00"];
+  function ticks() {
+    const box = $("rcTk"); if (!box) return;
+    const lo = +at.min, hi = +at.max, w = at.clientWidth || 300, TH = 16;
+    let prev = -99, row = 0;
+    box.innerHTML = TKS.map((t) => {
+      const m = tm(t); if (m <= lo || m >= hi) return "";
+      const fx = (m - lo) / (hi - lo), px = TH / 2 + fx * (w - TH);
+      row = px - prev < 34 && row === 0 ? 1 : 0; prev = px;
+      return `<button type="button" data-m="${m}" class="${row ? "lo" : ""}" style="left:${px.toFixed(1)}px">${t.replace(/^0/, "")}</button>`;
+    }).join("");
+  }
+  $("rcTk")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-m]"); if (!b) return;
+    at.value = b.dataset.m; at.dispatchEvent(new Event("input"));
+  });
   sel.addEventListener("change", () => open(sel.value));
   at.addEventListener("input", () => {
     if (!D) return; stop();
@@ -305,7 +330,7 @@
   let raf = 0, pm = 0, pause = 0, prevT = 0, seenEv = 0;
   function stop() { if (!playing) return; playing = false; cancelAnimationFrame(raf); document.querySelector(".rc-wrap").classList.remove("playing"); $("rcPlay").textContent = "▶ 다시보기"; }
   function frame(ts) {
-    if (!playing) return;
+    if (!playing || !trk.isConnected) return;
     const dt = Math.min(0.1, (ts - (prevT || ts)) / 1000); prevT = ts;
     const lastM = S[S.length - 1].m;
     if (pause > 0) pause -= dt; else pm += dt * (pm > 930 ? 40 : 15);
@@ -324,9 +349,12 @@
     document.querySelector(".rc-wrap").classList.add("playing"); $("rcPlay").textContent = "■ 멈춤";
     raf = requestAnimationFrame(frame);
   });
-  document.addEventListener("click", (e) => { if (e.target.id === "rcMore") { showAllLog = !showAllLog; render(SIM.m, { rewind: !follow }); } });
-  window.addEventListener("resize", () => { if (!D) return; const w = trk.clientWidth; if (w && Math.abs(w - W) > 2) { drawLines(); if (!playing) render(SIM.m, { rewind: !follow }); } });
-  $("themeBtn")?.addEventListener("click", () => {
+  document.addEventListener("click", (e) => { if (!trk.isConnected) return; if (e.target.id === "rcMore") { showAllLog = !showAllLog; render(SIM.m, { rewind: !follow }); } });
+  // 폭이 바뀌면(창 크기·앱 탭이 숨었다 보일 때) 선·이름표 다시 맞춤 — 숨은 채 그려지면 폭 0이라 이름표가 칸 밖으로 나감
+  const refit = () => { if (!D || !trk.isConnected) return; ticks(); const w = trk.clientWidth; if (w && Math.abs(w - W) > 2) { drawLines(); if (!playing) render(SIM.m, { rewind: !follow }); } };
+  window.addEventListener("resize", refit);
+  if (window.ResizeObserver) new ResizeObserver(refit).observe(trk);
+  if (document.body.classList.contains("race-page")) $("themeBtn")?.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem("sc:theme", JSON.stringify(next)); } catch {}
@@ -334,20 +362,24 @@
 
   // 실시간: 1분마다(자료 올라오는 :32초 뒤) 새로 받아 끝으로 따라감. 되감기·다시보기·지난 날짜 보는 중엔 그대로
   async function refresh() {
+    if (!trk.isConnected) { clearInterval(tmr); return; }
     if (document.hidden || playing || !follow || cur !== kDay()) return;
     const m = nowM(); if (m < START - 10 || m > END + 5) return;
-    if (await loadDay(cur)) { TC = colors(); const lastM = S[S.length - 1].m; at.max = Math.max(lastM, START + 1); render(lastM); }
+    if (await loadDay(cur)) { TC = colors(); const lastM = S[S.length - 1].m; at.max = Math.max(lastM, START + 1); ticks(); render(lastM); }
   }
-  setInterval(refresh, 60000);
+  const tmr = setInterval(refresh, 60000);
 
   (async () => {
     DAYS = await dates();
-    sel.innerHTML = DAYS.map((d) => `<option value="${d}">${dLabel(d)}${d === kDay() ? " 오늘" : ""}</option>`).join("");
-    const q = new URLSearchParams(location.search).get("d");
+    sel.innerHTML = DAYS.map((d) => `<option value="${d}">${dLabel(d)}${d === kDay() && !EMB ? " 오늘" : ""}</option>`).join("");
+    const q = EMB ? null : new URLSearchParams(location.search).get("d");
     if (q && /^\d{4}-\d{2}-\d{2}$/.test(q) && !DAYS.includes(q)) { DAYS.push(q); DAYS.sort().reverse(); sel.innerHTML += `<option value="${q}">${dLabel(q)}</option>`; }
     const d = q && DAYS.includes(q) ? q : DAYS[0];
     sel.value = d;
     await open(d);
-    if (new URLSearchParams(location.search).has("play")) $("rcPlay").click();
+    if (document.body.classList.contains("race-page") && new URLSearchParams(location.search).has("play")) $("rcPlay").click();
   })();
+  }
+  window.raceBoot = boot;
+  if (document.body.classList.contains("race-page")) boot(); // 앱 칸은 race-live.js 가 부름
 })();
