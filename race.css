@@ -123,12 +123,31 @@
 .rc-wrap .rc-tk button.lo { top: 14px; }
 .rc-wrap .rc-tk button.lo::before { top: -19px; height: 18px; }
 /* 12-19 사용자 "5등까지 한 화면에": 앱 칸은 줄 간격 48px·이름표 작게·시간 막대 한 줄 */
-.rc-emb .track { height: 270px; }
-.rc-emb .lane { height: 46px; }
-.rc-emb .pill { top: 21px; padding: 1px 8px; font-size: 11.5px; }
+.rc-emb .track { height: 202px; }
+.rc-emb .lane { height: 30px; }
+.rc-emb .pill { top: 2px; padding: 1px 8px; font-size: 11.5px; line-height: 18px; }
 .rc-emb .pill .a { font-size: 10.5px; }
 .rc-emb .rc-vs { padding: 12px 14px 10px; }
 .rc-emb .rc-ctl { padding: 10px 12px 4px; }
 .rc-emb .rc-ctl .row { gap: 8px; align-items: flex-start; }
 .rc-emb .rc-ctl #rcAtT { min-width: 38px; font-size: 12.5px; line-height: 22px; text-align: left; margin: 0; }
 .rc-emb .rc-ctl .rc-play { flex: none; font-size: 12px; padding: 5px 10px; border-radius: 99px; line-height: 1.2; }
+.rc-emb .rc-vs .nm { font-size: 18px; } .rc-emb .rc-vs .rate { font-size: 15px; }
+.rc-emb .rc-box { padding: 12px 12px 8px; }
+.rc-emb .th { margin-bottom: 6px; }
+/* 12-19 사용자 "위에 카드가 너무 큰가봐": 앱 칸 1·2등 카드 줄임(일봉 글줄 빼고 막대 얇게, 배지 작게) */
+.rc-emb .rc-vs { padding: 10px 14px 8px; }
+.rc-emb .rc-vs .spk { display: none; }
+.rc-emb .rc-vs .dbar { height: 10px; margin-top: 6px; }
+.rc-emb .rc-vs .dbar .wk { top: 4px; }
+.rc-emb .rc-vs .dbar .bd { top: 1px; height: 8px; }
+.rc-emb .rc-vs .badge { font-size: 10.5px; padding: 2px 7px; margin-top: 3px; }
+.rc-emb .rc-vs .tug { margin-top: 8px; height: 8px; }
+.rc-emb .rc-vs .tugl { margin-top: 3px; }
+.rc-emb .rc-ctl { margin-top: 8px; }
+.rc-emb .rc-box { margin-top: 8px; }
+/* 12-19 사용자 "다비오 글씨 옆에다가 일봉": 앱 칸은 이름 옆 작은 일봉(글줄 없이) */
+.rc-emb .nmr { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rc-emb .side.r .nmr { flex-direction: row-reverse; }
+.rc-emb .nmr .nm { min-width: 0; flex: 0 1 auto; }
+.rc-emb .nmr .dbar { flex: none; width: 46px; margin-top: 2px; }

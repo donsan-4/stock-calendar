@@ -169,7 +169,7 @@
     return `<div class="dbar"><i class="mid"></i><i class="wk" style="left:${P(lo)}%;width:${P(hi) - P(lo)}%"></i><i class="bd" style="left:${P(Math.min(o, v[0]))}%;width:${Math.max(0.8, Math.abs(P(v[0]) - P(o)))}%;background:${k}"></i><i class="hm" style="left:${P(hi)}%"></i></div><div class="spk">일봉 · 시가 ${sg(o)} · 고가 ${sg(hi)}</div>`;
   }
   const side = (x, i, m) => x
-    ? `<div class="rk">${i}등${TH(x.c) ? ` · <i style="background:${tcol(x.c)}"></i> ${esc(TH(x.c))}` : ""}</div><div class="nm">${esc(D.names[x.c])}</div><div><span class="rate${x.r < 0 ? " dn" : ""}">${sg(x.r)}</span> <span class="amt">${fmtA(x.a)}</span></div>${badge(x.c)}${dayBar(x.c, m)}`
+    ? `<div class="rk">${i}등${TH(x.c) ? ` · <i style="background:${tcol(x.c)}"></i> ${esc(TH(x.c))}` : ""}</div>${EMB ? `<div class="nmr"><div class="nm">${esc(D.names[x.c])}</div>${dayBar(x.c, m)}</div>` : `<div class="nm">${esc(D.names[x.c])}</div>`}<div><span class="rate${x.r < 0 ? " dn" : ""}">${sg(x.r)}</span> <span class="amt">${fmtA(x.a)}</span></div>${badge(x.c)}${EMB ? "" : dayBar(x.c, m)}`
     : `<div class="rk">${i}등</div><div class="nm wait">대기 중</div>`;
 
   let playing = false, showAllLog = false;
@@ -200,18 +200,21 @@
     const show = SIM.order.map((c) => byc[c]).filter(Boolean), seen = new Set(show.map((x) => x.c));
     const smooth = playing;
     show.forEach((x, i) => {
-      let L = lanes[x.c]; const ty = i * (EMB ? 48 : 62) + 26; // 앱 칸은 줄 간격 좁게(12-19 사용자 "5등까지 한 화면에")
+      let L = lanes[x.c]; const ty = i * (EMB ? 36 : 62) + 26; // 앱 칸은 줄 간격 좁게(12-19 사용자 "5등까지 한 화면에")
       if (!L) { L = lanes[x.c] = { y: ty, el: document.createElement("div") }; L.el.className = "lane"; L.el.innerHTML = '<div class="lrk"></div><div class="tail"></div><div class="dot"></div><div class="pill"></div>'; trk.appendChild(L.el); }
       L.y = smooth ? L.y + (ty - L.y) * 0.2 : ty; L.el.style.top = L.y + "px"; L.el.style.opacity = 1;
       L.el.querySelector(".lrk").textContent = String(i + 1).padStart(2, "0");
       const nw = D.isNew.has(x.c), xr = nw ? W : Math.max(6, X(x.r)), cf = st[x.c]?.max === 5, tc = tcol(x.c);
-      const tl = L.el.querySelector(".tail"); tl.style.width = xr + "px"; tl.style.height = Math.max(4, Math.min(26, Math.sqrt(x.a) / 4.2)) + "px"; tl.style.background = `linear-gradient(90deg,${tc}00,${tc}cc)`;
+      const tl = L.el.querySelector(".tail"); tl.style.width = xr + "px"; tl.style.height = Math.max(4, Math.min(EMB ? 16 : 26, Math.sqrt(x.a) / (EMB ? 6 : 4.2))) + "px"; tl.style.background = `linear-gradient(90deg,${tc}00,${tc}cc)`;
       const b10 = val(x.c, m - 10), sur = !nw && !!(b10 && x.r - b10[0] >= 4); // 상장 첫날은 상한가·급상승 표시 X(가격 제한 다름)
       const p = L.el.querySelector(".pill");
       p.className = "pill" + (cf ? " cf" : "") + (sur ? " sur" : "") + (TOAST && TOAST.c === x.c ? " hl" : "");
       p.innerHTML = `${x.r >= 29.5 && !nw ? '<span class="up">상</span>' : ""}${esc(D.names[x.c])}<em${x.r < 0 ? ' class="dn"' : ""}>${sg(x.r)}</em><span class="a">${fmtA(x.a)}</span>${nw ? '<span class="a">신규</span>' : ""}${sur ? '<span class="sg">급상승</span>' : ""}`;
       const d = L.el.querySelector(".dot"); d.style.left = xr + "px"; d.className = "dot" + (cf ? " cf" : "") + (sur ? " sur" : ""); d.style.background = tc;
-      const pw = p.offsetWidth; p.style.left = Math.max(-4, Math.min(W - pw + 4, xr - pw / 2)) + "px";
+      const pw = p.offsetWidth;
+      // 앱 칸(12-19 사용자 "아직 짤림"): 이름표를 점 오른쪽 옆에(자리 없으면 왼쪽) → 한 줄 36px로 1~5등이 폰 한 화면에
+      if (EMB) p.style.left = (xr + 10 + pw <= W + 4 ? xr + 10 : Math.max(-4, xr - 10 - pw)) + "px";
+      else p.style.left = Math.max(-4, Math.min(W - pw + 4, xr - pw / 2)) + "px";
     });
     for (const c in lanes) if (!seen.has(c)) lanes[c].el.style.opacity = 0;
     // 한 줄 알림(확정·1등 역전): 실시간은 10분, 다시보기는 12분(경기 시각) 동안
