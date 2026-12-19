@@ -32,7 +32,7 @@ window.AUTONEWS = {
       {"theme":"로봇","title":"피규어 AI 로봇, BMW 차량 3만대 생산 도왔다…공장 실증 마쳤다","url":"https://www.jemin.com/news/articleView.html?idxno=853272","src":"jemin.com","date":"2026-12-19T17:06","lane":"재료","slot":"주도"},
       {"theme":"로봇","title":"LG전자, 서울대와 '피지컬 AI 연구센터' 만든다…로봇 원천기술 확보","url":"https://www.apnews.kr/news/articleView.html?idxno=3054373","src":"apnews.kr","date":"2026-12-19T14:46","lane":"재료","slot":"주도"},
       {"theme":"반도체","title":"대덕전자, 반도체 기판에 또 5000억원 투자 공시…올해만 총 1.8조원","url":"https://www.thelec.kr/news/articleView.html?idxno=67079","src":"디일렉","date":"2026-12-18T18:06","lane":"재료","slot":"주도"},
-      {"theme":"철강·화학","title":"포스코퓨처엠, 글로벌 배터리·완성차 기업서 4209억 규모 음극재 공급...","url":"https://www.getnews.co.kr/news/articleView.html?idxno=891315","src":"getnews.co.kr","date":"2026-12-19T11:08","lane":"재료","slot":"주도"},
+      {"theme":"2차전지·전기차","title":"포스코퓨처엠, 글로벌 배터리·완성차 기업서 4209억 규모 음극재 공급...","url":"https://www.getnews.co.kr/news/articleView.html?idxno=891315","src":"getnews.co.kr","date":"2026-12-19T11:08","lane":"재료","slot":"주도"},
       {"theme":"조선·방산","title":"HD현대重, 페루와 잠수함 2척 공동 건조","url":"https://www.chosun.com/economy/industry-company/2026/12/19/LIOEIOL3LVCQVN6RWMF2AK5NHQ/?utm_source=naver&utm_medium=referral&utm_campaign=naver-news","src":"조선일보","date":"2026-12-19T00:36","lane":"재료","slot":"상장사"},
       {"theme":"건설·인프라","title":"대우건설, 엑슨모빌과 파푸아뉴기니 LNG 가스처리시설 본계약","url":"https://www.thedailypost.kr/news/articleView.html?idxno=118080","src":"thedailypost.kr","date":"2026-12-19T23:34","lane":"재료","slot":"상장사"},
       {"theme":"양자·보안","title":"잇단 은행권 해킹에 들썩이는 보안株…다우데이타 상한가[코주부]","url":"https://www.sedaily.com/article/20128558?ref=naver","src":"서울경제","date":"2026-12-19T07:01","lane":"재료","slot":"주도"},
