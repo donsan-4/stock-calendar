@@ -6,7 +6,7 @@
  *  12-19 사용자: 실시간 주도테마·실시간 주도주는 무료 베타, 추후 유료 전환 예정을 미리 알림
  */
 (() => {
-  const V = "20261219-emb8";
+  const V = "20261219-cf2k"
   let loading = null;
   // 스타일이 먼저 붙어야 이름표 폭을 재서 경기장 안에 맞춤(안 그러면 끝 이름표가 칸 밖으로 잘림)
   function deps() {
@@ -33,7 +33,7 @@
     </div>
     <div class="rc-log card"><h4>경기 기록</h4><div id="rcLog"></div></div>
     <div class="rc-end card" id="rcEnd" hidden></div>
-    <p class="rc-note">500억+8% 입장 · 확정 = 20%+1,500억 · KRX+NXT 통합 · 매수·매도 권유 아님</p>
+    <p class="rc-note">500억+8% 입장 · 확정 = 20% + 대금 1,500억(12시 뒤 2,000억) · KRX+NXT 통합 · 매수·매도 권유 아님</p>
   </div>`;
   async function render() {
     const box = document.getElementById("rcLive"); if (!box) return;
