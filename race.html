@@ -48,6 +48,10 @@
       <div class="tug"><i class="a" id="rcTa"></i><i class="b" id="rcTb"></i></div>
       <div class="tugl"><span id="rcTal"></span><span>돈싸움 (누적 대금)</span><span id="rcTbl"></span></div>
     </div>
+    <div class="rc-ctl card">
+      <div class="row"><select id="rcDate" aria-label="날짜"></select><button type="button" class="rc-play" id="rcPlay">▶ 다시보기</button></div>
+      <div class="row"><div class="rc-sw"><input type="range" id="rcAt" min="540" max="1200" value="1200" aria-label="시각" /><div class="rc-tk" id="rcTk"></div></div><span id="rcAtT"></span></div>
+    </div>
     <div class="rc-box card">
       <div class="th">지금 돈이 가는 테마<span>지금 +8% 이상 종목 대금 기준</span></div>
       <div id="rcThb"></div>
@@ -56,10 +60,6 @@
     </div>
     <div class="rc-log card"><h4>경기 기록</h4><div id="rcLog"></div></div>
     <div class="rc-end card" id="rcEnd" hidden></div>
-    <div class="rc-ctl card">
-      <div class="row"><select id="rcDate" aria-label="날짜"></select><button type="button" class="rc-play" id="rcPlay">▶ 다시보기</button></div>
-      <div class="row"><div class="rc-sw"><input type="range" id="rcAt" min="540" max="1200" value="1200" aria-label="시각" /><div class="rc-tk" id="rcTk"></div></div><span id="rcAtT"></span></div>
-    </div>
     <p class="rc-note">거래대금은 KRX+NXT 통합(키움) 기준, 1분마다 갱신. 단계는 그날 고가 기준이며 한 번 오르면 유지돼요. 순위 = 주도주 확정 → 준결승(15%) 이상 + 대금 1,000억 → 나머지, 같은 묶음 안에선 누적 대금 순. 지금 등락률이 8% 아래로 내려가면 아래 묶음으로 내려가요. 15:30 뒤는 NXT 애프터마켓(연장전). 투자 참고용 정보이며 매수·매도 권유가 아닙니다.</p>
   </main>
   <script src="data/sectormap.js?v=20261218-ls"></script>
