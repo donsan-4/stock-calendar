@@ -3796,3 +3796,10 @@ html.ug-lock, html.ug-lock body { overflow: hidden; }
 .rcl-go { margin-top: 8px; text-align: right; font-size: 12.5px; font-weight: 700; color: var(--brand, #a8202f); }
 .rcl-empty { margin: 4px 0; font-size: 13px; color: var(--muted); font-weight: 600; }
 .rcl-note { margin: 6px 4px 0; font-size: 11px; color: var(--muted); }
+/* 실시간 주도주 시간 막대(12-19 사용자 "앱 칸에도 시간 bar") — 실시간 주도테마 되감기 막대와 같은 모양 */
+.rcl-time { display: flex; align-items: center; gap: 10px; margin: 2px 6px 12px; }
+.rcl-time input { flex: 1; width: 100%; height: 4px; accent-color: var(--brand); }
+.rcl-time input::-webkit-slider-thumb { width: 22px; height: 22px; }
+.rcl-time .rl-t0 { flex: none; font-size: 11.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rcl-now { flex: none; min-width: 0; font-size: 12px; font-weight: 800; color: var(--brand); cursor: pointer; white-space: nowrap; }
+.rcl-now:empty { display: none; }
