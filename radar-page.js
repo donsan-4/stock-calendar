@@ -7,6 +7,7 @@
   // 12-09: 중계 서버(relay.js)가 있으면 최신 번호 고정 주소로(브랜치 raw는 5분 묵힘)
   const get = (p) => (window.dsMovers ? window.dsMovers(p) : fetch(`${RAW}${p}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null))).catch(() => null);
   const money = (v) => (v >= 10000 ? `${(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`);
+  const isUL = (r) => r >= 29.5 && r <= 30.5; // 상한가는 +29.5~30.5%만(신규상장 첫날 등은 등락률 그대로)
   const naver = (code) => `https://m.stock.naver.com/domestic/stock/${code}/total`;
   const stk = (x, cls = "") => `<a class="stk ${cls}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a>`;
   const SHOW = 4;
@@ -41,7 +42,7 @@
 
   // 종목 한 줄: 이름·등락률 / 아래 작게 상한가 시각·거래대금 (모바일 두 칸에서도 안 잘리게, 12-07 사용자 "두 줄로 한눈에")
   function rate(x) {
-    return x.rate >= 29.5 ? `<span class="r ul">상한가</span>` : `<span class="r">+${x.rate.toFixed(1)}%</span>`;
+    return isUL(x.rate) ? `<span class="r ul">상한가</span>` : `<span class="r">+${x.rate.toFixed(1)}%</span>`;
   }
   // 종목 칸(12-08 사용자: 티마처럼 한눈에) = 1줄 이름·등락률 / 2줄 현재가·상한가 시각·대금 / 3줄 카드 폭 가득 가로 일봉 막대
   //   막대: 가운데 세로선 = 전일 종가, 굵은 몸통 = 시가→현재가(오르면 빨강, 시가보다 밀리면 파랑), 가는 선 = 저가~고가. 눈금 ±30%
@@ -53,7 +54,7 @@
   }
   const won = (v) => (v ? Math.round(v).toLocaleString() : "");
   function row(x) {
-    const ul = x.rate >= 29.5;
+    const ul = isUL(x.rate);
     return `<li class="${ul ? "ul" : ""}">${stk(x, `${x.am ? "am" : ""}${x.e930 ? " e930" : ""}`)}<span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
       + `<span class="p">${won(x.price)}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${money(x.amt)}</span>${dayBar(x)}</li>`;
   }

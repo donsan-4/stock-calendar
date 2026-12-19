@@ -173,9 +173,13 @@
   const el = { cal: $("calendar"), detail: $("detail"), chips: $("chips"), filters: $("filters"), summary: $("sectorSummary"),
     label: $("periodLabel"), hot: $("hotOnly"), pop: $("popover"), popTitle: $("popTitle"), popList: $("popList") };
 
+  // 상한가는 +29.5~30.5%만 (12-19 사용자: 다비오 상장 첫날 +180%를 상한가로 표시 → 신규상장·가격제한 없는 날은 등락률 그대로)
+
+  const isUL = (r) => r >= 29.5 && r <= 30.5;
+
   const rateHtml = (r) => {
     if (r == null) return "";
-    const cls = r >= 29.5 ? "rate limit" : r < 0 ? "rate neg" : "rate";
+    const cls = isUL(r) ? "rate limit" : r < 0 ? "rate neg" : "rate";
     return `<span class="${cls}">${r > 0 ? "+" : ""}${r.toFixed(2)}%</span>`;
   };
   // 거래대금은 한 색(UI/UX 점검 9, 2026-12-06: 회색·굵은 검정·노란 세 가지 → 노란 표시만 남김)
@@ -262,7 +266,7 @@
     if (!L) return "";
     return L.sectors.slice(0, max).map((s) =>
       `<div class="sec" style="--c:${sectorColor(s.name)}"><span class="n">${esc(s.name)}</span>${s.stocks.map((x) =>
-        `<span class="st"><span class="sn">${esc(x.name)}</span>${x.rate != null ? `<span class="sr">${x.rate >= 29.5 ? "상한가" : "+" + x.rate.toFixed(1) + "%"}</span>` : ""}</span>`).join("")}</div>`).join("");
+        `<span class="st"><span class="sn">${esc(x.name)}</span>${x.rate != null ? `<span class="sr">${isUL(x.rate) ? "상한가" : "+" + x.rate.toFixed(1) + "%"}</span>` : ""}</span>`).join("")}</div>`).join("");
   }
 
   let calFull = false;
@@ -813,7 +817,7 @@ function liftTitles(root) {
         <div class="ld2-h"><span class="ld2-th"><i></i>${esc(s.name)}</span><span class="ld2-tag">주도${i + 1}</span></div>
         <ul class="ld2-st">${s.stocks.map((x) => `<li>${stockA(x, "nm")}${x.rate != null ? rateHtml(x.rate) : `<span class="na">특징주 표 외</span>`}${x.amount != null ? `<span class="amt">${x.amount.toLocaleString()}억</span>` : ""}</li>`).join("")}</ul>
         ${s.reason ? `<p class="ld2-r">${esc(s.reason)}</p>` : ""}
-      </section>`).join("")}</div><p class="krx-note">주도주는 등락률이 아니라 거래대금(돈) 기준 · 시세는 KRX 정규장 종가 기준 · NXT 애프터마켓 미반영</p>`;
+      </section>`).join("")}</div><p class="krx-note">주도주는 등락률이 아니라 거래대금(돈) 기준 · 등락률은 KRX 정규장 종가 · 대금은 KRX+NXT 통합</p>`;
 
     // 코멘트 안의 '---' 한 줄 = 여기까지 보이고 나머지는 '더 보기'로 접기
     if (L.comment) {
@@ -1119,7 +1123,7 @@ function liftTitles(root) {
     // 주도테마·주도주
     const secs = L ? L.sectors : [];
     const leadBody = secs.length
-      ? secs.map((s) => `<span class="dl dl-sec"><i style="--c:${sectorColor(s.name)}"></i><span class="dl-n">${esc(s.name)}</span><span class="dl-stks">${s.stocks.map((x) => `<a class="stk" href="${stockUrl(x).replace(/&/g, "&amp;")}" target="_blank" rel="noopener">${esc(x.name)}${x.rate != null ? `<em>${x.rate >= 29.5 ? "상한가" : (x.rate > 0 ? "+" : "") + x.rate.toFixed(1) + "%"}</em>` : ""}</a>`).join("")}</span></span>`).join("")
+      ? secs.map((s) => `<span class="dl dl-sec"><i style="--c:${sectorColor(s.name)}"></i><span class="dl-n">${esc(s.name)}</span><span class="dl-stks">${s.stocks.map((x) => `<a class="stk" href="${stockUrl(x).replace(/&/g, "&amp;")}" target="_blank" rel="noopener">${esc(x.name)}${x.rate != null ? `<em>${isUL(x.rate) ? "상한가" : (x.rate > 0 ? "+" : "") + x.rate.toFixed(1) + "%"}</em>` : ""}</a>`).join("")}</span></span>`).join("")
       : `<span class="dl-empty">아직 기록이 없어요</span>`;
     // 다가오는 핵심 일정
     const upcoming = [];
@@ -1318,9 +1322,9 @@ function liftTitles(root) {
     const more = (sec, d, label = "전체 보기") => `<button class="br-more" data-brief="${sec}" data-day="${d}">${label}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
     const sec = (k, title, body, link = "") => `<section class="br-sec br-${k}"><h3><span>${title}</span>${link}</h3><div class="br-card">${body}</div></section>`;
     const label = (s) => `<span class="snp" title="${esc(snpTitle(s))}">${s.tags.map((k) => `<em class="snp-${k}">${SNP.NAMES[k]}</em>`).join("")}</span>`;
-    const leadBody = (D, top) => `<ul class="br-leads br-leads2">${top.map((st, i) => `<li>${st.sector ? `<span class="br-sname" style="--c:${sectorColor(st.sector)}"><i></i>${esc(st.sector)}</span>` : "<span></span>"}<span class="tag lead">주도${i + 1}</span>${stockA(st, "br-stk")}<span class="br-lm">${st.rate != null ? `<span class="br-rate${st.rate >= 29.5 ? " limit" : ""}">${rateTxt(st.rate)}</span>` : ""}${st.amount != null ? `<span class="br-amt">${st.amount.toLocaleString()}억</span>` : ""}</span></li>`).join("")}</ul>`;
+    const leadBody = (D, top) => `<ul class="br-leads br-leads2">${top.map((st, i) => `<li>${st.sector ? `<span class="br-sname" style="--c:${sectorColor(st.sector)}"><i></i>${esc(st.sector)}</span>` : "<span></span>"}<span class="tag lead">주도${i + 1}</span>${stockA(st, "br-stk")}<span class="br-lm">${st.rate != null ? `<span class="br-rate${isUL(st.rate) ? " limit" : ""}">${rateTxt(st.rate)}</span>` : ""}${st.amount != null ? `<span class="br-amt">${st.amount.toLocaleString()}억</span>` : ""}</span></li>`).join("")}</ul>`;
     const fmtMoney = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
-    const rateTxt = (r) => r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${(+r).toFixed(1)}%`;
+    const rateTxt = (r) => isUL(r) ? "상한가" : `${r > 0 ? "+" : ""}${(+r).toFixed(1)}%`;
     const fmtD = (d) => { const t = parse(d); return d === todayStr ? "오늘" : `${t.getMonth() + 1}.${t.getDate()}(${DOW[t.getDay()]})`; };
     // 기본: 장 마감(15:30, 한국 시각) 뒤이거나 그날 장 마감 기록이 있으면 '장후', 아니면 '장전'. 카드 안 버튼으로 바꿔 볼 수 있음
     const kst = new Date(Date.now() + 9 * 3600e3), kDay = kst.toISOString().slice(0, 10), kMin = kst.getUTCHours() * 60 + kst.getUTCMinutes();
@@ -1328,7 +1332,7 @@ function liftTitles(root) {
     const after = briefMode ? briefMode === "after" : autoAfter;
     // 개장후: '시장이 반응한 재료'와 '주도테마·주도주'를 한 카드로 — 테마 줄 아래 그 테마 주도주 (2026-12-06 사용자 '7번')
     const sameTheme = (a, b) => !!a && !!b && (a === b || a.replace(/\s/g, "").includes(b.replace(/\s/g, "")) || b.replace(/\s/g, "").includes(a.replace(/\s/g, "")));
-    const ldLine = (st, i) => `<span class="br-ld"><span class="tag lead">주도${i + 1}</span>${stockA(st, "br-stk")}${st.rate != null ? `<span class="br-rate${st.rate >= 29.5 ? " limit" : ""}">${rateTxt(st.rate)}</span>` : ""}${st.amount != null ? `<span class="br-amt">${st.amount.toLocaleString()}억</span>` : ""}</span>`;
+    const ldLine = (st, i) => `<span class="br-ld"><span class="tag lead">주도${i + 1}</span>${stockA(st, "br-stk")}${st.rate != null ? `<span class="br-rate${isUL(st.rate) ? " limit" : ""}">${rateTxt(st.rate)}</span>` : ""}${st.amount != null ? `<span class="br-amt">${st.amount.toLocaleString()}억</span>` : ""}</span>`;
     const rxItems = reacts.map((r) => ({ ...r }));
     if (after) leads.forEach((st, i) => {
       const hit = rxItems.find((r) => sameTheme(r.theme, st.sector));
@@ -1578,14 +1582,14 @@ function liftTitles(root) {
     groups.sort((a, b) => !!a.etc - !!b.etc || b.sum - a.sum);
     const n = groups.reduce((t, g) => t + g.stocks.length, 0);
     const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
-    const rt = (r) => `<span class="fl-r${r < 0 ? " neg" : ""}">${r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</span>`;
+    const rt = (r) => `<span class="fl-r${r < 0 ? " neg" : ""}">${isUL(r) ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</span>`;
     const closed = prev || +F.t.replace(":", "") >= 1530;
     // 데이터 끊김 표시 (첫 방문 점검 2026-12-05): 장중인데 15분 넘게 새 자료가 없으면 '멈춤', 평일 9:20 이후에도 오늘 자료가 없으면 '지연'
     const nowM = kst.getUTCHours() * 60 + kst.getUTCMinutes(), lastM = +F.t.slice(0, 2) * 60 + +F.t.slice(3, 5);
     const stale = !closed && Math.min(nowM, 930) - lastM >= 15;
     const late = prev && kst.getUTCDay() % 6 !== 0 && nowM >= 560;
     const staleNote = stale ? `${F.t} 이후 새 자료가 안 들어오고 있어요. 지금 시세와 다를 수 있어요.` : late ? "오늘 장중 자료가 아직 안 들어왔어요. 휴장일이면 정상이에요." : "";
-    const rows = groups.map((g) => `<li><span class="fl-tm${g.etc ? " etc" : ""}">${esc(g.name)}</span><span class="fl-ss">${g.stocks.map((x) => `<span class="fl-s${amSet?.has(x.code) ? " am" : ""}">${stockA(x, "fl-stk")}${rt(x.rate)}<span class="fl-h">${x.high != null && x.high - x.rate >= 1 ? `고가 ${x.high >= 29.5 ? "상한가" : `+${x.high.toFixed(1)}%`}` : ""}</span><span class="fl-a">${money(x.amt)}</span></span>`).join("")}</span></li>`).join("");
+    const rows = groups.map((g) => `<li><span class="fl-tm${g.etc ? " etc" : ""}">${esc(g.name)}</span><span class="fl-ss">${g.stocks.map((x) => `<span class="fl-s${amSet?.has(x.code) ? " am" : ""}">${stockA(x, "fl-stk")}${rt(x.rate)}<span class="fl-h">${x.high != null && x.high - x.rate >= 1 ? `고가 ${isUL(x.high) ? "상한가" : `+${x.high.toFixed(1)}%`}` : ""}</span><span class="fl-a">${money(x.amt)}</span></span>`).join("")}</span></li>`).join("");
     const amN = amSet ? groups.reduce((t, g) => t + g.stocks.filter((x) => amSet.has(x.code)).length, 0) : 0;
     const nt = groups.filter((g) => !g.etc).length;
     const peek = n ? `${n}종목${nt ? ` ${nt}테마` : ""}` : "아직 없음";
@@ -1599,7 +1603,7 @@ function liftTitles(root) {
       + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span></p>`
       + (staleNote ? `<p class="fl-warn">${staleNote}</p>` : "")
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
-      + `<p class="fl-note"><span>${prev && !late ? "9시 장 시작 후 오늘 종목으로 바뀝니다 · " : ""}5분마다 갱신 · KRX 정규장 기준(NXT 미반영) · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p>${amN ? `<p class="fl-am-row"><span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span></p>` : ""}</div>`;
+      + `<p class="fl-note"><span>${prev && !late ? "9시 장 시작 후 오늘 종목으로 바뀝니다 · " : ""}5분마다 갱신 · 대금은 KRX+NXT 통합(장 끝난 뒤엔 NXT 애프터마켓 포함) · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p>${amN ? `<p class="fl-am-row"><span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span></p>` : ""}</div>`;
     box.classList.toggle("open", fo);
     box.hidden = false;
     placeFlow();
@@ -1891,7 +1895,7 @@ function liftTitles(root) {
     const box = $("ticker");
     if (!items.length && !top) { box.hidden = true; return; }
     const wasOpen = box.classList.contains("open");
-    const rate = (r) => r == null ? "" : `<b class="tk-r${r < 0 ? " neg" : ""}">${r >= 29.5 ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</b>`;
+    const rate = (r) => r == null ? "" : `<b class="tk-r${r < 0 ? " neg" : ""}">${isUL(r) ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</b>`;
     const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
     const row = (x, i) => `<button type="button" class="tk-it" data-tki="${i}"><span class="tk-k">${esc(x.k)}</span><span class="tk-t">${esc(x.t)}</span>${rate(x.r)}</button>`;
     // 롤링 한 줄: TOP10이 있으면 '대금 1 SK하이닉스 7.6조 -6.3%', 없으면(자료 못 받음) 예전처럼 주도·뉴스·일정

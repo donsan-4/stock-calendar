@@ -69,12 +69,13 @@ export const markSvg = ({ detail = true, id = "m", fit = 0, bg = "" } = {}) => {
 // 아이콘 종류별 산 크기 (칸 너비 대비 산 너비). 마스커블은 안전 원(지름 80%) 안에 산 꼭짓점이 다 들어가는 한도(약 63%) 아래로.
 export const MARK_FIT = { icon: 0.76, apple: 0.72, maskable: 0.6, small: 0.9, favicon: 0.94, og: 0.74 };
 
+const isUL = (r) => r >= 29.5 && r <= 30.5; // 상한가는 +29.5~30.5%만(신규상장 첫날 등은 등락률 그대로)
 function ogHtml(ds, L) {
   const [y, m, d] = ds.split("-").map(Number);
   const dow = DOW[new Date(y, m - 1, d).getDay()];
   const secs = L.sectors.slice(0, 3);
   const n = secs.length;
-  const rate = (r) => r == null ? "" : r >= 29.5 ? `<span class="rt lim">상한가</span>` : `<span class="rt ${r < 0 ? "neg" : ""}">${r > 0 ? "+" : ""}${r.toFixed(2)}%</span>`;
+  const rate = (r) => r == null ? "" : isUL(r) ? `<span class="rt lim">상한가</span>` : `<span class="rt ${r < 0 ? "neg" : ""}">${r > 0 ? "+" : ""}${r.toFixed(2)}%</span>`;
   return `<!doctype html><html><head><meta charset="utf-8"><style>${fontFace}
   *{box-sizing:border-box;margin:0;padding:0}
   body{width:1200px;height:630px;font-family:P,sans-serif;color:#0f1512;letter-spacing:-.02em;overflow:hidden;position:relative;

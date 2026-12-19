@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261219-rc";
+  const V = "20261219-rc3";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -50,6 +50,7 @@
   }
 
   // 가로 일봉 막대(radar.html과 같은 모양): 가운데 = 전일 종가, 몸통 = 시가→현재가, 가는 선 = 저가~고가, ±30%
+  const isUL = (r) => r >= 29.5 && r <= 30.5; // 상한가는 +29.5~30.5%만(신규상장 첫날 +180% 등은 등락률 그대로)
   const pos = (v) => Math.max(0, Math.min(100, 50 + (v / 30) * 50));
   function dayBar(x) {
     const cur = x.rate, o = x.open ?? 0, h = Math.max(x.high ?? cur, cur, o), l = Math.min(x.low ?? Math.min(o, cur), cur, o);
@@ -58,7 +59,7 @@
   }
   const naver = (code) => `https://m.stock.naver.com/domestic/stock/${code}/total`;
   function row(x) {
-    const ul = x.rate >= 29.5;
+    const ul = isUL(x.rate);
     return `<li class="${ul ? "ul" : ""}"><a class="stk${x.am ? " am" : ""}${x.e930 ? " e930" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a><span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
       + `<span class="p">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${x.amt > 0 ? money(x.amt) : ""}</span>${dayBar(x)}</li>`;
   }
