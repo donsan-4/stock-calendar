@@ -44,8 +44,10 @@
 
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const core = (t) => String(t || "").replace(/\[[^\]]{1,12}\]|\([^)]{0,8}\)|【[^】]*】/g, " ").replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase();
-  const grams = (t) => { const c = core(t), s = new Set(); for (let i = 0; i < c.length - 1; i++) s.add(c.slice(i, i + 2)); return s; };
-  const sim = (A, B) => { if (!A.size || !B.size) return 0; let n = 0; for (const g of A) if (B.has(g)) n++; return n / Math.min(A.size, B.size); };
+  // 12-19 속도: 같은 제목을 날마다 다시 쪼개지 않게 기억(제목만으로 정해지는 값)
+  const GRAMS = new Map();
+  const grams = (t) => { const k = String(t || ""); let s = GRAMS.get(k); if (s) return s; const c = core(k); s = new Set(); for (let i = 0; i < c.length - 1; i++) s.add(c.slice(i, i + 2)); if (GRAMS.size > 20000) GRAMS.clear(); GRAMS.set(k, s); return s; };
+  const sim = (A, B) => { if (!A.size || !B.size) return 0; if (A.size > B.size) [A, B] = [B, A]; let n = 0; for (const g of A) if (B.has(g)) n++; return n / A.size; }; // 작은 쪽만 돌림(결과 같음, 12-19)
   const SAME_STORY = 0.5;
   // 12-08 최적화: 영문 키워드 정규식을 부를 때마다 새로 만들던 것 → 단어마다 한 번만
   const HAS_RE = new Map();
@@ -81,10 +83,23 @@
   }
 
   // 제목에서 키워드 뽑기: 종목명 + 빅네임 + 핵심 키워드
+  // 12-19 속도: 종목 이름(수천 개)을 기사마다 전부 includes 하던 것 → 이름 앞 두 글자 색인으로 제목에 있을 수 있는 이름만 골라 같은 순서로 검사(결과 같음)
+  const NAME_IX = new WeakMap();
+  function nameIx(names) {
+    let ix = NAME_IX.get(names);
+    if (!ix) {
+      ix = { by: new Map(), short: [] };
+      names.forEach((n, i) => { if (n.length < 2) ix.short.push(i); else { const k = n.slice(0, 2); if (!ix.by.has(k)) ix.by.set(k, []); ix.by.get(k).push(i); } });
+      NAME_IX.set(names, ix);
+    }
+    return ix;
+  }
   function keysOf(title, names) {
     const keys = new Set();
     let rest = title;
-    for (const n of names) if (rest.includes(n)) { keys.add(n); rest = rest.split(n).join(" "); }
+    const ix = nameIx(names), cand = new Set(ix.short);
+    for (let i = 0; i < title.length - 1; i++) { const l = ix.by.get(title.slice(i, i + 2)); if (l) for (const j of l) cand.add(j); }
+    for (const j of [...cand].sort((a, b) => a - b)) { const n = names[j]; if (rest.includes(n)) { keys.add(n); rest = rest.split(n).join(" "); } }
     for (const w of BIG) if (has(title, w)) keys.add(w);
     for (const w of TERMS) if (has(title, w)) keys.add(w);
     return keys;
@@ -114,11 +129,11 @@
 
     // 이전 기사 중 같은 소식 / 같은 키워드
     const sameDays = new Set(), keyDays = new Set(), coDays = new Set();
+    const specific = [...keys].filter((k) => !TERMS.includes(k) || companies.length === 0);
     for (const h of ctx.history || []) {
       if (h.url === n.url || h.day >= ctx.day) continue;
       if (sim(g, h.g || (h.g = grams(h.title))) >= SAME_STORY) { sameDays.add(h.day); continue; }
       const hk = h.k || (h.k = keysOf(h.title, names));
-      const specific = [...keys].filter((k) => !TERMS.includes(k) || companies.length === 0);
       if (specific.some((k) => hk.has(k))) keyDays.add(h.day);
       // 연속성용: 같은 회사(종목·제목 주어)가 전에도 나왔나 — 테마 낱말(로봇·보안 등)만 같은 건 안 셈(2026-12-09 사용자)
       if (companies.some((k) => hk.has(k) || (h.title || "").includes(k))) coDays.add(h.day);
