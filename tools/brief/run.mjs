@@ -134,7 +134,7 @@ const TAGS = "#주식 #국내주식 #주식시황 #주도테마 #돈산"; // 12-
 function reelsCaption(sc, label) {
   const paras = String(sc.text || "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const body = paras.slice(1, 3).join("\n\n"); // 첫 문단은 제목과 같아서 뺌, 두세 번째 문단만(짧게)
-  return `${sc.title || ""} | ${label} 1분 시황\n\n${body}\n\n전체 카드뉴스·일정은 프로필 링크 donsan.kr\n※ 개인 기록·참고용, 투자 권유 아님\n\n${TAGS}`;
+  return `${sc.title || ""} | ${label} 1분 시황\n\n${body}\n\n국장 실시간 주도테마, 카드뉴스, 일정은 프로필 링크 donsan.kr\n※ 개인 기록·참고용, 투자 권유 아님\n\n${TAGS}`;
 }
 async function sendReels(slot, label) {
   if (!OWNER) return;
