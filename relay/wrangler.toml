@@ -7,6 +7,11 @@ workers_dev = true
 # 나중에 api.donsan.kr 로 옮길 때(donsan.kr 이 Cloudflare DNS 에 있을 때만) 아래 주석을 풀면 됨
 # routes = [{ pattern = "api.donsan.kr", custom_domain = true }]
 
+# 시세 원자료 비공개 중계(relay/src/md.js): 비공개 저장소 이름. 읽기 토큰 DATA_TOKEN·켜기 스위치 MD_SERVE 는 Worker 시크릿
+# (DATA_TOKEN 은 relay.yml 이 GitHub 시크릿에서 옮겨 넣고, MD_SERVE 는 mdsync.yml 이 동기화 뒤 1로 켬 — 여기 [vars] 에 MD_SERVE 를 쓰면 시크릿과 겹쳐 배포 실패)
+[vars]
+DATA_REPO = "donsan-4/stock-data"
+
 # 푸시 알림 구독 목록·보낸 알림 기록(SQLite Durable Object, 무료 요금제 가능) — relay/src/push.js
 [[durable_objects.bindings]]
 name = "PUSH"

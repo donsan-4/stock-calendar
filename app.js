@@ -359,7 +359,8 @@
     if (ds in MOVERS || ds > todayStr) return;
     MOVERS[ds] = null;
     // 한투(GitHub 서버, 전 종목 계산) kis-날짜.json 이 우선, 없으면 키움(노트북) 기록 (2026-12-05 사용자: 한투 우선·키움 백업)
-    const get = (f) => fetch(`${MOVERS_SRC}${f}.json?t=${Math.floor(Date.now() / 600000)}`, { cache: "no-cache" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+    // 12-20: 시세 원자료 비공개 → 중계 서버(relay.js dsMovers) 먼저, 없으면 예전 공개 브랜치
+    const get = (f) => (window.dsMovers ? window.dsMovers(`movers/${f}.json`) : fetch(`${MOVERS_SRC}${f}.json?t=${Math.floor(Date.now() / 600000)}`, { cache: "no-cache" }).then((r) => r.ok ? r.json() : null)).catch(() => null);
     get(`kis-${ds}`).then((j) => j?.date === ds ? j : get(ds)).then((j) => {
         if (!j || j.date !== ds) return;
         MOVERS[ds] = j; delete snpCache[ds];

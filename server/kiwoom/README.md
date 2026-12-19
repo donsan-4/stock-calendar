@@ -15,6 +15,7 @@
 
 서버 안 위치: `/opt/donsan/kiwoom` (= 노트북 `키움데이터` 폴더 모양: 스크립트 + `keys.txt` + `kiwoom_data/`).
 `keys.txt`(APPKEY·SECRETKEY·GITHUB_TOKEN)는 저장소에 절대 넣지 않음 — 노트북에서 scp로만 옮김.
+12-20부터 `DATA_TOKEN=` 줄(시세 원자료 비공개 저장소 donsan-4/stock-data 의 Contents 읽기·쓰기 토큰)을 넣으면 movers-data 를 공개·비공개 두 곳에 올림(`tools/md-config.json` 단계대로, `donsan_movers.upload`). 없으면 예전처럼 공개만.
 
 ## 같은 키는 한 곳에서만
 

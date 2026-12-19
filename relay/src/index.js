@@ -7,6 +7,8 @@
  * 주소(전부 GET, 누구나 읽기만):
  *   /v1/head    → {"b":{"movers-data":"<sha>", "disclosure-data":"<sha>", ...}, "at":<ms>, "age":<ms>}  자료 브랜치(*-data) 최신 번호 한 번에
  *   /v1/health  → "ok"
+ *               + "p":{"movers-data":"<sha>"} = 비공개 저장소 번호(시세 원자료, MD_SERVE=1 일 때만) → 파일은 /v1/md/<sha>/<경로> (relay/src/md.js)
+ *   /v1/md/…, /v1/ls/… → 시세 원자료 비공개 중계(donsan.kr 화면에서 온 요청만) — relay/src/md.js 맨 위 설명
  *   /v1/push/…  → 푸시 알림(아이폰 앱 APNs + 웹·안드로이드 Web Push) — relay/src/push.js 맨 위 설명
  * 앞으로 같은 자리에 붙일 것(예약): /v1/me(회원), /v1/sub(유료 확인). 경로 앞 /v1 은 앱과의 약속이라 바꾸지 말 것.
  *
@@ -14,6 +16,7 @@
  *   실패하면 GitHub API(시크릿 GH_TOKEN 이 있으면 시간당 5천 번)로, 그것도 안 되면 마지막으로 알던 값(stale:true)을 줌.
  */
 import { PushHub, verifyGithub } from "./push.js";
+import { mdOn, mdServe, privHead } from "./md.js";
 export { PushHub };
 
 const REPO = "donsan-4/stock-calendar";
@@ -21,7 +24,7 @@ const FRESH_MS = 5000; // 이 시간 안엔 GitHub 에 다시 안 물음(이 지
 const STALE_MAX = 10 * 60e3; // GitHub 가 안 될 때 옛 값을 줄 수 있는 최대 나이
 const API_BRANCHES = ["movers-data", "disclosure-data", "market-data", "trend-data"];
 
-let last = null; // { b, at }
+let last = null; // { b, p, at }
 let inflight = null;
 
 const cors = {
@@ -71,8 +74,10 @@ async function head(env) {
   const now = Date.now();
   if (last && now - last.at < FRESH_MS) return { ...last, cached: true };
   if (!inflight) {
-    inflight = fromGit().catch(() => fromApi(env))
-      .then((b) => (last = { b, at: Date.now() }))
+    // 비공개 번호는 실패해도 전체를 망치지 않음(없으면 화면이 공개 브랜치로 받음)
+    const priv = mdOn(env) ? privHead(env).catch(() => null) : Promise.resolve(null);
+    inflight = Promise.all([fromGit().catch(() => fromApi(env)), priv])
+      .then(([b, p]) => (last = { b, ...(p ? { p: { "movers-data": p } } : {}), at: Date.now() }))
       .finally(() => { inflight = null; });
   }
   try {
@@ -101,11 +106,12 @@ export default {
     const { pathname } = new URL(req.url);
     if (pathname.startsWith("/v1/push/")) return push(req, env, pathname);
     if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "method" }, 405);
+    if (pathname.startsWith("/v1/md/") || pathname.startsWith("/v1/ls/")) return mdServe(req, env, pathname, cors);
     if (pathname === "/v1/health" || pathname === "/") return new Response("ok", { headers: { ...cors, "Cache-Control": "no-store" } });
     if (pathname === "/v1/head") {
       try {
         const h = await head(env);
-        return json({ b: h.b, at: h.at, age: Date.now() - h.at, ...(h.stale ? { stale: true } : {}) });
+        return json({ b: h.b, ...(h.p ? { p: h.p } : {}), at: h.at, age: Date.now() - h.at, ...(h.stale ? { stale: true } : {}) });
       } catch (e) {
         return json({ error: String(e && e.message || e) }, 502, 0);
       }
