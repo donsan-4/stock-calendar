@@ -6,7 +6,7 @@
  *  12-19 사용자: 실시간 주도테마·실시간 주도주는 무료 베타, 추후 유료 전환 예정을 미리 알림
  */
 (() => {
-  const V = "20261219-emb4";
+  const V = "20261219-emb5";
   let loading = null;
   // 스타일이 먼저 붙어야 이름표 폭을 재서 경기장 안에 맞춤(안 그러면 끝 이름표가 칸 밖으로 잘림)
   function deps() {
@@ -26,14 +26,14 @@
     </div>
     <div class="rc-ctl card"><div class="row"><span id="rcAtT"></span><div class="rc-sw"><input type="range" id="rcAt" min="540" max="1200" value="1200" aria-label="시각" /><div class="rc-tk" id="rcTk"></div></div><button type="button" class="rc-play" id="rcPlay">▶ 다시보기</button></div></div>
     <div class="rc-box card">
-      <div class="th">지금 돈이 가는 테마<span>+8% 이상 종목 대금</span></div>
+      <div class="th">지금 돈이 가는 테마</div>
       <div id="rcThb"></div>
-      <div class="th" style="margin-top:12px">경기장<span>가로 = 등락률 · 꼬리 = 대금</span></div>
+      
       <div class="track" id="rcTrk"><div class="toast" id="rcToast"></div></div>
     </div>
     <div class="rc-log card"><h4>경기 기록</h4><div id="rcLog"></div></div>
     <div class="rc-end card" id="rcEnd" hidden></div>
-    <p class="rc-note">대금 500억+, 8%부터 입장 · 확정 = 고가 20% + 대금 1,500억 · KRX+NXT 통합 · 15:30 뒤 NXT 연장전 · 매수·매도 권유가 아닙니다</p>
+    <p class="rc-note">500억+8% 입장 · 확정 = 20%+1,500억 · KRX+NXT 통합 · 매수·매도 권유 아님</p>
   </div>`;
   async function render() {
     const box = document.getElementById("rcLive"); if (!box) return;

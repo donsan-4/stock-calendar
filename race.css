@@ -151,3 +151,6 @@
 .rc-emb .side.r .nmr { flex-direction: row-reverse; }
 .rc-emb .nmr .nm { min-width: 0; flex: 0 1 auto; }
 .rc-emb .nmr .dbar { flex: none; width: 46px; margin-top: 2px; }
+/* 12-19 사용자 "최대한 쓸데없는 걸 다 빼": 앱 칸은 신규 상장 배지(테마 줄에 이미 '신규상장')·설명 글 뺌 */
+.rc-emb .rc-vs .badge.nw { display: none; }
+.rc-emb .tl + .track, .rc-emb #rcThb { margin-bottom: 10px; }
