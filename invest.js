@@ -16,7 +16,7 @@
   function corr(a, b) {
     const xs = [], ys = [];
     a.forEach((v, i) => { if (v != null && b[i] != null) { xs.push(v); ys.push(b[i]); } });
-    if (xs.length < 8) return null; // 변화 8개 이상 쌓여야
+    if (xs.length < 6) return null; // 변화 6개 이상 쌓여야(12-14: 8개면 10시 가까이 빈 칸 → 6개, 09:45쯤부터)
     const mx = xs.reduce((p, v) => p + v, 0) / xs.length, my = ys.reduce((p, v) => p + v, 0) / ys.length;
     let sxy = 0, sxx = 0, syy = 0;
     xs.forEach((x, i) => { const dx = x - mx, dy = ys[i] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; });
@@ -154,9 +154,12 @@
     const nqLast = NQ;
     // 커플링 막대: 지수 등락률과 같이 움직인 정도
     // 12-07 사용자 선택: 하나만 '15분 등락' — 5분마다 직전 15분 변화끼리(5분은 잔떨림에 묻히고, 값끼리는 같은 방향 추세만 있어도 '높음' 착시)
-    const g5 = rs.filter((r) => r.m % 5 === 0);
     const at = (m) => { for (let k = 0; k <= 2; k++) { const r = rs.find((x) => x.m === m - k) || rs.find((x) => x.m === m + k); if (r) return r; } return null; };
-    const pairs = g5.map((r) => [r, at(r.m - 15)]).filter(([, b]) => b);
+    // 12-14 사용자 "오늘 코스피 움직임 란이 비어있다": 한투 스냅샷이 1~2분씩 빠지는 날(09:05·09:10·09:20 없음)엔 정각 5분 행만 골라서는 짝이 모자람
+    //   → 5분 눈금마다 ±2분 안 가장 가까운 행으로 짝을 만듦
+    const g5 = [];
+    for (let m = Math.ceil((rs[0].m + 15) / 5) * 5; m <= last.m; m += 5) { const r = at(m); if (r && g5[g5.length - 1] !== r) g5.push(r); }
+    const pairs = g5.map((r) => [r, at(r.m - 15)]).filter(([a, b]) => b && b !== a);
     const dif = (f) => pairs.map(([a, b]) => { const x = f(a), y = f(b); return x == null || y == null ? null : x - y; });
     const ix = dif((r) => r.idx[1]);
     // 12-07 사용자: 선물·현물 섞여 눈에 안 들어옴 → 현물 / 선물 / 해외 묶음으로 나눔
@@ -166,7 +169,7 @@
       ["해외", "나스닥선물", dif((r) => (r.nq ? r.nq[1] : null))],
     ];
     const cs = cands.map(([g, n, a]) => [g, n, corr(ix, a)]).filter(([, , c]) => c != null);
-    const coupleCard = !cs.length ? `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 움직임<sup>*</sup></h3></div><p class="ix-cnote">장 시작 1시간 뒤부터 표시 · * 15분마다 지수와 같은 쪽으로 움직였나</p></div>` : `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 움직임<sup>*</sup></h3></div>`
+    const coupleCard = !cs.length ? `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 움직임<sup>*</sup></h3></div><p class="ix-cnote">09:45쯤부터 표시 · * 15분마다 지수와 같은 쪽으로 움직였나</p></div>` : `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 움직임<sup>*</sup></h3></div>`
       + `<div class="ix-cp"><div class="ix-cr ix-cax"><span></span><span class="ix-cax-t"><b>← 반비례</b><b>정비례 →</b></span><span></span></div>${cs.map(([g, n, c], k) => (k === 0 || cs[k - 1][0] !== g ? `<div class="ix-cg">${g}</div>` : "") + `<div class="ix-cr"><span class="ix-cn">${n}</span><span class="ix-cb"><i class="${c >= 0 ? "pos" : "neg"} k-${/기관/.test(n) ? "o" : /개인/.test(n) ? "p" : /외/.test(n) ? "f" : "n"}" style="${c >= 0 ? "left:50%" : `left:${50 + c * 50}%`};width:${Math.abs(c) * 50}%"></i></span><span class="ix-cw ${Math.abs(c) >= 0.4 ? "on" : ""}">${cword(c)}</span></div>`).join("")}</div>`
       + `<p class="ix-cnote">* 15분마다 지수와 같은 쪽으로 움직였나</p></div>`;
     // 선물 수급 (계약)
