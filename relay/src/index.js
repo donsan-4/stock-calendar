@@ -70,14 +70,34 @@ async function fromApi(env) {
   return out;
 }
 
+// 12-20: 같은 지역(colo) 안 여러 서버 조각(isolate)이 각자 GitHub 에 묻지 않게 Cache API 로 한 번 받은 답을 나눠 씀
+//  (조각마다 5초에 한 번씩 물으면 GitHub 가 가끔 거절 → 502·stale. 비공개 번호를 더 물으면서 늘어남)
+const HEAD_KEY = new Request("https://relay.cache/v1/head");
+const PRIV_FRESH = 15000; // 비공개 번호는 15초에 한 번만
+let lastP = null; // { s, at } 비공개 번호 — 한 번 실패해도 10분 안엔 옛 번호 유지(화면이 오갔다 하지 않게)
+
 async function head(env) {
   const now = Date.now();
   if (last && now - last.at < FRESH_MS) return { ...last, cached: true };
+  try {
+    const c = await caches.default.match(HEAD_KEY);
+    if (c) {
+      const j = await c.json();
+      if (j && j.b && now - j.at < FRESH_MS) { last = j; if (j.p) lastP = { s: j.p["movers-data"], at: j.pat || j.at }; return { ...j, cached: true }; }
+      if (j && j.b && (!last || j.at > last.at)) last = j; // 옛 값이라도 실패 대비로 들고 있음
+    }
+  } catch {}
   if (!inflight) {
     // 비공개 번호는 실패해도 전체를 망치지 않음(없으면 화면이 공개 브랜치로 받음)
-    const priv = mdOn(env) ? privHead(env).catch(() => null) : Promise.resolve(null);
+    const needP = mdOn(env) && !(lastP && now - lastP.at < PRIV_FRESH);
+    const priv = needP ? privHead(env).then((s) => (lastP = { s, at: Date.now() })).catch(() => null) : Promise.resolve(null);
     inflight = Promise.all([fromGit().catch(() => fromApi(env)), priv])
-      .then(([b, p]) => (last = { b, ...(p ? { p: { "movers-data": p } } : {}), at: Date.now() }))
+      .then(([b]) => {
+        const pOk = mdOn(env) && lastP && Date.now() - lastP.at < STALE_MAX;
+        last = { b, ...(pOk ? { p: { "movers-data": lastP.s }, pat: lastP.at } : {}), at: Date.now() };
+        caches.default.put(HEAD_KEY, new Response(JSON.stringify(last), { headers: { "Cache-Control": "public, max-age=600" } })).catch(() => {});
+        return last;
+      })
       .finally(() => { inflight = null; });
   }
   try {
@@ -111,7 +131,7 @@ export default {
     if (pathname === "/v1/head") {
       try {
         const h = await head(env);
-        return json({ b: h.b, ...(h.p ? { p: h.p } : {}), at: h.at, age: Date.now() - h.at, ...(h.stale ? { stale: true } : {}) });
+        return json({ b: h.b, ...(h.p && mdOn(env) ? { p: h.p } : {}), at: h.at, age: Date.now() - h.at, ...(h.stale ? { stale: true } : {}) });
       } catch (e) {
         return json({ error: String(e && e.message || e) }, 502, 0);
       }
