@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261219-is";
+  const V = "20261219-emb";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -143,7 +143,7 @@
     d.append(...nodes); b.parentElement.append(d);
   }
   // 테마 알림 기록(12-08 사용자 "괜찮다 바로 배포"): 최근 것 위로 5개, 나머지는 '더 보기'
-  const AL_SHOW = 5;
+  const AL_SHOW = 3; // 12-19 사용자 "3개로 하고 나머지는 접기"
   let ALC = { key: "", all: [] };
   function alertsHtml(f, news, at) {
     // 12-08 사용자 "시간 바 밀리는 느낌": 알림 계산이 한 번에 ~0.3초(스냅샷마다 레이더 다시 계산) → 자료당 한 번만 계산하고 되감기 땐 그 시각까지만 거름(결과 같음 확인)
@@ -335,10 +335,20 @@
     } catch (e) {}
     DAYS.sort().reverse();
   }
+  // 12-19 사용자 "넥장까지 다 나온 건데 왜 15:49?": 지난 날 화면(kis-날짜.json은 15:4x에 끝남)에도 NXT 애프터를 이어 붙임
+  //  kis-after.json(가장 최근 거래일) 또는 날짜별 사본 kis-after-날짜.json(12-19부터 쌓임)
+  async function withAfter(p) {
+    if (!p?.snaps?.length || lastT(p) > "15:55") return p;
+    let a = await get("intraday/kis-after.json");
+    if (a?.date !== p.date) a = await get(`intraday/kis-after-${p.date}.json`);
+    if (a?.date !== p.date || !a.snaps?.length) return p;
+    const lt = lastT(p);
+    return { ...p, src: "after", snaps: [...p.snaps, ...a.snaps.filter((x) => x.t > lt && x.s?.length)] };
+  }
   async function showDay(v) {
     DAY = !v || v === kDay() ? null : v; atIdx = -1;
     if (DAY) {
-      const f = (await get(`intraday/kis-${DAY}.json`)) || (await get(`intraday/${DAY}.json`));
+      const f = await withAfter((await get(`intraday/kis-${DAY}.json`)) || (await get(`intraday/${DAY}.json`)));
       FILE = f?.date === DAY ? f : null; NEWS = await get(`intraday/radar-news-${DAY}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${DAY}.json`)) || {}; window.RADAR_GROUP = await get(`intraday/radar-group-${DAY}.json`); await invGet(DAY);
       html = compose(); paint();
     } else { html = ""; render(); }
@@ -362,7 +372,7 @@
   // 실시간 점은 장중 오늘 자료를 끝(지금)에서 볼 때만. 오늘이 아닌 자료면 시각 앞에 날짜
   const dotOn = () => atIdx < 0 && !DAY && live() && FILE?.date === kDay();
   const ttl = (R) => {
-    if (FILE && FILE.date !== kDay() && !DAY) return `${dLabel(FILE.date)} ${R.t}`;
+    if (FILE && FILE.date !== kDay() && !DAY) return `${dLabel(FILE.date)} ${FILE.src === "after" && R.t > "15:30" ? "<b>NXT</b>" : ""}${R.t}`;
     if (FILE?.src === "pre") return `<b>NXT</b>${R.t}`;
     if (FILE?.src === "after" && R.t > "15:30") return `<b>NXT</b>${R.t}`;
     return R.t;
@@ -480,6 +490,7 @@
           const a = await tailGet("kis-after");
           if (a?.date === f.date && a.snaps?.length) { const lt = lastT(f); f = { ...f, src: "after", snaps: [...f.snaps, ...a.snaps.filter((x) => x.t > lt && x.s?.length)] }; }
         }
+        if (f && f.date !== kDay()) f = await withAfter(f); // 주말·다음 날 아침: 마지막 거래일 kis-latest 도 애프터까지
       }
       if (window.Radar && f) { FILE = f; NEWS = await get(`intraday/radar-news-${f.date}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${f.date}.json`)) || {}; window.RADAR_GROUP = await get(`intraday/radar-group-${f.date}.json`); await invGet(f.date); }
       else FILE = NEWS = null;
@@ -492,7 +503,7 @@
       // 오늘 자료로 카드가 안 생기면(장 시작 전·휴장) → 마지막 거래일 파일로
       if (!html) {
         const d = (DAYS || []).find((x) => x < kDay());
-        const p = d && ((await get(`intraday/kis-${d}.json`)) || (await get(`intraday/${d}.json`)));
+        const p = d && (await withAfter((await get(`intraday/kis-${d}.json`)) || (await get(`intraday/${d}.json`))));
         // 12-08 사용자 "장 끝나도 수급 버튼 상시로": 마지막 거래일 화면에서도 그날 수급(inv-날짜)을 불러 버튼을 둠
         if (d && p?.date === d) { FILE = p; NEWS = await get(`intraday/radar-news-${d}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${d}.json`)) || {}; window.RADAR_GROUP = await get(`intraday/radar-group-${d}.json`); await invGet(d); html = compose(); }
       }

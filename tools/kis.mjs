@@ -627,6 +627,8 @@ async function asnap() {
   data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, after }]).filter((x) => toM(hm) - toM(x.t) <= 30 || toM(x.t) % 5 === 0);
   data.made = kstNow().toISOString().slice(0, 19);
   await ghWrite("intraday/kis-after.json", JSON.stringify(data), `한투 NXT 애프터 ${day} ${hm}`);
+  // 12-19 사용자 "넥장까지 다 나온 건데 왜 15:49?": 지난 날 화면에도 애프터를 붙이게 날짜별 사본(5분마다·19:5x)
+  if (toM(hm) % 5 === 0 || hm >= "19:55") { try { await ghWrite(`intraday/kis-after-${day}.json`, JSON.stringify({ ...data, base0: undefined }), `한투 NXT 애프터 사본 ${day} ${hm}`); } catch (e) { console.log(`애프터 사본 실패: ${e.message}`); } }
   try { await ghWrite("intraday/kis-after-tail.json", JSON.stringify({ ...data, base0: undefined, snaps: data.snaps.slice(-3) }), `한투 NXT 애프터 꼬리 ${day} ${hm}`); } catch (e) { console.log(`애프터 꼬리 실패: ${e.message}`); }
   console.log(`${hm} NXT 애프터 ${s.length}종목 · NXT 순위 ${nx.length} · 애프터 유입 합 ${Math.round(after).toLocaleString()}억 · 1위 ${s[0]?.[1]} ${Math.round(s[0]?.[3] || 0).toLocaleString()}억`);
 }
