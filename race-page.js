@@ -22,7 +22,7 @@
   const START = 540, END = 1200; // 09:00 ~ 20:00(NXT 애프터 = 연장전)
   const ENTER_A = 500, ENTER_H = 8, CF_A = 1500;
   const PAL = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6", "#5DBCC0", "#8798E3", "#D08BD6", "#A8B16A"];
-  const STN = ["", "예선", "본선", "준결승", "결승 · 대금 미달", "주도주 확정"];
+  const STN = ["", "예선", "본선", "준결승", "결승 · 대금 미달", "20%+2,000억 돌파"] // 12-19 사용자 "딱지 달지 말고 보는 사람이 판단" → 판정 말 대신 사실;
   const KN = [[0, 0], [8, .18], [10, .3], [15, .5], [20, .7], [30, 1]];
   // 12-19 사용자 "그날의 주도주, 누가 봐도 강한 놈": 12시 전 고가 15% + 대금 1,500억 = 결승 진출(q),
   //  그 뒤(오전·오후 상관없이) 결승선 고가 20% + 누적 대금 2,000억이면 주도주 확정("그놈들이 2,000억 터져야 인정").
@@ -122,7 +122,7 @@
         s.max = lv; if (lv === 5) s.cm = m;
         if (m >= 550) {
           const n = esc(D.names[x.c]);
-          if (lv === 5) ev.push({ m, k: "cf", c: x.c, t: `<b>${n}</b> 주도주 확정`, s: `대금 ${fmtA(x.a)} · 고가 +${x.hi.toFixed(1)}%` });
+          if (lv === 5) ev.push({ m, k: "cf", c: x.c, t: `<b>${n}</b> 20% + 2,000억 돌파`, s: `대금 ${fmtA(x.a)} · 고가 +${x.hi.toFixed(1)}%` });
           else if (lv === 4) ev.push({ m, t: s.q ? `<b>${n}</b> 결승 진출(12시 전 15% + 1,500억)` : `<b>${n}</b> 20% 돌파, ${m < 720 ? "대금 미달" : "12시 지남"}` });
           else if (lv === 3) ev.push({ m, t: `<b>${n}</b> 준결승 진출(15%)` });
         }
@@ -225,7 +225,7 @@
     const key = [...SIM.events].reverse().find((e) => e.k && m - e.m <= (playing ? 12 : 10));
     TOAST = key || null;
     const tE = $("rcToast");
-    if (key) { tE.innerHTML = `<span class="k">${key.k === "cf" ? "주도주 확정" + (TH(key.c) ? " · " + esc(TH(key.c)) : "") : "1등 역전"}</span><span class="n">${esc(D.names[key.c])}</span><span class="s">${key.s || ""}</span>`; tE.classList.add("on"); }
+    if (key) { tE.innerHTML = `<span class="k">${key.k === "cf" ? "20%+2,000억 돌파" + (TH(key.c) ? " · " + esc(TH(key.c)) : "") : "1등 역전"}</span><span class="n">${esc(D.names[key.c])}</span><span class="s">${key.s || ""}</span>`; tE.classList.add("on"); }
     else tE.classList.remove("on");
     // 경기 기록
     const evs = SIM.events.slice().reverse(), n = showAllLog ? evs.length : 4;
@@ -249,7 +249,7 @@
     return `<h4>${dLabel(D.date)} 마감 (NXT 20:00 포함)</h4><div class="h">오늘의 경기 결과</div>`
       + live.slice(0, 3).map((x, i) => `<div class="row" style="border-left:5px solid ${tcol(x.c)}"><div><div class="rk">${i + 1}등${TH(x.c) ? " · " + esc(TH(x.c)) : ""}</div><div class="n">${x.r >= 29.5 && !D.isNew.has(x.c) ? '<span class="up">상</span>' : ""}${esc(D.names[x.c])}</div><div style="margin-top:4px">${badge(x.c, x.a, SIM.m)}</div></div><div class="m"><em${x.r < 0 ? ' class="dn"' : ""}>${sg(x.r)}</em><br>${fmtA(x.a)}</div></div>`).join("")
       + (ar.length ? `<div class="tm">오늘 돈이 간 테마</div><div class="tb">${ar.map((a) => `<i style="width:${(a[1] / tot) * 100}%;background:${TC[a[0]] || "#c4c7cc"}"></i>`).join("")}</div><div class="tl">${ar.map((a) => `<span style="color:${TC[a[0]] || "#c4c7cc"}">■</span> <b>${esc(a[0])}</b> ${fmtA(a[1])}`).join("&nbsp;&nbsp;")}</div>` : "")
-      + `<div class="note">주도주 확정 순서: ${conf.map((c) => esc(D.names[c]) + " " + fmtT(st[c].cm)).join(", ") || "없음(12시 전 15% + 1,500억 → 20% + 2,000억 종목 없음)"}${nn.length ? "<br>" + nn.join(", ") + "은 상장 첫날이라 신규 상장 표시" : ""}</div>`;
+      + `<div class="note">20%+2,000억 돌파 순서: ${conf.map((c) => esc(D.names[c]) + " " + fmtT(st[c].cm)).join(", ") || "없음(12시 전 15% + 1,500억 → 20% + 2,000억 종목 없음)"}${nn.length ? "<br>" + nn.join(", ") + "은 상장 첫날이라 신규 상장 표시" : ""}</div>`;
   }
 
   // ── 자료 받기 ─────────────────────────────
