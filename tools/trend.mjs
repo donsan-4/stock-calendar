@@ -229,9 +229,37 @@ if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) {
   console.log("NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 이 없어 수집을 건너뜁니다. (저장소 Settings → Secrets 에 등록)");
   process.exit(3);
 }
-let old = {};
+let old = {}, restored = null;
 if (oldPath) {
-  try { const o = JSON.parse(await readFile(oldPath, "utf8")); if (!o.demo && o.mode === COUNT_MODE) for (const k of o.keywords || []) old[k.id] = k; else console.log("세는 기준이 바뀌어 기록을 처음부터 다시 쌓습니다."); } catch {}
+  // 2026-12-19 사고: 지난 기록을 못 불러온 걸 "{}"로 받아 '기준이 바뀜'으로 보고 기록을 통째로 지웠음
+  // → 파일을 못 읽거나 깨졌으면 이번 회차는 건너뜀(기존 기록 그대로). 기록을 지우는 건 mode 가 실제로 다를 때만
+  let o;
+  try { o = JSON.parse(await readFile(oldPath, "utf8")); } catch (e) { console.error("이전 기록을 못 읽어 이번 회차는 건너뜁니다:", e.message); process.exit(4); }
+  restored = o.restored || null;
+  if (o.demo || (o.mode && o.mode !== COUNT_MODE)) console.log("세는 기준이 바뀌어 기록을 처음부터 다시 쌓습니다.");
+  else if (!o.mode && process.env.TREND_FRESH !== "1") { console.error("이전 기록이 비어 있어 이번 회차는 건너뜁니다(처음부터 쌓으려면 TREND_FRESH=1)."); process.exit(4); }
+  else for (const k of o.keywords || []) old[k.id] = k;
+}
+// 한 번만: 지워지기 전 기록(스냅샷)에서 빠진 날짜·시간 칸을 다시 채움. RESTORE_TAG 가 바뀔 때만 다시 돎
+const RESTORE_TAG = "2026-12-19-wipe";
+if (process.env.RESTORE_PATH && restored !== RESTORE_TAG) {
+  try {
+    const snap = JSON.parse(await readFile(process.env.RESTORE_PATH, "utf8"));
+    if (snap.mode === COUNT_MODE) {
+      const cut = kstDate(snap.updated); // 스냅샷 날짜 전날까지는 하루치가 다 찬 값이라 스냅샷 값을 씀
+      let n = 0;
+      for (const s of snap.keywords || []) {
+        const k = old[s.id];
+        if (!k) continue;
+        k.days = { ...(k.days || {}) }; k.hours = { ...(k.hours || {}) }; k.pre = { ...(k.pre || {}) };
+        for (const [d, v] of Object.entries(s.days || {})) if (d < cut) { k.days[d] = v; n++; }
+        for (const [h, v] of Object.entries(s.hours || {})) if (!(h in k.hours)) k.hours[h] = v;
+        for (const [d, v] of Object.entries(s.pre || {})) if (d < cut || !(d in k.pre)) k.pre[d] = v;
+      }
+      restored = RESTORE_TAG;
+      console.log(`지워지기 전 기록 복구: 일별 ${n}칸`);
+    }
+  } catch (e) { console.warn("복구 스냅샷을 못 읽음:", e.message); }
 }
 if (cachePath) { try { leadCache = JSON.parse(await readFile(cachePath, "utf8")); } catch {} }
 const keywords = [];
@@ -247,7 +275,7 @@ for (const kw of KEYWORDS) {
   }
 }
 if (!ok) { console.error("모든 키워드 수집 실패"); process.exit(1); }
-await writeFile(out, JSON.stringify({ updated: now, mode: COUNT_MODE, keywords }));
+await writeFile(out, JSON.stringify({ updated: now, mode: COUNT_MODE, restored, keywords }));
 if (cachePath) {
   for (const [k, v] of Object.entries(leadCache)) if (now - v[1] > DAY) delete leadCache[k]; // 1일 지난 확인 결과 정리
   await writeFile(cachePath, JSON.stringify(leadCache));

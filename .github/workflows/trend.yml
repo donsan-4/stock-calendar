@@ -46,8 +46,17 @@ jobs:
           echo "relay=yes" >> "$GITHUB_OUTPUT"
           for i in 1 2; do
             [ "$i" -gt 1 ] && sleep 1800
-            git fetch -q origin trend-data 2>/dev/null && git show FETCH_HEAD:trend.json > /tmp/old.json || echo "{}" > /tmp/old.json
+            # 지난 기록 불러오기: 실패하면 기록을 지우지 말고 이번 회차만 건너뜀 (12-19 fetch 멈춤으로 전 기록 삭제 사고)
+            got=""
+            for t in 1 2 3; do
+              timeout 90 git fetch -q origin trend-data && git show FETCH_HEAD:trend.json > /tmp/old.json && { got=1; break; }
+              echo "[$i] 지난 기록 불러오기 실패($t/3)"; sleep 20
+            done
+            [ -n "$got" ] || { echo "[$i] 지난 기록을 못 불러와 이번 회차는 건너뜀(기록 보존)"; continue; }
             git show FETCH_HEAD:lead-cache.json > /tmp/out-cache.json 2>/dev/null || echo "{}" > /tmp/out-cache.json
+            # 한 번만: 12-19 05:23 지워지기 직전 기록(trend-data 커밋 29d3f55c)으로 빠진 날짜 채움 (trend.mjs RESTORE_TAG)
+            gh api "repos/${REPO}/contents/trend.json?ref=29d3f55c41b307f90837f066f60080e14fa66a75" -H "Accept: application/vnd.github.raw" > /tmp/restore.json 2>/dev/null || rm -f /tmp/restore.json
+            export RESTORE_PATH=/tmp/restore.json
             rm -rf /tmp/out && mkdir -p /tmp/out
             cp /tmp/out-cache.json /tmp/out/lead-cache.json
             node tools/trend.mjs /tmp/out/trend.json /tmp/old.json /tmp/out/lead-cache.json || { echo "[$i] 수집 실패"; continue; }
