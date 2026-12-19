@@ -184,6 +184,22 @@
   const AMT_C = new WeakMap(), LIM_C = new WeakMap();
   const amtMap = (sn) => { let m = AMT_C.get(sn); if (!m) { m = new Map([...(sn.vw || []), ...(sn.view || []), ...(sn.s || []), ...(sn.up || []), ...(sn.nws || [])].map((r) => [r[0], r[3]])); AMT_C.set(sn, m); } return m; };
   const limits = (sn) => { let a = LIM_C.get(sn); if (!a) { a = [...(sn.s || []), ...(sn.up || []), ...(sn.nws || []), ...(sn.view || []), ...(sn.vw || [])].filter((r) => r[2] >= LIMIT && r[2] <= 30.5).map((r) => r[0]); LIM_C.set(sn, a); } return a; };
+  // 반도체 대형주(12-18): 늘 '반도체 대형주' 카드로 따로 묶는 종목
+  const MEGA = new Set(["삼성전자", "삼성전자우", "SK하이닉스", "SK스퀘어"]);
+  // 종목 하나의 테마 목록(12-18 사용자 "빨간 삼각 누르면 테마분류 나오게, 여러 테마가 있잖아 종목마다"):
+  //  오늘 카드 테마(cur) → 사람 고정 → 30일 장마감 → 9개월 특징테마 → 5년 표 → 긴 이력 → 자동 분류 → 업종 표, 같은 이름은 한 번만
+  function themesOf(name, W, d, cur) {
+    const D = dict(W, d), n = D.fix[name] ? name : base(name), out = [];
+    const add = (t) => { const c = canon(t); if (c && !out.includes(c) && !/개별|신규상장|대형주/.test(c)) out.push(c); };
+    add(cur); add(D.fix[n]);
+    (D.lead.get(n) || []).forEach(add);
+    (D.recent.get(n) || []).forEach(add);
+    const h = D.hist[n]; (Array.isArray(h) ? h : h ? [h] : []).forEach(add);
+    (D.long?.get(n) || []).forEach(add);
+    add(D.auto[name]?.th || D.auto[n]?.th);
+    add(D.sec.get(n));
+    return out.slice(0, 10);
+  }
   function build(file, W, nw, at) {
     const snaps = (file?.snaps || []).filter((x) => x.s?.length && (!at || x.t <= at));
     const cur = snaps[snaps.length - 1];
@@ -214,6 +230,8 @@
     const PRE = file.src === "pre" || /프리마켓/.test(file.market || "");
     const UP_MIN = PRE ? 1 : 2, HOT = PRE ? 3 : 5;
     for (const r of cur.s) if (r[2] >= UP_MIN) pool.set(r[0], r); // 2% 미만은 '오르는 테마'라 보기 어려워 뺌
+    // 12-18 사용자 "1번도 하고"(티마 '반도체대형주' 카드): 삼성전자·SK하이닉스 같은 반도체 대형주는 오르든 내리든 따로 한 카드로 → 테마 카드가 대형주 대금에 안 묻힘
+    for (const r of cur.s) if (MEGA.has(r[1]) && !pool.has(r[0])) pool.set(r[0], r);
     for (const r of cur.up || []) if (!pool.has(r[0]) && r[2] >= 5 && r[3] >= 300) pool.set(r[0], r);
     // 오늘 [특징주] 기사가 난 종목은 5%↑ + 대금 30억↑(상한가는 대금 상관없이, 코난테크 점상 2.5억처럼)면 넣음(12-08 사용자 "코난테크·솔트룩스·셀바스AI 얘넨 재료 이슈에도 있을텐데?")
     //  kis.mjs snap이 radar-news의 sw 종목을 멀티시세로 붙인 줄(nws) + 등락률 상위 중 뉴스 있는 종목
@@ -243,6 +261,10 @@
       const big = !ipo && rate < 5 && amt >= bigMin;
       stocks.push({ big, code, name, rate, amt, high: high ?? null, open: open ?? null, low: low ?? null, price: price || null, upT: upT.get(code) || null, am: am.has(code), e930: e930.has(code), inflow, aft, c, ipo, th: c.lock || c.list[0] || null, news: nw?.[name]?.title ? nw[name] : null });
     }
+    // 반도체 대형주 카드(12-18): MEGA 종목 + 5% 미만 대형주(3,000억↑) 중 테마가 반도체인 것(삼성전기 등) → 테마 돈·카드·대형주 칸에서 빼고 따로
+    const mega = [];
+    for (let i = stocks.length - 1; i >= 0; i--) { const x = stocks[i]; if (!x.ipo && (MEGA.has(x.name) || (x.big && canon(x.th) === "반도체"))) { mega.unshift(x); stocks.splice(i, 1); } }
+    mega.sort((a, b) => b.amt - a.amt);
     // 여러 후보 종목: 오늘 테마별 돈(확정 종목 + 지금 배정)으로 되풀이해 굳힘
     for (let it = 0; it < 4; it++) {
       const money = new Map();
@@ -377,9 +399,10 @@
     solo.push(...ipo);
     // 12-15 사용자 "실시간조회순위에서는 분류가 돼야지": 카드 대금 하한(cardMin)에 걸려 카드엔 안 뜨는 작은 종목도 엔진이 정한 오늘 테마를 앱 조회순위·카드 검사에 넘김
     //  (위메이드맥스 106억·마크로젠 86억이 카드에서 빠져 조회순위는 옛 기록 테마로 가던 일). 검사로 빠진 종목(kick)은 null
-    const all = Object.fromEntries(stocks.filter((x) => !x.ipo).map((x) => [x.name, x.c.kick ? null : x.th || null]));
-    const amtOf = Object.fromEntries(stocks.map((x) => [x.name, x.amt]));
-    return { date: file.date, t: cur.t, past: past?.t || null, themes, minor, solo, bigs, ipo, all, amtOf, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
+    const all = Object.fromEntries([...stocks, ...mega].filter((x) => !x.ipo).map((x) => [x.name, x.c.kick ? null : x.th || null]));
+    const amtOf = Object.fromEntries([...stocks, ...mega].map((x) => [x.name, x.amt]));
+    const megaCard = mega.length ? { name: "반도체 대형주", mega: true, sum: mega.reduce((t, x) => t + x.amt, 0), stocks: mega, why: null } : null;
+    return { date: file.date, t: cur.t, past: past?.t || null, themes, minor, solo, bigs, ipo, mega: megaCard, all, amtOf, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
   }
   const clean = (t) => String(t || "").replace(/^(\s*[\[【(〈<][^\]】)〉>]{1,24}[\]】)〉>]\s*)+/, "").replace(/^\s*특징주\s*[:\-·]?\s*/, "").trim();
 
@@ -472,5 +495,5 @@
     return out;
   }
 
-  G.Radar = { build, compare, canon, alerts, alertsGen, dict, cands, clean };
+  G.Radar = { build, compare, canon, alerts, alertsGen, dict, cands, clean, themesOf, MEGA };
 })(typeof window !== "undefined" ? window : globalThis);

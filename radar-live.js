@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261219-rc3";
+  const V = "20261219-th";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -58,15 +58,32 @@
     return `<span class="db${cur < o ? " dn" : ""}"><i class="w" style="left:${pos(l)}%;width:${pos(h) - pos(l)}%"></i><i class="bd" style="left:${a}%;width:${Math.max(1.2, b - a)}%"></i><i class="z"></i></span>`;
   }
   const naver = (code) => `https://m.stock.naver.com/domestic/stock/${code}/total`;
-  function row(x) {
-    const ul = isUL(x.rate);
-    return `<li class="${ul ? "ul" : ""}"><a class="stk${x.am ? " am" : ""}${x.e930 ? " e930" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a><span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
-      + `<span class="p">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${x.amt > 0 ? money(x.amt) : ""}</span>${dayBar(x)}</li>`;
+  // 12-18 사용자 "빨간 삼각 표시 한번 누르면 테마분류 나오게, 여러 테마가 있잖아 종목마다": 이름 앞 빨간 삼각 → 그 종목 테마 목록(오늘 카드 테마 먼저)
+  let thOpen = "";
+  function thPop(x, th) {
+    if (!window.Radar?.themesOf || !FILE) return "";
+    const L = window.Radar.themesOf(x.name, window, FILE.date, th && !/개별|신규상장|대형주/.test(th) ? th : x.th);
+    return `<div class="th-pop"><span class="tp-h">${esc(x.name)} 테마</span>${L.length ? L.map((t, i) => `<span class="tp-c${i === 0 ? " on" : ""}">${esc(t)}</span>`).join("") : `<span class="tp-n">분류 기록이 아직 없어요</span>`}</div>`;
   }
+  function row(x, th) {
+    const ul = isUL(x.rate), op = thOpen === x.name;
+    return `<li class="${ul ? "ul" : ""}${op ? " tp-open" : ""}"><span class="nm"><button type="button" class="tht" data-n="${esc(x.name)}" aria-label="${esc(x.name)} 테마 보기" aria-expanded="${op}"></button><a class="stk${x.am ? " am" : ""}${x.e930 ? " e930" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a></span><span class="r${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
+      + `<span class="p${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${x.amt > 0 ? money(x.amt) : ""}</span>${dayBar(x)}${op ? thPop(x, th) : ""}</li>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest?.("#rdLive .tht");
+    if (!b) return;
+    e.preventDefault();
+    const n = b.dataset.n, li = b.closest("li"), was = li.classList.contains("tp-open");
+    document.querySelectorAll("#rdLive li.tp-open").forEach((x) => { x.classList.remove("tp-open"); x.querySelector(".th-pop")?.remove(); x.querySelector(".tht")?.setAttribute("aria-expanded", "false"); });
+    thOpen = was ? "" : n;
+    if (!was) { const th = li.closest(".rd-card")?.dataset.th || ""; const x = { name: n, th: (window.RD_TH_ALL || {})[n] || "" }; li.classList.add("tp-open"); b.setAttribute("aria-expanded", "true"); li.insertAdjacentHTML("beforeend", thPop(x, th)); }
+    const box = document.getElementById("rdLive"); if (box) html = box.innerHTML;
+  });
   // 카드는 늘 세 칸(머리·재료·종목): 나란히 놓인 두 카드의 칸 높이를 맞춤(12-09 사용자 "두 칸 높이 맞춰라", radar.css subgrid)
   function card(t, i) {
     const why = t.why ? (t.why.link === "" ? `<span class="rd-why">${esc(t.why.title)}</span>` : `<a class="rd-why" href="${/^https?:\/\//i.test(t.why.link || "") ? esc(t.why.link) : "radar.html"}" target="_blank" rel="noopener">${esc(t.why.title)}</a>`) : `<span class="rd-why rd-why0"></span>`;
-    return `<article class="rd-card${i === 0 ? " top" : ""}" style="--tc:${tc(t.name)}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks)}</div></article>`;
+    return `<article class="rd-card${i === 0 ? " top" : ""}${t.mega ? " mega" : ""}" data-th="${esc(t.name)}" style="--tc:${t.mega ? "var(--line-strong)" : tc(t.name)}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks, t.name)}</div></article>`;
   }
   // 테마 수급(12-08 사용자 "카드 밑 바, 순매수 빨강 순매도 파랑" → "한 화면(카드 안)에 하지 말고"): 카드 아래 따로 한 칸
   //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
@@ -106,11 +123,11 @@
       + L.map((x) => `<div class="rf-r"><span class="th" style="--tc:${tc(x.t.name)}"><i></i>${esc(x.t.name)}</span>${cols.map((k) => cell(x.sum[k])).join("")}</div>`).join("")
       + `<p class="rf-ft">${at ? "되감기와 상관없이 지금 기준 · " : ""}카드에 든 종목(최대 6개) 순매수 합, 억 · ${I.kind === "close" ? "장 마감 잠정(저녁까지 조금 바뀔 수 있음)" : "장중 추정치(외인·기관만, 하루 5번, 마감과 차이 큼)"}</p></div>`;
   }
-  function list(st) {
-    const xs = st.slice(0, MAXS);
-    if (xs.length <= ROWS) return `<ol class="rd-ls">${xs.map(row).join("")}</ol>`;
+  function list(st, th) {
+    const xs = st.slice(0, MAXS), rw = (x) => row(x, th);
+    if (xs.length <= ROWS) return `<ol class="rd-ls">${xs.map(rw).join("")}</ol>`;
     const pg = [];
-    for (let i = 0; i < xs.length; i += ROWS) pg.push(`<ol class="rd-ls">${xs.slice(i, i + ROWS).map(row).join("")}</ol>`);
+    for (let i = 0; i < xs.length; i += ROWS) pg.push(`<ol class="rd-ls">${xs.slice(i, i + ROWS).map(rw).join("")}</ol>`);
     // PC(마우스)는 밀 수 없으니 점·‹ › 버튼을 눌러 넘김(12-08 사용자 "PC에선 어떻게 스와이프해?")
     return `<div class="rl-pw"><div class="rl-pg">${pg.join("")}</div><button type="button" class="rl-nv prev" aria-label="앞 종목" disabled>‹</button><button type="button" class="rl-nv next" aria-label="다음 종목">›</button></div>`
       + `<div class="rl-dots">${pg.map((_, i) => `<button type="button" aria-label="${i + 1}번째 장"${i ? "" : ' class="on"'}></button>`).join("")}</div>`;
@@ -255,15 +272,15 @@
   // 12-18 사용자 "왜 신규상장이 두번째여", "대금으로 보면 아니자니": 빈칸 채운 카드(조회순위 반도체 2.7조 등)가 신규상장(1,083억)보다 뒤에 붙던 것
   //  → 1위(레이더 테마 카드)는 그대로, 2번째부터는 채운 카드까지 모두 대금 순
   const bySum = (out) => (out.length > 1 ? [out[0], ...out.slice(1).sort((a, b) => b.sum - a.sum)] : out);
-  function fillCards(R) {
+  function fillCards(R, N = CARDS) {
     const cn = (t) => { try { return window.Radar.canon(t) || t; } catch (e) { return t; } };
     const out = withIpo(R), has = new Set(out.map((t) => cn(t.name)));
-    const add = (t) => { if (out.length < CARDS && t.stocks.length && !has.has(cn(t.name))) { out.push(t); has.add(cn(t.name)); } };
+    const add = (t) => { if (out.length < N && t.stocks.length && !has.has(cn(t.name))) { out.push(t); has.add(cn(t.name)); } };
     (R.minor || []).forEach(add);
     const V = window.VR_NOW;
-    if (out.length < CARDS && V && FILE && V.date === FILE.date) {
-      const g = new Map();
-      for (const x of V.rows) { if (!x.th || !x.code || x.rate == null) continue; const t = cn(x.th); if (!g.has(t)) g.set(t, []); g.get(t).push(x); }
+    if (out.length < N && V && FILE && V.date === FILE.date) {
+      const g = new Map(), MG = R.mega ? window.Radar.MEGA : null; // 반도체 대형주 카드가 있으면 조회순위 채움에서 그 종목은 뺌(12-18)
+      for (const x of V.rows) { if (!x.th || !x.code || x.rate == null || MG?.has(x.name)) continue; const t = cn(x.th); if (!g.has(t)) g.set(t, []); g.get(t).push(x); }
       [...g.entries()].filter(([, a]) => a.some((x) => x.rate > 0)).sort((p, q) => q[1].length - p[1].length || Math.max(...q[1].map((x) => x.rate)) - Math.max(...p[1].map((x) => x.rate)))
         .forEach(([t, a]) => add({ name: t, sum: a.reduce((s, x) => s + (x.amt > 0 ? x.amt : 0), 0), stocks: [...a].sort((p, q) => q.rate - p.rate).map((x) => ({ ...x, amt: x.amt > 0 ? x.amt : 0 })), why: { title: `조회순위 ${a.length}종목 · 관심은 많은데 돈은 작은 테마`, link: "" } }));
     }
@@ -288,8 +305,16 @@
       + L.map((w) => `<li><b>${esc(w.t)}</b><span class="n">조회 ${w.a.length}종목</span>${w.sum ? `<span class="n">대금 ${money(w.sum)}</span>` : ""}<span class="top">${esc(w.top.name)} <em>+${(+w.top.rate).toFixed(1)}%</em></span></li>`).join("")
       + `</ul></div>`;
   }
+  // 12-18 사용자 "1번도 하고"(티마처럼 반도체 대형주 따로): 카드 4개 다음 줄에 '반도체 대형주' 카드 + 빈칸 하나 더 채움(두 칸 맞춤)
+  function withMega(R, cards, at) {
+    if (!R.mega) return cards;
+    const shown = new Set(cards.map((t) => t.name));
+    const more = at ? [] : fillCards(R, CARDS + 1).filter((t) => !shown.has(t.name)).slice(0, 1);
+    return [...cards, R.mega, ...more];
+  }
   function body(R, at) {
-    const cards = at ? withIpo(R) : fillCards(R);
+    const cards = withMega(R, at ? withIpo(R) : fillCards(R), at);
+    window.RD_TH_ALL = R.all || {};
     return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${cards.map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15% <span class="rd-e9-key">밑줄</span> 9:15 이전 800억+15%</p>`
  + (at ? "" : watch(R, cards)) + alertsHtml(FILE, NEWS, at);
   }
