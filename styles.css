@@ -3813,8 +3813,7 @@ html.ug-lock, html.ug-lock body { overflow: hidden; }
 #rcLive .rc-bt .live { width: 7px; height: 7px; border-radius: 50%; background: #fff; display: inline-block; }
 #rcLive .rc-bt .live.off { opacity: .45; }
 #rcLive .rc-bt b { font-size: 13px; font-weight: 800; }
-#rcLive .rc-ctl .row { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
-#rcLive .rc-ctl .row #rcAtT { margin-right: auto; }
+#rcLive .rc-ctl .row { display: flex; gap: 8px; }
 
 #rcLive .rc-ctl #rcAtT { flex: none; font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700; }
 #rcLive .rc-ctl .rc-play { flex: none; }

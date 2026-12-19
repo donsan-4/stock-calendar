@@ -200,7 +200,7 @@
     const show = SIM.order.map((c) => byc[c]).filter(Boolean), seen = new Set(show.map((x) => x.c));
     const smooth = playing;
     show.forEach((x, i) => {
-      let L = lanes[x.c]; const ty = i * 62 + 26;
+      let L = lanes[x.c]; const ty = i * (EMB ? 48 : 62) + 26; // 앱 칸은 줄 간격 좁게(12-19 사용자 "5등까지 한 화면에")
       if (!L) { L = lanes[x.c] = { y: ty, el: document.createElement("div") }; L.el.className = "lane"; L.el.innerHTML = '<div class="lrk"></div><div class="tail"></div><div class="dot"></div><div class="pill"></div>'; trk.appendChild(L.el); }
       L.y = smooth ? L.y + (ty - L.y) * 0.2 : ty; L.el.style.top = L.y + "px"; L.el.style.opacity = 1;
       L.el.querySelector(".lrk").textContent = String(i + 1).padStart(2, "0");

@@ -114,10 +114,21 @@
 /* 12-19 사용자 캡처: 배지가 줄바꿈으로 '예정'만 떨어짐 → 통째로 */
 .rc-wrap .rc-beta { white-space: nowrap; display: inline-block; }
 /* 12-19 시간 막대 눈금(9:30·12:00·14:40·15:20·18:00·19:00), 누르면 그 시각으로 */
-.rc-wrap .rc-sw { position: relative; flex: 1; min-width: 0; padding-bottom: 30px; }
+.rc-wrap .rc-sw { position: relative; flex: 1; min-width: 0; }
 .rc-wrap .rc-sw input[type=range] { width: 100%; margin: 0; display: block; }
-.rc-wrap .rc-tk { position: absolute; left: 0; right: 0; top: 22px; height: 30px; }
+/* 눈금은 막대 밑에 자리 차지(폰마다 막대 높이가 달라 겹치던 것 — 12-19 캡처에서 19:00이 다시보기 버튼에 걸림) */
+.rc-wrap .rc-tk { position: relative; height: 28px; margin-top: 6px; }
 .rc-wrap .rc-tk button { position: absolute; top: 0; transform: translateX(-50%); padding: 0 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 10.5px; font-weight: 700; line-height: 14px; cursor: pointer; font-variant-numeric: tabular-nums; }
 .rc-wrap .rc-tk button::before { content: ""; position: absolute; left: 50%; top: -5px; width: 1px; height: 4px; background: var(--line-strong); }
 .rc-wrap .rc-tk button.lo { top: 14px; }
 .rc-wrap .rc-tk button.lo::before { top: -19px; height: 18px; }
+/* 12-19 사용자 "5등까지 한 화면에": 앱 칸은 줄 간격 48px·이름표 작게·시간 막대 한 줄 */
+.rc-emb .track { height: 270px; }
+.rc-emb .lane { height: 46px; }
+.rc-emb .pill { top: 21px; padding: 1px 8px; font-size: 11.5px; }
+.rc-emb .pill .a { font-size: 10.5px; }
+.rc-emb .rc-vs { padding: 12px 14px 10px; }
+.rc-emb .rc-ctl { padding: 10px 12px 4px; }
+.rc-emb .rc-ctl .row { gap: 8px; align-items: flex-start; }
+.rc-emb .rc-ctl #rcAtT { min-width: 38px; font-size: 12.5px; line-height: 22px; text-align: left; margin: 0; }
+.rc-emb .rc-ctl .rc-play { flex: none; font-size: 12px; padding: 5px 10px; border-radius: 99px; line-height: 1.2; }
