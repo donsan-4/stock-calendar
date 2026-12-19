@@ -3,7 +3,7 @@
  *        키움이 오늘 자료가 아니면 한투 kis-latest(+kis-tail, 15:31 뒤 kis-after) — 12-18부터 한투도 통합 대금
  *  규칙(12-19 사용자 확정): 09:10부터 대금 500억↑+고가 8%↑ 입장(그날 유지). 단계(고가, 한 번 오르면 유지) 예선 8 / 본선 10 / 준결승 15 / 결승 20(대금 미달) / 결승 진출 = 12시 전 고가 15% + 대금 1,500억, 주도주 확정 = 결승 진출 뒤 고가 20% + 대금 2,000억(12-19 사용자)
  *  순위: 확정 > 준결승 이상+대금 1,000억 > 나머지(지금 8% 아래면 맨 아래 묶음), 묶음 안에선 누적 대금. 3~5등은 5분 유지돼야 자리 바꿈
- *  화면: 1·2등 대결 카드(일봉 막대·돈싸움) / 지금 돈이 가는 테마 / 경기장 레인(가로 = 등락률 비선형, 꼬리 = 대금) / 경기 기록 / 경기 결과
+ *  화면: 1·2등 대결 카드(일봉 막대) / 지금 돈이 가는 테마 / 경기장 레인(가로 = 등락률 비선형, 꼬리 = 대금) / 경기 기록 / 경기 결과
  *  매수 신호 아님: '확정'은 돈이 몰렸다는 사실 표시, 추천·매수 말투 금지
  */
 (() => {
@@ -190,10 +190,7 @@
     $("rcDay").innerHTML = `<span class="live${onAir || playing ? "" : " off"}"></span>${m > 930 ? (EMB ? "NXT " : "연장전 · NXT ") : ""}${EMB ? "" : dLabel(D.date)}${playing && !EMB ? " 다시보기" : ""}`;
     // 1·2등
     $("rcA").innerHTML = side(live[0], 1, m); $("rcB").innerHTML = side(live[1], 2, m);
-    const sa = live[0]?.a || 0, sb = live[1]?.a || 0, tot = sa + sb || 1;
-    $("rcTa").style.width = (sa / tot) * 100 + "%"; $("rcTb").style.width = (sb / tot) * 100 + "%";
-    $("rcTal").textContent = live[0] ? `${D.names[live[0].c]} ${Math.round((sa / tot) * 100)}%` : "";
-    $("rcTbl").textContent = live[1] ? `${Math.round((sb / tot) * 100)}% ${D.names[live[1].c]}` : "";
+    // 12-19 사용자 "돈싸움 꼭 필요하냐" → 뺌(카드에 대금이 이미 있음)
     // 지금 돈이 가는 테마(+8% 이상 종목 대금, 상위 3)
     {
       const g = {}; const up = live.filter((x) => x.r >= ENTER_H); up.forEach((x) => { const t = TH(x.c) || "개별"; g[t] = (g[t] || 0) + x.a; });
