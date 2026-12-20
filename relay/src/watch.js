@@ -377,6 +377,17 @@ export const TREE = [
         const p = Math.round((r.remaining / r.limit) * 100);
         return { lv: p > 20 ? "ok" : p > 5 ? "warn" : "bad", v: `남은 ${p}% (${r.remaining}/${r.limit})` };
       } },
+      // 12-21: 비공개(조직) 저장소 요청은 /rate_limit 과 다른 칸에서 셈 → 실제 요청의 응답 머리로 봄. 08:4x 에 이 칸이 0이 돼 화면 시세 중계가 403 이었음
+      { id: "ghrate-md", name: "GitHub 한도(비공개 시세 저장소)", run: async (c) => {
+        if (!mdOn(c.env)) return { lv: "off", v: "비공개 중계 꺼짐" };
+        const r = await fetch(`https://api.github.com/repos/${c.env.DATA_REPO}`, { headers: { "User-Agent": "donsan-watch", Accept: "application/vnd.github+json", Authorization: `Bearer ${c.env.DATA_TOKEN}` } });
+        const rem = +r.headers.get("x-ratelimit-remaining"), lim = +r.headers.get("x-ratelimit-limit"), reset = +r.headers.get("x-ratelimit-reset");
+        if (!lim) return { lv: "unk", v: `확인 못 함 (HTTP ${r.status})` };
+        const p = Math.round((rem / lim) * 100);
+        const at = reset ? new Date(reset * 1e3 + 9 * 3600e3).toISOString().slice(11, 16) : "";
+        const v = `남은 ${p}% (${rem}/${lim})${p <= 20 && at ? ` · ${at}에 다시 참` : ""}`;
+        return p > 20 ? { lv: "ok", v } : { lv: p > 5 ? "warn" : "bad", v, fix: "다 쓰면 화면 시세 중계·도구 읽기가 막힘. 매분 읽는 곳(kis.mjs 등)을 raw·캐시로 줄일 것" };
+      } },
     ] },
     { id: "expire", name: "열쇠 만료", items: [
       { id: "x-kiwoom", name: "키움 앱키", run: expiry("2027-10-27", "키움 openapi 사이트에서 앱키", "https://openapi.kiwoom.com") },
