@@ -9,3 +9,5 @@ __pycache__/
 *.pyc
 .env
 keys.txt
+/node_modules
+tests/e2e/.raw/

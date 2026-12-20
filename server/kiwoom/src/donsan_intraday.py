@@ -88,6 +88,15 @@ def num(v):
         return 0.0
 
 
+def stk_code(v):
+    """키움 stk_cd → 6자리 종목코드. 12-20 E2E 자료 만들다 찾음: 숫자만 남기던 탓에 영문 섞인 새 코드(다비오 0012G0, 페스카로 0015S0)가
+    '00120'·'00150'으로 잘려 네이버 차트 링크·코드 짝짓기가 틀렸음 → 영문 대문자는 살리고 'A' 머리·'_AL/_NX' 꼬리만 뗌"""
+    s = str(v or "").strip().upper().split("_")[0]
+    if len(s) == 7 and s[0] == "A":
+        s = s[1:]
+    return re.sub(r"[^0-9A-Z]", "", s)[:6]
+
+
 def pick(row, *names):
     for n in names:
         if n in row and str(row[n]).strip() != "":
@@ -124,7 +133,7 @@ def extra(k, api_id, body, name, path="/api/dostk/rkinfo"):
         out = []
         for r in C.first_list(d) or []:
             nm = str(pick(r, "stk_nm")).strip()
-            code = re.sub(r"\D", "", str(pick(r, "stk_cd")))[:6]
+            code = stk_code(pick(r, "stk_cd"))
             if not nm or not code or re.search(BAD, nm):
                 continue
             price = abs(num(pick(r, "cur_prc", "past_curr_prc")))
@@ -207,7 +216,7 @@ def main():
     out = []
     for r in raw:
         name = str(pick(r, "stk_nm")).strip()
-        code = re.sub(r"\D", "", str(pick(r, "stk_cd")))[:6]
+        code = stk_code(pick(r, "stk_cd"))
         if not name or not code or re.search(BAD, name):
             continue
         amt_m = abs(num(pick(r, "trde_prica", "trde_amt", "acc_trde_prica")))  # 백만원
