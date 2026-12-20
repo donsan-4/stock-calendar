@@ -32,7 +32,7 @@ window.AUTONEWS = {
       {"theme":"로봇","title":"피규어 AI 로봇, BMW 차량 3만대 생산 도왔다…공장 실증 마쳤다","url":"https://www.jemin.com/news/articleView.html?idxno=853272","src":"jemin.com","date":"2026-12-19T17:06","lane":"재료","slot":"주도"},
       {"theme":"로봇","title":"보스턴다이내믹스 아틀라스, 현대차 미국 공장서 100번 중 98번 성공","url":"https://www.jemin.com/news/articleView.html?idxno=853278","src":"jemin.com","date":"2026-12-19T17:38","lane":"재료","slot":"주도"},
       {"theme":"로봇","title":"로봇주 된 현대모비스, 기아 시총 턱밑 추격","url":"https://www.hankyung.com/article/2026121894701","src":"한국경제","date":"2026-12-18T17:29","lane":"재료","slot":"주도"},
-      {"theme":"철강·화학","title":"포스코퓨처엠, 4200억원 음극재 공급계약 체결","url":"https://www.sidae.com/article/2026121817380558077","src":"sidae.com","date":"2026-12-18T17:40","lane":"재료","slot":"주도"},
+      {"theme":"2차전지·전기차","title":"포스코퓨처엠, 4200억원 음극재 공급계약 체결","url":"https://www.sidae.com/article/2026121817380558077","src":"sidae.com","date":"2026-12-18T17:40","lane":"재료","slot":"주도"},
       {"theme":"바이오","title":"비만치료제 기술이전 기대감 확산, 제약·바이오주 18일 강세 마감","url":"https://www.gokorea.kr/news/articleView.html?idxno=889785","src":"gokorea.kr","date":"2026-12-18T17:14","lane":"재료","slot":"주도"},
       {"theme":"바이오","title":"FDA, 최초 GLP-1ㆍ아밀린 복합제 '글렘웨이' 승인","url":"http://www.newsmp.com/news/articleView.html?idxno=260027","src":"newsmp.com","date":"2026-12-18T16:26","lane":"재료","slot":"주도"},
       {"theme":"기판·MLCC","title":"대덕전자, 5040억원 규모 반도체용 제품 생산 설비 투자 결정","url":"https://www.datatooza.com/article/20261218161621305952ef391b93_80","src":"데이터투자","date":"2026-12-18T16:16","lane":"재료","slot":"상장사"},
