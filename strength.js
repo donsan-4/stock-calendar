@@ -39,7 +39,13 @@
   // 재료 낱말(라벨을 붙일 만한 기사인지): 이어지는 재료·강한 재료·실적·레포트 + 개발·출시·허가 같은 회사 단위 사건
   const MATERIAL = /수주|납품|공급|계약|선정|채택|퀄|협력|파트너|MOU|증설|양산|착공|합병|인수|M&A|지분|기술수출|기술이전|임상|승인|허가|인증|특허|개발(?!자)|출시|상용화|국산화|탑재|진입|최초|흑자|실적|영업익|영업이익|매출|목표\s*(주)?가|투자의견|유치|투자|샘플|NDA|패스트트랙|매물|최대주주/;
   // 기자 추측(좋은 재료가 아님 — 사용자 원칙 '보는 순간 기대감이 드는 사실 ≠ 기자의 기대·수혜 추측')
-  const SPEC = /기대감?|수혜|가능성|전망|\?|주목받|관심 ?집중|들썩|뜯어보니|이유는/;
+  // 12-21 사용자 "이거 이렇게 라벨링하는게 맞냐": '수주전'(따낸 게 아니라 경쟁 중)·'~할까'·'~터지나' 같은 물음꼴, '주목'도 추측
+  const SPEC = /기대감?|수혜|가능성|전망|\?|주목|관심 ?집중|들썩|뜯어보니|이유는|수주전|수주 경쟁|까[\s:…"'”’]|[까나]["'”’]?\s*$/;
+  // 주가 반응 기사(12-09 사용자 원칙 '업황·시장·주가 반응 기사는 라벨 없음', 12-21 마이크론 '장중 11%↓…메모리주 약세'에 신연확 셋 다 붙은 사고)
+  //  등락률·장중·시간외·약세·급락·상한가·'O만원선 올라서' 같은 시세 꼴, [증시키워드]·[특징주] 같은 모음 기사
+  const REACT = /\d+(\.\d+)?\s*%\s*(↓|↑|급락|급등|하락|상승|폭락|폭등|약세|강세|올라|내려|떨어|뛰|빠)|장중|시간외|장 ?초반|약세|강세|급락|폭락|하락 ?전환|상한가|하한가|신고가|신저가|주가[^…]{0,6}(급등|급락|상승|하락|폭락|폭등|뛰|빠|↑|↓)|\d[\d,]*(만\s*[\d,]*)?원(선)?\s*(…|\.\.\.|올라|돌파|회복|찍|터치|넘|붕괴|반납)|\[(증시키워드|특징주|주가|마감|시황)/;
+  // 나쁜 소식(해지·철회·유찰·거부·중단 등): '좋은 재료' 라벨 대상 아님(12-21)
+  const NEG = /해지|철회|무산|유찰|거부|중단|좌초|불발|실패|소송|적자\s*(전환|확대|지속)|하향|감소|부진|쇼크/;
   const STRONG_TYPES = /수주|납품|공급\s*계약|공급사|단독 공급|낙찰|선정|채택|퀄\s*테스트|퀄 통과|최종 승인|인수|합병|M&A|기술수출|FDA[^…]{0,6}(승인|허가)|세계 최초|독점/;
 
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -74,7 +80,7 @@
   }
 
   // 제목 맨 앞 "회사명, ~" 꼴의 주어 (종목 사전에 없는 회사도 잡으려고). 사람·나라·기관은 뺌
-  const NOT_CO = /^(美|中|日|韓|北|英|EU|미국|중국|일본|한국|북한|정부|당국|여야|국회|트럼프|머스크|젠슨|시진핑|김정은|파월|대통령|외교|국방|산업부|금융위|금감원|한은|기재부|증권가|업계|외신|전문가)|(시|군|구|도|부|청|처|위|원|당|대|팀|국)$/;
+  const NOT_CO = /^(美|中|日|韓|北|英|EU|미국|중국|일본|한국|북한|정부|당국|여야|국회|트럼프|머스크|젠슨|시진핑|김정은|파월|대통령|외교|국방|산업부|금융위|금감원|한은|기재부|증권가|업계|외신|전문가)|(시|군|구|도|부|청|처|위|원|당|대|팀|국|단체|협회|노조|조합)$/;
   function subjectOf(title) {
     const m = String(title).replace(/^\s*(\[[^\]]{1,10}\]\s*)+/, "").match(/^([A-Za-z0-9가-힣&·.\- ]{2,15}?)\s*[,，]\s/);
     if (!m) return null;
@@ -144,7 +150,9 @@
     const keys = keysOf(title, names);
     const companies = names.filter((x) => keys.has(x));
     const subj = subjectOf(title);
-    if (subj && !companies.some((x) => subj.includes(x) || x.includes(subj))) { companies.unshift(subj); keys.add(subj); }
+    // 12-21: 제목 주어가 해외 빅네임(마이크론·엔비디아 등)이면 국내 종목으로 치지 않음 — 빅네임 자체 소식(실적·주가)에 라벨이 붙던 원인
+    const bigSubj = subj && BIG.some((w) => subj === w || subj.startsWith(w));
+    if (subj && !bigSubj && !companies.some((x) => subj.includes(x) || x.includes(subj))) { companies.unshift(subj); keys.add(subj); }
 
     // 이전 기사 중 같은 소식 / 같은 키워드
     const sameDays = new Set(), keyDays = new Set(), coDays = new Set();
@@ -227,12 +235,14 @@
     // 화면 라벨: 2점 이상인 항목. 단 '신선'은 종목·재료가 있는 기사만 (정치·사건 기사가 '처음 나온 소식'이라고 다 붙지 않게)
     // 라벨은 '진짜 재료'에만(2026-12-09 사용자): 종목(또는 빅네임+수주·공급 같은 강한 재료)이 있고, 재료 낱말이 있고, 기자 추측(수혜·기대·가능성·?)이 아닐 때.
     // 업황 통계·시장 기사·정책·사건 기사엔 안 붙임. 사람이 labels.js 에 적은 값은 그대로
-    const isMaterial = !market && (companies.length > 0 || (big0.length > 0 && STRONG_TYPES.test(title))) && MATERIAL.test(title) && !SPEC.test(title);
+    // 12-21: 주가 반응 꼴(REACT)·나쁜 소식(NEG)도 라벨 없음
+    const reactNews = REACT.test(title), bad = NEG.test(title);
+    const isMaterial = !market && !reactNews && !bad && (companies.length > 0 || (big0.length > 0 && STRONG_TYPES.test(title))) && MATERIAL.test(title) && !SPEC.test(title);
     const tags = (market || (!isMaterial && !manual)) ? [] : ["f", "c", "p"].filter((k) => (L?.[k] != null ? +L[k] >= 2 : k === "f" ? f >= 2 && (p >= 1 || companies.length > 0) : (k === "c" ? c : p) >= 2));
-    return { f, c, p, total, pick, top, main, tags, market, material: isMaterial, manual, note: L?.note || "", why, react, companies };
+    return { f, c, p, total, pick, top, main, tags, market, react_news: reactNews, bad, material: isMaterial, manual, note: L?.note || "", why, react, companies };
   }
   const sign = (r) => (r > 0 ? "+" : "") + (+r).toFixed(1);
   const fmtAmt = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조 원` : `${Math.round(v).toLocaleString("ko-KR")}억 원`;
 
-  root.SNP = { score, amountOf, EARN, REPORT, CHAIN, keysOf, subjectOf, BIG, TERMS, MARKET, NAMES: { f: "신선", c: "연속", p: "확장" }, LONG: { f: "신선함", c: "연속성", p: "확장성" } };
+  root.SNP = { score, amountOf, EARN, REPORT, CHAIN, REACT, NEG, SPEC, keysOf, subjectOf, BIG, TERMS, MARKET, NAMES: { f: "신선", c: "연속", p: "확장" }, LONG: { f: "신선함", c: "연속성", p: "확장성" } };
 })(typeof window !== "undefined" ? window : globalThis);
