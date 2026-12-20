@@ -196,6 +196,24 @@ describe("strength.js 신연확 점수(브라우저·서버 공용)", () => {
   });
   test("시황 기사(지수 마감)는 라벨 없음", () => { const s = SNP.score({ title: "코스피 1.2% 상승 마감", url: "u" }, ctx); assert.equal(s.tags.length, 0); assert.equal(s.market, true); });
   test("재료 낱말 없는 기사는 라벨 없음", () => { const s = SNP.score({ title: "오늘 날씨 맑음", url: "u2" }, ctx); assert.equal(s.tags.length, 0); assert.equal(s.material, false); });
+  test("주가 반응·빅네임 자체 소식·나쁜 소식·추측은 라벨 없음(12-21 마이크론 사고)", () => {
+    for (const title of [
+      "마이크론, 사상 최대 실적에도 장중 11%↓…메모리주 약세",
+      "마이크론, AI 호황에 매출 366% 급증…사상 최대 실적에도 시간외 5%↓",
+      "세미파이브 10.62% 상승…2137만달러 규모 반도체 설계 계약",
+      "삼현, 장중 8만8200원 찍고 하락 전환…로봇 양산 성과가 관건",
+      "예스티 3만원선 올라서…삼성전자 장비 공급기한 내년 9월로 연장",
+      "앤트로픽, AI에이전트 '클로드 듀엣' 글로벌 출시",
+      "엔비디아, 중국행 저성능 AI칩 4종까지 공급 중단 통보",
+      "디앤디파마텍, 멧세라에 경구용 비만치료제 기술이전 계약 해지권 행사 통지",
+      "현대모비스·HL만도, CES 2027서 '로봇 부품' 수주전",
+    ]) { const s = SNP.score({ title, url: "https://r/" + title }, ctx); assert.equal(s.tags.length, 0, title); }
+  });
+  test("국내 종목 진짜 재료는 그대로 라벨", () => {
+    for (const title of ["제룡전기, 美 전력사 1조 변압기 수주", "삼성전자, 엔비디아에 HBM4 공급", "제룡전기, 450억원 규모 변압기 공급계약"]) {
+      const s = SNP.score({ title, url: "https://g/" + title }, ctx); assert.ok(s.tags.length > 0, title);
+    }
+  });
   test("사람이 고친 값(labels)이 우선", () => {
     const s = SNP.score({ title: "제룡전기 변압기 수주", url: "https://fix" }, { ...ctx, labels: { "https://fix": { f: 3, c: 0, p: 0 } } });
     assert.ok(s.tags.includes("f")); assert.ok(!s.tags.includes("c")); assert.ok(!s.tags.includes("p"));
