@@ -2,6 +2,7 @@
 // ① 사람 목록(data/premarket.js 그날) 같은 소식 겹침 ② 그날 실제 돈 든 종목(movers 고가 +10%·대금 300억↑) 이름 맞힘을 옛 선별(기록 shown)과 비교
 //   node tools/newspick-eval.mjs 2026-12-14 2026-12-15 …   (ANTHROPIC_API_KEY 필요, 아무것도 안 올림)
 import fs from "node:fs";
+import { mdJson } from "./md.mjs";
 import { aiPick } from "./newspick.mjs";
 import { movedNames } from "./autonews.mjs";
 import { leadWords, listed, movedIn, sameEvent } from "./tgnews.mjs";
@@ -10,6 +11,7 @@ import { sameStory } from "./newsrecall.mjs";
 import { scoreDay, fmtScore } from "./newsscore.mjs";
 
 const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar";
+const mdGet = async (p) => { const j = await mdJson(p, "donsan-newsscore"); if (j == null) throw new Error(`없음 ${p}`); return j; };
 const get = async (u) => { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`${r.status} ${u}`); return r.json(); };
 const P = (() => { const w = {}; new Function("window", fs.readFileSync("data/premarket.js", "utf8"))(w); return w.PREMARKET; })();
 const MOVED_REACT = /특징주|조회공시|투자경고|투자주의|상한가|급등|강세|장 ?초반|장중|주가|↑|\d%\s?(상승|올라|뛰|껑충)/;
@@ -17,10 +19,10 @@ const MOVED_REACT = /특징주|조회공시|투자경고|투자주의|상한가|
 async function targets(date) {
   const names = new Set();
   try {
-    const j = await get(`${RAW}/movers-data/movers/kis-${date}.json`);
+    const j = await mdGet(`movers/kis-${date}.json`);
     for (const x of [...(j.top_rate || []), ...(j.top_amount || [])]) if (x.high_ret >= 10 && x.amt_eok >= 300 && !/스팩|\d호$/.test(x.name)) names.add(x.name);
   } catch {
-    const j = await get(`${RAW}/movers-data/intraday/kis-latest.json`);
+    const j = await mdGet(`intraday/kis-latest.json`);
     if (j.date === date) for (const r of j.snaps.at(-1).s) if ((r[4] ?? r[2]) >= 10 && r[3] >= 300) names.add(r[1]);
   }
   return [...names];
@@ -46,7 +48,7 @@ for (const date of process.argv.slice(2)) {
   const T = await targets(date);
   const row = { date, human: human.length, inPool, old: { n: log.shown.length, sync: ov(log.shown), ev: ovE(log.shown), money: hitNames(log.shown, T).length, hitArt: hitItems(log.shown, T) }, nw: { n: ai.news.length, sync: ov(ai.news), ev: ovE(ai.news), money: hitNames(ai.news, T).length, hitArt: hitItems(ai.news, T) }, targets: T.length };
   // 채점 세 숫자(놓침·선점·잡음, tools/newsscore.mjs)
-  const react = await get(`${RAW}/movers-data/backtest/newsreact/${date}.json`).catch(() => null);
+  const react = await mdGet(`backtest/newsreact/${date}.json`).catch(() => null);
   const sc = (items) => scoreDay({ items, pool: log.live, lists: human, money: T, react });
   row.so = sc(log.shown); row.sn = sc(ai.news);
   rows.push(row);

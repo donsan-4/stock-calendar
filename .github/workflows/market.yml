@@ -22,6 +22,10 @@ permissions:
 concurrency:
   group: market-data
   cancel-in-progress: true
+# 시세 원자료(movers-data) 비공개 저장소 읽기 — tools/md.mjs (12-20)
+env:
+  DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
+
 jobs:
   market:
     runs-on: ubuntu-latest
@@ -73,9 +77,9 @@ jobs:
             cp /tmp/ai-cost.json /tmp/ai-cost-before.json
             rm -rf /tmp/out && mkdir -p /tmp/out
             # 코스피·코스닥 한투 지수(1분) — 야후는 20분 늦고 전일 종가가 틀릴 때가 있음
-            gh api "repos/${REPO}/contents/intraday/kis-tail.json?ref=movers-data" -H "Accept: application/vnd.github.raw" > /tmp/kis-tail.json 2>/dev/null || echo "{}" > /tmp/kis-tail.json
+            node tools/mdcat.mjs intraday/kis-tail.json > /tmp/kis-tail.json 2>/dev/null || echo "{}" > /tmp/kis-tail.json
             # 미장노트 섹터 색(12-10): 키움 미국 등락률·조회순위 티커
-            for f in us-gain us-view; do gh api "repos/${REPO}/contents/intraday/$f.json?ref=movers-data" -H "Accept: application/vnd.github.raw" > /tmp/$f.json 2>/dev/null || echo "{}" > /tmp/$f.json; done
+            for f in us-gain us-view; do node tools/mdcat.mjs intraday/$f.json > /tmp/$f.json 2>/dev/null || echo "{}" > /tmp/$f.json; done
             node tools/market.mjs /tmp/out/market.json /tmp/old.json /tmp/kis-tail.json /tmp/us-gain.json /tmp/us-view.json || continue
             # 미장 회사 소개 말풍선(12-10): 화면에 나오는 티커 중 소개 없는 것만 채움. 0 = 새로 채움, 그 밖 = 예전 파일 그대로
             DESC=0

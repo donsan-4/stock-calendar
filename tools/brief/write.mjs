@@ -8,6 +8,7 @@
 //       data/leaders.js · premarket.js · events.js (저장소), 사장님 문체 샘플 tools/brief/samples/*.md
 // 나온 대본은 render.mjs 가 카드뉴스·영상으로 그림. 사람 확인 전엔 공개하지 않음(publish 단계에서).
 import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
+import { mdJson } from "../md.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, "../..");
 const args = process.argv.slice(2), DRY = args.includes("--dry");
@@ -26,8 +27,8 @@ const addDays = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x
 
 // ── 자료 모으기
 const [market, mvKiwoom, mvKis, tg, kwIntra] = await Promise.all([
-  getJson(`${RAW}/market-data/market.json`), getJson(`${RAW}/movers-data/movers/latest.json`), getJson(`${RAW}/movers-data/movers/kis-latest.json`), getJson(`${RAW}/disclosure-data/tgnews.json`),
-  getJson(`${RAW}/movers-data/intraday/latest.json`),
+  getJson(`${RAW}/market-data/market.json`), mdJson("movers/latest.json", "donsan-brief"), mdJson("movers/kis-latest.json", "donsan-brief"), getJson(`${RAW}/disclosure-data/tgnews.json`),
+  mdJson("intraday/latest.json", "donsan-brief"),
 ]);
 // 장마감 거래대금: 한투(15:45쯤)·키움(16:10쯤) 중 날짜가 최신인 것, 같으면 한투(12-17: 키움 movers는 시장 합계가 틀리고
 // 16시 넘어 NXT 애프터 가격이 섞임 → 한투를 바탕(KRX 종가·시장 합계)으로 두고 종목 대금만 아래에서 키움 통합으로 덮음)

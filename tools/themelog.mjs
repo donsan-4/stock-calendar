@@ -15,6 +15,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { makeThemeOf } from "./themeof.mjs";
+import { mdJson } from "./md.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = process.env.GITHUB_REPOSITORY || "donsan-4/stock-calendar";
@@ -44,7 +45,7 @@ async function ghPut(p, text, msg, sha) {
   });
   if (!r.ok) throw new Error(`올리기 실패 ${p} HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
 }
-const json = async (p, ref = "movers-data") => { const g = await ghGet(p, ref); try { return g ? JSON.parse(g.text) : null; } catch { return null; } };
+const json = async (p, ref = "movers-data") => { if (ref === "movers-data") return mdJson(p, "donsan-themelog"); const g = await ghGet(p, ref); try { return g ? JSON.parse(g.text) : null; } catch { return null; } };
 function runJs(src) { const window = {}; vm.runInNewContext(src || "", { window }); return window; }
 async function mainJs(p) { const g = await ghGet(p, "main"); return runJs(g?.text ?? (fs.existsSync(path.join(ROOT, p)) ? fs.readFileSync(path.join(ROOT, p), "utf8") : "")); }
 const r1 = (v) => Math.round(v * 10) / 10;

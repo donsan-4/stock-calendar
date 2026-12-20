@@ -18,6 +18,10 @@ permissions:
 concurrency:
   group: brief
   cancel-in-progress: false
+# 시세 원자료(movers-data) 비공개 저장소 읽기 — tools/md.mjs (12-20)
+env:
+  DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
+
 jobs:
   brief:
     runs-on: ubuntu-latest

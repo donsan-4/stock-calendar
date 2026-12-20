@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { askJson } from "./claude.mjs";
 import zlib from "node:zlib";
+import { mdJson, mdBuf } from "./md.mjs";
 import { createDecipheriv } from "node:crypto";
 import { newsType } from "./newslabels.mjs";
 import { similar, movedNames } from "./autonews.mjs";
@@ -173,7 +174,7 @@ export async function loadGenius() {
   if (GEN) return GEN;
   const k = process.env.GENIUS_KEY; if (!k) return (GEN = []);
   try {
-    const b = Buffer.from(await (await fetch("https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/genius/picks.enc", { signal: AbortSignal.timeout(30000) })).arrayBuffer());
+    const b = await mdBuf("genius/picks.enc", "donsan-newspick"); if (!b) throw new Error("picks.enc 없음");
     const d = createDecipheriv("aes-256-gcm", Buffer.from(k.trim(), "base64"), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28));
     GEN = JSON.parse(zlib.gunzipSync(Buffer.concat([d.update(b.subarray(28)), d.final()])).toString());
   } catch (e) { console.log("지니어스G 자료 못 읽음", e.message); GEN = []; }
@@ -209,9 +210,9 @@ export async function reactionExamples(date, days = 12) {
   for (let k = 1; k <= days + 6 && up.length + dn.length < 400; k++) {
     const d = new Date(Date.parse(date + "T00:00:00Z") - k * 864e5).toISOString().slice(0, 10);
     try {
-      const r = await fetch(`https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/backtest/newsreact/${d}.json`, { signal: AbortSignal.timeout(10000) });
-      if (!r.ok) continue;
-      for (const x of (await r.json()).news || []) for (const c of x.cos || []) {
+      const j = await mdJson(`backtest/newsreact/${d}.json`, "donsan-newspick");
+      if (!j) continue;
+      for (const x of j.news || []) for (const c of x.cos || []) {
         if (c.h >= 10 && c.amtX >= 2) up.push(`${x.title} → ${c.name} 고가 +${Math.round(c.h)}%`);
         else if (c.h < 3 && c.amtX < 1.2) dn.push(`${x.title} → ${c.name} 고가 ${c.h >= 0 ? "+" : ""}${c.h.toFixed(1)}%`);
       }
