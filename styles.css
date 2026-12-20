@@ -558,6 +558,8 @@ td.rs mark { background: none; color: var(--up); font-weight: 600; }
 .brand-mark.sm { width: 22px; height: 22px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgba(0,0,0,.06); }
 .brand-mark.sm svg { width: 17px; height: 17px; }
 .detail > * { animation: rise .3s cubic-bezier(.2,.7,.2,1) both; }
+/* 화면 밖 큰 칸은 볼 때 그리기(12-20 성능 테스트: 주도테마 탭 전환 그리기 0.43초 → 0.1초) */
+.detail > .rd-live, .detail > .card { content-visibility: auto; contain-intrinsic-size: auto 1000px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
