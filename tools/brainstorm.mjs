@@ -9,6 +9,9 @@ import { costOf } from "./claude.mjs";
 
 const env = process.env;
 const usd = (v) => `$${v.toFixed(3)}`;
+// 시간 상한(12-20 첫 비판 토론이 제미나이 붐빔으로 30분 넘김): 넘으면 새 바퀴를 시작하지 않고 거기까지 정리해서 보냄(작업 시간 초과로 통째로 날아가는 것 방지)
+const T0 = Date.now(), MAX_MIN = +(env.BS_MAX_MIN || 25) || 25;
+const overTime = () => (Date.now() - T0) / 6e4 >= MAX_MIN;
 
 // 가운뎃점은 "AI 티남"(사용자 12-09) → 프롬프트로 막고, 그래도 나오면 쉼표로
 export const clean = (s) => String(s || "").replace(/\s*·\s*/g, ", ").trim();
@@ -94,9 +97,9 @@ async function askGemini(system, user) {
       r = await fetch(`${GBASE}/models/${model}:generateContent`, {
         method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { maxOutputTokens: 8192 } }),
-        signal: AbortSignal.timeout(300000),
+        signal: AbortSignal.timeout(180000),
       }).catch((e) => ({ ok: false, status: 599, text: async () => e.message }));
-      if (r.ok || ![500, 502, 503, 504, 599].includes(r.status)) break;
+      if (r.ok || ![500, 502, 503, 504, 599].includes(r.status) || overTime()) break;
       console.warn(`제미나이 ${model} ${r.status}, ${15 * (a + 1)}초 뒤 다시`);
       await new Promise((ok) => setTimeout(ok, 15000 * (a + 1)));
     }
@@ -146,6 +149,7 @@ async function main() {
   let stopped = "";
   for (let i = 0; i < rounds; i++) {
     if (claudeUsd >= maxUsd) { stopped = `Claude 비용 상한 ${usd(maxUsd)} 도달로 ${i}번째에서 멈춤`; break; }
+    if (overTime()) { stopped = `시간 상한 ${MAX_MIN}분 넘어 ${i}번째에서 멈추고 정리`; break; }
     try {
       turns.push({ who: "Claude", text: await askClaude(sysC, transcript(topic, ctx, turns, "Claude")) });
       turns.push({ who: "제미나이", text: await askGemini(sysG, transcript(topic, ctx, turns, "제미나이")) });
@@ -165,6 +169,7 @@ async function runCritic(topic, ctx, rounds, maxUsd) {
   const turns = []; let stopped = "";
   for (let i = 0; i < rounds; i++) {
     if (claudeUsd >= maxUsd) { stopped = `Claude 비용 상한 ${usd(maxUsd)} 도달로 ${i}번째에서 멈춤`; break; }
+    if (overTime()) { stopped = `시간 상한 ${MAX_MIN}분 넘어 ${i}번째에서 멈추고 정리`; break; }
     try { await criticRound(i); } catch (e) { stopped = `${i + 1}번째에서 끊김(${e.message.slice(0, 80)}), 거기까지 정리`; console.warn(stopped); if (!turns.length) throw e; break; }
   }
   async function criticRound(i) {
