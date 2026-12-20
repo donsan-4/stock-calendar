@@ -102,7 +102,7 @@ const SPEC = `## 출력 형식 (JSON 하나만, 앞뒤 설명 없이)
  "scenes": [ 장면, ... ]}
 장면 종류:
 - {"kind":"hook","kicker":"빨간 꼬리표 2~8자","title":"후킹 제목(\\n로 2줄, 한 줄 9자 안팎)","big":{"k":"숫자 이름","v":"-3.07%"},"sub":"아래 한 줄(궁금증 남기기)","alt":"요약 한 문장"}  ← 반드시 맨 첫 장면. 규칙은 style.md '첫 장(후킹 표지)'
-- {"kind":"numbers","eyebrow":"밤사이 숫자 · 12.4 미국장 마감"}  ← 숫자는 프로그램이 market.json으로 채움. 장전에만 맨 앞에.
+- {"kind":"numbers","eyebrow":"밤사이 숫자 · 12.4 미국장 마감","title":"그날 숫자에 맞는 제목(\\n로 2줄 가능)"}  ← 숫자는 프로그램이 market.json으로 채움. 장전에만 맨 앞에. title 필수: 그날 숫자의 대비를 살린 말(예: "나스닥 올랐는데\\n한국 ETF만 [[-뒷걸음]]"). "방향이 엇갈렸습니다"처럼 매번 쓰는 말 금지, 최근 회차 제목과 겹치지 않게(12-21 사장님 "표현 다양하게").
 - {"eyebrow":"작은 머리말","title":"큰 제목(\\n로 2줄)","small":false,"alt":"이 장면 요약 한 문장","blocks":[블록,...]}
 - {"kind":"end","title":"마무리 인사(\\n 가능)","alt":"돈산 국장노트 donsan.kr"}
 블록(한 장면에 2~4개, 위에서 아래 순서):
@@ -143,6 +143,12 @@ function check(sc) {
     if (!hk.big?.v) err.push("hook 큰 숫자(big) 없음");
   }
   if (mode === "pre" && !JSON.stringify(sc).includes("EWY")) err.push("장전인데 EWY 장면이 없음");
+  // 12-21 사장님 "방향이 엇갈렸습니다 5번 반복, 표현 다양하게": 숫자 장면 제목은 그날 대본이 직접 쓴다
+  for (const [i, s] of (sc.scenes || []).entries()) if (s.kind === "numbers") {
+    const t = String(s.title || "").replace(/\[\[-?|\]\]|~~|\*\*/g, "");
+    if (!t.trim()) err.push(`장면 ${i + 1}: numbers 제목(title) 없음, 그날 숫자에 맞게 직접 쓸 것`);
+    else if (/방향이\s*엇갈렸|전부\s*(상승|하락)으로\s*끝났/.test(t)) err.push(`장면 ${i + 1}: numbers 제목이 매번 쓰던 말("${t}"), 다르게 쓸 것`);
+  }
   // 12-17 사용자 "매일 자동으로 가즈아": 장전엔 브리핑 듣기 대본(audio) 필수. 같은 날 "장후도 ㅇㅇ 오케이" → 장후도 필수
   if (mode === "pre" || mode === "post") {
     const au = String(sc.audio || "").trim(), n = au.replace(/\s/g, "").length;
