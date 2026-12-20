@@ -1,0 +1,1152 @@
+{
+ "date": "2026-12-20",
+ "made": "2026-12-21T08:30",
+ "note": "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억). inertia = 재료 전 가격 대비 D+1·2·3·5 종가 누적 %(c1~c5)·D0~D5 최고 고가(max5)·D5 종가/D0 종가(hold5)·거래대금 흐름(tv, tvKeep=D1~D3 평균÷D0). mkt0 = 반응일 코스피·코스닥 %와 상승장/보합/하락장, mkt5 = D0~D5 지수 누적 %",
+ "count": 38,
+ "withCompany": 14,
+ "withReaction": 0,
+ "news": [
+  {
+   "t": "2026-12-19T07:36",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "관세·통상",
+   "title": "트럼프 “무역 적자 해결 없으면 주한미군 철수할 수밖에”",
+   "url": "https://www.joongang.co.kr/article/25489016",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-19T14:00",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "관세·통상",
+   "title": "트럼프 '900억달러 무역적자' 압박…韓, 반도체 투자·美 에너지 구매로...",
+   "url": "https://www.etoday.co.kr/news/view/2662956",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 2,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 2,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-19T06:25",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "마이크론, 사상 최대 실적에도 장중 11%↓…메모리주 약세",
+   "url": "https://www.yna.co.kr/view/AKR20261219010300009?input=1195m",
+   "label0": {
+    "f": 0,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 0,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": true
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-19T07:07",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "AI·데이터센터",
+   "title": "앤트로픽 주가 12% 급등…시가총액 첫 2조달러 돌파",
+   "url": "https://www.ddaily.co.kr/page/view/2026121907065215547",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-18T18:05",
+   "timing": "장후",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "삼성전기, 엔비디아 ‘루빈’ 기판 내년 양산…샘플 투입식 개최",
+   "url": "https://www.edaily.co.kr/News/Read?newsId=03975366645679832&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article",
+   "label0": {
+    "f": 2,
+    "c": 3,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 3,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "삼성전기",
+     "code": "009150",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-19T08:10",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "\"JP모건, 내년 7월까지 양자내성암호 도입 계획\"",
+   "url": "http://www.opinionnews.co.kr/news/articleView.html?idxno=148612",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-20T11:50",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "양자컴퓨터에 뚫릴라…금융위, 금융권 '암호체계 전환' 공동 대응 추진",
+   "url": "https://www.news1.kr/finance/financial-policy/6392717",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-19T09:30",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "4대 시중은행 모두 개인정보 유출…금융권 'AI 해킹' 비상",
+   "url": "http://www.sisafocus.co.kr/news/articleView.html?idxno=369240",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-19T12:29",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "조선·방산",
+   "title": "[속보] 李 대통령, 트럼프와 정상회담…\"조선협력 구체적 성과에 노력\"",
+   "url": "https://news.tf.co.kr/read/ptoday/2403185.htm",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-20T08:24",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "조선·방산",
+   "title": "HD현대중공업, 페루와 잠수함·상선 공동건조 추진…조선 협력 확대",
+   "url": "https://www.thepublic.kr/news/articleView.html?idxno=332285",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "HD현대중공업",
+     "code": "329180",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-20T14:56",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "2차전지·전기차",
+   "title": "포스코퓨처엠, 4200억원 규모 음극재 수주…글로벌 공급망 경쟁력 입증",
+   "url": "https://www.dkilbo.com/news/articleView.html?idxno=565077",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 2,
+    "tags": [
+     "f",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 2,
+    "tags": [
+     "f",
+     "c",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "포스코퓨처엠",
+     "code": "003670",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-20T08:16",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "내년 D램 가격 40.9%↑…매출 첫 1조달러 돌파 전망",
+   "url": "http://www.hansbiz.co.kr/news/articleView.html?idxno=896313",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 2,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 2,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-20T10:14",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "지정학·유가",
+   "title": "이란 혁명수비대 \"호르무즈 해협서 유조선 4척 폭발\"",
+   "url": "https://www.gukjenews.com/news/articleView.html?idxno=3787318",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-20T11:36",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "금리·환율",
+   "title": "美 10년물 국채금리 5% 육박…ECB 금리 인상에 유럽 국채금리도 급등[디...",
+   "url": "https://biz.heraldcorp.com/article/10974196?ref=naver",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-19T02:23",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "금리·환율",
+   "title": "뉴욕 연은 총재 \"물가 압력, 공급서 수요로…금리 더 높여야\"",
+   "url": "https://www.newspim.com/news/view/20261219000016",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-20T09:51",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "한컴위드 '엑스씨오스', 공인 성능 시험 통과…안면·행위 분석 정확도...",
+   "url": "https://www.mt.co.kr/tech/2026/12/20/2026122009284614151",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "한컴위드",
+     "code": "054920",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-20T10:30",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "미국, '엔비디아 칩' 중국 우회수출 차단…대만 기업 10곳 수출통제 명...",
+   "url": "https://www.asiatoday.co.kr/kn/view.php?key=20261220010008056",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-20T06:11",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "마이크론, 미국내 첫 HBM 패키징공장…한국 장비업계에 새 기회",
+   "url": "https://www.yna.co.kr/view/AKR20261219026300003?input=1195m",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-20T16:28",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "마이크론, ASML에 선급금까지…삼전닉스 EUV 확보전",
+   "url": "https://www.metroseoul.co.kr/article/20261220500507",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-19T17:06",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "로봇",
+   "title": "피규어 AI 로봇, BMW 차량 3만대 생산 도왔다…공장 실증 마쳤다",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=853272",
+   "label0": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-20T11:14",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "로봇",
+   "title": "전장 넘어 피지컬 AI로…LG이노텍, CES서 로봇 부품 첫선",
+   "url": "http://www.newstomato.com/ReadNews.aspx?no=1324807&inflow=N",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "LG이노텍",
+     "code": "011070",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-20T13:00",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "로봇",
+   "title": "현대모비스·HL만도, CES 2027서 '로봇 부품' 수주전",
+   "url": "https://www.bloter.net/news/articleView.html?idxno=681880",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 3,
+    "p": 1,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "현대모비스",
+     "code": "012330",
+     "d0": null,
+     "d1": null
+    },
+    {
+     "name": "HL만도",
+     "code": "204320",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-20T11:24",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "건설·인프라",
+   "title": "현대건설·대우건설, 남태평양서 5조원대 LNG 플랜트 수주",
+   "url": "https://www.segye.com/newsView/20261220504258?OutUrl=naver",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 3,
+    "tags": [
+     "f",
+     "c",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 3,
+    "p": 3,
+    "tags": [
+     "f",
+     "c",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "대우건설",
+     "code": "047040",
+     "d0": null,
+     "d1": null
+    },
+    {
+     "name": "현대건설",
+     "code": "000720",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-19T00:20",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "건설·인프라",
+   "title": "삼성물산, 싱가포르 세노코 가스복합발전소 1조8770억원에 단독 수주",
+   "url": "https://www.thedailypost.kr/news/articleView.html?idxno=118092",
+   "label0": {
+    "f": 3,
+    "c": 1,
+    "p": 3,
+    "tags": [
+     "f",
+     "p"
+    ]
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 3,
+    "tags": [
+     "f",
+     "p"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "삼성물산",
+     "code": "028260",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-18T16:52",
+   "timing": "장후",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "반도체",
+   "title": "대덕전자, 반도체 생산설비에 5040억 투자…자기자본 56%",
+   "url": "https://www.newspost.kr/news/articleView.html?idxno=228651",
+   "label0": {
+    "f": 1,
+    "c": 0,
+    "p": 1,
+    "tags": []
+   },
+   "label": {
+    "f": 1,
+    "c": 0,
+    "p": 1,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "대덕전자",
+     "code": "353200",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-20T12:48",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "전력·에너지",
+   "title": "코트라 “AI發 美 원전 투자 확대…K-원전 기자재 수출 기회”",
+   "url": "https://www.etoday.co.kr/news/view/2663069",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-19T22:04",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "휴네시온, AI 파운데이션 기반 의료 네트워크 위협탐지 플랫폼 공동 개...",
+   "url": "https://zdnet.co.kr/view/?no=20261219220316",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "휴네시온",
+     "code": "290270",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-19T07:34",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "양자컴퓨팅주, 보안·기술주 랠리에 일제히 폭등…아르킷 25%·리게티 17...",
+   "url": "https://www.g-enews.com/view.php?ud=202612190726347361e250e8e188_1",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-20T00:18",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "양자·보안",
+   "title": "마이크로소프트, 암호화 전환 2년 앞당겨…AI 안전법도 촉구",
+   "url": "https://www.tokenpost.kr/news/cryptocurrency/457683",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 1,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-20T06:18",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "증시·정책",
+   "title": "외국인 12조원 매도…코스피 산타랠리 분수령",
+   "url": "https://www.kbmaeil.com/article/20261220500005",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-20T10:17",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "증시·정책",
+   "title": "산타랠리 기다리는 코스피…美 11월 PCE가 최대 분수령",
+   "url": "https://news.tf.co.kr/read/economy/2403242.htm",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-20T08:02",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "자동차",
+   "title": "테슬라 감독형 자율주행 EU 승인 임박…국내 중국산 적용은 별도 인증",
+   "url": "https://www.sentv.co.kr/article/view/sentv202612180157",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-19T16:20",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "우주항공",
+   "title": "스페이스X 스타십, '더블 캐치' 또 도전…1·2단 회수 세계 첫 사례 될까",
+   "url": "https://www.jemin.com/news/articleView.html?idxno=853264",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-20T11:50",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "로봇",
+   "title": "삼현, 장중 8만8200원 찍고 하락 전환…로봇 양산 성과가 관건",
+   "url": "https://www.cbci.co.kr/news/articleView.html?idxno=637885",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "삼현",
+     "code": "437730",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-20T17:27",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "바이오",
+   "title": "글로벌 바이오의약품 시장, 2029년 1조달러 돌파 전망",
+   "url": "https://www.sedaily.com/article/20128905?ref=naver",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": []
+  },
+  {
+   "t": "2026-12-19T07:00",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "우주항공",
+   "title": "[종목+] 인텔리안테크, 美 위성 안테나 초도 물량 연내 공급 완료",
+   "url": "https://www.newspim.com/news/view/20261218000629",
+   "label0": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 1,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "인텔리안테크",
+     "code": "189300",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-19T09:58",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "철강·화학",
+   "title": "포스코·현대제철, EU 열연 공동쿼터 22% 축소…日·베트남 전용물량 확...",
+   "url": "https://sateconomy.co.kr/news/view/1065574453881968",
+   "label0": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": []
+   },
+   "label": {
+    "f": 3,
+    "c": 0,
+    "p": 0,
+    "tags": [],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "현대제철",
+     "code": "004020",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  },
+  {
+   "t": "2026-12-20T15:20",
+   "timing": "휴일",
+   "base": "2026-12-21",
+   "next": null,
+   "source": "auto",
+   "shown": true,
+   "theme": "로봇",
+   "title": "LG이노텍, 로봇용 센서 최초 공개…휴머노이드 ‘클로이드’에도 탑재",
+   "url": "https://www.sedaily.com/article/20128862?ref=naver",
+   "label0": {
+    "f": 2,
+    "c": 1,
+    "p": 0,
+    "tags": [
+     "f"
+    ]
+   },
+   "label": {
+    "f": 2,
+    "c": 2,
+    "p": 0,
+    "tags": [
+     "f",
+     "c"
+    ],
+    "manual": false
+   },
+   "market": false,
+   "companies": [
+    {
+     "name": "LG이노텍",
+     "code": "011070",
+     "d0": null,
+     "d1": null
+    }
+   ]
+  }
+ ]
+}
