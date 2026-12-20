@@ -9,7 +9,7 @@
  *       GET /v1/status?fresh=1  → 지금 다시 점검(전체에서 60초에 한 번만, 아니면 마지막 결과)
  * 화면: donsan.kr/admin.html (admin.js)
  * 시크릿: TELEGRAM_BOT_TOKEN(relay.yml 이 GitHub 시크릿에서 옮겨 넣음), 받는 사람 [vars] ADMIN_CHAT. GitHub 읽기는 GH_TOKEN 또는 DATA_TOKEN(시간 5천 번)
- * 무료 요금제 한도: 한 번 점검에 바깥 요청 약 40번(한도 50) → 항목 늘릴 땐 숫자 확인. 돈 금액은 화면에 안 내고 상한 대비 %만.
+ * 무료 요금제 한도: 한 번 점검에 바깥 요청 약 41번(한도 50) → 항목 늘릴 땐 숫자 확인. 돈 금액은 화면에 안 내고 상한 대비 %만.
  *
  * 항목 고치는 법: 아래 TREE 에 소분류 하나 = { id, name, run(c) } 추가. run 은 { lv, v, fix?, u? } 를 돌려줌(v = 지금 상태 한 줄, fix = 빨강·노랑일 때 할 일, u = 바로 가기 링크)
  */
@@ -122,6 +122,19 @@ function chain(wf, gapMin = 15) {
     return { lv: "bad", v: `이어달리기 끊김 · ${ago(end, c.now)} ${r.conclusion === "failure" ? "실패" : "끝남"}`, fix: "Actions에서 이 워크플로 Run workflow 누르면 다시 이어짐", u };
   };
 }
+// 시험 워크플로: main 에 머지된 뒤 돈 마지막 실행 결과(한 번의 조회로 셋 다 봄)
+function testRun(wf) {
+  return async (c) => {
+    const j = await c.gh("actions/runs?branch=main&event=push&per_page=40");
+    const u = `${ACT}/${wf}`;
+    const r = (j.workflow_runs || []).find((x) => (x.path || "").endsWith("/" + wf));
+    if (!r) return { lv: "off", v: "아직 기록 없음 (다음 머지부터)", u };
+    const t = Date.parse(r.created_at);
+    if (r.status !== "completed") return { lv: "ok", v: `도는 중 (${ago(t, c.now)} 머지분)` };
+    if (r.conclusion === "success") return { lv: "ok", v: `통과 · ${ago(t, c.now)} 머지분` };
+    return { lv: "bad", v: `실패 · ${ago(t, c.now)} 머지분`, fix: "빨간 실행을 열어 깨진 시험 이름 확인 → Claude에게 고쳐 달라고", u: r.html_url || u };
+  };
+}
 // 사이트 응답 속도
 function page(path, { body = false } = {}) {
   return async (c) => {
@@ -219,6 +232,12 @@ export const TREE = [
         if (c.k.m < hm("03:00")) return { lv: "off", v: `01:10 뒤 · 마지막 ${ago(t, c.now)}` };
         return { lv: "warn", v: "오늘 수집 아직 안 됨(자동 재시도 3번)", fix: "Actions → 방문 통계 매일 Run workflow", u: `${ACT}/stats.yml` };
       } },
+    ] },
+    // 시험(12-20): main 에 머지될 때마다 단위 시험·화면 시험(E2E)·사이트 검사가 돌고, 그 마지막 결과를 봄. 바깥 요청 1번
+    { id: "tests", name: "자동 시험(머지 때마다)", items: [
+      { id: "t-unit", name: "핵심 로직 단위 시험", run: testRun("unit.yml") },
+      { id: "t-e2e", name: "화면 끝까지 시험(모바일·PC·다크)", run: testRun("e2e.yml") },
+      { id: "t-smoke", name: "사이트 뜨는지 검사", run: testRun("smoke.yml") },
     ] },
     { id: "fail", name: "실패 기록", items: [
       { id: "fails", name: "최근 24시간 실패한 실행", run: async (c) => {

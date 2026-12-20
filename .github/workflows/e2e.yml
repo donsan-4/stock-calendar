@@ -1,0 +1,20 @@
+name: 화면 끝까지 시험(E2E)
+# 실제 화면을 헤드리스 크롬으로 띄워 모바일·PC × 라이트·다크 4가지로 탭 5개·미장노트 전환을 눌러 봄
+# 바깥 자료는 tests/e2e/fixtures 녹화본(종목 이름·코드는 가짜)으로 바꿔 끼우고 시계를 멈춰서 매번 같은 화면. 네트워크·시크릿 안 씀
+# main 에 머지될 때도 돌아 컨트롤타워(자동 작업 › 자동 시험)에 결과가 뜸
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: node --test "tests/e2e/*.e2e.mjs"

@@ -1,0 +1,111 @@
+{
+ "at": 1797758554278,
+ "kst": "2026-12-20T18:22",
+ "note": "시세 원자료는 가짜 이름·코드로 바꾼 시험 자료(tests/e2e/make-fixtures.mjs)",
+ "files": {
+  "raw.githubusercontent.com/donsan-4/stock-calendar/disclosure-data/tgmood.json": {
+   "status": 200,
+   "file": "30875e529185dbfe.json"
+  },
+  "raw.githubusercontent.com/donsan-4/stock-calendar/trend-data/trend.json": {
+   "status": 200,
+   "file": "ed5eba6cf4e52cbb.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/head": {
+   "status": 200,
+   "file": "78622a82eebe59ab.json"
+  },
+  "raw.githubusercontent.com/donsan-4/stock-calendar/da958f575c213408e797ea5a2658bb285fefce6b/content.json": {
+   "status": 200,
+   "file": "6a8714d679c8b45b.json"
+  },
+  "raw.githubusercontent.com/donsan-4/stock-calendar/8f74ff108dafad5595d81a2944ddcb8574134980/disclosure.json": {
+   "status": 200,
+   "file": "bcaac52bebf305e5.json"
+  },
+  "raw.githubusercontent.com/donsan-4/stock-calendar/a9db0a0383fd9f39069ab0370cdd5b6cdaad16b0/market.json": {
+   "status": 200,
+   "file": "c1b83910eb61f12d.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/themes-auto.json": {
+   "status": 200,
+   "file": "8216efc2864d7a91.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/kw-view.json": {
+   "status": 200,
+   "file": "5558f17786b81ec2.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/kw-pre.json": {
+   "status": 200,
+   "file": "61c6d61b9710e744.json"
+  },
+  "raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/kis-2026-12-20.json": {
+   "status": 404,
+   "file": "203a07577b2f5852.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/ls/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday": {
+   "status": 200,
+   "file": "f264700ca03239b4.json"
+  },
+  "raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/intraday/radar-news-2026-12-20.json": {
+   "status": 404,
+   "file": "da6651d53f97a72a.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/latest.json": {
+   "status": 200,
+   "file": "a193c3abc260cf73.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/kis-latest.json": {
+   "status": 200,
+   "file": "ee3a59610af8f9f4.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/kis-view.json": {
+   "status": 200,
+   "file": "504fb9b2137ea413.json"
+  },
+  "raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/2026-12-20.json": {
+   "status": 404,
+   "file": "ff04afb9282ac9d8.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/kw-flow.json": {
+   "status": 200,
+   "file": "033354858ce63a8d.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/2026-12-18.json": {
+   "status": 200,
+   "file": "3b6ea50669f58aad.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/kis-after.json": {
+   "status": 200,
+   "file": "cdce438168124ce4.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/radar-group-2026-12-18.json": {
+   "status": 200,
+   "file": "cc538aa15ba5e286.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/radar-news-2026-12-18.json": {
+   "status": 200,
+   "file": "87b1cf4f7a9af146.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/radar-theme-2026-12-18.json": {
+   "status": 200,
+   "file": "4a668dfd2687dbdf.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/inv-2026-12-18.json": {
+   "status": 200,
+   "file": "782a1b9a0ab5c478.json"
+  },
+  "raw.githubusercontent.com/donsan-4/stock-calendar/a9db0a0383fd9f39069ab0370cdd5b6cdaad16b0/us-desc.json": {
+   "status": 200,
+   "file": "7e33299ab991b23a.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/us-gain.json": {
+   "status": 200,
+   "file": "cea637db3bd6a5aa.json"
+  },
+  "donsan-relay.donsan.workers.dev/v1/md/bb9464db826210a52ebf32cdbc9b18abf5855d59/intraday/us-view.json": {
+   "status": 200,
+   "file": "afe097ce728ed10d.json"
+  }
+ }
+}
