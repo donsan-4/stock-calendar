@@ -161,6 +161,13 @@ export const TREE = [
       { id: "disc", name: "주요 공시", run: page("/disclosure.html") },
       { id: "trend", name: "뉴스 관심도", run: page("/trend.html") },
     ] },
+    { id: "users", name: "접속", items: [
+      { id: "live", name: "지금 접속(최근 2분 안 기기)", run: async (c) => {
+        const l = await hub(c.env).live(c.now);
+        const at = l.peakAt ? new Date(l.peakAt + 9 * 3600e3).toISOString().slice(11, 16) : "";
+        return { lv: "ok", v: `${l.now}명 · 오늘 최고 ${l.peak || 0}명${at ? ` (${at})` : ""}${l.warm ? "" : " · 방금 세기 시작"}` };
+      } },
+    ] },
     { id: "relay", name: "중계 서버(Cloudflare)", items: [
       { id: "head", name: "최신 자료 번호 나눠 주기", run: async (c) => {
         const t0 = Date.now(); const h = await c.head(); const ms = Date.now() - t0;
@@ -283,6 +290,30 @@ export const TREE = [
   ] },
 ];
 
+// ── 지금 접속(12-20 사용자 "동시접속자수"): 화면이 1분마다 부르는 /v1/head 요청으로 기기 수를 셈 ──
+// 기기 = (한국 날짜 + IP + 브라우저 정보)의 SHA-256 앞 12자리. 원래 IP·정보는 어디에도 안 남기고, 짧은 번호도 Watch 메모리에만 2분 둠(저장소엔 숫자만)
+// 요청마다 Watch 를 부르면 무료 한도(하루 10만)를 먹으니 서버 조각(isolate)마다 모아서 20초에 한 번만 넘김
+const LIVE_MS = 2 * 60e3;
+let pend = new Set(), flushAt = 0;
+async function devId(req, day) {
+  const ip = req.headers.get("CF-Connecting-IP") || "";
+  const ua = req.headers.get("User-Agent") || "";
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${day}|${ip}|${ua}`));
+  return [...new Uint8Array(h).slice(0, 6)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+export async function noteVisit(req, env, ctx) {
+  if (!env.WATCH || !ctx) return;
+  try {
+    const now = Date.now();
+    pend.add(await devId(req, kst(now).day));
+    if (now - flushAt < 20e3 || pend.size === 0) return;
+    flushAt = now;
+    const ids = [...pend];
+    pend = new Set();
+    ctx.waitUntil(hub(env).hit(ids, now).catch(() => {}));
+  } catch {}
+}
+
 const RANK = { bad: 4, unk: 3, warn: 2, ok: 1, off: 0 };
 const worst = (arr) => arr.reduce((w, x) => (RANK[x] > RANK[w] ? x : w), "off");
 
@@ -315,6 +346,26 @@ export const flat = (st) => st.tree.flatMap((b) => b.mids.flatMap((m) => m.items
 
 // ── 보관·알림 판단(Durable Object 하나, 한 줄로 차례 처리) ──
 export class Watch extends DurableObject {
+  // 지금 접속: 기기 번호 → 마지막 시각(메모리만). 오늘 최고치는 저장소에 숫자로
+  async hit(ids, now) {
+    if (!this.seen) this.seen = new Map();
+    for (const id of ids) this.seen.set(id, now);
+    const n = this.liveCount(now);
+    const day = kst(now).day;
+    const pk = (await this.ctx.storage.get("peak")) || {};
+    if (pk.day !== day || n > pk.n) await this.ctx.storage.put("peak", { day, n: pk.day === day ? Math.max(n, pk.n) : n, at: now });
+  }
+  liveCount(now) {
+    if (!this.seen) return 0;
+    let n = 0;
+    for (const [id, t] of this.seen) { if (now - t > LIVE_MS) this.seen.delete(id); else n++; }
+    return n;
+  }
+  async live(now = Date.now()) {
+    const pk = (await this.ctx.storage.get("peak")) || {};
+    const today = pk.day === kst(now).day;
+    return { now: this.liveCount(now), peak: today ? pk.n : 0, peakAt: today ? pk.at : 0, warm: !!this.seen };
+  }
   async last() { return (await this.ctx.storage.get("last")) || null; }
   async events() { return (await this.ctx.storage.get("events")) || []; }
   // 지금 다시 점검 허락(전체에서 60초에 한 번)
@@ -406,6 +457,6 @@ export async function statusRoute(req, env, head, json) {
     await h.save(st);
     fresh = true;
   }
-  const events = await h.events();
-  return json({ ...(st || { at: 0, tree: [] }), events, fresh, now: Date.now() }, 200, 0);
+  const [events, live] = await Promise.all([h.events(), h.live()]);
+  return json({ ...(st || { at: 0, tree: [] }), events, live, fresh, now: Date.now() }, 200, 0);
 }
