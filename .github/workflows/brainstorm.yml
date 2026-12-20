@@ -1,0 +1,83 @@
+# Claude x 제미나이 브레인스토밍(12-20 사용자 "니네둘이 브레인스토밍 할 수 있냐")
+# Actions 탭 → 'Claude x 제미나이 브레인스토밍' → Run workflow → 주제, 주고받을 횟수 넣고 실행
+# 결과는 사장님 텔레 DM으로만(정리 글 + 대화 전체 .md). 저장소 커밋 없음, 로그에 본문 안 찍음
+# 주의: 공개 저장소라 '주제' 입력값은 실행 기록에 보일 수 있음 → 민감한 주제는 짧게 돌려 쓰기
+# tools/brainstorm.mjs 를 고친 PR에서는 짧은 시험 주제로 1번만 돌려 동작 확인
+name: Claude x 제미나이 브레인스토밍
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "주제(예: 1분시황 조회수 두 배로 늘리는 법)"
+        required: true
+      rounds:
+        description: "주고받을 횟수(1~6, 한 번 = Claude 1번 + 제미나이 1번)"
+        default: "3"
+      mode:
+        description: "방식(자유 = 번갈아 의견, 비판 = 제미나이가 개발자/디자이너/국장 유저/미장 유저 눈으로 비판, Claude가 반박·수렴)"
+        type: choice
+        options: ["자유", "비판"]
+        default: "자유"
+      pubkey:
+        description: "(선택) Claude 스레드가 결과를 읽을 공개키(base64 PEM). 넣으면 암호화본을 아티팩트로 남김"
+        default: ""
+      context:
+        description: "돈산 배경 넣기(돈산 = 앱 현황 자료 + 코드 규모)"
+        type: choice
+        options: ["돈산", "없음"]
+        default: "돈산"
+  pull_request:
+    paths: ["tools/brainstorm.mjs", ".github/workflows/brainstorm.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: brainstorm
+jobs:
+  talk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Claude SDK, 오늘 AI 장부(읽기만)
+        run: |
+          npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1
+          node -e 'console.log("ANTHROPIC_SDK="+require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)' >> "$GITHUB_ENV"
+          git fetch -q origin market-data 2>/dev/null && git show FETCH_HEAD:ai-cost.json > /tmp/ai-cost.json 2>/dev/null || echo "{}" > /tmp/ai-cost.json
+      - name: 앱 현황 자료(코드 규모 붙이기)
+        run: |
+          cp tools/brainstorm-ctx/donsan-status.md /tmp/ctx.md
+          { echo; echo "## 코드 규모(자동)"; wc -l app.js styles.css index.html *.js | sort -n | tail -12 | sed 's/^/- /';
+            echo "- tools 스크립트 $(ls tools | wc -l)개, 워크플로 $(ls .github/workflows | wc -l)개, 단위 시험 파일 $(ls tests/*.test.mjs | wc -l)개"; } >> /tmp/ctx.md
+      - name: 브레인스토밍
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          BS_OWNER: "5926081436"
+          BS_TOPIC: "${{ github.event.inputs.topic || '시험, 돈산 앱 하루 방문자를 한 달 안에 늘릴 수 있는 돈 안 드는 방법 하나' }}"
+          BS_ROUNDS: ${{ github.event.inputs.rounds || '1' }}
+          BS_CONTEXT: ${{ github.event.inputs.context || '돈산' }}
+          BS_CONTEXT_FILE: /tmp/ctx.md
+          BS_MODE: ${{ github.event.inputs.mode || '자유' }}
+          BS_MAX_USD: "0.5"
+          AI_COST_FILE: /tmp/ai-cost.json
+        run: node tools/brainstorm.mjs
+      - name: 암호화본(공개키 넣었을 때만, 공개키 주인만 열 수 있음)
+        if: ${{ github.event.inputs.pubkey != '' && github.event.inputs.pubkey != null }}
+        env:
+          PUBKEY: ${{ github.event.inputs.pubkey }}
+        run: |
+          mkdir -p /tmp/enc && echo "$PUBKEY" | base64 -d > /tmp/pub.pem
+          openssl rand -hex 32 > /tmp/k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in /tmp/brainstorm.md -out /tmp/enc/brainstorm.md.enc -pass file:/tmp/k.txt
+          openssl pkeyutl -encrypt -pubin -inkey /tmp/pub.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/k.txt -out /tmp/enc/key.enc
+          rm -f /tmp/k.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.event.inputs.pubkey != '' && github.event.inputs.pubkey != null }}
+        with:
+          name: brainstorm-enc
+          path: /tmp/enc/
+          retention-days: 3
