@@ -430,6 +430,19 @@ function chain(wf, gapMin = 15) {
   };
 }
 __name(chain, "chain");
+function testRun(wf) {
+  return async (c) => {
+    const j = await c.gh("actions/runs?branch=main&event=push&per_page=40");
+    const u = `${ACT}/${wf}`;
+    const r = (j.workflow_runs || []).find((x) => (x.path || "").endsWith("/" + wf));
+    if (!r) return { lv: "off", v: "\uC544\uC9C1 \uAE30\uB85D \uC5C6\uC74C (\uB2E4\uC74C \uBA38\uC9C0\uBD80\uD130)", u };
+    const t = Date.parse(r.created_at);
+    if (r.status !== "completed") return { lv: "ok", v: `\uB3C4\uB294 \uC911 (${ago(t, c.now)} \uBA38\uC9C0\uBD84)` };
+    if (r.conclusion === "success") return { lv: "ok", v: `\uD1B5\uACFC \xB7 ${ago(t, c.now)} \uBA38\uC9C0\uBD84` };
+    return { lv: "bad", v: `\uC2E4\uD328 \xB7 ${ago(t, c.now)} \uBA38\uC9C0\uBD84`, fix: "\uBE68\uAC04 \uC2E4\uD589\uC744 \uC5F4\uC5B4 \uAE68\uC9C4 \uC2DC\uD5D8 \uC774\uB984 \uD655\uC778 \u2192 Claude\uC5D0\uAC8C \uACE0\uCCD0 \uB2EC\uB77C\uACE0", u: r.html_url || u };
+  };
+}
+__name(testRun, "testRun");
 function page(path, { body = false } = {}) {
   return async (c) => {
     const t0 = Date.now();
@@ -587,6 +600,12 @@ var TREE = [
         if (c.k.m < hm("03:00")) return { lv: "off", v: `01:10 \uB4A4 \xB7 \uB9C8\uC9C0\uB9C9 ${ago(t, c.now)}` };
         return { lv: "warn", v: "\uC624\uB298 \uC218\uC9D1 \uC544\uC9C1 \uC548 \uB428(\uC790\uB3D9 \uC7AC\uC2DC\uB3C4 3\uBC88)", fix: "Actions \u2192 \uBC29\uBB38 \uD1B5\uACC4 \uB9E4\uC77C Run workflow", u: `${ACT}/stats.yml` };
       }, "run") }
+    ] },
+    // 시험(12-20): main 에 머지될 때마다 단위 시험·화면 시험(E2E)·사이트 검사가 돌고, 그 마지막 결과를 봄. 바깥 요청 1번
+    { id: "tests", name: "\uC790\uB3D9 \uC2DC\uD5D8(\uBA38\uC9C0 \uB54C\uB9C8\uB2E4)", items: [
+      { id: "t-unit", name: "\uD575\uC2EC \uB85C\uC9C1 \uB2E8\uC704 \uC2DC\uD5D8", run: testRun("unit.yml") },
+      { id: "t-e2e", name: "\uD654\uBA74 \uB05D\uAE4C\uC9C0 \uC2DC\uD5D8(\uBAA8\uBC14\uC77C\xB7PC\xB7\uB2E4\uD06C)", run: testRun("e2e.yml") },
+      { id: "t-smoke", name: "\uC0AC\uC774\uD2B8 \uB728\uB294\uC9C0 \uAC80\uC0AC", run: testRun("smoke.yml") }
     ] },
     { id: "fail", name: "\uC2E4\uD328 \uAE30\uB85D", items: [
       { id: "fails", name: "\uCD5C\uADFC 24\uC2DC\uAC04 \uC2E4\uD328\uD55C \uC2E4\uD589", run: /* @__PURE__ */ __name(async (c) => {

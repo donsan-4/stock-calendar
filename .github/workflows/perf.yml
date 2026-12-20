@@ -66,13 +66,13 @@ jobs:
             const p=o.perf||{}; const s=(id)=>(p.results||[]).find(r=>r.id===id)||{};
             fs.writeFileSync("/tmp/line.json",JSON.stringify({at:o.at,ok:p.ok,load:s("kr-load").ms,tbt:s("kr-load").tbt,leaders:s("kr-tab-leaders").ms,l1000:(o.load?.stages||[]).find(x=>x.users===1000)?.p95??null})+"\n");
           ' 
-          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           rm -rf /tmp/pd && mkdir /tmp/pd && cd /tmp/pd
           if git ls-remote --exit-code "https://github.com/${{ github.repository }}.git" perf-data >/dev/null; then
             git clone -q --depth 1 --branch perf-data "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" .
           else git init -q -b perf-data && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"; fi
           cp /tmp/latest.json latest.json
           cat /tmp/line.json >> history.jsonl; tail -n 400 history.jsonl > h && mv h history.jsonl
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -qm "성능 테스트 $(TZ=Asia/Seoul date '+%F %H:%M')" && git push -q origin HEAD:perf-data && echo "올림"
       - name: 통합 테스트 결과
         if: steps.perf.outcome == 'failure'
