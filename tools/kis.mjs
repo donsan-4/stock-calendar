@@ -14,6 +14,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { mdJson, mdWrite, mdList } from "./md.mjs";
+import { kwFresh, kwAlign } from "./kwalign.mjs";
 
 const HOST = "https://openapi.koreainvestment.com:9443";
 const KEY = process.env.KIS_APP_KEY, SECRET = process.env.KIS_APP_SECRET;
@@ -318,8 +319,8 @@ async function snap() {
     console.log(`NXT 대금 더함 ${nxa.size}/${codes.length}종목`);
   } catch (e) { console.log(`NXT 대금 실패(KRX만): ${e.message}`); }
   // 실시간 대조(12-18 사용자 "이거 실시간으로 체크해라"): 키움 서버(intraday/latest.json, ka10032 = KRX+NXT 통합 대금)와 매분 비교,
-  //  우리 값이 5% 넘게 작으면(키움 값은 최대 3분 묵을 수 있어 작은 쪽만) 키움 값으로 바로잡고 snapshot.amtchk에 남김(점검 알림이 읽음). 키움 자료가 3분 넘게 묵었으면 대조 안 함
-  let amtchk = null;
+  //  → 12-20부터는 대조가 아니라 키움 값으로 맞춤(아래 kwAlign), 몇 개가 달랐는지는 snapshot.amtchk에 남김. 키움 자료가 3분 넘게 묵었으면 한투 그대로
+  let amtchk = null, KW_CODES = new Set();
   try {
     const kw = await ghRead("intraday/latest.json");
     const ks = kw && kw.date === day ? (kw.snaps || []).at(-1) : null;
@@ -335,28 +336,28 @@ async function snap() {
         console.log(`늦게 들어온 키움 조회순위 ${late.length}종목 대금 채움`);
       }
     }
-    if (ks && toM(hm) - toM(ks.t) <= 3) {
-      const ka = new Map();
-      for (const r of ks.s || []) if (r[1] && r[3] > 0) ka.set(r[1], r[3]); // 키움도 등락률 순위 대금은 추정(거래량×가격)이라 대금 순위(s) 값만 정답으로
-      const bad = [];
-      let n = 0;
-      for (const L of [s, up, up2, dn, view, vw, nws]) for (const r of L) {
-        const k = ka.get(r[1]);
-        if (k == null || r[3] == null) continue;
-        n++;
-        if (r[3] < k * 0.95) { if (!bad.some((b) => b[0] === r[1])) bad.push([r[1], r[3], k]); r[3] = k; }
+    // 12-20 사용자 "키움 메인으로 통일": 키움 서버 값(KRX+NXT 통합)이 3분 안쪽이면 키움에 있는 종목은 대금·등락률 전부 키움 값으로(작을 때만 고치던 것 → 늘).
+    //  15:30 뒤 키움 등락률은 NXT 애프터 가격이라 KRX 마감 줄(15:30~15:50)은 등락률만 한투 KRX 마감 값 유지. 키움에만 있는 대금 상위 종목은 s 에 더함
+    const fresh = kwFresh(kw, day, hm);
+    if (fresh) {
+      const al = kwAlign([s, up, up2, dn, view, vw, nws], fresh, { rate: hm < "15:30", vamt });
+      if (al.missing.length) {
+        const hi = new Map();
+        try { for (const x of await multiPrice(al.missing.map((r) => ({ code: r[0] })))) hi.set(x.code, x); } catch (e) { console.log(`키움에만 있는 종목 고가 실패: ${e.message}`); }
+        for (const r of al.missing) { const h = hi.get(r[0])?.high_ret; const hr = Math.max(r[4] ?? -99, h ?? -99, r[2]); s.push([r[0], r[1], r[2], r[3], hr]); al.codes.add(r[0]); }
       }
-      amtchk = { kt: ks.t, n, bad: bad.length, ex: bad.sort((a, b) => b[2] - a[2]).slice(0, 10) };
-      if (bad.length) console.log(`대금 대조: ${bad.length}/${n}종목 키움 통합으로 바로잡음 · ${bad.slice(0, 5).map((b) => `${b[0]} ${b[1]}→${b[2]}억`).join(", ")}`);
-    }
+      KW_CODES = al.codes;
+      amtchk = { kt: al.kt, n: al.n, bad: al.bad, rfix: al.rfix, add: al.missing.length, ex: al.ex };
+      console.log(`키움 맞춤(${al.kt}): 대금 ${al.n}종목 중 ${al.bad}개 5% 넘게 달랐음 · 등락률 ${al.rfix}개 고침 · 키움에만 있던 ${al.missing.length}종목 더함${al.ex.length ? ` · ${al.ex.slice(0, 5).map((b) => `${b[0]} ${b[1]}→${b[2]}억`).join(", ")}` : ""}`);
+    } else console.log("키움 자료 없음·3분 넘게 묵음 → 한투 값 그대로(예비)");
   } catch (e) { console.log(`대금 대조 실패: ${e.message}`); }
   // 12-18 사용자 "왜 두 개 대금 달라": 위에서 등락률 줄도 실제 누적 대금으로 바꿨고, 받은 시각 차이(몇 초)만 남으니 종목마다 가장 최근(큰) 값 하나로 통일
   {
     const mx = new Map();
-    for (const L of [s, up, up2, dn, view, vw, nws]) for (const r of L) if (r[3] != null) mx.set(r[0], Math.max(mx.get(r[0]) || 0, r[3]));
-    for (const [c, a] of vamt) mx.set(c, Math.max(mx.get(c) || 0, a));
+    for (const L of [s, up, up2, dn, view, vw, nws]) for (const r of L) if (r[3] != null && !KW_CODES.has(r[0])) mx.set(r[0], Math.max(mx.get(r[0]) || 0, r[3])); // 키움으로 맞춘 종목은 키움 값 그대로
+    for (const [c, a] of vamt) if (!KW_CODES.has(c)) mx.set(c, Math.max(mx.get(c) || 0, a));
     for (const L of [s, up, up2, dn, view, vw, nws]) for (const r of L) if (mx.has(r[0])) r[3] = mx.get(r[0]);
-    for (const r of vamt) r[1] = mx.get(r[0]);
+    for (const r of vamt) if (mx.has(r[0])) r[1] = mx.get(r[0]);
   }
   s.sort((a, b) => b[3] - a[3]);
   let mkt = null, inv = null;
@@ -609,6 +610,16 @@ async function asnap() {
     // 12-17 사용자(안랩 KRX 3,805억 + NXT 3,822억 = 통합 7,627억인데 앱엔 4천억대): NXT 낮 거래(프리+정규 시간)까지 다 더해 KRX+NXT 통합 대금으로
     rows.push([code, names.get(code), rate, r1(kAmt + (q ? nAmt : 0)), k?.[4] ?? j?.high_ret ?? null, k?.[5] ?? null, k?.[6] ?? null, live ? q.close : k?.[7] ?? j?.close ?? null]);
   }
+  // 12-20 사용자 "키움 메인으로 통일": 애프터도 키움 서버(통합, 20시까지 1분) 값이 3분 안쪽이면 대금·등락률(NXT 현재) 키움 값으로, 키움에만 있는 종목은 더함
+  let kwal = null;
+  try {
+    const fresh = kwFresh(await ghRead("intraday/latest.json"), day, hm);
+    if (fresh && fresh.t >= "15:31") {
+      kwal = kwAlign([rows], fresh, { rate: true });
+      for (const r of kwal.missing) rows.push([r[0], r[1], r[2], r[3], r[4] ?? null, null, null, null]);
+      console.log(`키움 맞춤(${kwal.kt}): 대금 ${kwal.n}종목 중 ${kwal.bad}개 5% 넘게 달랐음 · 등락률 ${kwal.rfix}개 · 더함 ${kwal.missing.length}`);
+    } else console.log("키움 애프터 자료 없음·묵음 → 한투 값 그대로(예비)");
+  } catch (e) { console.log(`키움 맞춤 실패(한투 그대로): ${e.message}`); }
   rows.sort((a, b) => b[3] - a[3]);
   const s = rows.slice(0, 90);
   const after = r1(rows.reduce((a, r) => a + Math.max(0, (nxp.get(r[0])?.amt_eok || 0) - (data.base0[r[0]] ?? 0)), 0));
