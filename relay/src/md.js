@@ -12,7 +12,7 @@
  *   · donsan.kr 화면·앱(Origin)에서 온 요청만 답함. 다른 사이트·주소창·스크립트(Origin 없음)는 403
  *     (Origin 은 마음먹으면 꾸밀 수 있어 "완전 차단"은 아님. 진짜 보호는 원자료가 공개 저장소에 없다는 것)
  *   · 화면이 쓰는 경로만(장중·장마감 최신본, 테마 표). backtest·genius·warn·tgflow 같은 개인 분석·기록은 안 내줌
- *   · GitHub 호출은 번호(sha)마다 목록 1번 + 바뀐 파일만(파일 내용 번호 blob sha 로 영구 캐시) → GitHub 한도 걱정 적음
+ *   · 파일은 raw 주소(번호 고정, REST 한도 안 씀), 폴더 목록만 contents API 5분에 1번(12-21 한도 소진 사고 뒤)
  *
  * 설정: wrangler.toml [vars] DATA_REPO, MD_SERVE(1=켬, 0=끔·스위치) / Worker 시크릿 DATA_TOKEN(비공개 저장소 Contents 읽기)
  *   MD_SERVE 는 .github/workflows/mdsync.yml 이 동기화 뒤 켬(on)·끔(off) — 끄면 화면은 예전 공개 브랜치로 자동 복귀
@@ -41,36 +41,38 @@ export async function privHead(env) {
   return m[1];
 }
 
-// 번호(sha) → { 경로: blob sha } (재귀 목록 1번, 같은 번호는 영구 캐시)
-const trees = new Map();
-async function tree(env, sha) {
-  if (trees.has(sha)) return trees.get(sha);
-  const key = new Request(`https://md.cache/tree/${sha}`);
-  const c = await caches.default.match(key);
-  let map;
-  if (c) map = await c.json();
-  else {
-    const r = await fetch(`https://api.github.com/repos/${env.DATA_REPO}/git/trees/${sha}?recursive=1`, { headers: { ...gh(env), Accept: "application/vnd.github+json" } });
-    if (!r.ok) throw new Error(`tree ${r.status}`);
-    const j = await r.json();
-    map = {};
-    for (const t of j.tree || []) if (t.type === "blob" && (ALLOW.test(t.path) || LS_ALLOW.has(t.path.split("/")[0]))) map[t.path] = t.sha;
-    await caches.default.put(key, new Response(JSON.stringify(map), { headers: { "Cache-Control": "public, max-age=86400" } }));
-  }
-  trees.set(sha, map);
-  if (trees.size > 50) trees.delete(trees.keys().next().value);
-  return map;
-}
-
-async function blob(env, bsha) {
-  const key = new Request(`https://md.cache/blob/${bsha}`);
+// 12-21: GitHub REST 한도(토큰 시간당 5,000) 소진 사고 → 번호(sha)마다 tree·blob API 부르던 것을 없앰
+//  · 파일 = raw.githubusercontent.com/<저장소>/<sha>/<경로> (토큰, REST 한도와 무관, 번호 고정이라 내용 안 바뀜 → 영구 캐시)
+//  · 폴더 목록 = contents API 1번을 5분 캐시(날짜 목록용이라 번호와 상관없이 5분이면 충분)
+async function rawFile(env, sha, p) {
+  const key = new Request(`https://md.cache/raw/${sha}/${p}`);
   const c = await caches.default.match(key);
   if (c) return c.arrayBuffer();
-  const r = await fetch(`https://api.github.com/repos/${env.DATA_REPO}/git/blobs/${bsha}`, { headers: { ...gh(env), Accept: "application/vnd.github.raw" } });
-  if (!r.ok) throw new Error(`blob ${r.status}`);
+  const r = await fetch(`https://raw.githubusercontent.com/${env.DATA_REPO}/${sha}/${p}`, { headers: { "User-Agent": "donsan-relay", Authorization: `token ${env.DATA_TOKEN}` } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`raw ${r.status}`);
   const buf = await r.arrayBuffer();
-  await caches.default.put(key, new Response(buf, { headers: { "Cache-Control": "public, max-age=604800" } }));
+  await caches.default.put(key, new Response(buf, { headers: { "Cache-Control": "public, max-age=86400" } }));
   return buf;
+}
+
+const lsMem = new Map();
+async function listDir(env, dir) {
+  const slot = Math.floor(Date.now() / 300000);
+  const mem = lsMem.get(dir);
+  if (mem && mem.slot === slot) return mem.names;
+  const key = new Request(`https://md.cache/ls/${dir}/${slot}`);
+  const c = await caches.default.match(key);
+  let names;
+  if (c) names = await c.json();
+  else {
+    const r = await fetch(`https://api.github.com/repos/${env.DATA_REPO}/contents/${dir}?ref=movers-data`, { headers: { ...gh(env), Accept: "application/vnd.github+json" } });
+    if (!r.ok) { if (mem) return mem.names; throw new Error(`ls ${r.status}`); }
+    names = (await r.json()).filter((x) => x.type === "file").map((x) => x.name).sort();
+    await caches.default.put(key, new Response(JSON.stringify(names), { headers: { "Cache-Control": "public, max-age=300" } }));
+  }
+  lsMem.set(dir, { slot, names });
+  return names;
 }
 
 // /v1/md/<sha>/<경로>, /v1/ls/<sha>/<폴더>
@@ -85,15 +87,14 @@ export async function mdServe(req, env, pathname, cors) {
   const [, kind, sha, rest] = m;
   const p = decodeURIComponent(rest);
   try {
-    const t = await tree(env, sha);
     if (kind === "ls") {
       if (!LS_ALLOW.has(p)) return err(403, "dir");
-      const names = Object.keys(t).filter((k) => k.startsWith(p + "/") && !k.slice(p.length + 1).includes("/")).map((k) => k.slice(p.length + 1)).sort();
+      const names = await listDir(env, p);
       return new Response(JSON.stringify(names), { headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=300" } });
     }
     if (!ALLOW.test(p)) return err(403, "path");
-    if (!t[p]) return err(404, "not found");
-    const buf = await blob(env, t[p]);
+    const buf = await rawFile(env, sha, p);
+    if (buf == null) return err(404, "not found");
     // 주소에 번호(sha)가 들어 있어 내용이 안 바뀜 → 브라우저가 오래 들고 있어도 됨
     return new Response(buf, { headers: { ...h, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=3600, immutable" } });
   } catch (e) {
