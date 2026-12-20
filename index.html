@@ -28,11 +28,19 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="preconnect" href="https://donsan-relay.donsan.workers.dev" crossorigin />
   <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <!-- 12-20 PageSpeed '렌더링 차단 1.1초': 글꼴 CSS가 화면 그리기를 막지 않게(받는 동안 기본 글꼴, 오면 바꿈) -->
+  <link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" /></noscript>
   <link rel="stylesheet" href="styles.css?v=20261219-emb3" />
   <script>try{var sd=new Date(Date.now()+324e5).toISOString().slice(0,10);window.__dsPrevDay=localStorage.getItem("sc:splash");window.__dsHadSc=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("sc:")===0&&k!=="sc:splash"){window.__dsHadSc=true;break}}if(!/[?&]splash=1/.test(location.search)&&localStorage.getItem("sc:splash")===sd)document.documentElement.classList.add("no-splash");else localStorage.setItem("sc:splash",sd);}catch(e){document.documentElement.classList.add("no-splash");}</script>
   <script>document.documentElement.classList.add("ds-boot");setTimeout(function(){document.documentElement.classList.remove("ds-boot")},4000);</script>
   <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <!-- 12-20 PageSpeed 모바일 LCP 6.4초(1분시황 첫 카드 그림): 시황 목록을 큰 자료 스크립트들 뒤가 아니라 여기서 바로 받기 시작하고,
+       목록이 오면(다시 온 사람은 기억해 둔 목록으로 곧장) 첫 카드 그림을 미리 받음. lesson.js 가 window.__briefP 를 이어받음 -->
+  <script src="data/relay-config.js"></script>
+  <script src="relay.js?v=20261220-md"></script>
+  <script>(function(){var k=new Date(Date.now()+324e5).toISOString().slice(0,10),done={};function pre(list){try{var c=(Array.isArray(list)?list:[]).filter(function(x){return x&&x.date<=k&&x.dir&&x.cards}).sort(function(a,b){return b.date.localeCompare(a.date)||(b.ord||1)-(a.ord||1)})[0];if(!c)return;var u=c.dir+"01.webp";if(done[u])return;done[u]=1;var l=document.createElement("link");l.rel="preload";l.as="image";l.href=u;l.setAttribute("fetchpriority","high");document.head.appendChild(l)}catch(e){}}try{pre(JSON.parse(localStorage.getItem("sc:briefCache")||"[]"))}catch(e){}try{window.__briefP=window.dsFile("brief-data","content.json");window.__briefP.then(pre,function(){})}catch(e){}})();</script>
   <script>/* 국장노트/미장노트 (12-10): 고른 지 6시간 안이면 그대로, 아니면 시간으로 (한국 22:00~07:00 = 미장노트). ?note=us|kr 로 강제 */
   try{var nq=(location.search.match(/[?&]note=(us|kr)/)||[])[1],nn=JSON.parse(localStorage.getItem("sc:note")||"null"),kh=new Date(Date.now()+324e5).getUTCHours(),nv=nq||(nn&&Date.now()-nn.at<216e5?nn.v:(kh>=22||kh<7?"us":"kr"));if(nq)localStorage.setItem("sc:note",JSON.stringify({v:nq,at:Date.now()}));document.documentElement.dataset.note=nv;}catch(e){document.documentElement.dataset.note="kr";}</script>
   <script>/* 화면 밝기(12-10 사용자 "미장은 밤에 많이 하니 야간모드 메인"): 국장노트 = sc:theme(없으면 기기 설정), 미장노트 = sc:themeUs(없으면 다크) */
@@ -281,10 +289,6 @@
   <script src="trendstats.js?v=20261205-1"></script>
   <script src="data/signup-config.js?v=20261207-1"></script>
   <script src="signup.js?v=20261207-2"></script>
-  <script src="data/relay-config.js"></script>
-  <script src="relay.js?v=20261220-md"></script>
-  <!-- 1분 시황 카드 자료를 큰 스크립트(app.js) 돌기 전에 먼저 받기 시작 (12-09 PageSpeed LCP), lesson.js 가 이어받음 -->
-  <script>try{window.__briefP=window.dsFile("brief-data","content.json")}catch(e){}</script>
   <script src="radar-live.js?v=20261220-md"></script>
   <script src="race-live.js?v=20261219-tug"></script>
   <script src="app.js?v=20261220-md"></script>
