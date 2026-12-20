@@ -1,0 +1,52 @@
+# Claude x 제미나이 브레인스토밍(12-20 사용자 "니네둘이 브레인스토밍 할 수 있냐")
+# Actions 탭 → 'Claude x 제미나이 브레인스토밍' → Run workflow → 주제, 주고받을 횟수 넣고 실행
+# 결과는 사장님 텔레 DM으로만(정리 글 + 대화 전체 .md). 저장소 커밋 없음, 로그에 본문 안 찍음
+# 주의: 공개 저장소라 '주제' 입력값은 실행 기록에 보일 수 있음 → 민감한 주제는 짧게 돌려 쓰기
+# tools/brainstorm.mjs 를 고친 PR에서는 짧은 시험 주제로 1번만 돌려 동작 확인
+name: Claude x 제미나이 브레인스토밍
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "주제(예: 1분시황 조회수 두 배로 늘리는 법)"
+        required: true
+      rounds:
+        description: "주고받을 횟수(1~6, 한 번 = Claude 1번 + 제미나이 1번)"
+        default: "3"
+      context:
+        description: "돈산 배경 설명 넣기"
+        type: choice
+        options: ["돈산", "없음"]
+        default: "돈산"
+  pull_request:
+    paths: ["tools/brainstorm.mjs", ".github/workflows/brainstorm.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: brainstorm
+jobs:
+  talk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Claude SDK, 오늘 AI 장부(읽기만)
+        run: |
+          npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1
+          node -e 'console.log("ANTHROPIC_SDK="+require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)' >> "$GITHUB_ENV"
+          git fetch -q origin market-data 2>/dev/null && git show FETCH_HEAD:ai-cost.json > /tmp/ai-cost.json 2>/dev/null || echo "{}" > /tmp/ai-cost.json
+      - name: 브레인스토밍
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          BS_OWNER: "5926081436"
+          BS_TOPIC: ${{ github.event.inputs.topic || '시험: 돈산 앱 하루 방문자를 한 달 안에 늘릴 수 있는 돈 안 드는 방법 하나' }}
+          BS_ROUNDS: ${{ github.event.inputs.rounds || '1' }}
+          BS_CONTEXT: ${{ github.event.inputs.context || '돈산' }}
+          BS_MAX_USD: "0.5"
+          AI_COST_FILE: /tmp/ai-cost.json
+        run: node tools/brainstorm.mjs
