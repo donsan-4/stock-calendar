@@ -441,6 +441,7 @@
     html = b.innerHTML; // 다시 계산(compose) 대신 지금 그린 화면을 그대로 기억
   }
   // 1분 갱신으로 다시 그려도 넘겨 둔 장은 그대로(테마 이름으로 기억)
+  const rdHKey = () => `sc:rdH:${innerWidth > 900 ? "pc" : "m"}`;
   const pgKey = (pg) => pg.closest(".rd-card")?.querySelector(".rd-h b")?.textContent || "";
   const paint = () => {
     const b = document.getElementById("rdLive"); if (!b) return;
@@ -451,7 +452,10 @@
         for (const x of b.querySelectorAll(".rl-pg")) { const k = keep.get(pgKey(x)); if (k) { x.scrollLeft = Math.round(k) * x.clientWidth; dots(x); } }
       }
       b.hidden = false; foldPrev(b);
-    } else b.hidden = true;
+      // 12-20 PageSpeed PC 실제 사용자 CLS 0.34: 이 칸이 자료 받은 뒤 갑자기 생기며 아래 칸을 통째로 밀었음 → 마지막 높이를 기억해 두고 app.js가 그만큼 자리를 미리 잡음(rdHold)
+      b.style.minHeight = "";
+      try { if (b.offsetHeight) localStorage.setItem(rdHKey(), String(b.offsetHeight)); } catch (e) {}
+    } else if (!busy) { b.hidden = true; b.style.minHeight = ""; }
   };
   function dots(pg) {
     const i = Math.round(pg.scrollLeft / (pg.clientWidth || 1)), w = pg.closest(".rl-pw"), n = pg.children.length;

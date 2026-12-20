@@ -754,6 +754,8 @@ function liftTitles(root) {
       // 실시간 주도테마 BETA(12-08 사용자 "장중만 탭 맨 위에 베타로"): 늘 보임(12-08 사용자 "장 끝나도 그대로", 장 밖엔 마지막 거래일 화면)
       const rl = document.createElement("section"); rl.className = "rd-live"; rl.id = "rdLive"; rl.hidden = true; rl.setAttribute("aria-label", "실시간 주도테마 베타");
       el.detail.prepend(rl);
+      // 12-20 화면 밀림: 자료가 오기 전에 지난번 높이만큼 자리를 잡아 둠(radar-live.js paint가 그린 뒤 풀고 새 높이 기억)
+      try { const h = +localStorage.getItem(`sc:rdH:${innerWidth > 900 ? "pc" : "m"}`) || 0; if (h > 0 && h < 3000) { rl.hidden = false; rl.style.minHeight = h + "px"; } } catch (e) {}
       if (typeof window.renderRadarLive === "function") window.renderRadarLive();
       // 실시간 주도주 BETA(12-19 사용자 "오픈되게 해서 넣자"): 실시간 주도테마 바로 밑, 1등 vs 2등 돈의 흐름 중계(전체는 race.html)
       const rc = document.createElement("section"); rc.className = "rd-live rc-live"; rc.id = "rcLive"; rc.hidden = true; rc.setAttribute("aria-label", "실시간 주도주 베타");
