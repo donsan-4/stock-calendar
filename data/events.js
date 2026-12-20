@@ -198,7 +198,7 @@ window.EVENTS = [
   { date: "2027-01-03", title: "마코 루비오 美 국무장관 방한", mark: true, cat: "issue" },
   { date: "2027-01-04", title: "삼성전자, 더 퍼스트 룩(The First Look) 개최", mark: true, cat: "conf" },
   { date: "2027-01-04", title: "2027년 증시 개장 (1시간 늦게 10시 시작)", cat: "index" },
-  { date: "2027-01-08", title: "삼성전자 4분기 잠정실적 (날짜 추정)", mark: true, cat: "earn" },
+  { date: "2027-01-08", title: "삼성전자 4분기 잠정실적 (날짜 추정)", cat: "earn" },
   { date: "2027-01-08", title: "대만) TSMC 12월 매출", mark: true, cat: "earn" },
   { date: "2027-01-08", title: "美) 12월 고용동향보고서", et: "08:30", mark: true, cat: "us" },
   { date: "2027-01-13", title: "美) 12월 소비자물가지수(CPI)", et: "08:30", mark: true, cat: "us" },
