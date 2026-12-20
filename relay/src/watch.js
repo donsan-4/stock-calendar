@@ -181,6 +181,14 @@ export const TREE = [
         return { lv: "ok", v: `${l.now}명 · 오늘 최고 ${l.peak || 0}명${at ? ` (${at})` : ""}${l.warm ? "" : " · 방금 세기 시작"}` };
       } },
     ] },
+    { id: "quota", name: "무료 한도", items: [
+      { id: "reqs", name: "오늘 중계 요청(무료 하루 10만, 09시 초기화)", run: async (c) => {
+        const l = await hub(c.env).live(c.now);
+        const p = Math.round((l.reqs / 100000) * 100);
+        const v = `약 ${l.reqs.toLocaleString()}번 · ${p}%`;
+        return p < 60 ? { lv: "ok", v } : { lv: p < 85 ? "warn" : "bad", v, fix: "넘으면 화면이 GitHub 직접 받기로 바뀌어 느려짐 → Cloudflare Workers 유료($5/월, 하루 한도 없음) 검토", u: "https://dash.cloudflare.com" };
+      } },
+    ] },
     { id: "relay", name: "중계 서버(Cloudflare)", items: [
       { id: "head", name: "최신 자료 번호 나눠 주기", run: async (c) => {
         const t0 = Date.now(); const h = await c.head(); const ms = Date.now() - t0;
@@ -211,6 +219,52 @@ export const TREE = [
       { id: "kis-amt", name: "한투 장중 거래대금", run: fresh({ branch: "movers-data", path: "intraday/kis-latest.json", ok: 5, warn: 12, win: kw("09:03", "15:30"), fix: "Actions → 한투 장중 수집 확인", u: `${ACT}/kis.yml` }) },
       { id: "kis-view", name: "한투 조회순위", run: fresh({ branch: "movers-data", path: "intraday/kis-view.json", ok: 5, warn: 12, win: kw("08:05", "19:58"), fix: "Actions → 한투 장중 수집 확인", u: `${ACT}/kis.yml` }) },
       { id: "kis-inv", name: "테마별 수급(하루 6번)", run: fresh({ branch: "movers-data", path: "intraday/inv-latest.json", ok: 120, warn: 180, win: kw("10:15", "15:30"), fix: "Actions → 한투 장중 수집 확인", u: `${ACT}/kis.yml` }) },
+    ] },
+  ] },
+  { id: "test", name: "테스트(매일)", desc: "느린 폰 기준 속도·버벅임, 화면이 다 뜨는지, 사람 몰릴 때 버티는지", mids: [
+    { id: "integ", name: "통합 테스트", items: [
+      { id: "t-run", name: "오늘 테스트 실행", run: async (c) => {
+        const j = await perfData(c);
+        if (!j) return { lv: "warn", v: "결과 없음", fix: "Actions → 통합·성능 테스트 Run workflow", u: `${ACT}/perf.yml` };
+        const h = (c.now - j.at) / 3600e3;
+        return h < 30 ? { lv: "ok", v: `${ago(j.at, c.now)} 실행` } : { lv: "warn", v: `${ago(j.at, c.now)} 실행(하루 넘음)`, fix: "Actions → 통합·성능 테스트 Run workflow", u: `${ACT}/perf.yml` };
+      } },
+      { id: "t-integ", name: "화면 시나리오 다 통과하는지", run: async (c) => {
+        const p = (await perfData(c))?.perf;
+        if (!p) return { lv: "off", v: "결과 없음" };
+        const bad = (p.results || []).filter((r) => !r.ok);
+        const u = (await perfData(c)).run ? `https://github.com/${REPO}/actions/runs/${(await perfData(c)).run}` : `${ACT}/perf.yml`;
+        return !bad.length ? { lv: "ok", v: `${(p.results || []).length}개 시나리오 통과` } : { lv: "bad", v: `실패: ${bad.map((r) => r.name + (r.checks || []).filter((x) => !x.ok).map((x) => `(${x.name})`).join("")).join(", ").slice(0, 160)}`, fix: "실행 기록에서 실패한 시나리오 확인", u };
+      } },
+    ] },
+    { id: "speed", name: "속도·버벅임(느린 폰 기준)", items: [
+      perfItem("kr-load", "국장노트 첫 화면", "load", "tbt"),
+      perfItem("kr-tab-leaders", "주도테마 탭 전환", "tab", "tbt"),
+      perfItem("kr-tab-news", "당일뉴스 탭 전환", "tab", "tbt"),
+      perfItem("kr-tab-brief", "1분시황 탭 전환", "tab", "tbt"),
+      perfItem("us-switch", "미장노트로 바꾸기", "tab", "tbt"),
+      perfItem("page-radar", "실시간 레이더 첫 화면", "load", "tbt"),
+      { id: "t-slow", name: "가장 느린 요청(파일·API)", run: async (c) => {
+        const p = (await perfData(c))?.perf;
+        const x = p?.slow?.[0];
+        if (!x) return { lv: "off", v: "결과 없음" };
+        const v = `${(x.ms / 1000).toFixed(2)}초 · ${x.u.replace(/^https?:\/\//, "").slice(0, 70)}`;
+        return x.ms < 1500 ? { lv: "ok", v } : { lv: x.ms < 3000 ? "warn" : "bad", v, fix: "이 주소가 늘 느린지 다음 날 결과와 비교" };
+      } },
+    ] },
+    { id: "load", name: "부하(사람 몰릴 때)", items: [
+      { id: "t-load", name: "동시 1,000명일 때 중계 서버 응답", run: async (c) => {
+        const L = (await perfData(c))?.load;
+        const s = (L?.stages || []).find((x) => x.users === 1000) || L?.stages?.at(-1);
+        if (!s) return { lv: "off", v: "결과 없음" };
+        const v = `95%가 ${(s.p95 / 1000).toFixed(2)}초 안 · 오류 ${s.err}번 (동시 ${s.users}명 기준)`;
+        return s.err === 0 && s.p95 < 1500 ? { lv: "ok", v } : { lv: s.errRate < 0.02 && s.p95 < 3000 ? "warn" : "bad", v, fix: "실행 기록에서 어느 주소가 느린지(byPath) 확인" };
+      } },
+      { id: "t-stress", name: "스트레스(복제본, 손으로 실행)", run: async (c) => {
+        const S = (await perfData(c))?.stress;
+        if (!S) return { lv: "off", v: "아직 안 돌림 · Actions에서 stress 켜고 실행", u: `${ACT}/perf.yml` };
+        return { lv: "ok", v: S.breakAt ? `초당 ${S.holds}번까지 버팀(${S.breakAt}번에서 느려짐)` : `초당 ${S.holds}번까지 버팀` };
+      } },
     ] },
   ] },
   { id: "jobs", name: "자동 작업", desc: "GitHub에서 스스로 이어 도는 작업들(끊기면 화면 자료가 멈춤)", mids: [
@@ -313,24 +367,40 @@ export const TREE = [
 // 기기 = (한국 날짜 + IP + 브라우저 정보)의 SHA-256 앞 12자리. 원래 IP·정보는 어디에도 안 남기고, 짧은 번호도 Watch 메모리에만 2분 둠(저장소엔 숫자만)
 // 요청마다 Watch 를 부르면 무료 한도(하루 10만)를 먹으니 서버 조각(isolate)마다 모아서 20초에 한 번만 넘김
 const LIVE_MS = 2 * 60e3;
-let pend = new Set(), flushAt = 0;
+let pend = new Set(), pendN = 0, flushAt = 0;
 async function devId(req, day) {
   const ip = req.headers.get("CF-Connecting-IP") || "";
   const ua = req.headers.get("User-Agent") || "";
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${day}|${ip}|${ua}`));
   return [...new Uint8Array(h).slice(0, 6)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-export async function noteVisit(req, env, ctx) {
+// 12-20 성능 점검: 무료 요금제 하루 10만 요청(영국 자정 = 한국 09:00 초기화)이 진짜 병목 → 모든 요청 수도 같이 셈(서버 조각이 꺼지면 몇 개 덜 셀 수 있음)
+export async function noteVisit(req, env, ctx, isHead) {
   if (!env.WATCH || !ctx) return;
   try {
     const now = Date.now();
-    pend.add(await devId(req, kst(now).day));
-    if (now - flushAt < 20e3 || pend.size === 0) return;
+    pendN++;
+    if (isHead) pend.add(await devId(req, kst(now).day));
+    if (now - flushAt < 20e3) return;
     flushAt = now;
-    const ids = [...pend];
-    pend = new Set();
-    ctx.waitUntil(hub(env).hit(ids, now).catch(() => {}));
+    const ids = [...pend], n = pendN;
+    pend = new Set(); pendN = 0;
+    ctx.waitUntil(hub(env).hit(ids, now, n).catch(() => {}));
   } catch {}
+}
+
+// 테스트 결과(perf-data 브랜치 latest.json, .github/workflows/perf.yml 이 하루 한 번 올림)
+const perfData = (c) => (c._perf ||= c.raw("perf-data", "latest.json").then((t) => (t ? JSON.parse(t) : null)).catch(() => null));
+const PLIM = { load: 3000, tab: 300, tbt: 600 };
+function perfItem(id, name, kind, tk) {
+  return { id: `t-${id}`, name, run: async (c) => {
+    const r = ((await perfData(c))?.perf?.results || []).find((x) => x.id === id);
+    if (!r) return { lv: "off", v: "결과 없음" };
+    const lim = PLIM[kind], ms = r.ms ?? 0, tbt = r[tk] ?? 0;
+    const v = `${(ms / 1000).toFixed(2)}초 · 버벅임 ${tbt}ms (기준 ${lim / 1000}초 · ${PLIM.tbt}ms)`;
+    const lv = ms <= lim && tbt <= PLIM.tbt ? "ok" : ms <= lim * 2 && tbt <= PLIM.tbt * 2 ? "warn" : "bad";
+    return { lv, v, fix: lv !== "ok" ? "느려진 날의 'CPU 많이 쓰는 코드' 확인 → Claude에게 개선 요청" : undefined, u: `${ACT}/perf.yml` };
+  } };
 }
 
 const RANK = { bad: 4, unk: 3, warn: 2, ok: 1, off: 0 };
@@ -366,8 +436,13 @@ export const flat = (st) => st.tree.flatMap((b) => b.mids.flatMap((m) => m.items
 // ── 보관·알림 판단(Durable Object 하나, 한 줄로 차례 처리) ──
 export class Watch extends DurableObject {
   // 지금 접속: 기기 번호 → 마지막 시각(메모리만). 오늘 최고치는 저장소에 숫자로
-  async hit(ids, now) {
+  async hit(ids, now, n0 = 0) {
     if (!this.seen) this.seen = new Map();
+    if (n0) {
+      const ud = new Date(now).toISOString().slice(0, 10); // Cloudflare 무료 한도는 UTC 날짜 기준
+      const rq = (await this.ctx.storage.get("reqs")) || {};
+      await this.ctx.storage.put("reqs", rq.day === ud ? { day: ud, n: rq.n + n0 } : { day: ud, n: n0 });
+    }
     for (const id of ids) this.seen.set(id, now);
     const n = this.liveCount(now);
     const day = kst(now).day;
@@ -383,7 +458,8 @@ export class Watch extends DurableObject {
   async live(now = Date.now()) {
     const pk = (await this.ctx.storage.get("peak")) || {};
     const today = pk.day === kst(now).day;
-    return { now: this.liveCount(now), peak: today ? pk.n : 0, peakAt: today ? pk.at : 0, warm: !!this.seen };
+    const rq = (await this.ctx.storage.get("reqs")) || {};
+    return { now: this.liveCount(now), peak: today ? pk.n : 0, peakAt: today ? pk.at : 0, warm: !!this.seen, reqs: rq.day === new Date(now).toISOString().slice(0, 10) ? rq.n : 0 };
   }
   async last() { return (await this.ctx.storage.get("last")) || null; }
   async events() { return (await this.ctx.storage.get("events")) || []; }

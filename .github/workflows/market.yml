@@ -131,6 +131,13 @@ jobs:
               timeout 30 gh api -X POST "repos/$R/actions/workflows/stats.yml/dispatches" -f ref=main && echo "방문 통계 오늘 실행 걸었음" || echo "방문 통계 걸기 실패"
             else echo "방문 통계 오늘 실행 $st(전체 성공 진행중)"; fi
           fi
+          # 통합·성능 테스트(perf.yml, 12-20): 한국시간 10시 뒤 오늘 실행이 없으면 하루 한 번 걸기(장중 진짜 화면 기준)
+          if [ "$(TZ=Asia/Seoul date +%H)" -ge 10 ]; then
+            since=$(date -u -d "TZ=\"Asia/Seoul\" $(TZ=Asia/Seoul date +%F) 00:00" +%FT%TZ)
+            n=$(timeout 30 gh api "repos/$R/actions/workflows/perf.yml/runs?per_page=5&event=workflow_dispatch&created=>=$since" --jq '.workflow_runs|length' 2>/dev/null || echo "?")
+            if [ "$n" = "0" ]; then timeout 30 gh api -X POST "repos/$R/actions/workflows/perf.yml/dispatches" -f ref=main && echo "성능 테스트 오늘 실행 걸었음" || echo "성능 테스트 걸기 실패"
+            else echo "성능 테스트 오늘 실행 $n"; fi
+          fi
           # 당일뉴스 자동·재료 반응도 같은 이어달리기(12-14 낮 당일뉴스 자동이 서버 끊김으로 4시간 멈춤). 바로 한 번 돌리지 않고(now=false) 다음 시각부터 잇기
           for w in autonews reaction; do
             n=$(timeout 30 gh api "repos/$R/actions/workflows/$w.yml/runs?per_page=5" --jq '[.workflow_runs[]|select(.status!="completed")]|length' 2>/dev/null || echo "?")

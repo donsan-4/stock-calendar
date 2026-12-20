@@ -49,7 +49,8 @@
   window.dsFile = (b, path, asText) => window.dsHead(b)
     .then((s) => (!s ? Promise.reject(0) : sha[b]?.p && sha[b].s === s ? fetch(`${RELAY}/v1/md/${s}/${path}`, { signal: timeout(8000) }) : fetch(`${RAW}${s}/${path}`)))
     .then((r) => (r.ok ? r : Promise.reject(r.status)))
-    .catch(() => pub(b, path))
+    // 12-20 성능 테스트: 파일이 없다는 답(404, 휴장일·장 전 '오늘' 파일 등)이면 공개 브랜치로 또 묻지 않음(헛요청 2번 → 1번)
+    .catch((e) => (e === 404 ? Promise.reject(404) : pub(b, path)))
     .then((r) => (asText ? r.text() : r.json()));
   // 폴더 안 파일 이름 목록(movers-data 만, 예: "intraday") → [이름, …]. 비공개 번호면 중계 서버, 아니면 GitHub API(공개)
   window.dsList = (dir, b = "movers-data") => window.dsHead(b)

@@ -1,0 +1,79 @@
+# 돈산 통합·성능·부하·스트레스 테스트 (12-20 사용자 "performance·load·stress·integration test, 병목 찾고 컨트롤타워에서 관리")
+# · 매일 한 번: market.yml '살아 있나 확인'이 한국시간 10시 뒤 오늘 실행이 없으면 걸어 줌 → 진짜 사이트(donsan.kr)를 느린 폰 기준으로 돌림
+#   + 중계 서버 부하 테스트(동시 300·1,000명, 약 650번 요청 = 무료 하루 10만의 1% 미만)
+# · 결과는 perf-data 브랜치(latest.json + history.jsonl) → 컨트롤타워(relay/src/watch.js)가 읽어 초록·노랑·빨강
+# · 손으로: Actions → "통합·성능 테스트" → Run workflow (stress 켜면 복제본 중계 서버 스트레스 테스트도)
+# · PR(tools/perf 고칠 때): 저장소 화면을 띄워 통합 테스트만(결과 안 올림)
+name: 통합·성능 테스트
+on:
+  workflow_dispatch:
+    inputs:
+      load:
+        description: "중계 서버 부하 테스트(실서버, 약 650번 요청)"
+        type: boolean
+        default: true
+      users:
+        description: "부하 테스트 동시 사용자 단계"
+        default: "300,1000"
+      stress:
+        description: "스트레스 테스트(복제본, 실서버 한도 안 씀)"
+        type: boolean
+        default: false
+  pull_request:
+    paths: ["tools/perf/**", ".github/workflows/perf.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: perf
+  cancel-in-progress: false
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: 통합·성능 테스트(느린 폰 기준)
+        id: perf
+        continue-on-error: true
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then node tools/perf/scenarios.mjs --out perf.json
+          else node tools/perf/scenarios.mjs --base https://donsan.kr --out perf.json; fi
+      - name: 부하 테스트(실서버)
+        if: github.event_name == 'workflow_dispatch' && inputs.load
+        continue-on-error: true
+        run: node tools/perf/load.mjs --users "${{ inputs.users || '300,1000' }}" --sec 15 --out load.json
+      - name: 스트레스 테스트(복제본)
+        if: github.event_name == 'workflow_dispatch' && inputs.stress
+        continue-on-error: true
+        working-directory: relay
+        run: |
+          (npx --yes wrangler@4 dev --port 8787 --ip 127.0.0.1 > /tmp/wd.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8787/v1/health && break; sleep 2; done
+          node ../tools/perf/load.mjs --stress --base http://127.0.0.1:8787 --max 1280 --sec 10 --out ../stress.json
+      - name: 결과 올리기(perf-data 브랜치)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node -e '
+            const fs=require("fs"); const rd=(f)=>{try{return JSON.parse(fs.readFileSync(f,"utf8"))}catch{return null}};
+            const o={at:Date.now(),run:"${{ github.run_id }}",perf:rd("perf.json"),load:rd("load.json"),stress:rd("stress.json")};
+            fs.writeFileSync("/tmp/latest.json",JSON.stringify(o));
+            const p=o.perf||{}; const s=(id)=>(p.results||[]).find(r=>r.id===id)||{};
+            fs.writeFileSync("/tmp/line.json",JSON.stringify({at:o.at,ok:p.ok,load:s("kr-load").ms,tbt:s("kr-load").tbt,leaders:s("kr-tab-leaders").ms,l1000:(o.load?.stages||[]).find(x=>x.users===1000)?.p95??null})+"\n");
+          ' 
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -rf /tmp/pd && mkdir /tmp/pd && cd /tmp/pd
+          if git ls-remote --exit-code "https://github.com/${{ github.repository }}.git" perf-data >/dev/null; then
+            git clone -q --depth 1 --branch perf-data "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" .
+          else git init -q -b perf-data && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"; fi
+          cp /tmp/latest.json latest.json
+          cat /tmp/line.json >> history.jsonl; tail -n 400 history.jsonl > h && mv h history.jsonl
+          git add -A && git commit -qm "성능 테스트 $(TZ=Asia/Seoul date '+%F %H:%M')" && git push -q origin HEAD:perf-data && echo "올림"
+      - name: 통합 테스트 결과
+        if: steps.perf.outcome == 'failure'
+        run: echo "::warning::통합 테스트 실패가 있음 — 위 '통합·성능 테스트' 단계 출력 확인" && exit ${{ github.event_name == 'pull_request' && 1 || 0 }}
