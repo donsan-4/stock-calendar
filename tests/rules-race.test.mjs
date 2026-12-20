@@ -27,7 +27,7 @@ describe("단계 이름표", () => {
     assert.equal(R.STN[5], "20%+2,000억 돌파");
     assert.ok(!R.STN.some((x) => /주도주 확정/.test(x)));
   });
-  test("중계 시작 09:00, 입장 대금 500억", () => { assert.equal(R.START, 540); assert.equal(R.ENTER_A, 500); });
+  test("중계 시작 08:00(NXT 프리, 12-21 사용자 \"8시로 바꿔\"), 입장 대금 500억", () => { assert.equal(R.START, 480); assert.equal(R.ENTER_A, 500); });
 });
 
 describe("표시 도우미", () => {

@@ -1,0 +1,98 @@
+// 실시간 주도주(race.html·앱 칸 공용 race-page.js): 경기 전에 열어 둔 화면이 오늘 경기로 넘어가는지
+//  12-21 사용자 "실시간 주도주 이거 왜 안돌아" → 08:58에 열면 지난 경기(금)를 띄우고, 그 뒤 오늘 자료가 생겨도
+//  다시 열기 전까지 금요일에 멈춰 있었음. 시세는 모두 가짜(종목 이름·코드·숫자), 원자료 안 씀
+import { test, describe, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { serve } from "./server.mjs";
+
+const PREV = "2026-12-18", DAY = "2026-12-21", AT = new Date(`${DAY}T08:58:40+09:00`).getTime();
+const row = (i, rate, amt, hi) => [`9${String(i).padStart(5, "0")}`, `가짜종목${i}`, rate, amt, hi];
+const snap = (t, a) => ({ t, s: [row(1, 12, a, 18), row(2, 9, a * 0.6, 11), row(3, 1, 400, 2)] });
+const day = (date, ts) => ({ date, source: "kiwoom-rest ka10032", unit: "억", snaps: ts.map((t, i) => snap(t, 800 + i * 200)) });
+
+const STUB = `(() => {
+  const get = (p) => { const v = (window.__MD || {})[p]; return v ? Promise.resolve(JSON.parse(JSON.stringify(v))) : Promise.reject(new Error("404 " + p)); };
+  window.dsHead = () => Promise.resolve("stub");
+  window.dsMoversSha = () => Promise.resolve("stub");
+  window.dsFile = (b, p) => b === "movers-data" ? get(p) : Promise.reject(new Error("404"));
+  window.dsMovers = (p) => get(p);
+  window.dsList = (dir) => Promise.resolve(Object.keys(window.__MD || {}).filter((k) => k.startsWith(dir + "/")).map((k) => k.slice(dir.length + 1)));
+})();`;
+
+let S, browser;
+before(async () => { S = serve(); browser = await chromium.launch(); });
+after(async () => { await browser?.close(); S?.close(); });
+
+async function open(url) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "ko-KR", timezoneId: "Asia/Seoul" });
+  const prev = day(PREV, ["09:00", "09:30", "10:00"]);
+  // 경기 전: 오늘 파일은 아직 금요일 것(키움 서버가 08:00~ 정규장 자료를 안 씀)
+  await ctx.addInitScript((md) => { window.__MD = md; }, { "intraday/latest.json": prev, "intraday/kw-tail.json": prev, [`intraday/${PREV}.json`]: prev });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e.message || e)));
+  await page.clock.install({ time: AT });
+  await page.route("**/*", (route) => {
+    const u = route.request().url();
+    if (/\/relay\.js(\?|$)/.test(u)) return route.fulfill({ status: 200, contentType: "text/javascript", body: STUB });
+    if (u.startsWith("http://127.0.0.1")) return route.continue();
+    return route.fulfill({ status: 404, body: "" });
+  });
+  await page.goto(`${S.base}/${url}`);
+  await page.waitForTimeout(1500);
+  return { ctx, page, errors };
+}
+const state = (page) => page.evaluate(() => ({ d: document.getElementById("rcDate").value, empty: document.getElementById("rcEmpty").hidden, clk: document.getElementById("rcClk").textContent }));
+// 오늘 경기 자료가 올라옴 → 1분 갱신 두 번(09:00·09:01 언저리)
+async function todayArrives(page, d = DAY) {
+  const today = day(d, ["09:00", "09:01", "09:02"]);
+  await page.evaluate((t) => { window.__MD["intraday/latest.json"] = t; window.__MD["intraday/kw-tail.json"] = t; }, today);
+  await page.clock.runFor(4 * 60000);
+  await page.waitForTimeout(800);
+}
+
+describe("실시간 주도주: 경기 전에 연 화면", () => {
+  test("08:58에 열면 지난 경기, 오늘 자료가 생기면 다시 안 열어도 오늘로", async () => {
+    const { ctx, page, errors } = await open("race.html");
+    let s = await state(page);
+    assert.equal(s.d, PREV); assert.equal(s.empty, false);
+    await todayArrives(page);
+    s = await state(page);
+    assert.equal(s.d, DAY, "오늘 경기로 안 넘어감");
+    assert.equal(s.empty, true, "'경기 전' 안내가 남아 있음");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+  test("오늘 자료가 아직 없으면 지난 경기 화면 그대로(깨지지 않음)", async () => {
+    const { ctx, page, errors } = await open("race.html");
+    await page.clock.runFor(4 * 60000); await page.waitForTimeout(800);
+    const s = await state(page);
+    assert.equal(s.d, PREV); assert.equal(s.empty, false); assert.equal(s.clk, "10:00");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+  test("08:00 NXT 프리(한투 kis-pre)부터 오늘 경기: 프리 500억+8% 종목이 1등, 09:00 키움 자료로 이어짐", async () => {
+    const { ctx, page, errors } = await open("race.html");
+    const pre = { date: DAY, source: "kis volume-rank NXT", market: "NXT 프리마켓", unit: "억", snaps: ["08:00", "08:20", "08:40"].map((t, i) => ({ t, s: [row(7, 5 + i * 4, 200 + i * 700), row(8, 1, 900)] })) };
+    await page.evaluate((p) => { window.__MD["intraday/kis-pre.json"] = p; }, pre);
+    await page.clock.runFor(2 * 60000); await page.waitForTimeout(800);
+    let s = await state(page);
+    assert.equal(s.d, DAY, "프리 자료가 있는데 오늘로 안 넘어감");
+    assert.equal(s.empty, true);
+    assert.equal(s.clk, "08:40");
+    assert.match(await page.evaluate(() => document.getElementById("rcA").innerText), /가짜종목7/);
+    await todayArrives(page);
+    s = await state(page);
+    assert.equal(s.clk, "09:02");
+    assert.equal(await page.evaluate(() => document.getElementById("rcAt").min), "480");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+  test("사용자가 지난 날짜를 직접 고르면 오늘로 끌고 가지 않음", async () => {
+    const { ctx, page } = await open(`race.html?d=${PREV}`);
+    await todayArrives(page);
+    assert.equal((await state(page)).d, PREV);
+    await ctx.close();
+  });
+});
