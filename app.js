@@ -1654,7 +1654,7 @@ function liftTitles(root) {
     placeFlow();
   }
   // ── 실시간 조회순위(12-07 사용자): 주도테마 탭 맨 위에 조회 상위 1~20위를 테마 색 음영으로 → '지금 돈(관심)이 어디로' 한눈에
-  //    자료 = 한투 HTS 조회 상위 20(1분, kis-latest view) · 키움 실시간 조회순위(5분, latest view) 중 가장 최근 것. ETF·ETN은 뺌
+  //    자료 = 키움 실시간 조회순위(서버 1분, latest·kw-view·kw-pre) 우선, 키움이 5분 넘게 멈추면 한투 HTS 조회 상위(kis-latest·kis-view). ETF·ETN은 뺌
   //    테마 = 1초 종목압축과 같은 분류(최근 30일 장마감 기록 → 기본 업종표), 못 찾으면 회색 '미분류'
   //    색 = 이번 화면에서 종목 수 많은 테마부터 고정 팔레트 순서 (탭 안에서는 같은 테마 = 같은 색)
   const VR_COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6", "#5DBCC0", "#8798E3", "#D08BD6", "#A8B16A"]; // 12-09 사용자 선택: 9~12번째 테마도 색(청록·수레국화·난초·올리브), 13번째부터 회색 // 12-07 사용자: 1위 노랑, 붉은 톤 X, 파스텔 8색(노랑·민트·하늘·라벤더·살구·분홍·연두·모래), 9번째 테마부터 회색. 4색으로 줄인 안은 "헷갈려도 이전 색이 낫다"로 되돌림
@@ -1673,7 +1673,8 @@ function liftTitles(root) {
     if (!cands.length) { box.hidden = true; return; }
     const kw = cands.find((c) => c.kw);
     // 키움 칸 파일이라도 source가 kis…(한투 임시 기록)면 키움으로 안 침(12-08 08:22 사용자 "왜 한 번씩 비어" — 한투 NXT 임시 기록이 kw-view에 섞여 키움 순위와 번갈아 보임)
-    const pick = kw && kw.date === cands[0].date && mins(cands[0]) - mins(kw) <= 2 ? kw : cands[0]; // 12-08 11:10 사용자 "11시5분, 너무 늦어" — 키움은 5분마다라 2분 넘게 뒤처지면 한투(1분)로 // 키움이 3분 넘게 멈추면 한투로(12-07 19:56 사용자 "왜 49분으로 돼 있어" — 노트북이 19:49에 멈춤)
+    // 12-20 사용자 "키움 메인으로 통일": 키움 서버가 1분 수집이라 5분 넘게 멈췄을 때만 한투(전엔 2분 — 키움이 1~2분 늦으면 한투 순위로 튀었다 돌아옴)
+    const pick = kw && kw.date === cands[0].date && mins(cands[0]) - mins(kw) <= 5 ? kw : cands[0]; // 12-08 11:10 사용자 "11시5분, 너무 늦어" — 키움은 5분마다라 2분 넘게 뒤처지면 한투(1분)로 // 키움이 3분 넘게 멈추면 한투로(12-07 19:56 사용자 "왜 49분으로 돼 있어" — 노트북이 19:49에 멈춤)
     const { snap, date: vDate } = pick;
     // 거래대금: 키움 조회순위(ka00198)엔 대금이 없어서 같은 날 두 파일의 마지막 스냅샷(거래대금·등락률 순위, 한투 조회순위)에서 코드로 찾음
     const amtOf = new Map();
@@ -1780,7 +1781,7 @@ function liftTitles(root) {
   function loadFlow() {
     const pre0 = (() => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(); return m < 540; })(); // 09:00 전엔 장중 파일이 어제 것이라 raw로
     Promise.all([kwGet(!pre0), kisGet(!pre0)])
-      .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); VR_SRC[0] = h; VR_SRC[1] = k; const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); renderViewRank(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 우선(2026-12-05 사용자: 한투 거래대금 기준), 빈 시간대만 키움
+      .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); VR_SRC[0] = h; VR_SRC[1] = k; const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); renderViewRank(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 파일이 앞(12-20부터 수집 때 키움 통합 값으로 맞춰 옴 = 키움 메인), 한투가 빈 시간대는 키움 파일 그대로
     // 장 시작 전(08:00~09:10)엔 NXT 프리마켓 파일도 읽음
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
     if (m >= 475 && m <= 550) flowGet(FLOW_API.replace("latest.json", "kis-pre.json"), FLOW_RAW.replace("latest.json", "kis-pre.json"), false)

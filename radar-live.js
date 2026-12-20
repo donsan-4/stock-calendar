@@ -488,6 +488,8 @@
         if (p?.date === kDay() && p.snaps?.length) f = { ...p, src: "pre" };
       } else {
         f = KIS && KIS.date === kDay() ? KIS : await baseGet();
+        // 12-20 사용자 "키움 메인으로 통일": 한투 파일은 수집 때 이미 키움 값으로 맞춰 옴. 한투 수집이 5분 넘게 멈췄는데 키움 서버 자료가 더 새것이면 키움 파일로(예비 순서: 키움 → 한투)
+        if (ss === "krx") f = await kwBackup(f);
         // NXT 애프터마켓: KRX 마감 뒤에 NXT 애프터 스냅샷을 이어 붙임(대금 = KRX 마감 + NXT 추가 유입, 등락률 = NXT 현재)
         if (ss !== "krx" && kst().toISOString().slice(11, 16) >= "15:31" && f?.date === kDay()) { // 20시 넘어서도 애프터 마지막 화면 유지
           const a = await tailGet("kis-after");
@@ -515,6 +517,13 @@
     if (again) { again = false; render(); }
   }
   let KIS = null, lastFetch = 0;
+  const hmM = (t) => (t ? +t.slice(0, 2) * 60 + +t.slice(3, 5) : -1);
+  async function kwBackup(f) {
+    const nowM = hmM(kst().toISOString().slice(11, 16));
+    if (f?.date === kDay() && nowM - hmM(lastT(f)) <= 5) return f;
+    const k = await tailGet("latest", "kw-tail");
+    return k?.date === kDay() && hmM(lastT(k)) > hmM(f?.date === kDay() ? lastT(f) : "") + 5 ? { ...k, src: "kw" } : f;
+  }
   // 테마 수급(종목별 외인·기관·개인, kis.mjs inv): 오늘은 inv-latest, 지난 날짜는 inv-날짜. 시험용으로 미리 넣어 둔 값(RD_INV_FIX)이 있으면 그것
   async function invGet(d) {
     if (window.RD_INV_FIX) { window.RD_INV = window.RD_INV_FIX; return; }
@@ -531,11 +540,11 @@
   }
   // 큰 파일은 처음·15분마다·끊겼을 때만 전체, 나머지는 최근 3분만 담은 -tail 파일을 이어 붙임(app.js kisGet과 같은 방식)
   const TAILC = {};
-  async function tailGet(name) {
+  async function tailGet(name, tailName = `${name}-tail`) {
     const c = TAILC[name] || (TAILC[name] = { f: null, at: 0 });
     const full = async () => { const f = await get(`intraday/${name}.json`); if (f?.snaps) { c.f = f; c.at = Date.now(); } return c.f; };
     if (!c.f || c.f.date !== kDay() || Date.now() - c.at > 15 * 60000) return full();
-    const t = await get(`intraday/${name}-tail.json`);
+    const t = await get(`intraday/${tailName}.json`);
     if (!t?.snaps?.length || t.date !== c.f.date) return full();
     if (lastT(t) <= lastT(c.f)) return c.f;
     if (t.snaps[0].t > lastT(c.f)) return full();
