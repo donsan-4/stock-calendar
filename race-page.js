@@ -183,7 +183,7 @@
 
   let playing = false, showAllLog = false;
   function render(m, opt = {}) {
-    if (!D) return;
+    if (!D || !trk.isConnected) return;
     advance(m);
     const live = SIM.live, st = SIM.st;
     $("rcClk").textContent = fmtT(Math.min(m, END));
@@ -309,10 +309,12 @@
   async function open(d, keepM) {
     stop(); liveDay = d === kDay();
     const ok = await loadDay(d);
+    // 12-21 smoke "Cannot set properties of null": 자료 받는 사이 앱이 탭을 다시 그려 이 칸이 빠지면(새 칸은 새 boot가 맡음) 여기서 멈춤
+    if (!trk.isConnected) return;
     $("rcEmpty").hidden = ok;
     if (!ok) {
       // 오늘 경기 전(08:10 전)·휴장: 마지막 경기 결과를 보여 줌
-      if (d === kDay()) { let p = null; for (const x of DAYS.filter((y) => y < d).slice(0, 5)) if (await loadDay(x)) { p = x; break; } if (p) { cur = p; sel.value = p; $("rcEmpty").hidden = false; $("rcEmpty").textContent = "오늘 경기는 08:10(NXT 프리)에 시작해요. 아래는 지난 경기예요."; } else { $("rcEmpty").textContent = "자료가 없어요."; return; } }
+      if (d === kDay()) { let p = null; for (const x of DAYS.filter((y) => y < d).slice(0, 5)) if (await loadDay(x)) { p = x; break; } if (!trk.isConnected) return; if (p) { cur = p; sel.value = p; $("rcEmpty").hidden = false; $("rcEmpty").textContent = "오늘 경기는 08:10(NXT 프리)에 시작해요. 아래는 지난 경기예요."; } else { $("rcEmpty").textContent = "자료가 없어요."; return; } }
       else { $("rcEmpty").textContent = "이 날은 자료가 없어요."; return; }
     } else cur = d;
     resetLanes(); drawLines();
@@ -400,6 +402,7 @@
 
   (async () => {
     DAYS = await dates();
+    if (!trk.isConnected) return;
     sel.innerHTML = DAYS.map((d) => `<option value="${d}">${dLabel(d)}${d === kDay() && !EMB ? " 오늘" : ""}</option>`).join("");
     const q = EMB ? null : new URLSearchParams(location.search).get("d");
     if (q && /^\d{4}-\d{2}-\d{2}$/.test(q) && !DAYS.includes(q)) { DAYS.push(q); DAYS.sort().reverse(); sel.innerHTML += `<option value="${q}">${dLabel(q)}</option>`; }
