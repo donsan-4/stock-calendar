@@ -218,9 +218,9 @@ export const TREE = [
         const t0 = Date.now();
         try {
           const r = await mdProbe(c.env);
-          if (!r.ok) return { lv: "warn", v: `파일 목록 ${r.n}개 · 수급 파일 없음`, fix: "키움 서버가 비공개 저장소에 쓰는지 확인", u: LIGHTSAIL };
+          if (!r.ok) return { lv: "warn", v: "수급 파일 없음", fix: "키움 서버가 비공개 저장소에 쓰는지 확인", u: LIGHTSAIL };
           const ms = Date.now() - t0;
-          return { lv: "ok", v: `정상 · 파일 ${r.n}개${ms > 500 ? ` · ${(ms / 1000).toFixed(1)}초` : ""}` };
+          return { lv: "ok", v: `정상${ms > 500 ? ` · ${(ms / 1000).toFixed(1)}초` : ""}` };
         } catch (e) {
           return { lv: "bad", v: `막힘 (${String(e.message || e).slice(0, 90)}) · 화면은 공개 쪽으로 넘어가 보임`, fix: "공개 업로드 끄기(public=false) 전에 꼭 풀 것. DATA_TOKEN 권한·만료 확인", u: "https://github.com/settings/personal-access-tokens" };
         }

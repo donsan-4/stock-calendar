@@ -19,9 +19,29 @@ export const TARGETS = (CFG.primary === "private" && privOn ? [PRIV, pubOn && PU
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const H = (t, ua) => ({ ...(t.token ? { authorization: `Bearer ${t.token}` } : {}), "x-github-api-version": "2022-11-28", "user-agent": ua || "donsan-md" });
 
+// 12-21: 비공개 토큰(DATA_TOKEN) REST 한도(시간당 5,000) 소진 사고 → 비공개 읽기는 REST 안 씀
+//  최신 번호 = git info/refs(REST 한도 무관), 파일 = raw.githubusercontent.com/<저장소>/<번호>/<경로>(번호 고정이라 묵은 캐시 없음)
+async function privSha(t, ua) {
+  const r = await fetch(`https://github.com/${t.repo}.git/info/refs?service=git-upload-pack`, {
+    headers: { "user-agent": ua || "donsan-md", "git-protocol": "version=1", authorization: "Basic " + Buffer.from(`x-access-token:${t.token}`).toString("base64") }, signal: AbortSignal.timeout(20000),
+  }).catch(() => null);
+  if (!r?.ok) return null;
+  const m = new RegExp(`([0-9a-f]{40}) refs/heads/${BRANCH}(?=[\\s\\0])`).exec(await r.text());
+  return m ? m[1] : null;
+}
+async function readPriv(t, p, ua, buf) {
+  const sha = await privSha(t, ua);
+  if (!sha) return undefined;
+  const r = await fetch(`https://raw.githubusercontent.com/${t.repo}/${sha}/${p}`, { headers: { "user-agent": ua || "donsan-md", authorization: `token ${t.token}` }, signal: AbortSignal.timeout(30000) }).catch(() => null);
+  if (r?.status === 404) return null;
+  if (!r?.ok) return undefined;
+  return buf ? Buffer.from(await r.arrayBuffer()) : r.text();
+}
 async function readOne(t, p, ua, buf = false) {
+  if (t === PRIV) { const v = await readPriv(t, p, ua, buf); if (v !== undefined) return v; } // 실패(undefined)면 아래 REST로 한 번 더
   const r = await fetch(`https://api.github.com/repos/${t.repo}/contents/${p}?ref=${BRANCH}`, { headers: { ...H(t, ua), accept: "application/vnd.github.raw" }, signal: AbortSignal.timeout(30000) }).catch(() => null);
   if (r?.ok) return buf ? Buffer.from(await r.arrayBuffer()) : r.text();
+  if (r?.status !== 404) console.warn(`(${t.name} 저장소 읽기 실패 ${p}: ${r ? `HTTP ${r.status}` : "연결 안 됨"})`);
   // 토큰 없는 공개 쪽은 API 한도(시간당 60번)에 걸리기 쉬움 → raw 주소로 한 번 더
   if (t === PUB && !t.token) { const q = await fetch(`https://raw.githubusercontent.com/${t.repo}/${BRANCH}/${p}`, { signal: AbortSignal.timeout(30000) }).catch(() => null); if (q?.ok) return buf ? Buffer.from(await q.arrayBuffer()) : q.text(); }
   return null;
@@ -49,15 +69,22 @@ export async function mdList(dir, ua) {
   return [];
 }
 
+// 12-21: 한 번 올린 파일의 내용 번호(sha)를 기억 → 같은 실행에서 다시 올릴 땐 조회(GET) 생략(REST 호출 절반). 충돌(409·422)이면 다시 조회
+const lastSha = new Map();
 async function writeOne(t, p, body, message, ua) {
+  const k = `${t.repo}:${p}`;
   for (let i = 0; i < 4; i++) {
-    const g = await fetch(`https://api.github.com/repos/${t.repo}/contents/${p}?ref=${BRANCH}`, { headers: H(t, ua) });
-    const sha = g.ok ? (await g.json()).sha : undefined;
+    let sha = i === 0 ? lastSha.get(k) : undefined;
+    if (!sha) {
+      const g = await fetch(`https://api.github.com/repos/${t.repo}/contents/${p}?ref=${BRANCH}`, { headers: H(t, ua) });
+      sha = g.ok ? (await g.json()).sha : undefined;
+    }
     const r = await fetch(`https://api.github.com/repos/${t.repo}/contents/${p}`, {
       method: "PUT", headers: { ...H(t, ua), "content-type": "application/json" },
       body: JSON.stringify({ message, branch: BRANCH, content: body, ...(sha ? { sha } : {}) }),
     });
-    if (r.ok) return;
+    if (r.ok) { try { const s2 = (await r.json())?.content?.sha; if (s2) lastSha.set(k, s2); } catch { /* 없음 */ } return; }
+    lastSha.delete(k);
     if (r.status !== 409 && r.status !== 422) throw new Error(`업로드 실패 ${p} HTTP ${r.status}`);
     await sleep(1500 * (i + 1)); // 다른 수집기 업로드와 겹치면 잠깐 쉬고 다시
   }
