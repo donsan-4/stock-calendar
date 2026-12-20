@@ -11,7 +11,7 @@
  * 지키는 것:
  *   · donsan.kr 화면·앱(Origin)에서 온 요청만 답함. 다른 사이트·주소창·스크립트(Origin 없음)는 403
  *     (Origin 은 마음먹으면 꾸밀 수 있어 "완전 차단"은 아님. 진짜 보호는 원자료가 공개 저장소에 없다는 것)
- *   · 화면이 쓰는 경로만(장중·장마감 최신본, 테마 표). backtest·genius·tgread·warn·tgflow 같은 개인 분석·기록은 안 내줌
+ *   · 화면이 쓰는 경로만(장중·장마감 최신본, 테마 표). backtest·genius·warn·tgflow 같은 개인 분석·기록은 안 내줌
  *   · GitHub 호출은 번호(sha)마다 목록 1번 + 바뀐 파일만(파일 내용 번호 blob sha 로 영구 캐시) → GitHub 한도 걱정 적음
  *
  * 설정: wrangler.toml [vars] DATA_REPO, MD_SERVE(1=켬, 0=끔·스위치) / Worker 시크릿 DATA_TOKEN(비공개 저장소 Contents 읽기)
@@ -20,7 +20,8 @@
 
 const ORIGINS = /^https:\/\/(www\.)?donsan\.kr$|^https:\/\/donsan-4\.github\.io$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 // 화면이 받는 경로만(app.js·radar*·race*·invest.js·usnote.js 기준). 새 화면 파일이 생기면 여기에 추가
-const ALLOW = /^(intraday\/[A-Za-z0-9._-]+\.json|movers\/[A-Za-z0-9._-]+\.json|themes-auto\.json|themes-hist\.json)$/;
+// tgread/ = 서버가 암호화해 올린 남의 텔방 글(개인키 없으면 못 읽음) + 인포스탁 수집 상태 — 예약 작업(tools/mdget.sh·tgread/pull.py)용(12-20)
+const ALLOW = /^(intraday\/[A-Za-z0-9._-]+\.json|movers\/[A-Za-z0-9._-]+\.json|themes-auto\.json|themes-hist\.json|tgread\/[A-Za-z0-9._-]+\.(enc|json))$/;
 const LS_ALLOW = new Set(["intraday", "movers"]);
 const sha40 = (s) => /^[0-9a-f]{40}$/.test(s || "");
 

@@ -14,6 +14,7 @@
  * 항목 고치는 법: 아래 TREE 에 소분류 하나 = { id, name, run(c) } 추가. run 은 { lv, v, fix?, u? } 를 돌려줌(v = 지금 상태 한 줄, fix = 빨강·노랑일 때 할 일, u = 바로 가기 링크)
  */
 import { DurableObject } from "cloudflare:workers";
+import { mdOn } from "./md.js";
 
 const REPO = "donsan-4/stock-calendar";
 const RAW = `https://raw.githubusercontent.com/${REPO}`;
@@ -48,22 +49,27 @@ function ctxOf(env, now = Date.now()) {
   const tok = env.GH_TOKEN || env.DATA_TOKEN;
   const memo = new Map();
   const once = (key, fn) => { if (!memo.has(key)) memo.set(key, fn()); return memo.get(key); };
-  const gh = (path) => once("gh:" + path, async () => {
+  // 12-20: 시세 원자료(movers-data)는 비공개 중계가 켜져 있으면 비공개 저장소를 봄(화면이 보는 곳과 같게)
+  const priv = mdOn(env);
+  const gh = (path, p = false) => once(`gh:${p}:` + path, async () => {
     const h = { "User-Agent": "donsan-watch", Accept: "application/vnd.github+json" };
-    if (tok) h.Authorization = `Bearer ${tok}`;
-    const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, { headers: h });
+    const t = p ? env.DATA_TOKEN : tok;
+    if (t) h.Authorization = `Bearer ${t}`;
+    const r = await fetch(`https://api.github.com/repos/${p ? env.DATA_REPO : REPO}/${path}`, { headers: h });
     if (!r.ok) throw new Error(`GitHub ${r.status}`);
     return r.json();
   });
   const raw = (branch, path) => once(`raw:${branch}:${path}`, async () => {
-    const r = await fetch(`${RAW}/${branch}/${path}?t=${Math.floor(now / 60e3)}`, { headers: { "User-Agent": "donsan-watch" } });
+    const r = priv && branch === "movers-data"
+      ? await fetch(`https://api.github.com/repos/${env.DATA_REPO}/contents/${path}?ref=${branch}`, { headers: { "User-Agent": "donsan-watch", Accept: "application/vnd.github.raw", Authorization: `Bearer ${env.DATA_TOKEN}` } })
+      : await fetch(`${RAW}/${branch}/${path}?t=${Math.floor(now / 60e3)}`, { headers: { "User-Agent": "donsan-watch" } });
     if (r.status === 404) return null;
     if (!r.ok) throw new Error(`raw ${r.status}`);
     return r.text();
   });
   // 브랜치 안 파일(또는 브랜치 전체)이 마지막으로 바뀐 시각(ms). 없으면 0
   const changed = async (branch, path = "") => {
-    const j = await gh(`commits?sha=${branch}&per_page=1${path ? `&path=${encodeURIComponent(path)}` : ""}`);
+    const j = await gh(`commits?sha=${branch}&per_page=1${path ? `&path=${encodeURIComponent(path)}` : ""}`, priv && branch === "movers-data");
     return j[0] ? Date.parse(j[0].commit.committer.date) : 0;
   };
   const runs = (wf) => gh(`actions/workflows/${wf}/runs?per_page=3`).then((j) => j.workflow_runs || []);

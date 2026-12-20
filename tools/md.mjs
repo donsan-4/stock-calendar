@@ -19,9 +19,17 @@ export const TARGETS = (CFG.primary === "private" && privOn ? [PRIV, pubOn && PU
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const H = (t, ua) => ({ ...(t.token ? { authorization: `Bearer ${t.token}` } : {}), "x-github-api-version": "2022-11-28", "user-agent": ua || "donsan-md" });
 
-async function readOne(t, p, ua) {
-  const r = await fetch(`https://api.github.com/repos/${t.repo}/contents/${p}?ref=${BRANCH}`, { headers: { ...H(t, ua), accept: "application/vnd.github.raw" } }).catch(() => null);
-  return r?.ok ? r.text() : null;
+async function readOne(t, p, ua, buf = false) {
+  const r = await fetch(`https://api.github.com/repos/${t.repo}/contents/${p}?ref=${BRANCH}`, { headers: { ...H(t, ua), accept: "application/vnd.github.raw" }, signal: AbortSignal.timeout(30000) }).catch(() => null);
+  if (r?.ok) return buf ? Buffer.from(await r.arrayBuffer()) : r.text();
+  // 토큰 없는 공개 쪽은 API 한도(시간당 60번)에 걸리기 쉬움 → raw 주소로 한 번 더
+  if (t === PUB && !t.token) { const q = await fetch(`https://raw.githubusercontent.com/${t.repo}/${BRANCH}/${p}`, { signal: AbortSignal.timeout(30000) }).catch(() => null); if (q?.ok) return buf ? Buffer.from(await q.arrayBuffer()) : q.text(); }
+  return null;
+}
+// 바이너리(암호화 파일 등, 없으면 null)
+export async function mdBuf(p, ua) {
+  for (const t of TARGETS) { const b = await readOne(t, p, ua, true); if (b != null) return b; }
+  return null;
 }
 // 파일 글(없으면 null)
 export async function mdText(p, ua) {

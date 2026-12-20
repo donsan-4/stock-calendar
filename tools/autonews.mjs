@@ -27,6 +27,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { mdJson } from "./md.mjs";
 import { pick as pickTop, liveFill, fillFrom, leadWords, listed, sameEvent, isFillJunk } from "./tgnews.mjs";
 import { aiPick } from "./newspick.mjs";
 import { trainCurator } from "./curator.mjs";
@@ -390,9 +391,8 @@ export async function movedNames(date, { minHigh = 10 } = {}) {
     const d = new Date(Date.parse(date + "T00:00:00Z") - k * DAY).toISOString().slice(0, 10);
     for (const f of [`kis-${d}`, d]) {
       try {
-        const r = await fetch(`https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/${f}.json`, { signal: AbortSignal.timeout(10000) });
-        if (!r.ok) continue;
-        const j = await r.json();
+        const j = await mdJson(`movers/${f}.json`, "donsan-autonews");
+        if (!j) continue;
         for (const x of [...(j.top_rate || []), ...(j.top_amount || [])]) if (x.name && x.high_ret >= minHigh && !/스팩|\d호$/.test(x.name)) out.add(x.name);
         if (out.size) break;
       } catch { /* 다음 후보 */ }

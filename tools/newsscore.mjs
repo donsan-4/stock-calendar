@@ -4,11 +4,13 @@
 //  잡음 = 화면에 올린 회사 기사 중 그 회사도 바구니도 조용했던 기사(고가 3% 미만·대금 평소 1.2배 미만, newsreact 기록)
 // 사용: node tools/newsscore.mjs [날짜 ...] [--send] (날짜 없으면 오늘, news-log shown = 그날 아침 자동 화면 기준)
 import fs from "node:fs";
+import { mdJson } from "./md.mjs";
 import { sameEvent } from "./tgnews.mjs";
 import { similar } from "./autonews.mjs";
 import { sameStory } from "./newsrecall.mjs";
 
 const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar";
+const mdGet = async (p) => { const j = await mdJson(p, "donsan-newsscore"); if (j == null) throw new Error(`없음 ${p}`); return j; };
 const get = async (u) => { const r = await fetch(u, { signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`${r.status} ${u}`); return r.json(); };
 export const premarketOf = (date) => { const w = {}; new Function("window", fs.readFileSync("data/premarket.js", "utf8"))(w); return w.PREMARKET?.[date]?.news || []; };
 const sameEv = (a, b) => sameStory(a, b) || sameEvent(a.title, b.title) || similar(a.title, b.title) >= 0.33;
@@ -17,10 +19,10 @@ const BIG_COVER = 4; // 후보에서 같은 소식 기사 4건 이상 = 큰 사�
 export async function moneyNames(date) {
   const names = new Set();
   try {
-    const j = await get(`${RAW}/movers-data/movers/kis-${date}.json`);
+    const j = await mdGet(`movers/kis-${date}.json`);
     for (const x of [...(j.top_rate || []), ...(j.top_amount || [])]) if (x.high_ret >= 10 && x.amt_eok >= 300 && !/스팩|\d호$/.test(x.name)) names.add(x.name);
   } catch {
-    const j = await get(`${RAW}/movers-data/intraday/kis-latest.json`).catch(() => null);
+    const j = await mdGet(`intraday/kis-latest.json`).catch(() => null);
     if (j?.date === date) for (const r of j.snaps.at(-1).s) if ((r[4] ?? r[2]) >= 10 && r[3] >= 300) names.add(r[1]);
   }
   return [...names];
@@ -45,7 +47,7 @@ export function scoreDay({ items, pool, lists = [], money = [], react = null }) 
 
 export async function scoreDate(date, items = null) {
   const log = await get(`${RAW}/news-log/log/${date}.json`);
-  const react = await get(`${RAW}/movers-data/backtest/newsreact/${date}.json`).catch(() => null);
+  const react = await mdGet(`backtest/newsreact/${date}.json`).catch(() => null);
   return scoreDay({ items: items || log.shown, pool: log.live, lists: premarketOf(date), money: await moneyNames(date), react });
 }
 

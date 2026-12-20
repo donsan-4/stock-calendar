@@ -11,6 +11,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { makeThemeOf } from "./themeof.mjs";
+import { mdJson } from "./md.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = process.env.GITHUB_REPOSITORY || "donsan-4/stock-calendar";
@@ -27,7 +28,7 @@ async function ghRaw(p, ref) {
   const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${ref}/${p}?t=${Date.now()}`).catch(() => null);
   return r?.ok ? r.text() : null;
 }
-const json = async (p, ref = "movers-data") => { const t = await ghRaw(p, ref); try { return t ? JSON.parse(t) : null; } catch { return null; } };
+const json = async (p, ref = "movers-data") => { if (ref === "movers-data") return mdJson(p, "donsan-autolead"); const t = await ghRaw(p, ref); try { return t ? JSON.parse(t) : null; } catch { return null; } };
 function runJs(src) { const window = {}; vm.runInNewContext(src || "", { window }); return window; }
 // main 최신(이어달리기 중 사람이 머지한 leaders.js 반영), 못 받으면 체크아웃된 파일
 async function mainJs(p) { const t = await ghRaw(p, "main"); return runJs(t ?? (fs.existsSync(path.join(ROOT, p)) ? fs.readFileSync(path.join(ROOT, p), "utf8") : "")); }

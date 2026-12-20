@@ -1,8 +1,8 @@
 {
-  "_설명": "시세 원자료(movers-data) 보관처 — tools/md.mjs·server/kiwoom/src/donsan_movers.py 가 읽음. 전환 단계: ①지금 primary=public(공개가 기준, 비공개에 같이 올림) ②며칠 뒤 primary=private ③public=false(공개 브랜치에 더는 안 올림)",
+  "_설명": "시세 원자료(movers-data) 보관처 — tools/md.mjs·server/kiwoom/src/donsan_movers.py 가 읽음. 전환 단계: ①primary=public(12-20 병행) ②지금 primary=private(비공개가 기준, 공개에도 같이 올림, 12-21~) ③public=false(공개 브랜치에 더는 안 올림)",
   "repo": "donsan-4/stock-data",
   "branch": "movers-data",
-  "primary": "public",
+  "primary": "private",
   "public": true,
   "private": true
 }

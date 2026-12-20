@@ -2,6 +2,7 @@
 // GitHub Actions(.github/workflows/market.yml)가 5분마다 실행해 market-data 브랜치에 올립니다.
 // 사용법: node market.mjs <출력 경로> [이전 market.json 경로]
 import { readFile, writeFile } from "node:fs/promises";
+import { mdJson } from "./md.mjs";
 import { stateOf, backtest } from "./riskfilter.mjs";
 import { usMarket } from "./usmarket.mjs";
 import { usNewsEn } from "./usnewsen.mjs";
@@ -174,14 +175,13 @@ try {
 let money = null;
 try { money = JSON.parse(await readFile(oldPath, "utf8")).money || null; } catch {}
 try {
-  const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/";
   const dayOf = (j) => {
     const a = (j.top_amount || []).map((r) => r.amt_eok || 0);
     const mk = j.market_amt_eok; // 코스피·코스닥 전체 거래대금(억, 2026-12-05부터 키움 수집기가 넣음)
     return { d: j.date, sum: Math.round(a.reduce((x, y) => x + y, 0)), n5k: a.filter((v) => v >= 5000).length, n2k: a.filter((v) => v >= 2000).length, ...(mk?.KOSPI ? { kospi: mk.KOSPI, kosdaq: mk.KOSDAQ } : {}) };
   };
   // 한투(kis-) 기록 우선, 없으면 키움 (2026-12-05 사용자)
-  const getJ = async (f) => { try { const r = await fetch(RAW + f, { signal: AbortSignal.timeout(15000) }); return r.ok ? await r.json() : null; } catch { return null; } };
+  const getJ = (f) => mdJson("movers/" + f, "donsan-market").catch(() => null); // 비공개 저장소 우선(tools/md.mjs, 12-20)
   const ltK = await getJ("kis-latest.json"), ltW = await getJ("latest.json");
   const lt = ltK?.date && (!ltW?.date || ltK.date >= ltW.date) ? ltK : ltW;
   // 새 날짜가 왔거나, 시장 전체 거래대금이 새로 채워졌으면(옛 기록에 없던 값) 다시 계산
@@ -206,10 +206,7 @@ try {
 // 시장 전체(코스피·코스닥) 거래대금 최근 130거래일 (60거래일 평균용)
 //   2026-12-05 사용자 결정: 한투 거래대금 기준(kis-market_amt.json, GitHub 서버가 매일 15:45 이후 추가). 없으면 키움 market_amt.json
 try {
-  const MK = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/";
-  let r = await fetch(MK + "kis-market_amt.json", { signal: AbortSignal.timeout(15000) });
-  if (!r.ok) r = await fetch(MK + "market_amt.json", { signal: AbortSignal.timeout(15000) });
-  const j = r.ok ? await r.json() : null;
+  const j = (await mdJson("movers/kis-market_amt.json", "donsan-market")) || (await mdJson("movers/market_amt.json", "donsan-market"));
   const mk = (j?.days || []).filter((x) => x.d && x.kospi != null).slice(-130).map((x) => ({ d: x.d, kospi: x.kospi, kosdaq: x.kosdaq }));
   if (mk.length) money = { ...(money || {}), mkt: mk };
 } catch (e) { console.warn(`[실패] 시장 거래대금: ${e.message}`); }

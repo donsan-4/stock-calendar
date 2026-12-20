@@ -28,6 +28,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
+import { mdJson } from "./md.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DAY = 864e5, KST = 9 * 3600e3;
@@ -140,7 +141,7 @@ function marketOf(IX, days, d, k = 0) {
 
 // ── 그날 정확한 거래대금·등락률 (키움 상위 기록·주도주 기록) ──
 async function movers(d) {
-  try { return await (await get(`https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/${d}.json`, { tries: 1 })).json(); } catch { return null; }
+  return mdJson(`movers/${d}.json`, "donsan-reaction");
 }
 function exactTvOf(M) {
   const tv = {};

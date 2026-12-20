@@ -9,7 +9,7 @@
 """
 import os, sys, json, datetime as dt
 import collector as C
-from donsan_movers import read_token
+from donsan_movers import read_token, md_targets
 from donsan_intraday import upload
 
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -128,8 +128,10 @@ def restore_gain(tok, now):
             return
     except Exception:  # noqa: BLE001
         pass
-    h = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {tok}"}
-    base = "https://api.github.com/repos/donsan-4/stock-calendar"
+    # 12-20: 기준 보관처(md-config primary — 공개 또는 비공개 저장소)에서 찾음
+    _, repo, rtok = (md_targets(tok) or [("공개", "donsan-4/stock-calendar", tok)])[0]
+    h = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {rtok}"}
+    base = f"https://api.github.com/repos/{repo}"
     until = (end + dt.timedelta(minutes=5)).astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
         cs = requests.get(f"{base}/commits", params={"sha": "movers-data", "path": "intraday/us-gain.json", "until": until, "per_page": 1},

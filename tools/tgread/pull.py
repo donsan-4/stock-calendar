@@ -29,10 +29,25 @@ def decrypt(blob):
                           input=base64.b64decode(j["d"]), capture_output=True, check=True).stdout
 
 
+RELAY = os.environ.get("DS_RELAY", "https://donsan-relay.donsan.workers.dev")
+ORIGIN = {"Origin": "https://donsan.kr"}
+
+
+def relay_url(day):
+    # 12-20: 시세 원자료가 비공개 저장소로 → 중계 서버가 비공개 사본 번호(p)를 주면 그걸로
+    try:
+        with urllib.request.urlopen(urllib.request.Request(RELAY + "/v1/head", headers=ORIGIN), timeout=15) as r:
+            s = (json.load(r).get("p") or {}).get("movers-data")
+        return f"{RELAY}/v1/md/{s}/tgread/{day}.enc" if s else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def fetch(day):
-    # raw 주소는 5분 캐시라 GitHub API(contents, raw)로 먼저
+    # 중계 서버(비공개) → GitHub API(raw 주소는 5분 캐시) → raw
     api = f"https://api.github.com/repos/donsan-4/stock-calendar/contents/tgread/{day}.enc?ref=movers-data"
-    for url, h in ((api, {"Accept": "application/vnd.github.raw"}), (SRC.format(day), {})):
+    rel = relay_url(day)
+    for url, h in (((rel, ORIGIN),) if rel else ()) + ((api, {"Accept": "application/vnd.github.raw"}), (SRC.format(day), {})):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=30) as r:
                 return r.read()
