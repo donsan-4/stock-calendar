@@ -3,7 +3,7 @@
  * - ETF투자 탭 맨 위 "미장 첫걸음" 버튼(usnote.js가 window.usGuideBtn() 넣음)은 늘 보임
  * - 카드 이미지 content/us-guide/01~08.webp (원본 만든 코드: 프로젝트 파일 미장첫걸음/시안/cards.mjs) */
 (() => {
-  const N = 8, V = "20261218";
+  const N = 8, V = "20261220";
   const ALT = ["미국 주식, 오늘 처음이세요? 계좌, 환전, 거래 시간, 첫 종목, 세금 5가지", "계좌: 증권사 앱 설치, 비대면 계좌 개설, 해외주식 거래 신청", "환전: 원화로 주문하면 증권사가 알아서 바꿔 줘요. 환율도 수익에 들어가요", "거래 시간(겨울, 한국 시각): 프리장 18:00~23:30, 본장 23:30~06:00, 애프터장 06:00~10:00, 주간거래 낮", "국장과 다른 점: 상한가 하한가 없음, 소수점 거래, 티커", "첫 종목: S&P500, 나스닥100 따라가는 ETF, 적립식", "세금: 팔아서 번 돈 1년 250만 원 넘는 부분 22%, 배당 15%", "한 장 정리"];
   const done = () => { try { return localStorage.getItem("sc:usGuideDone") === "1"; } catch { return false; } };
   window.usGuideLine = () => done() ? "" : `<button type="button" class="ug-line" data-usguide="line" data-goatcounter-click="usguide-open-line"><span class="ug-ic" aria-hidden="true">🇺🇸</span><span class="ug-t"><b>미장 처음이세요?</b><small>5가지만 알면 오늘 밤 시작해요</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`;
