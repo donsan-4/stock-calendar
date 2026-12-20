@@ -128,13 +128,13 @@ export default {
   async fetch(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const { pathname } = new URL(req.url);
+    noteVisit(req, env, ctx, pathname === "/v1/head"); // 컨트롤타워 '지금 접속'·'오늘 중계 요청'(기다리지 않음)
     if (pathname.startsWith("/v1/push/")) return push(req, env, pathname);
     if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "method" }, 405);
     if (pathname.startsWith("/v1/md/") || pathname.startsWith("/v1/ls/")) return mdServe(req, env, pathname, cors);
     if (pathname === "/v1/health" || pathname === "/") return new Response("ok", { headers: { ...cors, "Cache-Control": "no-store" } });
     if (pathname === "/v1/status") return statusRoute(req, env, () => head(env), json);
     if (pathname === "/v1/head") {
-      noteVisit(req, env, ctx); // 컨트롤타워 '지금 접속' (기다리지 않음)
       try {
         const h = await head(env);
         return json({ b: h.b, ...(h.p && mdOn(env) ? { p: h.p } : {}), at: h.at, age: Date.now() - h.at, ...(h.stale ? { stale: true } : {}) });

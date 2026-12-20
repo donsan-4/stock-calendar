@@ -94,14 +94,33 @@
     }
     return ix;
   }
+  // 12-20 속도(성능 테스트에서 2위 병목): 빅네임·핵심 키워드는 제목만으로 정해짐 → 제목마다 한 번만 검사해 기억(결과·순서 같음)
+  const FIXED = new Map();
+  function fixedKeys(title) {
+    let a = FIXED.get(title);
+    if (a) return a;
+    a = [];
+    for (const w of BIG) if (has(title, w)) a.push(w);
+    for (const w of TERMS) if (has(title, w)) a.push(w);
+    if (FIXED.size > 20000) FIXED.clear();
+    FIXED.set(title, a);
+    return a;
+  }
+  // 12-20 속도(1위 병목 sim): 지난 기사와 '같은 소식' 비교를 기사×기사 전부 대신, 두 글자 조각 색인으로 겹치는 조각 수만 셈(결과 같음)
+  function gramIndex(ctx) {
+    const H = ctx.history || [];
+    if (ctx._gi && ctx._gi.h === H && ctx._gi.n === H.length) return ctx._gi;
+    const by = new Map();
+    H.forEach((h, i) => { const G = h.g || (h.g = grams(h.title)); for (const x of G) { let l = by.get(x); if (!l) by.set(x, (l = [])); l.push(i); } });
+    return (ctx._gi = { h: H, n: H.length, by });
+  }
   function keysOf(title, names) {
     const keys = new Set();
     let rest = title;
     const ix = nameIx(names), cand = new Set(ix.short);
     for (let i = 0; i < title.length - 1; i++) { const l = ix.by.get(title.slice(i, i + 2)); if (l) for (const j of l) cand.add(j); }
     for (const j of [...cand].sort((a, b) => a - b)) { const n = names[j]; if (rest.includes(n)) { keys.add(n); rest = rest.split(n).join(" "); } }
-    for (const w of BIG) if (has(title, w)) keys.add(w);
-    for (const w of TERMS) if (has(title, w)) keys.add(w);
+    for (const w of fixedKeys(title)) keys.add(w);
     return keys;
   }
 
@@ -130,14 +149,17 @@
     // 이전 기사 중 같은 소식 / 같은 키워드
     const sameDays = new Set(), keyDays = new Set(), coDays = new Set();
     const specific = [...keys].filter((k) => !TERMS.includes(k) || companies.length === 0);
-    for (const h of ctx.history || []) {
-      if (h.url === n.url || h.day >= ctx.day) continue;
-      if (sim(g, h.g || (h.g = grams(h.title))) >= SAME_STORY) { sameDays.add(h.day); continue; }
+    const gi = gramIndex(ctx), common = new Map();
+    for (const x of g) { const l = gi.by.get(x); if (l) for (const i of l) common.set(i, (common.get(i) || 0) + 1); }
+    (ctx.history || []).forEach((h, i) => {
+      if (h.url === n.url || h.day >= ctx.day) return;
+      const m = Math.min(g.size, h.g.size); // sim(): 겹친 조각 수 ÷ 작은 쪽 조각 수
+      if (m && (common.get(i) || 0) / m >= SAME_STORY) { sameDays.add(h.day); return; }
       const hk = h.k || (h.k = keysOf(h.title, names));
       if (specific.some((k) => hk.has(k))) keyDays.add(h.day);
       // 연속성용: 같은 회사(종목·제목 주어)가 전에도 나왔나 — 테마 낱말(로봇·보안 등)만 같은 건 안 셈(2026-12-09 사용자)
       if (companies.some((k) => hk.has(k) || (h.title || "").includes(k))) coDays.add(h.day);
-    }
+    });
 
     // 신선함
     let f;
