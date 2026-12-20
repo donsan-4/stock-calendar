@@ -1,0 +1,411 @@
+/* 돈산 컨트롤타워(관리자 점검) — 12-20 사용자 "하나하나 다 눌러보는 게 맞나? 관리자센터가 있어야", "대분류·중분류·소분류로 크게도 작게도"
+ *
+ * 무엇: 5분마다(Cloudflare 예약 실행, wrangler.toml [triggers]) 사이트·서버·자동 작업·자료 갱신·비용·만료를 점검해
+ *       항목마다 초록(ok)·노랑(warn)·빨강(bad)·회색(off=쉬는 시간/할 일 아님)을 매기고 결과를 Watch(Durable Object)에 보관.
+ *       빨강이 2번 연속(약 10분) 이어지면 사장님 텔레그램 DM 으로 알림, 초록으로 돌아오면 '복구' 알림. 같은 빨강은 6시간에 한 번만 다시 알림.
+ * 왜 여기(Cloudflare)서: 감시받는 쪽(GitHub Actions 이어달리기·AWS 키움 서버)과 다른 곳에서 봐야 그쪽이 통째로 멈춰도 알 수 있음.
+ *
+ * 주소: GET /v1/status          → 마지막 점검 결과(대·중·소 나무) + 최근 사건
+ *       GET /v1/status?fresh=1  → 지금 다시 점검(전체에서 60초에 한 번만, 아니면 마지막 결과)
+ * 화면: donsan.kr/admin.html (admin.js)
+ * 시크릿: TELEGRAM_BOT_TOKEN(relay.yml 이 GitHub 시크릿에서 옮겨 넣음), 받는 사람 [vars] ADMIN_CHAT. GitHub 읽기는 GH_TOKEN 또는 DATA_TOKEN(시간 5천 번)
+ * 무료 요금제 한도: 한 번 점검에 바깥 요청 약 40번(한도 50) → 항목 늘릴 땐 숫자 확인. 돈 금액은 화면에 안 내고 상한 대비 %만.
+ *
+ * 항목 고치는 법: 아래 TREE 에 소분류 하나 = { id, name, run(c) } 추가. run 은 { lv, v, fix?, u? } 를 돌려줌(v = 지금 상태 한 줄, fix = 빨강·노랑일 때 할 일, u = 바로 가기 링크)
+ */
+import { DurableObject } from "cloudflare:workers";
+
+const REPO = "donsan-4/stock-calendar";
+const RAW = `https://raw.githubusercontent.com/${REPO}`;
+const ACT = `https://github.com/${REPO}/actions/workflows`;
+const SITE = "https://donsan.kr";
+const ADMIN_URL = `${SITE}/admin.html`;
+const STREAK = 2; // 빨강이 몇 번 연속이면 알림(5분 간격 → 약 10분)
+const RESEND = 6 * 3600e3; // 같은 빨강 다시 알림 간격
+
+// ── 한국 시각 ──
+export function kst(ms = Date.now()) {
+  const d = new Date(ms + 9 * 3600e3);
+  return { day: d.toISOString().slice(0, 10), dow: d.getUTCDay(), m: d.getUTCHours() * 60 + d.getUTCMinutes() };
+}
+const hm = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+const inWin = (k, a, b) => k.m >= hm(a) && k.m <= hm(b);
+const dayOf = (ms) => kst(ms).day;
+export function ago(ms, now = Date.now()) {
+  if (!ms) return "기록 없음";
+  const s = Math.max(0, now - ms) / 1000;
+  if (s < 90) return "방금";
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m}분 전`;
+  const h = Math.floor(m / 60);
+  if (h < 48) return `${h}시간${m % 60 ? ` ${m % 60}분` : ""} 전`;
+  return `${Math.floor(h / 24)}일 전`;
+}
+const ymd = (s) => s.slice(5).replace("-", ".");
+
+// ── 바깥 요청(한 번 점검 안에서 같은 주소는 한 번만) ──
+function ctxOf(env, now = Date.now()) {
+  const tok = env.GH_TOKEN || env.DATA_TOKEN;
+  const memo = new Map();
+  const once = (key, fn) => { if (!memo.has(key)) memo.set(key, fn()); return memo.get(key); };
+  const gh = (path) => once("gh:" + path, async () => {
+    const h = { "User-Agent": "donsan-watch", Accept: "application/vnd.github+json" };
+    if (tok) h.Authorization = `Bearer ${tok}`;
+    const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, { headers: h });
+    if (!r.ok) throw new Error(`GitHub ${r.status}`);
+    return r.json();
+  });
+  const raw = (branch, path) => once(`raw:${branch}:${path}`, async () => {
+    const r = await fetch(`${RAW}/${branch}/${path}?t=${Math.floor(now / 60e3)}`, { headers: { "User-Agent": "donsan-watch" } });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`raw ${r.status}`);
+    return r.text();
+  });
+  // 브랜치 안 파일(또는 브랜치 전체)이 마지막으로 바뀐 시각(ms). 없으면 0
+  const changed = async (branch, path = "") => {
+    const j = await gh(`commits?sha=${branch}&per_page=1${path ? `&path=${encodeURIComponent(path)}` : ""}`);
+    return j[0] ? Date.parse(j[0].commit.committer.date) : 0;
+  };
+  const runs = (wf) => gh(`actions/workflows/${wf}/runs?per_page=3`).then((j) => j.workflow_runs || []);
+  const k = kst(now);
+  // 휴장: 한투 수집기가 장 안 여는 날 kis-pre.json 에 {date:오늘, open:false} 를 적음
+  const holiday = () => once("holiday", async () => {
+    try { const t = await raw("movers-data", "intraday/kis-pre.json"); const j = t && JSON.parse(t); return !!(j && j.date === k.day && j.open === false); } catch { return false; }
+  });
+  return { env, now, k, gh, raw, changed, runs, holiday, tok };
+}
+const weekday = (k) => k.dow >= 1 && k.dow <= 5;
+async function krOpen(c) { return weekday(c.k) && !(await c.holiday()); }
+
+// ── 항목 만드는 틀 ──
+// 자료 신선도: 활동 시간(win) 안에서 ok분·warn분 넘으면 노랑·빨강. 활동 시간 밖이면 회색 + 마지막 시각
+function fresh({ branch, path, ok, warn, win, fix, u }) {
+  return async (c) => {
+    const t = await c.changed(branch, path);
+    const on = win ? await win(c) : true;
+    const v = `마지막 갱신 ${ago(t, c.now)}`;
+    if (!on) return { lv: "off", v: `쉬는 시간 · ${v}` };
+    const age = (c.now - t) / 60e3;
+    if (age <= ok) return { lv: "ok", v };
+    return { lv: age <= warn ? "warn" : "bad", v: `${v} (기준 ${ok}분)`, fix, u };
+  };
+}
+// 하루 한 번 생기는 것: after 지나면 노랑, late 지나면 빨강, 그 전엔 회색
+function daily({ branch, path, after, late, days, fix, u, fileOfDay }) {
+  return async (c) => {
+    const p = fileOfDay ? fileOfDay(c.k.day) : path;
+    let t = await c.changed(branch, p);
+    const today = t && dayOf(t) === c.k.day;
+    const act = await days(c);
+    if (today) return { lv: "ok", v: `오늘 ${ago(t, c.now)} 생김` };
+    if (fileOfDay) t = await c.changed(branch, fileOfDay("").replace(/\/[^/]*$/, "")); // 오늘 파일이 없으면 폴더 마지막 시각
+    if (!act) return { lv: "off", v: `오늘은 없는 날 · 마지막 ${t ? ago(t, c.now) : "없음"}` };
+    if (c.k.m < hm(after)) return { lv: "off", v: `${after} 뒤 생김 · 마지막 ${t ? ago(t, c.now) : "없음"}` };
+    return { lv: c.k.m < hm(late) ? "warn" : "bad", v: `오늘 것 아직 없음 (보통 ${after}까지)`, fix, u };
+  };
+}
+// 이어달리기 워크플로: 맨 위 실행이 돌고 있거나 막 끝났으면 살아 있음
+function chain(wf, gapMin = 15) {
+  return async (c) => {
+    const rs = await c.runs(wf);
+    const u = `${ACT}/${wf}`;
+    if (!rs.length) return { lv: "bad", v: "실행 기록 없음", fix: "Actions에서 Run workflow", u };
+    const r = rs[0];
+    if (["in_progress", "queued", "pending", "waiting", "requested"].includes(r.status)) {
+      const run = (c.now - Date.parse(r.run_started_at || r.created_at)) / 60e3;
+      if (run > 6 * 60 + 15) return { lv: "bad", v: `${Math.round(run / 60)}시간째 안 끝남(멈춘 듯)`, fix: "Actions에서 이 실행 Cancel 뒤 Run workflow", u };
+      return { lv: "ok", v: `도는 중 (${ago(Date.parse(r.created_at), c.now).replace(" 전", "")}째)` };
+    }
+    const end = Date.parse(r.updated_at);
+    const gap = (c.now - end) / 60e3;
+    if (gap <= gapMin) return { lv: "ok", v: `다음 실행 넘기는 중 (${ago(end, c.now)} 끝남)` };
+    return { lv: "bad", v: `이어달리기 끊김 · ${ago(end, c.now)} ${r.conclusion === "failure" ? "실패" : "끝남"}`, fix: "Actions에서 이 워크플로 Run workflow 누르면 다시 이어짐", u };
+  };
+}
+// 사이트 응답 속도
+function page(path, { body = false } = {}) {
+  return async (c) => {
+    const t0 = Date.now();
+    let r;
+    try { r = await fetch(`${SITE}${path}${path.includes("?") ? "&" : "?"}w=${Math.floor(c.now / 60e3)}`, { headers: { "User-Agent": "donsan-watch" }, redirect: "follow" }); }
+    catch (e) { return { lv: "bad", v: `접속 안 됨 (${String(e && e.message || e).slice(0, 40)})`, fix: "GitHub Pages 상태 확인", u: "https://www.githubstatus.com" }; }
+    let size = 0;
+    if (body) size = (await r.arrayBuffer()).byteLength; else r.body && r.body.cancel();
+    const ms = Date.now() - t0;
+    if (!r.ok) return { lv: "bad", v: `오류 ${r.status}`, fix: "최근 머지한 PR 확인", u: `https://github.com/${REPO}/commits/main` };
+    const v = `${(ms / 1000).toFixed(2)}초${size ? ` · ${Math.round(size / 1024)}KB` : ""}`;
+    return { lv: ms < 1500 ? "ok" : ms < 4000 ? "warn" : "bad", v, fix: ms >= 1500 ? "느림 — 잠깐 뒤에도 느리면 GitHub Pages·용량 확인" : undefined };
+  };
+}
+// 만료일
+function expiry(dateStr, what, u) {
+  return async (c) => {
+    const d = Math.ceil((Date.parse(dateStr + "T00:00:00+09:00") - c.now) / 86400e3);
+    const v = `${dateStr.replace(/-/g, ".")} 만료 · D-${d}`;
+    return d > 60 ? { lv: "ok", v } : { lv: d > 14 ? "warn" : "bad", v, fix: `${what} 갱신`, u };
+  };
+}
+
+// ── 대·중·소 나무 ──
+const usWorking = (c) => { const { dow, m } = c.k; return dow === 6 ? m < 600 : dow === 0 ? false : dow === 1 ? m >= 480 : true; };
+const kw = (a, b) => async (c) => (await krOpen(c)) && inWin(c.k, a, b);
+const SERVER_FIX = "키움 서버(AWS) 확인 — 노트북에서 ssh 접속 뒤 /opt/donsan/kiwoom 로그 보기";
+const LIGHTSAIL = "https://lightsail.aws.amazon.com/ls/webapp/ap-northeast-2/instances";
+
+export const TREE = [
+  { id: "web", name: "화면·속도", desc: "사람들이 보는 화면이 뜨는지, 얼마나 빨리 뜨는지", mids: [
+    { id: "site", name: "사이트(donsan.kr)", items: [
+      { id: "home", name: "국장노트 첫 화면", run: page("/", { body: true }) },
+      { id: "appjs", name: "화면 핵심 코드(app.js)", run: page("/app.js", { body: true }) },
+      { id: "radar", name: "실시간 레이더", run: page("/radar.html") },
+      { id: "disc", name: "주요 공시", run: page("/disclosure.html") },
+      { id: "trend", name: "뉴스 관심도", run: page("/trend.html") },
+    ] },
+    { id: "relay", name: "중계 서버(Cloudflare)", items: [
+      { id: "head", name: "최신 자료 번호 나눠 주기", run: async (c) => {
+        const t0 = Date.now(); const h = await c.head(); const ms = Date.now() - t0;
+        if (!h || !h.b || !h.b["movers-data"]) return { lv: "bad", v: "답 없음", fix: "Actions → 중계 서버 배포 다시 실행", u: `${ACT}/relay.yml` };
+        if (h.stale) return { lv: "warn", v: "GitHub 답이 늦어 옛 번호를 주는 중", fix: "보통 몇 분 안에 풀림" };
+        return { lv: "ok", v: `정상${ms > 30 ? ` · ${(ms / 1000).toFixed(2)}초` : ""}` };
+      } },
+      { id: "push", name: "푸시 알림 서버", run: async (c) => {
+        if (!c.env.PUSH) return { lv: "off", v: "꺼져 있음" };
+        const r = await c.env.PUSH.get(c.env.PUSH.idFromName("hub")).fetch(new Request("https://relay/v1/push/stats"));
+        if (!r.ok) return { lv: "bad", v: `오류 ${r.status}`, fix: "Actions → 중계 서버 배포 다시 실행", u: `${ACT}/relay.yml` };
+        const j = await r.json().catch(() => ({}));
+        const n = Object.values(j.subs || {}).reduce((a, b) => a + (b && typeof b === "object" && +b.total || 0), 0);
+        return { lv: "ok", v: `정상 · 구독 ${n}개 기기` };
+      } },
+    ] },
+  ] },
+  { id: "collect", name: "수집 서버", desc: "시세·순위·수급을 1분마다 받아 오는 서버", mids: [
+    { id: "kiwoom", name: "키움 서버(AWS 서울)", items: [
+      { id: "kw-amt", name: "장중 거래대금 1분 수집", run: fresh({ branch: "movers-data", path: "intraday/latest.json", ok: 4, warn: 10, win: kw("07:35", "19:58"), fix: SERVER_FIX, u: LIGHTSAIL }) },
+      { id: "kw-view", name: "키움 조회순위", run: fresh({ branch: "movers-data", path: "intraday/kw-view.json", ok: 4, warn: 10, win: kw("07:35", "23:55"), fix: SERVER_FIX, u: LIGHTSAIL }) },
+      { id: "kw-flow", name: "투자자 수급(개인·외인·기관)", run: fresh({ branch: "movers-data", path: "intraday/kw-flow.json", ok: 4, warn: 10, win: kw("08:05", "19:58"), fix: SERVER_FIX, u: LIGHTSAIL }) },
+      { id: "kw-movers", name: "장마감 상위 종목(15:50)", run: daily({ branch: "movers-data", path: "movers/latest.json", after: "16:20", late: "18:05", days: krOpen, fix: SERVER_FIX + " (17:50·21:50에 자동 재시도)", u: LIGHTSAIL }) },
+      { id: "us-view", name: "미장 실시간 조회순위", run: fresh({ branch: "movers-data", path: "intraday/us-view.json", ok: 5, warn: 15, win: usWorking, fix: SERVER_FIX + " (미국 휴장일이면 정상)", u: LIGHTSAIL }) },
+      { id: "tgread", name: "시황 텔방 새 글 읽기", run: fresh({ branch: "movers-data", path: "tgread", ok: 26 * 60, warn: 50 * 60, fix: SERVER_FIX + " (새 글이 없으면 안 올림)", u: LIGHTSAIL }) },
+    ] },
+    { id: "kis", name: "한투 수집(GitHub 서버)", items: [
+      { id: "kis-amt", name: "한투 장중 거래대금", run: fresh({ branch: "movers-data", path: "intraday/kis-latest.json", ok: 5, warn: 12, win: kw("09:03", "15:30"), fix: "Actions → 한투 장중 수집 확인", u: `${ACT}/kis.yml` }) },
+      { id: "kis-view", name: "한투 조회순위", run: fresh({ branch: "movers-data", path: "intraday/kis-view.json", ok: 5, warn: 12, win: kw("08:05", "19:58"), fix: "Actions → 한투 장중 수집 확인", u: `${ACT}/kis.yml` }) },
+      { id: "kis-inv", name: "테마별 수급(하루 6번)", run: fresh({ branch: "movers-data", path: "intraday/inv-latest.json", ok: 120, warn: 180, win: kw("10:15", "15:30"), fix: "Actions → 한투 장중 수집 확인", u: `${ACT}/kis.yml` }) },
+    ] },
+  ] },
+  { id: "jobs", name: "자동 작업", desc: "GitHub에서 스스로 이어 도는 작업들(끊기면 화면 자료가 멈춤)", mids: [
+    { id: "chain", name: "늘 도는 이어달리기", items: [
+      { id: "wf-market", name: "시장 지표 갱신", run: chain("market.yml") },
+      { id: "wf-disc", name: "공시·실시간 뉴스 텔방", run: chain("disclosure.yml") },
+      { id: "wf-kis", name: "한투 장중 수집", run: chain("kis.yml") },
+      { id: "wf-trend", name: "뉴스 관심도", run: chain("trend.yml") },
+      { id: "wf-brief", name: "1분 시황 자동", run: chain("brief.yml") },
+      { id: "wf-news", name: "당일뉴스 자동 초안", run: chain("autonews.yml") },
+      { id: "wf-react", name: "재료 반응 기록", run: chain("reaction.yml") },
+    ] },
+    { id: "daily", name: "하루 한 번", items: [
+      { id: "wf-stats", name: "방문 통계(01:10)", run: async (c) => {
+        const rs = await c.runs("stats.yml");
+        const ok = rs.find((r) => r.conclusion === "success");
+        const t = ok ? Date.parse(ok.created_at) : 0;
+        if (t && dayOf(t) === c.k.day) return { lv: "ok", v: `오늘 ${ago(t, c.now)} 수집` };
+        if (c.k.m < hm("03:00")) return { lv: "off", v: `01:10 뒤 · 마지막 ${ago(t, c.now)}` };
+        return { lv: "warn", v: "오늘 수집 아직 안 됨(자동 재시도 3번)", fix: "Actions → 방문 통계 매일 Run workflow", u: `${ACT}/stats.yml` };
+      } },
+    ] },
+    { id: "fail", name: "실패 기록", items: [
+      { id: "fails", name: "최근 24시간 실패한 실행", run: async (c) => {
+        const since = new Date(c.now - 86400e3).toISOString().slice(0, 19) + "Z";
+        const j = await c.gh(`actions/runs?status=failure&per_page=30&created=%3E${since}`);
+        const by = {};
+        for (const r of j.workflow_runs || []) by[r.name] = (by[r.name] || 0) + 1;
+        const names = Object.entries(by).sort((a, b) => b[1] - a[1]);
+        if (!names.length) return { lv: "ok", v: "없음" };
+        const v = names.map(([n, k]) => `${n} ${k}번`).join(", ");
+        return { lv: names[0][1] >= 3 ? "bad" : "warn", v, fix: "같은 작업이 3번 넘게 실패하면 로그 확인", u: `https://github.com/${REPO}/actions?query=is%3Afailure` };
+      } },
+    ] },
+  ] },
+  { id: "data", name: "자료 갱신", desc: "화면에 나가는 자료와 쌓이는 기록(해자)이 제때 바뀌는지", mids: [
+    { id: "screen", name: "화면 자료", items: [
+      { id: "d-market", name: "시장 지표(지수·환율·미장)", run: fresh({ branch: "market-data", ok: 15, warn: 40, fix: "자동 작업 › 시장 지표 갱신 확인", u: `${ACT}/market.yml` }) },
+      { id: "d-disc", name: "주요 공시", run: fresh({ branch: "disclosure-data", ok: 15, warn: 40, fix: "자동 작업 › 공시 확인", u: `${ACT}/disclosure.yml` }) },
+      { id: "d-trend", name: "뉴스 관심도", run: fresh({ branch: "trend-data", ok: 75, warn: 150, fix: "자동 작업 › 뉴스 관심도 확인", u: `${ACT}/trend.yml` }) },
+      { id: "d-news", name: "오늘 당일뉴스(07:00·07:40)", run: daily({ branch: "news-log", after: "07:50", late: "08:15", days: async (c) => c.k.dow !== 6, fix: "자동 작업 › 당일뉴스 자동 초안 확인", u: `${ACT}/autonews.yml` }) },
+      { id: "d-brief", name: "오늘 1분시황 게시", run: async (c) => {
+        const t = await c.raw("brief-data", "content.json");
+        const top = t ? (JSON.parse(t)[0] || {}) : {};
+        const v = top.date ? `마지막 ${ymd(top.date)} ${top.label || ""}`.trim() : "기록 없음";
+        if (top.date === c.k.day) return { lv: "ok", v };
+        if (c.k.dow === 0 || c.k.m < hm("09:00")) return { lv: "off", v };
+        return { lv: "warn", v: `${v} · 오늘 것 아직(ㅇㅋ 대기일 수 있음)`, fix: "텔레 DM의 시황 초안 확인" };
+      } },
+    ] },
+    { id: "moat", name: "쌓이는 기록(해자)", items: [
+      { id: "d-ledger", name: "재료 판정 장부", run: fresh({ branch: "ledger-data", ok: 90, warn: 240, fix: "자동 작업 › 공시 확인(장부는 공시 작업이 씀)", u: `${ACT}/disclosure.yml` }) },
+      { id: "d-react", name: "재료 반응 기록(16:10)", run: daily({ branch: "reaction-log", after: "16:40", late: "18:00", days: krOpen, fix: "자동 작업 › 재료 반응 기록 확인", u: `${ACT}/reaction.yml` }) },
+      { id: "d-themes", name: "테마 일지(19:30)", run: daily({ branch: "ledger-data", fileOfDay: (d) => `themes/${d}.json`, after: "19:50", late: "20:40", days: krOpen, fix: "자동 작업 › 한투 장중 수집 확인(19:30 뒤 씀)", u: `${ACT}/kis.yml` }) },
+    ] },
+  ] },
+  { id: "safe", name: "비용·보안", desc: "돈이 새는지, 열쇠가 만료되는지, 보안 할 일이 남았는지", mids: [
+    { id: "cost", name: "비용·한도", items: [
+      { id: "ai", name: "AI 하루 비용", run: async (c) => {
+        const t = await c.raw("market-data", "ai-cost.json");
+        const j = t ? JSON.parse(t) : {};
+        if (j.day !== c.k.day) return { lv: "ok", v: "오늘 아직 0%" };
+        const p = Math.round((j.usd / (j.limit || 2)) * 100);
+        const v = `하루 상한의 ${p}% · ${j.calls || 0}번 호출`;
+        return { lv: p < 60 ? "ok" : p < 90 ? "warn" : "bad", v, fix: p >= 60 ? "상한 넘으면 AI 호출이 자동으로 멈춤(텔레 알림 따로 옴)" : undefined };
+      } },
+      { id: "ghrate", name: "GitHub 조회 한도(점검용)", run: async (c) => {
+        if (!c.tok) return { lv: "warn", v: "토큰 없음 → 시간당 60번", fix: "relay.yml 이 DATA_TOKEN 을 넣는지 확인" };
+        const h = { "User-Agent": "donsan-watch", Authorization: `Bearer ${c.tok}` };
+        const j = await (await fetch("https://api.github.com/rate_limit", { headers: h })).json();
+        const r = j.resources && j.resources.core;
+        if (!r) return { lv: "unk", v: "확인 못 함" };
+        const p = Math.round((r.remaining / r.limit) * 100);
+        return { lv: p > 20 ? "ok" : p > 5 ? "warn" : "bad", v: `남은 ${p}% (${r.remaining}/${r.limit})` };
+      } },
+    ] },
+    { id: "expire", name: "열쇠 만료", items: [
+      { id: "x-kiwoom", name: "키움 앱키", run: expiry("2027-10-27", "키움 openapi 사이트에서 앱키", "https://openapi.kiwoom.com") },
+      { id: "x-ghtoken", name: "서버 GitHub 토큰", run: expiry("2027-12-03", "GitHub Settings → Developer settings 토큰", "https://github.com/settings/personal-access-tokens") },
+    ] },
+    { id: "sec", name: "보안 할 일", items: [
+      { id: "s-check", name: "월 1회 보안 점검", run: async (c) => {
+        const last = "2026-12-16";
+        const d = Math.floor((c.now - Date.parse(last + "T00:00:00+09:00")) / 86400e3);
+        return d <= 35 ? { lv: "ok", v: `마지막 ${ymd(last)} (${d}일 전)` } : { lv: "warn", v: `마지막 ${ymd(last)} (${d}일 전)`, fix: "Claude에게 '보안 점검' 요청" };
+      } },
+      { id: "s-key", name: "앱 서명 키 백업 뒤 폴더 정리", run: async () => ({ lv: "ok", v: "끝 (12.20) · 백업은 PC 키움데이터\\서명키백업, 프로젝트 폴더에선 지움" }) },
+      { id: "s-2fa", name: "계정 2단계 인증(GitHub·구글·Cloudflare·AWS·텔레)", run: async () => ({ lv: "ok", v: "모두 켬 (12.16)" }) },
+    ] },
+  ] },
+];
+
+const RANK = { bad: 4, unk: 3, warn: 2, ok: 1, off: 0 };
+const worst = (arr) => arr.reduce((w, x) => (RANK[x] > RANK[w] ? x : w), "off");
+
+// 한 번 점검 → { at, ms, lv, n:{ok,warn,bad,off,unk}, tree:[{id,name,desc,lv,n,mids:[{id,name,lv,n,items:[{id,name,lv,v,fix,u}]}]}] }
+export async function collect(env, head, now = Date.now()) {
+  const c = ctxOf(env, now);
+  c.head = head;
+  const t0 = Date.now();
+  const tree = await Promise.all(TREE.map(async (b) => {
+    const mids = await Promise.all(b.mids.map(async (m) => {
+      const items = await Promise.all(m.items.map(async (it) => {
+        let r;
+        try { r = await it.run(c); } catch (e) { r = { lv: "unk", v: `점검 실패: ${String(e && e.message || e).slice(0, 60)}` }; }
+        return { id: it.id, name: it.name, ...r };
+      }));
+      return { id: m.id, name: m.name, lv: worst(items.map((x) => x.lv)), n: count(items), items };
+    }));
+    const all = mids.flatMap((m) => m.items);
+    return { id: b.id, name: b.name, desc: b.desc, lv: worst(mids.map((x) => x.lv)), n: count(all), mids };
+  }));
+  const all = tree.flatMap((b) => b.mids.flatMap((m) => m.items));
+  return { at: now, ms: Date.now() - t0, lv: worst(tree.map((x) => x.lv)), n: count(all), tree };
+}
+function count(items) {
+  const n = { ok: 0, warn: 0, bad: 0, off: 0, unk: 0 };
+  for (const x of items) n[x.lv] = (n[x.lv] || 0) + 1;
+  return n;
+}
+export const flat = (st) => st.tree.flatMap((b) => b.mids.flatMap((m) => m.items.map((it) => ({ ...it, path: `${b.name} › ${m.name} › ${it.name}` }))));
+
+// ── 보관·알림 판단(Durable Object 하나, 한 줄로 차례 처리) ──
+export class Watch extends DurableObject {
+  async last() { return (await this.ctx.storage.get("last")) || null; }
+  async events() { return (await this.ctx.storage.get("events")) || []; }
+  // 지금 다시 점검 허락(전체에서 60초에 한 번)
+  async allowFresh(now) {
+    const t = (await this.ctx.storage.get("freshAt")) || 0;
+    if (now - t < 60e3) return false;
+    await this.ctx.storage.put("freshAt", now);
+    return true;
+  }
+  async save(st) { await this.ctx.storage.put("last", st); }
+  // 예약 점검 결과 → 보낼 알림 {bad:[], fixed:[]}
+  async record(st) {
+    const now = st.at;
+    const S = (await this.ctx.storage.get("alerts")) || {};
+    let ev = (await this.ctx.storage.get("events")) || [];
+    const out = { bad: [], fixed: [] };
+    for (const it of flat(st)) {
+      const s = S[it.id] || (S[it.id] = { streak: 0 });
+      if (it.lv === "bad") {
+        s.streak++;
+        if (!s.since) s.since = now;
+        if (s.streak >= STREAK && (!s.sentAt || now - s.sentAt > RESEND)) {
+          out.bad.push({ ...it, since: s.since });
+          if (!s.sentAt) ev.unshift({ at: now, id: it.id, path: it.path, kind: "bad", v: it.v });
+          s.sentAt = now;
+        }
+      } else if (it.lv !== "unk") {
+        if (s.sentAt) { out.fixed.push({ ...it, since: s.since }); ev.unshift({ at: now, id: it.id, path: it.path, kind: "fixed", v: it.v }); }
+        S[it.id] = { streak: 0 };
+      }
+    }
+    ev = ev.filter((e) => now - e.at < 7 * 86400e3).slice(0, 60);
+    await this.ctx.storage.put({ alerts: S, events: ev, last: st });
+    return out;
+  }
+}
+
+function hub(env) { return env.WATCH.get(env.WATCH.idFromName("watch")); }
+
+async function telegram(env, text, now) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.ADMIN_CHAT) return false;
+  const h = (new Date(now).getUTCHours() + 9) % 24;
+  const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: env.ADMIN_CHAT, text, disable_web_page_preview: true, disable_notification: h >= 23 || h < 7 }),
+  });
+  return r.ok;
+}
+
+export function alertText(out, now) {
+  const lines = [];
+  if (out.bad.length) {
+    lines.push(`🔴 돈산 빨간불 ${out.bad.length}건`);
+    if (out.bad.length <= 5) out.bad.forEach((x, i) => lines.push(`${i + 1}. ${x.path}\n   ${x.v}${x.fix ? `\n   할 일: ${x.fix}` : ""}`));
+    else {
+      // 한꺼번에 많이 꺼지면(서버 통째 멈춤 등) 중분류로 묶어 짧게
+      const g = new Map();
+      for (const x of out.bad) { const k = x.path.split(" › ").slice(0, 2).join(" › "); (g.get(k) || g.set(k, []).get(k)).push(x); }
+      [...g].forEach(([k, xs], i) => lines.push(`${i + 1}. ${k} ${xs.length}건\n   ${xs.map((x) => x.name).join(", ")}\n   예: ${xs[0].v}${xs[0].fix ? `\n   할 일: ${xs[0].fix}` : ""}`));
+    }
+  }
+  if (out.fixed.length) {
+    if (lines.length) lines.push("");
+    lines.push(`🟢 복구 ${out.fixed.length}건`);
+    out.fixed.forEach((x, i) => lines.push(`${i + 1}. ${x.path} (${ago(x.since, now).replace(" 전", "")} 만에)`));
+  }
+  lines.push("", `컨트롤타워: ${ADMIN_URL}`);
+  return lines.join("\n");
+}
+
+// 5분마다(예약 실행)
+export async function scheduledWatch(env, head) {
+  if (!env.WATCH) return;
+  const st = await collect(env, head);
+  const out = await hub(env).record(st);
+  if (out.bad.length || out.fixed.length) await telegram(env, alertText(out, st.at), st.at).catch(() => {});
+}
+
+// GET /v1/status
+export async function statusRoute(req, env, head, json) {
+  if (!env.WATCH) return json({ error: "watch off" }, 503, 0);
+  const url = new URL(req.url);
+  const h = hub(env);
+  let st = await h.last();
+  let fresh = false;
+  if (url.searchParams.get("fresh") === "1" && (await h.allowFresh(Date.now()))) {
+    st = await collect(env, head);
+    await h.save(st);
+    fresh = true;
+  }
+  const events = await h.events();
+  return json({ ...(st || { at: 0, tree: [] }), events, fresh, now: Date.now() }, 200, 0);
+}
