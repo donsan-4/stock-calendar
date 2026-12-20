@@ -14,7 +14,7 @@
  * 항목 고치는 법: 아래 TREE 에 소분류 하나 = { id, name, run(c) } 추가. run 은 { lv, v, fix?, u? } 를 돌려줌(v = 지금 상태 한 줄, fix = 빨강·노랑일 때 할 일, u = 바로 가기 링크)
  */
 import { DurableObject } from "cloudflare:workers";
-import { mdOn } from "./md.js";
+import { mdOn, mdProbe } from "./md.js";
 
 const REPO = "donsan-4/stock-calendar";
 const RAW = `https://raw.githubusercontent.com/${REPO}`;
@@ -56,7 +56,7 @@ function ctxOf(env, now = Date.now()) {
     const t = p ? env.DATA_TOKEN : tok;
     if (t) h.Authorization = `Bearer ${t}`;
     const r = await fetch(`https://api.github.com/repos/${p ? env.DATA_REPO : REPO}/${path}`, { headers: h });
-    if (!r.ok) throw new Error(`GitHub ${r.status}`);
+    if (!r.ok) { let m = ""; try { m = ((await r.json()).message || "").slice(0, 60); } catch {} throw new Error(`GitHub ${r.status}${m ? `: ${m}` : ""}`); }
     return r.json();
   });
   const raw = (branch, path) => once(`raw:${branch}:${path}`, async () => {
@@ -211,6 +211,19 @@ export const TREE = [
         if (!h || !h.b || !h.b["movers-data"]) return { lv: "bad", v: "답 없음", fix: "Actions → 중계 서버 배포 다시 실행", u: `${ACT}/relay.yml` };
         if (h.stale) return { lv: "warn", v: "GitHub 답이 늦어 옛 번호를 주는 중", fix: "보통 몇 분 안에 풀림" };
         return { lv: "ok", v: `정상${ms > 30 ? ` · ${(ms / 1000).toFixed(2)}초` : ""}` };
+      } },
+      // 12-21: 비공개 저장소를 GitHub 이 403 으로 막아 화면이 공개 쪽으로 몰래 넘어간 걸 못 잡았음 → 화면이 받는 길을 그대로 걸어 봄
+      { id: "md", name: "비공개 시세 중계(화면 시세)", run: async (c) => {
+        if (!mdOn(c.env)) return { lv: "off", v: "꺼짐 · 화면은 공개 저장소에서 받음" };
+        const t0 = Date.now();
+        try {
+          const r = await mdProbe(c.env);
+          if (!r.ok) return { lv: "warn", v: `파일 목록 ${r.n}개 · 수급 파일 없음`, fix: "키움 서버가 비공개 저장소에 쓰는지 확인", u: LIGHTSAIL };
+          const ms = Date.now() - t0;
+          return { lv: "ok", v: `정상 · 파일 ${r.n}개${ms > 500 ? ` · ${(ms / 1000).toFixed(1)}초` : ""}` };
+        } catch (e) {
+          return { lv: "bad", v: `막힘 (${String(e.message || e).slice(0, 90)}) · 화면은 공개 쪽으로 넘어가 보임`, fix: "공개 업로드 끄기(public=false) 전에 꼭 풀 것. DATA_TOKEN 권한·만료 확인", u: "https://github.com/settings/personal-access-tokens" };
+        }
       } },
       { id: "push", name: "푸시 알림 서버", run: async (c) => {
         if (!c.env.PUSH) return { lv: "off", v: "꺼져 있음" };

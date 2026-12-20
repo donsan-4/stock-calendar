@@ -30,6 +30,13 @@ export const okOrigin = (req) => ORIGINS.test(req.headers.get("Origin") || "");
 
 const gh = (env) => ({ "User-Agent": "donsan-relay", Authorization: `Bearer ${env.DATA_TOKEN}`, "X-GitHub-Api-Version": "2022-11-28" });
 
+// GitHub 이 거절할 때 이유(message)까지 붙임 — 12-21 "tree 403" 만으론 한도인지 권한인지 몰랐음
+async function ghErr(label, r) {
+  let m = "";
+  try { m = ((await r.json()).message || "").slice(0, 80); } catch {}
+  return new Error(`${label} ${r.status}${m ? `: ${m}` : ""}`);
+}
+
 // 비공개 저장소 movers-data 최신 번호 — git 기본 주소(info/refs, REST 한도와 무관)
 export async function privHead(env) {
   const r = await fetch(`https://github.com/${env.DATA_REPO}.git/info/refs?service=git-upload-pack`, {
@@ -51,7 +58,7 @@ async function tree(env, sha) {
   if (c) map = await c.json();
   else {
     const r = await fetch(`https://api.github.com/repos/${env.DATA_REPO}/git/trees/${sha}?recursive=1`, { headers: { ...gh(env), Accept: "application/vnd.github+json" } });
-    if (!r.ok) throw new Error(`tree ${r.status}`);
+    if (!r.ok) throw await ghErr("tree", r);
     const j = await r.json();
     map = {};
     for (const t of j.tree || []) if (t.type === "blob" && (ALLOW.test(t.path) || LS_ALLOW.has(t.path.split("/")[0]))) map[t.path] = t.sha;
@@ -67,10 +74,19 @@ async function blob(env, bsha) {
   const c = await caches.default.match(key);
   if (c) return c.arrayBuffer();
   const r = await fetch(`https://api.github.com/repos/${env.DATA_REPO}/git/blobs/${bsha}`, { headers: { ...gh(env), Accept: "application/vnd.github.raw" } });
-  if (!r.ok) throw new Error(`blob ${r.status}`);
+  if (!r.ok) throw await ghErr("blob", r);
   const buf = await r.arrayBuffer();
   await caches.default.put(key, new Response(buf, { headers: { "Cache-Control": "public, max-age=604800" } }));
   return buf;
+}
+
+// 컨트롤타워용: 화면이 시세 받는 길(최신 번호 → 파일 목록 → 파일 하나)을 그대로 한 번 걸어 봄
+export async function mdProbe(env, path = "intraday/kw-flow.json") {
+  const sha = await privHead(env);
+  const map = await tree(env, sha);
+  if (!map[path]) return { sha, n: Object.keys(map).length, ok: false };
+  await blob(env, map[path]);
+  return { sha, n: Object.keys(map).length, ok: true };
 }
 
 // /v1/md/<sha>/<경로>, /v1/ls/<sha>/<폴더>
