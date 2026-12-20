@@ -277,7 +277,7 @@ export const TREE = [
         const d = Math.floor((c.now - Date.parse(last + "T00:00:00+09:00")) / 86400e3);
         return d <= 35 ? { lv: "ok", v: `마지막 ${ymd(last)} (${d}일 전)` } : { lv: "warn", v: `마지막 ${ymd(last)} (${d}일 전)`, fix: "Claude에게 '보안 점검' 요청" };
       } },
-      { id: "s-key", name: "앱 서명 키 백업 뒤 폴더 정리", run: async () => ({ lv: "warn", v: "남음 — 키 백업 확인 뒤 프로젝트 폴더 android-app/key 지우기", fix: "끝나면 Claude에게 '서명 키 정리 끝' 이라고 알려 주기" }) },
+      { id: "s-key", name: "앱 서명 키 백업 뒤 폴더 정리", run: async () => ({ lv: "ok", v: "끝 (12.20) · 백업은 PC 키움데이터\\서명키백업, 프로젝트 폴더에선 지움" }) },
       { id: "s-2fa", name: "계정 2단계 인증(GitHub·구글·Cloudflare·AWS·텔레)", run: async () => ({ lv: "ok", v: "모두 켬 (12.16)" }) },
     ] },
   ] },
