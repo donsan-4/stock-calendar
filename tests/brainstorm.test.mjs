@@ -15,3 +15,8 @@ test("브레인스토밍: 제미나이 최신 pro 먼저, 특수 모델 제외",
   const l = pickGemini(["models/gemini-2.5-flash", "models/gemini-2.5-pro", "models/gemini-3.0-pro", "models/gemini-2.5-flash-image", "models/gemini-3.0-pro-preview-tts", "models/embedding-001"]);
   assert.deepEqual(l, ["gemini-3.0-pro", "gemini-2.5-pro", "gemini-2.5-flash"]);
 });
+test("브레인스토밍: 비판 모드 관점 4개(개발자, 디자이너, 국장 유저, 미장 유저)", async () => {
+  const { PERSONAS } = await import("../tools/brainstorm.mjs");
+  assert.equal(PERSONAS.length, 4);
+  assert.ok(/개발자/.test(PERSONAS[0]) && /디자이너/.test(PERSONAS[1]) && /국장/.test(PERSONAS[2]) && /미장/.test(PERSONAS[3]));
+});
