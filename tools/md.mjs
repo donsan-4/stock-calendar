@@ -1,0 +1,65 @@
+// 시세 원자료(movers-data) 읽기·쓰기 공용(12-20, 시세 재배포 위험 줄이기)
+//  보관처 두 곳: 공개 저장소(donsan-4/stock-calendar, GH_TOKEN) · 비공개 저장소(md-config.json repo, DATA_TOKEN)
+//  · 쓰기: 기준(primary) 쪽 먼저(실패하면 오류 = 예전과 같음) → 다른 쪽은 되는 만큼(실패해도 로그만)
+//  · 읽기: 기준 쪽 → 없으면 다른 쪽
+//  DATA_TOKEN 이 없으면 예전과 똑같이 공개 저장소만 씀. 단계 바꾸기는 md-config.json 만 고치면 됨
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const CFG = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "md-config.json"), "utf8"));
+export const BRANCH = CFG.branch || "movers-data";
+const PUB = { name: "공개", repo: process.env.REPO || process.env.GITHUB_REPOSITORY || "donsan-4/stock-calendar", token: process.env.GH_TOKEN || "" };
+const PRIV = { name: "비공개", repo: process.env.DATA_REPO || CFG.repo, token: process.env.DATA_TOKEN || "" };
+const privOn = !!(CFG.private && PRIV.repo && PRIV.token);
+const pubOn = CFG.public !== false || !privOn; // 둘 다 꺼지는 일은 없게
+// 순서 = [기준, 다른 쪽]
+export const TARGETS = (CFG.primary === "private" && privOn ? [PRIV, pubOn && PUB] : [pubOn && PUB, privOn && PRIV]).filter(Boolean);
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const H = (t, ua) => ({ ...(t.token ? { authorization: `Bearer ${t.token}` } : {}), "x-github-api-version": "2022-11-28", "user-agent": ua || "donsan-md" });
+
+async function readOne(t, p, ua) {
+  const r = await fetch(`https://api.github.com/repos/${t.repo}/contents/${p}?ref=${BRANCH}`, { headers: { ...H(t, ua), accept: "application/vnd.github.raw" } }).catch(() => null);
+  return r?.ok ? r.text() : null;
+}
+// 파일 글(없으면 null)
+export async function mdText(p, ua) {
+  for (const t of TARGETS) { const s = await readOne(t, p, ua); if (s != null) return s; }
+  return null;
+}
+export async function mdJson(p, ua) {
+  const s = await mdText(p, ua);
+  try { return s ? JSON.parse(s) : null; } catch { return null; }
+}
+// 폴더 목록(contents API 모양 그대로, 없으면 [])
+export async function mdList(dir, ua) {
+  for (const t of TARGETS) {
+    const r = await fetch(`https://api.github.com/repos/${t.repo}/contents/${dir}?ref=${BRANCH}`, { headers: H(t, ua) }).catch(() => null);
+    if (r?.ok) return r.json();
+  }
+  return [];
+}
+
+async function writeOne(t, p, body, message, ua) {
+  for (let i = 0; i < 4; i++) {
+    const g = await fetch(`https://api.github.com/repos/${t.repo}/contents/${p}?ref=${BRANCH}`, { headers: H(t, ua) });
+    const sha = g.ok ? (await g.json()).sha : undefined;
+    const r = await fetch(`https://api.github.com/repos/${t.repo}/contents/${p}`, {
+      method: "PUT", headers: { ...H(t, ua), "content-type": "application/json" },
+      body: JSON.stringify({ message, branch: BRANCH, content: body, ...(sha ? { sha } : {}) }),
+    });
+    if (r.ok) return;
+    if (r.status !== 409 && r.status !== 422) throw new Error(`업로드 실패 ${p} HTTP ${r.status}`);
+    await sleep(1500 * (i + 1)); // 다른 수집기 업로드와 겹치면 잠깐 쉬고 다시
+  }
+  throw new Error(`업로드 충돌 반복 ${p}`);
+}
+// 쓰기(text 는 글 또는 Buffer)
+export async function mdWrite(p, text, message, ua) {
+  const body = Buffer.from(text).toString("base64");
+  const [first, ...rest] = TARGETS;
+  if (!first.token) { console.log(`(GH_TOKEN 없음 — ${p} 업로드 생략)`); return; }
+  await writeOne(first, p, body, message, ua);
+  for (const t of rest) await writeOne(t, p, body, message, ua).catch((e) => console.log(`(${t.name} 저장소 업로드 실패, 계속: ${e.message})`));
+}

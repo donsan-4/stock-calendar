@@ -9,3 +9,4 @@
 - 비용: 무료 하루 10만 요청(화면 켠 1명 = 분당 1번). 넘으면 무료 플랜은 오류 → 앱이 자동 폴백. 더 필요하면 Workers Paid($5/월, 월 1천만 요청), 코드 그대로
 - 주소 옮기기(api.donsan.kr): donsan.kr DNS 가 Cloudflare 에 있을 때 `wrangler.toml` 의 routes 주석 풀고, 저장소 변수 `RELAY_URL=https://api.donsan.kr`
 - 확장 자리: `/v1/push/…`(푸시 알림), `/v1/me`(회원), `/v1/sub`(유료 확인). 저장소가 필요하면 D1/KV/R2 를 wrangler.toml 에 붙임
+- 시세 원자료 비공개 중계(12-20, `src/md.js`): 수집기가 비공개 저장소(donsan-4/stock-data)에도 올리고, 화면은 `/v1/head` 의 `p` 번호로 `/v1/md/<sha>/경로` 에서 받음(donsan.kr 에서 온 요청만, 화면용 경로만). 켜고 끄기·동기화는 Actions "시세 원자료 비공개 동기화"(`mdsync.yml`: sync·check·on·off). 끄면 화면은 바로 공개 브랜치로

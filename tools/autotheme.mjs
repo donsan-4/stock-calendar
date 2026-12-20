@@ -8,6 +8,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { mdJson, mdWrite } from "./md.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = process.env.REPO || "donsan-4/stock-calendar", BRANCH = "movers-data", GH = process.env.GH_TOKEN, OUT = "themes-auto.json";
@@ -48,26 +49,9 @@ function knownNames() {
   return s;
 }
 
-const ghH = () => ({ authorization: `Bearer ${GH}`, "x-github-api-version": "2022-11-28", "user-agent": "donsan-autotheme" });
-async function ghRead(p) {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${p}?ref=${BRANCH}`, { headers: { ...ghH(), accept: "application/vnd.github.raw" } });
-  if (!r.ok) return null;
-  try { return JSON.parse(await r.text()); } catch { return null; }
-}
-async function ghWrite(p, text, message) {
-  for (let i = 0; i < 4; i++) {
-    const g = await fetch(`https://api.github.com/repos/${REPO}/contents/${p}?ref=${BRANCH}`, { headers: ghH() });
-    const sha = g.ok ? (await g.json()).sha : undefined;
-    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${p}`, {
-      method: "PUT", headers: { ...ghH(), "content-type": "application/json" },
-      body: JSON.stringify({ message, branch: BRANCH, content: Buffer.from(text).toString("base64"), ...(sha ? { sha } : {}) }),
-    });
-    if (r.ok) return;
-    if (r.status !== 409 && r.status !== 422) throw new Error(`업로드 실패 HTTP ${r.status}`);
-    await sleep(1500 * (i + 1));
-  }
-  throw new Error("업로드 충돌 반복");
-}
+// 12-20: movers-data 는 공개 저장소 + 비공개 저장소(DATA_TOKEN 있을 때) 두 곳 — tools/md.mjs
+const ghRead = (p) => mdJson(p, "donsan-autotheme");
+const ghWrite = (p, text, message) => mdWrite(p, text, message, "donsan-autotheme");
 
 async function news(q) {
   const url = `https://naverapihub.apigw.ntruss.com/search/v1/news?query=${encodeURIComponent(q)}&display=40&start=1&sort=date&format=json`;

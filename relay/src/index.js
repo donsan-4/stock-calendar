@@ -7,6 +7,8 @@
  * 주소(전부 GET, 누구나 읽기만):
  *   /v1/head    → {"b":{"movers-data":"<sha>", "disclosure-data":"<sha>", ...}, "at":<ms>, "age":<ms>}  자료 브랜치(*-data) 최신 번호 한 번에
  *   /v1/health  → "ok"
+ *               + "p":{"movers-data":"<sha>"} = 비공개 저장소 번호(시세 원자료, MD_SERVE=1 일 때만) → 파일은 /v1/md/<sha>/<경로> (relay/src/md.js)
+ *   /v1/md/…, /v1/ls/… → 시세 원자료 비공개 중계(donsan.kr 화면에서 온 요청만) — relay/src/md.js 맨 위 설명
  *   /v1/push/…  → 푸시 알림(아이폰 앱 APNs + 웹·안드로이드 Web Push) — relay/src/push.js 맨 위 설명
  * 앞으로 같은 자리에 붙일 것(예약): /v1/me(회원), /v1/sub(유료 확인). 경로 앞 /v1 은 앱과의 약속이라 바꾸지 말 것.
  *
@@ -14,6 +16,7 @@
  *   실패하면 GitHub API(시크릿 GH_TOKEN 이 있으면 시간당 5천 번)로, 그것도 안 되면 마지막으로 알던 값(stale:true)을 줌.
  */
 import { PushHub, verifyGithub } from "./push.js";
+import { mdOn, mdServe, privHead } from "./md.js";
 export { PushHub };
 
 const REPO = "donsan-4/stock-calendar";
@@ -21,7 +24,7 @@ const FRESH_MS = 5000; // 이 시간 안엔 GitHub 에 다시 안 물음(이 지
 const STALE_MAX = 10 * 60e3; // GitHub 가 안 될 때 옛 값을 줄 수 있는 최대 나이
 const API_BRANCHES = ["movers-data", "disclosure-data", "market-data", "trend-data"];
 
-let last = null; // { b, at }
+let last = null; // { b, p, at }
 let inflight = null;
 
 const cors = {
@@ -56,7 +59,9 @@ async function fromGit() {
 
 async function fromApi(env) {
   const h = { "User-Agent": "donsan-relay", Accept: "application/vnd.github.sha" };
-  if (env.GH_TOKEN) h.Authorization = `Bearer ${env.GH_TOKEN}`;
+  // 12-20: 토큰 없으면 Worker 공용 IP 한도(시간 60번)에 걸림 → 비공개 저장소 토큰(DATA_TOKEN, 공개 저장소 읽기는 늘 가능)으로 시간 5천 번
+  const tok = env.GH_TOKEN || env.DATA_TOKEN;
+  if (tok) h.Authorization = `Bearer ${tok}`;
   const out = {};
   await Promise.all(API_BRANCHES.map(async (br) => {
     const r = await fetch(`https://api.github.com/repos/${REPO}/commits/${br}`, { headers: h });
@@ -67,12 +72,34 @@ async function fromApi(env) {
   return out;
 }
 
+// 12-20: 같은 지역(colo) 안 여러 서버 조각(isolate)이 각자 GitHub 에 묻지 않게 Cache API 로 한 번 받은 답을 나눠 씀
+//  (조각마다 5초에 한 번씩 물으면 GitHub 가 가끔 거절 → 502·stale. 비공개 번호를 더 물으면서 늘어남)
+const HEAD_KEY = new Request("https://relay.cache/v1/head");
+const PRIV_FRESH = 15000; // 비공개 번호는 15초에 한 번만
+let lastP = null; // { s, at } 비공개 번호 — 한 번 실패해도 10분 안엔 옛 번호 유지(화면이 오갔다 하지 않게)
+
 async function head(env) {
   const now = Date.now();
   if (last && now - last.at < FRESH_MS) return { ...last, cached: true };
+  try {
+    const c = await caches.default.match(HEAD_KEY);
+    if (c) {
+      const j = await c.json();
+      if (j && j.b && now - j.at < FRESH_MS) { last = j; if (j.p) lastP = { s: j.p["movers-data"], at: j.pat || j.at }; return { ...j, cached: true }; }
+      if (j && j.b && (!last || j.at > last.at)) last = j; // 옛 값이라도 실패 대비로 들고 있음
+    }
+  } catch {}
   if (!inflight) {
-    inflight = fromGit().catch(() => fromApi(env))
-      .then((b) => (last = { b, at: Date.now() }))
+    // 비공개 번호는 실패해도 전체를 망치지 않음(없으면 화면이 공개 브랜치로 받음)
+    const needP = mdOn(env) && !(lastP && now - lastP.at < PRIV_FRESH);
+    const priv = needP ? privHead(env).then((s) => (lastP = { s, at: Date.now() })).catch(() => null) : Promise.resolve(null);
+    inflight = Promise.all([fromGit().catch(() => fromApi(env)), priv])
+      .then(([b]) => {
+        const pOk = mdOn(env) && lastP && Date.now() - lastP.at < STALE_MAX;
+        last = { b, ...(pOk ? { p: { "movers-data": lastP.s }, pat: lastP.at } : {}), at: Date.now() };
+        caches.default.put(HEAD_KEY, new Response(JSON.stringify(last), { headers: { "Cache-Control": "public, max-age=600" } })).catch(() => {});
+        return last;
+      })
       .finally(() => { inflight = null; });
   }
   try {
@@ -101,11 +128,12 @@ export default {
     const { pathname } = new URL(req.url);
     if (pathname.startsWith("/v1/push/")) return push(req, env, pathname);
     if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "method" }, 405);
+    if (pathname.startsWith("/v1/md/") || pathname.startsWith("/v1/ls/")) return mdServe(req, env, pathname, cors);
     if (pathname === "/v1/health" || pathname === "/") return new Response("ok", { headers: { ...cors, "Cache-Control": "no-store" } });
     if (pathname === "/v1/head") {
       try {
         const h = await head(env);
-        return json({ b: h.b, at: h.at, age: Date.now() - h.at, ...(h.stale ? { stale: true } : {}) });
+        return json({ b: h.b, ...(h.p && mdOn(env) ? { p: h.p } : {}), at: h.at, age: Date.now() - h.at, ...(h.stale ? { stale: true } : {}) });
       } catch (e) {
         return json({ error: String(e && e.message || e) }, 502, 0);
       }

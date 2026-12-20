@@ -98,9 +98,11 @@
 .rc-wrap #rcAtT { font-size: 13px; font-weight: 800; min-width: 44px; text-align: right; }
 .rc-wrap .rc-note { font-size: 11.5px; color: var(--muted); line-height: 1.65; margin: 14px 4px 0; }
 .race-page .playing .lane, .race-page .playing .tail, .race-page .playing .dot, .race-page .playing .pill, .race-page .playing .tug i, .race-page .playing .tbar i { transition: none; }
+/* 12-19 앱 칸도 다시보기 중엔 CSS 움직임 끔(매 프레임 위치를 직접 줘서, 0.9초 움직임이 겹치면 줄이 뭉쳐 보였음) */
+.rc-wrap.playing .lane, .rc-wrap.playing .tail, .rc-wrap.playing .dot, .rc-wrap.playing .pill, .rc-wrap.playing .tug i, .rc-wrap.playing .tbar i { transition: none; }
 @media (max-width: 420px) {
   .rc-wrap .rc-head h2 { font-size: 22px; } .rc-wrap .rc-clock .t { font-size: 28px; } .rc-wrap .nm { font-size: 18px; } .rc-wrap .rate { font-size: 15px; }
-  .rc-wrap .pill { font-size: 11.5px; padding: 3px 7px; } .rc-wrap .pill .a { display: none; }
+  .rc-wrap .pill { font-size: 11.5px; padding: 3px 7px; } .rc-wrap .pill .a { margin-left: 4px; } /* 12-19 사용자: 좁은 폰도 대금 회색으로 */
 }
 /* 앱 styles.css 와 이름 겹침(.rk 는 flex, .ev 는 flex·12.5px) → 여기서 덮음 */
 .rc-wrap .rk { display: block; }
@@ -121,14 +123,51 @@
 .rc-wrap .rc-tk button { position: absolute; top: 0; transform: translateX(-50%); padding: 0 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 10.5px; font-weight: 700; line-height: 14px; cursor: pointer; font-variant-numeric: tabular-nums; }
 .rc-wrap .rc-tk button::before { content: ""; position: absolute; left: 50%; top: -5px; width: 1px; height: 4px; background: var(--line-strong); }
 .rc-wrap .rc-tk button.lo { top: 14px; }
-.rc-wrap .rc-tk button.lo::before { top: -19px; height: 18px; }
+.rc-wrap .rc-tk button.lo::before { top: -19px; height: 4px; } /* 아랫줄은 막대 밑 짧은 눈금만(긴 선이 윗줄 글자에 겹침) */
 /* 12-19 사용자 "5등까지 한 화면에": 앱 칸은 줄 간격 48px·이름표 작게·시간 막대 한 줄 */
-.rc-emb .track { height: 270px; }
-.rc-emb .lane { height: 46px; }
-.rc-emb .pill { top: 21px; padding: 1px 8px; font-size: 11.5px; }
+.rc-emb .track { height: 246px; }
+.rc-emb .lane { height: 42px; }
+.rc-emb .pill { top: 20px; padding: 0 7px; font-size: 11px; line-height: 18px; }
 .rc-emb .pill .a { font-size: 10.5px; }
 .rc-emb .rc-vs { padding: 12px 14px 10px; }
 .rc-emb .rc-ctl { padding: 10px 12px 4px; }
 .rc-emb .rc-ctl .row { gap: 8px; align-items: flex-start; }
 .rc-emb .rc-ctl #rcAtT { min-width: 38px; font-size: 12.5px; line-height: 22px; text-align: left; margin: 0; }
 .rc-emb .rc-ctl .rc-play { flex: none; font-size: 12px; padding: 5px 10px; border-radius: 99px; line-height: 1.2; }
+.rc-emb .rc-vs .nm { font-size: 18px; } .rc-emb .rc-vs .rate { font-size: 15px; }
+.rc-emb .rc-box { padding: 12px 12px 8px; }
+.rc-emb .th { margin-bottom: 6px; }
+/* 12-19 사용자 "위에 카드가 너무 큰가봐": 앱 칸 1·2등 카드 줄임(일봉 글줄 빼고 막대 얇게, 배지 작게) */
+.rc-emb .rc-vs { padding: 10px 14px 8px; }
+.rc-emb .rc-vs .spk { display: none; }
+.rc-emb .rc-vs .dbar { height: 10px; margin-top: 6px; }
+.rc-emb .rc-vs .dbar .wk { top: 4px; }
+.rc-emb .rc-vs .dbar .bd { top: 1px; height: 8px; }
+.rc-emb .rc-vs .badge { font-size: 10.5px; padding: 2px 7px; margin-top: 3px; }
+.rc-emb .rc-vs .tug { margin-top: 8px; height: 8px; }
+.rc-emb .rc-vs .tugl { margin-top: 3px; }
+.rc-emb .rc-ctl { margin-top: 8px; }
+.rc-emb .rc-box { margin-top: 8px; }
+/* 12-19 사용자 "다비오 글씨 옆에다가 일봉": 앱 칸은 이름 옆 작은 일봉(글줄 없이) */
+.rc-emb .nmr { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rc-emb .side.r .nmr { flex-direction: row-reverse; }
+.rc-emb .nmr .nm { min-width: 0; flex: 0 1 auto; }
+.rc-emb .nmr .dbar { flex: none; width: 46px; margin-top: 2px; }
+/* 12-19 사용자 "최대한 쓸데없는 걸 다 빼": 앱 칸은 신규 상장 배지(테마 줄에 이미 '신규상장')·설명 글 뺌 */
+.rc-emb .rc-vs .badge.nw { display: none; }
+.rc-emb .tl + .track, .rc-emb #rcThb { margin-bottom: 10px; }
+/* 12-19 사용자 캡처: 2등 이름 '한국정보...' 잘림 → 일봉 막대는 '1등 · 테마' 줄 옆으로, 이름은 한 줄 전부 */
+.rc-emb .nmr .rk { min-width: 0; flex: 0 1 auto; }
+.rc-emb .nm { font-size: 18px; }
+/* 확정·역전 알림 줄이 눈금 글자(본선 10% 등)를 덮음 → 경기장 위에 자리를 따로 둠 */
+.rc-emb .track { margin-top: 34px; }
+.rc-emb .toast { top: -34px; height: 26px; font-size: 12px; }
+/* 12-19 사용자 "헷갈려" → 기준 세 줄 */
+.rc-wrap .rc-rules { margin: 12px 4px 0; padding: 10px 12px; list-style: none; border-radius: 10px; background: rgba(0,0,0,.035); font-size: 12px; line-height: 1.7; color: var(--text); }
+:root[data-theme="dark"] .rc-wrap .rc-rules { background: rgba(255,255,255,.05); }
+.rc-wrap .rc-rules b { font-weight: 800; }
+.rc-emb .rc-rules { margin-top: 10px; }
+.rc-wrap .ev em { font-style: normal; color: #e11d2e; font-weight: 800; margin-left: 2px; }
+.rc-wrap .ev .am { color: var(--muted); font-weight: 600; margin-left: 2px; }
+.rc-wrap .ev .tg { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-left: 6px; }
+.rc-wrap .ev .tg.on { color: inherit; font-weight: 800; }
