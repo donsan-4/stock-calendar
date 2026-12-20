@@ -231,8 +231,13 @@
     const indOf = { ...(U.ind || {}), ...Object.fromEntries((V.gn || []).filter((g) => g[2]).map((g) => [g[0], g[2]])), ...US_FIX }; // 사람 정정 US_FIX가 등락률 순위에도 먹게 처음부터 덮음
     // 12-18 사용자 "이거 왜 영어로 나와?": 애프터장 끝(한국 10시쯤) 뒤 키움 자료가 멈추면 15분 지나 나스닥 영어 목록(그것도 지난 날)으로 바뀌던 것
     //  → 키움 마지막 목록(애프터장까지 당일 누적)을 다음 프리장 자료가 올 때까지 20시간 그대로 보여 줌
-    const KG = GAIN && Date.now() - GAIN.at < 20 * 36e5 ? GAIN : null, KGlive = KG && Date.now() - KG.at < 15 * 60e3;
-    const gn = KG ? KG.rows.slice(0, 50).map(([, tk, nm, en, p, rt, , dv]) => [tk, nm && nm !== tk ? nm : en, indOf[tk] || "", rt, dv, p]) : V.gn || [];
+    // 12-20 사용자 "피씨, 모바일 다 영어로 나온다": 토요일 10시 애프터장 끝 → 월요일 18시 프리장까지 56시간(연휴면 80시간)이라 20시간 제한에 걸려 주말 내내 영어
+    //  → 키움 목록을 4일(96시간)까지 유지. 그보다 오래돼 나스닥 자료로 넘어가도 키움·조회순위에서 아는 한글 이름은 붙임
+    const KG = GAIN && Date.now() - GAIN.at < US_KEEP ? GAIN : null, KGlive = KG && Date.now() - KG.at < 15 * 60e3;
+    const koNm = {};
+    for (const r of VIEW?.rows || []) if (/[가-힣]/.test(r[2] || "")) koNm[r[1]] = short(r[2]);
+    for (const r of GAIN?.rows || []) if (/[가-힣]/.test(r[2] || "")) koNm[r[1]] = r[2];
+    const gn = KG ? KG.rows.slice(0, 50).map(([, tk, nm, en, p, rt, , dv]) => [tk, nm && nm !== tk ? nm : en, indOf[tk] || "", rt, dv, p]) : (V.gn || []).map((g) => (koNm[g[0]] ? [g[0], koNm[g[0]], ...g.slice(2)] : g));
     // 섹터 색(12-10 사용자 "국장 테마별처럼 미장은 섹터별로"): 등락률 순위에 많은 섹터부터 국장 조회순위와 같은 파스텔 12색, 막대·범례 누르면 그 섹터만
     const cnt = new Map();
     for (const g of gn) if (g[2]) cnt.set(g[2], (cnt.get(g[2]) || 0) + 1);
@@ -384,9 +389,10 @@
   }
 
   let VIEW = null, GAIN = null, viewAt = 0;
+  const US_KEEP = 96 * 36e5; // 키움 마지막 목록 유지(주말·연휴 포함 4일, 12-20)
   // 12-15 새로고침 번쩍임: 조회순위·등락률 마지막 값을 기기에 두고(sc:usView, 12시간) 먼저 그림
   const UV = "sc:usView";
-  try { const c = JSON.parse(localStorage.getItem(UV) || "null"); if (c && Date.now() - c.at < 20 * 36e5) { VIEW = c.v || null; GAIN = c.g || null; } } catch {}
+  try { const c = JSON.parse(localStorage.getItem(UV) || "null"); if (c && Date.now() - c.at < US_KEEP) { VIEW = c.v || null; GAIN = c.g || null; } } catch {}
   const keepView = () => { try { localStorage.setItem(UV, JSON.stringify({ at: Date.now(), v: VIEW, g: GAIN })); } catch {} };
   // 조회순위 이름 줄이기(12-10 "글씨가 잘려"): '미국 ' 앞말, ETF 운용사 이름 빼기 (SOXL 미국 반도체 3배 디렉시온 ETF → 반도체 3배 ETF)
   const short = (t) => String(t || "").replace(/^미국\s+/, "").replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " ").replace(/\s*\(ADR\)/, "").replace(/\s+(테크놀로지스?|코퍼레이션|인코퍼레이티드|홀딩스)$/, "").replace(/인버스\s*(\d)배/, "숏$1배").replace(/레버리지\s*(\d)배/, "$1배").replace(/(\d배)\s*ETF$/, "$1").replace(/\s+/g, " ").trim();
