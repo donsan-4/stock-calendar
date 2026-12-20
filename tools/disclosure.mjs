@@ -30,8 +30,9 @@ export const RULES = [
   { re: /단일판매.?공급계약해지/, cat: "계약해지", tone: "down" },
   { re: /단일판매.?공급계약체결/, cat: "수주", tone: "up", detail: "contract" },
   { re: /영업\(잠정\)실적|매출액또는손익구조|손익구조.*변동/, cat: "실적", tone: "flat" },
-  { re: /무상증자결정/, cat: "무상증자", tone: "up" },
+  // 유무상증자결정은 '무상증자결정'을 글자로 품고 있어 먼저 검사(12-20 시험: 유무상증자가 무상증자·호재로 잡히던 것)
   { re: /유무상증자결정/, cat: "유상증자", tone: "down" },
+  { re: /무상증자결정/, cat: "무상증자", tone: "up" },
   { re: /유상증자결정/, cat: "유상증자", tone: "down" },
   { re: /전환사채권발행결정|신주인수권부사채권발행결정|교환사채권발행결정/, cat: "CB·BW", tone: "down" },
   { re: /감자결정/, cat: "감자", tone: "down" },
@@ -118,7 +119,9 @@ function decodeXml(b) {
   const enc = /encoding="([^"]+)"/i.exec(head)?.[1]?.toLowerCase() || "utf-8";
   try { return new TextDecoder(enc.includes("euc") ? "euc-kr" : enc).decode(b); } catch { return b.toString("utf8"); }
 }
-const toNum = (s) => { const n = Number(String(s).replace(/[^\d.-]/g, "")); return Number.isFinite(n) ? n : null; };
+// 12-20 단위 시험에서 찾음: 값을 못 찾으면(null) Number("") = 0 이 돼서 금액·매출 대비가 0으로 채워졌음
+//  → '금액 못 찾음' 재시도가 안 돌고, 매출 대비 0%로 텔방·공시 페이지에서 숨겨짐. 못 찾으면 null 로 둠
+const toNum = (s) => { if (s == null) return null; const c = String(s).replace(/[^\d.-]/g, ""); if (!c) return null; const n = Number(c); return Number.isFinite(n) ? n : null; };
 
 export function parseContract(text) {
   // 표를 글자로 펼친 뒤 '항목 값' 순서로 찾음
@@ -269,7 +272,8 @@ export function warnOf(title) {
   const m = t.replace(/^(\[[^\]]*\]\s*)+/, "").match(/^([^\s,·…'"‘“][^,·…'"]{0,18}?)\s*(?:[,·]|\s(?:주가|주식|주권))/);
   if (!m) return null;
   const corp = m[1].trim();
-  if (!corp || /거래소|한국|코스닥|코스피|증시|시장/.test(corp)) return null;
+  // 주어가 거래소·시장 자체인 기사만 뺌. '한국'이 들어간 회사(한국정보인증·한국카본 등)는 살림(12-20 시험에서 찾음)
+  if (!corp || /거래소|시장본부|^(한국|코스닥|코스피|증시|시장|국내 ?증시)$|^(코스닥|코스피)\s?시장/.test(corp)) return null;
   return { corp, warn: k[1], step };
 }
 async function warnNews(now, oldItems) {
