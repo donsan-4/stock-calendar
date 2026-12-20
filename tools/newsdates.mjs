@@ -22,7 +22,8 @@ export function toKst(raw) {
   if (!raw) return null;
   let s = String(raw).trim();
   const hasZone = /(Z|[+-]\d{2}:?\d{2})$/i.test(s);
-  const m = s.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  // 12-20 시험에서 찾음: '2026.12.01. 07:15'(네이버·국내 언론 '입력' 꼴)처럼 날짜 뒤 점이 붙으면 시각을 못 읽고 00:00이 됐음 → 점 하나 허용
+  const m = s.match(/(\d{4})[-./](\d{1,2})[-./](\d{1,2})\.?(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
   if (!m) return null;
   const [, y, mo, d, h = "0", mi = "0"] = m;
   if (hasZone) {

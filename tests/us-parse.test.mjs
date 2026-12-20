@@ -1,0 +1,215 @@
+// 미장노트 규칙(usmarket·usbrief·usflash) · 파서(infostock·newsdates·newsrecall) · 레이더 뉴스(radarnews) · 신연확 점수(strength.js)
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { loadWin } from "./_helpers.mjs";
+import { inUsSession, indKo, pickStocks, pickMovers, pickGainers, levShare, etfStats, PICK } from "../tools/usmarket.mjs";
+import { usMode, TITLE } from "../tools/usbrief.mjs";
+import { isMacro, simTitle, coveredBy, dedupeList } from "../tools/usflash.mjs";
+import { htmlText, parseRss, pickToday, parseRadar } from "../tools/infostock.mjs";
+import { toKst, findPublished } from "../tools/newsdates.mjs";
+import { parseList } from "../tools/newsrecall.mjs";
+process.env.RADAR_NO_MAIN = "1"; // import 때 수집이 돌지 않게
+const { hubTheme, pick } = await import("../tools/radarnews.mjs");
+
+const et = (s) => Date.parse(s); // ISO + 오프셋
+
+describe("미국 정규장 시간(서머타임 자동)", () => {
+  test("겨울(EST): 09:30~16:10 ET", () => {
+    assert.equal(inUsSession(et("2026-12-21T09:29:00-05:00")), false);
+    assert.equal(inUsSession(et("2026-12-21T09:30:00-05:00")), true);
+    assert.equal(inUsSession(et("2026-12-21T16:09:00-05:00")), true);
+    assert.equal(inUsSession(et("2026-12-21T16:10:00-05:00")), false);
+  });
+  test("여름(EDT)도 현지 시각 기준", () => assert.equal(inUsSession(et("2026-07-15T09:30:00-04:00")), true));
+  test("주말은 장 아님", () => assert.equal(inUsSession(et("2026-12-19T12:00:00-05:00")), false));
+  test("usMode: 프리 04:00~09:30, 정규장, 그 외 마감", () => {
+    assert.equal(usMode(et("2026-12-21T03:59:00-05:00")), "post");
+    assert.equal(usMode(et("2026-12-21T04:00:00-05:00")), "pre");
+    assert.equal(usMode(et("2026-12-21T10:00:00-05:00")), "live");
+    assert.equal(usMode(et("2026-12-21T17:00:00-05:00")), "post");
+    assert.equal(usMode(et("2026-12-20T10:00:00-05:00")), "post"); // 일요일
+    assert.deepEqual(Object.keys(TITLE).sort(), ["live", "post", "pre"]);
+  });
+});
+
+describe("indKo 업종 한글", () => {
+  test("industry 우선", () => { assert.equal(indKo("X", "Semiconductors", "Technology"), "반도체"); assert.equal(indKo("X", "Biotechnology: Biological Products", ""), "바이오"); });
+  test("industry 모르면 sector", () => assert.equal(indKo("X", "Something odd", "Energy"), "에너지"));
+  test("둘 다 모르면 빈 문자열", () => { assert.equal(indKo("X", "", ""), ""); assert.equal(indKo("X"), ""); });
+});
+
+describe("pickStocks 전일 미장 특징 종목", () => {
+  const r = (s, p, pct, v, extra = {}) => ({ s, n: s, p, pct, v, ...extra });
+  test("조건: +7%↑·$5↑·대금 $1.5억↑·시총 $3억↑, 대금 큰 순 5개", () => {
+    const rows = [r("AAA", 10, 8, 2e7), r("BBB", 50, 10, 1e7), r("LOW", 4.9, 20, 1e9), r("SMALLDV", 10, 8, 1e7), r("CAP", 10, 8, 1e8, { mc: 2e8 }), r("IDX^", 10, 8, 1e8), r("BRK.B", 10, 8, 1e8), r("PCT", 10, 6.9, 1e8)];
+    assert.deepEqual(pickStocks(rows).map((x) => x.s), ["BBB", "AAA"]);
+  });
+  test("최대 5개", () => assert.equal(pickStocks(Array.from({ length: 9 }, (_, i) => r("S" + i, 10, 10, 1e8))).length, PICK.n));
+  test("거래량 몇 배(vx)·백만달러 단위", () => { const [x] = pickStocks([r("A", 10, 10, 3e7, { av: 1e7, mc: 5e9 })]); assert.equal(x.vx, 3); assert.equal(x.dv, 300); assert.equal(x.mc, 5000); });
+  test("빈 목록", () => assert.deepEqual(pickStocks([]), []));
+});
+
+describe("pickMovers / pickGainers", () => {
+  test("movers: +5%↑·$5↑·대금 $5천만↑ → [티커, 이름, 업종, 등락, 대금(백만$)]", () => {
+    const out = pickMovers([{ s: "A", n: "a", p: 10, pct: 5, v: 5e6, ind: "Semiconductors" }, { s: "B", n: "b", p: 10, pct: 4.9, v: 1e8 }, { s: "C", n: "c", p: 10, pct: 9, v: 1e6 }]);
+    assert.deepEqual(out, [["A", "a", "반도체", 5, 50]]);
+  });
+  test("movers: 업종 모르면 '기타'", () => assert.equal(pickMovers([{ s: "A", n: "a", p: 10, pct: 6, v: 1e7 }])[0][2], "기타"));
+  test("gainers: 등락률 순, $1↑·대금 $300만↑, 하락 제외", () => {
+    const out = pickGainers([{ s: "A", n: "a", p: 2, pct: 50, v: 2e6 }, { s: "B", n: "b", p: 2, pct: 80, v: 2e6 }, { s: "C", n: "c", p: 0.9, pct: 300, v: 1e9 }, { s: "D", n: "d", p: 5, pct: -10, v: 1e9 }, { s: "E", n: "e", p: 2, pct: 90, v: 1e6 }]);
+    assert.deepEqual(out.map((x) => x[0]), ["B", "A"]);
+  });
+});
+
+describe("levShare 3배 롱·숏 쏠림", () => {
+  const days = Array.from({ length: 25 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
+  test("오늘 롱 비중 vs 직전 20일 평균", () => {
+    const L = days.map((d, i) => [d, i === 24 ? 3e8 : 1e8]), S = days.map((d) => [d, 1e8]);
+    const r = levShare(L, S);
+    assert.equal(r.d, "2026-11-25"); assert.equal(r.r, 75); assert.equal(r.avg, 50); assert.equal(r.lv, 300); assert.equal(r.sv, 100);
+  });
+  test("짝이 맞는 날 6일 미만이면 null", () => assert.equal(levShare(days.slice(0, 5).map((d) => [d, 1]), days.slice(0, 5).map((d) => [d, 1])), null));
+  test("숏 쪽에 없는 날·0인 날은 뺌", () => assert.equal(levShare(days.map((d) => [d, 1e8]), days.slice(0, 3).map((d) => [d, 1e8])), null));
+});
+
+describe("etfStats ETF 1년 통계", () => {
+  const mk = (n, f) => { const ts = [], c = []; for (let i = 0; i < n; i++) { ts.push(Date.parse("2026-01-02T21:00:00Z") / 1000 + i * 86400); c.push(f(i)); } return { timestamp: ts, indicators: { quote: [{ close: c }] } }; };
+  test("자료 30개 미만이면 null", () => assert.equal(etfStats(mk(29, () => 100)), null));
+  test("1년 수익률·고점 대비·전일 대비", () => {
+    const s = etfStats(mk(300, (i) => 100 + i));
+    assert.equal(s.p, 399); assert.equal(s.y1, 299); assert.equal(s.dd, 0); assert.equal(s.pct, 0.3);
+  });
+  test("고점에서 내려오면 dd 음수", () => { const s = etfStats(mk(100, (i) => (i < 50 ? 100 + i : 149 - (i - 50)))); assert.ok(s.dd < 0); });
+  test("null 종가는 건너뜀", () => { const r = mk(40, () => 100); r.indicators.quote[0].close[39] = null; assert.equal(etfStats(r).p, 100); });
+});
+
+describe("usflash 매크로 속보·중복", () => {
+  test("isMacro: 지정학·유가·연준·관세", () => {
+    for (const ko of ["이란 공습에 유가 5% 급등", "파월 금리 동결", "트럼프 관세 25%"]) assert.equal(isMacro({ ko }), true, ko);
+    assert.equal(isMacro({ en: "Oil jumps as Iran tensions rise" }), true);
+    assert.equal(isMacro({ b: 1, ko: "아무거나" }), true);
+    assert.equal(isMacro({ ko: "애플 신제품 출시" }), false);
+    assert.equal(isMacro(null), false);
+  });
+  test("simTitle: 같은 제목 1, 너무 짧으면 0", () => { assert.equal(simTitle("Nvidia beats earnings estimates", "Nvidia beats earnings estimates"), 1); assert.equal(simTitle("ab", "ab"), 0); });
+  test("coveredBy: 같은 주소+비슷한 제목, 또는 거의 같은 제목이면 이미 다룬 것", () => {
+    const cov = coveredBy([{ src: [{ url: "https://a/1", ko: "베트남 무역협정 타결 소식" }] }]);
+    assert.equal(cov({ url: "https://a/1", ko: "베트남 무역협정 타결 소식에" }), true);
+    assert.equal(cov({ url: "https://b/2", ko: "베트남 무역협정 타결 소식" }), true);
+    assert.equal(cov({ url: "https://b/2", ko: "엔비디아 실적 발표 앞두고 관망" }), false);
+  });
+  test("dedupeList: 근거 기사가 24시간 안 앞 브리핑에 다 있던 것은 뺌(첫 것만)", () => {
+    const H = 36e5;
+    const out = dedupeList([{ at: 1 * H, src: [{ url: "u1" }] }, { at: 2 * H, src: [{ url: "u1" }] }, { at: 3 * H, src: [{ url: "u1" }, { url: "u2" }] }, { at: 30 * H, src: [{ url: "u1" }] }, { at: 4 * H, ed: 1, src: [{ url: "u1" }] }]);
+    assert.deepEqual(out.map((x) => x.at / H), [30, 4, 3, 1]);
+  });
+});
+
+describe("infostock 파서", () => {
+  test("htmlText: 태그·스크립트 빼고 줄바꿈 정리", () => assert.equal(htmlText("<p>가&amp;나</p><script>x()</script><br>다 &nbsp; 라"), "가&나\n다 라"));
+  test("parseRss: 제목·링크·시각(CDATA 포함)", () => {
+    const x = parseRss("<rss><item><title><![CDATA[[1221시황레이더] 오전장]]></title><link>https://x/1</link><pubDate>2026-12-21 11:30:12</pubDate></item><item><title>둘</title></item></rss>");
+    assert.deepEqual(x[0], { title: "[1221시황레이더] 오전장", link: "https://x/1", pub: "2026-12-21 11:30" });
+    assert.equal(x.length, 2); assert.equal(x[1].link, "");
+  });
+  test("pickToday: 오늘 날짜 시황레이더·테마시황만", () => {
+    const items = [{ title: "[1221시황레이더] a", pub: "2026-12-21 11:30" }, { title: "[1220시황레이더] b", pub: "2026-12-21 11:31" }, { title: "[테마시황] c", pub: "2026-12-21 10:50" }, { title: "[1221시황레이더] d", pub: "2026-12-20 11:30" }];
+    const r = pickToday(items, "2026-12-21");
+    assert.deepEqual(r.radar.map((x) => x.title), ["[1221시황레이더] a"]); assert.deepEqual(r.theme.map((x) => x.title), ["[테마시황] c"]);
+  });
+  test("parseRadar: ■ 종목(코드), 이유 → 방향", () => {
+    const r = parseRadar("서두\n■ 네오사피엔스(0161M0), AI 목소리 출시 소식에 상한가\n본문 설명 홍길동 기자 a@b.kr\n■ 가나다(123456), 실적 부진에 하락\n■ 잘못된 줄\n■ 라마(654321), 보합권");
+    assert.deepEqual(r.map((x) => [x.n, x.code, x.dir]), [["네오사피엔스", "0161M0", 1], ["가나다", "123456", -1], ["라마", "654321", 0]]);
+    assert.equal(r[0].body, "본문 설명");
+  });
+  test("parseRadar: 빈 글", () => { assert.deepEqual(parseRadar(""), []); assert.deepEqual(parseRadar(null), []); });
+});
+
+describe("newsdates 기사 발행 시각", () => {
+  test("UTC 표기 → 한국 시각", () => assert.equal(toKst("2026-11-30T21:52:31Z"), "2026-12-01T06:52"));
+  test("+09:00 그대로", () => assert.equal(toKst("2026-12-01T06:52:31+09:00"), "2026-12-01T06:52"));
+  test("시간대 없으면 한국 시각으로 봄", () => { assert.equal(toKst("2026.12.1 6:05"), "2026-12-01T06:05"); assert.equal(toKst("2026-12-01"), "2026-12-01T00:00"); });
+  test("날짜 뒤 점이 붙은 국내 꼴(2026.12.01. 07:15)", () => assert.equal(toKst("2026.12.01. 07:15"), "2026-12-01T07:15"));
+  test("날짜 아니면 null", () => { assert.equal(toKst(""), null); assert.equal(toKst(null), null); assert.equal(toKst("어제"), null); });
+  test("findPublished: 메타 태그 → JSON-LD → 네이버 → 본문 '입력'", () => {
+    assert.equal(findPublished('<meta property="article:published_time" content="2026-12-01T06:52:00+09:00">'), "2026-12-01T06:52");
+    assert.equal(findPublished('<meta content="2026-12-01T06:52:00+09:00" property="article:published_time">'), "2026-12-01T06:52");
+    assert.equal(findPublished('<script>{"datePublished":"2026-11-30T21:00:00Z"}</script>'), "2026-12-01T06:00");
+    assert.equal(findPublished('<span data-date-time="2026-12-01 07:10:00">'), "2026-12-01T07:10");
+    assert.equal(findPublished("<span>입력 2026.12.01. 07:15</span>"), "2026-12-01T07:15");
+    assert.equal(findPublished("<p>날짜 없음</p>"), null);
+  });
+});
+
+describe("newsrecall.parseList 매니저 장전 목록", () => {
+  test("날짜 줄 → 제목+주소 짝, 같은 소식은 한 번만", () => {
+    const out = parseList("12/4\n삼성전자 HBM 공급\nhttps://a.kr/1\n삼성전자 HBM 공급\nhttps://b.kr/2\n\n12/5\n[코스피200 지수]\n단독] 제룡전기 수주…\nhttps://c.kr/3 메모", 2026);
+    assert.deepEqual(Object.keys(out), ["2026-12-04", "2026-12-05"]);
+    assert.equal(out["2026-12-04"].length, 1);
+    assert.deepEqual(out["2026-12-05"], [{ title: "[단독] 제룡전기 수주", url: "https://c.kr/3" }]);
+  });
+  test("날짜 줄 전 주소는 버림", () => assert.deepEqual(parseList("제목\nhttps://a.kr/1", 2026), {}));
+});
+
+describe("radarnews.hubTheme 시장이 부르는 'OO 관련주'", () => {
+  test("고유 이름", () => { assert.equal(hubTheme("리벨리온 관련주 급등"), "리벨리온"); assert.equal(hubTheme("[특징주] 화신, 보스턴다이나믹스 수혜주 부각"), "보스턴다이나믹스"); });
+  test("흔한 낱말(AI·반도체·관련 등)·숫자 시작은 null", () => { assert.equal(hubTheme("AI 관련주 강세"), null); assert.equal(hubTheme("반도체 관련주"), null); assert.equal(hubTheme("2차전지 테마주"), null); assert.equal(hubTheme("3분기 관련주"), null); });
+  test("낱말 없으면 null", () => { assert.equal(hubTheme("오늘 장"), null); assert.equal(hubTheme(null), null); });
+});
+
+describe("radarnews.pick 급등 종목의 그날 재료 기사", () => {
+  const day = "2026-12-21";
+  const it = (title, pub, desc = "") => ({ title, link: "https://n/" + encodeURIComponent(title), pub, desc });
+  test("[특징주] 제목을 대표로", () => {
+    const r = pick("에이엘로봇", [it("에이엘로봇, 신제품 출시", "2026-12-21T09:10"), it("[특징주] 에이엘로봇, 휴머노이드 수주에 상한가", "2026-12-21T10:00")], day);
+    assert.match(r.title, /^\[특징주\]/); assert.equal(r.pub, "2026-12-21T10:00");
+  });
+  test("전날 16시 전 기사·다음 날 기사는 안 씀", () => {
+    assert.equal(pick("에이엘로봇", [it("[특징주] 에이엘로봇 급등", "2026-12-20T15:59")], day), null);
+    assert.ok(pick("에이엘로봇", [it("[특징주] 에이엘로봇 급등", "2026-12-20T16:00")], day));
+    assert.equal(pick("에이엘로봇", [it("[특징주] 에이엘로봇 급등", "2026-12-22T00:01")], day), null);
+  });
+  test("이름 뒤 다른 글자가 붙으면 다른 종목(삼성전자 ≠ 삼성전자우)", () => {
+    assert.equal(pick("삼성전자", [it("[특징주] 삼성전자우 급등", "2026-12-21T10:00")], day), null);
+    assert.ok(pick("삼성전자", [it("[특징주] 삼성전자가 급등", "2026-12-21T10:00")], day));
+  });
+  test("시세 자동 기사·마감 모음 기사는 뺌", () => {
+    assert.equal(pick("에이엘로봇", [it("에이엘로봇, 거래대금 1,200억 기록", "2026-12-21T10:00"), it("[마감시황] 에이엘로봇 등 상승", "2026-12-21T16:00"), it("오늘의 특징주 에이엘로봇", "2026-12-21T12:00")], day), null);
+  });
+  test("strict: '왜' 낱말 없는 제목은 뺌", () => assert.equal(pick("에이엘로봇", [it("에이엘로봇 대표 인터뷰", "2026-12-21T10:00")], day, true), null));
+  test("제목에 없으면 요약 속 이름으로(via d)", () => {
+    const r = pick("에스브이인베", [it("리벨리온, 3000억 투자 유치", "2026-12-21T08:00", "에스브이인베 등이 참여")], day);
+    assert.equal(r?.via, "d");
+  });
+  test("후보가 없으면 null", () => assert.equal(pick("없는종목", [], day), null));
+});
+
+describe("strength.js 신연확 점수(브라우저·서버 공용)", () => {
+  const SNP = loadWin("strength.js").SNP;
+  const ctx = { day: "2026-12-21", history: [], later: [], names: ["제룡전기", "삼성전자"], moves: {}, interest: {}, labels: {} };
+  test("공개 이름표", () => { assert.deepEqual(JSON.parse(JSON.stringify(SNP.NAMES)), { f: "신선", c: "연속", p: "확장" }); assert.equal(typeof SNP.score, "function"); });
+  test("항목마다 0~3점", () => {
+    for (const title of ["제룡전기, 美 전력사 1조 변압기 수주", "삼성전자, 엔비디아에 HBM4 공급", "오늘 날씨"]) {
+      const s = SNP.score({ title, url: "https://x/" + title }, ctx);
+      for (const k of ["f", "c", "p"]) assert.ok(s[k] >= 0 && s[k] <= 3, `${title} ${k}=${s[k]}`);
+    }
+  });
+  test("시황 기사(지수 마감)는 라벨 없음", () => { const s = SNP.score({ title: "코스피 1.2% 상승 마감", url: "u" }, ctx); assert.equal(s.tags.length, 0); assert.equal(s.market, true); });
+  test("재료 낱말 없는 기사는 라벨 없음", () => { const s = SNP.score({ title: "오늘 날씨 맑음", url: "u2" }, ctx); assert.equal(s.tags.length, 0); assert.equal(s.material, false); });
+  test("사람이 고친 값(labels)이 우선", () => {
+    const s = SNP.score({ title: "제룡전기 변압기 수주", url: "https://fix" }, { ...ctx, labels: { "https://fix": { f: 3, c: 0, p: 0 } } });
+    assert.ok(s.tags.includes("f")); assert.ok(!s.tags.includes("c")); assert.ok(!s.tags.includes("p"));
+  });
+  test("amountOf: 조·억·달러 환산(억 원)", () => {
+    assert.equal(SNP.amountOf("1조 2,000억 원 규모 수주"), 12000);
+    assert.equal(SNP.amountOf("500억 규모 공급 계약"), 500);
+    assert.ok(SNP.amountOf("1억 달러 규모 수주") >= 1000);
+    assert.equal(SNP.amountOf("오늘 날씨") || 0, 0);
+  });
+  test("어제 같은 소식이 있으면 신선 점수가 낮아짐", () => {
+    const t = "제룡전기, 美 전력사와 변압기 공급 계약";
+    const fresh = SNP.score({ title: t, url: "a" }, ctx).f;
+    const stale = SNP.score({ title: t, url: "b" }, { ...ctx, history: [{ day: "2026-12-20", title: t, url: "c" }] }).f;
+    assert.ok(stale < fresh, `${stale} < ${fresh}`);
+  });
+});

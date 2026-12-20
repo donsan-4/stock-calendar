@@ -1,0 +1,16 @@
+name: 핵심 로직 단위 시험
+# PR마다 tests/*.test.mjs (node:test, 외부 패키지 없음)를 돌려 주도주·대금 문턱·중계 단계·공시·뉴스 선별 규칙이 깨지지 않았는지 봄
+# 네트워크·시크릿 안 씀(수집 main 은 import 때 돌지 않게 막아 둠). 1초 안에 끝남
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test "tests/*.test.mjs"
