@@ -18,6 +18,9 @@ on:
         type: choice
         options: ["자유", "비판"]
         default: "자유"
+      gemini_model:
+        description: "(선택) 제미나이 모델 직접 지정. 비우면 최신 neon, 없으면 pro, flash 순"
+        default: ""
       pubkey:
         description: "(선택) Claude 스레드가 결과를 읽을 공개키(base64 PEM). 넣으면 암호화본을 아티팩트로 남김"
         default: ""
@@ -61,6 +64,7 @@ jobs:
           BS_ROUNDS: ${{ github.event.inputs.rounds || '1' }}
           BS_CONTEXT: ${{ github.event.inputs.context || '돈산' }}
           BS_CONTEXT_FILE: /tmp/ctx.md
+          GEMINI_MODEL: ${{ github.event.inputs.gemini_model }}
           BS_MODE: ${{ github.event.inputs.mode || '자유' }}
           BS_MAX_USD: "0.5"
           AI_COST_FILE: /tmp/ai-cost.json

@@ -3,7 +3,7 @@
 //  마지막에 Claude가 한국어 정리본(합의점, 갈린 점, 추천)을 씀
 //  결과는 비공개: 저장소에 커밋하지 않고 Actions 로그에도 본문을 찍지 않음. 사장님 텔레 DM(글 + .md 파일)으로만 보냄
 //  비용: Claude는 한 번 실행 상한 BS_MAX_USD(기본 $0.5)를 넘으면 거기서 멈추고 정리. 오늘 운영 장부(ai-cost.json)가 이미 하루 상한이면 시작 안 함
-//  제미나이 모델: 키로 모델 목록을 받아 가장 최신 pro(안 되면 flash)를 자동으로 고름. GEMINI_MODEL로 덮어쓰기
+//  제미나이 모델: 키로 모델 목록을 받아 최신 neon(사용자 지정 12-20), 없으면 pro, flash 순으로 자동. GEMINI_MODEL로 덮어쓰기
 import { readFileSync, writeFileSync } from "node:fs";
 import { costOf } from "./claude.mjs";
 
@@ -28,11 +28,12 @@ export function chunks(text, max = 3800) {
 // 모델 목록에서 generateContent 되는 gemini-X.Y-pro / flash 중 최신(미리보기·실험·tts·image 등 특수 모델 제외)
 export function pickGemini(names) {
   const all = names.map((n) => n.replace(/^models\//, ""));
+  const neon = all.filter((n) => /^gemini-\d+(\.\d+)?-neon(-latest)?$/.test(n)); // 12-20 사용자 "neon 쓰라고해라" → 최신 neon 먼저
   let ok = all.filter((n) => /^gemini-\d+(\.\d+)?-(pro|flash)(-latest)?$/.test(n));
-  if (!ok.length) ok = all.filter((n) => /^gemini-\d+(\.\d+)?-(pro|flash)/.test(n) && !/tts|image|audio|live|lite|embed/.test(n)); // 정식이 없으면 미리보기라도
+  const pre = all.filter((n) => /^gemini-\d+(\.\d+)?-(pro|flash)/.test(n) && !ok.includes(n) && !/tts|image|audio|live|lite|embed/.test(n)); // 미리보기는 정식 뒤 예비
   const ver = (n) => parseFloat(n.match(/^gemini-(\d+(?:\.\d+)?)/)[1]);
   const sort = (arr) => arr.sort((a, b) => ver(b) - ver(a) || (a.endsWith("-latest") ? 1 : 0) - (b.endsWith("-latest") ? 1 : 0));
-  return [...sort(ok.filter((n) => n.includes("-pro"))), ...sort(ok.filter((n) => n.includes("-flash")))];
+  return [...sort(neon), ...sort(ok.filter((n) => n.includes("-pro"))), ...sort(ok.filter((n) => n.includes("-flash"))), ...sort(pre.filter((n) => n.includes("-pro"))), ...sort(pre.filter((n) => n.includes("-flash")))];
 }
 
 const STYLE = [
@@ -88,15 +89,21 @@ async function askGemini(system, user) {
   gModels = gModels || await geminiCandidates();
   let lastErr = "";
   for (const model of gModels) {
-    const r = await fetch(`${GBASE}/models/${model}:generateContent`, {
-      method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { maxOutputTokens: 8192 } }),
-      signal: AbortSignal.timeout(120000),
-    });
+    let r;
+    for (let a = 0; a < 4; a++) { // 503(붐빔), 500은 잠깐 기다렸다 다시(12-20 첫 실행이 503으로 끊김)
+      r = await fetch(`${GBASE}/models/${model}:generateContent`, {
+        method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { maxOutputTokens: 8192 } }),
+        signal: AbortSignal.timeout(120000),
+      }).catch((e) => ({ ok: false, status: 599, text: async () => e.message }));
+      if (r.ok || ![500, 502, 503, 504, 599].includes(r.status)) break;
+      console.warn(`제미나이 ${model} ${r.status}, ${15 * (a + 1)}초 뒤 다시`);
+      await new Promise((ok) => setTimeout(ok, 15000 * (a + 1)));
+    }
     if (!r.ok) {
       lastErr = `${model} ${r.status} ${(await r.text()).slice(0, 160).replace(/\s+/g, " ")}`;
       console.warn(`제미나이 실패: ${lastErr}`);
-      if ([400, 403, 404, 429].includes(r.status)) { gModels = gModels.filter((m) => m !== model); continue; } // 무료 등급에 없는 모델 등 → 다음 후보
+      if ([400, 403, 404, 429, 500, 502, 503, 504, 599].includes(r.status)) { gModels = gModels.filter((m) => m !== model); continue; } // 무료 등급에 없는 모델 등 → 다음 후보
       throw new Error(lastErr);
     }
     const j = await r.json();

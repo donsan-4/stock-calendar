@@ -14,6 +14,8 @@ test("브레인스토밍: 텔레 4096자 안으로 자르기", () => {
 test("브레인스토밍: 제미나이 최신 pro 먼저, 특수 모델 제외", () => {
   const l = pickGemini(["models/gemini-2.5-flash", "models/gemini-2.5-pro", "models/gemini-3.0-pro", "models/gemini-2.5-flash-image", "models/gemini-3.0-pro-preview-tts", "models/embedding-001"]);
   assert.deepEqual(l, ["gemini-3.0-pro", "gemini-2.5-pro", "gemini-2.5-flash"]);
+  assert.deepEqual(pickGemini(["gemini-3.8-flash", "gemini-4-neon", "gemini-2.5-pro"]).slice(0, 2), ["gemini-4-neon", "gemini-2.5-pro"]);
+  assert.deepEqual(pickGemini(["gemini-2.5-flash", "gemini-3.1-pro-preview", "gemini-3.1-flash-lite"]), ["gemini-2.5-flash", "gemini-3.1-pro-preview"]);
 });
 test("브레인스토밍: 비판 모드 관점 4개(개발자, 디자이너, 국장 유저, 미장 유저)", async () => {
   const { PERSONAS } = await import("../tools/brainstorm.mjs");
