@@ -9,6 +9,7 @@
  *   /v1/health  → "ok"
  *               + "p":{"movers-data":"<sha>"} = 비공개 저장소 번호(시세 원자료, MD_SERVE=1 일 때만) → 파일은 /v1/md/<sha>/<경로> (relay/src/md.js)
  *   /v1/md/…, /v1/ls/… → 시세 원자료 비공개 중계(donsan.kr 화면에서 온 요청만) — relay/src/md.js 맨 위 설명
+ *   /v1/status  → 컨트롤타워 점검 결과(대·중·소 초록·노랑·빨강) — relay/src/watch.js, 화면 donsan.kr/admin.html. 5분마다 예약 실행(scheduled)이 점검·텔레 알림
  *   /v1/push/…  → 푸시 알림(아이폰 앱 APNs + 웹·안드로이드 Web Push) — relay/src/push.js 맨 위 설명
  * 앞으로 같은 자리에 붙일 것(예약): /v1/me(회원), /v1/sub(유료 확인). 경로 앞 /v1 은 앱과의 약속이라 바꾸지 말 것.
  *
@@ -17,7 +18,8 @@
  */
 import { PushHub, verifyGithub } from "./push.js";
 import { mdOn, mdServe, privHead } from "./md.js";
-export { PushHub };
+import { Watch, scheduledWatch, statusRoute } from "./watch.js";
+export { PushHub, Watch };
 
 const REPO = "donsan-4/stock-calendar";
 const FRESH_MS = 5000; // 이 시간 안엔 GitHub 에 다시 안 물음(이 지역 서버 안에서 공유)
@@ -130,6 +132,7 @@ export default {
     if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "method" }, 405);
     if (pathname.startsWith("/v1/md/") || pathname.startsWith("/v1/ls/")) return mdServe(req, env, pathname, cors);
     if (pathname === "/v1/health" || pathname === "/") return new Response("ok", { headers: { ...cors, "Cache-Control": "no-store" } });
+    if (pathname === "/v1/status") return statusRoute(req, env, () => head(env), json);
     if (pathname === "/v1/head") {
       try {
         const h = await head(env);
@@ -139,5 +142,9 @@ export default {
       }
     }
     return json({ error: "not found" }, 404, 60);
+  },
+  // 컨트롤타워: wrangler.toml [triggers] crons(5분마다)
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(scheduledWatch(env, () => head(env)));
   },
 };

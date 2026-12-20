@@ -70,6 +70,15 @@ jobs:
         run: |
           if [ -z "$DATA_TOKEN" ]; then echo "DATA_TOKEN 없음 → 건너뜀(화면은 공개 브랜치 그대로)"; exit 0; fi
           printf '%s' "$DATA_TOKEN" | tr -d '\r\n\t "' | npx --yes wrangler@4 secret put DATA_TOKEN
+      - name: 컨트롤타워 빨간불 텔레 알림용 봇 토큰 넣기(GitHub 시크릿 TELEGRAM_BOT_TOKEN 있을 때만, relay/src/watch.js)
+        working-directory: relay
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then echo "TELEGRAM_BOT_TOKEN 없음 → 건너뜀(알림 없이 화면만)"; exit 0; fi
+          printf '%s' "$TELEGRAM_BOT_TOKEN" | tr -d '\r\n\t "' | npx --yes wrangler@4 secret put TELEGRAM_BOT_TOKEN
       - name: 주소 찾기·점검
         id: url
         env:

@@ -11,12 +11,27 @@ workers_dev = true
 # (DATA_TOKEN 은 relay.yml 이 GitHub 시크릿에서 옮겨 넣고, MD_SERVE 는 mdsync.yml 이 동기화 뒤 1로 켬 — 여기 [vars] 에 MD_SERVE 를 쓰면 시크릿과 겹쳐 배포 실패)
 [vars]
 DATA_REPO = "donsan-4/stock-data"
+# 컨트롤타워 빨간불 알림 받는 사장님 텔레그램 개인 chat id(stats.yml 과 같음). 봇 토큰은 Worker 시크릿 TELEGRAM_BOT_TOKEN(relay.yml 이 넣음)
+ADMIN_CHAT = "5926081436"
+
+# 컨트롤타워 점검(relay/src/watch.js) 5분마다 — 무료 요금제 계정당 예약 5개까지
+[triggers]
+crons = ["*/5 * * * *"]
 
 # 푸시 알림 구독 목록·보낸 알림 기록(SQLite Durable Object, 무료 요금제 가능) — relay/src/push.js
 [[durable_objects.bindings]]
 name = "PUSH"
 class_name = "PushHub"
 
+# 컨트롤타워 점검 결과·알림 상태 보관(relay/src/watch.js)
+[[durable_objects.bindings]]
+name = "WATCH"
+class_name = "Watch"
+
 [[migrations]]
 tag = "v1-push"
 new_sqlite_classes = ["PushHub"]
+
+[[migrations]]
+tag = "v2-watch"
+new_sqlite_classes = ["Watch"]
