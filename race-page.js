@@ -1,6 +1,7 @@
 /* 실시간 주도주 중계(race.html) — 12-19 '실시간주도주-시안'(다시보기 영상)을 실시간 자료로 옮김
  *  자료: 키움 통합(KRX+NXT) 5분/1분 스냅샷 movers-data intraday/latest.json(+kw-tail.json, 1분), 지난 날 intraday/날짜.json
  *        키움이 오늘 자료가 아니면 한투 kis-latest(+kis-tail, 15:31 뒤 kis-after) — 12-18부터 한투도 통합 대금
+ *        12-21 사용자 "9시 본장으로 되어 있을 텐데 8시로 바꿔": 08:00~09:00 NXT 프리마켓은 한투 NXT 프리 순위(kis-pre, 키움은 프리 대금 없음)로 경기 시작
  *  규칙(12-19 사용자 확정): 09:10부터 대금 500억↑+고가 8%↑ 입장(그날 유지). 단계(고가, 한 번 오르면 유지) 예선 8 / 본선 10 / 준결승 15 / 결승 20(대금 미달) / 결승 진출 = 12시 전 고가 15% + 대금 1,500억, 주도주 확정 = 결승 진출 뒤 고가 20% + 대금 2,000억(12-19 사용자)
  *  순위: 확정 > 준결승 이상+대금 1,000억 > 나머지(지금 8% 아래면 맨 아래 묶음), 묶음 안에선 누적 대금. 3~5등은 5분 유지돼야 자리 바꿈
  *  화면: 1·2등 대결 카드(일봉 막대) / 지금 돈이 가는 테마 / 경기장 레인(가로 = 등락률 비선형, 꼬리 = 대금) / 경기 기록 / 경기 결과
@@ -19,7 +20,7 @@
   const fmtA = (a) => (a >= 10000 ? (a / 10000).toFixed(1) + "조" : Math.round(a).toLocaleString() + "억");
   const sg = (r) => (r >= 0 ? "+" : "") + r.toFixed(1) + "%";
   const dLabel = (d) => { const x = new Date(d + "T00:00:00Z"); return `${x.getUTCMonth() + 1}.${x.getUTCDate()}(${"일월화수목금토"[x.getUTCDay()]})`; };
-  const START = 540, END = 1200; // 09:00 ~ 20:00(NXT 애프터 = 연장전)
+  const START = 480, END = 1200; // 08:00(NXT 프리) ~ 20:00(NXT 애프터 = 연장전). 프리 자료 없는 지난 날은 09:00부터(D.st)
   const ENTER_A = 500, ENTER_H = 8, CF_A = 1500;
   const PAL = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6", "#5DBCC0", "#8798E3", "#D08BD6", "#A8B16A"];
   const STN = ["", "예선", "본선", "준결승", "결승 · 대금 미달", "20%+2,000억 돌파"] // 12-19 사용자 "딱지 달지 말고 보는 사람이 판단" → 판정 말 대신 사실;
@@ -30,7 +31,7 @@
   // 12-19 사용자 정리: 입장 500억+8% / 1차 압축 12시 이전 1,500억+15% / 확정 장마감(15:30) 전 2,000억+20%
   const lvOf = (hi, a, m, q) => (q && hi >= 20 && a >= 2000 && m <= 930 ? 5 : q || hi >= 20 ? 4 : hi >= 15 ? 3 : hi >= 10 ? 2 : 1);
   // 받은 자료는 화면을 다시 만들어도(앱 탭 이동·날짜 바꿈) 그대로 씀
-  const CACHE = { full: null, at: 0, days: null };
+  const CACHE = { full: null, at: 0, days: null, pre: null, preAt: 0 };
   // 12-19 사용자 "앱 칸에서 바로 볼 수 있게": race.html 과 앱 주도테마 탭(#rcLive) 둘 다 이 화면을 씀 → 화면이 새로 생길 때마다 boot()
   function boot() {
   const TRK = document.getElementById("rcTrk");
@@ -43,7 +44,7 @@
   function build(file, date) {
     const names = {}, enter = {}, last = {}, mx = {}, op = {}, mn = {}, snaps = [];
     for (const sn of file.snaps || []) {
-      const t = sn.t; if (!t || t < "09:00" || t > "20:00") continue;
+      const t = sn.t; if (!t || t < "08:00" || t > "20:00") continue;
       const rows = new Map();
       for (const k of ["s", "up", "up2"]) for (const r of sn[k] || []) if (Array.isArray(r) && r.length >= 4 && !rows.has(r[0])) rows.set(r[0], r);
       for (const [c, r] of rows) {
@@ -58,7 +59,8 @@
       snaps.push({ m: tm(t), v });
     }
     const isNew = new Set(Object.keys(enter).filter((c) => snaps.some((s) => (s.v[c] || [0])[0] > 31))); // 상장 첫날(+30% 넘음)
-    return { date, names, enter, open: op, snaps, isNew, theme: themeMap(names, isNew) };
+    const st = snaps.length && snaps[0].m < 540 ? Math.max(START, snaps[0].m) : 540; // 경기 시작 시각(프리 자료 있으면 08:00대)
+    return { date, names, enter, open: op, snaps, st, isNew, theme: themeMap(names, isNew) };
   }
 
   // 테마: 그날 레이더 묶음(radar-group) → 사람 표(SECTOR_FIX) → 업종 표(SECTOR_MAP). '양자암호/보안' 같은 건 보안으로
@@ -101,7 +103,7 @@
   }
 
   let SIM = null;
-  function simReset() { SIM = { st: {}, events: [], lastTop: [], rest: null, cand: null, m: START - 1, live: [], order: [], otDone: false }; }
+  function simReset() { SIM = { st: {}, events: [], lastTop: [], rest: null, cand: null, m: (D?.st ?? 540) - 1, live: [], order: [], otDone: false }; }
   // m 시각까지 진행(분 단위 판단 + 마지막에 소수 시각)
   function advance(mEnd) {
     if (!SIM || mEnd < SIM.m) simReset();
@@ -121,7 +123,7 @@
       const lv = lvOf(x.hi, x.a, m, s.q);
       if (lv > s.max) {
         s.max = lv; if (lv === 5) s.cm = m;
-        if (m >= 550) {
+        if (m >= D.st + 10) {
           // 12-19 사용자: "한국정보통신 15.4% 1,500억" 식으로, 대금은 회색
           const n = `<b>${esc(D.names[x.c])}</b> <em>${sg(x.hi)}</em> <span class="am">${fmtA(x.a)}</span>`;
           if (lv === 5) ev.push({ m, k: "cf", c: x.c, t: `${n} <span class="tg on">20% + 2,000억 돌파</span>`, s: `대금 ${fmtA(x.a)} · 고가 +${x.hi.toFixed(1)}%` });
@@ -133,11 +135,11 @@
     const tier = (x) => { const l = st[x.c].max; if (x.r < ENTER_H) return 1; return l === 5 ? 3 : l >= 3 && x.a >= 1000 ? 2 : 1; };
     live.sort((p, q) => tier(q) - tier(p) || q.a - p.a);
     const top = live.slice(0, 2).map((x) => x.c);
-    if (m >= 550 && SIM.lastTop.length && !frac) {
+    if (m >= D.st + 10 && SIM.lastTop.length && !frac) {
       if (top[0] && top[0] !== SIM.lastTop[0]) ev.push({ m, k: "flip", c: top[0], t: `<b>${esc(D.names[top[0]])}</b> <em>${sg(live[0].r)}</em> <span class="am">${fmtA(live[0].a)}</span> <span class="tg on">1등 역전</span>`, s: `<em>${sg(live[0].r)}</em> · ${fmtA(live[0].a)}` });
       else if (top[1] && top[1] !== SIM.lastTop[1]) ev.push({ m, t: `<b>${esc(D.names[top[1]])}</b> <em>${sg(live[1].r)}</em> <span class="am">${fmtA(live[1].a)}</span> <span class="tg">2등 올라옴</span>` });
     }
-    if (m >= 550 && !frac) SIM.lastTop = top;
+    if (m >= D.st + 10 && !frac) SIM.lastTop = top;
     // 3~5등은 같은 순서가 5분 유지돼야 바꿈(12-19 "정신없어 보임")
     const des = live.slice(0, 5).map((x) => x.c), top2 = des.slice(0, 2), rest0 = des.slice(2);
     if (!SIM.rest || SIM.rest.some((c) => top2.includes(c)) || (SIM.rest.length < rest0.length && !SIM.cand)) SIM.rest = rest0;
@@ -187,7 +189,7 @@
     $("rcClk").textContent = fmtT(Math.min(m, END));
     const isToday = D.date === kDay();
     const onAir = isToday && !opt.rewind && nowM() >= START && nowM() <= END + 2;
-    $("rcDay").innerHTML = `<span class="live${onAir || playing ? "" : " off"}"></span>${m > 930 ? (EMB ? "NXT " : "연장전 · NXT ") : ""}${EMB ? "" : dLabel(D.date)}${playing && !EMB ? " 다시보기" : ""}`;
+    $("rcDay").innerHTML = `<span class="live${onAir || playing ? "" : " off"}"></span>${m > 930 ? (EMB ? "NXT " : "연장전 · NXT ") : m < 540 ? "NXT 프리 " : ""}${EMB ? "" : dLabel(D.date)}${playing && !EMB ? " 다시보기" : ""}`;
     // 1·2등
     $("rcA").innerHTML = side(live[0], 1, m); $("rcB").innerHTML = side(live[1], 2, m);
     // 12-19 사용자 "돈싸움 꼭 필요하냐" → 뺌(카드에 대금이 이미 있음)
@@ -228,7 +230,7 @@
     else tE.classList.remove("on");
     // 경기 기록
     const evs = SIM.events.slice().reverse(), n = showAllLog ? evs.length : 4;
-    $("rcLog").innerHTML = (evs.slice(0, n).map((e) => `<div class="ev"><span class="tm">${fmtT(e.m)}</span>${e.t}</div>`).join("") || '<div class="ev" style="color:var(--muted)">09:10 경기 시작</div>')
+    $("rcLog").innerHTML = (evs.slice(0, n).map((e) => `<div class="ev"><span class="tm">${fmtT(e.m)}</span>${e.t}</div>`).join("") || `<div class="ev" style="color:var(--muted)">${fmtT(D.st + 10)} 경기 시작</div>`)
       + (evs.length > 4 && !playing ? `<button type="button" class="more" id="rcMore">${showAllLog ? "접기" : `전체 ${evs.length}개 보기`}</button>` : "");
     // 경기 결과: 지난 날짜거나 20:00 지난 오늘, 다시보기는 끝에 도착했을 때
     const lastM = S.length ? S[S.length - 1].m : START;
@@ -258,17 +260,29 @@
     const mp = new Map(f.snaps.map((x) => [x.t, x])); for (const x of t.snaps) mp.set(x.t, x);
     return { ...f, snaps: [...mp.values()].sort((a, b) => (a.t < b.t ? -1 : 1)) };
   }
+  // 08:00~09:00 NXT 프리(한투 NXT 프리 순위, 키움은 프리 대금 없음) — 정규장 첫 스냅샷 전 시각만 앞에 붙임
+  async function withPre(f, d) {
+    if (!CACHE.pre || CACHE.pre.date !== d || (nowM() < 545 && Date.now() - CACHE.preAt > 50000)) { const p = await get("intraday/kis-pre.json"); if (p?.date === d) { CACHE.pre = p; CACHE.preAt = Date.now(); } }
+    const pre = CACHE.pre?.date === d ? CACHE.pre.snaps || [] : [];
+    if (!pre.length) return f;
+    const first = f?.snaps?.find((x) => x.t >= "09:00")?.t || "99:99";
+    return { ...(f || { date: d }), date: d, snaps: [...pre.filter((x) => x.t < "09:00" && x.t < first), ...(f?.snaps || []).filter((x) => x.t >= "09:00")] };
+  }
   async function loadToday() {
     const d = kDay();
+    const f = await loadToday0(d);
+    return f || withPre(null, d).then((x) => (x?.snaps?.length ? x : null));
+  }
+  async function loadToday0(d) {
     // 키움 통합: 15분마다 전체, 그 사이엔 최근 3분(kw-tail)만 이어 붙임
     if (!CACHE.full || CACHE.full.date !== d || Date.now() - CACHE.at > 15 * 60000) { const f = await get("intraday/latest.json"); if (f?.date === d) { CACHE.full = f; CACHE.at = Date.now(); } }
-    if (CACHE.full?.date === d) { CACHE.full = merge(CACHE.full, await get("intraday/kw-tail.json")); return CACHE.full; }
+    if (CACHE.full?.date === d) { CACHE.full = merge(CACHE.full, await get("intraday/kw-tail.json")); return withPre(CACHE.full, d); }
     // 키움이 비면 한투(통합)
     let k = await get("intraday/kis-latest.json");
     if (k?.date !== d) return null;
     k = merge(k, await get("intraday/kis-tail.json"));
     if (nowM() >= 931) { const a = await get("intraday/kis-after.json"); if (a?.date === d) { const lt = lastT(k); k = { ...k, snaps: [...k.snaps, ...a.snaps.filter((x) => x.t > lt && x.s?.length)] }; } }
-    return k;
+    return withPre(k, d);
   }
   async function loadDay(d) {
     const f = d === kDay() ? await loadToday() : (CACHE[d] ||= (await get(`intraday/${d}.json`)) || (await get(`intraday/kis-${d}.json`)));
@@ -289,21 +303,21 @@
   }
 
   // ── 조작: 날짜·되감기·다시보기 ─────────────────────────────
-  let DAYS = [], cur = null, follow = true;
+  let DAYS = [], cur = null, follow = true, liveDay = false; // liveDay: '오늘'을 열었음(경기 전이라 지난 경기를 대신 띄운 때 포함)
   const sel = $("rcDate"), at = $("rcAt");
   function resetLanes() { for (const c in lanes) lanes[c].el.remove(); lanes = {}; SIM = null; }
   async function open(d, keepM) {
-    stop();
+    stop(); liveDay = d === kDay();
     const ok = await loadDay(d);
     $("rcEmpty").hidden = ok;
     if (!ok) {
-      // 오늘 경기 전(09:10 전)·휴장: 마지막 경기 결과를 보여 줌
-      if (d === kDay()) { let p = null; for (const x of DAYS.filter((y) => y < d).slice(0, 5)) if (await loadDay(x)) { p = x; break; } if (p) { cur = p; sel.value = p; $("rcEmpty").hidden = false; $("rcEmpty").textContent = "오늘 경기는 09:10에 시작해요. 아래는 지난 경기예요."; } else { $("rcEmpty").textContent = "자료가 없어요."; return; } }
+      // 오늘 경기 전(08:10 전)·휴장: 마지막 경기 결과를 보여 줌
+      if (d === kDay()) { let p = null; for (const x of DAYS.filter((y) => y < d).slice(0, 5)) if (await loadDay(x)) { p = x; break; } if (p) { cur = p; sel.value = p; $("rcEmpty").hidden = false; $("rcEmpty").textContent = "오늘 경기는 08:10(NXT 프리)에 시작해요. 아래는 지난 경기예요."; } else { $("rcEmpty").textContent = "자료가 없어요."; return; } }
       else { $("rcEmpty").textContent = "이 날은 자료가 없어요."; return; }
     } else cur = d;
     resetLanes(); drawLines();
     const lastM = S[S.length - 1].m;
-    at.min = START; at.max = Math.max(lastM, START + 1); ticks();
+    at.min = D.st; at.max = Math.max(lastM, D.st + 1); ticks();
     follow = true;
     render(keepM != null ? Math.min(keepM, lastM) : lastM);
   }
@@ -350,7 +364,7 @@
     if (!D) return;
     if (playing) { stop(); return; }
     resetLanes(); drawLines();
-    playing = true; follow = false; pm = START; pause = 0.6; prevT = 0; seenEv = 0; showAllLog = false;
+    playing = true; follow = false; pm = D.st; pause = 0.6; prevT = 0; seenEv = 0; showAllLog = false;
     document.querySelector(".rc-wrap").classList.add("playing"); $("rcPlay").textContent = "■ 멈춤";
     raf = requestAnimationFrame(frame);
   });
@@ -368,9 +382,19 @@
   // 실시간: 1분마다(자료 올라오는 :32초 뒤) 새로 받아 끝으로 따라감. 되감기·다시보기·지난 날짜 보는 중엔 그대로
   async function refresh() {
     if (!trk.isConnected) { clearInterval(tmr); return; }
-    if (document.hidden || playing || !follow || cur !== kDay()) return;
+    if (document.hidden || playing || !follow) return;
     const m = nowM(); if (m < START - 10 || m > END + 5) return;
-    if (await loadDay(cur)) { TC = colors(); const lastM = S[S.length - 1].m; at.max = Math.max(lastM, START + 1); ticks(); render(lastM); }
+    // 12-21 "실시간 주도주 왜 안 돌아": 경기 전(또는 전날) 열어 둔 화면은 지난 경기에 멈춰 있었음
+    //  → 오늘 경기 자료가 생기면 오늘로 넘어감. 사용자가 지난 날짜를 직접 고른 때는 그대로
+    if (liveDay && cur !== kDay()) {
+      const d = kDay();
+      if (!DAYS.includes(d)) { DAYS.unshift(d); sel.insertAdjacentHTML("afterbegin", `<option value="${d}">${dLabel(d)}${EMB ? "" : " 오늘"}</option>`); }
+      if (await loadDay(d)) { sel.value = d; await open(d); }
+      else if (cur) await loadDay(cur); // 아직 경기 전이면 보던 지난 경기 자료로 되돌림
+      return;
+    }
+    if (cur !== kDay()) return;
+    if (await loadDay(cur)) { TC = colors(); const lastM = S[S.length - 1].m; at.min = D.st; at.max = Math.max(lastM, D.st + 1); ticks(); render(lastM); }
   }
   const tmr = setInterval(refresh, 60000);
 
