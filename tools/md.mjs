@@ -41,6 +41,7 @@ async function readOne(t, p, ua, buf = false) {
   if (t === PRIV) { const v = await readPriv(t, p, ua, buf); if (v !== undefined) return v; } // 실패(undefined)면 아래 REST로 한 번 더
   const r = await fetch(`https://api.github.com/repos/${t.repo}/contents/${p}?ref=${BRANCH}`, { headers: { ...H(t, ua), accept: "application/vnd.github.raw" }, signal: AbortSignal.timeout(30000) }).catch(() => null);
   if (r?.ok) return buf ? Buffer.from(await r.arrayBuffer()) : r.text();
+  if (r?.status !== 404) console.warn(`(${t.name} 저장소 읽기 실패 ${p}: ${r ? `HTTP ${r.status}` : "연결 안 됨"})`);
   // 토큰 없는 공개 쪽은 API 한도(시간당 60번)에 걸리기 쉬움 → raw 주소로 한 번 더
   if (t === PUB && !t.token) { const q = await fetch(`https://raw.githubusercontent.com/${t.repo}/${BRANCH}/${p}`, { signal: AbortSignal.timeout(30000) }).catch(() => null); if (q?.ok) return buf ? Buffer.from(await q.arrayBuffer()) : q.text(); }
   return null;
