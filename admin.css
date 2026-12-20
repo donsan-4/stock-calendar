@@ -68,3 +68,4 @@ main { max-width: 760px; margin: 0 auto; padding: 14px 14px 40px; }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--sub); font-size: 12.5px; margin: 16px 2px 4px; }
 .legend span { display: flex; gap: 5px; align-items: center; }
 .note { color: var(--sub); font-size: 12.5px; margin: 6px 2px; }
+.sum-live { font-size: 14px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }

@@ -18,7 +18,7 @@
  */
 import { PushHub, verifyGithub } from "./push.js";
 import { mdOn, mdServe, privHead } from "./md.js";
-import { Watch, scheduledWatch, statusRoute } from "./watch.js";
+import { Watch, scheduledWatch, statusRoute, noteVisit } from "./watch.js";
 export { PushHub, Watch };
 
 const REPO = "donsan-4/stock-calendar";
@@ -125,7 +125,7 @@ async function push(req, env, pathname) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const { pathname } = new URL(req.url);
     if (pathname.startsWith("/v1/push/")) return push(req, env, pathname);
@@ -134,6 +134,7 @@ export default {
     if (pathname === "/v1/health" || pathname === "/") return new Response("ok", { headers: { ...cors, "Cache-Control": "no-store" } });
     if (pathname === "/v1/status") return statusRoute(req, env, () => head(env), json);
     if (pathname === "/v1/head") {
+      noteVisit(req, env, ctx); // 컨트롤타워 '지금 접속' (기다리지 않음)
       try {
         const h = await head(env);
         return json({ b: h.b, ...(h.p && mdOn(env) ? { p: h.p } : {}), at: h.at, age: Date.now() - h.at, ...(h.stale ? { stale: true } : {}) });

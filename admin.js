@@ -120,6 +120,7 @@
       n.warn ? "고칠 것 없음 · 살펴볼 것 " + n.warn + "개" : "전부 정상";
     $("sumSub").textContent = data.at ? "마지막 점검 " + ago(data.at, now) + " (" + hhmm(data.at) + ") · 항목 " +
       ((n.ok || 0) + (n.warn || 0) + (n.bad || 0) + (n.off || 0) + (n.unk || 0)) + "개 · 정상 " + (n.ok || 0) + " · 쉼 " + (n.off || 0) : "";
+    if (data.live) $("sumLive").textContent = "지금 접속 " + data.live.now + "명 · 오늘 최고 " + (data.live.peak || 0) + "명" + (data.live.peakAt ? " (" + hhmm(data.live.peakAt).split(" ")[1] + ")" : "");
     var old = document.querySelector(".stale");
     if (old) old.remove();
     if (data.at && now - data.at > 15 * 60e3) {
