@@ -45,8 +45,15 @@ export function ago(ms, now = Date.now()) {
 const ymd = (s) => s.slice(5).replace("-", ".");
 
 // ── 바깥 요청(한 번 점검 안에서 같은 주소는 한 번만) ──
+// 12-21: Worker 한 번 실행의 바깥 요청 한도(무료 50번)에 걸리면 아무 항목이나 "Too many subrequests"로 빨강이 됨
+//  → 점검이 쓰는 요청을 세서 BUDGET 넘으면 그 항목은 이번엔 건너뛰고 지난 점검 값을 씀(collect). 알림·보관(Durable Object) 몫으로 몇 번 남김
+const BUDGET = 44;
+export const SKIP = "바깥 요청 한도 아낌";
 function ctxOf(env, now = Date.now()) {
   const tok = env.GH_TOKEN || env.DATA_TOKEN;
+  let used = 0;
+  const spend = (n = 1) => { if (used + n > BUDGET) throw new Error(SKIP); used += n; };
+  const fetch = (...a) => { spend(); return globalThis.fetch(...a); };
   const memo = new Map();
   const once = (key, fn) => { if (!memo.has(key)) memo.set(key, fn()); return memo.get(key); };
   // 12-20: 시세 원자료(movers-data)는 비공개 중계가 켜져 있으면 비공개 저장소를 봄(화면이 보는 곳과 같게)
@@ -78,7 +85,7 @@ function ctxOf(env, now = Date.now()) {
   const holiday = () => once("holiday", async () => {
     try { const t = await raw("movers-data", "intraday/kis-pre.json"); const j = t && JSON.parse(t); return !!(j && j.date === k.day && j.open === false); } catch { return false; }
   });
-  return { env, now, k, gh, raw, changed, runs, holiday, tok };
+  return { env, now, k, gh, raw, changed, runs, holiday, tok, fetch, spend, used: () => used };
 }
 const weekday = (k) => k.dow >= 1 && k.dow <= 5;
 async function krOpen(c) { return weekday(c.k) && !(await c.holiday()); }
@@ -161,8 +168,8 @@ function page(path, { body = false } = {}) {
   return async (c) => {
     const t0 = Date.now();
     let r;
-    try { r = await fetch(`${SITE}${path}${path.includes("?") ? "&" : "?"}w=${Math.floor(c.now / 60e3)}`, { headers: { "User-Agent": "donsan-watch" }, redirect: "follow" }); }
-    catch (e) { return { lv: "bad", v: `접속 안 됨 (${String(e && e.message || e).slice(0, 40)})`, fix: "GitHub Pages 상태 확인", u: "https://www.githubstatus.com" }; }
+    try { r = await c.fetch(`${SITE}${path}${path.includes("?") ? "&" : "?"}w=${Math.floor(c.now / 60e3)}`, { headers: { "User-Agent": "donsan-watch" }, redirect: "follow" }); }
+    catch (e) { if (e && e.message === SKIP) throw e; return { lv: "bad", v: `접속 안 됨 (${String(e && e.message || e).slice(0, 40)})`, fix: "GitHub Pages 상태 확인", u: "https://www.githubstatus.com" }; }
     let size = 0;
     if (body) size = (await r.arrayBuffer()).byteLength; else r.body && r.body.cancel();
     const ms = Date.now() - t0;
@@ -197,14 +204,14 @@ export const TREE = [
     ] },
     { id: "users", name: "접속", items: [
       { id: "live", name: "지금 접속(최근 2분 안 기기)", run: async (c) => {
-        const l = await hub(c.env).live(c.now);
+        c.spend(); const l = await hub(c.env).live(c.now);
         const at = l.peakAt ? new Date(l.peakAt + 9 * 3600e3).toISOString().slice(11, 16) : "";
         return { lv: "ok", v: `${l.now}명 · 오늘 최고 ${l.peak || 0}명${at ? ` (${at})` : ""}${l.warm ? "" : " · 방금 세기 시작"}` };
       } },
     ] },
     { id: "quota", name: "무료 한도", items: [
       { id: "reqs", name: "오늘 중계 요청(무료 하루 10만, 09시 초기화)", run: async (c) => {
-        const l = await hub(c.env).live(c.now);
+        c.spend(); const l = await hub(c.env).live(c.now);
         const p = Math.round((l.reqs / 100000) * 100);
         const v = `약 ${l.reqs.toLocaleString()}번 · ${p}%`;
         return p < 60 ? { lv: "ok", v } : { lv: p < 85 ? "warn" : "bad", v, fix: "넘으면 화면이 GitHub 직접 받기로 바뀌어 느려짐 → Cloudflare Workers 유료($5/월, 하루 한도 없음) 검토", u: "https://dash.cloudflare.com" };
@@ -212,6 +219,7 @@ export const TREE = [
     ] },
     { id: "relay", name: "중계 서버(Cloudflare)", items: [
       { id: "head", name: "최신 자료 번호 나눠 주기", run: async (c) => {
+        c.spend(2); // 공개·비공개 최신 번호
         const t0 = Date.now(); const h = await c.head(); const ms = Date.now() - t0;
         if (!h || !h.b || !h.b["movers-data"]) return { lv: "bad", v: "답 없음", fix: "Actions → 중계 서버 배포 다시 실행", u: `${ACT}/relay.yml` };
         if (h.stale) return { lv: "warn", v: "GitHub 답이 늦어 옛 번호를 주는 중", fix: "보통 몇 분 안에 풀림" };
@@ -222,11 +230,13 @@ export const TREE = [
         if (!mdOn(c.env)) return { lv: "off", v: "꺼짐 · 화면은 공개 저장소에서 받음" };
         const t0 = Date.now();
         try {
+          c.spend(2); // 최신 번호 + 파일 하나
           const r = await mdProbe(c.env);
           if (!r.ok) return { lv: "warn", v: "수급 파일 없음", fix: "키움 서버가 비공개 저장소에 쓰는지 확인", u: LIGHTSAIL };
           const ms = Date.now() - t0;
           return { lv: "ok", v: `정상${ms > 500 ? ` · ${(ms / 1000).toFixed(1)}초` : ""}` };
         } catch (e) {
+          if (e && e.message === SKIP) throw e;
           // 12-21: GitHub git 주소가 가끔 429(잠깐 늦춰 달라)를 줌 → 한 번 걸리면 노랑(다음 1분에 보통 풀림, 화면은 직전 번호·공개 쪽으로 버팀)
           if (/ 429\b/.test(String(e.message || e))) return { lv: "warn", v: "GitHub가 잠깐 늦춤(429) · 보통 1분 안에 풀림", fix: "계속 노랑이면 비공개 최신 번호 묻는 횟수(/v1/head)를 줄일 것" };
           return { lv: "bad", v: `막힘 (${String(e.message || e).slice(0, 90)}) · 화면은 공개 쪽으로 넘어가 보임`, fix: "공개 업로드 끄기(public=false) 전에 꼭 풀 것. DATA_TOKEN 권한·만료 확인", u: "https://github.com/settings/personal-access-tokens" };
@@ -234,6 +244,7 @@ export const TREE = [
       } },
       { id: "push", name: "푸시 알림 서버", run: async (c) => {
         if (!c.env.PUSH) return { lv: "off", v: "꺼져 있음" };
+        c.spend();
         const r = await c.env.PUSH.get(c.env.PUSH.idFromName("hub")).fetch(new Request("https://relay/v1/push/stats"));
         if (!r.ok) return { lv: "bad", v: `오류 ${r.status}`, fix: "Actions → 중계 서버 배포 다시 실행", u: `${ACT}/relay.yml` };
         const j = await r.json().catch(() => ({}));
@@ -400,7 +411,7 @@ export const TREE = [
       { id: "ghrate", name: "GitHub 조회 한도(점검용)", run: async (c) => {
         if (!c.tok) return { lv: "warn", v: "토큰 없음 → 시간당 60번", fix: "relay.yml 이 DATA_TOKEN 을 넣는지 확인" };
         const h = { "User-Agent": "donsan-watch", Authorization: `Bearer ${c.tok}` };
-        const j = await (await fetch("https://api.github.com/rate_limit", { headers: h })).json();
+        const j = await (await c.fetch("https://api.github.com/rate_limit", { headers: h })).json();
         const r = j.resources && j.resources.core;
         if (!r) return { lv: "unk", v: "확인 못 함" };
         const p = Math.round((r.remaining / r.limit) * 100);
@@ -409,7 +420,7 @@ export const TREE = [
       // 12-21: 비공개(조직) 저장소 요청은 /rate_limit 과 다른 칸에서 셈 → 실제 요청의 응답 머리로 봄. 08:4x 에 이 칸이 0이 돼 화면 시세 중계가 403 이었음
       { id: "ghrate-md", name: "GitHub 한도(비공개 시세 저장소)", run: async (c) => {
         if (!mdOn(c.env)) return { lv: "off", v: "비공개 중계 꺼짐" };
-        const r = await fetch(`https://api.github.com/repos/${c.env.DATA_REPO}`, { headers: { "User-Agent": "donsan-watch", Accept: "application/vnd.github+json", Authorization: `Bearer ${c.env.DATA_TOKEN}` } });
+        const r = await c.fetch(`https://api.github.com/repos/${c.env.DATA_REPO}`, { headers: { "User-Agent": "donsan-watch", Accept: "application/vnd.github+json", Authorization: `Bearer ${c.env.DATA_TOKEN}` } });
         const rem = +r.headers.get("x-ratelimit-remaining"), lim = +r.headers.get("x-ratelimit-limit"), reset = +r.headers.get("x-ratelimit-reset");
         if (!lim) return { lv: "unk", v: `확인 못 함 (HTTP ${r.status})` };
         const p = Math.round((rem / lim) * 100);
@@ -478,24 +489,36 @@ const RANK = { bad: 4, unk: 3, warn: 2, ok: 1, off: 0 };
 const worst = (arr) => arr.reduce((w, x) => (RANK[x] > RANK[w] ? x : w), "off");
 
 // 한 번 점검 → { at, ms, lv, n:{ok,warn,bad,off,unk}, tree:[{id,name,desc,lv,n,mids:[{id,name,lv,n,items:[{id,name,lv,v,fix,u}]}]}] }
-export async function collect(env, head, now = Date.now()) {
+export async function collect(env, head, now = Date.now(), prev = null) {
   const c = ctxOf(env, now);
+  const old = new Map(prev && prev.tree ? flat(prev).map((x) => [x.id, x]) : []);
   c.head = head;
   const t0 = Date.now();
+  // 한도에 걸려 건너뛰는 항목이 늘 같은 것이 되지 않게, 시작 순서를 5분마다 크게(17칸) 돌림
+  const list = TREE.flatMap((b) => b.mids.flatMap((m) => m.items));
+  const off = (Math.floor(now / 300e3) * 17) % list.length;
+  const runs = new Map();
+  const one = async (it) => {
+    let r;
+    try { r = await it.run(c); } catch (e) {
+      if (e && e.message === SKIP) {
+        const o = old.get(it.id);
+        r = o && !/^이번 점검은 건너뜀/.test(o.v) ? { lv: o.lv, v: o.v.replace(/ · 지난 점검 값$/, "") + " · 지난 점검 값", fix: o.fix, u: o.u } : { lv: "off", v: "이번 점검은 건너뜀(바깥 요청 한도)" };
+      } else r = { lv: "unk", v: `점검 실패: ${String(e && e.message || e).slice(0, 60)}` };
+    }
+    return { id: it.id, name: it.name, ...r };
+  };
+  for (let i = 0; i < list.length; i++) { const it = list[(i + off) % list.length]; runs.set(it, one(it)); }
   const tree = await Promise.all(TREE.map(async (b) => {
     const mids = await Promise.all(b.mids.map(async (m) => {
-      const items = await Promise.all(m.items.map(async (it) => {
-        let r;
-        try { r = await it.run(c); } catch (e) { r = { lv: "unk", v: `점검 실패: ${String(e && e.message || e).slice(0, 60)}` }; }
-        return { id: it.id, name: it.name, ...r };
-      }));
+      const items = await Promise.all(m.items.map((it) => runs.get(it)));
       return { id: m.id, name: m.name, lv: worst(items.map((x) => x.lv)), n: count(items), items };
     }));
     const all = mids.flatMap((m) => m.items);
     return { id: b.id, name: b.name, desc: b.desc, lv: worst(mids.map((x) => x.lv)), n: count(all), mids };
   }));
   const all = tree.flatMap((b) => b.mids.flatMap((m) => m.items));
-  return { at: now, ms: Date.now() - t0, lv: worst(tree.map((x) => x.lv)), n: count(all), tree };
+  return { at: now, ms: Date.now() - t0, lv: worst(tree.map((x) => x.lv)), n: count(all), tree, req: c.used() };
 }
 function count(items) {
   const n = { ok: 0, warn: 0, bad: 0, off: 0, unk: 0 };
@@ -606,8 +629,9 @@ export function alertText(out, now) {
 // 5분마다(예약 실행)
 export async function scheduledWatch(env, head) {
   if (!env.WATCH) return;
-  const st = await collect(env, head);
-  const out = await hub(env).record(st);
+  const h = hub(env);
+  const st = await collect(env, head, Date.now(), await h.last().catch(() => null));
+  const out = await h.record(st);
   if (out.bad.length || out.fixed.length) await telegram(env, alertText(out, st.at), st.at).catch(() => {});
 }
 
@@ -619,7 +643,7 @@ export async function statusRoute(req, env, head, json) {
   let st = await h.last();
   let fresh = false;
   if (url.searchParams.get("fresh") === "1" && (await h.allowFresh(Date.now()))) {
-    st = await collect(env, head);
+    st = await collect(env, head, Date.now(), st);
     await h.save(st);
     fresh = true;
   }
