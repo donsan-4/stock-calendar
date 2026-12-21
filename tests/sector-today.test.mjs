@@ -21,3 +21,15 @@ describe("SECTOR_TODAY", () => {
     assert.equal(lock("쓰리빌리언", "2099-01-02"), "의료AI");
   });
 });
+
+// 12-21 사용자 "현대모비스 현대차 현대오토에버 다같이 오르잖아 셋이 묶어 로봇관련일걸" + 그날 카드 재료 줄(SECTOR_TODAY_W)
+describe("SECTOR_TODAY 현대차그룹 로봇·재료 줄", () => {
+  test("셋 다 로봇", () => ["현대모비스", "현대차", "현대오토에버"].forEach((n) => assert.equal(lock(n, "2026-12-21"), "로봇")));
+  test("로봇 카드 재료 줄 = 사람이 정한 줄(종목 이름 들어가도)", () => {
+    const snap = { t: "11:10", s: [["005380", "현대차", 6, 9000], ["012330", "현대모비스", 7, 4000], ["307950", "현대오토에버", 8, 1500]] };
+    const R = W.Radar.build({ date: "2026-12-21", snaps: [snap] }, W, {});
+    const c = (R?.themes || []).find((t) => t.name === "로봇");
+    assert.ok(c, "로봇 카드");
+    assert.match(c.why?.news?.title || c.why?.w || JSON.stringify(c.why || {}), /CES 로봇 기대감/);
+  });
+});
