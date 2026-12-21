@@ -17,14 +17,13 @@
  *   실패하면 GitHub API(시크릿 GH_TOKEN 이 있으면 시간당 5천 번)로, 그것도 안 되면 마지막으로 알던 값(stale:true)을 줌.
  */
 import { PushHub, verifyGithub } from "./push.js";
-import { mdOn, mdServe, privHead } from "./md.js";
+import { mdOn, mdServe, privHead, usHub } from "./md.js";
+import { fromGit, fromApi } from "./gh.js";
 import { Watch, scheduledWatch, statusRoute, noteVisit } from "./watch.js";
 export { PushHub, Watch };
 
-const REPO = "donsan-4/stock-calendar";
 const FRESH_MS = 5000; // 이 시간 안엔 GitHub 에 다시 안 물음(이 지역 서버 안에서 공유)
 const STALE_MAX = 10 * 60e3; // GitHub 가 안 될 때 옛 값을 줄 수 있는 최대 나이
-const API_BRANCHES = ["movers-data", "disclosure-data", "market-data", "trend-data"];
 
 let last = null; // { b, p, at }
 let inflight = null;
@@ -39,40 +38,6 @@ const json = (obj, status = 200, maxAge = 3) => new Response(JSON.stringify(obj)
   status,
   headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${maxAge}` },
 });
-
-// git smart-HTTP 광고: "<pkt-len><sha> refs/heads/<이름>\0…" 줄들 → *-data 브랜치만
-export function parseRefs(text) {
-  const b = {};
-  const re = /([0-9a-f]{40}) refs\/heads\/([A-Za-z0-9._\/-]+-data)(?=[\s\0])/g;
-  let m;
-  while ((m = re.exec(text))) b[m[2]] = m[1];
-  return b;
-}
-
-async function fromGit() {
-  const r = await fetch(`https://github.com/${REPO}.git/info/refs?service=git-upload-pack`, {
-    headers: { "User-Agent": "donsan-relay", "Git-Protocol": "version=1" },
-  });
-  if (!r.ok) throw new Error(`git ${r.status}`);
-  const b = parseRefs(await r.text());
-  if (!b["movers-data"]) throw new Error("git: movers-data 없음");
-  return b;
-}
-
-async function fromApi(env) {
-  const h = { "User-Agent": "donsan-relay", Accept: "application/vnd.github.sha" };
-  // 12-20: 토큰 없으면 Worker 공용 IP 한도(시간 60번)에 걸림 → 비공개 저장소 토큰(DATA_TOKEN, 공개 저장소 읽기는 늘 가능)으로 시간 5천 번
-  const tok = env.GH_TOKEN || env.DATA_TOKEN;
-  if (tok) h.Authorization = `Bearer ${tok}`;
-  const out = {};
-  await Promise.all(API_BRANCHES.map(async (br) => {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/commits/${br}`, { headers: h });
-    const t = r.ok ? (await r.text()).trim() : "";
-    if (/^[0-9a-f]{40}$/.test(t)) out[br] = t;
-  }));
-  if (!out["movers-data"]) throw new Error("api: movers-data 없음");
-  return out;
-}
 
 // 12-20: 같은 지역(colo) 안 여러 서버 조각(isolate)이 각자 GitHub 에 묻지 않게 Cache API 로 한 번 받은 답을 나눠 씀
 //  (조각마다 5초에 한 번씩 물으면 GitHub 가 가끔 거절 → 502·stale. 비공개 번호를 더 물으면서 늘어남)
@@ -102,10 +67,13 @@ async function head(env) {
     }
   } catch {}
   if (!inflight) {
+    // 12-22: 도쿄 쪽에서 GitHub 가 몇 분씩 막힘(08:00·08:12, 화면이 통째로 빔) → 이 지역에서 안 되면 미국에 있는 조각(Watch "gh-us")에 부탁
+    let us = null;
+    const viaUs = () => (us ||= usHub(env).ghHead());
     // 비공개 번호는 실패해도 전체를 망치지 않음(없으면 화면이 공개 브랜치로 받음)
     const needP = mdOn(env) && !(lastP && now - lastP.at < PRIV_FRESH);
-    const priv = needP ? privHead(env).then((s) => (lastP = { s, at: Date.now() })).catch((e) => { console.error("privHead", String(e && e.message || e)); return null; }) : Promise.resolve(null);
-    inflight = Promise.all([fromGit().catch(() => fromApi(env)), priv])
+    const priv = needP ? privHead(env).catch(async (e) => (await viaUs()).p || Promise.reject(e)).then((s) => (lastP = { s, at: Date.now() })).catch((e) => { console.error("privHead", String(e && e.message || e)); return null; }) : Promise.resolve(null);
+    inflight = Promise.all([fromGit().catch(() => fromApi(env)).catch(async (e) => (await viaUs()).b || Promise.reject(e)), priv])
       .then(([b]) => {
         last = mdOn(env) ? withP({ b, at: Date.now() }) : { b, at: Date.now() };
         caches.default.put(HEAD_KEY, new Response(JSON.stringify(last), { headers: { "Cache-Control": "public, max-age=600" } })).catch(() => {});
