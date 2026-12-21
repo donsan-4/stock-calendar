@@ -95,6 +95,9 @@ export async function mdWrite(p, text, message, ua) {
   const body = Buffer.from(text).toString("base64");
   const [first, ...rest] = TARGETS;
   if (!first.token) { console.log(`(GH_TOKEN 없음 — ${p} 업로드 생략)`); return; }
-  await writeOne(first, p, body, message, ua);
-  for (const t of rest) await writeOne(t, p, body, message, ua).catch((e) => console.log(`(${t.name} 저장소 업로드 실패, 계속: ${e.message})`));
+  // 12-21: 기준 쪽이 실패해도(토큰 한도 등) 다른 쪽엔 올림. 둘 다 실패해야 오류
+  let firstErr = null, okRest = false;
+  await writeOne(first, p, body, message, ua).catch((e) => { firstErr = e; console.log(`(${first.name} 저장소 업로드 실패: ${e.message})`); });
+  for (const t of rest) await writeOne(t, p, body, message, ua).then(() => { okRest = true; }, (e) => console.log(`(${t.name} 저장소 업로드 실패, 계속: ${e.message})`));
+  if (firstErr && !okRest) throw firstErr;
 }
