@@ -60,20 +60,21 @@
     }
     const isNew = new Set(Object.keys(enter).filter((c) => snaps.some((s) => (s.v[c] || [0])[0] > 31))); // 상장 첫날(+30% 넘음)
     const st = snaps.length && snaps[0].m < 540 ? Math.max(START, snaps[0].m) : 540; // 경기 시작 시각(프리 자료 있으면 08:00대)
-    return { date, names, enter, open: op, snaps, st, isNew, theme: themeMap(names, isNew) };
+    return { date, names, enter, open: op, snaps, st, isNew, theme: themeMap(names, isNew, date) };
   }
 
   // 테마: 그날 레이더 묶음(radar-group) → 사람 표(SECTOR_FIX) → 업종 표(SECTOR_MAP). '양자암호/보안' 같은 건 보안으로
   let GROUP = null;
   const canon = (n) => (/보안|양자/.test(n) ? "보안" : String(n).split("/")[0]);
-  function themeMap(names, isNew) {
+  function themeMap(names, isNew, day) {
     const byName = {};
     for (const g of GROUP?.groups || []) for (const n of g.stocks || []) if (!byName[n]) byName[n] = canon(g.name);
     const fix = window.SECTOR_FIX || {}, map = window.SECTOR_MAP || {};
     const out = {};
     for (const c in names) {
       const n = names[c];
-      let t = byName[n] || (fix[n] && canon(fix[n])) || "";
+      const td = (window.SECTOR_TODAY || {})[day || ""]?.[n];
+      let t = (td && canon(td)) || byName[n] || (fix[n] && canon(fix[n])) || "";
       if (!t) for (const k in map) if ((map[k] || []).includes(n)) { t = canon(k); break; }
       if (!t && isNew.has(c)) t = "신규상장";
       out[c] = t;

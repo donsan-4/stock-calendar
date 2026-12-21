@@ -57,7 +57,7 @@
   // 12-08 최적화: 사전은 build 때마다 새로 만들던 것 → 날짜·원본 표가 같으면 다시 씀(되감기·알림에서 수백 번 불림)
   let DICT_C = null;
   function dict(W, d) {
-    const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.THEME_HIST, W.AUTO_TH, W.THEME_RECENT, W.THEME_LONG, W.RADAR_GROUP];
+    const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.SECTOR_TODAY, W.THEME_HIST, W.AUTO_TH, W.THEME_RECENT, W.THEME_LONG, W.RADAR_GROUP];
     if (DICT_C && DICT_C.k.every((x, i) => x === k[i])) return DICT_C.v;
     const v = dict0(W, d);
     DICT_C = { k, v };
@@ -103,7 +103,7 @@
     const kick = new Map([...Object.entries(W.RADAR_GROUP?.out || {}), ...Object.entries(W.RADAR_GROUP?.audit || {}).filter(([n, v]) => !(v?.to && fixOf(n) && canon(v.to) !== canon(fixOf(n)))).map(([n, v]) => [n, v?.to || null])]);
     // 자동 점검이 고친 카드 재료 줄(12-16 사용자 "카드재료줄도 고치게해"): 테마 → 한 줄(빈 줄이면 공통 재료 없음)
     const aw = new Map(Object.entries(W.RADAR_GROUP?.auditW || {}).map(([k, v]) => [canon(k) || k, typeof v?.w === "string" ? v.w : ""]));
-    return { group, gw, aw, kick, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec, long };
+    return { group, gw, aw, kick, today: W.SECTOR_TODAY?.[d] || {}, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec, long };
   }
 
   // 종목 하나의 테마 후보 [{th, w}] — w = 처음 기울기(같은 돈이면 어느 후보를 먼저 볼지)
@@ -129,6 +129,8 @@
   }
   function cands0(name, D, nw, mk) {
     const n = D.fix[name] ? name : base(name);
+    // 그날 사용자가 직접 지정(SECTOR_TODAY)이 맨 먼저
+    const td = D.today?.[name] || D.today?.[n]; if (td) return { lock: canon(td), list: [canon(td)], fix: 1 };
     // 12-15 사용자 "키움 오전장 특징주 그게 키가 될 듯, 바로 재분류": 인포스탁 오전장 특징주(radar-is 파일 → 뉴스 is:1)에 테마가 있으면 그게 정답, 사람 고정표(SECTOR_FIX) 종목이 아니면 다른 모든 후보보다 먼저(사람 기록이 늘 우선)
     if (nw?.[name]?.is && nw[name].th && !D.fix[n]) { const c = canon(nw[name].th); return { lock: c, list: [c], is: 1 }; }
     // Claude 카드 검사에서 '오늘 재료가 이 카드와 안 맞음'으로 빠진 종목: 옮길 카드가 있으면 거기, 없으면 개별
