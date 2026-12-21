@@ -346,13 +346,22 @@ export const TREE = [
         }
         const still = [];
         let healed = 0;
-        for (const [wf, x] of [...by].slice(0, 5)) { // 바깥 요청 한도(50) 때문에 5개까지만 확인
-          const last = (await c.gh(`actions/workflows/${wf}/runs?branch=main&status=completed&per_page=1`).catch(() => ({}))).workflow_runs?.[0];
+        // 바깥 요청 한도(Worker 한 번 실행에 50번, 이미 45번 안팎): 위 항목들이 부른 c.runs(wf)(같은 주소는 한 번만)는 공짜,
+        //  새로 부르는 건 2개까지만. 못 본 건 '확인 못 함'으로 따로 셈(12-21 한도에 걸려 다시 성공한 것도 빨강으로 셌음)
+        const CACHED = new Set(["market.yml", "disclosure.yml", "kis.yml", "trend.yml", "brief.yml", "autonews.yml", "reaction.yml", "stats.yml"]);
+        const order = [...by].sort((a, b) => CACHED.has(b[0]) - CACHED.has(a[0]));
+        let extra = 0, unk = 0, why = "";
+        for (const [wf, x] of order) {
+          if (!CACHED.has(wf) && ++extra > 2) { unk += x.n; continue; }
+          let rs;
+          try { rs = await c.runs(wf); } catch (e) { unk += x.n; why = String(e.message || e).slice(0, 40); continue; }
+          const last = rs.find((r) => r.status === "completed");
           if (last && last.conclusion === "success") healed += x.n; else still.push(x);
         }
-        if (!still.length) return { lv: "ok", v: healed ? `없음 (실패 ${healed}번은 다시 성공함)` : "없음" };
+        const tail = (healed ? ` · 다시 성공 ${healed}번 뺌` : "") + (unk ? ` · 확인 못 함 ${unk}번${why ? `(${why})` : ""}` : "");
+        if (!still.length) return { lv: unk ? "warn" : "ok", v: `없음${tail}` };
         still.sort((a, b) => b.n - a.n);
-        const v = still.map((x) => `${x.name} ${x.n}번`).join(", ") + (healed ? ` · 다시 성공한 ${healed}번 뺌` : "");
+        const v = still.map((x) => `${x.name} ${x.n}번`).join(", ") + tail;
         return { lv: still[0].n >= 3 ? "bad" : "warn", v, fix: "마지막 실행이 아직 실패인 작업 — 로그 확인", u: `https://github.com/${REPO}/actions?query=is%3Afailure+branch%3Amain` };
       } },
     ] },
