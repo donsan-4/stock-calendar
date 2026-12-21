@@ -316,6 +316,21 @@ async function themeJudge(day, now, src, cache, dry) {
   const pre = src.src === "pre"; // 장전엔 오른 폭이 작아도 재료 줄 빈 카드는 다 봄(12-17 전선/전력설비 +3%대 카드가 비었던 일)
   const cards = (R?.themes || []).filter((t) => t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 3 || (!t.why && (pre || t.stocks.filter((x) => !x.big && x.rate >= 5).length >= 1)))
     .filter((t) => !tc[t.name]?.fix && (!tc[t.name] || mins(now) - mins(tc[t.name].t || "00:00") >= (tc[t.name].w ? 60 : 20))).slice(0, 5); // 12-17 사용자 "카드재료에 4대은행 해킹 써줘": 사람이 고정(fix)한 재료 줄은 엔진이 안 덮음
+  // 12-22 사용자 "서연이화, 명신산업 이거 '조회순위 2종목, 관심은 많은데 돈은 작은 테마' 이런 식으로 쓰지 말고 다각적으로 보고 써라, 미장까지 보라고":
+  //  앱이 빈칸을 채우는 카드(함께 오른 테마 minor, 조회순위 같은 테마 2종목↑)도 같은 판정(기사·간밤 미장·시장 맥락)으로 재료 줄을 받게 함
+  const due = (n) => !tc[n]?.fix && (!tc[n] || mins(now) - mins(tc[n].t || "00:00") >= (tc[n].w ? 60 : 20));
+  {
+    const D0 = W.Radar.dict(W, day), thOf0 = (n) => { try { return W.Radar.canon(W.Radar.cands(n, D0, cache).list?.[0] || "") || ""; } catch { return ""; } };
+    const have = new Set([...(R?.themes || []), ...(R?.mega ? [R.mega] : [])].map((t) => t.name));
+    const extra = (R?.minor || []).filter((t) => !t.why && !have.has(t.name));
+    const lastS = (src.snaps || []).filter((x) => x.s?.length || x.view?.length).pop() || {};
+    let vrows = lastS.view || [];
+    if (!vrows.length) { try { vrows = (await ghRead("intraday/kis-view.json"))?.snaps?.filter((x) => x.view?.length).pop()?.view || []; } catch { vrows = []; } }
+    const g = new Map();
+    for (const r of vrows) { if (!r?.[1] || !(+r[2] > 0)) continue; const th = thOf0(r[1]); if (!th || have.has(th) || extra.some((t) => t.name === th)) continue; if (!g.has(th)) g.set(th, []); g.get(th).push({ code: r[0], name: r[1], rate: +r[2], amt: +r[3] || 0 }); }
+    for (const [th, xs] of g) if (xs.length >= 2) extra.push({ name: th, stocks: xs, why: null });
+    for (const t of extra) if (cards.length < 7 && due(t.name)) cards.push(t);
+  }
   if (!cards.length) return;
   const LOG = `intraday/radar-ai-${day}.json`;
   const led = (dry ? null : await ghRead(LOG)) || { calls: 0 };
