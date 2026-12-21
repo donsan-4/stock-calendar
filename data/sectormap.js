@@ -45,7 +45,9 @@ window.SECTOR_TODAY = {
 
 // 그날 사용자가 정한 카드 재료 줄(날짜 → 테마 → {w, link}) — 자동 점검·공통 재료보다 먼저, 종목 이름이 들어가도 그대로
 window.SECTOR_TODAY_W = {
-  "2026-12-21": { "로봇": { w: "CES 로봇 기대감에 현대차그룹, LG 로봇주 동반 강세", link: "https://biz.chosun.com/stock/stock_general/2026/12/21/YNDOXJ4JBVC33H674NY2ZQUDRQ/" },
+  "2026-12-21": {
+    "반도체 대형주": { w: "美 증시 훈풍에 삼성전자, SK하이닉스 동반 상승", link: "https://www.viva100.com/article/20261221500142" },
+    "원전": { w: "한미 정상회담 뒤 원전 협력 기대와 美 가스발전 설비 부품 공급 기대에 원전, 발전설비주 강세", link: "" }, "로봇": { w: "CES 로봇 기대감에 현대차그룹, LG 로봇주 동반 강세", link: "https://biz.chosun.com/stock/stock_general/2026/12/21/YNDOXJ4JBVC33H674NY2ZQUDRQ/" },
     "바이오": { w: "신약 개발 효율화에 유전체 분석, 실험실 자동화주 강세", link: "https://www.pinpointnews.co.kr/news/articleView.html?idxno=516176" } },
 };
 

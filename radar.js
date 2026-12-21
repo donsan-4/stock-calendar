@@ -406,7 +406,16 @@
     //  (위메이드맥스 106억·마크로젠 86억이 카드에서 빠져 조회순위는 옛 기록 테마로 가던 일). 검사로 빠진 종목(kick)은 null
     const all = Object.fromEntries([...stocks, ...mega].filter((x) => !x.ipo).map((x) => [x.name, x.c.kick ? null : x.th || null]));
     const amtOf = Object.fromEntries([...stocks, ...mega].map((x) => [x.name, x.amt]));
-    const megaCard = mega.length ? { name: "반도체 대형주", mega: true, sum: mega.reduce((t, x) => t + x.amt, 0), stocks: mega, why: null } : null;
+    // 12-21 사용자 "이런 카드들은 뭐라도 재료 못 붙이겠니": 반도체 대형주 카드도 재료 줄 = 그날 사람이 정한 줄 > 대형주 자기 기사 > 점검 줄(장비주 얘기일 때가 많아 뒤로)
+    const megaWhy = () => {
+      const h = D.todayW?.["반도체 대형주"] || D.todayW?.["반도체"];
+      if (h?.w) return { title: h.w, link: h.link || "" };
+      const x = mega.find((y) => y.news?.title && !y.news.via && y.news.title.includes(base(y.name)) && !/VI|주가\s*\d|\d+%\s*(급등|상승|강세)/.test(y.news.title));
+      if (x) return { title: clean(x.news.title), link: x.news.link };
+      const a = D.aw?.get("반도체");
+      return a && !/약함|없음|뚜렷하지|불분명/.test(a) ? { title: a, link: "" } : null;
+    };
+    const megaCard = mega.length ? { name: "반도체 대형주", mega: true, sum: mega.reduce((t, x) => t + x.amt, 0), stocks: mega, why: megaWhy() } : null;
     return { date: file.date, t: cur.t, past: past?.t || null, themes, minor, solo, bigs, ipo, mega: megaCard, all, amtOf, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
   }
   const clean = (t) => String(t || "").replace(/^(\s*[\[【(〈<][^\]】)〉>]{1,24}[\]】)〉>]\s*)+/, "").replace(/^\s*특징주\s*[:\-·]?\s*/, "").trim();
