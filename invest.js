@@ -67,10 +67,18 @@
     const qs = (data?.snaps || []).filter((s) => s.nq).map((s) => ({ m: s.nq[2] ? toM(s.nq[2]) : toM(s.t) - 10, nq: s.nq })).sort((a, b) => a.m - b.m);
     if (!qs.length) return rs;
     NQ = qs[qs.length - 1].nq;
+    // 12-21 사용자 "나스닥선물 선 왜 저러냐": 예전엔 지수 줄 시각 3분 안에 시세가 있어야만 찍어서,
+    //   수집이 빠진 구간(10:10→10:35 등) 10분 뒤 자리가 통째로 비고 홀로 남은 점은 안 그려져 선이 뚝뚝 끊겼음
+    //   → 앞뒤 시세 사이(45분 안)는 이어서 그림(코스피 선이 빈 구간을 곧게 잇는 것과 같게). 마지막 시세 뒤(늦은 10분)는 그대로 비움
     let j = -1;
     return rs.map((r) => {
       while (j + 1 < qs.length && qs[j + 1].m <= r.m) j++;
-      const q = j >= 0 && r.m - qs[j].m <= 3 ? qs[j].nq : null;
+      let q = null;
+      if (j >= 0 && r.m - qs[j].m <= 3) q = qs[j].nq;
+      else if (j >= 0 && j + 1 < qs.length && qs[j + 1].m - qs[j].m <= 45) {
+        const a = qs[j], b = qs[j + 1], k = (r.m - a.m) / (b.m - a.m);
+        q = [a.nq[0] + (b.nq[0] - a.nq[0]) * k, a.nq[1] + (b.nq[1] - a.nq[1]) * k];
+      }
       return { ...r, nq: q };
     });
   }
