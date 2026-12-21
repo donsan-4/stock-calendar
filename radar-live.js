@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261222-fix";
+  const V = "20261222-why2";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -277,8 +277,11 @@
   function fillWhy(t, a) {
     const h = (window.SECTOR_TODAY_W || {})[FILE?.date]?.[t];
     if (h?.w) return { title: h.w, link: h.link || "" };
+    const rt = (window.RADAR_THEME || {})[t]; // 엔진이 기사, 간밤 미장, 시장 맥락으로 쓴 테마 재료 줄(12-22 채움 카드도 판정)
+    if (rt?.fix && rt.w) return { title: rt.w, link: rt.link || "" };
     const w = window.RADAR_GROUP?.auditW?.[t]?.w;
     if (w && !/약함|없음|뚜렷하지|불분명/.test(w)) return { title: w, link: "" };
+    if (rt?.w && !/약함|없음|뚜렷하지|불분명/.test(rt.w)) return { title: rt.w, link: rt.link || "" };
     const nm = (x) => x.name.replace(/\d?우[B-C]?$/, "");
     for (const x of a) {
       const n = NEWS?.[x.name];
