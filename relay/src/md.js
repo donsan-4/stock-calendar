@@ -28,6 +28,11 @@ const sha40 = (s) => /^[0-9a-f]{40}$/.test(s || "");
 export const mdOn = (env) => env.MD_SERVE === "1" && !!env.DATA_TOKEN && !!env.DATA_REPO;
 export const okOrigin = (req) => ORIGINS.test(req.headers.get("Origin") || "");
 
+// GitHub 가 답을 안 주고 매달려 있으면 끊고 다음 길로(화면은 3초 기다림)
+export const GH_MS = 2000;
+// 12-22: 우리 방문자가 붙는 도쿄에서 GitHub 가 막힐 때 대신 물어볼 미국 동부 조각(Durable Object, 위치는 처음 만들 때 정해짐)
+export const usHub = (env) => env.WATCH.get(env.WATCH.idFromName("gh-us"), { locationHint: "enam" });
+
 const gh = (env) => ({ "User-Agent": "donsan-relay", Authorization: `Bearer ${env.DATA_TOKEN}`, "X-GitHub-Api-Version": "2022-11-28" });
 
 // 비공개 저장소 movers-data 최신 번호
@@ -38,7 +43,7 @@ const P_KEY = new Request("https://md.cache/privhead");
 const P_TTL = 12000;
 async function fromRefs(env) {
   const r = await fetch(`https://github.com/${env.DATA_REPO}.git/info/refs?service=git-upload-pack`, {
-    headers: { "User-Agent": "donsan-relay", "Git-Protocol": "version=1", Authorization: "Basic " + btoa(`x-access-token:${env.DATA_TOKEN}`) },
+    headers: { "User-Agent": "donsan-relay", "Git-Protocol": "version=1", Authorization: "Basic " + btoa(`x-access-token:${env.DATA_TOKEN}`) }, signal: AbortSignal.timeout(GH_MS),
   });
   if (!r.ok) throw new Error(`priv git ${r.status}`);
   const m = /([0-9a-f]{40}) refs\/heads\/movers-data(?=[\s\0])/.exec(await r.text());
@@ -46,7 +51,7 @@ async function fromRefs(env) {
   return m[1];
 }
 async function fromRest(env) {
-  const r = await fetch(`https://api.github.com/repos/${env.DATA_REPO}/git/ref/heads/movers-data`, { headers: { ...gh(env), Accept: "application/vnd.github+json" } });
+  const r = await fetch(`https://api.github.com/repos/${env.DATA_REPO}/git/ref/heads/movers-data`, { headers: { ...gh(env), Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(GH_MS) });
   if (!r.ok) throw new Error(`priv api ${r.status}`);
   const s = (await r.json())?.object?.sha;
   if (!sha40(s)) throw new Error("priv api: 번호 없음");
@@ -65,14 +70,18 @@ export async function privHead(env) {
 // 12-21: GitHub REST 한도(토큰 시간당 5,000) 소진 사고 → 번호(sha)마다 tree·blob API 부르던 것을 없앰
 //  · 파일 = raw.githubusercontent.com/<저장소>/<sha>/<경로> (토큰, REST 한도와 무관, 번호 고정이라 내용 안 바뀜 → 영구 캐시)
 //  · 폴더 목록 = contents API 1번을 5분 캐시(날짜 목록용이라 번호와 상관없이 5분이면 충분)
+export async function rawDirect(env, sha, p) {
+  const r = await fetch(`https://raw.githubusercontent.com/${env.DATA_REPO}/${sha}/${p}`, { headers: { "User-Agent": "donsan-relay", Authorization: `token ${env.DATA_TOKEN}` }, signal: AbortSignal.timeout(4000) });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`raw ${r.status}`);
+  return r.arrayBuffer();
+}
 async function rawFile(env, sha, p) {
   const key = new Request(`https://md.cache/raw/${sha}/${p}`);
   const c = await caches.default.match(key);
   if (c) return c.arrayBuffer();
-  const r = await fetch(`https://raw.githubusercontent.com/${env.DATA_REPO}/${sha}/${p}`, { headers: { "User-Agent": "donsan-relay", Authorization: `token ${env.DATA_TOKEN}` } });
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`raw ${r.status}`);
-  const buf = await r.arrayBuffer();
+  const buf = await rawDirect(env, sha, p).catch((e) => { console.error("raw", String(e && e.message || e)); return usHub(env).ghRaw(sha, p); });
+  if (buf == null) return null;
   await caches.default.put(key, new Response(buf, { headers: { "Cache-Control": "public, max-age=86400" } }));
   return buf;
 }
