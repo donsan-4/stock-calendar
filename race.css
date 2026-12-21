@@ -171,3 +171,5 @@
 .rc-wrap .ev .am { color: var(--muted); font-weight: 600; margin-left: 2px; }
 .rc-wrap .ev .tg { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-left: 6px; }
 .rc-wrap .ev .tg.on { color: inherit; font-weight: 800; }
+/* 자료를 하나도 못 받았을 때 빈 칸 숨김(12-22) */
+.rc-wrap.rc-none :is(.rc-vs, .rc-ctl, .rc-box, .rc-log, .rc-end) { display: none; }

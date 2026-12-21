@@ -50,6 +50,23 @@ describe("relay.js: 시세 원자료(movers-data)는 멈춘 공개 브랜치로 
     assert.match((await st.win.dsMovers("a.json")).from, new RegExp(P2));
     noPublic(st);
   });
+  test("새로 연 화면도 기기에 적어 둔 마지막 번호로 받음(12-22 아침 빈 화면)", async () => {
+    const mem = new Map(), ls = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+    const a = relay((u) => (u.endsWith("/v1/head") ? head(P1) : res(200, { from: u }))); a.win.localStorage = ls;
+    await a.win.dsMovers("a.json");
+    for (const h of [head(null), new Error("offline")]) {
+      const b = relay((u) => (u.endsWith("/v1/head") ? h : res(200, { from: u }))); b.win.localStorage = ls;
+      assert.match((await b.win.dsMovers("a.json")).from, new RegExp(P1));
+      noPublic(b);
+    }
+    const c = relay((u) => (u.endsWith("/v1/head") ? head(null) : res(200, {}))); c.win.localStorage = ls; c.now += 25 * 3600e3;
+    await assert.rejects(c.win.dsMovers("a.json")); // 하루 지난 번호는 안 씀
+  });
+  test("중계 물음이 한 번 실패하면 바로 한 번 더", async () => {
+    let n = 0;
+    const st = relay((u) => (u.endsWith("/v1/head") ? (++n === 1 ? new Error("timeout") : head(P1)) : res(200, { ok: 1 })));
+    assert.equal((await st.win.dsMovers("a.json")).ok, 1);
+  });
   test("끊긴 뒤 1분이면 다시 이어짐", async () => {
     const st = relay(() => new Error("offline"));
     await assert.rejects(st.win.dsMovers("a.json"));

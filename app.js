@@ -1811,6 +1811,7 @@ function liftTitles(root) {
       .then(([h, k, p]) => { VR_SRC[2] = h || VR_SRC[2]; VR_SRC[3] = k || VR_SRC[3]; VR_SRC[5] = p || VR_SRC[5]; renderViewRank(); });
   }
   loadView();
+  window.addEventListener("ds-back", () => { if (document.visibilityState !== "visible") return; loadFlow(); loadView(); loadAuto(); loadRdNews(); }); // 끊겼던 중계가 다시 이어짐(relay.js, 12-22)
   atSec(33, () => { if (document.visibilityState === "visible" && viewLive()) { loadView(); loadAuto(); loadRdNews(); } });
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && viewLive() && loadView());
 

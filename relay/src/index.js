@@ -78,7 +78,8 @@ async function fromApi(env) {
 //  (조각마다 5초에 한 번씩 물으면 GitHub 가 가끔 거절 → 502·stale. 비공개 번호를 더 물으면서 늘어남)
 const HEAD_KEY = new Request("https://relay.cache/v1/head");
 const PRIV_FRESH = 15000; // 비공개 번호는 15초에 한 번만
-const PRIV_STALE = 90e3; // 12-21: 비공개 번호가 이보다 오래되면 안 줌 → 화면이 옛 시세에 멈추지 않고 공개 브랜치로 받음(예전 10분)
+// 12-22 아침 08:00~08:05 화면이 통째로 빈 일: 공개 브랜치를 멈춘 뒤(PR 758·788)로는 번호를 빼면 갈 데가 없어 빈 화면 → 다시 10분(몇 분 전 시세라도 보이게)
+const PRIV_STALE = 10 * 60e3;
 // 12-21 "1분마다 안 움직임": 조각(isolate)끼리 공용 캐시로 번호를 주고받다 옛 번호로 되돌아가던 것 → 받은 시각(pat)이 더 최근일 때만 바꿈
 const newerP = (j) => j && j.p && j.p["movers-data"] && (!lastP || (j.pat || 0) > lastP.at);
 const withP = (o) => {
@@ -96,13 +97,14 @@ async function head(env) {
     if (c) {
       const j = await c.json();
       if (j && j.b && now - j.at < FRESH_MS) { last = j; if (newerP(j)) lastP = { s: j.p["movers-data"], at: j.pat }; return { ...withP(j), cached: true }; }
+      if (newerP(j)) lastP = { s: j.p["movers-data"], at: j.pat }; // 새 조각도 같은 지역의 직전 번호를 이어받음(12-22)
       if (j && j.b && (!last || j.at > last.at)) last = j; // 옛 값이라도 실패 대비로 들고 있음
     }
   } catch {}
   if (!inflight) {
     // 비공개 번호는 실패해도 전체를 망치지 않음(없으면 화면이 공개 브랜치로 받음)
     const needP = mdOn(env) && !(lastP && now - lastP.at < PRIV_FRESH);
-    const priv = needP ? privHead(env).then((s) => (lastP = { s, at: Date.now() })).catch(() => null) : Promise.resolve(null);
+    const priv = needP ? privHead(env).then((s) => (lastP = { s, at: Date.now() })).catch((e) => { console.error("privHead", String(e && e.message || e)); return null; }) : Promise.resolve(null);
     inflight = Promise.all([fromGit().catch(() => fromApi(env)), priv])
       .then(([b]) => {
         last = mdOn(env) ? withP({ b, at: Date.now() }) : { b, at: Date.now() };
