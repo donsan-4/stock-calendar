@@ -25,7 +25,9 @@
       const mine = manual[d]?.news || [];
       const mg = mine.map((n) => grams(n.title));
       // 하루 합계 NEWS_MAX 건까지만 자동 기사로 채움(사람이 고른 기사가 많은 날은 자동 기사를 적게·안 붙임)
-      const extra = (A.news || []).filter((n) => { if ((window.NEWS_LABELS || {})[n.url]?.hide) return false; const g = grams(n.title); return !mine.some((m, i) => m.url === n.url || sim(mg[i], g) >= 0.6); })
+      // 사람 목록에 autoFrom("YYYY-MM-DDTHH:MM")이 있으면 그 시각 뒤에 나온 자동 기사만 붙임(12-22 사용자: 직접 고른 30건만)
+      const from = manual[d]?.autoFrom || "";
+      const extra = (A.news || []).filter((n) => { if (String(n.date || "") < from) return false; if ((window.NEWS_LABELS || {})[n.url]?.hide) return false; const g = grams(n.title); return !mine.some((m, i) => m.url === n.url || sim(mg[i], g) >= 0.6); })
         .slice(0, Math.max(0, (A.big ? NEWS_MAX_BIG : NEWS_MAX) - mine.length)).map((n) => ({ ...n, auto: true }));
       if (mine.length || extra.length) out[d] = { ...(manual[d] || {}), news: [...mine, ...extra] };
     }
