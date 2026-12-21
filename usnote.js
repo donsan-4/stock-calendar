@@ -209,7 +209,7 @@
 
   let gN = 10, mvOpen = false; // 12-18 사용자 "10개 보여주고 10개 더보기, 또 10개 더보기"
   const moreBtn = (k, open, n) => `<button type="button" class="usn-more" data-umore="${k}" aria-expanded="${open}">${open ? "접기" : `+${n}개 더보기`}</button>`;
-  // ── 주도섹터: 섹터 ETF 24개 등락 + 돈 몰린 업종(+5% 이상 종목 거래대금 합) ──
+  // ── 주도섹터: 섹터 ETF 25개 등락 + 돈 몰린 업종(+5% 이상 종목 거래대금 합) ──
   function renderSector(D) {
     const U = D.us || {}, L = isLive(U), V = L || U;
     // 12-10 사용자 "시간도 안 들어가 있어, 몇 분 기준인지": 기준 시각 + 바뀌는 간격을 같이
@@ -217,7 +217,7 @@
     const all = V.all || [];
     const mx = Math.max(1, ...all.map((x) => Math.abs(x.pct)));
     const bars = all.map((x, i) => `<a class="us-bar" href="https://finance.yahoo.com/quote/${encodeURIComponent(x.s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-sec"><span class="ub-n">${i < 3 && x.pct > 0 ? `<i class="ub-top">${i + 1}</i>` : ""}${esc(x.n)} <small>${esc(x.s)}</small></span><span class="ub-t"><span class="ub-f ${cls(x.pct)}" style="width:${((Math.abs(x.pct) / mx) * 100).toFixed(1)}%"></span></span><b class="${cls(x.pct)}">${sg(x.pct, 2)}</b></a>`).join("");
-    const secBox = `<section class="macro usn-box">${head("섹터 등락", when)}${bars ? `<div class="ub-list">${bars}</div>` : `<p class="usn-empty">섹터 자료를 모으는 중이에요.</p>`}<p class="usn-note">미국 섹터와 테마 ETF 24개 등락률 순서예요.</p></section>`;
+    const secBox = `<section class="macro usn-box">${head("섹터 등락", when)}${bars ? `<div class="ub-list">${bars}</div>` : `<p class="usn-empty">섹터 자료를 모으는 중이에요.</p>`}<p class="usn-note">미국 섹터와 테마 ETF 25개 등락률 순서예요.</p></section>`;
     const fx = (D.items || []).find((x) => x.id === "usdkrw")?.price;
     const amt = (m) => { if (!fx) return m >= 1000 ? `$${(m / 1000).toFixed(1)}B` : `$${m}M`; const eok = (m * 1e6 * fx) / 1e8; return eok >= 10000 ? `${(eok / 10000).toFixed(1)}조` : `${Math.round(eok).toLocaleString("en-US")}억`; };
     const by = {};

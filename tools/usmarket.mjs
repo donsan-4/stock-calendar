@@ -12,7 +12,7 @@ export const US_SECTORS = [
   ["XLF", "금융"], ["XLE", "에너지"], ["XLV", "헬스케어"], ["XBI", "바이오"], ["XLI", "산업재"],
   ["ITA", "방산·항공"], ["XLB", "소재"], ["XLP", "필수소비재"], ["XLU", "유틸리티"], ["XLRE", "리츠"],
   ["URA", "원전·우라늄"], ["TAN", "태양광"], ["LIT", "2차전지"], ["BOTZ", "로봇·AI"], ["QTUM", "양자"],
-  ["UFO", "우주"], ["IBIT", "비트코인"], ["XHB", "건설·주택"], ["JETS", "항공"],
+  ["UFO", "우주"], ["IBIT", "비트코인"], ["XHB", "건설·주택"], ["JETS", "항공"], ["DRIV", "전기차·자율"],
 ];
 export const PICK = { pct: 7, price: 5, mcap: 3e8, dv: 1.5e8, n: 5 };
 
@@ -115,7 +115,7 @@ export function pickStocks(rows) {
   }));
 }
 
-// 섹터 ETF 24개 일봉 → 그날 등락률 (d = 가장 최근 거래일)
+// 섹터 ETF 25개 일봉 → 그날 등락률 (d = 가장 최근 거래일)
 async function sectorPct(chart, live = false) {
   const sec = [];
   let d = null;
