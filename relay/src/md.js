@@ -75,6 +75,13 @@ async function listDir(env, dir) {
   return names;
 }
 
+// 컨트롤타워용: 화면이 시세 받는 길(최신 번호 → 파일 하나)을 그대로 한 번 걸어 봄(12-21 비공개 403 을 못 잡았던 것)
+export async function mdProbe(env, path = "intraday/kw-flow.json") {
+  const sha = await privHead(env);
+  const buf = await rawFile(env, sha, path);
+  return { sha, ok: buf != null, bytes: buf ? buf.byteLength : 0 };
+}
+
 // /v1/md/<sha>/<경로>, /v1/ls/<sha>/<폴더>
 export async function mdServe(req, env, pathname, cors) {
   const origin = req.headers.get("Origin") || "";

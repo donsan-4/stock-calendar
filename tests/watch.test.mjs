@@ -39,3 +39,36 @@ describe("testRun", () => {
     assert.equal((await testRun("unit.yml")({ now: NOW, gh: async () => ({}) })).lv, "off");
   });
 });
+
+// 12-21: 키움 조회순위는 시간대마다 서버가 쓰는 파일이 다름(장전 kw-pre · 장중 latest · 20시 뒤 kw-view)
+describe("kwView", () => {
+  const { kwView } = pickFns("relay/src/watch.js", ["hm", "inWin", "kw", "SERVER_FIX", "LIGHTSAIL", "fresh", "KW_VIEW", "kwView"], { ago: (t, n) => `${Math.round((n - t) / 60e3)}분 전`, krOpen: async (c) => c.k.dow >= 1 && c.k.dow <= 5 && !(await c.holiday()) });
+  const K = (s) => Date.parse(`${s}:00+09:00`);
+  const at = (now, files) => {
+    const d = new Date(now + 9 * 3600e3);
+    const seen = [];
+    return { seen, now, k: { day: d.toISOString().slice(0, 10), dow: d.getUTCDay(), m: d.getUTCHours() * 60 + d.getUTCMinutes() }, holiday: async () => false,
+      changed: async (b, p) => { seen.push(p); return files[p] || 0; } };
+  };
+  const OLD = K("2026-12-18T23:55"); // 금요일 밤 마지막 kw-view
+  test("월요일 장전: kw-pre.json 을 봄(옛 kw-view 날짜로 빨간불 안 냄)", async () => {
+    const c = at(K("2026-12-21T08:40"), { "intraday/kw-pre.json": K("2026-12-21T08:39"), "intraday/kw-view.json": OLD });
+    const r = await kwView(c);
+    assert.equal(r.lv, "ok"); assert.deepEqual(c.seen, ["intraday/kw-pre.json"]); assert.match(r.v, /장전/);
+  });
+  test("장중: latest.json", async () => {
+    const c = at(K("2026-12-21T10:00"), { "intraday/latest.json": K("2026-12-21T09:59") });
+    assert.equal((await kwView(c)).lv, "ok"); assert.deepEqual(c.seen, ["intraday/latest.json"]);
+  });
+  test("20시 뒤: kw-view.json, 멈추면 빨강", async () => {
+    const c = at(K("2026-12-21T21:00"), { "intraday/kw-view.json": K("2026-12-21T20:30") });
+    assert.equal((await kwView(c)).lv, "bad"); assert.deepEqual(c.seen, ["intraday/kw-view.json"]);
+  });
+  test("장전에 진짜 멈추면 빨강", async () => {
+    assert.equal((await kwView(at(K("2026-12-21T08:40"), { "intraday/kw-pre.json": K("2026-12-21T08:00") }))).lv, "bad");
+  });
+  test("새벽·주말 = 회색", async () => {
+    assert.equal((await kwView(at(K("2026-12-21T03:00"), { "intraday/kw-view.json": OLD }))).lv, "off");
+    assert.equal((await kwView(at(K("2026-12-20T10:00"), { "intraday/latest.json": OLD }))).lv, "off");
+  });
+});

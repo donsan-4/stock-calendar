@@ -14,7 +14,7 @@
  * 항목 고치는 법: 아래 TREE 에 소분류 하나 = { id, name, run(c) } 추가. run 은 { lv, v, fix?, u? } 를 돌려줌(v = 지금 상태 한 줄, fix = 빨강·노랑일 때 할 일, u = 바로 가기 링크)
  */
 import { DurableObject } from "cloudflare:workers";
-import { mdOn } from "./md.js";
+import { mdOn, mdProbe } from "./md.js";
 
 const REPO = "donsan-4/stock-calendar";
 const RAW = `https://raw.githubusercontent.com/${REPO}`;
@@ -56,7 +56,7 @@ function ctxOf(env, now = Date.now()) {
     const t = p ? env.DATA_TOKEN : tok;
     if (t) h.Authorization = `Bearer ${t}`;
     const r = await fetch(`https://api.github.com/repos/${p ? env.DATA_REPO : REPO}/${path}`, { headers: h });
-    if (!r.ok) throw new Error(`GitHub ${r.status}`);
+    if (!r.ok) { let m = ""; try { m = ((await r.json()).message || "").slice(0, 60); } catch {} throw new Error(`GitHub ${r.status}${m ? `: ${m}` : ""}`); }
     return r.json();
   });
   const raw = (branch, path) => once(`raw:${branch}:${path}`, async () => {
@@ -82,6 +82,16 @@ function ctxOf(env, now = Date.now()) {
 }
 const weekday = (k) => k.dow >= 1 && k.dow <= 5;
 async function krOpen(c) { return weekday(c.k) && !(await c.holiday()); }
+
+// 키움 조회순위: 장전(07:35~08:58) kw-pre.json · 장중(09:03~19:58) latest.json · 20시 뒤(20:05~23:55) kw-view.json
+const KW_VIEW = [["07:35", "08:58", "intraday/kw-pre.json", "장전"], ["09:03", "19:58", "intraday/latest.json", "장중"], ["20:05", "23:55", "intraday/kw-view.json", "20시 뒤"]];
+const kwView = async (c) => {
+  const seg = KW_VIEW.find(([a, b]) => inWin(c.k, a, b));
+  const [a, b, path, label] = seg || KW_VIEW[2];
+  const r = await fresh({ branch: "movers-data", path, ok: 4, warn: 10, win: seg ? kw(a, b) : null, fix: SERVER_FIX, u: LIGHTSAIL })(c);
+  if (!seg) return { lv: "off", v: `쉬는 시간 · ${r.v}` };
+  return { ...r, v: r.lv === "off" ? r.v : `${label} · ${r.v}` };
+};
 
 // ── 항목 만드는 틀 ──
 // 자료 신선도: 활동 시간(win) 안에서 ok분·warn분 넘으면 노랑·빨강. 활동 시간 밖이면 회색 + 마지막 시각
@@ -202,6 +212,19 @@ export const TREE = [
         if (h.stale) return { lv: "warn", v: "GitHub 답이 늦어 옛 번호를 주는 중", fix: "보통 몇 분 안에 풀림" };
         return { lv: "ok", v: `정상${ms > 30 ? ` · ${(ms / 1000).toFixed(2)}초` : ""}` };
       } },
+      // 12-21: 비공개 저장소를 GitHub 이 403 으로 막아 화면이 공개 쪽으로 몰래 넘어간 걸 못 잡았음 → 화면이 받는 길을 그대로 걸어 봄
+      { id: "md", name: "비공개 시세 중계(화면 시세)", run: async (c) => {
+        if (!mdOn(c.env)) return { lv: "off", v: "꺼짐 · 화면은 공개 저장소에서 받음" };
+        const t0 = Date.now();
+        try {
+          const r = await mdProbe(c.env);
+          if (!r.ok) return { lv: "warn", v: "수급 파일 없음", fix: "키움 서버가 비공개 저장소에 쓰는지 확인", u: LIGHTSAIL };
+          const ms = Date.now() - t0;
+          return { lv: "ok", v: `정상${ms > 500 ? ` · ${(ms / 1000).toFixed(1)}초` : ""}` };
+        } catch (e) {
+          return { lv: "bad", v: `막힘 (${String(e.message || e).slice(0, 90)}) · 화면은 공개 쪽으로 넘어가 보임`, fix: "공개 업로드 끄기(public=false) 전에 꼭 풀 것. DATA_TOKEN 권한·만료 확인", u: "https://github.com/settings/personal-access-tokens" };
+        }
+      } },
       { id: "push", name: "푸시 알림 서버", run: async (c) => {
         if (!c.env.PUSH) return { lv: "off", v: "꺼져 있음" };
         const r = await c.env.PUSH.get(c.env.PUSH.idFromName("hub")).fetch(new Request("https://relay/v1/push/stats"));
@@ -214,8 +237,10 @@ export const TREE = [
   ] },
   { id: "collect", name: "수집 서버", desc: "시세·순위·수급을 1분마다 받아 오는 서버", mids: [
     { id: "kiwoom", name: "키움 서버(AWS 서울)", items: [
-      { id: "kw-amt", name: "장중 거래대금 1분 수집", run: fresh({ branch: "movers-data", path: "intraday/latest.json", ok: 4, warn: 10, win: kw("07:35", "19:58"), fix: SERVER_FIX, u: LIGHTSAIL }) },
-      { id: "kw-view", name: "키움 조회순위", run: fresh({ branch: "movers-data", path: "intraday/kw-view.json", ok: 4, warn: 10, win: kw("07:35", "23:55"), fix: SERVER_FIX, u: LIGHTSAIL }) },
+      // 12-21: 서버(donsan_intraday.py)는 07:30~08:59 kw-pre.json, 08:59~20:00 latest.json(조회순위 포함), 20시 뒤 kw-view.json 에 씀.
+      //  예전엔 latest·kw-view 를 07:35부터 봐서 평일 아침마다 "2일 전" 빨간불이 거짓으로 떴음 → 시간대마다 그때 쓰는 파일을 봄
+      { id: "kw-amt", name: "장중 거래대금 1분 수집", run: fresh({ branch: "movers-data", path: "intraday/latest.json", ok: 4, warn: 10, win: kw("09:03", "19:58"), fix: SERVER_FIX, u: LIGHTSAIL }) },
+      { id: "kw-view", name: "키움 조회순위", run: kwView },
       { id: "kw-flow", name: "투자자 수급(개인·외인·기관)", run: fresh({ branch: "movers-data", path: "intraday/kw-flow.json", ok: 4, warn: 10, win: kw("08:05", "19:58"), fix: SERVER_FIX, u: LIGHTSAIL }) },
       { id: "kw-movers", name: "장마감 상위 종목(15:50)", run: daily({ branch: "movers-data", path: "movers/latest.json", after: "16:20", late: "18:05", days: krOpen, fix: SERVER_FIX + " (17:50·21:50에 자동 재시도)", u: LIGHTSAIL }) },
       { id: "us-view", name: "미장 실시간 조회순위", run: fresh({ branch: "movers-data", path: "intraday/us-view.json", ok: 5, warn: 15, win: usWorking, fix: SERVER_FIX + " (미국 휴장일이면 정상)", u: LIGHTSAIL }) },
@@ -351,6 +376,17 @@ export const TREE = [
         if (!r) return { lv: "unk", v: "확인 못 함" };
         const p = Math.round((r.remaining / r.limit) * 100);
         return { lv: p > 20 ? "ok" : p > 5 ? "warn" : "bad", v: `남은 ${p}% (${r.remaining}/${r.limit})` };
+      } },
+      // 12-21: 비공개(조직) 저장소 요청은 /rate_limit 과 다른 칸에서 셈 → 실제 요청의 응답 머리로 봄. 08:4x 에 이 칸이 0이 돼 화면 시세 중계가 403 이었음
+      { id: "ghrate-md", name: "GitHub 한도(비공개 시세 저장소)", run: async (c) => {
+        if (!mdOn(c.env)) return { lv: "off", v: "비공개 중계 꺼짐" };
+        const r = await fetch(`https://api.github.com/repos/${c.env.DATA_REPO}`, { headers: { "User-Agent": "donsan-watch", Accept: "application/vnd.github+json", Authorization: `Bearer ${c.env.DATA_TOKEN}` } });
+        const rem = +r.headers.get("x-ratelimit-remaining"), lim = +r.headers.get("x-ratelimit-limit"), reset = +r.headers.get("x-ratelimit-reset");
+        if (!lim) return { lv: "unk", v: `확인 못 함 (HTTP ${r.status})` };
+        const p = Math.round((rem / lim) * 100);
+        const at = reset ? new Date(reset * 1e3 + 9 * 3600e3).toISOString().slice(11, 16) : "";
+        const v = `남은 ${p}% (${rem}/${lim})${p <= 20 && at ? ` · ${at}에 다시 참` : ""}`;
+        return p > 20 ? { lv: "ok", v } : { lv: p > 5 ? "warn" : "bad", v, fix: "다 쓰면 화면 시세 중계·도구 읽기가 막힘. 매분 읽는 곳(kis.mjs 등)을 raw·캐시로 줄일 것" };
       } },
     ] },
     { id: "expire", name: "열쇠 만료", items: [
