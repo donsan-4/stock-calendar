@@ -78,16 +78,24 @@ async function fromApi(env) {
 //  (조각마다 5초에 한 번씩 물으면 GitHub 가 가끔 거절 → 502·stale. 비공개 번호를 더 물으면서 늘어남)
 const HEAD_KEY = new Request("https://relay.cache/v1/head");
 const PRIV_FRESH = 15000; // 비공개 번호는 15초에 한 번만
+const PRIV_STALE = 90e3; // 12-21: 비공개 번호가 이보다 오래되면 안 줌 → 화면이 옛 시세에 멈추지 않고 공개 브랜치로 받음(예전 10분)
+// 12-21 "1분마다 안 움직임": 조각(isolate)끼리 공용 캐시로 번호를 주고받다 옛 번호로 되돌아가던 것 → 받은 시각(pat)이 더 최근일 때만 바꿈
+const newerP = (j) => j && j.p && j.p["movers-data"] && (!lastP || (j.pat || 0) > lastP.at);
+const withP = (o) => {
+  const ok = lastP && Date.now() - lastP.at < PRIV_STALE;
+  const { p, pat, ...rest } = o;
+  return ok ? { ...rest, p: { "movers-data": lastP.s }, pat: lastP.at } : rest;
+};
 let lastP = null; // { s, at } 비공개 번호 — 한 번 실패해도 10분 안엔 옛 번호 유지(화면이 오갔다 하지 않게)
 
 async function head(env) {
   const now = Date.now();
-  if (last && now - last.at < FRESH_MS) return { ...last, cached: true };
+  if (last && now - last.at < FRESH_MS) return { ...withP(last), cached: true };
   try {
     const c = await caches.default.match(HEAD_KEY);
     if (c) {
       const j = await c.json();
-      if (j && j.b && now - j.at < FRESH_MS) { last = j; if (j.p) lastP = { s: j.p["movers-data"], at: j.pat || j.at }; return { ...j, cached: true }; }
+      if (j && j.b && now - j.at < FRESH_MS) { last = j; if (newerP(j)) lastP = { s: j.p["movers-data"], at: j.pat }; return { ...withP(j), cached: true }; }
       if (j && j.b && (!last || j.at > last.at)) last = j; // 옛 값이라도 실패 대비로 들고 있음
     }
   } catch {}
@@ -97,8 +105,7 @@ async function head(env) {
     const priv = needP ? privHead(env).then((s) => (lastP = { s, at: Date.now() })).catch(() => null) : Promise.resolve(null);
     inflight = Promise.all([fromGit().catch(() => fromApi(env)), priv])
       .then(([b]) => {
-        const pOk = mdOn(env) && lastP && Date.now() - lastP.at < STALE_MAX;
-        last = { b, ...(pOk ? { p: { "movers-data": lastP.s }, pat: lastP.at } : {}), at: Date.now() };
+        last = mdOn(env) ? withP({ b, at: Date.now() }) : { b, at: Date.now() };
         caches.default.put(HEAD_KEY, new Response(JSON.stringify(last), { headers: { "Cache-Control": "public, max-age=600" } })).catch(() => {});
         return last;
       })
@@ -107,7 +114,7 @@ async function head(env) {
   try {
     return await inflight;
   } catch (e) {
-    if (last && now - last.at < STALE_MAX) return { ...last, stale: true };
+    if (last && now - last.at < STALE_MAX) return { ...(mdOn(env) ? withP(last) : last), stale: true };
     throw e;
   }
 }
