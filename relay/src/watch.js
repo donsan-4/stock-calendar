@@ -83,15 +83,20 @@ function ctxOf(env, now = Date.now()) {
 const weekday = (k) => k.dow >= 1 && k.dow <= 5;
 async function krOpen(c) { return weekday(c.k) && !(await c.holiday()); }
 
-// 키움 조회순위: 장전(07:35~08:58) kw-pre.json · 장중(09:03~19:58) latest.json · 20시 뒤(20:05~23:55) kw-view.json
+// 조회순위는 시간대마다 수집기가 쓰는 파일이 다름 → 그 시각 파일을 봄(12-21 평일 아침 거짓 빨간불)
+//  키움(donsan_intraday.py): 장전 kw-pre · 장중 latest(조회순위 포함) · 20시 뒤 kw-view
+//  한투(kis.yml): 장전 kis-view · 장중 kis-latest(조회순위 포함, vsnap 안 돎) · 15:50 뒤 kis-view
 const KW_VIEW = [["07:35", "08:58", "intraday/kw-pre.json", "장전"], ["09:03", "19:58", "intraday/latest.json", "장중"], ["20:05", "23:55", "intraday/kw-view.json", "20시 뒤"]];
-const kwView = async (c) => {
-  const seg = KW_VIEW.find(([a, b]) => inWin(c.k, a, b));
-  const [a, b, path, label] = seg || KW_VIEW[2];
-  const r = await fresh({ branch: "movers-data", path, ok: 4, warn: 10, win: seg ? kw(a, b) : null, fix: SERVER_FIX, u: LIGHTSAIL })(c);
+const KIS_VIEW = [["07:35", "08:53", "intraday/kis-view.json", "장전"], ["09:03", "15:30", "intraday/kis-latest.json", "장중"], ["15:55", "19:58", "intraday/kis-view.json", "장후"]];
+const bySlot = (segs, ok, warn, fix, u) => async (c) => {
+  const seg = segs.find(([a, b]) => inWin(c.k, a, b));
+  const [a, b, path, label] = seg || segs[segs.length - 1];
+  const r = await fresh({ branch: "movers-data", path, ok, warn, win: seg ? kw(a, b) : null, fix, u })(c);
   if (!seg) return { lv: "off", v: `쉬는 시간 · ${r.v}` };
   return { ...r, v: r.lv === "off" ? r.v : `${label} · ${r.v}` };
 };
+const kwView = (c) => bySlot(KW_VIEW, 4, 10, SERVER_FIX, LIGHTSAIL)(c);
+const kisView = (c) => bySlot(KIS_VIEW, 5, 12, "Actions → 한투 장중 수집 확인", `${ACT}/kis.yml`)(c);
 
 // ── 항목 만드는 틀 ──
 // 자료 신선도: 활동 시간(win) 안에서 ok분·warn분 넘으면 노랑·빨강. 활동 시간 밖이면 회색 + 마지막 시각
@@ -248,7 +253,7 @@ export const TREE = [
     ] },
     { id: "kis", name: "한투 수집(GitHub 서버)", items: [
       { id: "kis-amt", name: "한투 장중 거래대금", run: fresh({ branch: "movers-data", path: "intraday/kis-latest.json", ok: 5, warn: 12, win: kw("09:03", "15:30"), fix: "Actions → 한투 장중 수집 확인", u: `${ACT}/kis.yml` }) },
-      { id: "kis-view", name: "한투 조회순위", run: fresh({ branch: "movers-data", path: "intraday/kis-view.json", ok: 5, warn: 12, win: kw("08:05", "19:58"), fix: "Actions → 한투 장중 수집 확인", u: `${ACT}/kis.yml` }) },
+      { id: "kis-view", name: "한투 조회순위", run: kisView },
       { id: "kis-inv", name: "테마별 수급(하루 6번)", run: fresh({ branch: "movers-data", path: "intraday/inv-latest.json", ok: 120, warn: 180, win: kw("10:15", "15:30"), fix: "Actions → 한투 장중 수집 확인", u: `${ACT}/kis.yml` }) },
     ] },
   ] },
