@@ -1,9 +1,7 @@
 # 당일뉴스 선별 되짚기(아무것도 안 올림): 지난 후보 기록으로 새 선별을 다시 돌려 사람 목록·돈 든 종목과 겹침을 옛 선별과 비교
 name: 당일뉴스 선별 되짚기
 on:
-  push:
-    branches: ["claude/**"]
-    paths: ["tools/newspick.mjs", "tools/newspick-eval.mjs", "tools/newsscore.mjs", ".github/workflows/newspick-eval.yml"]
+  # 12-22: push 자동 실행 끔(5일 치를 매번 API 크레딧으로 다시 골라 비용이 큼, 12-18 크레딧 바닥 원인). 필요할 때 손으로만
   workflow_dispatch:
     inputs:
       days:

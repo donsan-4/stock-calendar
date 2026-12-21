@@ -50,6 +50,16 @@ const RULES = `맨 위 기준(12-18 사용자): "딱 보고 대중이 봤을 때
 - 뺄 것(12-18 사용자 점검): 제목만 보고 '오늘 거래대금 상위에 올 국내 종목'이 떠오르지 않는 기사. 비상장사 제품 출시, 대기업 계열사 지분 정리, 정책 기금 일반론, 대형주 시총에 비해 작은 수주(삼성바이오 795억 같은 것), 해외 소형 인수. 같은 테마 안에서는 작은 상장사의 구체적 재료가 대형주의 흔한 소식보다 우선.
 - 핵심은 '상승 기대 심리': 장 시작 전 참여자가 "오늘 어디가 오르겠다"고 기대하게 만드는 뉴스. 밤사이 미장 결과 → 어제 주도 재료의 후속 → 금리·환율·수급 → 오늘 일정 → 종목 재료 순으로 맥락을 읽고 고름.`;
 
+// 돈의 흐름으로 고르기(12-22 사용자 "이게 빠졌으니 다음엔 무조건 이걸 넣어야지가 아니라, 아 이걸 왜 넣었구나를 파악하는 게 엔진", "돈의 흐름을 쫓는거지")
+//  계기: 12-22 혼마 목록의 증안펀드·단일종목 레버리지 ETF 상폐 논의·이란 해상봉쇄가 후보에 있고도 빠짐. 낱말을 규칙으로 더하지 않고, 고르기 전에 돈의 흐름을 먼저 읽고 기사마다 이유를 적게 함
+export const MONEY = `★ 고르는 법: 돈의 흐름을 쫓는다. 기사를 고르기 전에 먼저 오늘 돈의 흐름을 읽는다.
+  1) 돈의 양: 오늘 시장에 들어올 돈이 늘어나는 판인가 줄어드는 판인가(대기 자금, 빚, 시장을 받치는 돈, 위험을 피하게 만드는 사건).
+  2) 돈의 방향: 누가(외국인·기관·개인·정부) 어디서 빼서 어디로 옮기고 있나. 어제 돈이 든 곳에 오늘도 이어질까, 다음은 어디일까.
+  3) 돈의 심리: 참여자가 무엇을 기대하고 무엇을 겁내나.
+  그다음 기사마다 묻는다: "이 기사를 보고 누구의 돈이 어디로 움직이나, 또는 못 움직이나". 답이 구체적으로 나오는 기사만 고른다.
+  종목 재료만 돈을 움직이는 게 아니다. 돈이 들어올 판 자체(제도, 상품, 받치는 돈, 위험)를 바꾸는 기사도 같은 질문으로 본다.
+  사람이 고른 목록은 외울 정답이 아니다. "이 사람은 이걸 왜 넣었을까"를 돈의 흐름으로 풀어 보고 그 이유를 오늘 후보에 적용한다. 같은 낱말이 나왔다고 넣지 말고, 이유가 같으면 낱말이 달라도 넣는다.`;
+
 // ② 빠른 훑기: 묶음 대표 제목 목록 → 고를 만한 id
 async function screen(groups, ctx, ex = []) {
   const CH = 400, picked = new Map();
@@ -58,7 +68,7 @@ async function screen(groups, ctx, ex = []) {
     const part = groups.slice(k, k + CH).map((g, j) => ({ i: k + j, t: g.lead.t.slice(5, 16), title: g.lead.title, n: g.n, ...(g.lead.mv ? { mv: g.lead.mv } : {}) }));
     // 12-17: 예전엔 '고를 만한 것'을 한 덩어리로 받아 최종 후보가 1,300개가 넘었고(최종 모델이 n 많은 것만 봄) 혼마 목록 11건 중 9건이 후보에 있고도 빠짐
     //  → a(꼭 넣어야 할 것)·b(넣을 만한 것) 두 등급으로 받아, 최종 단계엔 a 전부 + b 일부만 넘김
-    const sys = `너는 한국 주식 단타 트레이더의 장전 뉴스 1차 선별 담당이다. ${ctx}\n${RULES}\n${ex.length ? `사람 트레이더가 최근 실제로 고른 기사 제목(이런 결은 놓치지 말 것):\n  ${ex.join("\n  ")}\n` : ""}주어진 목록을 두 등급으로 고른다. a = 트레이더가 장 전에 꼭 봐야 할 것(많아도 15개), b = 넣을 만한 것(많아도 40개). 나머지는 버림. 1차는 놓치지 않는 게 목적이라, 국내 상장사 이름이 제목 앞에 오는 구체적 재료(수주·공급·첫 양산·공급망 진입·특허·인가·합병·임상·투자)는 애매해도 b에 넣는다. n은 같은 소식 기사 수. 결과는 JSON 하나만: {"a":[번호,...],"b":[번호,...]}`;
+    const sys = `너는 한국 주식 단타 트레이더의 장전 뉴스 1차 선별 담당이다. ${ctx}\n${MONEY}\n${RULES}\n${ex.length ? `사람 트레이더가 최근 실제로 고른 기사 제목(제목이 아니라 왜 넣었는지를 볼 것):\n  ${ex.join("\n  ")}\n` : ""}주어진 목록을 두 등급으로 고른다. a = 트레이더가 장 전에 꼭 봐야 할 것(많아도 15개), b = 넣을 만한 것(많아도 40개). 나머지는 버림. 1차는 놓치지 않는 게 목적이라, 국내 상장사 이름이 제목 앞에 오는 구체적 재료(수주·공급·첫 양산·공급망 진입·특허·인가·합병·임상·투자)는 애매해도 b에 넣는다. n은 같은 소식 기사 수. 결과는 JSON 하나만: {"a":[번호,...],"b":[번호,...]}`;
     jobs.push(askJson("당일뉴스 1차", sys, JSON.stringify(part), 12000));
   }
   const res = await Promise.all(jobs);
@@ -269,6 +279,7 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   const short = shortIdx.map((i) => ({ i, g: grade(i), ...rep(groups[i].lead.title), t: groups[i].lead.t.slice(5, 16), title: groups[i].lead.title, src: groups[i].lead.src || "", n: cover(groups[i].lead.title), ...(groups[i].ty ? { ty: noCo(groups[i].ty.type), tl: groups[i].tl } : {}), sector: groups[i].lead.sector, ...(groups[i].lead.mv ? { mv: groups[i].lead.mv } : {}) }));
   short.sort((a, b) => b.g - a.g || b.n - a.n);
   const sys = `너는 한국 주식 단타 트레이더다. 장 시작 전 '당일뉴스' 목록을 최종으로 고른다. ${ctx}
+${MONEY}
 ${RULES}
 - 자리 종류(12-18 사용자 "이게 진짜 중요하다고", 단 "퍼센티지를 니가 매기지 말고"): 기본 ${total}건을 아래 네 종류로 채우되 몇 건씩인지는 정하지 않는다. 그날 시황이 어디에 쏠렸는지에 따라 정한다. 칸마다 slot 으로 표시:
   1) slot "주도": 어제 돈이 몰린 주도 테마(${hotAll.join(", ") || "어제 주도 테마"})의 공급망·수주·후속 기사. 테마마다 여러 건, 상장사 이름이 제목 앞에 오는 구체적 재료 우선
@@ -285,14 +296,16 @@ ${RULES}
 - theme 은 다음 중 하나: ${THEMES.join(", ")}. 지금 시장이 그 종목을 사고파는 테마로(업종이 아니라). 회사 이름이 아니라 기사 내용으로(예: 포스코퓨처엠 음극재 공급 = 2차전지·전기차, 철강·화학 아님).
 - tg: 텔레그램 채널 '장전 핵심 뉴스'에 보낼 가장 중요한 7~8건이면 true.
 - ty = 기사 유형(빅테크+실적, 삼성·하이닉스+M&A·지분 등), tl = 그 유형을 사람(지니어스G 4년 반)이 후보보다 얼마나 더 자주 골랐나(로그, 클수록 더 자주). 참고 신호.
-${simDays.length ? `- ★ 오늘과 시황이 비슷했던 과거 날, 지니어스G(4년 반 매일 장전뉴스를 고른 트레이더)가 실제로 고른 기사 제목. 이 사람이 비슷한 시황에서 무엇에 끌렸는지 보고 오늘 후보에서 같은 결을 고른다:\n${simDays.map((x) => `  [${x.d}]\n  ${x.titles.join("\n  ")}`).join("\n")}\n` : ""}${mc.ex.length ? `- 참고: 사람 트레이더가 최근 실제로 고른 기사 제목(이런 결의 기사를 고름):\n  ${mc.ex.join("\n  ")}\n` : ""}결과는 JSON 하나만: {"big":false,"items":[{"i":번호,"slot":"주도"|"상장사"|"빅테크"|"매크로","lane":"시장"|"재료","theme":"테마","tg":true|false}]}`;
+${simDays.length ? `- ★ 오늘과 시황이 비슷했던 과거 날, 지니어스G(4년 반 매일 장전뉴스를 고른 트레이더)가 실제로 고른 기사 제목. 이 사람이 비슷한 시황에서 무엇에 끌렸는지 보고 오늘 후보에서 같은 결을 고른다:\n${simDays.map((x) => `  [${x.d}]\n  ${x.titles.join("\n  ")}`).join("\n")}\n` : ""}${mc.ex.length ? `- 참고: 사람 트레이더가 최근 실제로 고른 기사 제목(제목을 외우지 말고 왜 넣었는지 돈의 흐름으로 읽을 것):\n  ${mc.ex.join("\n  ")}\n` : ""}- flow 를 먼저 쓴다: 오늘 돈의 흐름 3~5줄(각 50자 안쪽, 주어진 자료에 있는 사실만).
+- items 마다 why: 이 기사로 누구의 돈이 어디로 움직이는지 한 줄(35자 안쪽). "중요해서"·"관심"처럼 돈이 안 보이는 이유밖에 안 나오면 그 기사는 빼고 다른 기사를 고른다.
+결과는 JSON 하나만: {"flow":["..."],"big":false,"items":[{"i":번호,"why":"이유","slot":"주도"|"상장사"|"빅테크"|"매크로","lane":"시장"|"재료","theme":"테마","tg":true|false}]}`;
   const rej = rejects || await rejectExamples(date);
   const rx = await reactionExamples(date);
   const sys2 = sys.replace("결과는 JSON 하나만:", `${rej.length ? `- 참고: 자동이 올렸지만 사람 트레이더가 고르지 않은 기사 제목(이런 결은 뺌):\n  ${rej.join("\n  ")}\n` : ""}${rx.up.length ? `- 참고만(시장 상황 따라 다름): 우리 기록에서 그날 제목 종목이 크게 움직인 기사:\n  ${rx.up.join("\n  ")}\n` : ""}${rx.dn.length ? `- 참고만(반응 없었다고 무조건 뺄 기사는 아님, 혹하는지가 기준): 우리 기록에서 제목 종목이 반응 없던 기사:\n  ${rx.dn.join("\n  ")}\n` : ""}결과는 JSON 하나만:`);
-  const r = await askJson("당일뉴스 최종", sys2, JSON.stringify(short), 12000);
+  const r = await askJson("당일뉴스 최종", sys2, JSON.stringify(short), 16000);
   if (!r?.items?.length) return null;
   const limit = r.big ? bigTotal : total, out = [], seen = new Set();
-  const slotN = {};
+  const slotN = {}, why = [];   // why = 고른 이유(사이트 자료에는 안 넣고 news-log 기록에만)
   for (const it of r.items) {
     const g = groups[it.i];
     const sl = SLOT[it.slot] ? it.slot : (it.lane === "시장" ? "매크로" : "상장사");
@@ -307,6 +320,7 @@ ${simDays.length ? `- ★ 오늘과 시황이 비슷했던 과거 날, 지니어
     //  (12-19 '포스코퓨처엠 음극재 4209억 공급'이 철강·화학으로 감, 사용자 "이건 2차전지 아니냐")
     if (th === "철강·화학" && x.sector && x.sector !== "기타" && x.sector !== "철강·화학" && THEMES.includes(x.sector)) th = x.sector;
     slotN[sl] = (slotN[sl] || 0) + 1;
+    why.push({ title: x.title, why: String(it.why || "").slice(0, 80) });
     out.push({ theme: th, title: x.title, url: x.url, ...(x.src ? { src: x.src } : {}), date: x.t, lane: it.lane === "시장" ? "시장" : "재료", slot: sl, ...(x.mv ? { moved: x.mv } : {}), ...(it.tg ? { tg: true } : {}) });
   }
   if (out.length < 10) return null;
@@ -326,7 +340,7 @@ ${simDays.length ? `- ★ 오늘과 시황이 비슷했던 과거 날, 지니어
   }
   if (added.length) console.log(`[당일뉴스 지키기] 규칙 상위 주도 테마 재료 ${added.length}건 되살림: ${added.map((x) => x.title.slice(0, 18)).join(" / ")}`);
   console.log(`[당일뉴스 최종] 후보 묶음 ${groups.length}개 → 1차 ${shortIdx.length}개 → 최종 ${out.length}건${r.big ? " (큰 이슈 날)" : ""}, 텔방 ${out.filter((x) => x.tg).length}건`);
-  return { news: out, big: !!r.big || out.length > total, shortlist: short.length, groups: groups.length, short, a: short.filter((x) => x.g === 2).length };
+  return { news: out, big: !!r.big || out.length > total, shortlist: short.length, groups: groups.length, flow: (Array.isArray(r.flow) ? r.flow : []).map(String).slice(0, 5), why, short, a: short.filter((x) => x.g === 2).length };
 }
 
 // 시험: node tools/newspick.mjs --dry [YYYY-MM-DDTHH:MM] — 지금 실시간 기록으로 고르기만 하고 출력(아무것도 안 올림)
@@ -341,5 +355,6 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === "--dr
   const ai = await aiPick(f.ranked, { date, moved, hot: lead?.hot || [] });
   if (!ai) { console.log("Claude 선별 실패"); process.exit(1); }
   if (process.env.DEBUG_RE) { const re = new RegExp(process.env.DEBUG_RE); const seen = new Set(); for (const x of f.ranked) if (re.test(x.title) && !seen.has(x.title)) { seen.add(x.title); const y = ai.short.find((z) => z.title === x.title); console.log("후보:", y ? `최종후보 g${y.g}` : "1차 탈락", ai.news.some((z) => z.title === x.title) ? "→ 화면 ✅" : "", x.t, x.title); } }
-  for (const x of ai.news) console.log(`${x.tg ? "📢" : "  "} ${x.lane} | ${x.theme} | ${x.date} | ${x.title}`);
+  console.log("돈의 흐름:\n- " + ai.flow.join("\n- "));
+  for (const x of ai.news) console.log(`${x.tg ? "📢" : "  "} ${x.lane} | ${x.theme} | ${x.date} | ${x.title}  ← ${ai.why.find((w) => w.title === x.title)?.why || "(규칙이 되살림)"}`);
 }
