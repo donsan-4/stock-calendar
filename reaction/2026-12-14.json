@@ -1,6 +1,6 @@
 {
  "date": "2026-12-14",
- "made": "2026-12-21T08:30",
+ "made": "2026-12-21T16:10",
  "note": "참고 통계용 기록 · 투자 권유 아님. label0=그 시점 라벨(통계용), label=현재 화면 라벨. d0/d1 = 반응일/다음 거래일, 전일 종가 대비 %, tv=거래대금(억). inertia = 재료 전 가격 대비 D+1·2·3·5 종가 누적 %(c1~c5)·D0~D5 최고 고가(max5)·D5 종가/D0 종가(hold5)·거래대금 흐름(tv, tvKeep=D1~D3 평균÷D0). mkt0 = 반응일 코스피·코스닥 %와 상승장/보합/하락장, mkt5 = D0~D5 지수 누적 %",
  "count": 59,
  "withCompany": 20,
@@ -9,8 +9,8 @@
   {
    "t": "2026-03-31T00:00",
    "timing": "휴일",
-   "base": "2026-10-26",
-   "next": "2026-10-27",
+   "base": "2026-10-27",
+   "next": "2026-10-28",
    "mkt0": null,
    "mkt5": null,
    "source": "manual",
@@ -43,6 +43,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -86,11 +90,16 @@
        291,
        1871,
        680,
-       327
+       327,
+       200
       ],
       "c1": 9.3,
       "c2": 19.8,
       "c3": 20.3,
+      "c5": 10.3,
+      "max5": 28.9,
+      "hold5": 2.8,
+      "done": true,
       "tvKeep": 1.06
      }
     }
@@ -105,6 +114,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -155,11 +168,16 @@
        342,
        271,
        162,
-       405
+       405,
+       347
       ],
       "c1": -1.9,
       "c2": -3.8,
       "c3": -2,
+      "c5": 7,
+      "max5": 8.8,
+      "hold5": 5.2,
+      "done": true,
       "tvKeep": 1.27
      }
     }
@@ -174,6 +192,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -206,6 +228,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "manual",
    "shown": true,
    "theme": "증시·정책",
@@ -236,6 +262,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -268,6 +298,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "manual",
    "shown": true,
    "theme": "증시·정책",
@@ -298,6 +332,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -330,6 +368,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "manual",
    "shown": true,
    "theme": "증시·정책",
@@ -360,6 +402,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -392,6 +438,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "manual",
    "shown": true,
    "theme": "지정학·유가",
@@ -422,6 +472,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -454,6 +508,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "manual",
    "shown": true,
    "theme": "지정학·유가",
@@ -484,6 +542,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -516,6 +578,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "manual",
    "shown": true,
    "theme": "AI·데이터센터",
@@ -547,6 +613,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "manual",
    "shown": true,
    "theme": "반도체",
@@ -577,6 +647,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -625,11 +699,16 @@
        34859,
        26621,
        31485,
-       30451
+       30451,
+       35110
       ],
       "c1": -4.2,
       "c2": -2.6,
       "c3": 0.7,
+      "c5": 3.5,
+      "max5": 4.3,
+      "hold5": 6.1,
+      "done": true,
       "tvKeep": 1.18
      }
     }
@@ -644,6 +723,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -686,11 +769,16 @@
        36992,
        38071,
        28811,
-       36615
+       36615,
+       27156
       ],
       "c1": -3.7,
       "c2": -1.3,
       "c3": 4.3,
+      "c5": 4.6,
+      "max5": 6.1,
+      "hold5": 5.2,
+      "done": true,
       "tvKeep": 1.15
      }
     },
@@ -715,11 +803,16 @@
        34859,
        26621,
        31485,
-       30451
+       30451,
+       35110
       ],
       "c1": -4.2,
       "c2": -2.6,
       "c3": 0.7,
+      "c5": 3.5,
+      "max5": 4.3,
+      "hold5": 6.1,
+      "done": true,
       "tvKeep": 1.18
      }
     }
@@ -734,6 +827,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -765,6 +862,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -809,11 +910,16 @@
        3,
        1,
        1,
-       3
+       3,
+       1
       ],
       "c1": -0.5,
       "c2": -0.8,
       "c3": 0.4,
+      "c5": 0.8,
+      "max5": 3.7,
+      "hold5": -0.3,
+      "done": true,
       "tvKeep": 1.67
      }
     }
@@ -828,6 +934,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -859,6 +969,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "manual",
    "shown": true,
@@ -996,6 +1110,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "auto",
    "shown": true,
    "theme": "지정학·유가",
@@ -1062,6 +1180,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "auto",
    "shown": true,
    "theme": "반도체",
@@ -1103,11 +1225,16 @@
        36992,
        38071,
        28811,
-       36615
+       36615,
+       27156
       ],
       "c1": -3.7,
       "c2": -1.3,
       "c3": 4.3,
+      "c5": 4.6,
+      "max5": 6.1,
+      "hold5": 5.2,
+      "done": true,
       "tvKeep": 1.15
      }
     },
@@ -1132,11 +1259,16 @@
        34859,
        26621,
        31485,
-       30451
+       30451,
+       35110
       ],
       "c1": -4.2,
       "c2": -2.6,
       "c3": 0.7,
+      "c5": 3.5,
+      "max5": 4.3,
+      "hold5": 6.1,
+      "done": true,
       "tvKeep": 1.18
      }
     }
@@ -1234,6 +1366,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "auto",
    "shown": true,
    "theme": "증시·정책",
@@ -1265,6 +1401,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "auto",
    "shown": true,
    "theme": "반도체",
@@ -1295,6 +1435,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": true,
@@ -1339,11 +1483,16 @@
        4,
        4,
        5,
+       2,
        2
       ],
       "c1": 8.3,
       "c2": 8.7,
       "c3": 1.3,
+      "c5": 0.9,
+      "max5": 39.4,
+      "hold5": -5.7,
+      "done": true,
       "tvKeep": 0.87
      }
     }
@@ -1358,6 +1507,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": true,
@@ -1389,6 +1542,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": true,
@@ -1439,11 +1596,16 @@
        342,
        271,
        162,
-       405
+       405,
+       347
       ],
       "c1": -1.9,
       "c2": -3.8,
       "c3": -2,
+      "c5": 7,
+      "max5": 8.8,
+      "hold5": 5.2,
+      "done": true,
       "tvKeep": 1.27
      }
     }
@@ -1458,6 +1620,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": true,
@@ -1490,6 +1656,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "auto",
    "shown": true,
    "theme": "양자·보안",
@@ -1521,6 +1691,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "auto",
    "shown": true,
    "theme": "양자·보안",
@@ -1551,6 +1725,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": true,
@@ -1586,6 +1764,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": true,
@@ -1690,6 +1872,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "auto",
    "shown": false,
    "theme": "조선·방산",
@@ -1737,11 +1923,16 @@
        433,
        387,
        406,
-       1277
+       1277,
+       592
       ],
       "c1": 1.7,
       "c2": 1.9,
       "c3": 0,
+      "c5": 5.5,
+      "max5": 7.8,
+      "hold5": 3.4,
+      "done": true,
       "tvKeep": 1.41
      }
     }
@@ -1756,6 +1947,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": false,
@@ -1823,6 +2018,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "auto",
    "shown": false,
    "theme": "로봇",
@@ -1864,11 +2063,16 @@
        36992,
        38071,
        28811,
-       36615
+       36615,
+       27156
       ],
       "c1": -3.7,
       "c2": -1.3,
       "c3": 4.3,
+      "c5": 4.6,
+      "max5": 6.1,
+      "hold5": 5.2,
+      "done": true,
       "tvKeep": 1.15
      }
     },
@@ -1893,11 +2097,16 @@
        34859,
        26621,
        31485,
-       30451
+       30451,
+       35110
       ],
       "c1": -4.2,
       "c2": -2.6,
       "c3": 0.7,
+      "c5": 3.5,
+      "max5": 4.3,
+      "hold5": 6.1,
+      "done": true,
       "tvKeep": 1.18
      }
     }
@@ -1912,6 +2121,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": false,
@@ -1962,11 +2175,16 @@
        686,
        936,
        686,
-       904
+       904,
+       380
       ],
       "c1": -5.2,
       "c2": -4.1,
       "c3": 4.2,
+      "c5": 9.5,
+      "max5": 11.9,
+      "hold5": 11.3,
+      "done": true,
       "tvKeep": 2.04
      }
     }
@@ -1981,6 +2199,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": false,
@@ -2029,11 +2251,16 @@
        471,
        909,
        790,
-       613
+       613,
+       575
       ],
       "c1": -1.6,
       "c2": 6.5,
       "c3": 12.7,
+      "c5": 11.9,
+      "max5": 15,
+      "hold5": 14.2,
+      "done": true,
       "tvKeep": 1.55
      }
     },
@@ -2060,11 +2287,16 @@
        85,
        98,
        84,
-       83
+       83,
+       73
       ],
       "c1": 1.3,
       "c2": 1.7,
       "c3": 1.7,
+      "c5": -0.4,
+      "max5": 3.3,
+      "hold5": 1.7,
+      "done": true,
       "tvKeep": 1.39
      }
     }
@@ -2188,6 +2420,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "auto",
    "shown": false,
    "theme": "반도체",
@@ -2229,11 +2465,16 @@
        36992,
        38071,
        28811,
-       36615
+       36615,
+       27156
       ],
       "c1": -3.7,
       "c2": -1.3,
       "c3": 4.3,
+      "c5": 4.6,
+      "max5": 6.1,
+      "hold5": 5.2,
+      "done": true,
       "tvKeep": 1.15
      }
     },
@@ -2258,11 +2499,16 @@
        34859,
        26621,
        31485,
-       30451
+       30451,
+       35110
       ],
       "c1": -4.2,
       "c2": -2.6,
       "c3": 0.7,
+      "c5": 3.5,
+      "max5": 4.3,
+      "hold5": 6.1,
+      "done": true,
       "tvKeep": 1.18
      }
     }
@@ -2277,6 +2523,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": false,
@@ -2324,11 +2574,16 @@
        34859,
        26621,
        31485,
-       30451
+       30451,
+       35110
       ],
       "c1": -4.2,
       "c2": -2.6,
       "c3": 0.7,
+      "c5": 3.5,
+      "max5": 4.3,
+      "hold5": 6.1,
+      "done": true,
       "tvKeep": 1.18
      }
     }
@@ -2343,6 +2598,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": false,
@@ -2387,11 +2646,16 @@
        128,
        114,
        104,
-       137
+       137,
+       87
       ],
       "c1": -0.9,
       "c2": -1.7,
       "c3": 0.6,
+      "c5": 1.9,
+      "max5": 3.3,
+      "hold5": 0.7,
+      "done": true,
       "tvKeep": 1.46
      }
     }
@@ -2406,6 +2670,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": false,
@@ -2438,6 +2706,10 @@
     "kosdaq": 3.7,
     "mood": "상승장"
    },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
+   },
    "source": "auto",
    "shown": false,
    "theme": "양자·보안",
@@ -2468,6 +2740,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": false,
@@ -2734,6 +3010,10 @@
     "kospi": 1.3,
     "kosdaq": 3.7,
     "mood": "상승장"
+   },
+   "mkt5": {
+    "kospi": 4.5,
+    "kosdaq": 7.2
    },
    "source": "auto",
    "shown": false,
