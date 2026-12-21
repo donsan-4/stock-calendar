@@ -64,12 +64,18 @@ jobs:
         run: |
           TEAM=$(printf '%s' "$TEAM" | tr -d '\r\n\t "'"'"'')
           xcodebuild -version
-          xcodebuild archive -project Donsan.xcodeproj -scheme Donsan -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Donsan.xcarchive" \
-            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" | tail -60
-          exit ${PIPESTATUS[0]}
+          # 12-22: 자동 서명으로 아카이브하면 '개발용' 프로필이 필요해 등록된 기기(아이폰)가 없으면 실패함.
+          #  → 아카이브는 임시 서명(-, 권한 파일 그대로)만, 배포 서명은 다음 단계 내보내기에서 애플 클라우드 서명으로.
+          arc() {
+            xcodebuild archive -project Donsan.xcodeproj -scheme Donsan -configuration Release \
+              -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Donsan.xcarchive" \
+              DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="${{ github.run_number }}" "$@" | tail -60
+            return ${PIPESTATUS[0]}
+          }
+          arc CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES PROVISIONING_PROFILE_SPECIFIER= && exit 0
+          echo "::warning::임시 서명 아카이브 실패 → 서명 없이 다시"
+          rm -rf "$RUNNER_TEMP/Donsan.xcarchive"
+          arc CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
       - name: 앱스토어 커넥트에 업로드
         working-directory: ios
         env:
