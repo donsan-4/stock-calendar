@@ -1,0 +1,16 @@
+name: tmp probe
+on:
+  push:
+    branches: ["claude/tmp-probe-*"]
+permissions:
+  contents: read
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          T: ${{ secrets.DATA_TOKEN }}
+        run: |
+          A=$(printf 'x-access-token:%s' "$T" | base64 -w0)
+          for i in $(seq 1 20); do curl -s -o /tmp/r -w "%{http_code} " -H "Authorization: Basic $A" -H "Git-Protocol: version=1" "https://github.com/donsan-4/stock-data.git/info/refs?service=git-upload-pack"; grep -ao "[0-9a-f]\{7\}[0-9a-f]* refs/heads/movers-data" /tmp/r | cut -c1-7; sleep 2; done
+          curl -s -D - -o /dev/null -H "Authorization: Bearer $T" https://api.github.com/repos/donsan-4/stock-data | grep -i "x-ratelimit-remaining\|^HTTP"
