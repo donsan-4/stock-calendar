@@ -18,6 +18,41 @@
  * ============================================================ */
 
 window.PREMARKET = {
+  "2026-12-22": {
+    mood: "밤사이 미장은 빅테크가 끌며 나흘째 상승했지만 반도체는 쉬어 갔고, 미국 AI칩 수출통제 법안은 하원까지 통과해 트럼프 서명만 남음. 국장 돈은 어제 현대차와 로봇으로 쏠렸고 보안 정책 재료도 이어짐",
+    news: [
+      { theme: "증시·정책", title: "[뉴욕증시]빅테크 중심 강세에 상승 마감…美 10년물 5% 돌파", url: "https://view.asiae.co.kr/article/2026122205021590662", src: "아시아경제" },
+      { theme: "반도체", title: "美 하원, AI 칩 수출통제 강화법 만장일치 통과…트럼프 서명만 남아", url: "https://news.einfomax.co.kr/news/articleView.html?idxno=4450688", src: "연합인포맥스" },
+      { theme: "반도체", title: "美 반도체 수출통제 강화…韓 소부장 부담, 삼전닉스 반사이익 기대", url: "https://www.news1.kr/industry/general-industry/6394037", src: "뉴스1" },
+      { theme: "증시·정책", title: "AI 투자 돈의 방향 바뀌나…반도체 울고 보안·소프트웨어 웃었다", url: "https://www.pinpointnews.co.kr/news/articleView.html?idxno=516496", src: "핀포인트뉴스" },
+      { theme: "AI·데이터센터", title: "나스닥100 들어가며 잘나가던 앤트로픽, 장중 11%대 급락 이유는", url: "https://news.einfomax.co.kr/news/articleView.html?idxno=4450678", src: "연합인포맥스" },
+      { theme: "AI·데이터센터", title: "오픈AI, 차세대 AI '에이다' 공개…반도체 설계·GPU 최적화", url: "https://www.etnews.com/20261222000001", src: "전자신문" },
+      { theme: "반도체", title: "[단독] HBM에 20조+α…삼성, 물량 총공세", url: "https://www.hankyung.com/article/2026122136981", src: "한국경제" },
+      { theme: "반도체", title: "TSMC도 웨이퍼값 20% 올린다..AI발 반도체 원가 쇼크", url: "https://www.dailycar.co.kr/content/news.html?type=view&autoId=63521", src: "데일리카" },
+      { theme: "기판·MLCC", title: "[더벨]기판 이익 4배 뛴 삼성전기, 엔비디아 자금으로 증설", url: "https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612181910008640101966", src: "더벨" },
+      { theme: "로봇", title: "케이엔알시스템, 세계 최대 로봇 운용기업 '아마존' 뚫었다", url: "https://www.financialpost.co.kr/news/articleView.html?idxno=307864", src: "파이낸셜포스트" },
+      { theme: "반도체", title: "신성이엔지, '331억원 규모' 삼성전자 P5 공조 사업 수주", url: "https://www.thelec.kr/news/articleView.html?idxno=67138", src: "디일렉" },
+      { theme: "반도체", title: "유니테스트, SK하이닉스와 356억원 규모 공급계약", url: "https://www.datatooza.com/article/20261221093235180452ef3ee71b_80", src: "데이터투자" },
+      { theme: "반도체", title: "디아이, 자회사 디지털프론티어 492억원 반도체 검사장비 공급계약 체결", url: "https://www.datatooza.com/article/2026122113273083852ef3bda1b_80", src: "데이터투자" },
+      { theme: "반도체", title: "큐빅셀, 삼성전자와 공동 개발한 홀로그램 검사장비 양산 추진", url: "https://www.thelec.kr/news/articleView.html?idxno=67134", src: "디일렉" },
+      { theme: "로봇", title: "아틀라스가 들어올렸다…현대차그룹주 동반 질주", url: "https://www.hankyung.com/article/2026122135571", src: "한국경제" },
+      { theme: "로봇", title: "물류 진출하는 아틀라스… 기아, 내달 CES서 공개", url: "https://www.donga.com/news/Economy/article/all/20261221/135241757/2", src: "동아일보" },
+      { theme: "로봇", title: "[단독] 삼성, 미 유니콘에 투자…휴머노이드 손에 감각 입힌다", url: "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612210127&t=NNv", src: "한국경제TV" },
+      { theme: "로봇", title: "[단독] 삼성전자 로봇손, CES 2027 최고혁신상", url: "https://www.edaily.co.kr/News/Read?newsId=02240246645680816&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article", src: "이데일리" },
+      { theme: "양자·보안", title: "靑 '해커 무력화 협의체' 발족…AI발 해킹 위협에 범정부 대응", url: "https://www.yna.co.kr/view/AKR20261221158500001?input=1195m", src: "연합뉴스" },
+      { theme: "양자·보안", title: "“양자내성암호 지원 장비 납품하라”…금융권, 보안체계 전환 시동", url: "https://www.edaily.co.kr/News/Read?newsId=03985206645680816&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article", src: "이데일리" },
+      { theme: "양자·보안", title: "NH농협은행, PQC 기술 검증 위해 핑거와 협력", url: "https://www.thelec.kr/news/articleView.html?idxno=67147", src: "디일렉" },
+      { theme: "양자·보안", title: "MDS인텔리전스, '차세대 양자내성암호' 핵심 기술 개발 완료", url: "http://www.newsprime.co.kr/news/article.html?no=759998", src: "프라임경제" },
+      { theme: "전력·에너지", title: "비스트라, 아마존에 원전 전력 공급계약… SMR 타당성 검토 추진", url: "https://www.datatooza.com/article/2026122120053987752ef3d4097_80", src: "데이터투자" },
+      { theme: "전력·에너지", title: "AI 전력 특수에 공장 짓고 또 짓는 K전력기기… 2029년 물량까지 대비", url: "https://www.hankookilbo.com/news/article/A2026122115140002452?did=NA", src: "한국일보" },
+      { theme: "바이오", title: "아리바이오, 中 푸싱제약과 47억달러 규모 치매 신약 판권 본계약", url: "https://biz.chosun.com/science-chosun/bio/2026/12/21/TIJMI4A4TFDE7L36V745SRLD5I/?utm_source=naver&utm_medium=original&utm_campaign=biz", src: "조선비즈" },
+      { theme: "지정학·유가", title: "국제유가 1% 가까이 상승…중동 유조선·정유시설 공격에 공급 불안", url: "https://www.news1.kr/world/international-economy/6394445", src: "뉴스1" },
+      { theme: "조선·방산", title: "LG-한화, 방산 배터리 맞손…차세대 장갑차에 공급", url: "https://www.thelec.kr/news/articleView.html?idxno=67047", src: "디일렉" },
+      { theme: "조선·방산", title: "한화에어로스페이스, 8천612억원 규모 대공포 '천호' 3차 양산", url: "https://www.yna.co.kr/view/AKR20261221110100003?input=1195m", src: "연합뉴스" },
+      { theme: "조선·방산", title: "[단독] ‘해상 로켓공항’ 설계…삼성重, 우주수송산업 도전장", url: "https://www.sedaily.com/article/20129389?ref=naver", src: "서울경제" },
+      { theme: "2차전지·전기차", title: "포스코퓨처엠, 글로벌 배터리·완성차社와 4200억 음극재 공급계약", url: "http://amenews.kr/news/view.php?idx=69211", src: "amenews.kr" },
+    ],
+  },
   "2026-12-21": {
     mood: "밤사이 미장은 AI 불안이 풀리며 나스닥 1.9% 올라 사흘째 상승, 주말엔 AI 해킹 공포와 정부 양자보안 도입으로 보안 재료가 이어지고 트럼프의 무역적자·주한미군 압박이 남아 있음",
     news: [
