@@ -101,7 +101,7 @@ describe("version-watch.js: 다시 불러오기", () => {
     class D extends Date { constructor(...a) { super(...(a.length ? a : [st.now])); } static now() { return st.now; } }
     const document = { hidden: false, addEventListener: (e, f) => { st.vis = f; }, querySelector: () => st.q, querySelectorAll: () => st.media, get activeElement() { return st.active; } };
     const window = { fetch: 1 };
-    vm.runInNewContext(read("version-watch.js"), { window, document, Date: D, navigator: { onLine: true }, location: { reload: () => st.reloads++ }, addEventListener() {}, setTimeout: (f) => { st.first = f; }, setInterval: (f) => { st.every = f; }, fetch: async () => res(200, `const CACHE = "${st.ver}";`) });
+    vm.runInNewContext(read("version-watch.js"), { window, document, Date: D, navigator: { onLine: true }, location: { reload: () => { st.reloads = 1; } }, addEventListener() {}, setTimeout: (f) => { st.first = f; }, setInterval: (f) => { st.every = f; }, fetch: async () => res(200, `const CACHE = "${st.ver}";`) });
     st.tick = async (min) => { st.now += min * 60000; await st.every(); };
     return st;
   }
