@@ -9,7 +9,8 @@
  *       GET /v1/status?fresh=1  → 지금 다시 점검(전체에서 60초에 한 번만, 아니면 마지막 결과)
  * 화면: donsan.kr/admin.html (admin.js)
  * 시크릿: TELEGRAM_BOT_TOKEN(relay.yml 이 GitHub 시크릿에서 옮겨 넣음), 받는 사람 [vars] ADMIN_CHAT. GitHub 읽기는 GH_TOKEN 또는 DATA_TOKEN(시간 5천 번)
- * 무료 요금제 한도: 한 번 점검에 바깥 요청 약 41번(한도 50) → 항목 늘릴 땐 숫자 확인. 돈 금액은 화면에 안 내고 상한 대비 %만.
+ * 요금제: 12-21 Cloudflare Workers Paid(월 $5)로 바꿈 → 한 번 실행 바깥 요청 한도 50 → 10,000(무료 때 12-21 이 한도에 걸려 아무 칸이나 빨강 났음).
+ *   하루 10만 요청 한도도 없어지고 월 1,000만 요청 포함(넘으면 100만 번당 $0.30). 돈 금액은 화면에 안 내고 %만.
  *
  * 항목 고치는 법: 아래 TREE 에 소분류 하나 = { id, name, run(c) } 추가. run 은 { lv, v, fix?, u? } 를 돌려줌(v = 지금 상태 한 줄, fix = 빨강·노랑일 때 할 일, u = 바로 가기 링크)
  */
@@ -202,12 +203,13 @@ export const TREE = [
         return { lv: "ok", v: `${l.now}명 · 오늘 최고 ${l.peak || 0}명${at ? ` (${at})` : ""}${l.warm ? "" : " · 방금 세기 시작"}` };
       } },
     ] },
-    { id: "quota", name: "무료 한도", items: [
-      { id: "reqs", name: "오늘 중계 요청(무료 하루 10만, 09시 초기화)", run: async (c) => {
+    { id: "quota", name: "요청량(유료 요금제)", items: [
+      // 12-21 Workers Paid: 하루 한도 없음, 월 1,000만 포함 → 하루 33만 번이 넘는 속도면 포함량을 넘어 추가 요금(100만 번당 $0.30)
+      { id: "reqs", name: "오늘 중계 요청(월 1,000만 포함, 하루 약 33만 꼴)", run: async (c) => {
         const l = await hub(c.env).live(c.now);
-        const p = Math.round((l.reqs / 100000) * 100);
-        const v = `약 ${l.reqs.toLocaleString()}번 · ${p}%`;
-        return p < 60 ? { lv: "ok", v } : { lv: p < 85 ? "warn" : "bad", v, fix: "넘으면 화면이 GitHub 직접 받기로 바뀌어 느려짐 → Cloudflare Workers 유료($5/월, 하루 한도 없음) 검토", u: "https://dash.cloudflare.com" };
+        const p = Math.round((l.reqs / 333000) * 100);
+        const v = `약 ${l.reqs.toLocaleString()}번 · 하루 몫의 ${p}%`;
+        return p < 100 ? { lv: "ok", v } : { lv: "warn", v, fix: "이 속도면 월 포함량(1,000만)을 넘어 100만 번당 $0.30 추가. 화면이 부르는 주기 확인", u: "https://dash.cloudflare.com" };
       } },
     ] },
     { id: "relay", name: "중계 서버(Cloudflare)", items: [
@@ -346,13 +348,13 @@ export const TREE = [
         }
         const still = [];
         let healed = 0;
-        // 바깥 요청 한도(Worker 한 번 실행에 50번, 이미 45번 안팎): 위 항목들이 부른 c.runs(wf)(같은 주소는 한 번만)는 공짜,
-        //  새로 부르는 건 2개까지만. 못 본 건 '확인 못 함'으로 따로 셈(12-21 한도에 걸려 다시 성공한 것도 빨강으로 셌음)
+        // 위 항목들이 부른 c.runs(wf)(같은 주소는 한 번만)는 다시 안 부름. 새로 부르는 건 10개까지(GitHub 한도 아끼기).
+        //  12-21 무료 요금제 때는 바깥 요청 한도(50)에 걸려 다시 성공한 것도 빨강으로 셌음 → 유료(10,000)로 바꿈
         const CACHED = new Set(["market.yml", "disclosure.yml", "kis.yml", "trend.yml", "brief.yml", "autonews.yml", "reaction.yml", "stats.yml"]);
         const order = [...by].sort((a, b) => CACHED.has(b[0]) - CACHED.has(a[0]));
         let extra = 0, unk = 0, why = "";
         for (const [wf, x] of order) {
-          if (!CACHED.has(wf) && ++extra > 2) { unk += x.n; continue; }
+          if (!CACHED.has(wf) && ++extra > 10) { unk += x.n; continue; }
           let rs;
           try { rs = await c.runs(wf); } catch (e) { unk += x.n; why = String(e.message || e).slice(0, 40); continue; }
           const last = rs.find((r) => r.status === "completed");
