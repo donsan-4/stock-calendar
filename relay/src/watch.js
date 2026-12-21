@@ -227,6 +227,8 @@ export const TREE = [
           const ms = Date.now() - t0;
           return { lv: "ok", v: `정상${ms > 500 ? ` · ${(ms / 1000).toFixed(1)}초` : ""}` };
         } catch (e) {
+          // 12-21: GitHub git 주소가 가끔 429(잠깐 늦춰 달라)를 줌 → 한 번 걸리면 노랑(다음 1분에 보통 풀림, 화면은 직전 번호·공개 쪽으로 버팀)
+          if (/ 429\b/.test(String(e.message || e))) return { lv: "warn", v: "GitHub가 잠깐 늦춤(429) · 보통 1분 안에 풀림", fix: "계속 노랑이면 비공개 최신 번호 묻는 횟수(/v1/head)를 줄일 것" };
           return { lv: "bad", v: `막힘 (${String(e.message || e).slice(0, 90)}) · 화면은 공개 쪽으로 넘어가 보임`, fix: "공개 업로드 끄기(public=false) 전에 꼭 풀 것. DATA_TOKEN 권한·만료 확인", u: "https://github.com/settings/personal-access-tokens" };
         }
       } },
