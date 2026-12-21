@@ -104,11 +104,11 @@ describe("실시간 주도주: 경기 전에 연 화면", () => {
     assert.equal(await page.evaluate(() => document.getElementById("rcEnd").hidden), true, "지난 경기 결과가 남아 있음");
     assert.match(await page.evaluate(() => document.getElementById("rcA").innerText), /대기 중/);
     assert.match(await page.evaluate(() => document.getElementById("rcThb").innerText), /500억 \+ 8% 넘은 종목 없음/);
-    await pre([{ t: "08:00", s: [row(7, 16, 700)] }, { t: "08:03", s: [row(7, 21, 900)] }]);
+    await pre([{ t: "08:00", s: [row(8, 1, 900)] }, { t: "08:01", s: [row(7, 16, 700)] }, { t: "08:03", s: [row(7, 21, 900)] }]);
     await page.clock.runFor(2 * 60000); await page.waitForTimeout(800);
     assert.equal((await state(page)).d, DAY);
     const log = await page.evaluate(() => document.getElementById("rcLog").innerText);
-    assert.match(log, /08:00/); assert.match(log, /08:03/);
+    assert.match(log, /08:01가짜종목7 \+16/); assert.match(log, /08:03가짜종목7 \+21/);
     assert.deepEqual(errors, []);
     await ctx.close();
   });
