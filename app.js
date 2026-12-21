@@ -66,7 +66,7 @@
   const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   const mondayOf = (d) => { const x = new Date(d); const w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return x; };
-  const todayStr = ymd(new Date());
+  const todayStr = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜(12-22: 해외에서 열면 기기 날짜라 하루 어긋남)
   const fmtLong = (s) => { const d = parse(s); return `${d.getMonth() + 1}.${d.getDate()}(${DOW[d.getDay()]})`; }; // 날짜 표기는 앱 전체 '12.4(금)' 하나로 (첫 방문 점검 2, 2026-12-06)
   const md = fmtLong;
   // ── 종목 → 네이버증권 (코드 없으면 네이버 검색) ──
@@ -141,12 +141,12 @@
   // (예전 형식 #leaders-month/2026-11-30 도 그대로 열림)
   let hashOn = false; // 처음 들어온 주소에 날짜가 없으면, 사용자가 날짜를 고르기 전까지 주소를 깨끗하게 유지
   const readHash = () => {
-    const h = decodeURIComponent(location.hash.slice(1));
+    let h = ""; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {} // '#%' 같은 깨진 주소에도 화면은 떠야 함
     const m = h.match(/^(?:(leaders|events|news)(?:-(month|week))?(?:\/|$))?(\d{4}-\d{2}-\d{2})?$/);
     if (!m || !h) return false;
     state.section = m[1] || "leaders";
     if (m[2]) state.mode = m[2];
-    if (m[3] && !isNaN(parse(m[3]))) state.selected = m[3];
+    if (m[3] && ymd(parse(m[3])) === m[3]) state.selected = m[3];
     else if (m[1]) state.selected = latestOf(state.section);
     hashOn = true;
     return !!m[3];
@@ -1663,7 +1663,7 @@ function liftTitles(root) {
   const VR_ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스/;
   let VR_SRC = [null, null, null, null, null, null]; // [4]=비움, [5]=키움 장전(kw-pre, 07:30~08:59 노트북, 12-08 사용자 "키움을 써야지") // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
   let vrPick = null; // 범례 칩 누르면 그 테마만 진하게
-  let vrAmt = localStorage.getItem("sc:vrAmt") === "1"; // 12-07 사용자: 오른쪽 숫자를 등락률 ↔ 거래대금 전환
+  let vrAmt = (() => { try { return localStorage.getItem("sc:vrAmt") === "1"; } catch (e) { return false; } })(); // 12-07 사용자: 오른쪽 숫자를 등락률 ↔ 거래대금 전환
   function renderViewRank() {
     const box = document.getElementById("viewRank");
     if (!box) return;
@@ -1751,7 +1751,7 @@ function liftTitles(root) {
   window.renderViewRank = renderViewRank;
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-vramt]");
-    if (a) { vrAmt = a.dataset.vramt === "1"; localStorage.setItem("sc:vrAmt", vrAmt ? "1" : "0"); renderViewRank(); return; }
+    if (a) { vrAmt = a.dataset.vramt === "1"; try { localStorage.setItem("sc:vrAmt", vrAmt ? "1" : "0"); } catch (err) {} renderViewRank(); return; }
     const b = e.target.closest("[data-vrpick]");
     if (!b) return;
     vrPick = vrPick === b.dataset.vrpick ? null : b.dataset.vrpick;
@@ -1766,7 +1766,7 @@ function liftTitles(root) {
     const last = (f) => f?.snaps?.[f.snaps.length - 1]?.t || "";
     return async (viaApi) => {
       const full = () => flowGet(FLOW_API.replace("latest.json", fullName), FLOW_RAW.replace("latest.json", fullName), viaApi)
-        .then((f) => { if (f?.snaps) { F = f; AT = Date.now(); } return f; });
+        .then((f) => { if (f?.snaps && (!F || f.date + last(f) >= F.date + last(F))) { F = f; AT = Date.now(); } return F; }); // 12-22: 못 받았거나 더 옛것이면 갖고 있던 것 그대로
       if (!F || Date.now() - AT > 15 * 60000) return full();
       const t = await flowGet(FLOW_API.replace("latest.json", tailName), FLOW_RAW.replace("latest.json", tailName), viaApi);
       if (!t?.snaps?.length || t.date !== F.date) return t?.date && t.date < F.date ? F : full();
@@ -1806,7 +1806,7 @@ function liftTitles(root) {
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
     const main = m < 540 ? "kw-pre.json" : m >= 930 ? "kw-view.json" : ""; // 장전 = 키움 장전, 장후 = 키움 장후만 API(1분 최신)
     Promise.all(["kis-view.json", "kw-view.json", "kw-pre.json"].map((f) => flowGet(FLOW_API.replace("latest.json", f), FLOW_RAW.replace("latest.json", f), f === main)))
-      .then(([h, k, p]) => { VR_SRC[2] = h; VR_SRC[3] = k; VR_SRC[5] = p; renderViewRank(); });
+      .then(([h, k, p]) => { VR_SRC[2] = h || VR_SRC[2]; VR_SRC[3] = k || VR_SRC[3]; VR_SRC[5] = p || VR_SRC[5]; renderViewRank(); });
   }
   loadView();
   atSec(33, () => { if (document.visibilityState === "visible" && viewLive()) { loadView(); loadAuto(); loadRdNews(); } });

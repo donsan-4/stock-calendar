@@ -204,11 +204,14 @@
     add(D.sec.get(n));
     return out.slice(0, 10);
   }
-  function build(file, W, nw, at) {
+  // memo = 알림 계산(alertsGen)이 스냅샷마다 build를 부를 때만 넘기는 기억: 종목 후보(cd)와 앞 스냅샷의 카드 묶음(sp). 표(dict)가 바뀌면 비움(12-22 속도)
+  function build(file, W, nw, at, memo) {
     const snaps = (file?.snaps || []).filter((x) => x.s?.length && (!at || x.t <= at));
     const cur = snaps[snaps.length - 1];
     if (!cur) return null;
     const D = dict(W, file.date);
+    if (memo && memo.D !== D) { memo.D = D; memo.cd = new Map(); memo.sp = new Map(); }
+    const candsOf = !memo ? (n) => cands(n, D, nw) : (n) => { let c = memo.cd.get(n); if (!c) memo.cd.set(n, (c = cands(n, D, nw))); return c; };
     // 상한가 도달 시각 · 12시 이전 1,500억+15% · 30분 전 대금
     const upT = new Map();
     for (const sn of snaps) for (const c of limits(sn)) if (!upT.has(c)) upT.set(c, sn.t);
@@ -243,11 +246,12 @@
     // 조회순위 종목(12-10 사용자 "뭉터기로 한번에 다 움직이는 애들은 유의미하니까 테마카드에 넣어버려", 키움 조회순위 우주항공 4개):
     //  한투 조회순위(view) + 키움에만 있는 조회순위(vw, kis.mjs가 멀티시세로 붙임) 중 2%↑·대금 30억↑. 같은 테마로 묶일 때만 의미 → 혼자면 개별이슈에 안 띄움
     const VW = new Set();
-    const pName = () => new Set([...pool.values()].map((r) => r[1]));
-    for (const r of [...(cur.view || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && !pName().has(r[1]) && r[1] && r[2] >= UP_MIN && r[3] >= NEWS_MIN) { pool.set(r[0], r); VW.add(r[0]); }
+    const pName = new Set([...pool.values()].map((r) => r[1])); // 넣을 때마다 이름도 더함(12-22: 줄마다 새로 만들던 것)
+    const putVw = (r) => { pool.set(r[0], r); pName.add(r[1]); VW.add(r[0]); };
+    for (const r of [...(cur.view || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && !pName.has(r[1]) && r[1] && r[2] >= UP_MIN && r[3] >= NEWS_MIN) putVw(r);
     // 작은 종목 묶음(12-10 하승훈 비교에서 우주항공·광통신 통째로 놓침 → 사용자 "셋 다 하자", "돈 작아도 같이 움직이는 게 힌트가 되기도 해"):
     //  등락률 상위(up·5~10% up2)·키움 상위(vw) 중 5%↑·대금 30억↑도 넣음. 같은 테마 2종목↑으로 묶일 때만 보이고 혼자면 안 띄움(300억↑은 개별이슈로)
-    for (const r of [...(cur.up || []), ...(cur.up2 || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && !pName().has(r[1]) && r[1] && r[2] >= HOT && r[3] >= NEWS_MIN) { pool.set(r[0], r); VW.add(r[0]); }
+    for (const r of [...(cur.up || []), ...(cur.up2 || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && !pName.has(r[1]) && r[1] && r[2] >= HOT && r[3] >= NEWS_MIN) putVw(r);
     const stocks = [];
     const bigMin = Math.max(1000, Math.min(3000, 3000 * (toMin(cur.t) - 540) / 300));
     // 12-14 사용자 "대금 작은 잡주는 빼는 식으로?"(티마 화면 참고): 테마 카드엔 대금 CARD_MIN억↑만. 장 초반엔 대금이 덜 쌓였으니 09:00 30%에서 11:00 100%로
@@ -257,7 +261,7 @@
       // 12-11 사용자 "조회순위랑 실시간 주도테마 로봇 괴리": 상장 첫날 종목(엔키화이트햇 +217%, 5,000억)은 공모가 대비라 가격제한 ±30%를 넘음
       //   → 테마 돈으로 치면 보안이 로봇을 제치는 착시 → 테마 없이 개별(신규상장)로
       const ipo = rate > 31;
-      const c = ipo ? { lock: null, list: [], w: new Map() } : cands(name, D, nw);
+      const c = ipo ? { lock: null, list: [], w: new Map() } : candsOf(name);
       const aft = isPm ? Math.max(0, amt - (nm.has(code) ? nm.get(code) : Math.min(nmMin, amt))) : null;
       const inflow = pm ? Math.max(0, amt - (pm.has(code) ? pm.get(code) : Math.min(pmMin, amt))) : null;
       // 대형주(대금 3,000억↑인데 5% 미만): 지수 따라 움직인 돈이라 테마 카드·테마 끌어당김에서 빼고 '대형주' 칸으로
@@ -316,20 +320,25 @@
     //  테마는 종목 첫 후보(사람 고정표·그날 묶음 반영)로 셈
     const wasCard = new Map(), wasIn = new Map();
     if (!PRE) {
-      const cc = new Map(), thOf = (n) => { if (!cc.has(n)) { const c = cands(n, D, nw); cc.set(n, c.lock || c.list[0] || ""); } return cc.get(n); };
+      const cc = new Map(), thOf = (n) => { if (!cc.has(n)) { const c = candsOf(n); cc.set(n, c.lock || c.list[0] || ""); } return cc.get(n); };
       let lastM = -99;
       for (const sp of snaps) {
         const m = toMin(sp.t);
         if (m < 540 || m >= toMin(cur.t) || m - lastM < 10) continue;
         lastM = m;
-        const cm = Math.round(CARD_MIN * Math.max(0.3, Math.min(1, (m - 540) / 120))), tg = new Map(), seenN = new Set();
-        for (const r of [...(sp.s || []), ...(sp.up || [])]) {
-          if (!r[1] || seenN.has(r[1]) || ETF.test(r[1]) || r[2] < UP_MIN || r[2] > 31 || r[3] < cm) continue;
-          seenN.add(r[1]);
-          const t = thOf(r[1]); if (!t) continue;
-          if (!tg.has(t)) tg.set(t, []); tg.get(t).push(r);
+        let hit = memo?.sp.get(sp); // 이 스냅샷에서 카드 조건을 넘은 묶음 [[테마, 줄들], …]
+        if (!hit) {
+          const cm = Math.round(CARD_MIN * Math.max(0.3, Math.min(1, (m - 540) / 120))), tg = new Map(), seenN = new Set();
+          for (const r of [...(sp.s || []), ...(sp.up || [])]) {
+            if (!r[1] || seenN.has(r[1]) || ETF.test(r[1]) || r[2] < UP_MIN || r[2] > 31 || r[3] < cm) continue;
+            seenN.add(r[1]);
+            const t = thOf(r[1]); if (!t) continue;
+            if (!tg.has(t)) tg.set(t, []); tg.get(t).push(r);
+          }
+          hit = [...tg].filter(([, rs]) => rs.length >= 2 && rs.some((x) => x[2] >= HOT));
+          memo?.sp.set(sp, hit);
         }
-        for (const [t, rs] of tg) if (rs.length >= 2 && rs.some((x) => x[2] >= HOT)) { wasCard.set(t, (wasCard.get(t) || 0) + 1); for (const x of rs) wasIn.set(x[1], (wasIn.get(x[1]) || 0) + 1); }
+        for (const [t, rs] of hit) { wasCard.set(t, (wasCard.get(t) || 0) + 1); for (const x of rs) wasIn.set(x[1], (wasIn.get(x[1]) || 0) + 1); }
       }
     }
     for (const [k, all] of g) {
@@ -466,9 +475,9 @@
     const times = (file?.snaps || []).filter((x) => x.s?.length && x.t >= "09:05" && (!at || x.t <= at)).map((x) => x.t);
     const out = [], last = new Map();
     let prevTop = null, c2 = null, n2 = 0, rep2 = null, last2 = null;
-    const upSeen = new Map();
+    const upSeen = new Map(), memo = {};
     for (const t of times) {
-      const R = build(file, W, nw, t);
+      const R = build(file, W, nw, t, memo);
       yield;
       if (!R) continue;
       const fire = (th, kind, text) => {

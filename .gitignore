@@ -11,3 +11,4 @@ __pycache__/
 keys.txt
 /node_modules
 tests/e2e/.raw/
+relay/.wrangler/
