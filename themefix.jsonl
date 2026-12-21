@@ -131,3 +131,10 @@
 {"at":"2026-12-18T19:30:38","name":"삼현","before":null,"after":"로봇","kind":"sectormap"}
 {"at":"2026-12-18T19:30:38","name":"LS ELECTRIC","before":null,"after":"전선/전력설비","kind":"sectormap"}
 {"at":"2026-12-18T19:30:38","name":"LS ELECTRIC","before":null,"after":"전선/전력설비","kind":"auto"}
+{"at":"2026-12-21T19:31:23","name":"HD현대일렉트릭","before":null,"after":"전선/전력설비","kind":"sectormap"}
+{"at":"2026-12-21T19:31:23","name":"현대모비스","before":null,"after":"로봇","kind":"sectormap"}
+{"at":"2026-12-21T19:31:23","name":"큐리오시스","before":null,"after":"바이오","kind":"sectormap"}
+{"at":"2026-12-21T19:31:23","name":"프로티나","before":null,"after":"바이오","kind":"sectormap"}
+{"at":"2026-12-21T19:31:23","name":"엔키화이트햇","before":null,"after":"양자암호/보안","kind":"sectormap"}
+{"at":"2026-12-21T19:31:23","name":"큐리오시스","before":null,"after":"바이오","kind":"auto"}
+{"at":"2026-12-21T19:31:23","name":"프로티나","before":null,"after":"바이오","kind":"auto"}
