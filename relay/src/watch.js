@@ -332,15 +332,28 @@ export const TREE = [
       { id: "t-smoke", name: "사이트 뜨는지 검사", run: testRun("smoke.yml") },
     ] },
     { id: "fail", name: "실패 기록", items: [
+      // 12-21: 예전엔 PR 작업 중 실패(고치는 중인 것)와 이미 다시 성공한 것까지 세서 늘 빨강 → main 실행 중 '마지막 실행이 아직 실패'인 것만 셈
       { id: "fails", name: "최근 24시간 실패한 실행", run: async (c) => {
         const since = new Date(c.now - 86400e3).toISOString().slice(0, 19) + "Z";
-        const j = await c.gh(`actions/runs?status=failure&per_page=30&created=%3E${since}`);
-        const by = {};
-        for (const r of j.workflow_runs || []) by[r.name] = (by[r.name] || 0) + 1;
-        const names = Object.entries(by).sort((a, b) => b[1] - a[1]);
-        if (!names.length) return { lv: "ok", v: "없음" };
-        const v = names.map(([n, k]) => `${n} ${k}번`).join(", ");
-        return { lv: names[0][1] >= 3 ? "bad" : "warn", v, fix: "같은 작업이 3번 넘게 실패하면 로그 확인", u: `https://github.com/${REPO}/actions?query=is%3Afailure` };
+        const j = await c.gh(`actions/runs?status=failure&branch=main&per_page=50&created=%3E${since}`);
+        const by = new Map(); // 워크플로 파일 → { name, n }
+        for (const r of j.workflow_runs || []) {
+          if (r.event === "pull_request") continue;
+          const wf = (r.path || "").split("/").pop();
+          if (!wf) continue;
+          const x = by.get(wf) || { name: r.name, n: 0 };
+          x.n++; by.set(wf, x);
+        }
+        const still = [];
+        let healed = 0;
+        for (const [wf, x] of [...by].slice(0, 5)) { // 바깥 요청 한도(50) 때문에 5개까지만 확인
+          const last = (await c.gh(`actions/workflows/${wf}/runs?branch=main&status=completed&per_page=1`).catch(() => ({}))).workflow_runs?.[0];
+          if (last && last.conclusion === "success") healed += x.n; else still.push(x);
+        }
+        if (!still.length) return { lv: "ok", v: healed ? `없음 (실패 ${healed}번은 다시 성공함)` : "없음" };
+        still.sort((a, b) => b.n - a.n);
+        const v = still.map((x) => `${x.name} ${x.n}번`).join(", ") + (healed ? ` · 다시 성공한 ${healed}번 뺌` : "");
+        return { lv: still[0].n >= 3 ? "bad" : "warn", v, fix: "마지막 실행이 아직 실패인 작업 — 로그 확인", u: `https://github.com/${REPO}/actions?query=is%3Afailure+branch%3Amain` };
       } },
     ] },
   ] },
