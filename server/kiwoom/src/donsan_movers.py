@@ -111,7 +111,7 @@ def md_config():
         except (OSError, ValueError):
             continue
     # 파일이 없으면(서버 저장소가 server/kiwoom 만 받던 때) tools/md-config.json 과 같은 기본값 — 단계 바꿀 땐 둘 다 고칠 것
-    return {"repo": "donsan-4/stock-data", "branch": "movers-data", "primary": "private", "public": True, "private": True}
+    return {"repo": "donsan-4/stock-data", "branch": "movers-data", "primary": "private", "public": False, "private": True}
 
 
 def md_targets(token):
