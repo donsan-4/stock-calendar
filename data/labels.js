@@ -355,4 +355,12 @@ window.NEWS_LABELS = {
   "https://www.news1.kr/world/international-economy/6394447": { hide: true, note: "12-22 장전 점검: 10년물 5% 중복" },
   "https://www.yna.co.kr/view/AKR20261221025200003?input=1195m": { hide: true, note: "12-22 장전 점검: 기아 CES 로봇 중복" },
   "https://www.digitaltoday.co.kr/news/articleView.html?idxno=724147": { hide: true, note: "12-22 장전 점검: MS 암호 전환, 12-21에 이미 올린 소식" },
+  "https://www.yna.co.kr/view/AKR20261221092851002?input=1195m": { f: 0, c: 0, p: 0, note: "12-22 장전 판단: 정책 발언 기사" },
+  "https://n.news.naver.com/mnews/article/119/0003168802?sid=101": { f: 0, c: 0, p: 0, note: "12-22 장전 판단: 정책 발언 기사" },
+  "https://www.yna.co.kr/view/AKR20261222004500079?input=1195m": { f: 0, c: 0, p: 0, note: "12-22 장전 판단: 지정학 기사" },
+  "https://n.news.naver.com/article/008/0005458509": { f: 0, c: 0, p: 0, note: "12-22 장전 판단: 업황 기사" },
+  "https://thetracker.co.kr/View.aspx?No=4367366": { f: 3, c: 0, p: 3, note: "12-22 장전 판단: LS전선, 미국 희토류 자석 생산기지는 신선하고 비중국 희토류 공급망 뉴스로 확장될 법함" },
+  "https://www.newspim.com/news/view/20261221000544": { f: 0, c: 3, p: 0, note: "12-22 장전 판단: 포인트모바일, 아마존 단말기 수주가 이어져 연속적으로 회자될 법함" },
+  "https://www.newsis.com/view/NISX20261221_0003916849": { f: 3, c: 0, p: 0, note: "12-22 장전 판단: 엑스게이트, 서울-대전 양자보안 통신 성공은 신선함" },
+  "https://www.cbci.co.kr/news/articleView.html?idxno=638196": { f: 0, c: 0, p: 0, note: "12-22 장전 판단: 대한광통신, 계열사 흡수합병이라 재료 크기 확신 없음" },
 };
