@@ -15,7 +15,8 @@
  * 항목 고치는 법: 아래 TREE 에 소분류 하나 = { id, name, run(c) } 추가. run 은 { lv, v, fix?, u? } 를 돌려줌(v = 지금 상태 한 줄, fix = 빨강·노랑일 때 할 일, u = 바로 가기 링크)
  */
 import { DurableObject } from "cloudflare:workers";
-import { mdOn, mdProbe } from "./md.js";
+import { mdOn, mdProbe, privHead, rawDirect } from "./md.js";
+import { fromGit, fromApi } from "./gh.js";
 
 const REPO = "donsan-4/stock-calendar";
 const RAW = `https://raw.githubusercontent.com/${REPO}`;
@@ -511,6 +512,15 @@ export const flat = (st) => st.tree.flatMap((b) => b.mids.flatMap((m) => m.items
 
 // ── 보관·알림 판단(Durable Object 하나, 한 줄로 차례 처리) ──
 export class Watch extends DurableObject {
+  // 12-22: 도쿄에서 GitHub 가 막힐 때 미국 조각("gh-us")이 대신 받아 줌(index.js head · md.js rawFile). 여러 곳이 한꺼번에 물어도 5초에 한 번
+  ghHead() {
+    if (this.gh && Date.now() - this.gh.at < 5000) return this.gh.v;
+    const none = () => null;
+    const v = Promise.all([fromGit().catch(() => fromApi(this.env)).catch(none), mdOn(this.env) ? privHead(this.env).catch(none) : null]).then(([b, p]) => ({ b, p }));
+    this.gh = { at: Date.now(), v };
+    return v;
+  }
+  ghRaw(sha, p) { return rawDirect(this.env, sha, p); }
   // 지금 접속: 기기 번호 → 마지막 시각(메모리만). 오늘 최고치는 저장소에 숫자로
   async hit(ids, now, n0 = 0) {
     if (!this.seen) this.seen = new Map();
