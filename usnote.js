@@ -496,7 +496,9 @@
     render();
   });
   window.renderUsTabs = render;
-  window.addEventListener("market-data", render);
+  // 1분마다 새 시세가 와도 숫자를 넣거나 고르는 중이면 다시 그리지 않음(12-22: 배당 수량·적립 금액이 입력 중에 지워지던 것)
+  const typing = () => !!document.activeElement?.closest?.("#usnote")?.contains(document.activeElement) && document.activeElement.matches("input, select, textarea");
+  window.addEventListener("market-data", () => { if (!typing()) render(); });
   window.addEventListener("tab-change", () => { loadView(); render(); });
   setInterval(() => document.visibilityState === "visible" && loadView(), 60e3);
   window.addEventListener("note-change", () => { loadView(); render(); });

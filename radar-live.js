@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261221-why";
+  const V = "20261222-fix";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -33,7 +33,8 @@
 
   const loaded = new Map();
   const script = (src) => loaded.get(src) || loaded.set(src, new Promise((res) => {
-    const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.head.append(s);
+    const s = document.createElement("script"); s.src = src; s.onload = () => res(); s.onerror = () => { loaded.delete(src); res(); }; // 못 받았으면 다음 갱신 때 다시
+    document.head.append(s);
   })).get(src);
   function css() {
     if (document.querySelector("link[data-rdlive]")) return;
@@ -46,7 +47,7 @@
     if (!window.THEME_RECENT) await script("data/themes-recent.js?v=20261208-1");
     if (!window.THEME_LONG) await script("data/themes-long.js?v=20261212-1"); // 긴 이력(후보 더하기용) — 못 받아도 레이더는 돎
     if (!window.Radar) await script(`radar.js?v=${V}`);
-    if (!AUTO) { AUTO = (await get("themes-auto.json")) || {}; window.AUTO_TH = window.AUTO_TH || AUTO; }
+    if (!AUTO) { AUTO = await get("themes-auto.json"); window.AUTO_TH = window.AUTO_TH || AUTO || undefined; }
   }
 
   // 가로 일봉 막대(radar.html과 같은 모양): 가운데 = 전일 종가, 몸통 = 시가→현재가, 가는 선 = 저가~고가, ±30%
@@ -334,19 +335,19 @@
   }
   // 지난 날짜 되감기(12-08 스레드 독자 "과거 날짜들 시간대별로 확인은 힘들까요?" → 사용자 "이것도 되냐"):
   //  movers-data intraday에 날짜별 장중 파일(kis-날짜.json·날짜.json, 15:20 이후 저장)이 있는 날만. 12-03부터(12-05 없음)
-  let DAY = null, DAYS = null, rdThKey = "";
+  let DAY = null, DAYS = null, daysOk = false, rdThKey = "";
   const dLabel = (d) => `${+d.slice(5, 7)}.${+d.slice(8)}`;
   function dayPick() {
     if (!DAYS || DAYS.length < 2) return "";
     return `<select class="rl-day" aria-label="날짜">${DAYS.map((d) => `<option value="${d}"${(DAY || FILE?.date || kDay()) === d ? " selected" : ""}>${d === kDay() ? "오늘" : dLabel(d)}</option>`).join("")}</select>`;
   }
   async function loadDays() {
-    if (DAYS) return;
-    DAYS = [kDay()];
+    if (daysOk) return;
+    const L = [kDay()];
     try {
-      for (const name of await (window.dsList ? window.dsList("intraday") : fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data").then((r) => (r.ok ? r.json() : [])).then((a) => a.map((x) => x.name)))) { const m = name.match(/^(?:kis-)?(\d{4}-\d{2}-\d{2})\.json$/); if (m && !DAYS.includes(m[1])) DAYS.push(m[1]); }
+      for (const name of await (window.dsList ? window.dsList("intraday") : fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data").then((r) => (r.ok ? r.json() : [])).then((a) => a.map((x) => x.name)))) { const m = name.match(/^(?:kis-)?(\d{4}-\d{2}-\d{2})\.json$/); if (m && !L.includes(m[1])) L.push(m[1]); }
     } catch (e) {}
-    DAYS.sort().reverse();
+    DAYS = L.sort().reverse(); daysOk = L.length > 1; // 목록을 못 받았으면 다음 갱신 때 다시(12-22)
   }
   // 12-19 사용자 "넥장까지 다 나온 건데 왜 15:49?": 지난 날 화면(kis-날짜.json은 15:4x에 끝남)에도 NXT 애프터를 이어 붙임
   //  kis-after.json(가장 최근 거래일) 또는 날짜별 사본 kis-after-날짜.json(12-19부터 쌓임)
@@ -362,7 +363,7 @@
     DAY = !v || v === kDay() ? null : v; atIdx = -1;
     if (DAY) {
       const f = await withAfter((await get(`intraday/kis-${DAY}.json`)) || (await get(`intraday/${DAY}.json`)));
-      FILE = f?.date === DAY ? f : null; NEWS = await get(`intraday/radar-news-${DAY}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${DAY}.json`)) || {}; window.RADAR_GROUP = await get(`intraday/radar-group-${DAY}.json`); await invGet(DAY);
+      FILE = f?.date === DAY ? f : null; await sideGet(DAY);
       html = compose(); paint();
     } else { html = ""; render(); }
   }
@@ -511,20 +512,22 @@
         }
         if (f && f.date !== kDay()) f = await withAfter(f); // 주말·다음 날 아침: 마지막 거래일 kis-latest 도 애프터까지
       }
-      if (window.Radar && f) { FILE = f; NEWS = await get(`intraday/radar-news-${f.date}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${f.date}.json`)) || {}; window.RADAR_GROUP = await get(`intraday/radar-group-${f.date}.json`); await invGet(f.date); }
+      // 12-22: 잠깐 끊겨 못 받았거나 앞 시각 자료가 오면 보고 있던 오늘 화면 유지(어제 화면으로 튀지 않게)
+      if (FILE?.date === kDay() && (!f || f.date + lastT(f) < FILE.date + lastT(FILE))) f = FILE;
+      if (window.Radar && f) { FILE = f; await sideGet(f.date); }
       else FILE = NEWS = null;
       html = compose();
       // 12-11: 정규장 막 열려 오늘 KRX 자료로 카드가 없으면 → 어제 말고 오늘 NXT 프리마켓 마지막 화면
       if (!html && ss && ss !== "pre") {
         const p = await get("intraday/kis-pre.json");
-        if (p?.date === kDay() && p.snaps?.length) { FILE = { ...p, src: "pre" }; NEWS = await get(`intraday/radar-news-${p.date}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${p.date}.json`)) || {}; window.RADAR_GROUP = await get(`intraday/radar-group-${p.date}.json`); await invGet(p.date); html = compose(); }
+        if (p?.date === kDay() && p.snaps?.length) { FILE = { ...p, src: "pre" }; await sideGet(p.date); html = compose(); }
       }
       // 오늘 자료로 카드가 안 생기면(장 시작 전·휴장) → 마지막 거래일 파일로
       if (!html) {
         const d = (DAYS || []).find((x) => x < kDay());
         const p = d && (await withAfter((await get(`intraday/kis-${d}.json`)) || (await get(`intraday/${d}.json`))));
         // 12-08 사용자 "장 끝나도 수급 버튼 상시로": 마지막 거래일 화면에서도 그날 수급(inv-날짜)을 불러 버튼을 둠
-        if (d && p?.date === d) { FILE = p; NEWS = await get(`intraday/radar-news-${d}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${d}.json`)) || {}; window.RADAR_GROUP = await get(`intraday/radar-group-${d}.json`); await invGet(d); html = compose(); }
+        if (d && p?.date === d) { FILE = p; await sideGet(d); html = compose(); }
       }
     } catch (e) { html = ""; } finally { busy = false; }
     paint();
@@ -542,7 +545,15 @@
   async function invGet(d) {
     if (window.RD_INV_FIX) { window.RD_INV = window.RD_INV_FIX; return; }
     const j = await get(d === kDay() ? "intraday/inv-latest.json" : `intraday/inv-${d}.json`);
-    window.RD_INV = j?.date === d ? j : null;
+    if (j?.date === d) window.RD_INV = j; else if (window.RD_INV?.date !== d) window.RD_INV = null;
+  }
+  // 그날 뉴스·재료 줄·묶음·수급. 12-22: 한 번 못 받으면 카드 묶음이 1분 동안 뒤바뀌던 것 → 같은 날짜면 앞서 받은 값 유지
+  let SIDE = { d: "" };
+  async function sideGet(d) {
+    const [n, th, g] = await Promise.all([...["news", "theme", "group"].map((k) => get(`intraday/radar-${k}-${d}.json`)), invGet(d)]);
+    const o = SIDE.d === d ? SIDE : {};
+    SIDE = { d, n: n || o.n || null, th: th || o.th || {}, g: g || o.g || null };
+    NEWS = SIDE.n; window.RADAR_THEME = SIDE.th; window.RADAR_GROUP = SIDE.g;
   }
   // 장후엔 kis-latest(약 800KB)가 안 바뀜 → 10분에 한 번만 다시 받음
   let BASE = null, BASE_AT = 0;
