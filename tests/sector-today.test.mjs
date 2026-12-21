@@ -33,3 +33,17 @@ describe("SECTOR_TODAY 현대차그룹 로봇·재료 줄", () => {
     assert.match(c.why?.news?.title || c.why?.w || JSON.stringify(c.why || {}), /CES 로봇 기대감/);
   });
 });
+
+// 12-21 사용자 "이런 카드들은 뭐라도 재료 못 붙이겠니": 반도체 대형주 카드 재료 줄
+describe("반도체 대형주 카드 재료 줄", () => {
+  const snap = { t: "11:10", s: [["005930", "삼성전자", 4, 50000], ["000660", "SK하이닉스", 2, 40000]] };
+  test("그날 사람이 정한 줄이 먼저", () => {
+    const R = W.Radar.build({ date: "2026-12-21", snaps: [snap] }, W, {});
+    assert.match(R.mega?.why?.title || "", /美 증시 훈풍/);
+  });
+  test("없으면 대형주 자기 기사(시세 기사는 뺌)", () => {
+    const nw = { 삼성전자: { title: "[특징주] 삼성전자, HBM4 공급 기대에 강세", link: "https://a" }, SK하이닉스: { title: "SK하이닉스 주가 3% 상승", link: "https://b" } };
+    const R = W.Radar.build({ date: "2099-02-02", snaps: [snap] }, W, nw);
+    assert.equal(R.mega?.why?.title, "삼성전자, HBM4 공급 기대에 강세");
+  });
+});
