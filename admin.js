@@ -121,6 +121,11 @@
     $("sumSub").textContent = data.at ? "마지막 점검 " + ago(data.at, now) + " (" + hhmm(data.at) + ") · 항목 " +
       ((n.ok || 0) + (n.warn || 0) + (n.bad || 0) + (n.off || 0) + (n.unk || 0)) + "개 · 정상 " + (n.ok || 0) + " · 쉼 " + (n.off || 0) : "";
     if (data.live) $("sumLive").textContent = "지금 접속 " + data.live.now + "명 · 오늘 최고 " + (data.live.peak || 0) + "명" + (data.live.peakAt ? " (" + hhmm(data.live.peakAt).split(" ")[1] + ")" : "");
+    // 날짜별 최고 동시접속(12-21~ 쌓임): 최근 7일, 최신이 앞
+    var hist = (data.live && data.live.hist) || [];
+    $("sumHist").textContent = hist.length ? "지난 최고 " + hist.slice(-7).reverse().map(function (x) {
+      return x.day.slice(5).replace("-", ".") + " " + x.n + "명";
+    }).join(" · ") : "";
     var old = document.querySelector(".stale");
     if (old) old.remove();
     if (data.at && now - data.at > 15 * 60e3) {
