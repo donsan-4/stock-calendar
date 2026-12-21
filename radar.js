@@ -57,7 +57,7 @@
   // 12-08 최적화: 사전은 build 때마다 새로 만들던 것 → 날짜·원본 표가 같으면 다시 씀(되감기·알림에서 수백 번 불림)
   let DICT_C = null;
   function dict(W, d) {
-    const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.THEME_HIST, W.AUTO_TH, W.THEME_RECENT, W.THEME_LONG, W.RADAR_GROUP];
+    const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.SECTOR_TODAY, W.SECTOR_TODAY_W, W.THEME_HIST, W.AUTO_TH, W.THEME_RECENT, W.THEME_LONG, W.RADAR_GROUP];
     if (DICT_C && DICT_C.k.every((x, i) => x === k[i])) return DICT_C.v;
     const v = dict0(W, d);
     DICT_C = { k, v };
@@ -103,7 +103,7 @@
     const kick = new Map([...Object.entries(W.RADAR_GROUP?.out || {}), ...Object.entries(W.RADAR_GROUP?.audit || {}).filter(([n, v]) => !(v?.to && fixOf(n) && canon(v.to) !== canon(fixOf(n)))).map(([n, v]) => [n, v?.to || null])]);
     // 자동 점검이 고친 카드 재료 줄(12-16 사용자 "카드재료줄도 고치게해"): 테마 → 한 줄(빈 줄이면 공통 재료 없음)
     const aw = new Map(Object.entries(W.RADAR_GROUP?.auditW || {}).map(([k, v]) => [canon(k) || k, typeof v?.w === "string" ? v.w : ""]));
-    return { group, gw, aw, kick, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec, long };
+    return { group, gw, aw, kick, today: W.SECTOR_TODAY?.[d] || {}, todayW: W.SECTOR_TODAY_W?.[d] || {}, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec, long };
   }
 
   // 종목 하나의 테마 후보 [{th, w}] — w = 처음 기울기(같은 돈이면 어느 후보를 먼저 볼지)
@@ -129,6 +129,8 @@
   }
   function cands0(name, D, nw, mk) {
     const n = D.fix[name] ? name : base(name);
+    // 그날 사용자가 직접 지정(SECTOR_TODAY)이 맨 먼저
+    const td = D.today?.[name] || D.today?.[n]; if (td) return { lock: canon(td), list: [canon(td)], fix: 1 };
     // 12-15 사용자 "키움 오전장 특징주 그게 키가 될 듯, 바로 재분류": 인포스탁 오전장 특징주(radar-is 파일 → 뉴스 is:1)에 테마가 있으면 그게 정답, 사람 고정표(SECTOR_FIX) 종목이 아니면 다른 모든 후보보다 먼저(사람 기록이 늘 우선)
     if (nw?.[name]?.is && nw[name].th && !D.fix[n]) { const c = canon(nw[name].th); return { lock: c, list: [c], is: 1 }; }
     // Claude 카드 검사에서 '오늘 재료가 이 카드와 안 맞음'으로 빠진 종목: 옮길 카드가 있으면 거기, 없으면 개별
@@ -350,7 +352,8 @@
       // 12-14 사용자 "로봇은 다들 튀어오르니까 CES 기대감이 낫지 않냐": 여러 종목이 같이 오르는 카드는 Claude가 고른 테마 공통 재료(radar-theme 파일)가 먼저
       const gwk = D.gw.get(k) && !xs.some((x) => D.gw.get(k).includes(base(x.name))) && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(D.gw.get(k)) ? D.gw.get(k) : ""; // 그날 재료 묶음 이유가 있으면 그게 카드 재료 줄(종목 이름이 든 이유는 개별 재료라 안 씀)
       const tw0 = (W.RADAR_THEME || {})[k]?.fix ? W.RADAR_THEME[k] : D.aw?.has(k) ? (D.aw.get(k) ? { w: D.aw.get(k), link: "" } : null) : gwk ? { w: gwk, link: "" } : (W.RADAR_THEME || {})[k]; // 사람이 고정한 줄(fix, 12-17 사용자 "카드재료에 4대은행 해킹 써줘") > 점검이 고친 줄
-      const tw = tw0?.w && !/약함|없음|뚜렷하지|불분명/.test(tw0.w) && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(tw0.w) && !xs.some((x) => tw0.w.includes(base(x.name))) ? tw0 : null; // 종목 하나 계약·종목 이름 든 줄은 개별 재료 // '공통 재료 약함' 같은 말은 안 보임
+      const twH = D.todayW?.[k]?.w ? D.todayW[k] : null; // 그날 사람이 정한 재료 줄(SECTOR_TODAY_W)이 맨 먼저
+      const tw = twH || (tw0?.w && !/약함|없음|뚜렷하지|불분명/.test(tw0.w) && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(tw0.w) && !xs.some((x) => tw0.w.includes(base(x.name))) ? tw0 : null); // 종목 하나 계약·종목 이름 든 줄은 개별 재료 // '공통 재료 약함' 같은 말은 안 보임
       // 12-14 사용자 "자동차에 오리엔트정공 상한가 재료가 붙었는데": 공통 재료가 없을 때 종목 기사로 채우는 건 '관련주'로 부르는 묶음 기사(hub)나 Claude가 그 테마 핵심(fit 3)이라 본 것만. 개별 [특징주]는 종목 줄에만
       const why = (tw?.w ? { name: "", news: { title: tw.w, w: tw.w, link: tw.link } } : null) || (fit.length ? fit.reduce((a, b) => (whyScore(b) > whyScore(a) ? b : a)) : null);
       // 12-08 사용자 "개별이슈로 하나하나 말고 묶어": 5%↑ 없는 같은 테마 2종목↑은 '함께 오른 테마'(minor)로 — 주도 카드·알림·비교엔 안 씀
@@ -403,7 +406,16 @@
     //  (위메이드맥스 106억·마크로젠 86억이 카드에서 빠져 조회순위는 옛 기록 테마로 가던 일). 검사로 빠진 종목(kick)은 null
     const all = Object.fromEntries([...stocks, ...mega].filter((x) => !x.ipo).map((x) => [x.name, x.c.kick ? null : x.th || null]));
     const amtOf = Object.fromEntries([...stocks, ...mega].map((x) => [x.name, x.amt]));
-    const megaCard = mega.length ? { name: "반도체 대형주", mega: true, sum: mega.reduce((t, x) => t + x.amt, 0), stocks: mega, why: null } : null;
+    // 12-21 사용자 "이런 카드들은 뭐라도 재료 못 붙이겠니": 반도체 대형주 카드도 재료 줄 = 그날 사람이 정한 줄 > 대형주 자기 기사 > 점검 줄(장비주 얘기일 때가 많아 뒤로)
+    const megaWhy = () => {
+      const h = D.todayW?.["반도체 대형주"] || D.todayW?.["반도체"];
+      if (h?.w) return { title: h.w, link: h.link || "" };
+      const x = mega.find((y) => y.news?.title && !y.news.via && y.news.title.includes(base(y.name)) && !/VI|주가\s*\d|\d+%\s*(급등|상승|강세)/.test(y.news.title));
+      if (x) return { title: clean(x.news.title), link: x.news.link };
+      const a = D.aw?.get("반도체");
+      return a && !/약함|없음|뚜렷하지|불분명/.test(a) ? { title: a, link: "" } : null;
+    };
+    const megaCard = mega.length ? { name: "반도체 대형주", mega: true, sum: mega.reduce((t, x) => t + x.amt, 0), stocks: mega, why: megaWhy() } : null;
     return { date: file.date, t: cur.t, past: past?.t || null, themes, minor, solo, bigs, ipo, mega: megaCard, all, amtOf, nearHigh, pmIn, isPm, times: (file.snaps || []).filter((x) => x.s?.length).map((x) => x.t) };
   }
   const clean = (t) => String(t || "").replace(/^(\s*[\[【(〈<][^\]】)〉>]{1,24}[\]】)〉>]\s*)+/, "").replace(/^\s*특징주\s*[:\-·]?\s*/, "").trim();

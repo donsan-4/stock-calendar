@@ -1,0 +1,49 @@
+// 그날 사용자가 직접 지정한 테마(data/sectormap.js SECTOR_TODAY) — 12-21 사용자 "바이오로 묶어 큐리오시스 프로티나"
+//  그날 묶음(radar-group, Claude가 '의료AI'로 묶음)·자동 점검·뉴스 판정보다 먼저, 그날만
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { loadWin } from "./_helpers.mjs";
+
+const W = loadWin("radar.js", loadWin("data/sectormap.js"));
+W.RADAR_GROUP = { groups: [{ name: "의료AI", stocks: ["쓰리빌리언", "프로티나", "큐리오시스"] }], audit: { 큐리오시스: { to: "AI·소프트웨어", by: "s" } } };
+const lock = (n, d, nw = {}) => W.Radar.cands(n, W.Radar.dict(W, d), nw).lock;
+
+describe("SECTOR_TODAY", () => {
+  test("12-21 큐리오시스·프로티나 = 바이오(그날 묶음·점검보다 먼저)", () => {
+    assert.equal(lock("큐리오시스", "2026-12-21"), "바이오");
+    assert.equal(lock("프로티나", "2026-12-21"), "바이오");
+  });
+  test("뉴스 판정(인포스탁 is)보다도 먼저", () => assert.equal(lock("프로티나", "2026-12-21", { 프로티나: { is: 1, th: "의료AI" } }), "바이오"));
+  test("지정 안 한 종목은 그날 묶음 그대로", () => assert.equal(lock("쓰리빌리언", "2026-12-21"), "의료AI"));
+  test("그날에만 적용(다른 날엔 그날 묶음)", () => {
+    W.SECTOR_TODAY["2099-01-01"] = { 쓰리빌리언: "바이오" };
+    assert.equal(lock("쓰리빌리언", "2099-01-01"), "바이오");
+    assert.equal(lock("쓰리빌리언", "2099-01-02"), "의료AI");
+  });
+});
+
+// 12-21 사용자 "현대모비스 현대차 현대오토에버 다같이 오르잖아 셋이 묶어 로봇관련일걸" + 그날 카드 재료 줄(SECTOR_TODAY_W)
+describe("SECTOR_TODAY 현대차그룹 로봇·재료 줄", () => {
+  test("셋 다 로봇(+LG전자)", () => ["현대모비스", "현대차", "현대오토에버", "LG전자"].forEach((n) => assert.equal(lock(n, "2026-12-21"), "로봇")));
+  test("로봇 카드 재료 줄 = 사람이 정한 줄(종목 이름 들어가도)", () => {
+    const snap = { t: "11:10", s: [["005380", "현대차", 6, 9000], ["012330", "현대모비스", 7, 4000], ["307950", "현대오토에버", 8, 1500]] };
+    const R = W.Radar.build({ date: "2026-12-21", snaps: [snap] }, W, {});
+    const c = (R?.themes || []).find((t) => t.name === "로봇");
+    assert.ok(c, "로봇 카드");
+    assert.match(c.why?.news?.title || c.why?.w || JSON.stringify(c.why || {}), /CES 로봇 기대감/);
+  });
+});
+
+// 12-21 사용자 "이런 카드들은 뭐라도 재료 못 붙이겠니": 반도체 대형주 카드 재료 줄
+describe("반도체 대형주 카드 재료 줄", () => {
+  const snap = { t: "11:10", s: [["005930", "삼성전자", 4, 50000], ["000660", "SK하이닉스", 2, 40000]] };
+  test("그날 사람이 정한 줄이 먼저", () => {
+    const R = W.Radar.build({ date: "2026-12-21", snaps: [snap] }, W, {});
+    assert.match(R.mega?.why?.title || "", /美 증시 훈풍/);
+  });
+  test("없으면 대형주 자기 기사(시세 기사는 뺌)", () => {
+    const nw = { 삼성전자: { title: "[특징주] 삼성전자, HBM4 공급 기대에 강세", link: "https://a" }, SK하이닉스: { title: "SK하이닉스 주가 3% 상승", link: "https://b" } };
+    const R = W.Radar.build({ date: "2099-02-02", snaps: [snap] }, W, nw);
+    assert.equal(R.mega?.why?.title, "삼성전자, HBM4 공급 기대에 강세");
+  });
+});

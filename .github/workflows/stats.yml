@@ -10,11 +10,30 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: stats
   cancel-in-progress: false
 jobs:
+  # 12-21: GitHub 예약 실행이 몇 시간 늦게 한 번 더 도는 일이 있음(01시대 성공 뒤 04:5x 재실행). 그때 GoatCounter 404로 실패해
+  #  새벽에 거짓 실패 알림·컨트롤타워 빨간불이 났음 → 오늘(한국시간) 이미 성공했으면 예약 실행은 건너뜀(손으로 돌리면 늘 실행)
+  done:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.c.outputs.skip }}
+    steps:
+      - id: c
+        if: ${{ github.event_name == 'schedule' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T=$(TZ=Asia/Seoul date +%F)
+          N=$(gh api "repos/${{ github.repository }}/actions/workflows/stats.yml/runs?status=success&per_page=10" --jq "[.workflow_runs[] | select((.created_at | fromdateiso8601 + 32400 | strftime(\"%Y-%m-%d\")) == \"$T\")] | length" || echo 0)
+          echo "오늘($T) 성공 $N번"
+          if [ "${N:-0}" -gt 0 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
   stats:
+    needs: done
+    if: ${{ needs.done.outputs.skip != '1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

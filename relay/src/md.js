@@ -30,8 +30,13 @@ export const okOrigin = (req) => ORIGINS.test(req.headers.get("Origin") || "");
 
 const gh = (env) => ({ "User-Agent": "donsan-relay", Authorization: `Bearer ${env.DATA_TOKEN}`, "X-GitHub-Api-Version": "2022-11-28" });
 
-// 비공개 저장소 movers-data 최신 번호 — git 기본 주소(info/refs, REST 한도와 무관)
-export async function privHead(env) {
+// 비공개 저장소 movers-data 최신 번호
+//  12-21: github.com info/refs 가 Cloudflare 에서 가끔 429(같은 IP 를 여러 사이트가 같이 씀) → /v1/head 3번 중 1번 번호 빠짐
+//  · 지역 서버(colo) 안 조각들이 12초 동안 한 번 받은 번호를 같이 씀(Cache API) → GitHub 에 묻는 횟수 줄임
+//  · info/refs 가 안 되면 REST(git/ref, 1번 = 한도 1) 로 한 번 더
+const P_KEY = new Request("https://md.cache/privhead");
+const P_TTL = 12000;
+async function fromRefs(env) {
   const r = await fetch(`https://github.com/${env.DATA_REPO}.git/info/refs?service=git-upload-pack`, {
     headers: { "User-Agent": "donsan-relay", "Git-Protocol": "version=1", Authorization: "Basic " + btoa(`x-access-token:${env.DATA_TOKEN}`) },
   });
@@ -39,6 +44,22 @@ export async function privHead(env) {
   const m = /([0-9a-f]{40}) refs\/heads\/movers-data(?=[\s\0])/.exec(await r.text());
   if (!m) throw new Error("priv: movers-data 없음");
   return m[1];
+}
+async function fromRest(env) {
+  const r = await fetch(`https://api.github.com/repos/${env.DATA_REPO}/git/ref/heads/movers-data`, { headers: { ...gh(env), Accept: "application/vnd.github+json" } });
+  if (!r.ok) throw new Error(`priv api ${r.status}`);
+  const s = (await r.json())?.object?.sha;
+  if (!sha40(s)) throw new Error("priv api: 번호 없음");
+  return s;
+}
+export async function privHead(env) {
+  try {
+    const c = await caches.default.match(P_KEY);
+    if (c) { const j = await c.json(); if (j && sha40(j.s) && Date.now() - j.at < P_TTL) return j.s; }
+  } catch {}
+  const s = await fromRefs(env).catch(() => fromRest(env));
+  caches.default.put(P_KEY, new Response(JSON.stringify({ s, at: Date.now() }), { headers: { "Cache-Control": "public, max-age=60" } })).catch(() => {});
+  return s;
 }
 
 // 12-21: GitHub REST 한도(토큰 시간당 5,000) 소진 사고 → 번호(sha)마다 tree·blob API 부르던 것을 없앰
@@ -73,6 +94,13 @@ async function listDir(env, dir) {
   }
   lsMem.set(dir, { slot, names });
   return names;
+}
+
+// 컨트롤타워용: 화면이 시세 받는 길(최신 번호 → 파일 하나)을 그대로 한 번 걸어 봄(12-21 비공개 403 을 못 잡았던 것)
+export async function mdProbe(env, path = "intraday/kw-flow.json") {
+  const sha = await privHead(env);
+  const buf = await rawFile(env, sha, path);
+  return { sha, ok: buf != null, bytes: buf ? buf.byteLength : 0 };
 }
 
 // /v1/md/<sha>/<경로>, /v1/ls/<sha>/<폴더>

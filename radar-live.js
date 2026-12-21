@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261219-emb";
+  const V = "20261221-why";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -272,6 +272,20 @@
   // 12-18 사용자 "왜 신규상장이 두번째여", "대금으로 보면 아니자니": 빈칸 채운 카드(조회순위 반도체 2.7조 등)가 신규상장(1,083억)보다 뒤에 붙던 것
   //  → 1위(레이더 테마 카드)는 그대로, 2번째부터는 채운 카드까지 모두 대금 순
   const bySum = (out) => (out.length > 1 ? [out[0], ...out.slice(1).sort((a, b) => b.sum - a.sum)] : out);
+  // 12-21 사용자 "이런 카드들은 뭐라도 재료 못 붙이겠니": 조회순위로 채운 카드도 재료 줄 = 그날 사람이 정한 줄 > 점검 줄 > 종목 자기 기사(주가 급등·VI 같은 시세 기사 빼고)
+  function fillWhy(t, a) {
+    const h = (window.SECTOR_TODAY_W || {})[FILE?.date]?.[t];
+    if (h?.w) return { title: h.w, link: h.link || "" };
+    const w = window.RADAR_GROUP?.auditW?.[t]?.w;
+    if (w && !/약함|없음|뚜렷하지|불분명/.test(w)) return { title: w, link: "" };
+    const nm = (x) => x.name.replace(/\d?우[B-C]?$/, "");
+    for (const x of a) {
+      const n = NEWS?.[x.name];
+      if (!n?.title || n.via || !n.title.includes(nm(x)) || /VI|주가\s*\d|\d+%\s*(급등|상승|강세)/.test(n.title)) continue;
+      return { title: window.Radar.clean ? window.Radar.clean(n.title) : n.title, link: n.link || "" };
+    }
+    return null;
+  }
   function fillCards(R, N = CARDS) {
     const cn = (t) => { try { return window.Radar.canon(t) || t; } catch (e) { return t; } };
     const out = withIpo(R), has = new Set(out.map((t) => cn(t.name)));
@@ -282,7 +296,7 @@
       const g = new Map(), MG = R.mega ? window.Radar.MEGA : null; // 반도체 대형주 카드가 있으면 조회순위 채움에서 그 종목은 뺌(12-18)
       for (const x of V.rows) { if (!x.th || !x.code || x.rate == null || MG?.has(x.name)) continue; const t = cn(x.th); if (!g.has(t)) g.set(t, []); g.get(t).push(x); }
       [...g.entries()].filter(([, a]) => a.some((x) => x.rate > 0)).sort((p, q) => q[1].length - p[1].length || Math.max(...q[1].map((x) => x.rate)) - Math.max(...p[1].map((x) => x.rate)))
-        .forEach(([t, a]) => add({ name: t, sum: a.reduce((s, x) => s + (x.amt > 0 ? x.amt : 0), 0), stocks: [...a].sort((p, q) => q.rate - p.rate).map((x) => ({ ...x, amt: x.amt > 0 ? x.amt : 0 })), why: { title: `조회순위 ${a.length}종목 · 관심은 많은데 돈은 작은 테마`, link: "" } }));
+        .forEach(([t, a]) => add({ name: t, sum: a.reduce((s, x) => s + (x.amt > 0 ? x.amt : 0), 0), stocks: [...a].sort((p, q) => q.rate - p.rate).map((x) => ({ ...x, amt: x.amt > 0 ? x.amt : 0 })), why: fillWhy(t, a) || { title: `조회순위 ${a.length}종목 · 관심은 많은데 돈은 작은 테마`, link: "" } }));
     }
     const sg = new Map();
     for (const x of R.solo || []) { if (x.ipo) continue; const t = x.th || x.name; if (!sg.has(t)) sg.set(t, []); sg.get(t).push(x); }

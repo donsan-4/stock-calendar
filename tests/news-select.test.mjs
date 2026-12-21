@@ -211,3 +211,33 @@ describe("tgnews.message 장전 묶음 글", () => {
     assert.match(m, /donsan\.kr\/\?ref=telegram#news\/2026-12-21/);
   });
 });
+
+describe("tgnews 텔방 재료 잡음 거르기(12-21 건설 수주 쏠림)", () => {
+  test("누적·잔고·기획 수주는 거름", () => {
+    for (const t of ["GS건설, 도시정비 수주 11조 돌파…창사 이래 최대 실적", "비에이치아이, 내년 경영 비전 발표 \"수주잔고 2조원 돌파·글로벌 경영...", "K바이오 기술수출 22조 시대…알테오젠·한미약품 쌍끌이", "북미 수주 신기록에 5919억원 추가 투자…HD현대일렉트릭의 자신감"])
+      assert.ok(T.tgNoise(t), t);
+  });
+  test("아파트·정비사업 도급은 거름", () => {
+    assert.equal(T.tgNoise("HS화성, 안산장상 A-12BL 아파트 건설공사 1공구 수주…계약금액 1172억원"), "주택 도급");
+    assert.equal(T.tgNoise("DL이앤씨, 부천 중동역서측 도심복합사업 수주…7595억 규모"), "주택 도급");
+  });
+  test("새 계약은 그대로", () => {
+    for (const t of ["유니테스트, SK하이닉스와 356억원 규모 공급계약", "포인트모바일, 182억원 규모 아마존 미국 PM84P 터미널 공급 계약", "대우건설, 파푸아뉴기니서 3.2조원 규모 LNG 플랜트 공사 수주"])
+      assert.equal(T.tgNoise(t), null, t);
+  });
+  test("주소 날짜가 그제 이전이면 지난 기사", () => {
+    const now = Date.parse("2026-12-21T11:00:00+09:00");
+    assert.equal(T.staleUrl("https://www.sentv.co.kr/article/view/sentv202612180162", now), true);
+    assert.equal(T.staleUrl("https://www.thebell.co.kr/free/content/ArticleView.asp?key=202612111521080760108972", now), true);
+    assert.equal(T.staleUrl("https://www.newspim.com/news/view/20261221000227", now), false);
+    assert.equal(T.staleUrl("https://www.etnews.com/20261220000048", now), false);
+    assert.equal(T.staleUrl("https://www.mt.co.kr/stock/2026/12/21/2026122109061775362", now), false);
+    assert.equal(T.staleUrl("https://www.kjdaily.com/article.php?aid=1797779170695825276", now), false);
+  });
+  test("상장 첫날 공모가 대비 급등은 시장 알림 아님", () => {
+    assert.equal(T.liveMarket("인터엑스, 코스닥 상장 첫 날 공모가 대비 150% 이상 상승", Date.parse("2026-12-21T09:08:00+09:00")), false);
+  });
+  test("중동역은 지정학 아님", () => {
+    assert.notEqual(T.sectorOf("DL이앤씨, 부천 중동역서측 도심복합사업 수주…7595억 규모"), "지정학·유가");
+  });
+});

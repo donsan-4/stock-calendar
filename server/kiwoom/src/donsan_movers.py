@@ -129,17 +129,34 @@ def upload(token, path, text, msg):
     ts = md_targets(token)
     if not ts:
         return
-    _put(ts[0][1], ts[0][2], path, b64, msg)  # 기준 쪽 실패 = 예전처럼 오류
+    # 12-21: 기준 쪽이 실패해도(토큰 한도 등) 다른 쪽엔 올림 → 화면이 예비 경로로라도 최신을 받음. 둘 다 실패해야 오류
+    first_err = None
+    # 12-21: 기준 쪽도 충돌(409 — 같은 순간 다른 수집기가 올림)이면 두 번 더(예전엔 한 번 실패로 끝 → 비공개에 market_amt·kw-pre 빠짐)
+    for i in range(3):
+        try:
+            _put(ts[0][1], ts[0][2], path, b64, msg)
+            first_err = None
+            break
+        except Exception as e:  # noqa: BLE001
+            first_err = e
+            if ("409" not in str(e) and "422" not in str(e)) or i == 2:
+                print(f"({ts[0][0]} 저장소 업로드 실패: {e})")
+                break
+            time.sleep(2 + 2 * i)
+    ok_rest = False
     for name, repo, tok in ts[1:]:  # 다른 쪽은 되는 만큼(충돌이면 두 번 더)
         for i in range(3):
             try:
                 _put(repo, tok, path, b64, msg)
+                ok_rest = True
                 break
             except Exception as e:  # noqa: BLE001
-                if "409" not in str(e) or i == 2:
+                if ("409" not in str(e) and "422" not in str(e)) or i == 2:
                     print(f"({name} 저장소 업로드 실패, 계속: {e})")
                     break
                 time.sleep(2 + 2 * i)
+    if first_err is not None and not ok_rest:
+        raise first_err
 
 
 KST = dt.timezone(dt.timedelta(hours=9))

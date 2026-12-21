@@ -610,6 +610,8 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
     if (sonnet && audit[o.n]?.by === "s" && "prev" in audit[o.n] && W.Radar.canon(to || "") === W.Radar.canon(audit[o.n].prev || "")) continue;
     // 이유엔 '개별'이라 쓰고 카드로 옮기는 모순 답(12-18 현대건설 "기사는 정비수주라 개별" → to 원전)은 버림
     if (to && typeof o.r === "string" && /개별/.test(o.r)) continue;
+    // 12-21 삼성생명 증권·금융→로봇('돌아온 로봇 기대감…현대차그룹 나란히 강세'를 빌려 온 기사 하나로): 남의 기사(via, 제목에 자기 이름 없음)만으로는 다른 카드로 못 옮김
+    if (to && cache[o.n]?.via && !(cache[o.n].title || "").includes(o.n.replace(/\d?우[B-C]?$/, ""))) continue;
     const fx = W.SECTOR_FIX?.[o.n] || W.SECTOR_FIX?.[o.n.replace(/\d?우[B-C]?$/, "")];
     if (fx && hit.cur && W.Radar.canon(fx) === W.Radar.canon(hit.cur)) continue; // 사람이 정한 테마 카드면 안 뺌
     if (fx && to && W.Radar.canon(fx) !== W.Radar.canon(to)) continue; // 사람이 정한 테마와 다른 카드로는 안 옮김(12-16 미래에셋벤처투자 창투사→AI 오류)
