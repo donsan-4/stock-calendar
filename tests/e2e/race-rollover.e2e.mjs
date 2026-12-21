@@ -12,7 +12,8 @@ const snap = (t, a) => ({ t, s: [row(1, 12, a, 18), row(2, 9, a * 0.6, 11), row(
 const day = (date, ts) => ({ date, source: "kiwoom-rest ka10032", unit: "억", snaps: ts.map((t, i) => snap(t, 800 + i * 200)) });
 
 const STUB = `(() => {
-  const get = (p) => { const v = (window.__MD || {})[p]; return v ? Promise.resolve(JSON.parse(JSON.stringify(v))) : Promise.reject(new Error("404 " + p)); };
+  const get0 = (p) => { const v = (window.__MD || {})[p]; return v ? Promise.resolve(JSON.parse(JSON.stringify(v))) : Promise.reject(new Error("404 " + p)); };
+  const get = (p) => (window.__DELAY ? new Promise((ok) => setTimeout(ok, window.__DELAY)).then(() => get0(p)) : get0(p));
   window.dsHead = () => Promise.resolve("stub");
   window.dsMoversSha = () => Promise.resolve("stub");
   window.dsFile = (b, p) => b === "movers-data" ? get(p) : Promise.reject(new Error("404"));
@@ -24,10 +25,11 @@ let S, browser;
 before(async () => { S = serve(); browser = await chromium.launch(); });
 after(async () => { await browser?.close(); S?.close(); });
 
-async function open(url) {
+async function open(url, delay = 0) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "ko-KR", timezoneId: "Asia/Seoul" });
   const prev = day(PREV, ["09:00", "09:30", "10:00"]);
   // 경기 전: 오늘 파일은 아직 금요일 것(키움 서버가 08:00~ 정규장 자료를 안 씀)
+  if (delay) await ctx.addInitScript((ms) => { window.__DELAY = ms; }, delay);
   await ctx.addInitScript((md) => { window.__MD = md; }, { "intraday/latest.json": prev, "intraday/kw-tail.json": prev, [`intraday/${PREV}.json`]: prev });
   const page = await ctx.newPage();
   const errors = [];
@@ -86,6 +88,13 @@ describe("실시간 주도주: 경기 전에 연 화면", () => {
     s = await state(page);
     assert.equal(s.clk, "09:02");
     assert.equal(await page.evaluate(() => document.getElementById("rcAt").min), "480");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+  test("자료 받는 사이 칸이 빠져도(앱이 탭을 다시 그림) JS 오류 없음", async () => {
+    const { ctx, page, errors } = await open("race.html", 2000);
+    await page.evaluate(() => document.querySelector(".rc-wrap").remove()); // 첫 자료가 오기 전에 칸이 빠짐
+    await page.clock.runFor(30000); await page.waitForTimeout(800);
     assert.deepEqual(errors, []);
     await ctx.close();
   });
