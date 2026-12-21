@@ -1,0 +1,22 @@
+name: tmp fix2
+on:
+  push:
+    branches: ["claude/tmp-fix2-*"]
+permissions:
+  contents: read
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          T: ${{ secrets.DATA_TOKEN }}
+        run: |
+          for p in movers/market_amt.json intraday/kw-pre.json; do
+            for i in 1 2 3 4; do
+              curl -sf "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/$p?x=$RANDOM" -o /tmp/f || break
+              sha=$(curl -s -H "Authorization: Bearer $T" "https://api.github.com/repos/donsan-4/stock-data/contents/$p?ref=movers-data" | jq -r .sha)
+              jq -n --arg m "공개와 맞춤 $p" --arg c "$(base64 -w0 /tmp/f)" --arg s "$sha" '{message:$m,branch:"movers-data",content:$c,sha:$s}' > /tmp/b
+              code=$(curl -s -o /tmp/o -w "%{http_code}" -X PUT -H "Authorization: Bearer $T" "https://api.github.com/repos/donsan-4/stock-data/contents/$p" -d @/tmp/b)
+              echo "$p $code"; [ "$code" = 200 ] && break; sleep 3
+            done
+          done
