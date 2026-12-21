@@ -8,6 +8,8 @@
  * 12-20 시세 원자료 비공개: 중계 서버가 p["movers-data"](비공개 저장소 번호)를 주면 movers-data 파일은 중계 서버(/v1/md/<sha>/경로)에서 받음.
  * 12-22: 공개 movers-data 브랜치는 12-21 저녁에 멈춤(tools/md-config.json public=false) → 중계가 잠깐 끊길 때 공개 브랜치로 가면 화면이 옛날 시세로 바뀜.
  *   그래서 movers-data 는 비공개 번호만 씀: 끊기면 마지막으로 받은 번호로, 그것도 없으면 실패(화면은 보던 값 유지, 다음 1분에 다시).
+ * 12-22 아침 08:00~08:05 빈 화면 뒤: 번호를 기기에도 적어 둬(하루) 새로 연 화면도 마지막 시세로 시작, 중계 물음은 한 번 더,
+ *   시세를 못 받으면 10초쯤마다 다시 이어 보고 되면 "ds-back" 이벤트 → 화면들이 1분을 기다리지 않고 바로 다시 받음.
  *   공개로 되돌릴 땐(public=true) 아래 PRIV 를 빈 배열로.
  */
 (() => {
@@ -23,12 +25,16 @@
   const ok40 = (t) => /^[0-9a-f]{40}$/.test(t || "");
   const timeout = (ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
   const isPriv = (b) => PRIV.includes(b);
-  const put = (b, s, p) => { if (ok40(s) && (p || !isPriv(b))) sha[b] = { s, at: Date.now(), ...(p ? { p: 1 } : {}) }; };
+  const KEY = "ds:sha:", DAY = 24 * 3600e3;
+  const saveP = (b, s) => { try { window.localStorage.setItem(KEY + b, JSON.stringify({ s, at: Date.now() })); } catch {} };
+  const savedP = (b) => { try { const j = JSON.parse(window.localStorage.getItem(KEY + b)); return j && ok40(j.s) && Date.now() - j.at < DAY ? j.s : null; } catch { return null; } };
+  const lastP = (b) => sha[b]?.s || savedP(b); // 끊겼을 때 쓸 마지막 비공개 번호
+  const put = (b, s, p) => { if (p && ok40(s) && sha[b]?.s !== s) saveP(b, s); if (ok40(s) && (p || !isPriv(b))) sha[b] = { s, at: Date.now(), ...(p ? { p: 1 } : {}) }; };
 
   const askRelay = () => {
     if (!RELAY || Date.now() < relayOff) return Promise.resolve(false);
-    return relayP || (relayP = fetch(`${RELAY}/v1/head`, { cache: "no-store", signal: timeout(3000) })
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    const ask = (ms) => fetch(`${RELAY}/v1/head`, { cache: "no-store", signal: timeout(ms) }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+    return relayP || (relayP = ask(3000).catch(() => ask(5000))
       .then((j) => { if (!j || !j.b || !Object.values(j.b).some(ok40)) throw 0; Object.keys(j.b).forEach((b) => put(b, j.b[b])); Object.keys(j.p || {}).forEach((b) => put(b, j.p[b], 1)); window.dsRelayOk = Date.now(); return true; })
       .catch(() => { relayOff = Date.now() + 30000; return false; })
       .finally(() => { relayP = null; }));
@@ -46,14 +52,22 @@
   window.dsHead = (b = "movers-data") => {
     const f = fresh(b);
     if (f) return Promise.resolve(f);
-    if (isPriv(b) && Date.now() - (window.dsRelayOk || 0) < 5000) return Promise.resolve(sha[b]?.s || null); // 방금 물었는데 비공개 번호가 없었음
-    return askRelay().then(() => fresh(b) || (isPriv(b) ? sha[b]?.s || null : askApi(b)));
+    if (isPriv(b) && Date.now() - (window.dsRelayOk || 0) < 5000) return Promise.resolve(lastP(b)); // 방금 물었는데 비공개 번호가 없었음
+    return askRelay().then(() => fresh(b) || (isPriv(b) ? lastP(b) : askApi(b)));
   };
   // 파일 받기: 비공개 번호면 중계 서버 → 공개 번호면 raw 고정 주소 → 안 되면 공개 브랜치 raw(movers-data 는 공개로 안 감)
   const pub = (b, path) => fetch(`${RAW}${b}/${path}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r : Promise.reject(r.status)));
   const md = (s, path) => fetch(`${RELAY}/v1/md/${s}/${path}`, { signal: timeout(8000) }).then((r) => (r.ok ? r : Promise.reject(r.status)));
+  let backT = 0, backN = 0;
+  const comeBack = () => {
+    if (backT || backN >= 30) return; // 5분쯤 해 보고 안 되면 화면의 1분 갱신에 맡김
+    backT = setTimeout(() => {
+      backT = 0; backN++; relayOff = 0;
+      askRelay().then((ok) => (ok && fresh("movers-data") ? window.dispatchEvent(new Event("ds-back")) : comeBack()));
+    }, 8000 + Math.random() * 4000);
+  };
   window.dsFile = (b, path, asText) => (isPriv(b)
-    ? window.dsHead(b).then((s) => (s ? md(s, path).catch((e) => (e === 404 ? Promise.reject(404) : md(s, path))) : Promise.reject(0))) // 잠깐 끊긴 것이면 한 번만 더
+    ? window.dsHead(b).then((s) => (s ? md(s, path).catch((e) => (e === 404 ? Promise.reject(404) : md(s, path))) : Promise.reject(0))).then((r) => ((backN = 0), r), (e) => { if (e !== 404) comeBack(); throw e; }) // 잠깐 끊긴 것이면 한 번만 더
     : window.dsHead(b).then((s) => (!s ? Promise.reject(0) : sha[b]?.p && sha[b].s === s ? md(s, path) : fetch(`${RAW}${s}/${path}`).then((r) => (r.ok ? r : Promise.reject(r.status)))))
     // 12-20 성능 테스트: 파일이 없다는 답(404, 휴장일·장 전 '오늘' 파일 등)이면 공개 브랜치로 또 묻지 않음(헛요청 2번 → 1번)
     .catch((e) => (e === 404 ? Promise.reject(404) : pub(b, path))))

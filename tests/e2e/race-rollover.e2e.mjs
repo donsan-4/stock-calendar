@@ -125,4 +125,34 @@ describe("실시간 주도주: 경기 전에 연 화면", () => {
     assert.equal((await state(page)).d, PREV);
     await ctx.close();
   });
+  test("중계가 끊긴 채 열면 빈 칸을 숨기고, 이어지면 1분 안 기다리고 바로 뜸(12-22 아침)", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "ko-KR", timezoneId: "Asia/Seoul" });
+    const page = await ctx.newPage(), errors = [], SHA = "b".repeat(40), H = { "access-control-allow-origin": "*" };
+    let down = true;
+    page.on("pageerror", (e) => errors.push(String(e.message || e)));
+    await page.clock.install({ time: AT });
+    const prev = day(PREV, ["09:00", "09:30", "10:00"]), pre = { date: DAY, snaps: [{ t: "08:00", s: [row(7, 11, 700)] }] };
+    await page.route("**/*", (route) => {
+      const u = route.request().url();
+      if (u.startsWith("http://127.0.0.1")) return route.continue();
+      if (!/workers\.dev/.test(u)) return route.fulfill({ status: 404, body: "" });
+      if (down) return route.abort();
+      if (/v1\/head/.test(u)) return route.fulfill({ headers: H, json: { b: { "movers-data": "a".repeat(40) }, p: { "movers-data": SHA } } });
+      if (/v1\/ls/.test(u)) return route.fulfill({ headers: H, json: [`${PREV}.json`] });
+      if (/kis-pre/.test(u)) return route.fulfill({ headers: H, json: pre });
+      if (/latest|tail|2026-12-18\.json/.test(u) && !/radar/.test(u)) return route.fulfill({ headers: H, json: prev });
+      return route.fulfill({ status: 404, headers: H, body: "{}" });
+    });
+    await page.goto(`${S.base}/race.html`);
+    await page.waitForTimeout(1500);
+    const vs = () => page.evaluate(() => document.getElementById("rcVs").offsetParent !== null);
+    assert.equal(await vs(), false, "빈 VS 칸이 보임");
+    assert.match(await page.evaluate(() => document.getElementById("rcEmpty").textContent), /다시 받는 중/);
+    down = false;
+    await page.clock.runFor(13000); await page.waitForTimeout(1200);
+    assert.equal((await state(page)).d, DAY); assert.equal(await vs(), true);
+    assert.match(await page.evaluate(() => document.getElementById("rcA").innerText), /가짜종목7/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
 });

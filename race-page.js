@@ -302,8 +302,10 @@
       for (const name of await (window.dsList ? window.dsList("intraday") : fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data").then((r) => (r.ok ? r.json() : [])).then((a) => a.map((x) => x.name)))) { const mm = name.match(/^(\d{4}-\d{2}-\d{2})\.json$/); if (mm) out.add(mm[1]); }
     } catch {}
     // 목록 API 한도(IP당 시간 60번)에 걸리면 최근 평일 15일로(없는 날은 열 때 '자료 없음')
-    if (out.size < 2) for (let i = 1, n = 0; n < 15 && i < 30; i++) { const x = new Date(Date.now() + 9 * 3600e3 - i * 864e5); const w = x.getUTCDay(); if (w && w < 6) { out.add(x.toISOString().slice(0, 10)); n++; } }
-    return (CACHE.days = [...out].sort().reverse()).slice();
+    const guess = out.size < 2; // 목록을 못 받았으면 어림한 날짜는 기억하지 않음(다음에 다시 물음)
+    if (guess) for (let i = 1, n = 0; n < 15 && i < 30; i++) { const x = new Date(Date.now() + 9 * 3600e3 - i * 864e5); const w = x.getUTCDay(); if (w && w < 6) { out.add(x.toISOString().slice(0, 10)); n++; } }
+    const l = [...out].sort().reverse(); if (!guess) CACHE.days = l;
+    return l.slice();
   }
 
   // ── 조작: 날짜·되감기·다시보기 ─────────────────────────────
@@ -316,10 +318,12 @@
     // 12-21 smoke "Cannot set properties of null": 자료 받는 사이 앱이 탭을 다시 그려 이 칸이 빠지면(새 칸은 새 boot가 맡음) 여기서 멈춤
     if (!trk.isConnected) return;
     $("rcEmpty").hidden = ok;
+    const bare = (on) => trk.closest(".rc-wrap")?.classList.toggle("rc-none", on); // 보여 줄 자료가 하나도 없으면 빈 칸(VS·막대·경기장)을 숨김(12-22)
+    bare(false);
     if (!ok) {
       // 오늘 경기 전(08:00 전)·휴장: 마지막 경기 결과를 보여 줌
-      if (d === kDay()) { let p = null; for (const x of DAYS.filter((y) => y < d).slice(0, 5)) if (await loadDay(x)) { p = x; break; } if (!trk.isConnected) return; if (p) { cur = p; sel.value = p; $("rcEmpty").hidden = false; $("rcEmpty").textContent = "오늘 경기는 08:00(NXT 프리)에 시작해요. 아래는 지난 경기예요."; } else { $("rcEmpty").textContent = "자료가 없어요."; return; } }
-      else { $("rcEmpty").textContent = "이 날은 자료가 없어요."; return; }
+      if (d === kDay()) { let p = null; for (const x of DAYS.filter((y) => y < d).slice(0, 5)) if (await loadDay(x)) { p = x; break; } if (!trk.isConnected) return; if (p) { cur = p; sel.value = p; $("rcEmpty").hidden = false; $("rcEmpty").textContent = "오늘 경기는 08:00(NXT 프리)에 시작해요. 아래는 지난 경기예요."; } else { cur = null; bare(true); $("rcEmpty").textContent = "시세를 다시 받는 중이에요. 이어지면 바로 보여 드려요."; return; } }
+      else { bare(true); $("rcEmpty").textContent = "이 날은 자료가 없어요."; return; }
     } else cur = d;
     resetLanes(); drawLines();
     const lastM = S[S.length - 1].m;
@@ -396,13 +400,15 @@
       const d = kDay();
       if (!DAYS.includes(d)) { DAYS.unshift(d); sel.insertAdjacentHTML("afterbegin", `<option value="${d}">${dLabel(d)}${EMB ? "" : " 오늘"}</option>`); }
       if (await loadDay(d)) { sel.value = d; await open(d); }
-      else if (cur) await loadDay(cur); // 아직 경기 전이면 보던 지난 경기 자료로 되돌림
+      else if (!cur) await open(d); // 아무것도 못 받았던 화면: 지난 경기라도 다시 시도
+      else await loadDay(cur); // 아직 경기 전이면 보던 지난 경기 자료로 되돌림
       return;
     }
     if (cur !== kDay()) return;
     if (await loadDay(cur)) { TC = colors(); const lastM = S[S.length - 1].m; at.min = D.st; at.max = Math.max(lastM, D.st + 1); ticks(); render(lastM); }
   }
   const tmr = setInterval(refresh, 60000);
+  window.addEventListener("ds-back", refresh); // 끊겼던 중계가 다시 이어지면 바로(relay.js)
 
   (async () => {
     DAYS = await dates();

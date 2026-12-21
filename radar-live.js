@@ -583,5 +583,6 @@
   window.addEventListener("kis-data", (e) => { const n = newer(KIS, e.detail); if (n !== KIS) { KIS = n; if (document.getElementById("rdLive")) render(); } });
   window.addEventListener("vr-data", () => { if (FILE && atIdx < 0 && !DAY && html) { html = compose(); paint(); } });
   window.renderRadarLive = render;
+  window.addEventListener("ds-back", () => { if (document.getElementById("rdLive") && !document.hidden) render(); });
   setInterval(() => { if (document.getElementById("rdLive") && !document.hidden) render(); }, 60000);
 })();
