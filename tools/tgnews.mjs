@@ -303,7 +303,7 @@ const sectorList = () => SECTORS_ || (SECTORS_ = [
 //  '보안관'·'현대차증권'·'170억달러' 같은 다른 뜻은 빼기
 const LIVE_FIX = {
   "바이오": "(?<![가-힣])바이오", "보안": "보안(?!관)", "현대차": "현대차(?!증권|證)", "달러": "원·?달러|강달러|약달러|달러 ?(강세|약세|인덱스)",
-  "코인": "(?<![가-힣])코인", "항공사": "항공사(?!업)", "이란": "(?<![가-힣])이란(?![가-힣])|이란[과의은이에산]", "통상": "통상(?!적|임금)", "파운드리": "(?<!바이오 ?)파운드리",
+  "코인": "(?<![가-힣])코인", "항공사": "항공사(?!업)", "이란": "(?<![가-힣])이란(?![가-힣])|이란[과의은이에산]", "통상": "통상(?!적|임금)", "중동": "중동(?!역|구|신도시)", "파운드리": "(?<!바이오 ?)파운드리",
 };
 function liveWord(w) {
   if (LIVE_FIX[w]) return LIVE_FIX[w];
@@ -620,6 +620,36 @@ export function liveGood(t) {
   if (kind === "주주환원") return amt >= 1000 ? kind : null;
   return big ? kind : null; // 빅네임 협력: 국내 상장사 + 빅네임
 }
+// ── 2026-12-21 사용자 "텔레방 뉴스보면 건설사 수주밖에 안 뜨는 거 같은데" ──
+// 그날 낮 텔방 재료 7건 중 5건이 '수주'였는데 새 계약이 아니라 누적·잔고·기획 기사였음
+//  ('GS건설 도시정비 수주 11조 돌파', 'LS전선 수주 10조 시대', '비에이치아이 수주잔고 2조·수주 가시성', 'HD건설기계 1조 수주의 의미', 'K바이오 기술수출 22조 시대')
+//  + 국내 아파트·정비사업 도급(HS화성 아파트 1공구, DL이앤씨 도심복합)은 건설사 일상 수주라 주가 재료가 아님
+//  + 며칠 지난 기사가 네이버에 다시 올라와 새 기사처럼 나감(대우건설 12-18 기사, 더벨 12-11 기사)
+const TG_TALLY = /누적|잔고|돌파|신기록|역대 ?최대|사상 ?(첫|최대)|창사 ?이래|시대|의미|가시성|청신호|성장 ?\d ?막|비전|연간|올해 ?(누적|수주|수출)|\d+ ?년 ?(연속|만)|목표 ?(초과|달성|넘)|쌍끌이|잇단|낭보|행진/;
+const TG_HOUSING = /재건축|재개발|도시정비|정비사업|도심복합|아파트|공동주택|주택|리모델링|가로주택|오피스텔|지식산업센터|주상복합|공구/;
+const TG_ORDERISH = /수주|수출|공급|계약|도급|납품|기술 ?이전|기술 ?수출/;
+export function tgNoise(t) {
+  if (TG_ORDERISH.test(t) && TG_TALLY.test(t)) return "누적·기획";
+  if (/수주|도급|시공|계약/.test(t) && TG_HOUSING.test(t)) return "주택 도급";
+  if (/\[(더벨|기획|분석|이슈|심층|인사이트|마켓인사이트)[^\]]*\]/.test(t)) return "기획";
+  if (/목표 ?주가|목표가|투자의견/.test(t)) return "목표가";
+  // 총수·CEO 말('구광모, AI 시대 빅테크 지목…핵심은 협력과 속도')은 계약이 아님
+  if (/지목|강조|당부|주문했|메시지|핵심은|화두/.test(t)) return "발언";
+  return null;
+}
+// 주소에 박힌 기사 날짜(sentv202612180162, key=202612111521…, /2026/12/21/)가 어제보다 앞이면 지난 기사
+export function urlDate(url) {
+  for (const m of String(url).matchAll(/(20\d\d)[\/-]?(0[1-9]|1[0-2])[\/-]?(0[1-9]|[12]\d|3[01])/g)) return `${m[1]}-${m[2]}-${m[3]}`;
+  return null;
+}
+export function staleUrl(url, now = Date.now()) {
+  const d = urlDate(url);
+  if (!d) return false;
+  const y = new Date(now + 9 * 3600e3 - 864e5).toISOString().slice(0, 10), next = new Date(now + 9 * 3600e3 + 864e5).toISOString().slice(0, 10);
+  return d < y && d >= "2020-01-01" && d <= next;
+}
+// 같은 업종 재료는 하루 2건까지(한 업종이 방을 덮지 않게)
+const TG_SECTOR_MAX = 2;
 // ── 2026-12-03 사용자 선택: 번개맞은뉴스(t.me/stock_messenger4, 8/1~12/3 1,351개) 분석 → '재료'에 더해 두 갈래 추가 ──
 // 큰 흐름: 회사 이름이 없어도 빅네임·주도테마 이야기 + 실제 진전(등장·공개·최초·조원 투자·준공…). 추측(기대·수혜·전망·검토)·목표가는 계속 뺌. 하루 5건, 1시간 간격, 테마당 하루 1건
 const FLOW_SUBJ = /휴머노이드|로봇|우주|위성|발사체|저궤도|HBM|데이터센터|양자|원전|SMR|전고체|자율주행|AI ?반도체|AI ?칩|GPU|방산|조선|LNG|변압기|전력망|디스플레이|유리기판|CPO|피지컬 ?AI|AI 모델/;
@@ -659,7 +689,7 @@ const MKT_FX = /(환율|원·달러|원달러)[^…]{0,14}?[\d,]{5}(?:\.\d+)?\s?
 const MKT_COIN = /(비트코인|이더리움|가상자산|암호화폐)[^…]{0,20}?(\d+(?:\.\d+)?)%[^…]{0,12}?(급락|급등|폭락|폭등|하락|상승|빠져|올라)/;
 const MKT_POLICY = /(증안펀드|증시안정).{0,12}(투입|가동|집행|출동)|공매도 (전면 )?(금지|재개)|거래 ?중단|매매 ?정지/;
 export function liveMarket(t, now = Date.now()) {
-  if (JUNK.test(t) || /\?|칼럼|기고|사설|인터뷰|ETF|펀드 수익|입성|상장 첫날|새내기|공모주|\[마감시황\]|\[[^\]]*식후\]/.test(t)) return false;
+  if (JUNK.test(t) || /\?|칼럼|기고|사설|인터뷰|ETF|펀드 수익|입성|상장 ?첫 ?날|상장 ?첫 ?거래|공모가|새내기|공모주|\[마감시황\]|\[[^\]]*식후\]/.test(t)) return false;
   // 사이드카·서킷은 '발동' 낱말이 없어도('코스피·코스닥 시장 매도 사이드카…') 잡음 — 2026-12-04 15:02 놓침
   if (MKT_HALT.test(t) && /발동|해제|\[속보\]|매도 ?사이드카|매수 ?사이드카|서킷 ?브레이커/.test(t)) return true;
   if (IMP_SPEC.test(t) || /전망|분석|진단|왜|이유|랠리|까지|에도|미지수|분수령|신중론|함구령|약정|모은|시도|\[[^\]]*\]/.test(t)) return false;
@@ -773,7 +803,7 @@ async function live(outFile, oldFile) {
     // 2026-12-03 사용자 '바로보내 그냥': 기준 통과 기사는 모두 보냄. TG_STRONG_ONLY=1 이면 강한 것만
     if (process.env.TG_STRONG_ONLY === "1" && !liveStrong(c)) continue;
     // 2026-12-03 사용자 승인: 나온 지 10분 넘은 기사는 안 보냄(밀린 기사 몰아 보내기 방지), 통과 기준 상향, 같은 사건은 첫 기사 1건만
-    if (now - c.t > LIVE_MAX_AGE) continue;
+    if (now - c.t > LIVE_MAX_AGE || staleUrl(c.url, now)) continue;
     // 재료(회사+사건) → 시장 상황 → 큰 흐름 순. 어느 것도 아니면 앱 당일뉴스 기록에만
     const todays = st.sent.filter((x) => !x.dry);
     // 낮엔 '확 드는' 재료만(liveGood), 밤엔 기존대로 빅네임·1,000억 넘는 재료
@@ -785,7 +815,7 @@ async function live(outFile, oldFile) {
       if (todays.filter((x) => x.lane === "내러티브" && !x.night).length < NARR_DAILY && newsWorthy(c.title, pool, narr)) lane = "내러티브";
       else narr = null;
     }
-    if (!lane && (night ? liveImportant(c.title) : liveGood(c.title))) lane = "재료";
+    if (!lane && (night ? liveImportant(c.title) : liveGood(c.title)) && !tgNoise(c.title) && !(c.sector !== "기타" && todays.filter((x) => x.lane === "재료" && x.sector === c.sector).length >= TG_SECTOR_MAX)) lane = "재료";
     if (night) {
       // 밤엔 시장 알림, 빅네임 재료, 1,000억 넘는 재료만
       if (lane === "재료" && !(BIG.test(c.title) || bigMoney(c.title))) lane = null;
