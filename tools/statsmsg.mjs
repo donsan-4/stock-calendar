@@ -28,7 +28,9 @@ const text = [
   ...(last.cast_play ? [`시황 캐스트 누름 ${n(last.cast_play)}, 25% ${n(last.cast_q1 || 0)}, 절반 ${n(last.cast_half || 0)}, 75% ${n(last.cast_q3 || 0)}, 끝까지 ${n(last.cast_end || 0)}`] : []),
 ].join("\n");
 
-const api = (m, body) => fetch(`https://api.telegram.org/bot${BOT}/${m}`, { method: "POST", body }).then(async (r) => { const j = await r.json(); if (!j.ok) throw new Error(m + " " + JSON.stringify(j)); return j; });
+// 12-22: 텔레그램 연결이 잠깐 안 되면(ETIMEDOUT·ENETUNREACH) '수집 실패' 알림이 가던 것 → 연결 실패만 세 번까지 다시
+const post = async (url, body, n = 3) => { for (let i = 1; ; i++) { try { return await fetch(url, { method: "POST", body }); } catch (e) { if (i >= n) throw e; await new Promise((r) => setTimeout(r, i * 5000)); } } };
+const api = (m, body) => post(`https://api.telegram.org/bot${BOT}/${m}`, body).then(async (r) => { const j = await r.json(); if (!j.ok) throw new Error(m + " " + JSON.stringify(j)); return j; });
 const fd = new FormData();
 fd.append("chat_id", CHAT);
 fd.append("caption", text);
