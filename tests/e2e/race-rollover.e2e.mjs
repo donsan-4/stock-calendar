@@ -91,6 +91,27 @@ describe("실시간 주도주: 경기 전에 연 화면", () => {
     assert.deepEqual(errors, []);
     await ctx.close();
   });
+  test("12-22: 시작 안내는 08:00, 첫 자료가 오면 입장 종목이 없어도 오늘 화면(지난 결과 숨김), 08:00 값부터 바로 기록", async () => {
+    const { ctx, page, errors } = await open("race.html");
+    const msg = () => page.evaluate(() => document.getElementById("rcEmpty").textContent);
+    assert.match(await msg(), /08:00\(NXT 프리\)에 시작/);
+    assert.equal(await page.evaluate(() => document.getElementById("rcEnd").hidden), false);
+    const pre = (snaps) => page.evaluate((p) => { window.__MD["intraday/kis-pre.json"] = p; }, { date: DAY, unit: "억", snaps });
+    await pre([{ t: "08:00", s: [row(8, 1, 900)] }]);
+    await page.clock.runFor(2 * 60000); await page.waitForTimeout(800);
+    const s = await state(page);
+    assert.equal(s.d, DAY); assert.equal(s.empty, true); assert.equal(s.clk, "08:00");
+    assert.equal(await page.evaluate(() => document.getElementById("rcEnd").hidden), true, "지난 경기 결과가 남아 있음");
+    assert.match(await page.evaluate(() => document.getElementById("rcA").innerText), /대기 중/);
+    assert.match(await page.evaluate(() => document.getElementById("rcThb").innerText), /500억 \+ 8% 넘은 종목 없음/);
+    await pre([{ t: "08:00", s: [row(7, 16, 700)] }, { t: "08:03", s: [row(7, 21, 900)] }]);
+    await page.clock.runFor(2 * 60000); await page.waitForTimeout(800);
+    assert.equal((await state(page)).d, DAY);
+    const log = await page.evaluate(() => document.getElementById("rcLog").innerText);
+    assert.match(log, /08:00/); assert.match(log, /08:03/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
   test("자료 받는 사이 칸이 빠져도(앱이 탭을 다시 그림) JS 오류 없음", async () => {
     const { ctx, page, errors } = await open("race.html", 2000);
     await page.evaluate(() => document.querySelector(".rc-wrap").remove()); // 첫 자료가 오기 전에 칸이 빠짐
