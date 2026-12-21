@@ -200,7 +200,9 @@ export const TREE = [
       { id: "live", name: "지금 접속(최근 2분 안 기기)", run: async (c) => {
         const l = await hub(c.env).live(c.now);
         const at = l.peakAt ? new Date(l.peakAt + 9 * 3600e3).toISOString().slice(11, 16) : "";
-        return { lv: "ok", v: `${l.now}명 · 오늘 최고 ${l.peak || 0}명${at ? ` (${at})` : ""}${l.warm ? "" : " · 방금 세기 시작"}` };
+        const best = (l.hist || []).reduce((b, x) => (!b || x.n > b.n ? x : b), null);
+        const rec = best ? ` · 지난 최고 ${best.n}명(${best.day.slice(5).replace("-", ".")})` : "";
+        return { lv: "ok", v: `${l.now}명 · 오늘 최고 ${l.peak || 0}명${at ? ` (${at})` : ""}${rec}${l.warm ? "" : " · 방금 세기 시작"}` };
       } },
     ] },
     { id: "quota", name: "요청량(유료 요금제)", items: [
@@ -440,6 +442,7 @@ export const TREE = [
 // 기기 = (한국 날짜 + IP + 브라우저 정보)의 SHA-256 앞 12자리. 원래 IP·정보는 어디에도 안 남기고, 짧은 번호도 Watch 메모리에만 2분 둠(저장소엔 숫자만)
 // 요청마다 Watch 를 부르면 무료 한도(하루 10만)를 먹으니 서버 조각(isolate)마다 모아서 20초에 한 번만 넘김
 const LIVE_MS = 2 * 60e3;
+const PEAK_KEEP = 730; // 날짜별 최고 동시접속은 2년치까지
 let pend = new Set(), pendN = 0, flushAt = 0;
 async function devId(req, day) {
   const ip = req.headers.get("CF-Connecting-IP") || "";
@@ -520,6 +523,14 @@ export class Watch extends DurableObject {
     const n = this.liveCount(now);
     const day = kst(now).day;
     const pk = (await this.ctx.storage.get("peak")) || {};
+    // 12-21 사용자 "쌓아줘": 날이 바뀌면 전날 최고치를 날짜별 기록(peaks)에 한 줄 남김(스트레스 테스트·광고 자료용)
+    if (pk.day && pk.day !== day) {
+      const hist = (await this.ctx.storage.get("peaks")) || [];
+      if (!hist.some((x) => x.day === pk.day)) {
+        hist.push({ day: pk.day, n: pk.n, at: pk.at });
+        await this.ctx.storage.put("peaks", hist.slice(-PEAK_KEEP));
+      }
+    }
     if (pk.day !== day || n > pk.n) await this.ctx.storage.put("peak", { day, n: pk.day === day ? Math.max(n, pk.n) : n, at: now });
   }
   liveCount(now) {
@@ -532,7 +543,10 @@ export class Watch extends DurableObject {
     const pk = (await this.ctx.storage.get("peak")) || {};
     const today = pk.day === kst(now).day;
     const rq = (await this.ctx.storage.get("reqs")) || {};
-    return { now: this.liveCount(now), peak: today ? pk.n : 0, peakAt: today ? pk.at : 0, warm: !!this.seen, reqs: rq.day === new Date(now).toISOString().slice(0, 10) ? rq.n : 0 };
+    const hist = (await this.ctx.storage.get("peaks")) || [];
+    // 아직 하루가 안 넘어가 기록에 못 들어간 지난 최고치도 같이 보여 줌
+    if (pk.day && !today && !hist.some((x) => x.day === pk.day)) hist.push({ day: pk.day, n: pk.n, at: pk.at });
+    return { now: this.liveCount(now), peak: today ? pk.n : 0, peakAt: today ? pk.at : 0, warm: !!this.seen, reqs: rq.day === new Date(now).toISOString().slice(0, 10) ? rq.n : 0, hist };
   }
   async last() { return (await this.ctx.storage.get("last")) || null; }
   async events() { return (await this.ctx.storage.get("events")) || []; }
