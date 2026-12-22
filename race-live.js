@@ -6,7 +6,7 @@
  *  12-19 사용자: 실시간 주도테마·실시간 주도주는 무료 베타, 추후 유료 전환 예정을 미리 알림
  */
 (() => {
-  const V = "20261222-rest"
+  const V = "20261222-ordw"
   let loading = null;
   // 스타일이 먼저 붙어야 이름표 폭을 재서 경기장 안에 맞춤(안 그러면 끝 이름표가 칸 밖으로 잘림)
   function deps() {
@@ -27,7 +27,7 @@
       <div class="th">지금 돈이 가는 테마</div>
       <div id="rcThb"></div>
       
-      <p class="rc-ord">순위 : 15%+1,500억 먼저, 그다음 8% 이상 중 대금 순</p>
+      <p class="rc-ord">순위 : 15%+1,500억 먼저, 그다음 8% 이상 중 거래대금 순</p>
       <div class="track" id="rcTrk"><div class="toast" id="rcToast"></div></div>
     </div>
     <div class="rc-log card"><h4>경기 기록</h4><div id="rcLog"></div></div>
