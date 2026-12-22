@@ -362,7 +362,7 @@ async function main() {
     // 2026-12-13 사용자 결정: 최종 30건은 Claude가 고름(tools/newspick.mjs). 실패하면 위 규칙 결과 그대로
     try {
       const ai = await aiPick(f.ranked, { date, moved, hot: lead?.hot || [] });
-      if (ai) { shown = ai.news; bigDay = ai.big; aiInfo = { groups: ai.groups, shortlist: ai.shortlist, a: ai.a, n: ai.news.length, short: ai.short.map((x) => ({ g: x.g, n: x.n, title: x.title })) }; }   // 12-17: short = 최종 후보(놓친 기사가 1차·최종 어디서 빠졌는지 다시 볼 수 있게)
+      if (ai) { shown = ai.news; bigDay = ai.big; aiInfo = { groups: ai.groups, shortlist: ai.shortlist, a: ai.a, n: ai.news.length, ...(ai.us ? { us: ai.us } : {}), short: ai.short.map((x) => ({ g: x.g, n: x.n, title: x.title })) }; }   // 12-17: short = 최종 후보(놓친 기사가 1차·최종 어디서 빠졌는지 다시 볼 수 있게)
       else console.log("Claude 선별 없음 — 규칙 결과로 올림");
     } catch (e) { console.log("Claude 선별 실패 — 규칙 결과로 올림", e.message); }
   } catch (e) { console.log("실시간 기록 못 읽음 — 테마 묶음 수집분으로 채움", e.message); }

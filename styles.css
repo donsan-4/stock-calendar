@@ -3011,6 +3011,35 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 #viewRank .vr-h { box-sizing: border-box; min-height: 40px; padding: 5px 6px 5px 14px; border-radius: 12px; }
 /* 날짜 줄 글씨 한 단계 작게·연하게 — 빨간 바가 주인공 (12-07 밤 사용자 A안 "너무 튀는데") */
 #detail .d-head h2, .ix-dh h2 { font-size: 15px; font-weight: 600; color: var(--text-2); }
+/* 지수·수급 한눈에(12-22 사용자 "한눈에, 컴팩트하게"): 이 탭만 간격·그래프 높이를 줄여 스크롤을 덜 하게(384px 폰에서 1,800 → 1,070px쯤) */
+.ix { --sec-gap: 14px; --title-gap: 6px; }
+.ix > .ix-dh { margin: 2px 0 8px; }
+.ix > .ix-h { gap: 2px 8px; }
+.ix > .ix-h h3 { font-size: 16px; }
+.ix-v { font-size: 18px; }
+.ix-card { padding: 9px 12px 8px; }
+.ix-leg { align-items: baseline; gap: 12px; margin: 0 0 2px; white-space: nowrap; }
+.ix-leg b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ix-leg small { margin-left: -6px; font-size: 11px; font-weight: 500; color: var(--muted); }
+.ix-u { display: inline-flex; align-items: center; gap: 5px; }
+.ix-u .bgk { width: 12px; height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 22%, transparent); border-top: 1.5px solid color-mix(in srgb, var(--muted) 55%, transparent); }
+.ix > .ix-h .ix-seg.sm { align-self: center; margin: 0 0 0 auto; padding: 2px; }
+.ix > .ix-h .ix-seg.sm button { padding: 3px 9px; font-size: 11.5px; }
+.ix-tb { margin: 0 0 4px; }
+.ix-r { grid-template-columns: 56px repeat(3, 1fr); padding: 2px; border-top: 0; }
+.ix-r.hd { padding: 0 2px; }
+.ix-r.net > b { font-size: 16px; }
+.ix-cpg { margin: 4px -4px 0; padding: 2px 4px; }
+.ix-r.cp small { margin-top: 0; font-size: 10px; line-height: 1.2; }
+.ix-more { margin-top: 4px; }
+.ix-more summary { padding: 3px 2px; font-size: 11.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.ix-cp { gap: 5px; margin-top: 0; }
+.ix-cr { grid-template-columns: 26px 78px 1fr 44px; gap: 6px; }
+.ix-cg { margin: 0; font-size: 11.5px; }
+.ix-cb { height: 8px; }
+.ix-cax { margin-bottom: -2px; }
+.ix-cnote { margin-top: 6px; }
+.ix > .ix-note { margin-top: -4px; }
 /* 뉴스 급증 줄이 재료 성격 아래(상세 안)로 들어옴 (12-07 밤) */
 #detail #newsHot { max-width: none; margin: 0; padding: 0; }
 /* 조회순위 긴 이름도 글씨 크기는 그대로(13px), 자간만 좁혀서 — 혼자 작아 보이던 것 (12-07 밤 사용자) */

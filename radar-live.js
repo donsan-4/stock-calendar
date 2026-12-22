@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261222-why2";
+  const V = "20261222-ios";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -587,5 +587,6 @@
   window.addEventListener("vr-data", () => { if (FILE && atIdx < 0 && !DAY && html) { html = compose(); paint(); } });
   window.renderRadarLive = render;
   window.addEventListener("ds-back", () => { if (document.getElementById("rdLive") && !document.hidden) render(); });
+  document.addEventListener("visibilitychange", () => { if (document.getElementById("rdLive") && !document.hidden) render(); }); // 다른 앱에서 돌아오면 바로(12-22)
   setInterval(() => { if (document.getElementById("rdLive") && !document.hidden) render(); }, 60000);
 })();

@@ -26,7 +26,6 @@
 .rc-wrap .vsx { font-size: 13px; font-weight: 800; color: var(--muted); text-align: center; padding-top: 22px; }
 .rc-wrap .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; margin-top: 5px; background: rgba(0,0,0,.05); color: var(--muted); }
 .rc-wrap .badge.s2 { background: #e6eefc; color: #2b5bb8; } .rc-wrap .badge.s3 { background: #fdf1d8; color: #9a6400; } .rc-wrap .badge.s4 { background: var(--solid); color: var(--on-solid); }
-.rc-wrap .badge.nw { background: #f1ecfb; color: #6b46c1; margin-left: 4px; }
 :root[data-theme="dark"] .rc-wrap .badge { background: rgba(255,255,255,.07); }
 :root[data-theme="dark"] .rc-wrap .badge.s2 { background: #16233d; color: #8fb3f5; } :root[data-theme="dark"] .rc-wrap .badge.s3 { background: #33270f; color: #f0c46a; } :root[data-theme="dark"] .rc-wrap .badge.s4 { background: var(--solid); color: var(--on-solid); }
 .rc-wrap .dbar { position: relative; height: 16px; margin-top: 10px; background: rgba(0,0,0,.045); border-radius: 4px; }
@@ -127,6 +126,11 @@
 /* 12-19 사용자 "5등까지 한 화면에": 앱 칸은 줄 간격 48px·이름표 작게·시간 막대 한 줄 */
 .rc-emb .track { height: 246px; }
 .rc-emb .lane { height: 42px; }
+/* 12-22 상장 첫날 종목: 순위 밖 맨 아랫줄. 등락률 기준이 달라 점·꼬리 없이 이름표만, 구역·선은 5등 줄까지만 */
+.rc-wrap .track.has-new { height: 382px; } .rc-emb .track.has-new { height: 278px; }
+.rc-wrap .track.has-new .zone, .rc-wrap .track.has-new .vl { bottom: 46px; } .rc-emb .track.has-new .zone, .rc-emb .track.has-new .vl { bottom: 32px; }
+.rc-wrap .lane.new .tail, .rc-wrap .lane.new .dot { display: none; }
+.rc-wrap .lane.new .pill { top: 2px; margin-left: 9px; } .rc-wrap .lane.new .lrk { font-size: 11px; width: 24px; white-space: nowrap; }
 .rc-emb .pill { top: 20px; padding: 0 7px; font-size: 11px; line-height: 18px; }
 .rc-emb .pill .a { font-size: 10.5px; }
 .rc-emb .rc-vs { padding: 12px 14px 10px; }
@@ -153,8 +157,7 @@
 .rc-emb .side.r .nmr { flex-direction: row-reverse; }
 .rc-emb .nmr .nm { min-width: 0; flex: 0 1 auto; }
 .rc-emb .nmr .dbar { flex: none; width: 46px; margin-top: 2px; }
-/* 12-19 사용자 "최대한 쓸데없는 걸 다 빼": 앱 칸은 신규 상장 배지(테마 줄에 이미 '신규상장')·설명 글 뺌 */
-.rc-emb .rc-vs .badge.nw { display: none; }
+/* 12-19 사용자 "최대한 쓸데없는 걸 다 빼": 앱 칸은 설명 글 뺌 */
 .rc-emb .tl + .track, .rc-emb #rcThb { margin-bottom: 10px; }
 /* 12-19 사용자 캡처: 2등 이름 '한국정보...' 잘림 → 일봉 막대는 '1등 · 테마' 줄 옆으로, 이름은 한 줄 전부 */
 .rc-emb .nmr .rk { min-width: 0; flex: 0 1 auto; }
@@ -173,3 +176,27 @@
 .rc-wrap .ev .tg.on { color: inherit; font-weight: 800; }
 /* 자료를 하나도 못 받았을 때 빈 칸 숨김(12-22) */
 .rc-wrap.rc-none :is(.rc-vs, .rc-ctl, .rc-box, .rc-log, .rc-end) { display: none; }
+/* 12-22 사용자 캡처: 경기 기록 끝 '20%+2,000억 돌파'가 …으로 잘림 → 자리가 모자라면 단계 표시만 통째로 다음 줄(종목명 밑)로 */
+.rc-wrap .ev { white-space: normal; overflow: visible; padding-left: 46px; }
+.rc-wrap .ev .tm { display: inline-block; width: 46px; margin: 0 0 0 -46px; }
+.rc-wrap .ev b, .rc-wrap .ev em, .rc-wrap .ev .am, .rc-wrap .ev .tg { white-space: nowrap; }
+.rc-wrap .ev .tg { display: inline-block; }
+@media (max-width: 420px) {
+  .rc-wrap .ev { font-size: 13px; } .rc-wrap .ev .tg { font-size: 11px; margin-left: 3px; }
+  .rc-wrap .toast { gap: .5em; padding: 0 .9em; } /* 글씨를 줄이면 여백도 같이 줄게 em */
+}
+@media (max-width: 380px) { /* 갤럭시 360px: 다섯 글자 종목까지 한 줄에 */
+  .rc-wrap .ev { font-size: 12.5px; letter-spacing: -.3px; padding-left: 39px; } .rc-wrap .ev .tm { width: 39px; margin-left: -39px; }
+  .rc-wrap .ev em, .rc-wrap .ev .am { margin-left: 0; } .rc-wrap .ev .tg { font-size: 10.5px; margin-left: 1px; }
+}
+/* 12-22 사용자 "대금이랑 준결승이 같은 글씨색이라 구분 안 됨" → 단계 표시는 연한 회색 칩, 돌파·역전만 한 단계 진하게 */
+.rc-wrap .ev .tg { background: rgba(0,0,0,.05); color: var(--text-2, #374151); border-radius: 5px; padding: 0 5px; line-height: 1.5; }
+.rc-wrap .ev .tg.on { background: rgba(0,0,0,.1); color: var(--text); }
+:root[data-theme="dark"] .rc-wrap .ev .tg { background: rgba(255,255,255,.08); }
+:root[data-theme="dark"] .rc-wrap .ev .tg.on { background: rgba(255,255,255,.18); }
+@media (max-width: 380px) { .rc-wrap .ev .tg { padding: 0 4px; letter-spacing: -.5px; } }
+
+/* 12-22 아이폰 앱(window.DS_NATIVE → html.ds-ios)에서는 BETA·유료 전환 예정 표시 숨김: 애플 심사 지침 2.2(베타는 스토어 X). 웹·안드로이드는 그대로 */
+.ds-ios .rl-h .bt, .ds-ios .rl-pay, .ds-ios .rc-beta { display: none !important; }
+/* 12-22 사용자 "AP가 왜 3등이지, 사람들이 의아해하지 않을까": 순위표 위에 순위 기준 한 줄 */
+.rc-wrap .rc-ord { margin: 10px 4px 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); word-break: keep-all; }

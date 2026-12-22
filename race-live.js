@@ -6,7 +6,7 @@
  *  12-19 사용자: 실시간 주도테마·실시간 주도주는 무료 베타, 추후 유료 전환 예정을 미리 알림
  */
 (() => {
-  const V = "20261222-back"
+  const V = "20261222-ordw"
   let loading = null;
   // 스타일이 먼저 붙어야 이름표 폭을 재서 경기장 안에 맞춤(안 그러면 끝 이름표가 칸 밖으로 잘림)
   function deps() {
@@ -27,11 +27,12 @@
       <div class="th">지금 돈이 가는 테마</div>
       <div id="rcThb"></div>
       
+      <p class="rc-ord">순위 : 15%+1,500억 먼저, 그다음 8% 이상 중 거래대금 순</p>
       <div class="track" id="rcTrk"><div class="toast" id="rcToast"></div></div>
     </div>
     <div class="rc-log card"><h4>경기 기록</h4><div id="rcLog"></div></div>
     <div class="rc-end card" id="rcEnd" hidden></div>
-    <ul class="rc-rules"><li><b>입장 기준</b> : 500억 + 8%</li><li><b>1차 압축 기준</b> : 12시 이전 1,500억 + 15%</li><li><b>확정 기준</b> : 장마감(15:30) 전 2,000억 + 20%</li></ul><p class="rc-note">KRX+NXT 통합 대금 · 매수·매도 권유 아님</p>
+    <ul class="rc-rules"><li><b>입장 기준</b> : 500억 + 8%</li><li><b>제외 기준</b> : 5% 미만 (8% 넘으면 재입장)</li><li><b>1차 압축 기준</b> : 12시 이전 1,500억 + 15%</li><li><b>확정 기준</b> : 장마감(15:30) 전 2,000억 + 20%</li></ul><p class="rc-note">KRX+NXT 통합 대금 · 매수·매도 권유 아님</p>
   </div>`;
   async function render() {
     const box = document.getElementById("rcLive"); if (!box) return;
