@@ -200,3 +200,4 @@
 .ds-ios .rl-h .bt, .ds-ios .rl-pay, .ds-ios .rc-beta { display: none !important; }
 /* 12-22 사용자 "AP가 왜 3등이지, 사람들이 의아해하지 않을까": 순위표 위에 순위 기준 한 줄 */
 .rc-wrap .rc-ord { margin: 10px 4px 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); word-break: keep-all; }
+.rc-wrap .rc-ord b { font-weight: 700; }
