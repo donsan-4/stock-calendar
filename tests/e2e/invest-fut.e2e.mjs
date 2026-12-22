@@ -38,3 +38,33 @@ test("코스피200 선물·주식선물 모두 억원 한 줄, 말풍선도 억�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test("선물 마감(15:45) 값까지: 큰 숫자·그래프 끝·말풍선이 마지막 값, 현물은 15:30 그대로", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 900 }, serviceWorkers: "block", locale: "ko-KR", timezoneId: "Asia/Seoul" });
+  const page = await ctx.newPage(), errors = [];
+  page.on("pageerror", (e) => errors.push(String(e.message || e)));
+  await page.clock.install({ time: new Date(`${DAY}T16:00:40+09:00`).getTime() });
+  await page.route("**/*", (r) => (r.request().url().startsWith("http://127.0.0.1") ? r.continue() : r.fulfill({ status: 404, body: "" })));
+  await page.goto(`${S.base}/?splash=0&note=kr`);
+  await page.click('#tabbar button[data-tab="index"]');
+  const f = (n) => ({ K200F: { p: [1, 100], f: [2, n], o: [3, -200] }, STKF: { p: [1, 10], f: [2, n / 10], o: [3, -20] } });
+  const at = (t, n) => ({ ...snap(t), fut: f(n) });
+  const load = (snaps) => page.evaluate((d) => { window.dsMovers = () => Promise.resolve(null); window.dispatchEvent(new CustomEvent("kis-data", { detail: d })); }, { date: DAY, snaps });
+  const card = (k) => page.locator("#ix .ix-card", { has: page.locator(`.ix-plot[data-k="${k}"]`) });
+  const ends = (k) => card(k).locator(".ix-ax").allTextContents();
+  // 장중(15:20): 선물도 현물과 같은 축
+  await load([at("09:00", 10), at("13:00", 2000), at("15:20", 2600)]);
+  assert.deepEqual(await ends("fut"), await ends("inv"));
+  await load([at("09:00", 10), at("13:00", 2000), at("15:30", 2700), at("15:35", 2630), at("15:44", 2630), at("15:45", -500), at("15:47", -510)]);
+  assert.deepEqual(await card("fut").locator(".ix-r.net b").allTextContents(), ["+100", "−510", "−200"]);
+  assert.ok((await ends("fut")).includes("15:45"));
+  assert.ok((await ends("inv")).includes("15:30"));
+  assert.equal(await page.locator("#ix .ix-time").textContent(), "15:35 기준");
+  const plot = card("fut").locator(".ix-plot"), b = await plot.boundingBox();
+  await plot.hover({ position: { x: b.width - 4, y: 40 } });
+  const tip = await plot.locator(".ix-tip").textContent();
+  assert.ok(tip.includes("15:47") && tip.includes("−510"), tip);
+  assert.ok((await card("inv").locator(".ix-tip").textContent()).startsWith("15:30"));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
