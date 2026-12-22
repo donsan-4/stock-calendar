@@ -180,7 +180,7 @@
 .rc-wrap .ev .tg { display: inline-block; }
 @media (max-width: 420px) {
   .rc-wrap .ev { font-size: 13px; } .rc-wrap .ev .tg { font-size: 11px; margin-left: 3px; }
-  .rc-wrap .toast { gap: 6px; padding: 0 11px; }
+  .rc-wrap .toast { gap: .5em; padding: 0 .9em; } /* 글씨를 줄이면 여백도 같이 줄게 em */
 }
 @media (max-width: 380px) { /* 갤럭시 360px: 다섯 글자 종목까지 한 줄에 */
   .rc-wrap .ev { font-size: 12.5px; letter-spacing: -.3px; padding-left: 39px; } .rc-wrap .ev .tm { width: 39px; margin-left: -39px; }
