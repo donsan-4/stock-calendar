@@ -603,6 +603,7 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
 5. 카드 재료 줄(w)이 지금 그 카드 대장들(대금 크고 많이 오른 종목)의 why와 다른 재료를 말하거나 비어 있으면 cardw에 고친 줄. 대장들 why와 news에서 확인되는 공통 재료로 30자 안팎, 네 말로, 종목 이름·종목 하나의 계약 금액 쓰지 말 것, 가운뎃점 금지. 근거가 없으면 w는 ""(빈 줄이 틀린 줄보다 낫다). 지금 줄이 맞으면 적지 마.
 고칠 종목만, 최대 ${AUDIT_MAX}개. warn은 네가 고칠 수 없는 것만, 최대 3개(카드 재료 줄은 cardw로 직접 고쳐). 같은 재료로 오른 종목이 둘 이상 카드 없이 흩어져 있으면 warn 말고 fix로 그 종목들을 같은 새 테마 이름(to)으로 묶어 카드를 만들어(예: 자율주행 종목 여럿 → to "자율주행"). 종목 하나가 카드와 안 맞는 건 warn 말고 개별이슈로 빼.
 맞는 카드가 없어 solo(개별이슈)에 남은 종목은 정상이다(12-15 사용자 "개별이슈라고 해서 넣어버려"). 대금이 커도 같은 재료 카드가 없으면 개별이슈가 맞으니 warn에 쓰지 마.
+방산과 우주항공은 다른 카드다(12-22 사용자 "방산 우주 따로해라"). 국방비, 무기 수출 재료 종목을 우주항공 카드로, 위성, 발사체 재료 종목을 방산 카드로 옮기지 마.
 설명 없이 JSON만: {"fix":[{"n":"종목","to":"카드"|null,"r":"이유"}],"bad":["종목"],"cardw":[{"th":"카드","w":"재료 한 줄"}],"warn":["한 줄"]}`;
   if (process.env.RADAR_DEBUG) console.log(`점검 입력: 카드 ${cards.length}, 개별 ${solo.length}, 기사 ${news.length}\n${JSON.stringify({ cards, solo }).slice(0, 3000)}`);
   const res = await askJson(sonnet ? "레이더 점검 정밀" : "레이더 점검", sys, JSON.stringify({ day, now, cards, solo, news, themeNews: Object.fromEntries(Object.entries(tc).filter(([, v]) => v?.w).map(([k, v]) => [k, v.w])) }), 8000); // 12-15: 3,000토큰이면 Haiku 응답이 잘려(JSON 없음) 5분 점검 대부분이 헛돎
@@ -627,6 +628,15 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
     if (to && typeof o.r === "string" && /개별/.test(o.r)) continue;
     // 12-21 삼성생명 증권·금융→로봇('돌아온 로봇 기대감…현대차그룹 나란히 강세'를 빌려 온 기사 하나로): 남의 기사(via, 제목에 자기 이름 없음)만으로는 다른 카드로 못 옮김
     if (to && cache[o.n]?.via && !(cache[o.n].title || "").includes(o.n.replace(/\d?우[B-C]?$/, ""))) continue;
+    // 12-22 사용자 "방산 우주 따로해라"(한화에어로스페이스, LIG디펜스앤에어로스페이스를 방산→우주항공으로 옮긴 일): 방산과 우주항공 사이는
+    //  그 종목 자기 기사(빌려 온 기사 말고)가 옮길 쪽 재료(우주=위성, 발사체 / 방산=국방, 무기 수출)를 말할 때만 옮김
+    {
+      const DS = { "방산": /방산|국방|방위|무기|미사일|천궁|전차|자주포|잠수함|전투기|K9|K2/, "우주항공": /우주|위성|발사체|누리호|로켓/ };
+      const ct = W.Radar.canon(to || ""), cf = W.Radar.canon(hit.cur || "");
+      const other = (DS[cf] && cf !== ct) || (hit.x.mkt || []).some((t) => { const c = W.Radar.canon(t); return DS[c] && c !== ct; });
+      const own = cache[o.n]?.via ? "" : `${cache[o.n]?.title || ""} ${cache[o.n]?.w || ""}`;
+      if (to && DS[ct] && other && !DS[ct].test(own)) continue;
+    }
     const fx = W.SECTOR_FIX?.[o.n] || W.SECTOR_FIX?.[o.n.replace(/\d?우[B-C]?$/, "")];
     if (fx && hit.cur && W.Radar.canon(fx) === W.Radar.canon(hit.cur)) continue; // 사람이 정한 테마 카드면 안 뺌
     if (fx && to && W.Radar.canon(fx) !== W.Radar.canon(to)) continue; // 사람이 정한 테마와 다른 카드로는 안 옮김(12-16 미래에셋벤처투자 창투사→AI 오류)
