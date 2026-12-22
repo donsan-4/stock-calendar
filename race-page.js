@@ -129,7 +129,7 @@
         if (m >= D.go) {
           // 12-19 사용자: "한국정보통신 15.4% 1,500억" 식으로, 대금은 회색
           const n = `<b>${esc(D.names[x.c])}</b> <em>${sg(x.hi)}</em> <span class="am">${fmtA(x.a)}</span>`;
-          if (lv === 5) ev.push({ m, k: "cf", c: x.c, t: `${n} <span class="tg on">20% + 2,000억 돌파</span>`, s: `대금 ${fmtA(x.a)} · 고가 +${x.hi.toFixed(1)}%` });
+          if (lv === 5) ev.push({ m, k: "cf", c: x.c, t: `${n} <span class="tg on">20%+2,000억 돌파</span>`, s: `<em>${sg(x.hi)}</em> ${fmtA(x.a)}` });
           else if (lv === 4) ev.push({ m, t: `${n} <span class="tg">${s.q ? "1차 압축 통과" : "20% 돌파 · " + (m < 720 ? "대금 미달" : "12시 지남")}</span>` });
           else if (lv === 3) ev.push({ m, t: `${n} <span class="tg">준결승</span>` });
         }
@@ -229,7 +229,7 @@
     const key = [...SIM.events].reverse().find((e) => e.k && m - e.m <= (playing ? 12 : 10));
     TOAST = key || null;
     const tE = $("rcToast");
-    if (key) { tE.innerHTML = `<span class="k">${key.k === "cf" ? "20%+2,000억 돌파" + (TH(key.c) ? " · " + esc(TH(key.c)) : "") : "1등 역전"}</span><span class="n">${esc(D.names[key.c])}</span><span class="s">${key.s || ""}</span>`; tE.classList.add("on"); }
+    if (key) { tE.innerHTML = `<span class="k">${key.k === "cf" ? "20%+2,000억 돌파" : "1등 역전"}</span><span class="n">${esc(D.names[key.c])}</span><span class="s">${key.s || ""}</span>`; fitToast(tE); tE.classList.add("on"); }
     else tE.classList.remove("on");
     // 경기 기록
     const evs = SIM.events.slice().reverse(), n = showAllLog ? evs.length : 4;
@@ -244,6 +244,11 @@
     $("rcAtT").textContent = fmtT(Math.min(m, END));
   }
   let TOAST = null;
+  // 12-22 사용자 캡처: 알림 끝 대금이 잘림 → 종목명이 길거나 폰이 좁으면 글씨를 줄여 한 줄에 다 보이게
+  function fitToast(el) {
+    el.style.fontSize = "";
+    for (let f = parseFloat(getComputedStyle(el).fontSize) - 0.5; el.scrollWidth > el.clientWidth && f >= 8; f -= 0.5) el.style.fontSize = f + "px";
+  }
   function result(live) {
     const st = SIM.st;
     const conf = Object.keys(st).filter((c) => st[c].max === 5).sort((a, b) => st[a].cm - st[b].cm);

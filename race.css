@@ -173,3 +173,16 @@
 .rc-wrap .ev .tg.on { color: inherit; font-weight: 800; }
 /* 자료를 하나도 못 받았을 때 빈 칸 숨김(12-22) */
 .rc-wrap.rc-none :is(.rc-vs, .rc-ctl, .rc-box, .rc-log, .rc-end) { display: none; }
+/* 12-22 사용자 캡처: 경기 기록 끝 '20%+2,000억 돌파'가 …으로 잘림 → 자리가 모자라면 단계 표시만 통째로 다음 줄(종목명 밑)로 */
+.rc-wrap .ev { white-space: normal; overflow: visible; padding-left: 46px; }
+.rc-wrap .ev .tm { display: inline-block; width: 46px; margin: 0 0 0 -46px; }
+.rc-wrap .ev b, .rc-wrap .ev em, .rc-wrap .ev .am, .rc-wrap .ev .tg { white-space: nowrap; }
+.rc-wrap .ev .tg { display: inline-block; }
+@media (max-width: 420px) {
+  .rc-wrap .ev { font-size: 13px; } .rc-wrap .ev .tg { font-size: 11px; margin-left: 3px; }
+  .rc-wrap .toast { gap: 6px; padding: 0 11px; }
+}
+@media (max-width: 380px) { /* 갤럭시 360px: 다섯 글자 종목까지 한 줄에 */
+  .rc-wrap .ev { font-size: 12.5px; letter-spacing: -.3px; padding-left: 39px; } .rc-wrap .ev .tm { width: 39px; margin-left: -39px; }
+  .rc-wrap .ev em, .rc-wrap .ev .am { margin-left: 0; } .rc-wrap .ev .tg { font-size: 10.5px; margin-left: 1px; }
+}
