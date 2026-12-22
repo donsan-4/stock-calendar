@@ -101,6 +101,10 @@ describe("tgWorthy 텔방에 보낼 공시", () => {
   test("매출 대비 10% 미만 수주는 안 보냄", () => assert.equal(tgWorthy({ cat: "수주", amt: 1e9, ratio: 9.9 }), false));
   test("매출 대비 정확히 10%는 보냄", () => assert.equal(tgWorthy({ cat: "수주", amt: 1e9, ratio: 10 }), true));
   test("비율 모르면 금액만으로 보냄", () => assert.equal(tgWorthy({ cat: "수주", amt: 1e9, ratio: null }), true));
+  for (const [c, t] of [["공개매수", "공개매수결과보고서"], ["공개매수", "공개매수설명서"], ["최대주주변경", "최대주주등소유주식변동신고서(최대주주변경시)"]])
+    test(`뒷서류는 공시 페이지에만: ${t}`, () => { assert.equal(cat(t), c); assert.equal(tgWorthy({ cat: c, title: t }), false); });
+  for (const [c, t] of [["공개매수", "공개매수신고서"], ["최대주주변경", "최대주주변경"], ["최대주주변경", "최대주주변경을수반하는주식양수도계약체결"]])
+    test(`새 소식은 보냄: ${t}`, () => assert.equal(tgWorthy({ cat: c, title: t }), true));
   test("일반 공시는 보냄", () => assert.equal(tgWorthy({ cat: "유상증자" }), true));
 });
 
