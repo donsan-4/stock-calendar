@@ -152,8 +152,9 @@
     const CPS = [[600, "10시"], [780, "13시"], [930, "15시 30분"]];
     const cps = [];
     for (const [cm, lb] of CPS) { if (last.m < cm) break; const r = rs.filter((x) => x.m <= cm).pop(); if (r) cps.push([lb, r]); }
-    // 12-22 사용자 "한눈에, 컴팩트하게": 맨 위 '순매수'와 같은 숫자가 되는 줄('지금', 장 끝난 뒤 15시 30분)은 뺌
-    if (cps.length && cps[cps.length - 1][1] === last) cps.pop();
+    // 12-22 사용자 "한눈에, 컴팩트하게": 장중엔 맨 위 '순매수'와 같은 숫자가 되는 줄은 뺌
+    //   장 끝난 뒤 15시 30분 줄은 남김(12-22 밤 사용자 "왜 수급 13시까지밖에 없지": 빠지니 자료가 끊긴 것처럼 보이고 NXT 줄 ▲▼의 기준도 안 보임)
+    if (last.m < T1 && cps.length && cps[cps.length - 1][1] === last) cps.pop();
     const cpRows = cps.map(([lb, r], i) => `<div class="ix-r cp" role="row"><span>${lb}까지</span>${WHO.map(([k]) => {
       const v = r.inv[k][2], d = i ? v - cps[i - 1][1].inv[k][2] : null;
       return `<b class="${cls(v)}">${sgn(v)}${d != null ? `<small class="${cls(d)}">${d >= 0 ? "▲" : "▼"}${fmt(Math.abs(d))}</small>` : ""}</b>`;
