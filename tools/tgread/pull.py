@@ -30,7 +30,8 @@ def decrypt(blob):
 
 
 RELAY = os.environ.get("DS_RELAY", "https://donsan-relay.donsan.workers.dev")
-ORIGIN = {"Origin": "https://donsan.kr"}
+# User-Agent: 파이썬 기본값(Python-urllib)은 중계 서버 앞 Cloudflare가 403(1010)으로 막음(12-22)
+ORIGIN = {"Origin": "https://donsan.kr", "User-Agent": "donsan-tgread/1.0"}
 
 
 def relay_url(day):
@@ -102,6 +103,7 @@ def main():
         day = (today - dt.timedelta(days=i)).isoformat()
         blob = fetch(day)
         if not blob:
+            print(f"{day}: 자료를 못 받음(글이 없는 날이거나 중계 서버 연결 실패)")  # 조용히 넘기면 '새 글 없음'으로 오해(12-22)
             continue
         d = json.loads(decrypt(blob))
         n = write_day(d)
