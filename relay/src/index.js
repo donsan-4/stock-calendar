@@ -26,7 +26,10 @@ const FRESH_MS = 5000; // 이 시간 안엔 GitHub 에 다시 안 물음(이 지
 const STALE_MAX = 10 * 60e3; // GitHub 가 안 될 때 옛 값을 줄 수 있는 최대 나이
 
 let last = null; // { b, p, at }
-let inflight = null;
+// 12-22 09:05 전체 멈춤: 여러 요청이 약속(promise) 하나를 같이 기다리게 했더니, 처음 물은 방문자가 끊기면(앱 닫음·3초 넘김)
+//  Cloudflare 가 그 약속을 영영 안 끝내 줘 이 조각에 붙은 모두가 502·옛 번호 → 약속은 절대 나눠 갖지 않고 값(last·lastP)만 나눔
+let busyAt = 0; // 지금 누가 새로 묻는 중인 시각(그동안 다른 요청은 직전 답을 받음)
+const BUSY_MS = 3000, REUSE_MS = 30000;
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -54,7 +57,20 @@ const withP = (o) => {
 };
 let lastP = null; // { s, at } 비공개 번호 — 한 번 실패해도 10분 안엔 옛 번호 유지(화면이 오갔다 하지 않게)
 
-async function head(env) {
+async function ask(env, now) {
+  // 12-22: 도쿄 쪽에서 GitHub 가 안 되면 → 미국에 있는 조각(Watch "gh-us")에 부탁
+  let us = null; // 이 요청 안에서만 나눠 씀
+  const viaUs = () => (us ||= usHub(env).ghHead());
+  // 비공개 번호는 실패해도 전체를 망치지 않음(있던 번호를 10분까지 씀)
+  const needP = mdOn(env) && !(lastP && now - lastP.at < PRIV_FRESH);
+  const priv = needP ? privHead(env).catch(async (e) => (await viaUs()).p || Promise.reject(e)).then((s) => { lastP = { s, at: Date.now() }; }).catch((e) => console.error("privHead", String(e && e.message || e))) : null;
+  const [b] = await Promise.all([fromGit().catch(() => fromApi(env)).catch(async (e) => (await viaUs()).b || Promise.reject(e)), priv]);
+  last = mdOn(env) ? withP({ b, at: Date.now() }) : { b, at: Date.now() };
+  await caches.default.put(HEAD_KEY, new Response(JSON.stringify(last), { headers: { "Cache-Control": "public, max-age=600" } })).catch(() => {});
+  return last;
+}
+
+async function head(env, ctx) {
   const now = Date.now();
   if (last && now - last.at < FRESH_MS) return { ...withP(last), cached: true };
   try {
@@ -66,23 +82,12 @@ async function head(env) {
       if (j && j.b && (!last || j.at > last.at)) last = j; // 옛 값이라도 실패 대비로 들고 있음
     }
   } catch {}
-  if (!inflight) {
-    // 12-22: 도쿄 쪽에서 GitHub 가 몇 분씩 막힘(08:00·08:12, 화면이 통째로 빔) → 이 지역에서 안 되면 미국에 있는 조각(Watch "gh-us")에 부탁
-    let us = null;
-    const viaUs = () => (us ||= usHub(env).ghHead());
-    // 비공개 번호는 실패해도 전체를 망치지 않음(없으면 화면이 공개 브랜치로 받음)
-    const needP = mdOn(env) && !(lastP && now - lastP.at < PRIV_FRESH);
-    const priv = needP ? privHead(env).catch(async (e) => (await viaUs()).p || Promise.reject(e)).then((s) => (lastP = { s, at: Date.now() })).catch((e) => { console.error("privHead", String(e && e.message || e)); return null; }) : Promise.resolve(null);
-    inflight = Promise.all([fromGit().catch(() => fromApi(env)).catch(async (e) => (await viaUs()).b || Promise.reject(e)), priv])
-      .then(([b]) => {
-        last = mdOn(env) ? withP({ b, at: Date.now() }) : { b, at: Date.now() };
-        caches.default.put(HEAD_KEY, new Response(JSON.stringify(last), { headers: { "Cache-Control": "public, max-age=600" } })).catch(() => {});
-        return last;
-      })
-      .finally(() => { inflight = null; });
-  }
+  if (last && now - busyAt < BUSY_MS && now - last.at < REUSE_MS) return { ...(mdOn(env) ? withP(last) : last), cached: true };
+  busyAt = now;
+  const work = ask(env, now).finally(() => { if (busyAt === now) busyAt = 0; });
+  ctx?.waitUntil?.(work.catch(() => {})); // 물은 방문자가 끊겨도 끝까지 받아 다음 사람이 씀
   try {
-    return await inflight;
+    return await work;
   } catch (e) {
     if (last && now - last.at < STALE_MAX) return { ...(mdOn(env) ? withP(last) : last), stale: true };
     throw e;
@@ -110,10 +115,10 @@ export default {
     if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "method" }, 405);
     if (pathname.startsWith("/v1/md/") || pathname.startsWith("/v1/ls/")) return mdServe(req, env, pathname, cors);
     if (pathname === "/v1/health" || pathname === "/") return new Response("ok", { headers: { ...cors, "Cache-Control": "no-store" } });
-    if (pathname === "/v1/status") return statusRoute(req, env, () => head(env), json);
+    if (pathname === "/v1/status") return statusRoute(req, env, () => head(env, ctx), json);
     if (pathname === "/v1/head") {
       try {
-        const h = await head(env);
+        const h = await head(env, ctx);
         return json({ b: h.b, ...(h.p && mdOn(env) ? { p: h.p } : {}), at: h.at, age: Date.now() - h.at, ...(h.stale ? { stale: true } : {}) });
       } catch (e) {
         return json({ error: String(e && e.message || e) }, 502, 0);
@@ -123,6 +128,6 @@ export default {
   },
   // 컨트롤타워: wrangler.toml [triggers] crons(5분마다)
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(scheduledWatch(env, () => head(env)));
+    ctx.waitUntil(scheduledWatch(env, () => head(env, ctx)));
   },
 };
