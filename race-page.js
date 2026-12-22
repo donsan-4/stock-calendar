@@ -4,6 +4,7 @@
  *        12-21 사용자 "9시 본장으로 되어 있을 텐데 8시로 바꿔": 08:00~09:00 NXT 프리마켓은 한투 NXT 프리 순위(kis-pre, 키움은 프리 대금 없음)로 경기 시작
  *  규칙(12-19 사용자 확정, 12-22 시작 08:00): 08:00부터 대금 500억↑+고가 8%↑ 입장(그날 유지). 단계(고가, 한 번 오르면 유지) 예선 8 / 본선 10 / 준결승 15 / 결승 20(대금 미달) / 결승 진출 = 12시 전 고가 15% + 대금 1,500억, 주도주 확정 = 결승 진출 뒤 고가 20% + 대금 2,000억(12-19 사용자)
  *  순위: 확정 > 준결승 이상+대금 1,000억 > 나머지(지금 8% 아래면 맨 아래 묶음), 묶음 안에선 누적 대금. 3~5등은 5분 유지돼야 자리 바꿈
+ *  상장 첫날 종목(12-22 사용자 "데스틴파워 빼는 게 낫겠다, 아니면 5~6등 끝자락"): 공모가 대비라 가격제한이 달라 순위·단계·기록·테마 돈에서 빼고 경기장 맨 아랫줄에 '신규'로만
  *  화면: 1·2등 대결 카드(일봉 막대) / 지금 돈이 가는 테마 / 경기장 레인(가로 = 등락률 비선형, 꼬리 = 대금) / 경기 기록 / 경기 결과
  *  매수 신호 아님: '확정'은 돈이 몰렸다는 사실 표시, 추천·매수 말투 금지
  */
@@ -58,7 +59,8 @@
       const v = {}; for (const c in last) v[c] = last[c].slice();
       snaps.push({ m: tm(t), v });
     }
-    const isNew = new Set(Object.keys(enter).filter((c) => snaps.some((s) => (s.v[c] || [0])[0] > 31))); // 상장 첫날(+30% 넘음)
+    // 상장 첫날(등락률이나 고가가 +30% 넘음, 또는 사람이 그날 '신규상장'으로 적은 종목)
+    const isNew = new Set(Object.keys(enter).filter((c) => mx[c] > 31 || (window.SECTOR_TODAY || {})[date]?.[names[c]] === "신규상장"));
     const st = snaps.length && snaps[0].m < 540 ? Math.max(START, snaps[0].m) : 540; // 경기 시작 시각(프리 자료 있으면 08:00대)
     // 12-22 사용자 "8시 10분이 아니라 8시에 시작해야지": 프리 자료가 있으면 첫 값부터 바로 기록. 프리 없는 지난 날(09:00 시작)은 예전대로 09:10부터
     const go = st < 540 ? st : st + 10;
@@ -100,13 +102,13 @@
   const tcol = (c) => TC[TH(c) || "개별"] || "#c4c7cc";
   function colors() {
     const g = {}, lastS = S[S.length - 1]; if (!lastS) return {};
-    for (const c in D.enter) { const v = lastS.v[c]; const t = TH(c); if (v && t) g[t] = (g[t] || 0) + v[1]; }
+    for (const c in D.enter) { const v = lastS.v[c]; const t = TH(c); if (v && t && !D.isNew.has(c)) g[t] = (g[t] || 0) + v[1]; }
     const o = {}; Object.entries(g).sort((a, b) => b[1] - a[1]).forEach(([t], i) => (o[t] = PAL[i] || "#c4c7cc")); o["개별"] = "#c4c7cc";
     return o;
   }
 
   let SIM = null;
-  function simReset() { SIM = { st: {}, events: [], lastTop: [], rest: null, cand: null, m: (D?.st ?? 540) - 1, live: [], order: [], otDone: false }; }
+  function simReset() { SIM = { st: {}, events: [], lastTop: [], rest: null, cand: null, m: (D?.st ?? 540) - 1, live: [], order: [], fresh: null, otDone: false }; }
   // m 시각까지 진행(분 단위 판단 + 마지막에 소수 시각)
   function advance(mEnd) {
     if (!SIM || mEnd < SIM.m) simReset();
@@ -118,8 +120,12 @@
   function tick(m, frac) {
     const st = SIM.st, ev = SIM.events;
     if (m > 930 && !SIM.otDone && !frac) { SIM.otDone = true; ev.push({ m: 930, t: "<b>정규장 마감</b> · 연장전(NXT) 시작" }); }
-    const live = [];
-    for (const c in D.enter) { if (tm(D.enter[c]) > m) continue; const v = val(c, m); if (!v) continue; live.push({ c, r: v[0], a: v[1], hi: v[2] }); }
+    const live = []; let fresh = null; // fresh: 상장 첫날 종목(여럿이면 대금 1위 하나)
+    for (const c in D.enter) {
+      if (tm(D.enter[c]) > m) continue; const v = val(c, m); if (!v) continue;
+      const x = { c, r: v[0], a: v[1], hi: v[2] };
+      if (!D.isNew.has(c)) live.push(x); else if (!fresh || x.a > fresh.a) fresh = x;
+    }
     for (const x of live) {
       const s = st[x.c] || (st[x.c] = { max: 0 });
       if (!s.q && m < 720 && x.hi >= 15 && x.a >= CF_A) s.q = 1;
@@ -150,7 +156,7 @@
     if (k !== SIM.rest.join()) { if (SIM.cand && SIM.cand.k === k) { if (m - SIM.cand.t >= 5) { SIM.rest = rest0; SIM.cand = null; } } else SIM.cand = { k, t: m }; } else SIM.cand = null;
     const ord = [...top2, ...SIM.rest.filter((c) => !top2.includes(c) && live.some((x) => x.c === c))];
     for (const c of rest0) if (ord.length < 5 && !ord.includes(c)) ord.push(c);
-    SIM.live = live; SIM.order = ord;
+    SIM.live = live; SIM.order = ord; SIM.fresh = fresh;
   }
 
   // ── 화면 ─────────────────────────────
@@ -171,7 +177,7 @@
     });
   }
   // 12-19 사용자 "대기보다 대금 미달·등락률 미달": 대금은 채웠는데 20%를 못 넘으면 '등락률 미달'
-  function badge(c, a, m) { const lv = SIM.st[c]?.max || 1; const s = SIM.st[c] || {}; const hi = val(c, m)?.[2] ?? 0; const t = lv === 4 ? (s.q ? (m > 930 ? "결승 · 장마감" : hi < 20 ? "결승 · 등락률 미달" : "결승 · 대금 미달") : m < 720 ? "결승 · 대금 미달" : "결승 · 12시 지남") : STN[lv]; return `<span class="badge s${Math.max(1, lv - 1)}">${t}</span>` + (D.isNew.has(c) ? '<span class="badge nw">신규 상장</span>' : ""); }
+  function badge(c, a, m) { const lv = SIM.st[c]?.max || 1; const s = SIM.st[c] || {}; const hi = val(c, m)?.[2] ?? 0; const t = lv === 4 ? (s.q ? (m > 930 ? "결승 · 장마감" : hi < 20 ? "결승 · 등락률 미달" : "결승 · 대금 미달") : m < 720 ? "결승 · 대금 미달" : "결승 · 12시 지남") : STN[lv]; return `<span class="badge s${Math.max(1, lv - 1)}">${t}</span>`; }
   // 일봉 막대(레이더 카드식): 가운데 점선 = 전일 종가, 몸통 = 시가→지금, 검은 세로선 = 고가, ±30%
   function dayBar(c, m) {
     const v = val(c, m); if (!v) return "";
@@ -206,19 +212,22 @@
     }
     // 경기장
     const byc = {}; live.forEach((x) => (byc[x.c] = x));
-    const show = SIM.order.map((c) => byc[c]).filter(Boolean), seen = new Set(show.map((x) => x.c));
+    const show = SIM.order.map((c) => byc[c]).filter(Boolean);
+    trk.classList.toggle("has-new", !!SIM.fresh); // 상장 첫날 종목 줄(맨 아래 6번째)만큼 경기장을 늘림
+    if (SIM.fresh) show[5] = SIM.fresh;
+    const seen = new Set(show.filter(Boolean).map((x) => x.c));
     const smooth = playing;
     show.forEach((x, i) => {
       let L = lanes[x.c]; const ty = i * (EMB ? 44 : 62) + 26; // 앱 칸은 줄 간격 좁게(12-19 사용자 "5등까지 한 화면에")
       if (!L) { L = lanes[x.c] = { y: ty, el: document.createElement("div") }; L.el.className = "lane"; L.el.innerHTML = '<div class="lrk"></div><div class="tail"></div><div class="dot"></div><div class="pill"></div>'; trk.appendChild(L.el); }
-      L.y = smooth ? L.y + (ty - L.y) * 0.2 : ty; L.el.style.top = L.y + "px"; L.el.style.opacity = 1;
-      L.el.querySelector(".lrk").textContent = String(i + 1).padStart(2, "0");
-      const nw = D.isNew.has(x.c), xr = nw ? W : Math.max(6, X(x.r)), cf = st[x.c]?.max === 5, tc = tcol(x.c);
+      L.y = smooth ? L.y + (ty - L.y) * 0.2 : ty; L.el.style.top = L.y + "px"; L.el.style.opacity = 1; L.el.classList.toggle("new", D.isNew.has(x.c));
+      L.el.querySelector(".lrk").textContent = D.isNew.has(x.c) ? "신규" : String(i + 1).padStart(2, "0");
+      const nw = D.isNew.has(x.c), xr = nw ? 0 : Math.max(6, X(x.r)), cf = st[x.c]?.max === 5, tc = tcol(x.c);
       const tl = L.el.querySelector(".tail"); tl.style.width = xr + "px"; tl.style.height = Math.max(4, Math.min(EMB ? 16 : 26, Math.sqrt(x.a) / (EMB ? 6 : 4.2))) + "px"; tl.style.background = `linear-gradient(90deg,${tc}00,${tc}cc)`;
       const b10 = val(x.c, m - 10), sur = !nw && !!(b10 && x.r - b10[0] >= 4); // 상장 첫날은 상한가·급상승 표시 X(가격 제한 다름)
       const p = L.el.querySelector(".pill");
       p.className = "pill" + (cf ? " cf" : "") + (sur ? " sur" : "") + (TOAST && TOAST.c === x.c ? " hl" : "");
-      p.innerHTML = `${x.r >= 29.5 && !nw ? '<span class="up">상</span>' : ""}${esc(D.names[x.c])}<em${x.r < 0 ? ' class="dn"' : ""}>${sg(x.r)}</em><span class="a">${fmtA(x.a)}</span>${nw ? '<span class="a">신규</span>' : ""}${sur ? '<span class="sg">급상승</span>' : ""}`;
+      p.innerHTML = `${x.r >= 29.5 && !nw ? '<span class="up">상</span>' : ""}${esc(D.names[x.c])}<em${x.r < 0 ? ' class="dn"' : ""}>${sg(x.r)}</em><span class="a">${fmtA(x.a)}</span>${sur ? '<span class="sg">급상승</span>' : ""}`;
       const d = L.el.querySelector(".dot"); d.style.left = xr + "px"; d.className = "dot" + (cf ? " cf" : "") + (sur ? " sur" : ""); d.style.background = tc;
       const pw = p.offsetWidth;
       // 12-19 사용자 "옆에 붙어 왼쪽 오른쪽 옮겨 다니는 것보다 아래가 낫다" → 앱 칸도 점 바로 아래 가운데(줄 44px)
@@ -254,11 +263,11 @@
     const conf = Object.keys(st).filter((c) => st[c].max === 5).sort((a, b) => st[a].cm - st[b].cm);
     const g = {}; live.filter((x) => x.r >= ENTER_H).forEach((x) => { const t = TH(x.c) || "개별"; g[t] = (g[t] || 0) + x.a; });
     const ar = Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 4), tot = ar.reduce((s, a) => s + a[1], 0) || 1;
-    const nn = live.filter((x) => D.isNew.has(x.c)).map((x) => esc(D.names[x.c]));
+    const nn = [...D.isNew].map((c) => esc(D.names[c]));
     return `<h4>${dLabel(D.date)} 마감 (NXT 20:00 포함)</h4><div class="h">오늘의 경기 결과</div>`
-      + live.slice(0, 3).map((x, i) => `<div class="row" style="border-left:5px solid ${tcol(x.c)}"><div><div class="rk">${i + 1}등${TH(x.c) ? " · " + esc(TH(x.c)) : ""}</div><div class="n">${x.r >= 29.5 && !D.isNew.has(x.c) ? '<span class="up">상</span>' : ""}${esc(D.names[x.c])}</div><div style="margin-top:4px">${badge(x.c, x.a, SIM.m)}</div></div><div class="m"><em${x.r < 0 ? ' class="dn"' : ""}>${sg(x.r)}</em><br>${fmtA(x.a)}</div></div>`).join("")
+      + live.slice(0, 3).map((x, i) => `<div class="row" style="border-left:5px solid ${tcol(x.c)}"><div><div class="rk">${i + 1}등${TH(x.c) ? " · " + esc(TH(x.c)) : ""}</div><div class="n">${x.r >= 29.5 ? '<span class="up">상</span>' : ""}${esc(D.names[x.c])}</div><div style="margin-top:4px">${badge(x.c, x.a, SIM.m)}</div></div><div class="m"><em${x.r < 0 ? ' class="dn"' : ""}>${sg(x.r)}</em><br>${fmtA(x.a)}</div></div>`).join("")
       + (ar.length ? `<div class="tm">오늘 돈이 간 테마</div><div class="tb">${ar.map((a) => `<i style="width:${(a[1] / tot) * 100}%;background:${TC[a[0]] || "#c4c7cc"}"></i>`).join("")}</div><div class="tl">${ar.map((a) => `<span style="color:${TC[a[0]] || "#c4c7cc"}">■</span> <b>${esc(a[0])}</b> ${fmtA(a[1])}`).join("&nbsp;&nbsp;")}</div>` : "")
-      + `<div class="note">20%+2,000억 돌파 순서: ${conf.map((c) => esc(D.names[c]) + " " + fmtT(st[c].cm)).join(", ") || "없음"}${nn.length ? "<br>" + nn.join(", ") + "은 상장 첫날이라 신규 상장 표시" : ""}</div>`;
+      + `<div class="note">20%+2,000억 돌파 순서: ${conf.map((c) => esc(D.names[c]) + " " + fmtT(st[c].cm)).join(", ") || "없음"}${nn.length ? "<br>" + nn.join(", ") + "은 상장 첫날이라 순위에서 뺌" : ""}</div>`;
   }
 
   // ── 자료 받기 ─────────────────────────────
