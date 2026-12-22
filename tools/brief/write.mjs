@@ -9,6 +9,7 @@
 // 나온 대본은 render.mjs 가 카드뉴스·영상으로 그림. 사람 확인 전엔 공개하지 않음(publish 단계에서).
 import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
 import { mdJson } from "../md.mjs";
+import { lastUsDay } from "../usflow.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, "../..");
 const args = process.argv.slice(2), DRY = args.includes("--dry");
@@ -53,6 +54,13 @@ if (market) {
   const MACRO = /전쟁|휴전|종전|결의안|공습|미사일|제재|이란|이스라엘|중동|호르무즈|우크라|러시아|북한|대만 ?해협|유가|원유|OPEC|국채|금리|연준|FOMC|파월|관세|셧다운/;
   const mac = (market.usnews?.list || []).filter((x) => x.ko && x.s >= 50 && (x.b || MACRO.test(x.ko)) && Date.now() - (x.fs || x.t) < 18 * 3600e3).sort((a, b) => (b.b || 0) - (a.b || 0) || b.s - a.s).slice(0, 6);
   if (mac.length) { ctx.push(`\n## 밤사이 매크로 속보 (지정학, 유가, 금리, 관세, 정책. 해외 기사 제목 번역)`); for (const x of mac) ctx.push(`- ${new Date(x.t + 9 * 3600e3).toISOString().slice(11, 16)} ${x.b ? "[속보] " : ""}${x.ko} (${x.src})`); }
+}
+// 12-22 사용자 "유의미한 미장의 돈의 흐름, 트레이더들한테 되게 필수적": 간밤 미국에서 돈이 크게 붙은 섹터가 있을 때만 장전에 한 장 (규칙·검증 근거는 tools/uskr.mjs)
+const usKr = mode === "pre" && market?.us?.kr?.d === lastUsDay(today) ? (market.us.kr.f || []).slice(0, 2) : [];
+if (usKr.length) {
+  ctx.push(`\n## 돈냄새: 간밤 미장 돈 → 오늘 국장에서 볼 곳 (평소의 1.5배 넘는 거래대금이 붙고 크게 오른 섹터만)`);
+  for (const f of usKr) ctx.push(`- 미국 ${f.us} 종목 평균 +${f.pct}%, 거래대금 평소의 ${f.vol}배 (${f.top.map(([s, p]) => `${s} ${p > 0 ? "+" : ""}${p}%`).join(", ")}) → 국장 ${f.t}: ${f.kr.join(", ")}`);
+  ctx.push("- 24년 2월부터 세어 보니 이런 다음 날 국장 같은 테마가 상승률 상위 5위 안에 든 건 31%(평소 14%). 대신 오른 폭은 대부분 시가에 이미 반영됨");
 }
 if (movers) {
   // 12-17 사용자 "안랩이 4천억이 맞아?": 한투 종목 대금은 KRX만이라 NXT 거래 많은 종목(안랩 3,805억 vs 통합 7,627억)이 반토막.
@@ -118,7 +126,7 @@ const FLOW = mode === "pre" && dow === 6
 웹 검색으로 금요일 미국 증시 마감 이유와 한국 관련 뉴스를 확인하라. 숫자는 market.json 값을 우선한다.`
   : mode === "pre"
   ? `오늘은 ${dlabel(today)} 장전 시황이다. 구성: hook(후킹 표지) → numbers → 표지(밤사이 한 줄 결론+큰 숫자 2개) → 밤사이 핵심 재료 1~2장(왜 움직였나) → 돈은 어디로(미국 돈 이동) → 국장 관련 꼭 볼 뉴스 → EWY vs 야간선물 → 오늘 국장에서 볼 것(돈이 붙을 테마·확인할 것) → 이번 주 일정 → 정리(제 기준) → end("오늘도 [[돈 붙는 곳만]]" 같은 인사).
-지정학(전쟁, 휴전, 제재), 유가, 금리, 관세, 미국 정부 셧다운처럼 시장 전체를 움직인 매크로 속보가 '밤사이 매크로 속보'나 웹 검색에 있으면 반드시 '밤사이 핵심 재료' 장면 하나로 넣고, 이어진 자산 반응(WTI, 미국채 금리, 야간선물, 환율)과 국장에서 영향받을 업종을 같이 쓴다. 웹 검색으로 사실을 다시 확인한다.
+${usKr.length ? `'돈냄새' 장면(간밤 미장에서 돈이 간 곳, 12-22 사장님이 정한 이름)을 "돈은 어디로" 자리에 반드시 한 장 넣는다. eyebrow 는 "돈냄새", title 은 "간밤 미장 돈은\\n[[${usKr[0].us}]]로" 꼴(조사는 맞게), blocks 는 {"rows":[미국 대표 종목 2~3개와 등락률, 회사 이름은 한글로]} → {"label":"국장에서 볼 곳"} → {"chips":[국장 종목 3~4개]} → {"cap":"다음 날 상위권에 든 건 **셋 중 한 번**, 시가에 이미 오른 날이 많습니다"}. 국장 종목은 자료의 목록에서 고르되 어제 주도테마·당일뉴스에 같은 테마로 나온 종목을 앞에 둔다. 오른다고 단정하지 않는다.\n` : ""}지정학(전쟁, 휴전, 제재), 유가, 금리, 관세, 미국 정부 셧다운처럼 시장 전체를 움직인 매크로 속보가 '밤사이 매크로 속보'나 웹 검색에 있으면 반드시 '밤사이 핵심 재료' 장면 하나로 넣고, 이어진 자산 반응(WTI, 미국채 금리, 야간선물, 환율)과 국장에서 영향받을 업종을 같이 쓴다. 웹 검색으로 사실을 다시 확인한다.
 웹 검색으로 밤사이(한국시간 어제 22:30~오늘 06:00) 미국 증시 마감 이유와 한국 관련 뉴스를 확인하라. 숫자는 market.json 값을 우선한다.`
   : `오늘은 ${dlabel(today)} 장후(마감) 시황이다. 구성: hook(후킹 표지) → 표지(오늘 장 한 줄 결론+코스피·코스닥 등락) → 돈의 양(거래대금이 평균 대비 많았나 적었나, 5천억↑ 종목 수) → 돈의 방향 1~2장(돈 몰린 테마와 대장주, 거래대금 숫자로) → 왜(재료) → 장 성격(돈의 심리) → 내일 볼 것 → 다가오는 일정 → 정리(제 기준) → end("내일 아침에 [[다시 뵙겠습니다]]").
 사장님이 고른 주도테마·코멘트가 있으면 그것을 1순위로 따른다. 웹 검색은 오늘 국장 마감 이유 확인에만 쓴다.`;
@@ -144,6 +152,7 @@ function check(sc) {
     if (!hk.big?.v) err.push("hook 큰 숫자(big) 없음");
   }
   if (mode === "pre" && !JSON.stringify(sc).includes("EWY")) err.push("장전인데 EWY 장면이 없음");
+  if (usKr.length && !(sc.scenes || []).some((x) => /돈냄새/.test(x.eyebrow || ""))) err.push(`간밤 미국 ${usKr.map((f) => f.us).join(", ")}에 돈이 붙었는데 eyebrow "돈냄새" 장면이 없음`);
   // 12-21 사장님 "방향이 엇갈렸습니다 5번 반복, 표현 다양하게": 숫자 장면 제목은 그날 대본이 직접 쓴다
   for (const [i, s] of (sc.scenes || []).entries()) if (s.kind === "numbers") {
     const t = String(s.title || "").replace(/\[\[-?|\]\]|~~|\*\*/g, "");
