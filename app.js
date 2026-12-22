@@ -1524,8 +1524,10 @@ function liftTitles(root) {
     // 12-14 사용자 "시장 상황에 맞춰서": Claude가 오늘 돈·재료로 묶은 그날 테마(레이더 radar-group)가 맨 먼저 — 레이더와 같은 순서
     const grp = (window.RADAR_GROUP?.groups || []).find((g) => g.stocks?.includes(nm) || g.stocks?.includes(b));
     // 12-21 그날 사용자가 직접 정한 테마(data/sectormap.js SECTOR_TODAY)가 맨 먼저 — 레이더(radar.js cands0)와 같게(사용자 "인터엑스 신규주자나")
-    const sdy = (window.SECTOR_TODAY || {})[new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)] || {};
-    let t = sdy[nm] || sdy[b] || (td?.is && td.th && !fx[nm] && !fx[b] && td.th) || grp?.name || (td?.ai && td.fit >= 3 && td.th && !td.via && !td.hub && (td.title || "").includes(b || nm) && !NEWS_NEG.test(td.title || "") && td.th) || fx[nm] || fx[b] || (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || window.RD_TH?.[nm] || newsTheme(nm) || newsTheme(b) || flowMap.get(nm) || flowMap.get(b) || AUTO_TH[nm]?.th || secMap.get(nm) || secMap.get(b) || nameTheme(nm);
+    const kstDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), sdy = (window.SECTOR_TODAY || {})[kstDay] || {};
+    // 12-23 엠디에스코리아가 상장 첫날 조회순위에 미분류로 뜸 → 일정(data/events.js)에 오늘 '종목명 신규 상장'이 있으면 신규상장
+    const ipo = (window.EVENTS || []).some((e) => e.cat === "ipo" && e.date === kstDay && e.title.startsWith(`${nm} 신규 상장`)) && "신규상장";
+    let t = sdy[nm] || sdy[b] || ipo || (td?.is && td.th && !fx[nm] && !fx[b] && td.th) || grp?.name || (td?.ai && td.fit >= 3 && td.th && !td.via && !td.hub && (td.title || "").includes(b || nm) && !NEWS_NEG.test(td.title || "") && td.th) || fx[nm] || fx[b] || (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || window.RD_TH?.[nm] || newsTheme(nm) || newsTheme(b) || flowMap.get(nm) || flowMap.get(b) || AUTO_TH[nm]?.th || secMap.get(nm) || secMap.get(b) || nameTheme(nm);
     if (!t) return null;
     t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();
     const i = THEME_SAME.findIndex((re) => re.test(t));
