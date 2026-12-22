@@ -145,8 +145,9 @@
       }
     }
     live = live.filter((x) => st[x.c].in);
+    // 12-22 사용자 "좀 헷갈리네, 심플하게 못하니": 고가 15%+대금 1,500억 넘은 종목 먼저, 그다음 8% 이상 중 대금 순(20%+2,000억은 배지로만)
     // 12-22 사용자 "에피스가 3등이어야 되는 거 아니냐": 지금 8% 아래(5~8%)면 대금이 커도 8% 이상 종목 뒤로
-    const tier = (x) => { const l = st[x.c].max; if (x.r < ENTER_H) return 0; return l === 5 ? 3 : l >= 3 && x.a >= 1000 ? 2 : 1; };
+    const tier = (x) => { const l = st[x.c].max; if (x.r < ENTER_H) return 0; return l >= 3 && x.a >= CF_A ? 2 : 1; };
     live.sort((p, q) => tier(q) - tier(p) || q.a - p.a);
     const top = live.slice(0, 2).map((x) => x.c);
     if (m >= D.go && SIM.lastTop.length && !frac) {
