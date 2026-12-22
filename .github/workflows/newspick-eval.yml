@@ -1,14 +1,15 @@
 # 당일뉴스 선별 되짚기(아무것도 안 올림): 지난 후보 기록으로 새 선별을 다시 돌려 사람 목록·돈 든 종목과 겹침을 옛 선별과 비교
 name: 당일뉴스 선별 되짚기
 on:
-  push:
-    branches: ["claude/**"]
-    paths: ["tools/newspick.mjs", "tools/newspick-eval.mjs", "tools/newsscore.mjs", ".github/workflows/newspick-eval.yml"]
+  # push 자동 실행은 끔(12-22): 고칠 때마다 5일 치를 다시 골라 AI 비용이 큼. 필요할 때 날짜를 정해 손으로 돌림
   workflow_dispatch:
     inputs:
       days:
         description: "날짜들(공백)"
         default: "2026-12-14 2026-12-15 2026-12-16 2026-12-17 2026-12-18"
+      us:
+        description: "간밤 미장 흐름 반영(1) 또는 빼고(0) 비교"
+        default: "1"
 permissions:
   contents: read
 # 시세 원자료(movers-data) 비공개 저장소 읽기 — tools/md.mjs (12-20)
@@ -34,4 +35,5 @@ jobs:
       - name: 되짚기
         env:
           DAYS: ${{ github.event.inputs.days }}
+          US: ${{ github.event.inputs.us }}
         run: node tools/newspick-eval.mjs ${DAYS:-2026-12-14 2026-12-15 2026-12-16 2026-12-17 2026-12-18}

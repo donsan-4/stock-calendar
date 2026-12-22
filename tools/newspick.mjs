@@ -13,6 +13,7 @@ import { mdJson, mdBuf } from "./md.mjs";
 import { createDecipheriv } from "node:crypto";
 import { newsType } from "./newslabels.mjs";
 import { similar, movedNames } from "./autonews.mjs";
+import { readUsFlow, narrowFlow, flowOf, flowText } from "./usflow.mjs";
 import { sameEvent, sameDeal, liveFill, leadWords, listed, sectorOf, krListed } from "./tgnews.mjs";
 
 const WD = "일월화수목금토";
@@ -225,7 +226,7 @@ export async function reactionExamples(date, days = 12) {
 // 12-18 사용자 "40건이어도 되는데 선별이 중요해" → 기본 40건, 큰 날 45건
 // 회사 재료가 아니어도 시장 전체가 보는 기사(중앙은행·금리 결정, 신규 상장일)
 const MARKET_MUST = /연준|FOMC|파월|ECB|BOJ|일본은행|日銀|일은|한은|한국은행|기준금리|금리 (인상|인하|동결)|국채 ?금리|증시 데뷔|상장 첫날|코스닥 상장|코스피 상장|신규 상장|공모가 확정|수요예측|일반청약/;
-export async function aiPick(ranked, { date, moved = new Set(), hot = [], total = 40, bigTotal = 45, rejects = null } = {}) {
+export async function aiPick(ranked, { date, moved = new Set(), hot = [], total = 40, bigTotal = 45, rejects = null, us = undefined } = {}) {
   if (!process.env.ANTHROPIC_API_KEY) return null;
   const groups = clusterPool(dropStaleWraps(ranked));
   const mc = marketContext(date);
@@ -235,7 +236,9 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   if (gen.length) typeLift(gen, date, groups);
   const simDays = gen.length ? similarDays(gen, date, groups, mkw) : [];
   const hotAll = [...new Set([...hot, ...mc.hotThemes, ...mc.recentThemes.map((x) => x.replace(/\(\d+일\)$/, ""))])];
-  const ctx = `오늘은 ${date}(${dow}) 한국 장 시작 전.${dow === "일" ? " 일요일판: 주말 사이 미장·지정학·매크로와 월요일 국장에 영향 줄 재료 위주." : ""}${hotAll.length ? ` 어제 주도 테마: ${hotAll.join(", ")}.` : ""}${mc.recentThemes.length ? ` 최근 10거래일 주도 테마(주도한 날 수): ${mc.recentThemes.join(", ")}.` : ""}${mc.recentStocks.length ? ` 최근 주도 종목: ${mc.recentStocks.join(", ")}.` : ""}${mkw.length ? `\n지금 시황 키워드(최근 사람이 고른 기사에 유난히 자주 나온 낱말, 매일 바뀜): ${mkw.join(", ")}.` : ""}${moved.size ? ` 어제 돈 들어온 종목: ${[...moved].slice(0, 40).join(", ")}.` : ""}${mc.why.length ? `\n어제(${mc.day}) 국장 테마별 오른 이유(이 재료의 후속 뉴스가 오늘 기대 심리를 만든다):\n- ${mc.why.join("\n- ")}` : ""}`;
+  // 간밤 미장의 돈·내러티브·심리(12-22 사용자): us 를 안 주면 직접 읽음, null 이면 미장 없이(되짚기 비교용)
+  const flow = narrowFlow(us === undefined ? await readUsFlow(date) : us, groups.map((g) => g.lead.title));
+  const ctx = `오늘은 ${date}(${dow}) 한국 장 시작 전.${dow === "일" ? " 일요일판: 주말 사이 미장·지정학·매크로와 월요일 국장에 영향 줄 재료 위주." : ""}${hotAll.length ? ` 어제 주도 테마: ${hotAll.join(", ")}.` : ""}${mc.recentThemes.length ? ` 최근 10거래일 주도 테마(주도한 날 수): ${mc.recentThemes.join(", ")}.` : ""}${mc.recentStocks.length ? ` 최근 주도 종목: ${mc.recentStocks.join(", ")}.` : ""}${mkw.length ? `\n지금 시황 키워드(최근 사람이 고른 기사에 유난히 자주 나온 낱말, 매일 바뀜): ${mkw.join(", ")}.` : ""}${moved.size ? ` 어제 돈 들어온 종목: ${[...moved].slice(0, 40).join(", ")}.` : ""}${mc.why.length ? `\n어제(${mc.day}) 국장 테마별 오른 이유(이 재료의 후속 뉴스가 오늘 기대 심리를 만든다):\n- ${mc.why.join("\n- ")}` : ""}${flowText(flow)}`;
   // 점수 상위 묶음은 1차를 건너뛰고 바로 후보로(규칙이 잘 잡는 시장 기사 등), 나머지는 Haiku가 훑음
   const ids = await screen(groups, ctx, [...mc.ex, ...simDays.flatMap((x) => x.titles.slice(0, 20))]);
   if (!ids) return null;
@@ -257,6 +260,10 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   if (gen.length) base.push(...groups.map((g, i) => [i, g.tl || 0]).filter(([i, v]) => v >= 1 && !base.includes(i)).sort((a, b) => b[1] - a[1]).slice(0, 120).map(([i]) => i));
   // 시장 기사 지키기(12-18 혼마 목록: BOJ 금리 7,252위·다비오 상장일 4,365위로 규칙 점수가 회사 재료 위주라 묻힘) → 중앙은행·금리·신규 상장일 기사 묶음은 최종 후보로(묶음 큰 순 40)
   base.push(...groups.map((g, i) => [i, g]).filter(([i, g]) => !base.includes(i) && MARKET_MUST.test(g.lead.title)).sort((a, b) => (b[1].n || 1) - (a[1].n || 1)).slice(0, 40).map(([i]) => i));
+  // 간밤 미장 흐름과 이어지는 묶음은 1차 등급이 없어도 최종 후보로(흐름마다 규칙 점수 순 최대 40, 12-22: '자동차주 순환매 랠리' 기사가 1차에서 버려짐)
+  const usOf = new Map();
+  if (flow) groups.forEach((g, i) => { const k = flowOf(g.lead.title, flow); if (k >= 0) usOf.set(i, k); });
+  for (let k = 0; k < (flow?.flows.length || 0); k++) base.push(...[...usOf].filter(([i, v]) => v === k && !base.includes(i)).slice(0, 40).map(([i]) => i));
   const rest = [...ids].filter(([i, g]) => g === 1 && !base.includes(i)).map(([i]) => i).sort((a, b) => a - b);
   const shortIdx = [...base, ...rest].slice(0, Math.max(SHORT_MAX, base.length));
   const grade = (i) => ids.get(i) || (i < 60 || mustOne.includes(i) ? 1 : 0);
@@ -266,7 +273,7 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   const newest = Math.max(...ranked.map((x) => Date.parse(x.t + ":00+09:00")).filter(Number.isFinite));
   const old = ranked.filter((x) => newest - Date.parse(x.t + ":00+09:00") > 30 * 3600e3);
   const rep = (t) => old.some((x) => x.title !== t && similar(x.title, t) >= 0.45) ? { rep: 1 } : {};
-  const short = shortIdx.map((i) => ({ i, g: grade(i), ...rep(groups[i].lead.title), t: groups[i].lead.t.slice(5, 16), title: groups[i].lead.title, src: groups[i].lead.src || "", n: cover(groups[i].lead.title), ...(groups[i].ty ? { ty: noCo(groups[i].ty.type), tl: groups[i].tl } : {}), sector: groups[i].lead.sector, ...(groups[i].lead.mv ? { mv: groups[i].lead.mv } : {}) }));
+  const short = shortIdx.map((i) => ({ i, g: grade(i), ...rep(groups[i].lead.title), t: groups[i].lead.t.slice(5, 16), title: groups[i].lead.title, src: groups[i].lead.src || "", n: cover(groups[i].lead.title), ...(groups[i].ty ? { ty: noCo(groups[i].ty.type), tl: groups[i].tl } : {}), sector: groups[i].lead.sector, ...(usOf.has(i) ? { us: usOf.get(i) + 1 } : {}), ...(groups[i].lead.mv ? { mv: groups[i].lead.mv } : {}) }));
   short.sort((a, b) => b.g - a.g || b.n - a.n);
   const sys = `너는 한국 주식 단타 트레이더다. 장 시작 전 '당일뉴스' 목록을 최종으로 고른다. ${ctx}
 ${RULES}
@@ -281,7 +288,10 @@ ${RULES}
 - 같은 소식(같은 회사·같은 사건)은 한 건만, 제목이 가장 구체적인 것으로.
 - ★ 이미 터진 큰 사건(n 큰 소식: 미장 급등, 해킹 사고, 큰 투자 발표 등)은 사건 하나당 1~2건만. 같은 사건을 다른 각도(속보·후속·당국 대응·특징주·해설)로 여러 건 넣지 않는다. 시장·정책 '설명' 기사(수급 해설, 기금 운용, 외국인 매도 집계)도 꼭 필요한 것만.
 - ★ 남는 자리는 사람이 끌리는 '씨앗'으로 채운다(12-18 사람 목록 vs AI 비교에서 찾은 차이): 아직 덜 알려졌는데 지금 시황 키워드에서 다음으로 번질 것 같은 낯선 연결(빅테크·큰 사건이 국내 다른 업종·회사로 이어지는 고리), 작은 회사가 처음 보여 주는 재료(첫 기술 검증·국내 최초 인가·특허·글로벌 업체 공급·새 사업 진입). n이 작아도(1~3건) 이런 기사가 먼저다. 기대감은 '이미 아는 것'이 아니라 '남보다 먼저 보는 연결'에서 생긴다.
-- 순서는 중요한 것부터. items 는 ${total + 20}건까지 중요한 순으로 내도 된다(같은 사건이 겹치면 뒤에서 잘라 씀).
+${flow ? `- ★ 간밤 미장을 먼저 읽고 고른다(12-22 사용자 "뉴스를 추릴 때 미장 내러티브, 센티를 반영해"). 트레이더는 이렇게 생각한다: 미장에서 돈이 어디로 갔나 → 그 돈이 국장 어느 테마·종목으로 이어지나 → 어제 국장에서 이미 강했던 곳이면 관성이 붙나, 아직 안 움직인 부품·공급망으로 번지나.
+  위 '돈이 간 곳'마다 ① 미장에서 무슨 일이 있었는지 알려 주는 기사(美 특징주·섹터 랠리) ② 그 흐름을 이어받을 국내 테마·상장사 기사를 후보에서 찾아 앞세운다. us 숫자 = 그 흐름 번호(낱말로 찾은 것이라 관계없는 기사도 섞여 있으니 제목을 보고 판단).
+  흐름과 이어져도 홍보·행사·생활 기사는 넣지 않는다. 맞는 기사가 없으면 억지로 채우지 않는다. 돈이 빠진 곳은 그 이유를 알려 주는 기사 위주로, 심리가 겁내는 쪽이면 금리·위험 기사를 앞에 둔다.
+` : ""}- 순서는 중요한 것부터. items 는 ${total + 20}건까지 중요한 순으로 내도 된다(같은 사건이 겹치면 뒤에서 잘라 씀).
 - theme 은 다음 중 하나: ${THEMES.join(", ")}. 지금 시장이 그 종목을 사고파는 테마로(업종이 아니라). 회사 이름이 아니라 기사 내용으로(예: 포스코퓨처엠 음극재 공급 = 2차전지·전기차, 철강·화학 아님).
 - tg: 텔레그램 채널 '장전 핵심 뉴스'에 보낼 가장 중요한 7~8건이면 true.
 - ty = 기사 유형(빅테크+실적, 삼성·하이닉스+M&A·지분 등), tl = 그 유형을 사람(지니어스G 4년 반)이 후보보다 얼마나 더 자주 골랐나(로그, 클수록 더 자주). 참고 신호.
@@ -326,7 +336,7 @@ ${simDays.length ? `- ★ 오늘과 시황이 비슷했던 과거 날, 지니어
   }
   if (added.length) console.log(`[당일뉴스 지키기] 규칙 상위 주도 테마 재료 ${added.length}건 되살림: ${added.map((x) => x.title.slice(0, 18)).join(" / ")}`);
   console.log(`[당일뉴스 최종] 후보 묶음 ${groups.length}개 → 1차 ${shortIdx.length}개 → 최종 ${out.length}건${r.big ? " (큰 이슈 날)" : ""}, 텔방 ${out.filter((x) => x.tg).length}건`);
-  return { news: out, big: !!r.big || out.length > total, shortlist: short.length, groups: groups.length, short, a: short.filter((x) => x.g === 2).length };
+  return { news: out, big: !!r.big || out.length > total, shortlist: short.length, groups: groups.length, short, a: short.filter((x) => x.g === 2).length, ...(flow ? { us: flow } : {}) };
 }
 
 // 시험: node tools/newspick.mjs --dry [YYYY-MM-DDTHH:MM] — 지금 실시간 기록으로 고르기만 하고 출력(아무것도 안 올림)

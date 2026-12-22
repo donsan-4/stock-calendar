@@ -8,6 +8,7 @@ import { movedNames } from "./autonews.mjs";
 import { leadWords, listed, movedIn, sameEvent } from "./tgnews.mjs";
 import { similar } from "./autonews.mjs";
 import { sameStory } from "./newsrecall.mjs";
+import { flowOf } from "./usflow.mjs";
 import { scoreDay, fmtScore } from "./newsscore.mjs";
 
 const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar";
@@ -38,7 +39,8 @@ for (const date of process.argv.slice(2)) {
   const log = await get(`${RAW}/news-log/log/${date}.json`);
   const moved = await movedNames(date), lead = leadWords(date);
   const ranked = log.live.map((x) => { const mv = MOVED_REACT.test(x.title) ? null : movedIn(x.title, moved); return mv ? { ...x, mv } : x; });
-  const ai = await aiPick(ranked, { date, moved, hot: lead?.hot || [] });
+  // US=0: 미장 흐름 없이(같은 날 비교용). 미장 값은 지금 market.json 이라 오늘 날짜만 붙고 지난 날짜는 저절로 빠짐, 기록(log.ai.us)이 있으면 그걸 씀
+  const ai = await aiPick(ranked, { date, moved, hot: lead?.hot || [], ...(process.env.US === "0" ? { us: null } : log.ai?.us ? { us: log.ai.us } : {}) });
   if (!ai) { console.log(date, "선별 실패"); continue; }
   const human = (P[date]?.news || []);
   const ov = (items) => human.filter((h) => items.some((x) => sameStory(h, x))).length;
@@ -60,7 +62,8 @@ for (const date of process.argv.slice(2)) {
   console.log("새로 맞힌 돈 종목:", hitNames(ai.news, T).join(", "), "| 옛:", hitNames(log.shown, T).join(", "));
   for (const h of human) { const a = ai.news.some((x) => sameStory(h, x)), o = log.shown.some((x) => sameStory(h, x)), s = ai.short.some((x) => sameStory(h, x)); console.log(`${a ? "✅" : s ? "▫️최종후보" : "✗"}${o ? "(옛✅)" : ""} ${h.title.slice(0, 60)}`); }
   console.log("--- 새 선별 목록");
-  for (const x of ai.news) console.log(`${x.kept ? "🛟" : "  "} ${x.lane} | ${x.theme} | ${x.title.slice(0, 70)}`);
+  for (const x of ai.news) console.log(`${x.kept ? "🛟" : "  "} ${x.lane} | ${x.theme} | ${x.title.slice(0, 70)}${flowOf(x.title, ai.us) >= 0 ? ` ← 미장 ${ai.us.flows[flowOf(x.title, ai.us)].name}` : ""}`);
+  if (ai.us) console.log(`미장 흐름 기사: 최종 후보 ${ai.short.filter((x) => x.us).length}건 → 화면 ${ai.news.filter((x) => flowOf(x.title, ai.us) >= 0).length}건 (옛 화면 ${log.shown.filter((x) => flowOf(x.title, ai.us) >= 0).length}건)`);
   fs.mkdirSync("/tmp/eval", { recursive: true }); fs.writeFileSync(`/tmp/eval/${date}.json`, JSON.stringify(ai.news));
 }
 const sum = (f) => rows.reduce((a, r) => a + f(r), 0);
