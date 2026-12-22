@@ -170,13 +170,17 @@ async function fillContract(x) {
 }
 
 // --- 돈산 텔레그램 채널로 보내기 (TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT 이 있을 때만) ---
-// 보내는 것: 매출 대비 10% 미만 수주·자회사 공시·잡주(아래 junkReason)는 빼고, 하루 최대 TG_DAILY_MAX 건. 종목 추천 표현 없이 사실만.
+// 보내는 것: 매출 대비 10% 미만 수주·자회사 공시·뒷서류(TG_FOLLOWUP)·잡주(아래 junkReason)는 빼고, 하루 최대 TG_DAILY_MAX 건. 종목 추천 표현 없이 사실만.
 const TG_DAILY_MAX = 20, TG_RATIO_MIN = 10;
 const TG_SITE = "https://donsan.kr/disclosure.html?ref=telegram";
 const h = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const eok = (n) => { const e = n / 1e8; return e >= 10000 ? `${(e / 10000).toFixed(1)}조` : `${Math.round(e).toLocaleString("ko-KR")}억`; };
+// 이미 나간 공시의 뒷서류(새 소식 없음)는 텔방에 안 보냄, 공시 페이지엔 그대로(12-23 사용자, 메타바이오메드 공개매수결과보고서)
+//  공개매수설명서는 신고서와 같은 날 같은 내용, 변동신고서(최대주주변경시)는 '최대주주변경' 공시와 짝으로 나옴
+const TG_FOLLOWUP = /공개매수결과보고서|공개매수설명서|최대주주등소유주식변동신고서/;
 export function tgWorthy(x) {
   if (x.sub) return false;
+  if (TG_FOLLOWUP.test(String(x.title || "").replace(/\s+/g, ""))) return false;
   if (x.cat === "시장경보" && x.warn === "투자주의") return false; // 투자주의는 하루 몇십 개라 텔방엔 안 보내고 공시 페이지에만(12-07)
   if (x.cat === "수주" && x.amt == null && !x.nodetail) return false; // 원문 금액이 채워지면 그때 보냄
   if (x.cat === "수주" && x.ratio != null && x.ratio < TG_RATIO_MIN) return false;
