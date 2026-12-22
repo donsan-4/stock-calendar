@@ -115,12 +115,22 @@ jobs:
           hm() { TZ=Asia/Seoul date +%H%M; }
           dow=$(TZ=Asia/Seoul date +%u); now=$(hm)
           if [ "$dow" -le 5 ] && [ "$now" -ge 0730 ] && [ "$now" -lt 2000 ]; then
+            # 12-23: 배정된 기계에서 한투 접속이 안 되면(kis.mjs 종료 코드 75) 2분 연속일 때 이 실행을 끝냄 → 아래 '다음 실행 걸기'가 다른 기계로 이어 줌
+            net=0; bad=0
+            kis() { local rc=0; node tools/kis.mjs "$@" || rc=$?; if [ "$rc" = 75 ]; then net=1; fi; return "$rc"; }
             for i in $(seq 1 30); do
-              if [ "$(hm)" -lt 0800 ]; then node tools/kis.mjs vsnap || echo "[$i] 장전 조회순위 실패"   # 07:30~08:00 조회순위만(12-08 사용자 "장전에도 많이 봄")
-              elif [ "$(hm)" -lt 0855 ]; then node tools/kis.mjs pre || echo "[$i] 프리마켓 실패"; node tools/kis.mjs vsnap || echo "[$i] 장전 조회순위 실패"   # 08:00부터 조회순위도(12-08 사용자 "왜 안 도나")
-              elif [ "$(hm)" -lt 1535 ]; then node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"
-              elif [ "$(hm)" -lt 1550 ]; then node tools/kis.mjs snap || echo "[$i] 스냅샷 실패"; node tools/kis.mjs asnap || echo "[$i] NXT 애프터 실패"   # 15:35부터 NXT 애프터 레이더(12-08 사용자 "넥장도")
-              else node tools/kis.mjs asnap || echo "[$i] NXT 애프터 실패"; node tools/kis.mjs vsnap || echo "[$i] 애프터마켓 조회순위 실패"; fi   # 15:50~20:00 NXT 애프터 레이더 + 조회순위
+              net=0
+              if [ "$(hm)" -lt 0800 ]; then kis vsnap || echo "[$i] 장전 조회순위 실패"   # 07:30~08:00 조회순위만(12-08 사용자 "장전에도 많이 봄")
+              elif [ "$(hm)" -lt 0855 ]; then kis pre || echo "[$i] 프리마켓 실패"; kis vsnap || echo "[$i] 장전 조회순위 실패"   # 08:00부터 조회순위도(12-08 사용자 "왜 안 도나")
+              elif [ "$(hm)" -lt 1535 ]; then kis snap || echo "[$i] 스냅샷 실패"
+              elif [ "$(hm)" -lt 1550 ]; then kis snap || echo "[$i] 스냅샷 실패"; kis asnap || echo "[$i] NXT 애프터 실패"   # 15:35부터 NXT 애프터 레이더(12-08 사용자 "넥장도")
+              else kis asnap || echo "[$i] NXT 애프터 실패"; kis vsnap || echo "[$i] 애프터마켓 조회순위 실패"; fi   # 15:50~20:00 NXT 애프터 레이더 + 조회순위
+              if [ "$net" = 1 ]; then
+                bad=$((bad + 1)); echo "[$i] 한투 접속 안 됨 (${bad}번 연속)"
+                if [ "$bad" -ge 2 ]; then echo "다른 기계로 새로 켬"; break; fi
+                sleep $(( 60 - $(date +%s) % 60 + 20 )); continue
+              fi
+              bad=0
               # 종목별 수급(12-08 사용자): 장중 추정가집계는 하루 5번(09:30·10:00·11:20·13:20·14:30 무렵, 10분쯤 늦을 수 있음) → 그 뒤 몇 분에 받음, 마감 잠정은 15:50부터 30분마다 19:00까지
               if [ "$(hm)" -ge 0940 ] && [ "$(hm)" -lt 1535 ]; then node tools/kis.mjs inv est || echo "[$i] 수급 추정 실패"; elif [ "$(hm)" -ge 1550 ] && [ "$(hm)" -lt 1900 ]; then node tools/kis.mjs inv close || echo "[$i] 수급 마감 실패"; fi   # 매분 불러도 kis.mjs가 이미 받은 시각이면 바로 끝(12-09: 09:40이 이어달리기 틈에 빠졌던 것)
               # 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 매분(12-08 사용자 "조회순위는 계속 변하잖아"), 새 미분류가 없으면 검색 안 함, 실패해도 수집은 계속
