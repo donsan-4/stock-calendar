@@ -5,6 +5,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { mdJson } from "./md.mjs";
 import { stateOf, backtest } from "./riskfilter.mjs";
 import { usMarket } from "./usmarket.mjs";
+import { usKr } from "./uskr.mjs";
 import { usNewsEn } from "./usnewsen.mjs";
 import { usBrief, usNewsSum } from "./usbrief.mjs";
 import { econCal, econFlash } from "./econcal.mjs";
@@ -294,7 +295,10 @@ try { us = JSON.parse(await readFile(oldPath, "utf8")).us || null; } catch {}
 // 키움 미국 등락률·조회순위 티커(movers-data, 워크플로가 받아 둠) → 섹터 표 대상
 const usWant = [];
 for (const p of usRankPaths) { try { for (const r of JSON.parse(await readFile(p, "utf8")).rows || []) if (r[1]) usWant.push(String(r[1])); } catch {} }
+const usKrPrev = us?.kr || null;
 try { us = await usMarket(chart, us, Date.now(), [...new Set(usWant)]); } catch (e) { console.warn(`[실패] 전일 미장: ${e.message}`); }
+// 간밤 미장 돈 → 오늘 국장 테마(tools/uskr.mjs, 장전 1분 시황 재료)
+if (us) { let kr = usKrPrev; try { kr = await usKr(chart, usKrPrev, us.d); } catch (e) { console.warn(`[실패] 미장→국장: ${e.message}`); } if (kr) us = { ...us, kr }; }
 // 미장노트 주요뉴스(12-10): 15분에 한 번 네이버 뉴스 검색 (키 없으면 이전 값)
 let usnews = null;
 try { usnews = JSON.parse(await readFile(oldPath, "utf8")).usnews || null; } catch {}
