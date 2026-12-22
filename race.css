@@ -198,3 +198,5 @@
 
 /* 12-22 아이폰 앱(window.DS_NATIVE → html.ds-ios)에서는 BETA·유료 전환 예정 표시 숨김: 애플 심사 지침 2.2(베타는 스토어 X). 웹·안드로이드는 그대로 */
 .ds-ios .rl-h .bt, .ds-ios .rl-pay, .ds-ios .rc-beta { display: none !important; }
+/* 12-22 사용자 "AP가 왜 3등이지, 사람들이 의아해하지 않을까": 순위표 위에 순위 기준 한 줄 */
+.rc-wrap .rc-ord { margin: 10px 4px 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); word-break: keep-all; }
