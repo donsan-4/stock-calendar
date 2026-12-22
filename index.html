@@ -39,7 +39,7 @@
   <!-- 12-20 PageSpeed 모바일 LCP 6.4초(1분시황 첫 카드 그림): 시황 목록을 큰 자료 스크립트들 뒤가 아니라 여기서 바로 받기 시작하고,
        목록이 오면(다시 온 사람은 기억해 둔 목록으로 곧장) 첫 카드 그림을 미리 받음. lesson.js 가 window.__briefP 를 이어받음 -->
   <script src="data/relay-config.js"></script>
-  <script src="relay.js?v=20261222-back"></script>
+  <script src="relay.js?v=20261222-cut"></script>
   <script>(function(){var k=new Date(Date.now()+324e5).toISOString().slice(0,10),done={};function pre(list){try{var c=(Array.isArray(list)?list:[]).filter(function(x){return x&&x.date<=k&&x.dir&&x.cards}).sort(function(a,b){return b.date.localeCompare(a.date)||(b.ord||1)-(a.ord||1)})[0];if(!c)return;var u=c.dir+"01.webp";if(done[u])return;done[u]=1;var l=document.createElement("link");l.rel="preload";l.as="image";l.href=u;l.setAttribute("fetchpriority","high");document.head.appendChild(l)}catch(e){}}try{pre(JSON.parse(localStorage.getItem("sc:briefCache")||"[]"))}catch(e){}try{window.__briefP=window.dsFile("brief-data","content.json");window.__briefP.then(pre,function(){})}catch(e){}})();</script>
   <script>/* 국장노트/미장노트 (12-10): 고른 지 6시간 안이면 그대로, 아니면 시간으로 (한국 22:00~07:00 = 미장노트). ?note=us|kr 로 강제 */
   try{var nq=(location.search.match(/[?&]note=(us|kr)/)||[])[1],nn=JSON.parse(localStorage.getItem("sc:note")||"null"),kh=new Date(Date.now()+324e5).getUTCHours(),nv=nq||(nn&&Date.now()-nn.at<216e5?nn.v:(kh>=22||kh<7?"us":"kr"));if(nq)localStorage.setItem("sc:note",JSON.stringify({v:nq,at:Date.now()}));document.documentElement.dataset.note=nv;}catch(e){document.documentElement.dataset.note="kr";}</script>
@@ -290,8 +290,8 @@
   <script src="data/signup-config.js?v=20261207-1"></script>
   <script src="signup.js?v=20261207-2"></script>
   <script src="radar-live.js?v=20261222-why2"></script>
-  <script src="race-live.js?v=20261222-back"></script>
-  <script src="app.js?v=20261222-back"></script>
+  <script src="race-live.js?v=20261222-cut"></script>
+  <script src="app.js?v=20261222-cut"></script>
   <script src="version-watch.js?v=20261222-fix"></script>
   <script src="data/nightfut.js?v=20261207-1"></script>
   <script src="usguide.js?v=20261218-ug3"></script>
