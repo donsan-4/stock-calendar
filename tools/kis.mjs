@@ -59,6 +59,10 @@ async function saveToken(token, exp) {
   const enc = Buffer.concat([c.update(JSON.stringify({ token, exp })), c.final()]);
   await writeFile(TOKEN_FILE, Buffer.concat([iv, c.getAuthTag(), enc]));
 }
+// 한투 서버에 아예 못 붙은 오류(fetch failed)는 표시해 둠 → 끝날 때 종료 코드 75. kis.yml 이 보고 다른 기계로 새로 켬
+//  12-23 07:30~08:07: 배정된 Actions 기계에서 한투 접속이 안 돼 프리마켓·조회순위가 멈춤(같은 시각 다른 기계는 정상)
+const NET_EXIT = 75;
+const kisFetch = (url, opt) => fetch(url, opt).catch((e) => { throw Object.assign(new Error(`한투 접속 안 됨 (${e.cause?.code || e.message})`), { kisNet: true }); });
 let TOKEN = null;
 // 동시에 여러 작업자가 불러도 발급은 한 번만(12-09: 1분당 1회 제한 EGW00133으로 첫 묶음 일봉이 빠짐)
 let TOKEN_P = null;
@@ -67,7 +71,7 @@ async function tokenOnce() {
   if (TOKEN) return TOKEN;
   TOKEN = await cachedToken();
   if (TOKEN) { console.log("토큰: 캐시 사용"); return TOKEN; }
-  const r = await fetch(`${HOST}/oauth2/tokenP`, {
+  const r = await kisFetch(`${HOST}/oauth2/tokenP`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ grant_type: "client_credentials", appkey: KEY, appsecret: SECRET }),
   });
@@ -86,7 +90,7 @@ async function get(path, trId, params) {
   for (let i = 0; i < 4; i++) {
     const w = Math.max(0, nextAt - Date.now()); nextAt = Math.max(Date.now(), nextAt) + 65;
     await sleep(w || 1);
-    const r = await fetch(`${HOST}${path}?${new URLSearchParams(params)}`, {
+    const r = await kisFetch(`${HOST}${path}?${new URLSearchParams(params)}`, {
       headers: { "content-type": "application/json; charset=utf-8", authorization: `Bearer ${await token()}`, appkey: KEY, appsecret: SECRET, tr_id: trId, custtype: "P" },
     });
     const j = await r.json().catch(() => ({}));
@@ -1258,10 +1262,12 @@ async function warnstate() {
   const day = kDay(), prev = await ghRead("warn/state.json");
   if (prev?.d === day) { console.log("오늘 이미 확인함"); return; }
   const all = await masterCached();
-  const codes = {}; let fail = 0;
+  const codes = {}; let fail = 0, down = 0; // down = 연달아 접속이 안 된 수. 12-23: 접속 안 되는 기계에서 2,600종목을 10초씩 기다려 전체 수집이 20분 넘게 묶임
   await pool(all, 8, async (x) => { // 한 줄로 부르면 미국 서버↔한투 왕복 때문에 10분 넘게 걸림
-    try { const o = (await get("/uapi/domestic-stock/v1/quotations/inquire-price", "FHKST01010100", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: x.code })).output || {}; const c = String(o.mrkt_warn_cls_code ?? ""); if (c === "02" || c === "03") codes[x.code] = c; } catch { fail++; }
+    if (down >= 16) return;
+    try { const o = (await get("/uapi/domestic-stock/v1/quotations/inquire-price", "FHKST01010100", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: x.code })).output || {}; const c = String(o.mrkt_warn_cls_code ?? ""); if (c === "02" || c === "03") codes[x.code] = c; down = 0; } catch (e) { fail++; if (e.kisNet) down++; }
   });
+  if (down >= 16) throw Object.assign(new Error("한투 접속 안 됨, 투경 확인 멈춤"), { kisNet: true });
   if (fail > all.length / 10) { console.log(`조회 실패가 많음(${fail}) — 이번엔 안 보냄`); return; }
   const fresh = prev?.codes ? Object.entries(codes).filter(([c, v]) => prev.codes[c] !== v) : [];
   console.log(`투경·투위 ${Object.keys(codes).length}종목, 새로 ${fresh.length} (실패 ${fail})${prev?.codes ? "" : " — 첫 실행: 기록만"}`);
@@ -1419,5 +1425,5 @@ try {
   else await probe();
 } catch (e) {
   console.error(`실패: ${e.message}`);
-  process.exit(1);
+  process.exit(e.kisNet ? NET_EXIT : 1);
 }
