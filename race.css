@@ -195,3 +195,6 @@
 :root[data-theme="dark"] .rc-wrap .ev .tg { background: rgba(255,255,255,.08); }
 :root[data-theme="dark"] .rc-wrap .ev .tg.on { background: rgba(255,255,255,.18); }
 @media (max-width: 380px) { .rc-wrap .ev .tg { padding: 0 4px; letter-spacing: -.5px; } }
+
+/* 12-22 아이폰 앱(window.DS_NATIVE → html.ds-ios)에서는 BETA·유료 전환 예정 표시 숨김: 애플 심사 지침 2.2(베타는 스토어 X). 웹·안드로이드는 그대로 */
+.ds-ios .rl-h .bt, .ds-ios .rl-pay, .ds-ios .rc-beta { display: none !important; }

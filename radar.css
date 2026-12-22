@@ -315,3 +315,6 @@ a.rd-why:hover { color: var(--text); }
 .rd-card.mega .rd-h .sum { background: var(--surface-2); border-color: var(--line); }
 
 .rd-ls .r.z0, .rd-ls .p.z0 { color: var(--text-2); }
+
+/* 12-22 아이폰 앱(window.DS_NATIVE → html.ds-ios)에서는 BETA·유료 전환 예정 표시 숨김: 애플 심사 지침 2.2(베타는 스토어 X). 웹·안드로이드는 그대로 */
+.ds-ios .rl-h .bt, .ds-ios .rl-pay, .ds-ios .rc-beta { display: none !important; }
