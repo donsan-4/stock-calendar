@@ -27,7 +27,7 @@
       <div class="th">지금 돈이 가는 테마</div>
       <div id="rcThb"></div>
       
-      <p class="rc-ord"><b>1순위</b> 20%+2,000억, <b>2순위</b> 15%+1,000억<br><b>3순위</b> 8% 이상 대금 순</p>
+      <p class="rc-ord"><b>1순위</b> 20%+2,000억, <b>2순위</b> 15%+1,000억<br><b>3순위</b> 8% 이상 중 대금 순</p>
       <div class="track" id="rcTrk"><div class="toast" id="rcToast"></div></div>
     </div>
     <div class="rc-log card"><h4>경기 기록</h4><div id="rcLog"></div></div>
