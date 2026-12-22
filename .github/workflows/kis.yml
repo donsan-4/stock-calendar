@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / after(장 끝난 뒤 NXT 애프터 레이더·조회순위 20시까지) / asnap(NXT 애프터 한 번) / themehist(과거 전체 종목→테마 표, names에 '시작 끝' 또는 'test 종목,종목') / radarnews(레이더 '왜 오르나' 뉴스, names에 날짜 또는 'dry') / closebet(종가베팅 백테스트 자료, names에 '시작일 종목수' 시험용) / hshbars(하승훈 특징테마 종목 일봉, names에 시작일) / nwstest([특징주] 훑은 종목 시세 시험, names에 날짜) / newsreact(뉴스→그날 테마·종목 반응 기록 + 재료 결과 장부, names 비우면 오늘, '시작일 끝일'이면 지난날 채우기) / outcome(재료 결과 장부만) / warnbars(투경 후보용 전 종목 종가) / warnpred(투경 후보, names에 live·final·'test 날짜')"
+        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / after(장 끝난 뒤 NXT 애프터 레이더·조회순위 20시까지) / asnap(NXT 애프터 한 번) / themehist(과거 전체 종목→테마 표, names에 '시작 끝' 또는 'test 종목,종목') / radarnews(레이더 '왜 오르나' 뉴스, names에 날짜 또는 'dry') / closebet(종가베팅 백테스트 자료, names에 '시작일 종목수' 시험용) / hshbars(하승훈 특징테마 종목 일봉, names에 시작일) / nwstest([특징주] 훑은 종목 시세 시험, names에 날짜) / newsreact(뉴스→그날 테마·종목 반응 기록 + 재료 결과 장부, names 비우면 오늘, '시작일 끝일'이면 지난날 채우기) / outcome(재료 결과 장부만) / closebars(장마감 표용 전 종목 종가 채우기, names에 '시작일 끝일') / warnbars(투경 후보용 전 종목 종가) / warnpred(투경 후보, names에 live·final·'test 날짜')"
         default: relay
       names:
         description: "autotheme 시험용 종목명(쉼표로) — 비우면 평소대로"
@@ -99,6 +99,7 @@ jobs:
           if [ "$MODE" = tgwarn ]; then node tools/kis.mjs tgwarn $NAMES; exit $?; fi   # 수동 시장경보 한 건: names에 '종목명 [투자경고|투자위험]'
           if [ "$MODE" = warnbars ]; then node tools/kis.mjs warnbars; exit $?; fi
           if [ "$MODE" = open930 ]; then node tools/kis.mjs open930 $NAMES; exit $?; fi   # 9:30 초반 돈 몰림 백테스트(names에 '시작일 종목수' 시험용)
+          if [ "$MODE" = closebars ]; then node tools/kis.mjs closebars $NAMES; exit $?; fi   # 지난날 전 종목 종가 채우기(암호화, names에 '시작일 끝일')
           if [ "$MODE" = closebet ]; then node tools/kis.mjs closebet $NAMES; exit $?; fi
           if [ "$MODE" = nwstest ]; then node tools/kis.mjs nwstest $NAMES; exit $?; fi
           if [ "$MODE" = newsreact ]; then node tools/kis.mjs newsreact $NAMES; rc=$?; node tools/kis.mjs outcome $NAMES || echo "결과 장부 실패(다음 날 다시)"; [ -z "$NAMES" ] && { node tools/newsscore.mjs --send || echo "당일뉴스 채점 실패"; }; exit $rc; fi   # 뉴스 반응 기록 뒤 재료 결과 장부(tools/outcome.mjs)
