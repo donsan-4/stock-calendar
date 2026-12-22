@@ -19,6 +19,27 @@ let S, browser;
 before(async () => { S = serve(); browser = await chromium.launch(); });
 after(async () => { await browser?.close(); S?.close(); });
 
+async function board(snaps, m) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: "block", locale: "ko-KR", timezoneId: "Asia/Seoul" });
+  await ctx.addInitScript((x) => { window.__MD = { "intraday/latest.json": x, "intraday/kw-tail.json": x }; }, { date: DAY, unit: "억", snaps });
+  const page = await ctx.newPage();
+  await page.clock.install({ time: new Date(`${DAY}T10:04:40+09:00`).getTime() });
+  await page.route("**/*", (route) => {
+    const u = route.request().url();
+    if (/\/relay\.js(\?|$)/.test(u)) return route.fulfill({ status: 200, contentType: "text/javascript", body: STUB });
+    return u.startsWith("http://127.0.0.1") ? route.continue() : route.fulfill({ status: 404, body: "" });
+  });
+  await page.goto(`${S.base}/race.html`);
+  await page.waitForSelector("#rcTrk .lane");
+  const r = await page.evaluate(() => [...document.querySelectorAll("#rcTrk .lane")].filter((l) => l.style.opacity !== "0").sort((p, q) => parseFloat(p.style.top) - parseFloat(q.style.top)).map((l) => l.querySelector(".pill").textContent.match(/가짜../)[0]));
+  await ctx.close();
+  return r;
+}
+test("순위: 15%+1,500억 넘은 종목 먼저(그 안은 대금 순), 그다음 8% 이상 중 대금 순", async () => {
+  const s = [["900011", "가짜상한", 29, 1800, 29.9], ["900012", "가짜대형", 9, 6000, 10], ["900013", "가짜에피", 12, 1300, 14], ["900014", "가짜위성", 17, 1020, 23], ["900015", "가짜큰돈", 16, 2500, 17]];
+  assert.deepEqual(await board([{ t: "10:03", s }, { t: "10:04", s }]), ["가짜큰돈", "가짜상한", "가짜대형", "가짜에피", "가짜위성"]);
+});
+
 test("5% 미만이면 순위에서 빠지고, 5~8%는 있던 종목만 남고, 8% 넘으면 돌아옴", async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: "block", locale: "ko-KR", timezoneId: "Asia/Seoul" });
   const f = { date: DAY, unit: "억", snaps: ALL };
