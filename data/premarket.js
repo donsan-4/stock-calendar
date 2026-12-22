@@ -56,6 +56,10 @@ window.PREMARKET = {
       { theme: "바이오", title: "큐라클, '먹는 망막질환 치료제' 美 임상 2b상 IND 승인", url: "https://www.mt.co.kr/thebio/2026/12/22/2026122216330879217", src: "머니투데이" },
       { theme: "바이오", title: "에이비엘바이오 담도암 신약…美 파트너, 내년 상반기 허가 신청 저울질", url: "https://www.newsway.co.kr/news/view?ud=2026122210525668500", src: "뉴스웨이" },
       { theme: "조선·방산", title: "美, 한국 등 동맹국에 방산 기술이전 문턱 낮춘다…내년 2월 시행", url: "https://www.mk.co.kr/article/12240747", src: "매일경제" },
+      { theme: "증시·정책", title: "\"산타랠리보다 중요한 건 내년 유동성…1월 말 FOMC·실적이 분수령\"", url: "https://www.newsis.com/view/NISX20261222_0003918765", src: "뉴시스" },
+      { theme: "증시·정책", title: "韓증시에도 산타는 올까…선물 보따리 열쇠는 23일 '미국 물가'", url: "https://www.newsis.com/view/NISX20261222_0003920062", src: "뉴시스" },
+      { theme: "증시·정책", title: "美 연말 쇼핑 지출 5% 증가…고물가에도 소비 증가율 작년 두 배", url: "https://www.news1.kr/world/international-economy/6395814", src: "뉴스1" },
+      { theme: "증시·정책", title: "'지방이전' 공공기관 명단 오늘 발표…얼마나, 어디로 가나", url: "https://www.newsis.com/view/NISX20261222_0003919966", src: "뉴시스" },
     ],
   },
   "2026-12-22": {
