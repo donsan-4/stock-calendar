@@ -184,18 +184,17 @@
     const coupleCard = !cs.length ? `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 움직임<sup>*</sup></h3></div><p class="ix-cnote">09:45쯤부터 표시 · * 15분마다 지수와 같은 쪽으로 움직였나</p></div>` : `<div class="ix-card"><div class="ix-h"><h3>오늘 ${MK[mkt]} 움직임<sup>*</sup></h3></div>`
       + `<div class="ix-cp"><div class="ix-cr ix-cax"><span></span><span></span><span class="ix-cax-t"><b>← 반비례</b><b>정비례 →</b></span><span></span></div>${cs.map(([g, n, c], k) => `<div class="ix-cr">` + (k === 0 || cs[k - 1][0] !== g ? `<span class="ix-cg">${g}</span>` : `<span class="ix-cg"></span>`) + `<span class="ix-cn">${n}</span><span class="ix-cb"><i class="${c >= 0 ? "pos" : "neg"} k-${/기관/.test(n) ? "o" : /개인/.test(n) ? "p" : /외/.test(n) ? "f" : "n"}" style="${c >= 0 ? "left:50%" : `left:${50 + c * 50}%`};width:${Math.abs(c) * 50}%"></i></span><span class="ix-cw ${Math.abs(c) >= 0.4 ? "on" : ""}">${cword(c)}</span></div>`).join("")}</div>`
       + `<p class="ix-cnote">* 15분마다 지수와 같은 쪽으로 움직였나</p></div>`;
-    // 선물 수급 (계약)
+    // 선물 수급: 12-23 사용자 "계약수 빼고 억원만" → 두 선물 모두 표·그래프·말풍선 억원 하나로(자료의 [계약, 억원] 중 뒤쪽)
     const fr = rs.filter((r) => r.fut);
     const fl = fr[fr.length - 1];
-    const fi = futK === "STKF" ? 1 : 0; // 12-07 사용자: 주식선물은 억원 기준(종목마다 계약 크기가 달라 계약 수는 뜻이 약함), 코스피200 선물은 계약
     // 12-22 사용자 "한눈에, 컴팩트하게": 색 이름표는 표 머리(개인·외국인·기관)가 겸하고, 선 끝엔 숫자 대신 이름 → 같은 숫자·이름표를 두 번 안 씀
     const hd = (unit) => `<div class="ix-r hd" role="row"><span class="ix-unit">${unit}</span>${WHO.map(([k, n]) => `<span role="columnheader"><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`;
     const bgKey = `<span class="ix-u"><i class="bgk"></i>${MK[mkt]}</span>`;
     const futCard = fl ? `<div class="ix-card"><div class="ix-h"><h3>선물 수급</h3>${bgKey}`
       + `<div class="ix-seg sm" role="group" aria-label="선물 선택">${Object.entries(FUT).map(([k, n]) => `<button data-ixf="${k}" aria-pressed="${k === futK}">${n}</button>`).join("")}</div></div>`
-      + `<div class="ix-tb" role="table" aria-label="선물 순매수">${hd("순매수")}`
-      + [fi, 1 - fi].map((j, q) => `<div class="ix-r${q ? "" : " net"}" role="row"><span>${j ? "억원" : "계약"}</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][j])}">${sgn(fl.fut[futK][k][j])}</b>`).join("")}</div>`).join("") + `</div>`
-      + `<div class="ix-plot" data-k="fut">${chart(rs, WHO.map(([k, n]) => ({ name: n, vals: rs.map((r) => (r.fut ? r.fut[futK][k][fi] : null)), color: COL[k] })), { h: 104, base: 0, baseLabel: "0", fmtV: sgn, bg: rs.map((r) => r.idx[0]) })}<div class="ix-tip" hidden></div></div></div>` : "";
+      + `<div class="ix-tb" role="table" aria-label="선물 순매수 (억원)">${hd("억원")}`
+      + `<div class="ix-r net" role="row"><span>순매수</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][1])}">${sgn(fl.fut[futK][k][1])}</b>`).join("")}</div></div>`
+      + `<div class="ix-plot" data-k="fut">${chart(rs, WHO.map(([k, n]) => ({ name: n, vals: rs.map((r) => (r.fut ? r.fut[futK][k][1] : null)), color: COL[k] })), { h: 104, base: 0, baseLabel: "0", fmtV: sgn, bg: rs.map((r) => r.idx[0]) })}<div class="ix-tip" hidden></div></div></div>` : "";
     box.innerHTML = dh(last.t)
       + `<div class="ix-card"><div class="ix-h"><h3>${MK[mkt]} 지수</h3><span class="ix-v">${v.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><span class="ix-c ${cls(diff)}">${diff > 0 ? "▲" : diff < 0 ? "▼" : ""}${Math.abs(diff).toFixed(2)} (${chg > 0 ? "+" : ""}${chg.toFixed(2)}%)</span></div>`
       + `<div class="ix-leg"><span><i style="background:${idxCol}"></i>${MK[mkt]}</span>${nqLast ? `<span><i class="dash" style="background:var(--ix-nq)"></i>나스닥선물 <b class="${cls(nqLast[1])}">${pct(nqLast[1])}</b></span>${nqLast[2] ? `<small>${nqLast[2]} 기준(10분 늦음)</small>` : ""}` : ""}</div>`
@@ -237,7 +236,7 @@
       tip.innerHTML = pl.dataset.k === "idx"
         ? `<b>${best.t}</b> ${best.idx[0].toFixed(2)} <span class="${cls(best.idx[2])}">${pct(best.idx[1])}</span>${best.nq ? ` 나스닥선물 <span class="${cls(best.nq[1])}">${pct(best.nq[1])}</span>` : ""}`
         : pl.dataset.k === "fut"
-        ? (best.fut ? `<b>${best.t}</b> <em>${futK === "STKF" ? "억원" : "계약"}</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.fut[futK][k][futK === "STKF" ? 1 : 0])}">${sgn(best.fut[futK][k][futK === "STKF" ? 1 : 0])}</span>`).join("  ")}` : `<b>${best.t}</b> 선물 자료 없음`)
+        ? (best.fut ? `<b>${best.t}</b> <em>억원</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.fut[futK][k][1])}">${sgn(best.fut[futK][k][1])}</span>`).join("  ")}` : `<b>${best.t}</b> 선물 자료 없음`)
         : `<b>${best.t}</b> <em>억원</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.inv[k][2])}">${sgn(best.inv[k][2])}</span>`).join("  ")}  ${MK[mkt]} <span class="${cls(best.idx[1])}">${pct(best.idx[1])}</span>`;
       tip.hidden = false;
     });
