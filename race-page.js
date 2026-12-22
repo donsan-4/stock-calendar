@@ -157,7 +157,8 @@
     if (m >= D.go && !frac) SIM.lastTop = top;
     // 3~5등은 같은 순서가 5분 유지돼야 바꿈(12-19 "정신없어 보임")
     const des = live.slice(0, 5).map((x) => x.c), top2 = des.slice(0, 2), rest0 = des.slice(2);
-    if (!SIM.rest || SIM.rest.some((c) => top2.includes(c)) || (SIM.rest.length < rest0.length && !SIM.cand)) SIM.rest = rest0;
+    if (!SIM.rest || SIM.rest.some((c) => top2.includes(c)) || rest0.some((c) => SIM.top2?.includes(c)) || (SIM.rest.length < rest0.length && !SIM.cand)) SIM.rest = rest0;
+    SIM.top2 = top2; // 1·2등에서 밀린 종목은 5분 안 기다리고 바로 3~5등에(12-22 14:23 에피스가 5분 동안 사라져 보이던 것)
     const k = rest0.join();
     if (k !== SIM.rest.join()) { if (SIM.cand && SIM.cand.k === k) { if (m - SIM.cand.t >= 5) { SIM.rest = rest0; SIM.cand = null; } } else SIM.cand = { k, t: m }; } else SIM.cand = null;
     const ord = [...top2, ...SIM.rest.filter((c) => !top2.includes(c) && live.some((x) => x.c === c))];
