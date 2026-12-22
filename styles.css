@@ -3851,3 +3851,6 @@ html.ug-lock, html.ug-lock body { overflow: hidden; }
 #rcLive .rc-note { font-size: 11px; color: var(--text-2, #888); margin: 6px 2px 0; line-height: 1.45; }
 #rcLive .rc-empty { margin: 0 4px 10px; font-size: 12.5px; }
 #rcLive .rc-note { margin: 6px 4px 0; }
+
+/* 12-22 아이폰 앱(html.ds-ios)에서는 미장노트 beta 배지도 숨김: 애플 심사 지침 2.2(베타는 스토어 X). 웹·안드로이드는 그대로 */
+.ds-ios .beta { display: none !important; }
