@@ -439,6 +439,7 @@ window.NEWS_DATES = {
   "https://www.news1.kr/world/international-economy/6389524": "2026-12-17T06:41",
   "https://www.news1.kr/world/international-economy/6394445": "2026-12-22T05:30",
   "https://www.news1.kr/world/international-economy/6395814": "2026-12-23T05:42",
+  "https://www.news1.kr/world/international-economy/6395822": "2026-12-23T06:27",
   "https://www.news1.kr/world/middleeast-africa/6371190": "2026-12-01T07:10",
   "https://www.news1.kr/world/usa-canada/6371167": "2026-12-01T05:28",
   "https://www.news1.kr/world/usa-canada/6371171": "2026-12-01T05:54",
