@@ -15,6 +15,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { mdJson, mdWrite, mdList } from "./md.mjs";
 import { kwFresh, kwAlign } from "./kwalign.mjs";
+import { closePath, encrypt, packClose, rowsFromBars } from "./closeall.mjs";
 
 const HOST = "https://openapi.koreainvestment.com:9443";
 const KEY = process.env.KIS_APP_KEY, SECRET = process.env.KIS_APP_SECRET;
@@ -558,8 +559,27 @@ async function close(dry = false) {
   }
   await ghWrite(`movers/kis-${day}.json`, text, `한투 장마감 ${day}`);
   await ghWrite("movers/kis-latest.json", text, `한투 장마감 ${day}`);
+  // 전 종목 종가(암호화) — 장마감 특징테마 표 쓰기용. 실패해도 장마감 기록은 그대로
+  try { await ghWrite(closePath(day), encrypt(JSON.stringify(packClose(day, all))), `전 종목 종가 ${day} (암호화)`); } catch (e) { console.log(`전 종목 종가 실패: ${e.message}`); }
   await appendMarket(day, m);
   console.log(`장마감 ${day}: ${all.length}/${list.length}종목 · 대금 1위 ${top_amount[0]?.name} ${Math.round(top_amount[0]?.amt_eok || 0).toLocaleString()}억 · 등락 1위 ${top_rate[0]?.name} ${top_rate[0]?.ret}% · 코스피 ${m.KOSPI.toLocaleString()}억 코스닥 ${m.KOSDAQ.toLocaleString()}억`);
+}
+
+// 지난날 전 종목 종가 채우기(일봉) → tgread/close-날짜.enc. names 에 '시작일 끝일'(20261214 20261222)
+async function closebars(arg = "") {
+  const [from, to] = arg.trim().split(/\s+/);
+  if (!/^\d{8}$/.test(from) || !/^\d{8}$/.test(to || "")) throw new Error("closebars: '시작일 끝일'(YYYYMMDD) 필요");
+  const pre = ymd8(new Date(Date.parse(dash(from) + "T00:00:00Z") - 14 * 864e5)), all = await masterCached(), days = {};
+  let fail = 0;
+  await pool(all, 8, async (x) => {
+    try { for (const [d, r] of Object.entries(rowsFromBars(x, await dailyBars(x.code, pre, to), from))) (days[d] ||= []).push(r); } catch { fail++; }
+  });
+  if (fail > all.length * 0.1) throw new Error(`일봉 실패 ${fail}/${all.length} — 기록 안 함`);
+  for (const d of Object.keys(days).sort()) {
+    const day = dash(d);
+    await ghWrite(closePath(day), encrypt(JSON.stringify(packClose(day, days[d]))), `전 종목 종가 ${day} (암호화)`);
+    console.log(`전 종목 종가 ${day}: ${days[d].length}종목`);
+  }
 }
 
 // HTS 조회 상위 20종목(실시간 조회순위, 12-07 사용자: 주도테마 탭에 1~20위를 테마 색으로) — 코드만 와서 이름·등락률은 멀티 시세로 붙임. ETF·ETN은 뺌
@@ -1375,6 +1395,7 @@ try {
   else if (cmd === "history") await history(process.argv[3]);
   else if (cmd === "close") await close();
   else if (cmd === "closetest") await close(true);
+  else if (cmd === "closebars") await closebars(process.argv.slice(3).join(" "));
   else if (cmd === "vsnap") await vsnap();
   else if (cmd === "asnap") await asnap();
   else if (cmd === "invtest") await invtest();
