@@ -22,7 +22,7 @@
   const sg = (r) => (r >= 0 ? "+" : "") + r.toFixed(1) + "%";
   const dLabel = (d) => { const x = new Date(d + "T00:00:00Z"); return `${x.getUTCMonth() + 1}.${x.getUTCDate()}(${"일월화수목금토"[x.getUTCDay()]})`; };
   const START = 480, END = 1200; // 08:00(NXT 프리) ~ 20:00(NXT 애프터 = 연장전). 프리 자료 없는 지난 날은 09:00부터(D.st)
-  const ENTER_A = 500, ENTER_H = 8, CF_A = 1500;
+  const ENTER_A = 500, ENTER_H = 8, OUT_H = 5, CF_A = 1500;
   const PAL = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6", "#5DBCC0", "#8798E3", "#D08BD6", "#A8B16A"];
   const STN = ["", "예선", "본선", "준결승", "결승 · 대금 미달", "20%+2,000억 돌파"] // 12-19 사용자 "딱지 달지 말고 보는 사람이 판단" → 판정 말 대신 사실;
   const KN = [[0, 0], [8, .18], [10, .3], [15, .5], [20, .7], [30, 1]];
@@ -31,6 +31,8 @@
   //  12시 전 결승 진출 못 한 종목은 확정 없음(12-07 한컴위드처럼 오후에 터진 종목은 '12시 지남'). 12-03~18 시뮬 확정 43→16개
   // 12-19 사용자 정리: 입장 500억+8% / 1차 압축 12시 이전 1,500억+15% / 확정 장마감(15:30) 전 2,000억+20%
   const lvOf = (hi, a, m, q) => (q && hi >= 20 && a >= 2000 && m <= 930 ? 5 : q || hi >= 20 ? 4 : hi >= 15 ? 3 : hi >= 10 ? 2 : 1);
+  // 12-22 사용자 "5% 미만이면 빼는 게 낫지 않니"(+1.7% 안랩이 대금만으로 2등): 지금 등락률 5% 미만이면 순위에서 빠지고, 8%를 다시 넘어야 돌아옴
+  const inRace = (was, r) => r >= ENTER_H || (was && r >= OUT_H);
   // 받은 자료는 화면을 다시 만들어도(앱 탭 이동·날짜 바꿈) 그대로 씀
   const CACHE = { full: null, at: 0, days: null, pre: null, preAt: 0 };
   // 12-19 사용자 "앱 칸에서 바로 볼 수 있게": race.html 과 앱 주도테마 탭(#rcLive) 둘 다 이 화면을 씀 → 화면이 새로 생길 때마다 boot()
@@ -120,14 +122,15 @@
   function tick(m, frac) {
     const st = SIM.st, ev = SIM.events;
     if (m > 930 && !SIM.otDone && !frac) { SIM.otDone = true; ev.push({ m: 930, t: "<b>정규장 마감</b> · 연장전(NXT) 시작" }); }
-    const live = []; let fresh = null; // fresh: 상장 첫날 종목(여럿이면 대금 1위 하나)
+    let live = [], fresh = null; // fresh: 상장 첫날 종목(여럿이면 대금 1위 하나)
     for (const c in D.enter) {
       if (tm(D.enter[c]) > m) continue; const v = val(c, m); if (!v) continue;
       const x = { c, r: v[0], a: v[1], hi: v[2] };
       if (!D.isNew.has(c)) live.push(x); else if (!fresh || x.a > fresh.a) fresh = x;
     }
     for (const x of live) {
-      const s = st[x.c] || (st[x.c] = { max: 0 });
+      const s = st[x.c] || (st[x.c] = { max: 0, in: true });
+      if (!frac) s.in = inRace(s.in, x.r);
       if (!s.q && m < 720 && x.hi >= 15 && x.a >= CF_A) s.q = 1;
       const lv = lvOf(x.hi, x.a, m, s.q);
       if (lv > s.max) {
@@ -141,6 +144,7 @@
         }
       }
     }
+    live = live.filter((x) => st[x.c].in);
     const tier = (x) => { const l = st[x.c].max; if (x.r < ENTER_H) return 1; return l === 5 ? 3 : l >= 3 && x.a >= 1000 ? 2 : 1; };
     live.sort((p, q) => tier(q) - tier(p) || q.a - p.a);
     const top = live.slice(0, 2).map((x) => x.c);
