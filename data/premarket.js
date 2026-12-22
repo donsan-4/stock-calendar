@@ -60,6 +60,7 @@ window.PREMARKET = {
       { theme: "증시·정책", title: "韓증시에도 산타는 올까…선물 보따리 열쇠는 23일 '미국 물가'", url: "https://www.newsis.com/view/NISX20261222_0003920062", src: "뉴시스" },
       { theme: "증시·정책", title: "美 연말 쇼핑 지출 5% 증가…고물가에도 소비 증가율 작년 두 배", url: "https://www.news1.kr/world/international-economy/6395814", src: "뉴스1" },
       { theme: "증시·정책", title: "'지방이전' 공공기관 명단 오늘 발표…얼마나, 어디로 가나", url: "https://www.newsis.com/view/NISX20261222_0003919966", src: "뉴시스" },
+      { theme: "가상자산", title: "비트코인 뉴욕거래 6.6% 급등…앤트로픽 '양자컴퓨터 위협' 대응 연구 공개", url: "https://www.news1.kr/world/international-economy/6395822", src: "뉴스1" },
     ],
   },
   "2026-12-22": {
