@@ -189,3 +189,9 @@
   .rc-wrap .ev { font-size: 12.5px; letter-spacing: -.3px; padding-left: 39px; } .rc-wrap .ev .tm { width: 39px; margin-left: -39px; }
   .rc-wrap .ev em, .rc-wrap .ev .am { margin-left: 0; } .rc-wrap .ev .tg { font-size: 10.5px; margin-left: 1px; }
 }
+/* 12-22 사용자 "대금이랑 준결승이 같은 글씨색이라 구분 안 됨" → 단계 표시는 연한 회색 칩, 돌파·역전만 한 단계 진하게 */
+.rc-wrap .ev .tg { background: rgba(0,0,0,.05); color: var(--text-2, #374151); border-radius: 5px; padding: 0 5px; line-height: 1.5; }
+.rc-wrap .ev .tg.on { background: rgba(0,0,0,.1); color: var(--text); }
+:root[data-theme="dark"] .rc-wrap .ev .tg { background: rgba(255,255,255,.08); }
+:root[data-theme="dark"] .rc-wrap .ev .tg.on { background: rgba(255,255,255,.18); }
+@media (max-width: 380px) { .rc-wrap .ev .tg { padding: 0 4px; letter-spacing: -.5px; } }
