@@ -377,7 +377,7 @@
     const dt = Math.min(0.1, (ts - (prevT || ts)) / 1000); prevT = ts;
     const lastM = S[S.length - 1].m;
     if (pause > 0) pause -= dt; else pm += dt * (pm > 930 ? 40 : 15);
-    if (pm >= lastM) { pm = lastM; stop(); render(pm); return; }
+    if (pm >= lastM) { pm = lastM; stop(); render(pm); follow = true; refresh(); return; } // 끝까지 봤으면 다시 실시간으로(12-22 12:40에 굳어 있던 것)
     render(pm);
     const n = SIM.events.length;
     if (SIM.events.slice(seenEv).some((e) => e.k)) pause = 1.2;
@@ -423,6 +423,7 @@
   }
   const tmr = setInterval(refresh, 60000);
   window.addEventListener("ds-back", refresh); // 끊겼던 중계가 다시 이어지면 바로(relay.js)
+  document.addEventListener("visibilitychange", refresh); // 폰을 켜거나 다른 앱에서 돌아오면 바로(숨을 때는 refresh가 알아서 안 받음, 12-22)
 
   (async () => {
     DAYS = await dates();

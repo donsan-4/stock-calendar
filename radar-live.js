@@ -587,5 +587,6 @@
   window.addEventListener("vr-data", () => { if (FILE && atIdx < 0 && !DAY && html) { html = compose(); paint(); } });
   window.renderRadarLive = render;
   window.addEventListener("ds-back", () => { if (document.getElementById("rdLive") && !document.hidden) render(); });
+  document.addEventListener("visibilitychange", () => { if (document.getElementById("rdLive") && !document.hidden) render(); }); // 다른 앱에서 돌아오면 바로(12-22)
   setInterval(() => { if (document.getElementById("rdLive") && !document.hidden) render(); }, 60000);
 })();
