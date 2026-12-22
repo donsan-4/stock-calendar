@@ -1666,6 +1666,27 @@ function liftTitles(root) {
   let VR_SRC = [null, null, null, null, null, null]; // [4]=비움, [5]=키움 장전(kw-pre, 07:30~08:59 노트북, 12-08 사용자 "키움을 써야지") // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
   let vrPick = null; // 범례 칩 누르면 그 테마만 진하게
   let vrAmt = (() => { try { return localStorage.getItem("sc:vrAmt") === "1"; } catch (e) { return false; } })(); // 12-07 사용자: 오른쪽 숫자를 등락률 ↔ 거래대금 전환
+  // 장전(08:00~) NXT에서 오늘 거래된 종목 코드: 대금이 있거나 등락률이 한 번이라도 0이 아니었으면 거래된 것
+  //  키움 순위엔 대금이 없어 대금은 한투 자료에서만 옴 → 한투가 멈춰도 키움 등락률이 움직인 적 있으면 알아봄
+  function nxtTraded(snaps) {
+    const on = new Set();
+    for (const sn of snaps) {
+      for (const k of ["s", "view"]) for (const [code, , rate, amt] of sn[k] || []) if (rate || (rate === 0 && amt > 0)) on.add(code);
+      for (const [code, amt] of sn.vamt || []) if (amt > 0) on.add(code);
+    }
+    return on;
+  }
+  // 장전 등락률 빈칸 채우기: 거래된 종목의 0은 그대로 → 최근 스냅샷 값 → KRX 예상체결(ex) → 없으면 null('–')
+  function fillPreRates(rows, snaps, traded, ex) {
+    const recent = new Map();
+    [...snaps].sort((x, y) => y.t.localeCompare(x.t)).forEach((sn) => ["s", "up", "dn", "view"].forEach((k) => (sn[k] || []).forEach(([code, , rate]) => {
+      if ((rate || (rate === 0 && traded.has(code))) && !recent.has(code)) recent.set(code, rate);
+    })));
+    for (const x of rows) {
+      if (x.rate || (x.rate === 0 && !x.fill && traded.has(x.code))) continue; // 채움 종목(fill)의 0은 옛 순위 값일 수 있어 최근 값으로
+      x.rate = recent.get(x.code) ?? ex.get(x.code) ?? null;
+    }
+  }
   function renderViewRank() {
     const box = document.getElementById("viewRank");
     if (!box) return;
@@ -1711,14 +1732,13 @@ function liftTitles(root) {
       rows.forEach((x) => { if ((x.rate == null || x.fill) && rateOf.has(x.code)) x.rate = rateOf.get(x.code); }); // 채움 종목은 옛 순위의 등락률보다 최신 값
     }
     // 장전(09:00 전): 키움이 0.0, 한투 NXT가 빈칸인 종목(NXT 미거래)은 KRX 예상체결 등락률(vexp, 08:30~)로, 그것도 없으면 '–' (12-08 사용자 "왜 0.0%")
+    //  단, NXT에서 오늘 실제로 거래된 종목의 0.0은 진짜 보합이라 0.0%로 보임(12-23 사용자, 두산에너빌리티)
     if (snap.t < "09:00") {
-      const ex = new Map();
-      VR_SRC.filter((f) => f && f.date === vDate).forEach((f) => (f.snaps || []).slice(-3).forEach((sn) => (sn.vexp || []).forEach(([c, r]) => ex.set(c, r))));
-      // NXT 프리(08:00~) 등락률이 다른 스냅샷(거래대금·등락률 순위, 조회순위)에 있으면 그 값 먼저
-      const nx = new Map();
-      if (snap.t >= "08:00") VR_SRC.filter((f) => f && f.date === vDate).flatMap((f) => (f.snaps || []).filter((x) => x.t >= "08:00" && x.t <= snap.t).slice(-3)).sort((x, y) => y.t.localeCompare(x.t))
-        .forEach((sn) => ["s", "up", "dn", "view"].forEach((k) => (sn[k] || []).forEach((r) => { if (r[2] && !nx.has(r[0])) nx.set(r[0], r[2]); })));
-      rows.forEach((x) => { if (!x.rate) x.rate = nx.has(x.code) ? nx.get(x.code) : ex.has(x.code) ? ex.get(x.code) : null; });
+      const day = VR_SRC.filter((f) => f && f.date === vDate).map((f) => f.snaps || []);
+      const ex = new Map(day.flatMap((sn) => sn.slice(-3)).flatMap((x) => x.vexp || []));
+      const upto = (sn) => sn.filter((x) => x.t >= "08:00" && x.t <= snap.t);
+      const traded = nxtTraded([VR_SRC[2], VR_SRC[5], PRE].filter((f) => f && f.date === vDate).flatMap((f) => upto(f.snaps || [])));
+      fillPreRates(rows, snap.t >= "08:00" ? day.flatMap((sn) => upto(sn).slice(-3)) : [], traded, ex);
     }
     const cnt = new Map();
     rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });
