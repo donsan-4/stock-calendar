@@ -145,7 +145,8 @@
       }
     }
     live = live.filter((x) => st[x.c].in);
-    const tier = (x) => { const l = st[x.c].max; if (x.r < ENTER_H) return 1; return l === 5 ? 3 : l >= 3 && x.a >= 1000 ? 2 : 1; };
+    // 12-22 사용자 "에피스가 3등이어야 되는 거 아니냐": 지금 8% 아래(5~8%)면 대금이 커도 8% 이상 종목 뒤로
+    const tier = (x) => { const l = st[x.c].max; if (x.r < ENTER_H) return 0; return l === 5 ? 3 : l >= 3 && x.a >= 1000 ? 2 : 1; };
     live.sort((p, q) => tier(q) - tier(p) || q.a - p.a);
     const top = live.slice(0, 2).map((x) => x.c);
     if (m >= D.go && SIM.lastTop.length && !frac) {

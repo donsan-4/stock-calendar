@@ -7,7 +7,7 @@ import { serve } from "./server.mjs";
 
 const DAY = "2026-12-22";
 const snap = (t, b, d) => ({ t, s: [["900001", "가짜일등", 22, 2100, 24], ["900002", "가짜대금", b, 4600, 9], ["900003", "가짜상승", 11, 1200, 13], ["900004", "가짜버팀", d, 700, 9]] });
-//  가짜대금: 9% → 6%(남음) → 1.7%(빠짐) → 6%(아직 빠짐) → 8.5%(돌아옴)
+//  가짜대금: 9% → 6%(남지만 8% 이상 종목 뒤로) → 1.7%(빠짐) → 6%(아직 빠짐) → 8.5%(돌아옴)
 const ALL = [snap("10:00", 9, 9), snap("10:01", 6, 6), snap("10:02", 1.7, 5), snap("10:03", 6, 5), snap("10:04", 8.5, 5)];
 const STUB = `(() => {
   const get = (p) => { const v = window.__MD[p]; return v ? Promise.resolve(JSON.parse(JSON.stringify(v))) : Promise.reject(404); };
@@ -37,7 +37,7 @@ test("5% 미만이면 순위에서 빠지고, 5~8%는 있던 종목만 남고, 8
     const a = document.getElementById("rcAt"); a.value = v; a.dispatchEvent(new Event("input"));
     return [...document.querySelectorAll("#rcTrk .lane")].filter((l) => l.style.opacity !== "0").sort((p, q) => parseFloat(p.style.top) - parseFloat(q.style.top)).map((l) => l.querySelector(".pill").textContent.match(/가짜../)[0]);
   }, m);
-  assert.deepEqual(await at(601), ["가짜일등", "가짜대금", "가짜상승", "가짜버팀"]);
+  assert.deepEqual(await at(601), ["가짜일등", "가짜상승", "가짜대금", "가짜버팀"]);
   assert.deepEqual(await at(602), ["가짜일등", "가짜상승", "가짜버팀"]);
   assert.deepEqual(await at(603), ["가짜일등", "가짜상승", "가짜버팀"]);
   assert.equal((await at(604))[1], "가짜대금");
