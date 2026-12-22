@@ -65,12 +65,18 @@ export async function readUsFlow(date, mk = null) {
   } catch (e) { console.log(`[미장 흐름] 실패 → 미장 없이 고름: ${e.message}`); return null; }
 }
 
-// 제목이 몇 번째 흐름과 이어지나(없으면 -1). 짧은 영문 이름(GM·AST)은 다른 낱말 속(GMO·KGM)에 걸리지 않게 앞뒤 영문을 막음
-export function flowOf(title, flow) {
-  const hit = (w) => /^[A-Za-z0-9&.-]+$/.test(w)
-    ? new RegExp(`(?<![A-Za-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9])`, "i").test(title)
-    : title.includes(w);
-  return (flow?.flows || []).findIndex((f) => f.words.some(hit));
+// 짧은 영문 이름(GM·AST)은 다른 낱말 속(GMO·KGM)에 걸리지 않게 앞뒤 영문을 막음
+const hit = (title, w) => /^[A-Za-z0-9&.-]+$/.test(w)
+  ? new RegExp(`(?<![A-Za-z0-9])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9])`, "i").test(title)
+  : title.includes(w);
+// 제목이 몇 번째 흐름과 이어지나(없으면 -1)
+export const flowOf = (title, flow) => (flow?.flows || []).findIndex((f) => f.words.some((w) => hit(title, w)));
+
+// 오늘 후보에 너무 흔한 낱말은 뺌(12-22 시험: '보안'·'로봇'·'현대차'가 수백 건에 걸려 흐름 표시가 뜻이 없어짐). 흔한지는 그날 후보 수로만 정함
+export function narrowFlow(flow, titles, max = 60) {
+  if (!flow) return flow;
+  const ok = (w) => { let n = 0; for (const t of titles) if (hit(t, w) && ++n > max) return false; return true; };
+  return { ...flow, flows: flow.flows.map((f) => ({ ...f, words: f.words.filter(ok) })) };
 }
 
 // 선별 프롬프트에 넣을 글

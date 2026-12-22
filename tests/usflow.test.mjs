@@ -1,7 +1,7 @@
 // 간밤 미장 흐름(usflow): 미국 거래일 맞추기, 값 추리기, 낱말로 기사 잇기
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { lastUsDay, usFacts, cleanFlow, flowOf, flowText } from "../tools/usflow.mjs";
+import { lastUsDay, usFacts, cleanFlow, flowOf, flowText, narrowFlow } from "../tools/usflow.mjs";
 
 const mk = (d) => ({
   us: { d, all: [{ n: "우주", pct: 2.6 }, { n: "반도체", pct: -0.99 }], mv: [["GM", "General Motors", "자동차·부품", 7.4, 1262]], vol: { ixic: { r: 0.88 } } },
@@ -39,5 +39,10 @@ describe("usflow.flowOf 기사 잇기", () => {
   test("흐름 번호", () => { assert.equal(flowOf("위성 70기 시대 앞둔 韓", flow), 0); assert.equal(flowOf("자동차주 순환매 랠리…리비안·GM 급등", flow), 1); });
   test("짧은 영문은 다른 낱말 속에 안 걸림, 한 글자 낱말은 버림", () => { assert.equal(flowOf("GMO 완전표시제 시행", flow), -1); assert.equal(flowOf("KGM 렉스턴 출시", flow), -1); assert.equal(flowOf("자율주행차 안전기반", flow), -1); });
   test("흐름이 없으면 -1·빈 글", () => { assert.equal(flowOf("위성", null), -1); assert.equal(flowText(null), ""); assert.equal(cleanFlow(null, "x"), null); assert.equal(cleanFlow({ flows: [] }, "x"), null); });
+  test("그날 후보에 너무 흔한 낱말은 빠지고 드문 낱말은 남음", () => {
+    const n = narrowFlow(flow, [...Array(5).fill("위성 기사"), "리비안 급등"], 3);
+    assert.deepEqual(n.flows.map((f) => f.words), [["AST"], ["GM", "리비안"]]);
+    assert.equal(narrowFlow(null, []), null);
+  });
   test("프롬프트 글에 근거와 국장 테마", () => assert.match(flowText(flow), /1\) 우주: AST \+17% → 국장 우주항공/));
 });

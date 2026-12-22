@@ -13,7 +13,7 @@ import { mdJson, mdBuf } from "./md.mjs";
 import { createDecipheriv } from "node:crypto";
 import { newsType } from "./newslabels.mjs";
 import { similar, movedNames } from "./autonews.mjs";
-import { readUsFlow, flowOf, flowText } from "./usflow.mjs";
+import { readUsFlow, narrowFlow, flowOf, flowText } from "./usflow.mjs";
 import { sameEvent, sameDeal, liveFill, leadWords, listed, sectorOf, krListed } from "./tgnews.mjs";
 
 const WD = "일월화수목금토";
@@ -237,7 +237,7 @@ export async function aiPick(ranked, { date, moved = new Set(), hot = [], total 
   const simDays = gen.length ? similarDays(gen, date, groups, mkw) : [];
   const hotAll = [...new Set([...hot, ...mc.hotThemes, ...mc.recentThemes.map((x) => x.replace(/\(\d+일\)$/, ""))])];
   // 간밤 미장의 돈·내러티브·심리(12-22 사용자): us 를 안 주면 직접 읽음, null 이면 미장 없이(되짚기 비교용)
-  const flow = us === undefined ? await readUsFlow(date) : us;
+  const flow = narrowFlow(us === undefined ? await readUsFlow(date) : us, groups.map((g) => g.lead.title));
   const ctx = `오늘은 ${date}(${dow}) 한국 장 시작 전.${dow === "일" ? " 일요일판: 주말 사이 미장·지정학·매크로와 월요일 국장에 영향 줄 재료 위주." : ""}${hotAll.length ? ` 어제 주도 테마: ${hotAll.join(", ")}.` : ""}${mc.recentThemes.length ? ` 최근 10거래일 주도 테마(주도한 날 수): ${mc.recentThemes.join(", ")}.` : ""}${mc.recentStocks.length ? ` 최근 주도 종목: ${mc.recentStocks.join(", ")}.` : ""}${mkw.length ? `\n지금 시황 키워드(최근 사람이 고른 기사에 유난히 자주 나온 낱말, 매일 바뀜): ${mkw.join(", ")}.` : ""}${moved.size ? ` 어제 돈 들어온 종목: ${[...moved].slice(0, 40).join(", ")}.` : ""}${mc.why.length ? `\n어제(${mc.day}) 국장 테마별 오른 이유(이 재료의 후속 뉴스가 오늘 기대 심리를 만든다):\n- ${mc.why.join("\n- ")}` : ""}${flowText(flow)}`;
   // 점수 상위 묶음은 1차를 건너뛰고 바로 후보로(규칙이 잘 잡는 시장 기사 등), 나머지는 Haiku가 훑음
   const ids = await screen(groups, ctx, [...mc.ex, ...simDays.flatMap((x) => x.titles.slice(0, 20))]);
