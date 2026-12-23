@@ -107,6 +107,19 @@ export function pick(name, items, day, strict = false) {
   return { title: best.title.slice(0, 140), link: best.link, th, pub: best.pub.slice(0, 16), ...(via ? { via } : {}), ...(hub ? { hub } : {}) };
 }
 
+// 12-23 사용자 "왜올랐는지는 니가 잘 서치해야지": 점검이 기사를 떼면 그 종목 재료가 빈칸으로 남던 일
+//  ① ownFeature: 제목이 '[특징주] 그 종목'으로 시작하면 자기 기사 → 점검이 못 뗌(강원에너지 "[특징주] 강원에너지, 원전 테마 매수세…"를 남의 기사로 뗀 일)
+//  ② open: 뗀 링크(nb)는 고르기 전에 후보에서 뺌 → 다음 기사로 넘어감(라온시큐어: 엑스게이트 기사를 뗀 뒤 PQC 솔루션 출시 기사를 안 봄)
+export function ownFeature(name, title) {
+  const nm = String(name || "").replace(/\d?우[B-C]?$/, "");
+  return !!nm && new RegExp(`^\\s*\\[[^\\]]{0,12}특징주[^\\]]{0,6}\\]\\s*['"‘“]?${reEsc(nm)}(?:은|는|이|가|도|의)?(?![가-힣A-Za-z0-9])`).test(String(title || ""));
+}
+export const open = (name, items, nb = []) => (nb?.length ? items.filter((it) => !nb.includes(it.link) || ownFeature(name, it.title)) : items);
+// 한 번 뗀 적 있는 종목은 요약에만 이름이 나온 기사(via "d")를 규칙만으로 붙이지 않고 Claude 판정 후보로만 넘김(12-23 다시 돌려 보니 두산에 프로야구 기사가 붙음)
+export const sure = (p, nb = []) => (p?.via === "d" && nb?.length ? null : p);
+// 점검이 뗄 기사 고르기: 재료 기사가 있고 사람·인포스탁 고정(fix)이 아니고 자기 [특징주] 기사가 아닌 것만
+export const strippable = (name, c) => !!c?.title && !c.fix && !ownFeature(name, c.title);
+
 // [특징주] 기사 전체 훑기(12-08 사용자 "코난테크·솔트룩스·셀바스AI 얘넨 재료 이슈에도 있을텐데?"):
 //  종목 이름으로만 찾으면 레이더 목록(대금 상위·등락률 상위 300억↑) 밖 종목은 뉴스가 있어도 못 끌어옴
 //  → 그날 '[특징주] 종목명, …' 제목을 통째로 훑어 종목 이름을 뽑고 sw:1로 저장 → kis.mjs snap이 멀티시세로 대금·등락률을 붙여 레이더 목록에 넣음(nws)
@@ -134,8 +147,8 @@ async function sweep(day, cache, now, names = []) {
   let add = 0;
   for (const [n, its] of by) {
     if (cache[n]?.title) continue;
-    const p = pick(n, its, day);
-    if (!p || (cache[n]?.nb || []).includes(p.link)) continue; // 점검이 뗀 남의 기사(12-15)
+    const p = pick(n, open(n, its, cache[n]?.nb), day); // 점검이 뗀 남의 기사는 빼고(12-15)
+    if (!p) continue;
     cache[n] = { t: now, ...p, sw: 1, ...(cache[n]?.nb ? { nb: cache[n].nb } : {}) };
     add++;
   }
@@ -147,8 +160,8 @@ async function sweep(day, cache, now, names = []) {
   for (const n of names) {
     if (cache[n]?.title || ETF.test(n)) continue;
     const nm = n.replace(/\d?우[B-C]?$/, "");
-    const p = pick(nm, today, day);
-    if (!p || (cache[n]?.nb || []).includes(p.link)) continue; // 점검이 뗀 남의 기사(12-15)
+    const p = sure(pick(nm, open(nm, today, cache[n]?.nb), day), cache[n]?.nb); // 점검이 뗀 남의 기사는 빼고(12-15)
+    if (!p) continue;
     cache[n] = { t: now, ...p, ...(cache[n]?.nb ? { nb: cache[n].nb } : {}) };
     viaD++;
   }
@@ -165,6 +178,7 @@ async function main() {
   if (src?.date !== day) { console.log(`${day} 장중 자료 없음 — 건너뜀`); return; }
   const OUT = `intraday/radar-news-${day}.json`;
   const cache = (await ghRead(OUT)) || {};
+  const before = Object.fromEntries(Object.entries(cache).map(([n, v]) => [n, JSON.stringify(v)])); // dry 때 달라진 종목만 보여 줌
   // 레이더에 들어갈 종목: 그날 스냅샷 전체에서 한 번이라도 대금 상위였던 오른 종목 + 등락률 상위 중 대금 300억↑ (대금 큰 순)
   const best = new Map();
   for (const sn of src.snaps || []) {
@@ -195,16 +209,16 @@ async function main() {
     try {
       const nm = n.replace(/\d?우[B-C]?$/, "");
       // 12-08: '종목 특징주' 최신순은 다른 종목 특징주에 밀려 대부분 못 찾음 → 이름을 따옴표로 묶고, 없으면 이름만 최신순
-      let p = pick(nm, await news(`"${nm}" 특징주`), day);
-      if (!p) p = pick(nm, await news(`"${nm}"`), day, true); // 이름만 검색은 재료 낱말 있는 제목만
+      const nb = cache[n]?.nb || []; // 점검이 '남의 기사'로 뗀 링크는 다시 안 붙임(12-15). 고르기 전에 빼서 다음 기사로 넘어감(12-23)
+      let p = pick(nm, open(nm, await news(`"${nm}" 특징주`), nb), day);
+      if (!p) p = pick(nm, open(nm, await news(`"${nm}"`), nb), day, true); // 이름만 검색은 재료 낱말 있는 제목만
       const par = !p && parentOf(nm);
       if (par) { // 모회사 기사(재료 낱말 있는 제목만) → 이 종목 후보로. 규칙만으론 확정 안 하고(via:"p") Claude 판정이 이유로 고를 때만 씀
         await sleep(250);
-        const pp = pick(par, await news(`"${par}"`), day, true);
+        const pp = pick(par, open(par, await news(`"${par}"`), nb), day, true);
         if (pp) { CAND.set(nm, (CAND.get(par) || []).map((it) => ({ ...it, parent: par }))); p = { ...pp, via: "p", parent: par }; }
       }
-      const nb = cache[n]?.nb || []; // 점검이 '남의 기사'로 뗀 링크는 다시 안 붙임(12-15)
-      if (p && nb.includes(p.link)) p = null;
+      p = sure(p, nb);
       cache[n] = p ? { t: now, ...p, ...(nb.length ? { nb } : {}) } : cache[n]?.title ? { ...cache[n], t: now } : { t: now, ...(nb.length ? { nb } : {}) }; // 다시 찾다 못 찾으면 앞서 찾은 재료 유지
       console.log(`${n} → ${p ? `${p.th || "-"} · ${p.title}` : "못 찾음"}`);
       touched.add(n);
@@ -223,6 +237,7 @@ async function main() {
   try { await judge(day, now, cache, [...touched], info, DRY || !GH); } catch (e) { console.log(`Claude 판정 실패(규칙 결과 유지): ${e.message}`); }
   try { await themeJudge(day, now, src, cache, DRY || !GH); } catch (e) { console.log(`테마 공통 재료 실패: ${e.message}`); }
   try { await groupJudge(day, now, src, cache, DRY || !GH); } catch (e) { console.log(`그날 재료 묶음 실패: ${e.message}`); }
+  if (DRY) for (const n of Object.keys(cache).filter((k) => JSON.stringify(cache[k]) !== before[k])) console.log(`결과 ${n}: ${cache[n]?.title ? `${cache[n].th || "-"} · ${cache[n].w || "(한 줄 없음)"} · ${cache[n].title} · ${cache[n].link}` : "빈칸"}`);
   if (DRY || !GH) { console.log("(업로드 생략)"); return; }
   await ghWrite(OUT, JSON.stringify(cache), `레이더 뉴스 ${day} ${now}`);
 }
@@ -265,7 +280,7 @@ async function judge(day, now, cache, names, info, dry) {
 - 제목이 "..."나 "…"로 잘렸으면 잘린 뒤를 짐작하지 마. 늘었는지 줄었는지(개선, 증가, 감소 등)는 제목이나 요약(sum)에 그 말이 보일 때만 써(12-23 삼표시멘트 "영업이익 32% ..."는 실제로 32% 감소였는데 '개선'으로 씀).
 JSON만: {"r":[{"n":"종목","a":번호또는-1,"s":번호또는-1,"th":"테마"|null,"fit":1~3,"w":"한 줄"}]}`;
   const user = JSON.stringify({ day, themes: [...new Set([...THEME_NAMES, ...themesToday])], stocks, shared });
-  const res = await askJson("레이더 재료 판정", sys, user, 2500);
+  const res = await askJson("레이더 재료 판정", sys, user, 8000); // 12-23: 2,500이면 15종목 답이 잘려(JSON 없음) 판정이 통째로 버려짐
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   if (!res?.r?.length) { console.log("Claude 판정 없음 — 규칙 결과 유지"); return; }
@@ -275,7 +290,7 @@ JSON만: {"r":[{"n":"종목","a":번호또는-1,"s":번호또는-1,"th":"테마"
     const arts = CAND.get(r.n.replace(/\d?우[B-C]?$/, "")) || [];
     // 12-14: 다른 종목 기사(shared)를 빌려 쓰는 건 Claude가 확신(fit 2↑)할 때만(화신정공에 오리엔트정공 거래재개 기사가 fit 1로 붙은 일)
     let it = Number.isInteger(r.a) && r.a >= 0 ? arts[r.a] : Number.isInteger(r.s) && r.s >= 0 && r.fit >= 2 ? SWEPT[r.s] : null;
-    if (it && (cache[r.n]?.nb || []).includes(it.link)) it = null; // 점검이 뗀 남의 기사
+    if (it && !open(r.n, [it], cache[r.n]?.nb).length) it = null; // 점검이 뗀 남의 기사
     const th = typeof r.th === "string" && r.th.trim() ? r.th.trim().slice(0, 20) : null;
     let w = typeof r.w === "string" ? r.w.replace(/·/g, ", ").trim().slice(0, 40) : "";
     const fit = [1, 2, 3].includes(r.fit) ? r.fit : 1;
@@ -658,12 +673,12 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
     done.push(`${o.n}: ${hit.cur || "개별"}→${to || "개별"}${audit[o.n].r ? ` (${audit[o.n].r})` : ""}`);
   }
   // 남의 기사가 재료 줄에 붙은 종목(12-15 레인보우로보틱스=에스피지 배당, 삼현=ETF 시황 모음, 엘리스=네오사피엔스): 그 기사를 떼고 링크를 nb에 남겨 다시 안 붙게
-  const bad = [...new Set([...(Array.isArray(res?.bad) ? res.bad : []), ...keepArt])].filter((n) => typeof n === "string" && names.has(n) && cache[n]?.title && !cache[n].fix).slice(0, AUDIT_MAX);
+  const bad = [...new Set([...(Array.isArray(res?.bad) ? res.bad : []), ...keepArt])].filter((n) => typeof n === "string" && names.has(n) && strippable(n, cache[n])).slice(0, AUDIT_MAX);
   if (bad.length) {
     console.log(`남의 기사 뗌: ${bad.map((n) => `${n}(${cache[n].title.slice(0, 30)})`).join(", ")}`);
     if (!DRY && GH) {
       const NF = `intraday/radar-news-${day}.json`, nc = (await ghRead(NF)) || {};
-      for (const n of bad) { const o = nc[n] || cache[n]; if (!o?.title) continue; nc[n] = { t: now, ai: 1, ...(o.sw ? { sw: 1 } : {}), nb: [...(o.nb || []), o.link].filter(Boolean).slice(-5) }; }
+      for (const n of bad) { const o = nc[n] || cache[n]; if (!strippable(n, o)) continue; nc[n] = { ai: 1, ...(o.sw ? { sw: 1 } : {}), nb: [...(o.nb || []), o.link].filter(Boolean).slice(-12) }; } // t를 비워 다음 회차에 바로 다시 찾음(12-23, 전엔 10~30분 빈칸)
       await ghWrite(NF, JSON.stringify(nc), `레이더 점검 남의 기사 뗌 ${day} ${now}`).catch((e) => console.log(`기사 떼기 실패: ${e.message}`));
     }
     for (const n of bad) done.push(`${n}: 남의 기사 뗌`);
