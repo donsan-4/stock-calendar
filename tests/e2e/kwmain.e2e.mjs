@@ -71,11 +71,12 @@ describe("키움 메인 장중(가짜 시세, 11:00)", () => {
     assert.equal(await firstView(page), "가짜종목31");
     await ctx.close();
   });
-  test("조회순위 '주가' 버튼: 자료에 주가가 있을 때만 보이고, 누르면 주가·다시 열어도 그대로", async () => {
+  test("조회순위 '주가' 버튼: 늘 보이고(주가 없으면 '–'), 누르면 주가·다시 열어도 그대로", async () => {
     const f = files("11:00", "11:00");
     const old = await open(f);
     await old.page.click('#tabbar button[data-tab="leaders"]'); await old.page.waitForTimeout(1200);
-    assert.equal(await old.page.locator("#viewRank [data-vramt]").count(), 2); // 주가 없는 자료(서버 반영 전)
+    await old.page.click('#viewRank [data-vramt="2"]'); // 주가가 없는 자료여도 버튼은 있음
+    assert.equal(await old.page.locator("#viewRank .vr-r").first().textContent(), "–");
     await old.ctx.close();
     for (const k of ["intraday/latest.json", "intraday/kw-tail.json"]) for (const sn of f[k].snaps) sn.vpx = sn.view.slice(1).map((r) => [r[0], 1326000, r[2]]);
     const { ctx, page, errors } = await open(f);
@@ -88,6 +89,17 @@ describe("키움 메인 장중(가짜 시세, 11:00)", () => {
     await page.reload(); await page.waitForSelector("#tabbar button[data-tab]"); await page.waitForTimeout(2000);
     await page.click('#tabbar button[data-tab="leaders"]'); await page.waitForTimeout(1200);
     assert.equal((await nums())[1], "1,326,000");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+  test("조회순위 08:00 전: 주가 버튼은 보이고 전일 종가를 회색으로, 등락률은 '–'", async () => {
+    const snap = { t: "07:46", view: KW_ORDER.map((i) => row(i, 0, 0)) }; snap.vpx = snap.view.map((r) => [r[0], 180800, 0]);
+    const { ctx, page, errors } = await open({ "intraday/kw-pre.json": { date: DAY, source: "kiwoom ka00198 (장전)", snaps: [snap] } });
+    await page.click('#tabbar button[data-tab="leaders"]'); await page.waitForTimeout(1200);
+    assert.equal(await page.locator("#viewRank .vr-r").first().textContent(), "–");
+    await page.click('#viewRank [data-vramt="2"]');
+    assert.equal(await page.locator("#viewRank .vr-r.px.amt").first().textContent(), "180,800");
+    assert.equal(await viewTime(page), "전일종가07:46");
     assert.deepEqual(errors, []);
     await ctx.close();
   });

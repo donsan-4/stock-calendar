@@ -1866,8 +1866,11 @@ function liftTitles(root) {
     }
     const pxOf = viewPx(VR_SRC.filter((f) => f && f.date === vDate).flatMap((f) => f.snaps || []));
     rows.forEach((x) => { x.px = pxOf(x); });
-    const hasPx = rows.some((x) => x.px != null); // 주가가 하나도 없는 자료(08:00 전 등)면 버튼을 숨기고 등락률로
-    const num = vrNum === 2 && !hasPx ? 0 : vrNum;
+    // 08:00 전(NXT 개장 전)엔 오늘 등락률·주가가 없음 → 순위와 같이 온 전일 종가를 회색으로, 시각 위에 '전일종가' 표시
+    //  (12-24 07:46 사용자 "가격버튼은 없으니까 점검해라" — 주가가 없다고 버튼을 숨기니 고장으로 보임 → 버튼은 늘 보이게)
+    const early = snap.t < "08:00", prevPx = new Map(early ? (snap.vpx || []).map(([c, p]) => [c, p]) : []);
+    if (early) rows.forEach((x) => { x.px = prevPx.get(x.code) ?? null; });
+    const num = vrNum;
     const cnt = new Map();
     rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });
     const order = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
@@ -1881,7 +1884,7 @@ function liftTitles(root) {
     if (vrPick && !color.has(vrPick)) vrPick = null;
     const rt = (r) => r == null ? `<span class="vr-r amt">–</span>` : `<span class="vr-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(1)}%</span>`;
     const am = (a) => `<span class="vr-r amt">${a == null ? "–" : a >= 10000 ? `${(a / 10000).toFixed(1)}조` : `${Math.round(a).toLocaleString()}억`}</span>`;
-    const pr = (x) => x.px == null ? `<span class="vr-r amt">–</span>` : `<span class="vr-r px${x.rate < 0 ? " neg" : ""}">${x.px.toLocaleString()}</span>`;
+    const pr = (x) => x.px == null ? `<span class="vr-r amt">–</span>` : `<span class="vr-r px${early ? " amt" : x.rate < 0 ? " neg" : ""}">${x.px.toLocaleString()}</span>`;
     const cell = (x, i) => {
       const c = color.get(x.th);
       return `<li class="${c ? "on" : ""}${vrPick && x.th !== vrPick ? " dim" : ""}${num === 2 && x.px >= 1e6 && x.name.length >= 7 ? " lp" : ""}"${c ? ` style="--vc:${c}"` : ""} title="${esc(x.th || "미분류")}"${x.name.length >= 6 ? ` data-long="${x.name.length >= 9 ? 3 : x.name.length >= 7 ? 2 : 1}"` : ""}><span class="vr-n">${i + 1}</span>${stockA(x, "vr-stk")}${num === 2 ? pr(x) : num === 1 ? am(x.amt) : rt(x.rate)}</li>`;
@@ -1891,9 +1894,9 @@ function liftTitles(root) {
     const legend = order.filter(([t]) => color.has(t)).map(([t, n]) => `<button type="button" data-vrpick="${esc(t)}" aria-pressed="${vrPick === t}" style="--vc:${color.get(t)}"><i></i>${esc(t)} ${n}</button>`).join("");
     const bar = order.filter(([t]) => color.has(t)).map(([t, n]) => `<i style="flex:${n};background:${color.get(t)}"></i>`).join("") + (etcN ? `<i class="etc" style="flex:${etcN}"></i>` : "");
     // 시각 위 작은 글씨: 지난 날짜면 날짜, NXT 시간이면 'NXT' (12-23 버튼이 셋이라 날짜를 옆에 두면 폰에서 버튼이 잘림)
-    const tag = [today ? "" : `${d.getMonth() + 1}.${d.getDate()}`, (snap.t >= "08:00" && snap.t < "09:00") || (snap.t > "15:30" && snap.t <= "20:00") ? "NXT" : ""].filter(Boolean).join(" ");
+    const tag = [today ? "" : `${d.getMonth() + 1}.${d.getDate()}`, (snap.t >= "08:00" && snap.t < "09:00") || (snap.t > "15:30" && snap.t <= "20:00") ? "NXT" : "", early && num === 2 && prevPx.size ? "전일종가" : ""].filter(Boolean).join(" ");
     box.innerHTML = `<div class="vr-h"><h3>테마별 실시간 조회순위</h3><span class="vr-t">${tag ? `<b>${tag}</b>` : ""}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}`
-      + `<div class="ix-seg sm vr-seg" role="group" aria-label="숫자 선택">${[[0, "등락률", "등락률"], ...(hasPx ? [[2, "주가", "주가"]] : []), [1, "거래대금", "<i>거래</i>대금"]].map(([v, t, h]) => `<button type="button" data-vramt="${v}" aria-label="${t}" aria-pressed="${num === v}">${h}</button>`).join("")}</div></div>`
+      + `<div class="ix-seg sm vr-seg" role="group" aria-label="숫자 선택">${[[0, "등락률", "등락률"], [2, "주가", "주가"], [1, "거래대금", "<i>거래</i>대금"]].map(([v, t, h]) => `<button type="button" data-vramt="${v}" aria-label="${t}" aria-pressed="${num === v}">${h}</button>`).join("")}</div></div>`
       + `<div class="card vr-c"><ol class="vr-list" style="--vr-rows:${Math.ceil(rows.length / 2)}">${rows.map(cell).join("")}</ol>`
       + `<div class="vr-foot"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div></div></div>`; // 12-07 사용자: 색 막대·범례는 목록 아래로, 범례는 잘리지 않게 줄바꿈 // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;
