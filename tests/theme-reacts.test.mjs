@@ -3,7 +3,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { pickFns, loadWin } from "./_helpers.mjs";
 
-const { themeReacts, rxFam } = pickFns("app.js", ["AMT_HL_MIN", "RATE_HL_MIN", "isAmtHl", "isLead", "leadOrder", "LINK_AMT_MIN", "RX_STOP", "rxWords", "RX_FAM", "rxFam", "themeReacts"]);
+const { themeReacts, rxFam, rxForeign, rxGuard } = pickFns("app.js", ["AMT_HL_MIN", "RATE_HL_MIN", "isAmtHl", "isLead", "leadOrder", "LINK_AMT_MIN", "RX_STOP", "rxWords", "RX_FAM", "rxFam", "rxForeign", "rxGuard", "themeReacts"], { window: {} });
 const art = (theme, title) => ({ n: { theme, title }, s: { tags: [] } });
 const SMR = art("전력·에너지", "아마존, 美 SMR 12기 추가 추진…두산에너빌리티, 또 한 번의 기회");
 const NUKE = "EU 체코 원전 보조금 승인 기대감 등에 관련주 강세";
@@ -88,4 +88,62 @@ test("지난 장마감 기록 전체: 한 기사가 두 테마에 안 겹치고,
     seen += arts.length;
   }
   assert.ok(seen > 5);
+});
+
+// 12-23 사용자 "다음부터 그런 실수 안 하게 해라": 화면에 나가기 전 마지막 점검 + 실제 있었던 두 날
+const recs = (() => {
+  const W = loadWin("data/sectormap.js", loadWin("data/premarket.js", loadWin("data/leaders.js")));
+  return (d) => themeReacts(W.LEADERS[d], (W.PREMARKET[d]?.news || []).map((n) => ({ n, s: { tags: [] } })), W.SECTOR_FIX);
+})();
+describe("실제 사례 다시 안 나게", () => {
+  test("12-23: 건설 1조(원전주 섞임)로 안 나오고, SMR 기사는 원전에만", () => {
+    const out = recs("2026-12-23");
+    const g = by(out, "세종시/건설");
+    if (g) for (const n of ["두산에너빌리티", "한전기술", "비에이치아이"]) assert.ok(!g.members.includes(n), n);
+    assert.equal(by(out, "원전").amt, 9523);
+    for (const r of out) for (const n of [r.n, r.also]) if (n && /SMR/.test(n.title)) assert.equal(r.theme, "원전");
+  });
+  test("12-21: 5G/통신장비에 안랩 등 보안주 대금이 안 섞임", () => {
+    const g = by(recs("2026-12-21"), "5G/통신장비");
+    if (g) for (const n of ["안랩", "엑스게이트", "윈스테크넷"]) assert.ok(!g.members.includes(n), n);
+    assert.ok(!recs("2026-12-21").some((r) => r.amt === 16194));
+  });
+});
+describe("마지막 점검", () => {
+  const FIX = { 두산에너빌리티: "원전", 안랩: "보안" };
+  test("정해 둔 테마도 상승 이유도 다르면 남의 종목", () => {
+    assert.equal(rxForeign({ name: "두산에너빌리티", reason: NUKE }, ["건설"], FIX), true);
+    assert.equal(rxForeign({ name: "안랩", reason: "잇따른 해킹에 강세" }, ["통신"], FIX), true);
+  });
+  test("정해 둔 테마가 같거나, 오늘 이유가 이 테마면 그대로", () => {
+    assert.equal(rxForeign({ name: "두산에너빌리티", reason: "" }, ["원전"], FIX), false);
+    assert.equal(rxForeign({ name: "두산에너빌리티", reason: "재건 기대감에 강세" }, ["건설"], FIX), false);
+    assert.equal(rxForeign({ name: "모르는종목", reason: NUKE }, ["건설"], FIX), false);
+  });
+  test("묶기 규칙을 지나온 남의 종목도 빠지고 기록에 남음", () => {
+    // 이유의 주인이 건설뿐인 날(원전 표가 없음): 묶기 규칙만으로는 두산에너빌리티가 딸려 옴
+    const L = day(); L.themes = [L.themes[0]];
+    assert.equal(themeReacts(L, [])[0].amt, 1360 + 1174 + 6010 + 902);
+    const out = themeReacts(L, [], { ...FIX, 한전기술: "원전" });
+    assert.equal(out[0].amt, 1360 + 1174);
+    assert.equal(out.skip.length, 2);
+  });
+  test("성격 다른 기사와, 주소만 다른 같은 제목 기사는 빠짐", () => {
+    const a = { title: "원전 수주 임박", url: "a" }, b = { title: "원전 수주, 임박", url: "b" }, c = { title: "반도체 급등", url: "c" };
+    const top = [{ theme: "원전", fam: ["원전"], n: a, also: c }, { theme: "원전주", fam: ["원전"], n: b, also: null }], skip = [];
+    rxGuard(top, (n) => rxFam(n.title), skip);
+    assert.deepEqual([top[0].n, top[0].also, top[1].n], [a, null, null]);
+    assert.equal(skip.length, 2);
+  });
+});
+describe("컨트롤타워 '주도테마 묶음·기사 점검' 칸", () => {
+  const { themeCheck } = pickFns("relay/src/watch.js", ["themeCheck"]);
+  const P = (o) => ({ results: [{ id: "kr-theme", day: "2026-12-23", ok: true, skip: [], ...o }] });
+  test("없음 = 회색, 깨끗 = 초록, 걸러 냄 = 노랑, 점검 실패 = 빨강", () => {
+    assert.equal(themeCheck(null).lv, "off");
+    assert.equal(themeCheck(P()).lv, "ok");
+    const w = themeCheck(P({ skip: ["세종시/건설: 두산에너빌리티 종목 뺌(원전)"] }));
+    assert.equal(w.lv, "warn"); assert.match(w.v, /두산에너빌리티/);
+    assert.equal(themeCheck(P({ ok: false, checks: [{ name: "점검이 돎", ok: false }] })).lv, "bad");
+  });
 });
