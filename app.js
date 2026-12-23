@@ -1408,7 +1408,7 @@ function liftTitles(root) {
       const mkLn = (nm, amt, r) => { const lv = lvOf(r); return `<span class="mx-ln"><span class="mx-t">${nm} <b class="mx-n">${fmtMoney(amt)}</b> ${rx(r)}</span>${lv ? `<b class="mx-lv ${lv}" title="${nm} 거래대금이 최근 60거래일 평균의 ${r.toFixed(2)}배 (1.2배↑ 많음, 0.8배↓ 적음)">${LV[lv]}</b>` : ""}</span>`; };
       const qty = mo ? `<span class="mx-mk2" title="전 종목 거래대금 (ETF·ETN·스팩 제외, KRX 정규장) · 평소 = 최근 60거래일 평균">${mkLn("코스피", mo.kospi, mo.rKospi)}${mkLn("코스닥", mo.kosdaq, mo.rKosdaq)}${mo.n5k != null ? `<span class="mx-ln"><span class="mx-t mx-n5">5000억↑ 종목 ${mo.n5k}개</span></span>` : ""}</span>`
         : `<span class="mx-e">${after && mDay === kDay && kMin < 16 * 60 + 30 ? "장 마감 뒤(16:30쯤) 채워져요" : "거래대금 기록 준비 중"}</span>`;
-      const way = dir.length ? dir.map((r) => `<span class="mx-th"><span class="br-tm" style="--c:${sectorColor(r.theme)}"><i></i>${esc(r.theme)}</span>${r.rep ? `<span class="mx-ar">→</span>${stockA({ name: r.rep.name }, "br-stk")}` : ""}</span>`).join("")
+      const way = dir.length ? dir.map((r) => `<span class="mx-th"><span class="br-tm" style="--c:${sectorColor(r.theme)}"><i></i>${esc(r.theme)}</span>${r.rep ? `<span class="mx-to"><span class="mx-ar">→</span>${stockA({ name: r.rep.name }, "br-stk")}</span>` : ""}</span>`).join("")
         : `<span class="mx-e">${after ? "장 마감 기록이 올라오면 채워져요" : "기록 없음"}</span>`;
       const fLv = fng && typeof fng.score === "number" ? (fng.score < 25 ? "xf" : fng.score < 45 ? "f" : fng.score <= 55 ? "n" : fng.score <= 75 ? "g" : "xg") : null;
       const fTxt = fLv ? `<a class="mx-fng" data-lv="${fLv}" href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener" title="CNN 공포·탐욕 지수 (미국 증시 심리, 새 창)">공포탐욕 <b>${fng.score}</b> ${{ xf: "극단적 공포", f: "공포", n: "중립", g: "탐욕", xg: "극단적 탐욕" }[fLv]}</a>` : "";
@@ -1622,7 +1622,7 @@ function liftTitles(root) {
       + `<span class="fl-peek">${peek}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<button class="fl-fold" data-ftoggle aria-expanded="${fo}"><span class="fl-fold-p">${peek}<small class="fl-fold-c">${FLOW_AMT >= 2000 ? "종가" : "12시 전"} ${FLOW_AMT.toLocaleString()}억↑ + 고가 ${FLOW_RATE}%↑ 종목</small></span><span class="fl-fold-k">펼쳐 보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
-      + `<div class="fl-body${flowMore ? " fx" : ""}"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span>${flMoreBtn()}</p>`
+      + `<div class="fl-body${flowMore ? " fx" : ""}"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? `종가<span class="fl-cw"> 기준</span>` : "12시 이전"}<span class="fl-cw"> 거래대금</span> ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span>${flMoreBtn()}</p>`
       + (staleNote ? `<p class="fl-warn">${staleNote}</p>` : "")
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
       + `<p class="fl-note"><span>${prev && !late ? "9시 장 시작 후 오늘 종목으로 바뀝니다 · " : ""}5분마다 갱신 · 대금은 KRX+NXT 통합(장 끝난 뒤엔 NXT 애프터마켓 포함) · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p>${amN ? `<p class="fl-am-row"><span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span></p>` : ""}</div>`;

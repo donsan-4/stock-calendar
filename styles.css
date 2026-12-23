@@ -3844,49 +3844,40 @@ html.ug-lock, html.ug-lock body { overflow: hidden; }
 @media (max-width: 720px) { #detail .td-chip .qk-n { justify-content: flex-end; } } /* 12-23 사용자 "오른쪽에 붙일까". PC는 줄이 길어 이름과 너무 벌어져서 그대로 */
 
 /* ── 1분시황 압축 + 글씨 한 단계 키우기 (12-23 이용자 "글씨가 작아서 눈에 안 들어와요", 사용자 "압축 자체가 중요") ──
-   본문 16 · 라벨 15 · 곁가지 14 · 섹션 제목 19.5. 덜 중요한 건 지우지 않고 접어 둠(.fx = 펼침). 다른 탭·미장노트는 그대로 */
-#ticker .tk-fix { font-size: 13.5px; } #ticker .tk-win .tk-t { font-size: 16.5px; } #ticker .tk-win .tk-a { font-size: 14px; }
-.v-more { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin: 13px 0 0; padding: 11px 0 0; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+   글씨 크기·굵기·색은 맨 아래 '글씨 다섯 단계' 한 곳에서만 정함. 덜 중요한 건 지우지 않고 접어 둠(.fx = 펼침). 다른 탭·미장노트는 그대로 */
+.v-more { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin: 13px 0 0; padding: 11px 0 0; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
 .v-more svg, .fl-more svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .v-more[aria-expanded="true"] svg, .fl-more[aria-expanded="true"] svg { transform: rotate(180deg); }
 /* 제목 */
-#lesson .ls-head h2, #brief .br-head h2 { font-size: 20.5px; }
-#brief .br-sec h3 > span:first-child, #market .mk-head .eyebrow, #flow .fl-head h2, #usmk .mc-head h3, #macro .mc-head h3 { font-size: 19.5px; }
-#market .mk-time, #brief .br-date, #brief .br-more, #usmk .mc-time, #macro .mc-time, #flow .fl-time { font-size: 14px; }
-#flow .fl-st { font-size: 13px; }
 /* 1분 시황 */
-#lesson .ls-pick { font-size: 15.5px; } #lesson .ls-seg button { font-size: 14.5px; } #lesson .au-row b { font-size: 15.5px; }
 /* 시장 지표 */
-#market .mk-name { font-size: 13.5px; } #market .mk-item:not(.mk-night) .mk-name i { display: none; }
-#market .mk-price { font-size: 16.5px; letter-spacing: -.03em; } #market .mk-chg { font-size: 13.5px; }
-#market .mk-link .mk-price { font-size: 14.5px; } #market .mk-link .mk-chg { display: none; }
-#quick .qk-t { font-size: 13px; } #quick .qk-n, #quick .qk-n * { font-size: 15px; }
+#market .mk-item:not(.mk-night) .mk-name i { display: none; }
+#market .mk-price { letter-spacing: -.03em; } 
+#market .mk-link .mk-chg { display: none; }
 /* 돈의 흐름: 이름 왼쪽, 내용 오른쪽 */
 #brief .mx-rows { gap: 12px; }
 #brief .mx-row { display: grid; grid-template-columns: 78px minmax(0, 1fr); column-gap: 10px; align-items: baseline; }
-#brief .mx-k { display: block; font-size: 15px; } #brief .mx-k small { display: block; margin: 0; font-size: 12.5px; white-space: nowrap; }
+#brief .mx-k { display: block; } #brief .mx-k small { display: block; margin: 0; white-space: nowrap; }
 #brief .mx-row .mx-v { min-width: 0; padding-left: 0; }
-#brief .mx-v, #brief .mx-v :is(span, a, b, i):not(.mx-lv, .mx-fng, .mx-fng b, .mx-ar) { font-size: 16px; line-height: 1.55; }
-#brief .mx-v .mx-r, #brief .mx-v .mx-ar, #brief .mx-v .mx-fng, #brief .mx-v .mx-fng b { font-size: 14px; }
-#brief .mx-mk2 { grid-template-columns: max-content auto; justify-content: start; row-gap: 3px; } #brief .mx-ln .mx-lv { justify-self: start; font-size: 13px; }
+#brief .mx-v, #brief .mx-v :is(span, a, b, i):not(.mx-lv, .mx-fng, .mx-fng b, .mx-ar) { line-height: 1.55; }
+#brief .mx-mk2 { grid-template-columns: max-content auto; justify-content: start; row-gap: 3px; } #brief .mx-ln .mx-lv { justify-self: start; }
 #brief .mx-rows:not(.fx) :is(.mx-r, .mx-n5, .mx-au, .mx-fng:not([data-lv])), #brief .mx-rows:not(.fx) .mx-rf:not(.on) { display: none; }
 #brief .mx-rows:not(.fx) .mx-ln:has(.mx-n5) { display: none; }
 #brief .mx-rows:not(.fx) .mx-nr { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 12-23 사용자 "S&P500 숫자만 다음 줄로 떨어짐": 시장 필터는 코스피·코스닥 / 나스닥·S&P500 두 줄 두 칸, 이름과 숫자는 절대 안 갈라짐 */
+#brief .rk { display: grid; grid-template-columns: max-content max-content; column-gap: 14px; }
+#brief .rk > * { grid-column: 1 / -1; } #brief .rk > .rk-l:not(.rk-p) { display: contents; } #brief .rk-c { display: none; }
+#brief :is(.rk-i, .mx-fng, .mx-to, .mx-lv, .br-tm, .br-money, .br-rate, .br-amt, .br-d) { white-space: nowrap; }
+#brief .mx-th { display: inline-flex; flex-wrap: wrap; white-space: normal; max-width: 100%; } #brief .mx-to { display: inline-flex; align-items: baseline; gap: 6px; }
 /* 주도테마·재료, 오늘의 재료, 일정 */
 #brief .br-rx2 { padding: 0; margin: 0; gap: 2px; } #brief .br-rx2 + .br-rx2 { padding-top: 11px; margin-top: 11px; }
 #brief .br-rxs { gap: 0; }
-#brief .br-rx2 :is(.br-tm, .br-money, .br-stk, .br-rate:not(.limit)), #brief .br-rt, #brief .br-t, #brief .br-et, #brief .br-et * { font-size: 16px; line-height: 1.55; }
-#brief .br-sname, #brief .br-leads :is(a.br-stk, .br-rate:not(.limit)) { font-size: 16px; } #brief .br-leads .br-amt { font-size: 14px; }
+#brief .br-rx2 :is(.br-tm, .br-money, .br-stk, .br-rate:not(.limit)), #brief .br-rt, #brief .br-t, #brief .br-et, #brief .br-et * { line-height: 1.55; }
 #brief .br-rw { color: inherit; text-decoration: none; } #brief .br-rw:hover { text-decoration: underline; }
-#brief .br-amt, #brief .br-d, #brief .br-ra { font-size: 14px; } #brief .br-rate.limit { font-size: 13.5px; } #brief .tag.lead { font-size: 12px; }
-#brief .br-m, #brief .br-src { font-size: 13.5px; }
 #brief .br-rxs:not(.fx) .br-ra { display: none; }
-#brief .br-note { font-size: 13px; }
 /* 1초 종목압축 */
-#flow .fl-cond { display: flex; align-items: center; justify-content: space-between; gap: 8px; } #flow .fl-cond .amt-hl { font-size: 14px; }
-.fl-more { display: inline-flex; flex: none; align-items: center; gap: 2px; margin: -6px 0; padding: 6px 0; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted); white-space: nowrap; cursor: pointer; }
-#flow .fl-tm { font-size: 14px; } #flow .fl-stk { font-size: 16px; } #flow .fl-r { font-size: 15.5px; } #flow .fl-a { font-size: 14.5px; } #flow .fl-h { font-size: 13px; }
-#flow .fl-motto, #flow .fl-am-key { font-size: 13px; }
+#flow .fl-cond { display: flex; align-items: center; justify-content: space-between; gap: 8px; } 
+.fl-more { display: inline-flex; flex: none; align-items: center; gap: 2px; margin: -6px 0; padding: 6px 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--muted); white-space: nowrap; cursor: pointer; }
 #flow .fl-body:not(.fx) :is(.fl-h, .fl-note > span:first-child) { display: none; }
 #flow .fl-body:not(.fx) .fl-s { grid-template-columns: minmax(0, 1fr) 74px 74px; column-gap: 6px; }
 #flow .fl-body:not(.fx) { display: grid; grid-template-columns: auto auto; }
@@ -3895,24 +3886,51 @@ html.ug-lock, html.ug-lock body { overflow: hidden; }
 #flow .fl-body:not(.fx) > .fl-note { grid-row: 9; justify-content: flex-end; margin: 0; padding-top: 8px; }
 #flow .fl-body:not(.fx) > .fl-note:has(+ .fl-am-row) { grid-column: 2; }
 /* 전일 미장: 강한 섹터는 가로 3칸, 특징 종목은 장후에만 접음 */
-#usmk .mc-gh { font-size: 15px; } #usmk .mc-gh small { font-size: 13.5px; }
-#usmk .us-nm, #usmk .us-nm b, #usmk .us-pct { font-size: 16px; } #usmk .us-ind { font-size: 13.5px; } #usmk .us-amt { font-size: 14px; } #usmk .usmk-go { font-size: 14.5px; }
 #usmk .us-more { display: none; grid-column: 1 / -1; margin: 0; }
 #brief.after ~ #usmk .us-more { display: flex; }
 #brief.after ~ #usmk:not(.us-open) :is(.us-grp:not(.us-secs), .usmk-go, .us-secs .mc-gh) { display: none; }
 /* 매크로 한눈에 */
-#macro .mc-gh { font-size: 15px; } #macro .mc-name { font-size: 14px; } #macro .mc-val { font-size: 17px; } #macro .mc-sub, #macro .mc-sub * { font-size: 13px; } #macro .mc-morebtn { font-size: 14.5px; }
 @media (max-width: 720px) {
   #market .mk-row { grid-template-columns: 1.14fr .96fr 1.16fr .92fr; gap: 5px; } #market .mk-item { padding-left: 7px; padding-right: 5px; }
   #brief .br-head { display: flex; flex-flow: row nowrap; align-items: center; justify-content: space-between; gap: 8px; }
   #brief .br-head .br-toggle { width: auto; flex: 0 1 auto; min-width: 0; }
-  #brief .br-head .br-seg { order: 0; flex: none; width: auto; margin: 0; } #brief .br-head .br-seg button { flex: none; height: 34px; padding: 0 13px; font-size: 14.5px; }
+  #brief .br-head .br-seg { order: 0; flex: none; width: auto; margin: 0; } #brief .br-head .br-seg button { flex: none; height: 34px; padding: 0 13px; }
   #brief .br-evs li { grid-template-columns: 56px minmax(0, 1fr); column-gap: 10px; }
   #usmk .us-secs { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 4px 8px; } #usmk .us-secs .mc-gh { grid-column: 1 / -1; }
-  #usmk .us-secs .us-row { flex-direction: column; gap: 0; padding: 0; } #usmk .us-secs .us-nm { font-size: 14px; } #usmk .us-secs .us-tk { display: none; } #usmk .us-secs .us-pct { min-width: 0; text-align: left; }
+  #usmk .us-secs .us-row { flex-direction: column; gap: 0; padding: 0; } #usmk .us-secs .us-tk { display: none; } #usmk .us-secs .us-pct { min-width: 0; text-align: left; }
   #usmk .us-nm small { display: none; }
 }
 @media (max-width: 375px) {
-  #market .mk-price { font-size: 15px; } #market .mk-link .mk-price { font-size: 13.5px; }
-  #flow .fl-cond .amt-hl { font-size: 12.5px; white-space: nowrap; } #flow .fl-more { font-size: 13px; }
+  #flow .fl-cond .amt-hl { white-space: nowrap; } 
 }
+@media (max-width: 375px) { #brief .rk { column-gap: 10px; } #brief .rk .rk-i, #brief .rk .rk-i b { letter-spacing: -.03em; } }
+@media (max-width: 345px) { #brief .rk { grid-template-columns: max-content; } }
+@media (max-width: 430px) { /* 종목압축 펼침: 고가 %는 등락률·대금 아랫줄로(세 자리 %·긴 종목명도 안 겹치게) */
+  #flow .fl-body.fx .fl-s { grid-template-columns: minmax(0, 1fr) 74px 74px; gap: 0 6px; }
+  #flow .fl-body.fx .fl-h { grid-row: 2; grid-column: 2 / -1; text-align: right; } #flow .fl-h:empty { display: none; }
+}
+@media (max-width: 375px) { #brief .mx-row { grid-template-columns: 70px minmax(0, 1fr); column-gap: 8px; } }
+@media (max-width: 345px) { #brief .mx-row { grid-template-columns: 62px minmax(0, 1fr); column-gap: 6px; } #brief .mx-k small { letter-spacing: -.04em; } #brief .mx-mk2 { column-gap: 5px; } }
+
+/* 1분시황 글씨 다섯 단계 (12-23 사용자 "글씨크기 위계가 안 맞는데, 전체적으로"). 칸마다 따로 정하지 말고 새 칸도 아래 묶음에 넣을 것
+   1 섹션 제목 20/800 검정 · 2 묶음 제목·라벨 17/700 검정 · 3 내용 16/500 진회색(강조 숫자만 700) · 4 곁가지 14/500 연회색 · 5 뱃지 12/700 */
+:is(#lesson, #market, #quick, #brief, #flow, #usmk, #macro) { --t1: 20px; --t2: 17px; --t3: 16px; --t4: 14px; --t5: 12px; }
+@media (max-width: 345px) { :is(#lesson, #market, #quick, #brief, #flow, #usmk, #macro) { --t1: 18px; --t2: 15.5px; --t3: 14.5px; --t4: 13px; --t5: 11.5px; } }
+#lesson .ls-head h2, #market .mk-head .eyebrow, #brief .br-head h2, #brief .br-sec h3 > span:first-child, #flow .fl-head h2, #usmk .mc-head h3, #macro .mc-head h3 { font-size: var(--t1); font-weight: 800; letter-spacing: -.03em; color: var(--text); }
+#lesson .au-row b, #brief .mx-row .mx-k, #brief .br-rx2 .br-rh .br-tm, #brief .br-rx2 .br-rh a.br-stk, #flow .fl-list .fl-tm, #usmk .mc-gh, #macro .mc-gh { font-size: var(--t2); font-weight: 700; letter-spacing: -.03em; line-height: 1.45; color: var(--text); }
+#quick .qk-n, #quick .qk-n :is(span, b), #brief .mx-row .mx-v, #brief .mx-v :is(.rk-l, .rk-h, .rk-i, .mx-t, .mx-n, .mx-e, .br-tm, a.br-stk, .mx-nr, .mx-nr a), #brief .br-ld a.br-stk, #brief .br-rx2 .br-rt, #brief .br-rt a, #brief .br-list .br-t, #brief .br-evs .br-et, #brief .br-evs .br-et *, #brief .br-leads :is(.br-sname, a.br-stk), #brief .br-empty, #flow .fl-ss a.fl-stk, #usmk .us-row .us-nm, #usmk .us-nm b { font-size: var(--t3); font-weight: 500; line-height: 1.55; color: var(--text-2); }
+#market .mk-item .mk-price, #macro .mc-item .mc-val, #brief .rk .rk-i b, #quick .qk-kw > b, #brief .br-ld .br-rate, #brief .br-leads .br-rate, #flow .fl-ss .fl-r, #usmk .us-row .us-pct { font-size: var(--t3); font-weight: 700; }
+#market .mk-item .mk-price, #macro .mc-item:not(.deep) .mc-val { color: var(--text-2); }
+#brief .rk .rk-h { color: var(--brand); font-weight: 700; } #brief .rk .rk-i:not(.neg) b { color: var(--text-2); } #quick .qk-kw > b { color: var(--up); }
+#brief .br-rate.limit { padding: 0; background: none; box-shadow: none; color: var(--up); }
+#lesson :is(.ls-pick, .ls-cnt, .ls-cnt b, .ls-next-note, .ls-next-note b, .ls-act), #lesson .ls-act span, #market :is(.mk-time, .mk-name), #quick .qk-t, #brief :is(.br-date, .br-more, .mx-hd, .br-sub, .br-d, .br-src), #brief .mx-k small, #brief .mx-v :is(.mx-r, .mx-ar, .mx-fng:not([data-lv])), #brief .br-rx2 .br-money, #brief .br-ld .br-amt, #brief .br-leads .br-amt, #brief .br-rx2 a.br-ra, #brief a.br-ra b, #flow :is(.fl-time, .fl-h, .fl-a, .fl-note, .fl-note span, .fl-am-key), #flow .fl-cond .amt-hl, #usmk :is(.mc-time, .us-amt, .us-tk), #usmk .mc-gh small, #macro :is(.mc-time, .mc-name, .mc-legend), #macro .mc-val small { font-size: var(--t4); font-weight: 500; letter-spacing: -.02em; color: var(--muted); }
+#market .mk-item .mk-chg, #market .mk-chg small, #macro .mc-item .mc-sub, #macro .mc-sub *, #brief .mx-v .mx-fng[data-lv], #brief .mx-v .mx-fng[data-lv] b { font-size: var(--t4); font-weight: 500; letter-spacing: -.02em; }
+#lesson .ls-next-note b { color: var(--brand); } #brief .mx-fng[data-lv] b { color: inherit; font-weight: 700; } #flow .fl-cond .amt-hl { color: var(--amt-hl-fg); }
+#lesson .ls-seg button, #brief .br-seg button { font-size: var(--t4); }
+.v-more, .fl-more, #usmk .usmk-go, #macro .mc-morebtn { font-size: var(--t4, 14px); font-weight: 600; color: var(--muted); }
+#brief :is(.mx-lv, .mx-au, .tag.lead), #brief .snp em, #flow .fl-st, #usmk .us-ind { font-size: var(--t5); font-weight: 700; line-height: 1.5; }
+/* 섹션 제목 왼쪽 끝은 모두 카드 왼쪽 끝에 맞춤 */
+#brief .br-head, #brief .br-head .br-toggle, #brief .br-sec h3 { padding-left: 0; margin-left: 0; } #flow .fl-body { padding-left: 15px; padding-right: 15px; }
+#brief .rk .rk-i { letter-spacing: -.03em; }
+@media (max-width: 430px) { #flow .fl-body:not(.fx) > .fl-am-row, #flow .fl-body:not(.fx) > .fl-note, #flow .fl-body:not(.fx) > .fl-note:has(+ .fl-am-row) { grid-area: auto; grid-column: 1 / -1; justify-content: flex-end; } #flow .fl-body:not(.fx) > .fl-am-row { padding-top: 2px; border-top: 0; } }
+@media (max-width: 375px) { #flow .fl-cw { display: none; } #market .mk-price { letter-spacing: -.045em; } }

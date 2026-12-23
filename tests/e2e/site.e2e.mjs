@@ -80,6 +80,16 @@ for (const [vn, view] of Object.entries(VIEWS)) for (const theme of ["light", "d
         assert.equal(await vis(sel), false, `${btn} 다시 눌러도 안 접힘`);
       }
     });
+    test("1분시황 글씨 위계: 섹션 제목 > 묶음 제목 > 내용 > 곁가지, 칸마다 같은 값", async () => {
+      const m = await P.page.evaluate(() => {
+        const g = (q) => [...document.querySelectorAll(q)].filter((e) => e.offsetWidth).map((e) => { const c = getComputedStyle(e); return { f: `${c.fontSize}/${c.fontWeight}`, x: Math.round(e.getBoundingClientRect().left) }; });
+        return { t1: g("#market .mk-head .eyebrow, #brief .br-head h2, #brief .br-sec h3 > span:first-child, #flow .fl-head h2, #usmk .mc-head h3, #macro .mc-head h3"),
+          t2: g("#brief .mx-k, #brief .br-rh .br-tm, #flow .fl-tm:not(.etc)"), t3: g("#brief .mx-t, #brief .br-et mark, #brief .br-t, #flow .fl-stk, #usmk .us-nm"), t4: g("#brief .br-d, #brief .br-amt, #flow .fl-a, #macro .mc-name") };
+      });
+      const sizes = Object.entries(m).filter(([, v]) => v.length).map(([k, v]) => { const u = [...new Set(v.map((x) => x.f))]; assert.equal(u.length, 1, `${k} 단계 글씨가 칸마다 다름: ${u}`); return parseFloat(u[0]); });
+      for (let i = 1; i < sizes.length; i++) assert.ok(sizes[i - 1] > sizes[i], `위계 뒤집힘 ${sizes}`);
+      if (view.isMobile) assert.equal(new Set(m.t1.map((x) => x.x)).size, 1, `섹션 제목 왼쪽 끝이 다름: ${m.t1.map((x) => x.x)}`);
+    });
     test("국장·미장 버튼: 지금 보는 쪽만 색이 참", async () => {
       const bg = await P.page.evaluate(() => [".ns-a", ".ns-b"].map((q) => getComputedStyle(document.querySelector(`#noteSw ${q}`)).backgroundColor));
       assert.notEqual(bg[0], "rgba(0, 0, 0, 0)"); assert.equal(bg[1], "rgba(0, 0, 0, 0)");
