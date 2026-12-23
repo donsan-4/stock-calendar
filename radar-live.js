@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261222-ios";
+  const V = "20261223-newb";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -69,7 +69,7 @@
   function row(x, th) {
     const ul = isUL(x.rate), op = thOpen === x.name;
     return `<li class="${ul ? "ul" : ""}${op ? " tp-open" : ""}"><span class="nm"><button type="button" class="tht" data-n="${esc(x.name)}" aria-label="${esc(x.name)} 테마 보기" aria-expanded="${op}"></button><a class="stk${x.am ? " am" : ""}${x.e930 ? " e930" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a></span><span class="r${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
-      + `<span class="p${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${x.amt > 0 ? money(x.amt) : ""}</span>${dayBar(x)}${op ? thPop(x, th) : ""}</li>`;
+      + `<span class="p${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}${x.day1 ? "<em>신규상장</em>" : ""}</span><span class="a">${x.amt > 0 ? money(x.amt) : ""}</span>${dayBar(x)}${op ? thPop(x, th) : ""}</li>`;
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest?.("#rdLive .tht");
@@ -84,7 +84,7 @@
   // 카드는 늘 세 칸(머리·재료·종목): 나란히 놓인 두 카드의 칸 높이를 맞춤(12-09 사용자 "두 칸 높이 맞춰라", radar.css subgrid)
   function card(t, i) {
     const why = t.why ? (t.why.link === "" ? `<span class="rd-why">${esc(t.why.title)}</span>` : `<a class="rd-why" href="${/^https?:\/\//i.test(t.why.link || "") ? esc(t.why.link) : "radar.html"}" target="_blank" rel="noopener">${esc(t.why.title)}</a>`) : `<span class="rd-why rd-why0"></span>`;
-    return `<article class="rd-card${i === 0 ? " top" : ""}${t.mega ? " mega" : ""}" data-th="${esc(t.name)}" style="--tc:${t.mega ? "var(--line-strong)" : tc(t.name)}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks, t.name)}</div></article>`;
+    return `<article class="rd-card${i === 0 ? " top" : ""}${t.mega ? " mega" : ""}${t.ipo && !t.why ? " nowhy" : ""}" data-th="${esc(t.name)}" style="--tc:${t.mega ? "var(--line-strong)" : tc(t.name)}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks, t.name)}</div></article>`;
   }
   // 테마 수급(12-08 사용자 "카드 밑 바, 순매수 빨강 순매도 파랑" → "한 화면(카드 안)에 하지 말고"): 카드 아래 따로 한 칸
   //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
@@ -265,7 +265,7 @@
   function withIpo(R) {
     const ip = (R.ipo || []).filter((x) => x.amt >= 300);
     if (!ip.length) return R.themes.slice(0, CARDS);
-    const c = { name: "신규상장", ipo: true, sum: ip.reduce((s, x) => s + x.amt, 0), stocks: ip, why: { title: "상장 첫날 · 등락률은 공모가 대비 · 테마 돈에는 안 넣음", link: "" } };
+    const c = { name: "신규상장주", ipo: true, sum: ip.reduce((s, x) => s + x.amt, 0), stocks: ip, why: null }; // 12-23 사용자 "상장 첫날 어쩌구 하는 멘트 없애고"
     const L = [...R.themes, c].sort((a, b) => b.sum - a.sum);
     if (L[0] === c && L.length > 1) [L[0], L[1]] = [L[1], L[0]]; // 1위 카드는 테마 자리(신규상장은 대금이 커도 2번째부터)
     return L.slice(0, CARDS);
