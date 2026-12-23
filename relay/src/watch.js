@@ -134,7 +134,10 @@ const ACTIVE = ["in_progress", "queued", "pending", "waiting", "requested"];
 // 이어달리기 워크플로: 맨 위 실행이 돌고 있거나 막 끝났으면 살아 있음
 function chain(wf, gapMin = 15) {
   return async (c) => {
-    const rs = await c.runs(wf);
+    const all = await c.runs(wf);
+    // 한 번짜리 수동 실행(kis.yml run-name '(한 번: …)')은 빼고 이어달리기만 봄. 안 빼면 거짓 '끊김'이 뜨거나, 진짜 끊겼는데 한 번짜리가 돌아 초록으로 가려짐
+    const relay = all.filter((x) => !/\(한 번: /.test(x.display_title || ""));
+    const rs = relay.length ? relay : all;
     const u = `${ACT}/${wf}`;
     if (!rs.length) return { lv: "bad", v: "실행 기록 없음", fix: "Actions에서 Run workflow", u };
     // 한 번짜리 수동 실행(kis.yml radarnews 등)이 이어달리기보다 나중에 끝나 있으면 rs[0]만 봐선 '끊김'으로 잘못 뜸(12-23) → 도는 실행이 있으면 그걸 봄

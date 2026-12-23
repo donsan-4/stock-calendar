@@ -10,6 +10,8 @@
 # 끊기면 Actions 탭 → "한투 장중 수집" → Run workflow 로 다시 잇습니다.
 # 시크릿: KIS_APP_KEY, KIS_APP_SECRET (Settings → Secrets and variables → Actions)
 name: 한투 장중 수집
+# 한 번짜리 수동 실행은 이름에 표시 → 컨트롤타워(relay/src/watch.js chain)가 이어달리기와 헷갈리지 않게(12-23 거짓 '끊김' 5번)
+run-name: "한투 장중 수집${{ inputs.mode && inputs.mode != 'relay' && format(' (한 번: {0})', inputs.mode) || '' }}"
 on:
   schedule:
     - cron: "*/30 23,0-7 * * 0-5"
@@ -21,6 +23,9 @@ on:
       names:
         description: "autotheme 시험용 종목명(쉼표로) — 비우면 평소대로"
         default: ""
+      hop:
+        description: "(자동) 한투 접속이 안 되는 기계를 연달아 만나 바꾼 횟수"
+        default: "0"
 permissions:
   contents: write
   actions: write
@@ -32,16 +37,37 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
+      # 12-23: GitHub가 주는 기계 중 일부(특히 AWS 쪽, 12-17~23 16대 중 4대)는 한투 서버에 아예 안 붙음 → 켜자마자 확인하고 안 되면 바로 다른 기계로.
+      #  5번 연달아 안 되면 한투 쪽 문제로 보고 평소처럼 돎(2분마다 다시 해 봄). HTTP 응답 내용은 안 보고 연결이 되는지만 봄
+      - name: 한투 접속되는 기계인지 확인
+        id: net
+        if: ${{ (inputs.mode || 'relay') == 'relay' || inputs.mode == 'probe' }}
+        env:
+          MODE: ${{ inputs.mode || 'relay' }}
+          HOP: ${{ inputs.hop || '0' }}
+        run: |
+          case "$HOP" in ''|*[!0-9]*) HOP=0 ;; esac
+          now=$(TZ=Asia/Seoul date +%H%M)
+          if [ "$MODE" = relay ] && { [ "$(TZ=Asia/Seoul date +%u)" -gt 5 ] || [ "$now" -lt 0730 ] || [ "$now" -ge 2000 ]; }; then echo "장 밖이라 확인 안 함"; exit 0; fi
+          for i in 1 2 3; do
+            rc=0; curl -s -o /dev/null --connect-timeout 5 --max-time 10 https://openapi.koreainvestment.com:9443/ || rc=$?
+            case "$rc" in 5|6|7|28|35) echo "[$i] 한투 접속 안 됨 (curl $rc)"; sleep 1 ;; *) echo "한투 접속 됨 (curl $rc)"; exit 0 ;; esac
+          done
+          echo "hop=$((HOP + 1))" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" = relay ] && [ "$HOP" -lt 5 ]; then echo "이 기계는 한투에 안 붙음 → 다른 기계로 새로 켬 ($((HOP + 1))번째)"; echo "swap=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: ${{ steps.net.outputs.swap != '1' }}
         with:
           sparse-checkout: |
             tools
             data
       - uses: actions/setup-node@v4
+        if: ${{ steps.net.outputs.swap != '1' }}
         with:
           node-version: 22
       # 토큰은 하루 1번만 발급(한투 권장) → 앱 시크릿으로 암호화한 파일을 Actions 캐시에 보관
       - name: 토큰 캐시 불러오기
+        if: ${{ steps.net.outputs.swap != '1' }}
         uses: actions/cache/restore@v4
         with:
           path: .kis/token.bin
@@ -49,10 +75,12 @@ jobs:
           restore-keys: kis-token-
       # 수급표 이미지(tools/flowimg.mjs)용 playwright-core·글꼴 — 브라우저는 러너에 있는 크롬 사용
       - name: 이미지 도구 설치
+        if: ${{ steps.net.outputs.swap != '1' }}
         run: npm ci --no-audit --no-fund || echo "설치 실패 — 수급표는 글로 보냄"
         working-directory: tools
       # 12-14 사용자 "니가 그 정도는 볼 수 있잖아": 레이더 급등 종목 재료·테마 최종 판정은 Claude(tools/radarnews.mjs judge). 키·SDK 없으면 규칙 결과만
       - name: Claude SDK 설치 (키 있을 때만)
+        if: ${{ steps.net.outputs.swap != '1' }}
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GH_TOKEN: ${{ github.token }}
@@ -64,6 +92,7 @@ jobs:
               && echo "SDK 설치됨" || echo "SDK 설치 실패(규칙 결과만)"
           else echo "ANTHROPIC_API_KEY 없음(규칙 결과만)"; fi
       - name: 수집
+        if: ${{ steps.net.outputs.swap != '1' }}
         id: run
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -183,4 +212,11 @@ jobs:
         if: ${{ !cancelled() && (inputs.mode || 'relay') == 'relay' && steps.run.outputs.nokey != '1' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/kis.yml/dispatches" -f ref=main && echo "다음 실행 예약됨"
+          HOP: ${{ steps.net.outputs.hop || '0' }}
+        run: |
+          # GitHub가 잠깐 거절해도 이어달리기가 끊기지 않게 다시 시도(두 번 걸려도 concurrency가 하나만 남김)
+          for w in 5 15 30 60 0; do
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/kis.yml/dispatches" -f ref=main -f "inputs[hop]=$HOP" && { echo "다음 실행 예약됨"; exit 0; }
+            echo "다음 실행 걸기 실패, ${w}초 뒤 다시"; sleep "$w"
+          done
+          exit 1
