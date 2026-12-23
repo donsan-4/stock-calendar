@@ -16,6 +16,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { makeThemeOf } from "./themeof.mjs";
 import { mdJson } from "./md.mjs";
+import { logGet, logPut } from "./logrepo.mjs"; // ledger-data 는 옮긴 곳(비공개)에 — 못 읽으면 오류(없는 줄 알고 새로 쓰지 않게)
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = process.env.GITHUB_REPOSITORY || "donsan-4/stock-calendar";
@@ -37,13 +38,6 @@ async function ghGet(p, ref) {
   }
   const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${ref}/${p}?t=${Date.now()}`).catch(() => null);
   return r?.ok ? { text: await r.text(), sha: null } : null;
-}
-async function ghPut(p, text, msg, sha) {
-  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${p}`, {
-    method: "PUT", headers: { ...ghH(), "content-type": "application/json" },
-    body: JSON.stringify({ message: msg, branch: BRANCH, content: Buffer.from(text).toString("base64"), ...(sha ? { sha } : {}) }),
-  });
-  if (!r.ok) throw new Error(`올리기 실패 ${p} HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
 }
 const json = async (p, ref = "movers-data") => { if (ref === "movers-data") return mdJson(p, "donsan-themelog"); const g = await ghGet(p, ref); try { return g ? JSON.parse(g.text) : null; } catch { return null; } };
 function runJs(src) { const window = {}; vm.runInNewContext(src || "", { window }); return window; }
@@ -143,11 +137,11 @@ async function pastFix() {
 async function appendFix(rows) {
   if (!rows.length) return 0;
   for (let i = 0; i < 4; i++) {
-    const g = await ghGet("themefix.jsonl", BRANCH);
+    const g = await logGet(BRANCH, "themefix.jsonl");
     const have = new Set((g?.text || "").split("\n").filter(Boolean));
     const add = rows.map((r) => JSON.stringify(r)).filter((l) => !have.has(l));
     if (!add.length) return 0;
-    try { await ghPut("themefix.jsonl", (g?.text || "") + add.join("\n") + "\n", `테마 정정 ${add.length}건`, g?.sha); return add.length; }
+    try { await logPut(BRANCH, "themefix.jsonl", (g?.text || "") + add.join("\n") + "\n", `테마 정정 ${add.length}건`, g?.sha); return add.length; }
     catch (e) { if (!/HTTP (409|422)/.test(e.message) || i === 3) throw e; await new Promise((s) => setTimeout(s, 1500 * (i + 1))); }
   }
   return 0;
@@ -171,9 +165,9 @@ async function main() {
 
   // 정정 이력: 장 여부 상관없이 매번 비교
   if (!DRY && GH) {
-    let g = await ghGet("themefix.jsonl", BRANCH);
+    let g = await logGet(BRANCH, "themefix.jsonl");
     // 장부가 아직 없으면 지난 정정부터 채움(sectormap.js 커밋 기록, 한 번만)
-    if (!g) { console.log(`지난 정정 ${await appendFix(await pastFix())}건 채움`); g = await ghGet("themefix.jsonl", BRANCH); }
+    if (!g) { console.log(`지난 정정 ${await appendFix(await pastFix())}건 채움`); g = await logGet(BRANCH, "themefix.jsonl"); }
     const prev = lastState((g?.text || "").split("\n").filter(Boolean).map((l) => JSON.parse(l)));
     const n = await appendFix(diffFix(prev, fixOf(W, AUTO), kst.toISOString().slice(0, 19)));
     console.log(`테마 정정 이력: 새로 ${n}건`);
@@ -189,8 +183,8 @@ async function main() {
   if (DRY) return;
   if (!GH) { console.log("GH_TOKEN 없음 — 안 올림"); return; }
   const p = `themes/${DAY}.json`;
-  if (await ghGet(p, BRANCH)) { console.log(`${p} 이미 있음 — 안 고침`); return; }
-  await ghPut(p, JSON.stringify(out), `테마 일지 ${DAY}`);
+  if (await logGet(BRANCH, p)) { console.log(`${p} 이미 있음 — 안 고침`); return; }
+  await logPut(BRANCH, p, JSON.stringify(out), `테마 일지 ${DAY}`);
   console.log(`올림 ${p}`);
 }
 

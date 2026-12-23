@@ -38,6 +38,7 @@ import path from "node:path";
 import vm from "node:vm";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { logWritable, gitUrl } from "./logrepo.mjs";
 import { fileURLToPath } from "node:url";
 import { liveImportant, liveGood, liveWorthy, listed } from "./tgnews.mjs";
 import { companiesOf } from "./autonews.mjs";
@@ -193,7 +194,7 @@ async function sync(stFile, dir) {
   if (!GH_TOKEN || !REPO) { console.log("장부: GH_TOKEN·REPO 없음 — 건너뜀"); return; }
   const st = JSON.parse(fs.readFileSync(stFile, "utf8"));
   if (!st.items?.length || st.date !== kstNow().slice(0, 10)) return; // 수집기 날짜가 아직 안 바뀐 자정 직후엔 건너뜀
-  const remote = process.env.LEDGER_REMOTE || `https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git`; // LEDGER_REMOTE = 시험용
+  const remote = process.env.LEDGER_REMOTE || gitUrl(await logWritable("ledger-data")); // 비공개로 옮겼으면 비공개(tools/logrepo.mjs). LEDGER_REMOTE = 시험용
   if (!fs.existsSync(path.join(dir, ".git"))) {
     fs.mkdirSync(dir, { recursive: true });
     git(dir, "init", "-q", "-b", "ledger-data");
@@ -229,7 +230,7 @@ async function main() {
   const [mode, a, b] = process.argv.slice(2);
   if (mode === "--sync") {
     // 실패해도 조용히: 오류 문구 속 토큰은 가림. 다음 차례(1분 뒤)에 다시 받아서 덧붙임
-    try { await sync(a, b); } catch (e) { console.log("장부 건너뜀:", String(e.message || e).split(process.env.GH_TOKEN || "\u0000").join("***").slice(0, 300)); }
+    try { await sync(a, b); } catch (e) { console.log("장부 건너뜀:", [process.env.GH_TOKEN, process.env.DATA_TOKEN].filter(Boolean).reduce((s, t) => s.split(t).join("***"), String(e.message || e)).slice(0, 300)); }
     return;
   }
   if (mode === "--dry") {

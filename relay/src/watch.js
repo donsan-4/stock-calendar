@@ -71,7 +71,10 @@ function ctxOf(env, now = Date.now()) {
   });
   // 브랜치 안 파일(또는 브랜치 전체)이 마지막으로 바뀐 시각(ms). 없으면 0
   const changed = async (branch, path = "") => {
-    const j = await gh(`commits?sha=${branch}&per_page=1${path ? `&path=${encodeURIComponent(path)}` : ""}`, priv && branch === "movers-data");
+    const q = `commits?sha=${branch}&per_page=1${path ? `&path=${encodeURIComponent(path)}` : ""}`;
+    // 12-23: 재료 장부·반응 기록은 비공개로 옮기면(그 브랜치가 생기면) 비공개를 봄. 옮기기 전엔 404 → 공개
+    const log = priv && (branch === "ledger-data" || branch === "reaction-log");
+    const j = log ? await gh(q, true).catch((e) => { if (/^GitHub 404/.test(e.message)) return gh(q); throw e; }) : await gh(q, priv && branch === "movers-data");
     return j[0] ? Date.parse(j[0].commit.committer.date) : 0;
   };
   const runs = (wf) => gh(`actions/workflows/${wf}/runs?per_page=10`).then((j) => j.workflow_runs || []);

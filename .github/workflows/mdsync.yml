@@ -2,7 +2,9 @@
 # Actions 탭 → "시세 원자료 비공개 동기화" → Run workflow
 #  · sync  : 공개 movers-data 브랜치를 기록째 비공개 저장소(donsan-4/stock-data)로 통째로 덮어씀 → 두 곳 비교 → 중계 서버 비공개 중계 켬(MD_SERVE=1)
 #            (처음 한 번, 또는 두 곳이 어긋났을 때. 장 끝난 저녁·주말에 돌릴 것 — 도는 몇십 초 사이 올라온 비공개 쪽 1~2개 파일은 다음 갱신 때 다시 맞음)
-#  · check : 두 곳의 화면용 파일(intraday·movers·테마 표)이 같은지만 비교
+#  · check : 두 곳의 파일 전부를 비교(tools/mdcompare.mjs, 읽기만) + 재료 장부·반응 기록이 어디 있는지
+#  · logs-move : 재료 판정 장부·테마 일지(ledger-data), 뉴스 반응 기록(reaction-log)을 기록째 비공개로 복사 → 그 뒤 비공개에만 쌓임(tools/logmove.sh)
+#            공개 쪽 옛 기록은 안 지움. 16:00~16:30, 19:25~19:45 는 피할 것
 #  · on/off: 중계 서버 비공개 중계 켜기/끄기(끄면 화면은 바로 예전 공개 브랜치로 받음 = 비상 스위치)
 # 시크릿: DATA_TOKEN(비공개 저장소 Contents 읽기·쓰기 fine-grained 토큰), CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 name: 시세 원자료 비공개 동기화
@@ -10,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "sync / check / on / off"
+        description: "sync / check / logs-move / on / off"
         default: check
 permissions:
   contents: read
@@ -43,6 +45,8 @@ jobs:
       - name: 공개 브랜치 → 비공개 저장소 통째로(sync)
         if: env.ACTION == 'sync'
         run: |
+          # 12-23: 공개 쪽이 멈춘 뒤(public=false)에 덮어쓰면 비공개에만 쌓인 새 기록이 사라짐 → 막음
+          node -e 'process.exit(require("./tools/md-config.json").public === false ? 1 : 0)' || { echo "::error::지금은 비공개만 새로 쌓임(md-config public=false) — sync 하면 새 기록이 지워져서 멈춤"; exit 1; }
           git init -q /tmp/m && cd /tmp/m
           git -c http.postBuffer=524288000 fetch -q "https://github.com/$PUB.git" +refs/heads/movers-data:refs/heads/movers-data
           echo "공개 movers-data: $(git rev-parse movers-data), 커밋 $(git rev-list --count movers-data)개"
@@ -51,21 +55,14 @@ jobs:
             echo "push 다시($i)"; sleep $((10 * i))
           done
           git ls-remote "https://x-access-token:$DATA_TOKEN@github.com/$PRIV.git" refs/heads/movers-data
-      - name: 두 곳 비교(화면용 파일)
+      - name: 두 곳 비교(파일 전부, 읽기만)
         if: env.ACTION == 'sync' || env.ACTION == 'check'
         run: |
           [ "$ACTION" = sync ] && sleep 20
-          tree() { curl -fsS -H "Authorization: Bearer $2" "https://api.github.com/repos/$1/git/trees/movers-data?recursive=1"; }
-          tree "$PUB" "$GH_TOKEN" > /tmp/pub.json; tree "$PRIV" "$DATA_TOKEN" > /tmp/priv.json
-          node -e '
-            const rd = (f) => Object.fromEntries(JSON.parse(require("fs").readFileSync(f)).tree.filter((t) => t.type === "blob" && /^(intraday|movers)\/|^themes-/.test(t.path)).map((t) => [t.path, t.sha]));
-            const a = rd("/tmp/pub.json"), b = rd("/tmp/priv.json");
-            const miss = Object.keys(a).filter((k) => !b[k]), diff = Object.keys(a).filter((k) => b[k] && b[k] !== a[k]);
-            console.log(`공개 ${Object.keys(a).length}개 · 비공개 ${Object.keys(b).length}개 · 비공개에 없음 ${miss.length} · 내용 다름 ${diff.length}`);
-            if (miss.length) console.log("없음:", miss.join(" "));
-            if (diff.length) console.log("다름(1분마다 바뀌는 파일은 몇 초 차이로 다를 수 있음):", diff.join(" "));
-            if (miss.length > 3) { console.log("::error::비공개 쪽에 빠진 파일이 많음 — sync 다시"); process.exit(1); }
-          '
+          node tools/mdcompare.mjs
+      - name: 재료 장부·반응 기록 확인/옮기기
+        if: ${{ !cancelled() && env.PRIV != '' && (env.ACTION == 'check' || env.ACTION == 'logs-move') }}
+        run: bash tools/logmove.sh "$([ "$ACTION" = logs-move ] && echo move || echo check)"
       - name: 중계 서버 비공개 중계 켜기/끄기
         if: env.ACTION == 'sync' || env.ACTION == 'on' || env.ACTION == 'off'
         working-directory: relay
