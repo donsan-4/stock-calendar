@@ -14,12 +14,12 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { mdJson, mdWrite, mdList } from "./md.mjs";
+import { logText, logList } from "./logrepo.mjs";
 import { kwFresh, kwAlign } from "./kwalign.mjs";
 import { closePath, encrypt, packClose, rowsFromBars } from "./closeall.mjs";
 
 const HOST = "https://openapi.koreainvestment.com:9443";
 const KEY = process.env.KIS_APP_KEY, SECRET = process.env.KIS_APP_SECRET;
-const GH = process.env.GH_TOKEN, REPO = process.env.REPO || "donsan-4/stock-calendar";
 const BRANCH = "movers-data";
 const TOKEN_FILE = process.env.KIS_TOKEN_FILE || "/tmp/kis-token.bin";
 const INV_DIV = 100; // 투자자 매매 대금 단위 백만원 → 억
@@ -240,13 +240,9 @@ async function nasdaqFut() {
 }
 
 // ── GitHub movers-data 브랜치 읽기·쓰기 (노트북 키움도 같은 브랜치에 올리므로 contents API로 파일 단위만) ──
-const ghH = () => ({ authorization: `Bearer ${GH}`, "x-github-api-version": "2022-11-28", "user-agent": "donsan-kis" });
-async function ghRead(path, branch = BRANCH) {
-  if (branch === BRANCH) return mdJson(path, "donsan-kis"); // movers-data = 공개·비공개 두 곳(tools/md.mjs)
-  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}?ref=${branch}`, { headers: { ...ghH(), accept: "application/vnd.github.raw" } });
-  if (!r.ok) return null;
-  try { return JSON.parse(await r.text()); } catch { return null; }
-}
+const ghRead = (path) => mdJson(path, "donsan-kis"); // movers-data = tools/md.mjs
+// 내부 기록(ledger-data·reaction-log)은 옮긴 곳에서 읽음(tools/logrepo.mjs). 못 읽으면 로그 남기고 null
+const logRead = (branch, path) => logText(branch, path).catch((e) => { console.warn(`(${e.message})`); return null; });
 // 12-20: movers-data 는 공개 저장소 + 비공개 저장소(DATA_TOKEN 있을 때) 같이 — tools/md.mjs
 const ghWrite = (path, text, message) => mdWrite(path, text, message, "donsan-kis");
 
@@ -1074,7 +1070,7 @@ async function outcome(arg = "") {
     tdays, index,
     codeOf: (n) => codeMap.get(n) || null,
     ledgerDay: (d) => {
-      if (!ledCache.has(d)) ledCache.set(d, fetch(`https://api.github.com/repos/${REPO}/contents/ledger/${d}.jsonl?ref=ledger-data`, { headers: { ...ghH(), accept: "application/vnd.github.raw" } }).then((r) => (r.ok ? r.text() : null)).catch(() => null));
+      if (!ledCache.has(d)) ledCache.set(d, logRead("ledger-data", `ledger/${d}.jsonl`));
       return ledCache.get(d);
     },
     daily: (code) => dailyBars(code, from8, today8),
@@ -1117,7 +1113,7 @@ async function newsreact(arg = "") {
   const codeMap = new Map(all.map((x) => [x.name, x.code]));
   const rCache = new Map();
   const io = {
-    reactionDay: (d) => { if (!rCache.has(d)) rCache.set(d, ghRead(`reaction/${d}.json`, "reaction-log")); return rCache.get(d); },
+    reactionDay: (d) => { if (!rCache.has(d)) rCache.set(d, logRead("reaction-log", `reaction/${d}.json`).then((s) => { try { return s ? JSON.parse(s) : null; } catch { return null; } })); return rCache.get(d); },
     codeOf: (n) => codeMap.get(n) || null,
     bars: (code, f, t) => dailyBars(code, f, t > ymd8(new Date(Date.parse(kDay() + "T00:00:00Z"))) ? ymd8(new Date(Date.parse(kDay() + "T00:00:00Z"))) : t),
     minute: (code, day8, hhmmss) => minuteBars(code, day8, hhmmss),
@@ -1126,8 +1122,7 @@ async function newsreact(arg = "") {
   const [a, b] = String(arg).trim().split(/\s+/).filter(Boolean);
   let days;
   if (a) {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/reaction?ref=reaction-log`, { headers: ghH() });
-    const ls = r.ok ? await r.json() : [];
+    const ls = await logList("reaction-log", "reaction");
     days = ls.map((x) => x.name.replace(/\.json$/, "")).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= a && d <= (b || a)).sort();
     // reaction 파일은 당일뉴스 묶음 날짜 → 장후 기사는 다음 거래일 반응이라 하루 더
     if (days.length) { const nx = new Date(Date.parse(days.at(-1) + "T00:00:00Z") + 864e5); while ([0, 6].includes(nx.getUTCDay())) nx.setUTCDate(nx.getUTCDate() + 1); const nd = nx.toISOString().slice(0, 10); if (nd <= kDay() && nd <= (b || a)) days.push(nd); }
