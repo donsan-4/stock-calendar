@@ -81,7 +81,7 @@ const addMonths = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCMont
 // 국장 주식 배당락 → 입금 어림(날): 12월 결산 = 4월 중순, 1~2월 배당락(결산 배당 기준일을 늦춘 금융지주 등) = 주총 뒤 4월, 삼성전자 분기 = 두 달 뒤(5·8·11월 말), 그 밖 = 30일
 export const krGap = (code, ex) => { const m = ex.slice(5, 7); return m === "12" ? 105 : m === "01" || m === "02" ? 50 : code === "005930" ? 59 : 30; };
 
-export function divStats(sym, name, dv, price, today, gap0 = null) {
+export function divStats(sym, name, dv, price, today, gap0 = null, payOf = null) { // payOf: 배당락일 → 입금일 어림(국장). 회차마다 간격이 달라 지난 회차 간격을 못 씀
   dv = [...dv].sort((a, b) => (a.ex < b.ex ? 1 : -1)); // 최근 것이 앞
   const yAgo = addDays(today, -365);
   const past = dv.filter((x) => x.ex <= today), year = past.filter((x) => x.ex > yAgo);
@@ -106,7 +106,7 @@ export function divStats(sym, name, dv, price, today, gap0 = null) {
     const wd = new Date(ex + "T12:00:00Z").getUTCDay(); // 예상일이 주말이면 가까운 평일로
     if (wd === 6) ex = addDays(ex, ex.endsWith("-01-02") ? 2 : -1); else if (wd === 0) ex = addDays(ex, 1);
     const gap = last.pay ? Math.round((Date.parse(last.pay) - Date.parse(last.ex)) / 864e5) : gap0;
-    let pay = gap != null && gap >= 0 && gap < 60 ? addDays(ex, gap) : "";
+    let pay = payOf ? payOf(ex) : gap != null && gap >= 0 && gap < 60 ? addDays(ex, gap) : "";
     while (pay && (/-(01-01|12-25|07-04)$/.test(pay) || [0, 6].includes(new Date(pay + "T12:00:00Z").getUTCDay()))) pay = addDays(pay, 1); // 예상 입금일이 주말·휴장일이면 다음 평일(12-23: 토요일 입금으로 뜸)
     nx = { ex, pay, est: 1, ...(h2 ? { a: r3(h2.a) } : {}) };
   }
@@ -131,7 +131,7 @@ export function divStats(sym, name, dv, price, today, gap0 = null) {
 
 // prev = 이전 market.json usdiv. 12시간 안이면 그대로
 // 계산 방식을 바꾸면 VER을 올림 → 12시간 기다리지 않고 바로 다시 받음
-const VER = 6;
+const VER = 7;
 export async function usDiv(prev, now = Date.now()) {
   if (prev?.v === VER && prev?.at && now - prev.at < 12 * 36e5 && (prev.list?.some((x) => x.m === "kr") || now - (prev.kt || 0) < 36e5)) return prev; // 국장이 없으면 1시간마다 다시 시도
   const today = etDay(now), old = new Map((prev?.list || []).map((x) => [x.s, x]));
@@ -182,7 +182,7 @@ export async function usDiv(prev, now = Date.now()) {
         return d;
       };
       const dv = Y.dv.map((x) => ({ ...x, pay: kPay(x.ex) }));
-      const st = divStats(code, name, dv, Y.p, kToday);
+      const st = divStats(code, name, dv, Y.p, kToday, null, kPay);
       if (st) { list.push({ ...st, m: "kr", pe: 1, p: Math.round(Y.p) }); kn++; } else if (old.has(code)) list.push(old.get(code));
     } catch (e) { console.warn(`[국장 배당] ${code}: ${e.message}`); if (old.has(code)) list.push(old.get(code)); }
   }
