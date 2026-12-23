@@ -174,6 +174,7 @@ window.NEWS_DATES = {
   "https://news.kbs.co.kr/news/pc/view/view.do?ncd=8732282&ref=A": "2026-12-07T21:03",
   "https://news.kbs.co.kr/news/pc/view/view.do?ncd=8740741&ref=A": "2026-12-16T21:12",
   "https://news.kbs.co.kr/news/pc/view/view.do?ncd=8743334&ref=N": "2026-12-19T21:05",
+  "https://news.kbs.co.kr/news/pc/view/view.do?ncd=8745934&ref=A": "2026-12-23T06:27",
   "https://news.tvchosun.com/site/data/html_dir/2026/12/02/2026120290230.html": "2026-12-02T17:45",
   "https://platum.kr/archives/300261": "2026-12-04T10:40",
   "https://realty.chosun.com/site/data/html_dir/2026/12/18/2026121801497.html": "2026-12-18T14:19",
