@@ -3298,8 +3298,9 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 /* 미장노트 beta 표시 (12-10 사용자) */
 .beta { display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 6px; background: var(--brand); color: #fff; font-size: 10px; font-weight: 700; font-style: normal; letter-spacing: 0; line-height: 1.4; vertical-align: 3px; }
 .brand h1:has(.note-sw) { overflow: visible; }
-@media (max-width: 720px) { .tg-lbl, .ib-lbl { display: none; } .brand h1 .bt-sep { margin: 0 5px; } }
+@media (max-width: 720px) { .tg-lbl, .ib-lbl { font-size: 10.5px; } .brand h1 .bt-sep { margin: 0 5px; } }
 @media (max-width: 365px) { .ns-tg b { padding: 0 10px; font-size: 15px; } .brand h1 .bt-sep { margin: 0 3px; } }
+@media (max-width: 345px) { .ns-tg { height: 32px; } .ns-tg b { padding: 0 7px; font-size: 14px; line-height: 26px; } .note-sw .ns-tg b i { display: none !important; } .brand h1 .bt-sep { display: none; } .note-sw { margin-left: 5px; } } /* 아주 좁은 폰: '노트' 빼고 국장|미장만 */
 /* 미장노트 일정이슈 = 국장 일정 틀 (12-10) */
 .usn-ag .ag-strip { margin-bottom: 14px; }
 .usn-int { margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: var(--surface-3); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
