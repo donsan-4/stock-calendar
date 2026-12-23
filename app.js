@@ -781,6 +781,12 @@ function liftTitles(root) {
     // 테마별 실시간 조회순위는 그보다도 위, 탭 맨 위(12-08 사용자 "이거 맨 위로")
     const vr0 = el.detail.querySelector(":scope > #viewRank");
     if (vr0) el.detail.prepend(vr0);
+    // 테마사전으로 가는 칩: 조회순위 바로 위(12-23 사용자 "주도테마쪽이 낫지 않나?")
+    if (state.section === "leaders") {
+      const td = document.createElement("a"); td.className = "qk td-chip"; td.href = "themes.html"; td.dataset.goatcounterClick = "leaders-themes";
+      td.innerHTML = `<svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M8.8 9.4L3.5 5M15.2 9.4L20.5 5M8.8 14.6L3.5 19M15.2 14.6L20.5 19"/></svg><span class="qk-t">테마사전</span><span class="qk-n">52개 테마 관련 종목 한눈에</span><svg class="qk-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+      el.detail.prepend(td);
+    }
     // 뉴스 급증 줄은 재료 성격(빨강) 아래로 — 맨 위에 두면 당일뉴스만 날짜·빨간 바가 한 줄 밀려 탭 넘길 때 덜컥 움직임 (12-07 밤 사용자)
     if (nh && state.section === "news") { const t = el.detail.querySelector(".pm-filter ~ h3.sx-h"); if (t) t.before(nh); }
   }
@@ -1993,8 +1999,7 @@ function liftTitles(root) {
     const box = $("quick");
     if (box && (dc || hot)) {
       box.innerHTML = `<a class="qk" href="disclosure.html" data-goatcounter-click="quick-disclosure"><svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4M10 12h5M10 15.5h5"/></svg><span class="qk-t">주요 공시</span>${dc ? `<span class="qk-n qk-dc"><span class="qk-when">${dc.when}</span><span><b>${dc.n}</b>건</span></span>` : ""}${qkArrow}</a>`
-        + `<a class="qk" href="trend.html" data-goatcounter-click="quick-trend"><svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V11M9.5 19V6M15 19v-9M20.5 19V4"/></svg><span class="qk-t">뉴스 급증</span><span class="qk-n">${hot?.length ? hot.slice(0, 2).map(hotTxt).join("") : hot ? "평소 수준" : ""}</span>${qkArrow}</a>`
-        + `<a class="qk qk-dict" href="themes.html" data-goatcounter-click="quick-themes"><svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M8.8 9.4L3.5 5M15.2 9.4L20.5 5M8.8 14.6L3.5 19M15.2 14.6L20.5 19"/></svg><span class="qk-t">테마사전</span><span class="qk-n">52개 테마 관련 종목</span>${qkArrow}</a>`;
+        + `<a class="qk" href="trend.html" data-goatcounter-click="quick-trend"><svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V11M9.5 19V6M15 19v-9M20.5 19V4"/></svg><span class="qk-t">뉴스 급증</span><span class="qk-n">${hot?.length ? hot.slice(0, 2).map(hotTxt).join("") : hot ? "평소 수준" : ""}</span>${qkArrow}</a>`;
       box.hidden = false;
     }
     const band = $("newsHot");
