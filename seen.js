@@ -104,7 +104,7 @@
     watch($("#viewRank"), "leaders-viewrank", "주도테마 · 실시간 조회순위");
     // 12-08 새 칸: 전일 미장(1분시황), 실시간 주도테마 BETA·테마 히스토리·관심 많은데 돈 작은 테마·전일 자료 접힌 바(주도테마 장중)
     watch($("#usmk"), "usmk", "1분시황 · 전일 미장");
-    watch($("#usmk .us-grp:last-child"), "usmk-stk", "1분시황 · 전일 미장 특징 종목");
+    watch($("#usmk .us-grp:last-of-type"), "usmk-stk", "1분시황 · 전일 미장 특징 종목");
     watch($("#rdLive .rl-h"), "leaders-rdlive", "주도테마 · 실시간 주도테마");
     watch($("#rdLive .rl-al"), "leaders-rdlive-al", "주도테마 · 테마 히스토리");
     watch($("#rdLive .rl-watch"), "leaders-rdlive-watch", "주도테마 · 관심 많은데 돈 작은 테마");

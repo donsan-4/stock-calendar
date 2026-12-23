@@ -3151,14 +3151,14 @@ html.ds-boot .doors-band, html.ds-boot #ix, html.ds-boot .topnav, html.ds-boot .
 :root[data-note="us"] .n-us { display: inline; }
 /* 국장/미장 전환 (12-10 사용자 B안): 노트 이름에 옅은 빨강 칸 + 펼침 표시, 누르면 두 노트 메뉴 */
 /* 스위치 시안(12-11 독자 제안): 이름 옆 '국|미' 스위치, 고른 쪽만 빨강으로 꽉 채움 */
-.note-sw { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.note-sw .bt-sub { color: var(--text) !important; }
-.ns-tg { position: relative; display: inline-flex; flex: none; width: 74px; height: 28px; padding: 2px; border-radius: 14px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); vertical-align: middle; }
-.ns-tg .ns-k { position: absolute; top: 2px; left: 2px; width: 35px; height: 24px; border-radius: 12px; background: var(--brand); transition: transform .2s ease; }
-:root[data-note="us"] .note-sw:not([aria-checked]) .ns-tg .ns-k, .note-sw[aria-checked="true"] .ns-tg .ns-k { transform: translateX(35px); }
-:root.note-swap, :root.note-swap *:not(.ns-k) { transition: none !important; }
-.ns-tg b { position: relative; flex: 1; font-size: 13px; font-weight: 800; line-height: 24px; text-align: center; letter-spacing: 0; color: var(--muted); transition: color .2s; }
-:root:not([data-note="us"]) .note-sw:not([aria-checked]) .ns-a, :root[data-note="us"] .note-sw:not([aria-checked]) .ns-b, .note-sw[aria-checked="false"] .ns-tg .ns-a, .note-sw[aria-checked="true"] .ns-tg .ns-b { color: #fff; }
+/* 12-23 이용자 의견 "국장, 미장 바꾸는 게 너무 작아서 헷갈려요": 노트 이름 자체를 큰 버튼으로, 지금 보는 쪽만 빨강으로 꽉 채우고 '국장노트'로 길게 */
+.note-sw { display: inline-flex; align-items: center; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:root.note-swap, :root.note-swap * { transition: none !important; }
+.ns-tg { display: inline-flex; flex: none; height: 36px; padding: 3px; border-radius: 18px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line); vertical-align: middle; }
+.ns-tg b { display: grid; grid-auto-flow: column; place-items: center; padding: 0 12px; border-radius: 15px; font-size: 15.5px; font-weight: 700; line-height: 30px; letter-spacing: -.02em; color: var(--muted); }
+.ns-tg b i { display: none; font-style: normal; }
+:root:not([data-note="us"]) .note-sw:not([aria-checked]) .ns-a, :root[data-note="us"] .note-sw:not([aria-checked]) .ns-b, .note-sw[aria-checked="false"] .ns-tg .ns-a, .note-sw[aria-checked="true"] .ns-tg .ns-b { background: var(--brand); color: #fff; font-weight: 800; }
+:root:not([data-note="us"]) .note-sw:not([aria-checked]) .ns-a i, :root[data-note="us"] .note-sw:not([aria-checked]) .ns-b i, .note-sw[aria-checked="false"] .ns-a i, .note-sw[aria-checked="true"] .ns-b i { display: inline; }
 .note-toast { position: fixed; z-index: 1000; left: 50%; top: 64px; transform: translate(-50%, -6px); opacity: 0; display: flex; align-items: baseline; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.14); white-space: nowrap; transition: opacity .2s, transform .2s; pointer-events: none; }
 .note-toast.on { opacity: 1; transform: translate(-50%, 0); }
 .note-toast[hidden] { display: none; }
@@ -3297,31 +3297,10 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .ug-row i { flex: none; min-width: 58px; text-align: right; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
 /* 미장노트 beta 표시 (12-10 사용자) */
 .beta { display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 6px; background: var(--brand); color: #fff; font-size: 10px; font-weight: 700; font-style: normal; letter-spacing: 0; line-height: 1.4; vertical-align: 3px; }
-.note-sw .beta { margin-left: 2px; padding: 0 3px; font-size: 8.5px; line-height: 1.5; border-radius: 5px; vertical-align: 2px; }
-:root[data-note="us"] .note-sw { gap: 6px; }
-:root[data-note="us"] .brand h1 { overflow: visible; }
-.note-sw .n-us { position: relative; }
-.note-sw .n-us .beta { position: absolute; top: -12px; right: -13px; margin: 0; }
 .brand h1:has(.note-sw) { overflow: visible; }
-@media (max-width: 400px) { /* 12-11 사용자 "좌우로 크게": 400px 넘는 폰은 74px, 그 아래는 자리만큼 */
-  .ns-tg { width: 58px; }
-  .ns-tg .ns-k { width: 27px; }
-  :root[data-note="us"] .note-sw:not([aria-checked]) .ns-tg .ns-k, .note-sw[aria-checked="true"] .ns-tg .ns-k { transform: translateX(27px); }
-}
-@media (max-width: 380px) { /* 좁은 폰: 스위치 조금 작게 */
-  .brand h1 .bt-sep { margin: 0 3px; }
-  .note-sw, :root[data-note="us"] .note-sw { gap: 4px; }
-  .ns-tg { width: 46px; height: 24px; border-radius: 12px; }
-  .ns-tg .ns-k { width: 21px; height: 20px; border-radius: 10px; }
-  :root[data-note="us"] .note-sw:not([aria-checked]) .ns-tg .ns-k, .note-sw[aria-checked="true"] .ns-tg .ns-k { transform: translateX(21px); }
-  .ns-tg b { font-size: 11px; line-height: 20px; }
-}
-@media (max-width: 365px) { /* 360 폰: 헤더 안 잘리게 */
-  .ns-tg { width: 37px; height: 22px; }
-  .ns-tg .ns-k { width: 17px; height: 18px; border-radius: 9px; }
-  :root[data-note="us"] .note-sw:not([aria-checked]) .ns-tg .ns-k, .note-sw[aria-checked="true"] .ns-tg .ns-k { transform: translateX(16px); }
-  .ns-tg b { font-size: 10px; line-height: 18px; }
-}
+@media (max-width: 720px) { .tg-lbl, .ib-lbl { font-size: 10.5px; } .brand h1 .bt-sep { margin: 0 5px; } }
+@media (max-width: 365px) { .ns-tg b { padding: 0 10px; font-size: 15px; } .brand h1 .bt-sep { margin: 0 3px; } }
+@media (max-width: 345px) { .ns-tg { height: 32px; } .ns-tg b { padding: 0 7px; font-size: 14px; line-height: 26px; } .note-sw .ns-tg b i { display: none !important; } .brand h1 .bt-sep { display: none; } .note-sw { margin-left: 5px; } } /* 아주 좁은 폰: '노트' 빼고 국장|미장만 */
 /* 미장노트 일정이슈 = 국장 일정 틀 (12-10) */
 .usn-ag .ag-strip { margin-bottom: 14px; }
 .usn-int { margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: var(--surface-3); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
@@ -3863,3 +3842,77 @@ html.ug-lock, html.ug-lock body { overflow: hidden; }
 #detail .td-chip + .vr { margin-top: 0; }
 #detail .td-chip ~ .vr .vr-list li { height: clamp(31px, calc((100svh - 394px) / var(--vr-rows, 10)), 54px); }
 @media (max-width: 720px) { #detail .td-chip .qk-n { justify-content: flex-end; } } /* 12-23 사용자 "오른쪽에 붙일까". PC는 줄이 길어 이름과 너무 벌어져서 그대로 */
+
+/* ── 1분시황 압축 + 글씨 한 단계 키우기 (12-23 이용자 "글씨가 작아서 눈에 안 들어와요", 사용자 "압축 자체가 중요") ──
+   본문 16 · 라벨 15 · 곁가지 14 · 섹션 제목 19.5. 덜 중요한 건 지우지 않고 접어 둠(.fx = 펼침). 다른 탭·미장노트는 그대로 */
+#ticker .tk-fix { font-size: 13.5px; } #ticker .tk-win .tk-t { font-size: 16.5px; } #ticker .tk-win .tk-a { font-size: 14px; }
+.v-more { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin: 13px 0 0; padding: 11px 0 0; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.v-more svg, .fl-more svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.v-more[aria-expanded="true"] svg, .fl-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+/* 제목 */
+#lesson .ls-head h2, #brief .br-head h2 { font-size: 20.5px; }
+#brief .br-sec h3 > span:first-child, #market .mk-head .eyebrow, #flow .fl-head h2, #usmk .mc-head h3, #macro .mc-head h3 { font-size: 19.5px; }
+#market .mk-time, #brief .br-date, #brief .br-more, #usmk .mc-time, #macro .mc-time, #flow .fl-time { font-size: 14px; }
+#flow .fl-st { font-size: 13px; }
+/* 1분 시황 */
+#lesson .ls-pick { font-size: 15.5px; } #lesson .ls-seg button { font-size: 14.5px; } #lesson .au-row b { font-size: 15.5px; }
+/* 시장 지표 */
+#market .mk-name { font-size: 13.5px; } #market .mk-item:not(.mk-night) .mk-name i { display: none; }
+#market .mk-price { font-size: 16.5px; letter-spacing: -.03em; } #market .mk-chg { font-size: 13.5px; }
+#market .mk-link .mk-price { font-size: 14.5px; } #market .mk-link .mk-chg { display: none; }
+#quick .qk-t { font-size: 13px; } #quick .qk-n, #quick .qk-n * { font-size: 15px; }
+/* 돈의 흐름: 이름 왼쪽, 내용 오른쪽 */
+#brief .mx-rows { gap: 12px; }
+#brief .mx-row { display: grid; grid-template-columns: 78px minmax(0, 1fr); column-gap: 10px; align-items: baseline; }
+#brief .mx-k { display: block; font-size: 15px; } #brief .mx-k small { display: block; margin: 0; font-size: 12.5px; white-space: nowrap; }
+#brief .mx-row .mx-v { min-width: 0; padding-left: 0; }
+#brief .mx-v, #brief .mx-v :is(span, a, b, i):not(.mx-lv, .mx-fng, .mx-fng b, .mx-ar) { font-size: 16px; line-height: 1.55; }
+#brief .mx-v .mx-r, #brief .mx-v .mx-ar, #brief .mx-v .mx-fng, #brief .mx-v .mx-fng b { font-size: 14px; }
+#brief .mx-mk2 { grid-template-columns: max-content auto; justify-content: start; row-gap: 3px; } #brief .mx-ln .mx-lv { justify-self: start; font-size: 13px; }
+#brief .mx-rows:not(.fx) :is(.mx-r, .mx-n5, .mx-au, .mx-fng:not([data-lv])), #brief .mx-rows:not(.fx) .mx-rf:not(.on) { display: none; }
+#brief .mx-rows:not(.fx) .mx-ln:has(.mx-n5) { display: none; }
+#brief .mx-rows:not(.fx) .mx-nr { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 주도테마·재료, 오늘의 재료, 일정 */
+#brief .br-rx2 { padding: 0; margin: 0; gap: 2px; } #brief .br-rx2 + .br-rx2 { padding-top: 11px; margin-top: 11px; }
+#brief .br-rxs { gap: 0; }
+#brief .br-rx2 :is(.br-tm, .br-money, .br-stk, .br-rate:not(.limit)), #brief .br-rt, #brief .br-t, #brief .br-et, #brief .br-et * { font-size: 16px; line-height: 1.55; }
+#brief .br-sname, #brief .br-leads :is(a.br-stk, .br-rate:not(.limit)) { font-size: 16px; } #brief .br-leads .br-amt { font-size: 14px; }
+#brief .br-rw { color: inherit; text-decoration: none; } #brief .br-rw:hover { text-decoration: underline; }
+#brief .br-amt, #brief .br-d, #brief .br-ra { font-size: 14px; } #brief .br-rate.limit { font-size: 13.5px; } #brief .tag.lead { font-size: 12px; }
+#brief .br-m, #brief .br-src { font-size: 13.5px; }
+#brief .br-rxs:not(.fx) .br-ra { display: none; }
+#brief .br-note { font-size: 13px; }
+/* 1초 종목압축 */
+#flow .fl-cond { display: flex; align-items: center; justify-content: space-between; gap: 8px; } #flow .fl-cond .amt-hl { font-size: 14px; }
+.fl-more { display: inline-flex; flex: none; align-items: center; gap: 2px; margin: -6px 0; padding: 6px 0; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--muted); white-space: nowrap; cursor: pointer; }
+#flow .fl-tm { font-size: 14px; } #flow .fl-stk { font-size: 16px; } #flow .fl-r { font-size: 15.5px; } #flow .fl-a { font-size: 14.5px; } #flow .fl-h { font-size: 13px; }
+#flow .fl-motto, #flow .fl-am-key { font-size: 13px; }
+#flow .fl-body:not(.fx) :is(.fl-h, .fl-note > span:first-child) { display: none; }
+#flow .fl-body:not(.fx) .fl-s { grid-template-columns: minmax(0, 1fr) 74px 74px; column-gap: 6px; }
+#flow .fl-body:not(.fx) { display: grid; grid-template-columns: auto auto; }
+#flow .fl-body:not(.fx) > * { grid-column: 1 / -1; }
+#flow .fl-body:not(.fx) > .fl-am-row { grid-area: 9 / 1; justify-content: flex-start; margin: 0; padding-top: 8px; border-top: 1px solid var(--line); }
+#flow .fl-body:not(.fx) > .fl-note { grid-row: 9; justify-content: flex-end; margin: 0; padding-top: 8px; }
+#flow .fl-body:not(.fx) > .fl-note:has(+ .fl-am-row) { grid-column: 2; }
+/* 전일 미장: 강한 섹터는 가로 3칸, 특징 종목은 장후에만 접음 */
+#usmk .mc-gh { font-size: 15px; } #usmk .mc-gh small { font-size: 13.5px; }
+#usmk .us-nm, #usmk .us-nm b, #usmk .us-pct { font-size: 16px; } #usmk .us-ind { font-size: 13.5px; } #usmk .us-amt { font-size: 14px; } #usmk .usmk-go { font-size: 14.5px; }
+#usmk .us-more { display: none; grid-column: 1 / -1; margin: 0; }
+#brief.after ~ #usmk .us-more { display: flex; }
+#brief.after ~ #usmk:not(.us-open) :is(.us-grp:not(.us-secs), .usmk-go, .us-secs .mc-gh) { display: none; }
+/* 매크로 한눈에 */
+#macro .mc-gh { font-size: 15px; } #macro .mc-name { font-size: 14px; } #macro .mc-val { font-size: 17px; } #macro .mc-sub, #macro .mc-sub * { font-size: 13px; } #macro .mc-morebtn { font-size: 14.5px; }
+@media (max-width: 720px) {
+  #market .mk-row { grid-template-columns: 1.14fr .96fr 1.16fr .92fr; gap: 5px; } #market .mk-item { padding-left: 7px; padding-right: 5px; }
+  #brief .br-head { display: flex; flex-flow: row nowrap; align-items: center; justify-content: space-between; gap: 8px; }
+  #brief .br-head .br-toggle { width: auto; flex: 0 1 auto; min-width: 0; }
+  #brief .br-head .br-seg { order: 0; flex: none; width: auto; margin: 0; } #brief .br-head .br-seg button { flex: none; height: 34px; padding: 0 13px; font-size: 14.5px; }
+  #brief .br-evs li { grid-template-columns: 56px minmax(0, 1fr); column-gap: 10px; }
+  #usmk .us-secs { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 4px 8px; } #usmk .us-secs .mc-gh { grid-column: 1 / -1; }
+  #usmk .us-secs .us-row { flex-direction: column; gap: 0; padding: 0; } #usmk .us-secs .us-nm { font-size: 14px; } #usmk .us-secs .us-tk { display: none; } #usmk .us-secs .us-pct { min-width: 0; text-align: left; }
+  #usmk .us-nm small { display: none; }
+}
+@media (max-width: 375px) {
+  #market .mk-price { font-size: 15px; } #market .mk-link .mk-price { font-size: 13.5px; }
+  #flow .fl-cond .amt-hl { font-size: 12.5px; white-space: nowrap; } #flow .fl-more { font-size: 13px; }
+}
