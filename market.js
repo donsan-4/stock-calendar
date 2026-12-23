@@ -208,7 +208,7 @@
       return `<a class="mk-item ${dir}" href="https://kr.investing.com/${it.inv}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-${id}" title="${esc(nm || it.name)} 인베스팅닷컴에서 보기">
           <span class="mk-name">${esc(nm || it.name)}${closed ? `<i>마감</i>` : ""}</span>
           <span class="mk-price">${priceTxt(it)}</span>
-          <span class="mk-chg">${it.pct != null ? `${ar}${Math.abs(it.pct).toFixed(2)}%` : ""} <small>${chgTxt(it)}</small></span>
+          <span class="mk-chg">${it.kind === "yield" ? `${ar}${chgTxt(it).replace(/^[+-]/, "")}` : `${it.pct != null ? `${ar}${Math.abs(it.pct).toFixed(2)}%` : ""} <small>${chgTxt(it)}</small>`}</span>
           ${PAIR[id] ? sub(id) : ""}
           ${spark(it)}
         </a>`;

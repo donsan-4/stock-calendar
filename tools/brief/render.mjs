@@ -24,7 +24,7 @@ const md = (s) => esc(s)
   .replace(/~~(.+?)~~/g, (_, t) => `<span class="sk" data-b="mark" data-t="${nextT()}">${t}</span>`)
   .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
 const arrow = (dn) => `<svg viewBox="0 0 40 40"><path d="${dn ? "M20 6v26M9 22l11 11 11-11" : "M20 34V8M9 18L20 7l11 11"}"/></svg>`;
-const isDn = (v) => /^\s*-/.test(String(v)) || /하락|↓/.test(String(v));
+const isDn = (v) => /^\s*-/.test(String(v)) || /\s-\d[\d.,]*%\s*$/.test(String(v)) || /하락|↓/.test(String(v));
 const abs = (v) => String(v).replace(/^\s*[+-]/, "");
 const signed = (v) => /^\s*[+-]\d/.test(String(v)) || /상승|하락|↑|↓/.test(String(v));
 const num = (x) => { const m = String(x).replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? +m[0] : NaN; };

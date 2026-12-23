@@ -17,7 +17,7 @@ import { afterAmt } from "./kwalign.mjs";
 import { mdJson, mdWrite, mdList } from "./md.mjs";
 import { logText, logList } from "./logrepo.mjs";
 import { kwFresh, kwAlign } from "./kwalign.mjs";
-import { closePath, encrypt, packClose, rowsFromBars } from "./closeall.mjs";
+import { closePath, encrypt, fixClose, keepClose, packClose, regRow, rowsFromBars } from "./closeall.mjs";
 
 const HOST = "https://openapi.koreainvestment.com:9443";
 const KEY = process.env.KIS_APP_KEY, SECRET = process.env.KIS_APP_SECRET;
@@ -541,14 +541,23 @@ async function close(dry = false) {
   const day = kDay();
   if (!dry && !(await tradingToday())) { console.log(`${day} 휴장일 — 기록 안 함`); return; }
   const list = await master();
-  const all = await multiPrice(list);
+  let all = await multiPrice(list);
   if (all.length < list.length * 0.9) throw new Error(`시세 ${all.length}/${list.length}종목만 받음 — 기록 안 함`);
   const MIN = 100;
-  const top_rate = all.filter((x) => x.amt_eok >= MIN).sort((a, b) => b.ret - a.ret).slice(0, 40);
-  const top_amount = [...all].sort((a, b) => b.amt_eok - a.amt_eok).slice(0, 40);
+  // 16:00부터는 현재가가 시간외 값이라 등락률을 정규장 종가로 고정: 15:40~16:00에 만든 첫 기록(reg)을 지키고, 그때 못 만들었으면 일봉으로 맞춤
+  const prev = dry ? null : await ghRead(`movers/kis-${day}.json`), hm = kHM();
+  const kept = prev?.date === day && prev.reg ? keepClose(prev, all) : null;
+  let reg = kept ? prev.reg : hm >= "15:30" && hm < "16:00" ? "first" : "";
+  if (!reg && !dry) {
+    const d8 = ymd8(kstNow()), from = ymd8(new Date(+kstNow() - 14 * 864e5)), fixed = [];
+    await pool(all, 8, async (x) => { try { const r = regRow(x, (await dailyBars(x.code, from, d8)), d8); if (r) fixed.push(r); } catch {} });
+    if (fixed.length >= all.length * 0.9) { all = fixed; reg = "bars"; } else console.log(`정규장 종가 맞추기 실패: 일봉 ${fixed.length}/${all.length}종목 — 다음 실행 때 다시`);
+  }
+  const top_rate = kept ? kept.top_rate : all.filter((x) => x.amt_eok >= MIN).sort((a, b) => b.ret - a.ret).slice(0, 40);
+  const top_amount = kept ? kept.top_amount : [...all].sort((a, b) => b.amt_eok - a.amt_eok).slice(0, 40);
   const m = await marketAmt();
   const out = {
-    date: day, source: "kis", made: kstNow().toISOString().slice(0, 19), min_amt_eok: MIN, n_stocks: all.length,
+    date: day, source: "kis", made: kstNow().toISOString().slice(0, 19), min_amt_eok: MIN, n_stocks: all.length, ...(reg ? { reg } : {}),
     top_rate, top_amount, market_amt_eok: { KOSPI: m.KOSPI, KOSDAQ: m.KOSDAQ },
     note: "한국투자 전 종목 시세(주권, ETF·ETN·스팩·리츠 제외) 기준 · KRX 정규장",
   };
@@ -561,7 +570,7 @@ async function close(dry = false) {
   await ghWrite(`movers/kis-${day}.json`, text, `한투 장마감 ${day}`);
   await ghWrite("movers/kis-latest.json", text, `한투 장마감 ${day}`);
   // 전 종목 종가(암호화) — 장마감 특징테마 표 쓰기용. 실패해도 장마감 기록은 그대로
-  try { await ghWrite(closePath(day), encrypt(JSON.stringify(packClose(day, all))), `전 종목 종가 ${day} (암호화)`); } catch (e) { console.log(`전 종목 종가 실패: ${e.message}`); }
+  if (!kept) try { await ghWrite(closePath(day), encrypt(JSON.stringify(packClose(day, all))), `전 종목 종가 ${day} (암호화)`); } catch (e) { console.log(`전 종목 종가 실패: ${e.message}`); }
   await appendMarket(day, m);
   console.log(`장마감 ${day}: ${all.length}/${list.length}종목 · 대금 1위 ${top_amount[0]?.name} ${Math.round(top_amount[0]?.amt_eok || 0).toLocaleString()}억 · 등락 1위 ${top_rate[0]?.name} ${top_rate[0]?.ret}% · 코스피 ${m.KOSPI.toLocaleString()}억 코스닥 ${m.KOSDAQ.toLocaleString()}억`);
 }
@@ -570,16 +579,24 @@ async function close(dry = false) {
 async function closebars(arg = "") {
   const [from, to] = arg.trim().split(/\s+/);
   if (!/^\d{8}$/.test(from) || !/^\d{8}$/.test(to || "")) throw new Error("closebars: '시작일 끝일'(YYYYMMDD) 필요");
-  const pre = ymd8(new Date(Date.parse(dash(from) + "T00:00:00Z") - 14 * 864e5)), all = await masterCached(), days = {};
+  const pre = ymd8(new Date(Date.parse(dash(from) + "T00:00:00Z") - 14 * 864e5)), all = await masterCached(), days = {}, list = [];
   let fail = 0;
   await pool(all, 8, async (x) => {
-    try { for (const [d, r] of Object.entries(rowsFromBars(x, await dailyBars(x.code, pre, to), from))) (days[d] ||= []).push(r); } catch { fail++; }
+    try { const bars = await dailyBars(x.code, pre, to); list.push({ x, bars }); for (const [d, r] of Object.entries(rowsFromBars(x, bars, from))) (days[d] ||= []).push(r); } catch { fail++; }
   });
   if (fail > all.length * 0.1) throw new Error(`일봉 실패 ${fail}/${all.length} — 기록 안 함`);
   for (const d of Object.keys(days).sort()) {
     const day = dash(d);
     await ghWrite(closePath(day), encrypt(JSON.stringify(packClose(day, days[d]))), `전 종목 종가 ${day} (암호화)`);
     console.log(`전 종목 종가 ${day}: ${days[d].length}종목`);
+    // 화면이 읽는 장마감 기록(movers/kis-날짜)도 정규장 종가로 바로잡음. 대금은 그대로
+    const file = await ghRead(`movers/kis-${day}.json`);
+    if (!file?.top_rate) continue;
+    const fx = fixClose(file, list), was = new Map([...file.top_amount, ...file.top_rate].map((x) => [x.code, x.ret]));
+    const diff = [...new Map([...fx.top_amount, ...fx.top_rate].map((x) => [x.code, x])).values()].filter((x) => was.has(x.code) && Math.abs(was.get(x.code) - x.ret) >= 0.3);
+    await ghWrite(`movers/kis-${day}.json`, JSON.stringify(fx, null, 1), `한투 장마감 ${day} 정규장 종가로 바로잡음`);
+    if ((await ghRead("movers/kis-latest.json"))?.date === day) await ghWrite("movers/kis-latest.json", JSON.stringify(fx, null, 1), `한투 장마감 ${day} 정규장 종가로 바로잡음`);
+    console.log(`장마감 기록 ${day}: 등락률 ${diff.length}종목 바로잡음 · ${diff.slice(0, 5).map((x) => `${x.name} ${was.get(x.code)}→${x.ret}`).join(", ")}`);
   }
 }
 

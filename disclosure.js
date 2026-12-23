@@ -75,7 +75,8 @@
     const g = GROUPS.find((x) => x.id === group);
     const count = (gg) => items.filter((x) => visible(x) && (!gg.cats || gg.cats.includes(x.cat))).length;
     $("dcChips").innerHTML = GROUPS.map((gg) => `<button data-g="${gg.id}" aria-pressed="${gg.id === group}">${gg.name} <small>${count(gg)}</small></button>`).join("");
-    const list = items.filter((x) => visible(x) && (!g.cats || g.cats.includes(x.cat)));
+    // 화면에 찍히는 시각 순(최신 먼저). 파일은 접수번호 순이라 시장별로 시각이 뒤섞임(12-23)
+    const list = items.filter((x) => visible(x) && (!g.cats || g.cats.includes(x.cat))).sort((a, b) => String(b.seen).localeCompare(String(a.seen)) || String(b.no).localeCompare(String(a.no)));
     const hidden = items.filter((x) => !visible(x) && (!g.cats || g.cats.includes(x.cat))).length;
     $("dcRows").innerHTML = list.length
       ? `<ul class="dc-ul">${list.map(row).join("")}</ul>`

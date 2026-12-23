@@ -583,7 +583,7 @@
   }
   // 미장노트 일정이슈(12-10 사용자 "국장 일정처럼 별표 프레임 그대로"): 같은 틀에 美 일정만 → window.dsAgenda
   let agPick = null;
-  const US_EV = (e) => /^美/.test(e.title || "") || e.cat === "us" || e.cat === "fed" || !!e.et;
+  const US_EV = (e) => /^美/.test(e.title || "") || e.cat === "us" || e.cat === "fed" || !!e.et || /^(?=.*미국).*(휴장|조기폐장)/.test(e.title || ""); // 美 휴장·조기폐장은 국장 표기라 cat이 index(12-23)
   window.dsAgenda = (ds) => { agPick = US_EV; try { return agendaCard(ds || todayStr); } finally { agPick = null; } };
   window.dsAgendaSet = (o) => { if (o.star) { state.star = o.star; store.set("star", state.star); } if (o.full) { agFull = !agFull; store.set("agFull", agFull); } };
   window.dsToday = () => todayStr;
@@ -1335,6 +1335,15 @@ function liftTitles(root) {
   tgGet(TG_SRC.replace("tgnews.json", "tgmood.json")).catch(() => tgGet(TG_SRC))
     .then((j) => { if (j) { TG = j; renderBrief(); } }).catch(() => {});
   window.addEventListener("market-data", () => renderBrief());
+  let FLOW = null; // 장중 대금 상위(장중·장후 화면 공용)
+  const TK_BAD = /(KODEX|TIGER|KBSTAR|RISE|ACE|SOL|HANARO|KOSEF|ARIRANG|PLUS|TIMEFOLIO|KIWOOM|1Q|ETN|스팩|리츠|인버스|레버리지|선물)/;
+  // 5000억↑ 종목 수: 바로 위 '거래대금 TOP10' 띠와 같은 자료(KRX+NXT 통합)로 셈. 그 날짜 자료가 없으면 줄을 뺌
+  //  (12-23 종합점검: KRX만 센 '5개' 바로 위 띠에는 5000억 넘는 종목이 8개)
+  function big5k(d) {
+    if (FLOW?.date !== d) return null;
+    const s = FLOW.snaps?.[FLOW.snaps.length - 1]?.s || [];
+    return s.length ? s.filter((r) => r[1] && !TK_BAD.test(r[1]) && r[3] >= 5000).length : null;
+  }
   function moneyOf(d) {
     // 코스피·코스닥 각각 당일 전체 거래대금 vs 최근 60거래일 평균 (상위 40종목 합은 안 씀, 2026-12-05 사용자)
     const M = window.MARKET_DATA?.money || {};
@@ -1346,21 +1355,20 @@ function liftTitles(root) {
     const base = (k >= 0 ? mkt.slice(Math.max(0, k - MONEY_BASE_DAYS), k) : mkt.filter((x) => x.d < d).slice(-MONEY_BASE_DAYS));
     const avg = (f) => base.length >= 20 ? base.reduce((a, x) => a + f(x), 0) / base.length : null;
     const r = (v, a) => a ? v / a : null;
-    const top = (M.days || []).find((x) => x.d === d);
-    const a5 = (MOVERS[d]?.top_amount || []).filter((x) => (x.amt_eok || 0) >= 5000).length;
-    const n5k = top ? top.n5k : MOVERS[d] ? a5 : null;
+    const n5k = big5k(d);
     const sum = cur.kospi + (cur.kosdaq || 0);
     const ratio = r(sum, avg((x) => x.kospi + (x.kosdaq || 0)));
     const lv = ratio == null ? "" : ratio >= MONEY_RICH ? "rich" : ratio <= MONEY_DRY ? "dry" : "mid";
     return { d, sum, kospi: cur.kospi, kosdaq: cur.kosdaq, rKospi: r(cur.kospi, avg((x) => x.kospi)), rKosdaq: r(cur.kosdaq, avg((x) => x.kosdaq || 0)), n5k, ratio, lv };
   }
+  const COIN = /비트코인|이더리움|알트코인|가상자산|암호화폐|코인베이스/;
   function autoMood(d, until = "24:00") { // until: 장전이면 "09:00" 전에 나간 소식만
     if (!TG) return null;
     const pool = [...(TG.moods?.[d] || []), ...(TG.date === d ? TG.sent || [] : []), ...(TG.prevDate === d ? TG.prevSent || [] : [])]
       .filter((x) => !x.dry && (x.lane === "시장" || x.lane === "내러티브") && x.title && String(x.t) < until);
     if (!pool.length) return null;
     // 시장 이슈(내러티브) 중 가장 최근 것 → 없으면 시장 알림 중 가장 최근 것
-    const pickL = (ln) => pool.filter((x) => x.lane === ln).sort((a, b) => String(b.t).localeCompare(String(a.t)))[0];
+    const pickL = (ln) => pool.filter((x) => x.lane === ln).sort((a, b) => COIN.test(a.title) - COIN.test(b.title) || String(b.t).localeCompare(String(a.t)))[0]; // 코인 기사는 국장 심리가 아니라 맨 뒤로(12-23)
     const x = pickL("내러티브") || pickL("시장");
     return { text: x.title.replace(/^\[[^\]]{1,12}\]\s*/, ""), url: x.url, auto: true };
   }
@@ -1545,7 +1553,7 @@ function liftTitles(root) {
   const FLOW_API = "https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday/latest.json?ref=movers-data";
   const FLOW_RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/intraday/latest.json";
   const FLOW_TOP = 5, FLOW_WIN = 30;
-  let FLOW = null, flowMore = false; // flowMore = 고가 %·안내문 펼침(12-23 압축)
+  let flowMore = false; // flowMore = 고가 %·안내문 펼침(12-23 압축)
   const flMoreBtn = () => `<button type="button" class="fl-more" data-flmore aria-expanded="${flowMore}">${flowMore ? "접기" : "자세히"}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
   // 테마 우선순위(12-08 사용자 "업종 말고 시장의 테마대로", "그래 이대로하자"):
   //  사람 정정 > 오늘 특징주 뉴스 테마 > 최근 30일 장마감 기록 > 과거 테마 표(5년) > 뉴스 자동(미분류) > 업종 표(예비) > 이름 단서
@@ -1928,7 +1936,7 @@ function liftTitles(root) {
   function loadFlow() {
     const pre0 = (() => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(); return m < 540; })(); // 09:00 전엔 장중 파일이 어제 것이라 raw로
     Promise.all([kwGet(!pre0), kisGet(!pre0)])
-      .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); VR_SRC[0] = h; VR_SRC[1] = k; const j = mergeFlow(h, k); if (j) { FLOW = j; renderFlow(); renderViewRank(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 파일이 앞(12-20부터 수집 때 키움 통합 값으로 맞춰 옴 = 키움 메인), 한투가 빈 시간대는 키움 파일 그대로
+      .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); VR_SRC[0] = h; VR_SRC[1] = k; const j = mergeFlow(h, k); if (j) { const was = FLOW && big5k(FLOW.date); FLOW = j; if (big5k(j.date) !== was && moneyOf(j.date)) renderBrief(); renderFlow(); renderViewRank(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 파일이 앞(12-20부터 수집 때 키움 통합 값으로 맞춰 옴 = 키움 메인), 한투가 빈 시간대는 키움 파일 그대로
     // 장 시작 전(08:00~09:10)엔 NXT 프리마켓 파일도 읽음
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
     if (m >= 475 && m <= 550) flowGet(FLOW_API.replace("latest.json", "kis-pre.json"), FLOW_RAW.replace("latest.json", "kis-pre.json"), false)
@@ -2016,7 +2024,6 @@ function liftTitles(root) {
   // 한 줄 롤링(SAVE '인기 TOP' 자리): 국장 거래대금 TOP10 (개별 종목만, ETF·ETN·스팩·리츠 제외, 2026-12-05 사용자 요청)
   //   장중 = 1초 종목압축과 같은 수집(한투 우선·키움 백업) 최신값, 장 끝나면 종가, 장 전·주말엔 직전 거래일 마감값
   //   ▾ 누르면 TOP10 전체 + 아래에 최근 주도1·2 · 당일뉴스 많은 테마 · 다가오는 핵심 일정
-  const TK_BAD = /(KODEX|TIGER|KBSTAR|RISE|ACE|SOL|HANARO|KOSEF|ARIRANG|PLUS|TIMEFOLIO|KIWOOM|1Q|ETN|스팩|리츠|인버스|레버리지|선물)/;
   function tickerTop() {
     const kDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
     // 장 전(08:00~09:00) 오늘 NXT 프리마켓 순위가 있으면 그걸로 (12-07 사용자: 종목압축 프리마켓 칸과 합침)
