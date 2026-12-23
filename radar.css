@@ -310,9 +310,11 @@ a.rd-why:hover { color: var(--text); }
 .th-pop .tp-n { font-size: 11.5px; color: var(--muted); }
 .rd-ls .r.dn, .rd-ls .p.dn, .rd-big .r.dn { color: var(--down, #2563eb); }
 
-/* 반도체 대형주 카드(12-18): 테마 카드와 따로, 회색 윗줄 */
-.rd-card.mega .rd-h b { color: var(--text-2); }
-.rd-card.mega .rd-h .sum { background: var(--surface-2); border-color: var(--line); }
+/* 앱 카드 머리에 테마 색을 옅게 깔아 카드끼리 한눈에 구분(12-24 사용자 "색깔이 없어서 눈에 안띈다") */
+#rdLive .rd-card::before { height: 4px; }
+#rdLive .rd-h { margin: -13px -14px 0; padding: 14px 14px 9px; background: color-mix(in srgb, var(--tc) var(--tk, 17%), var(--surface)); }
+#rdLive .rd-h .sum { background: var(--surface); border-color: color-mix(in srgb, var(--tc) 45%, transparent); }
+:root[data-theme="dark"] #rdLive .rd-h { background: color-mix(in srgb, var(--tc) calc(var(--tk, 17%) + 7%), var(--surface)); }
 
 .rd-ls .r.z0, .rd-ls .p.z0 { color: var(--text-2); }
 
