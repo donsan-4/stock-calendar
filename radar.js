@@ -239,6 +239,9 @@
     for (const r of cur.s) if (r[2] >= UP_MIN) pool.set(r[0], r); // 2% 미만은 '오르는 테마'라 보기 어려워 뺌
     // 12-18 사용자 "1번도 하고"(티마 '반도체대형주' 카드): 삼성전자·SK하이닉스 같은 반도체 대형주는 오르든 내리든 따로 한 카드로 → 테마 카드가 대형주 대금에 안 묻힘
     for (const r of cur.s) if (MEGA.has(r[1]) && !pool.has(r[0])) pool.set(r[0], r);
+    // 12-23 사용자 "다 신규상장주로 묶어버려": 그날 사람이 신규상장(주)로 적은 종목은 덜 오르거나 내려도 카드에서 안 빠지게
+    const NEWB = (n) => /^신규상장/.test(D.today?.[n] || "");
+    for (const r of [...cur.s, ...(cur.view || [])]) if (NEWB(r[1]) && r[2] != null && r[3] > 0 && !pool.has(r[0])) pool.set(r[0], r);
     for (const r of cur.up || []) if (!pool.has(r[0]) && r[2] >= 5 && r[3] >= 300) pool.set(r[0], r);
     // 오늘 [특징주] 기사가 난 종목은 5%↑ + 대금 30억↑(상한가는 대금 상관없이, 코난테크 점상 2.5억처럼)면 넣음(12-08 사용자 "코난테크·솔트룩스·셀바스AI 얘넨 재료 이슈에도 있을텐데?")
     //  kis.mjs snap이 radar-news의 sw 종목을 멀티시세로 붙인 줄(nws) + 등락률 상위 중 뉴스 있는 종목
@@ -260,14 +263,15 @@
       if (ETF.test(name)) continue;
       // 12-11 사용자 "조회순위랑 실시간 주도테마 로봇 괴리": 상장 첫날 종목(엔키화이트햇 +217%, 5,000억)은 공모가 대비라 가격제한 ±30%를 넘음
       //   → 테마 돈으로 치면 보안이 로봇을 제치는 착시 → 테마 없이 개별(신규상장)로
-      const ipo = rate > 31;
+      const day1 = rate > 31 || D.today?.[name] === "신규상장"; // 오늘 상장한 종목(종목 옆 '신규상장' 표시)
+      const ipo = day1 || NEWB(name);
       const c = ipo ? { lock: null, list: [], w: new Map() } : candsOf(name);
       const aft = isPm ? Math.max(0, amt - (nm.has(code) ? nm.get(code) : Math.min(nmMin, amt))) : null;
       const inflow = pm ? Math.max(0, amt - (pm.has(code) ? pm.get(code) : Math.min(pmMin, amt))) : null;
       // 대형주(대금 3,000억↑인데 5% 미만): 지수 따라 움직인 돈이라 테마 카드·테마 끌어당김에서 빼고 '대형주' 칸으로
       //   (장 초반엔 대금이 덜 쌓였으니 기준을 시각에 맞춰 낮춤: 9시 30분 1,000억 → 오후 3,000억)
       const big = !ipo && rate < 5 && amt >= bigMin;
-      stocks.push({ big, code, name, rate, amt, high: high ?? null, open: open ?? null, low: low ?? null, price: price || null, upT: upT.get(code) || null, am: am.has(code), e930: e930.has(code), inflow, aft, c, ipo, th: c.lock || c.list[0] || null, news: nw?.[name]?.title ? nw[name] : null });
+      stocks.push({ big, code, name, rate, amt, high: high ?? null, open: open ?? null, low: low ?? null, price: price || null, upT: upT.get(code) || null, am: am.has(code), e930: e930.has(code), inflow, aft, c, ipo, day1, th: c.lock || c.list[0] || null, news: nw?.[name]?.title ? nw[name] : null });
     }
     // 반도체 대형주 카드(12-18): MEGA 종목 + 5% 미만 대형주(3,000억↑) 중 테마가 반도체인 것(삼성전기 등) → 테마 돈·카드·대형주 칸에서 빼고 따로
     const mega = [];
@@ -297,7 +301,7 @@
     const ipo = [];
     for (const x of stocks) {
       // 12-11 사용자 "신규주가 주도주인데 아예 빠지는 게 맞나": 테마 돈엔 안 넣고 '신규상장' 칸으로 따로
-      if (x.ipo) { x.th = "신규상장"; ipo.push(x); continue; }
+      if (x.ipo) { x.th = "신규상장주"; ipo.push(x); continue; }
       const k = x.th || "";
       if (!g.has(k)) g.set(k, []);
       g.get(k).push(x);

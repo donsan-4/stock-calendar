@@ -318,3 +318,6 @@ a.rd-why:hover { color: var(--text); }
 
 /* 12-22 아이폰 앱(window.DS_NATIVE → html.ds-ios)에서는 BETA·유료 전환 예정 표시 숨김: 애플 심사 지침 2.2(베타는 스토어 X). 웹·안드로이드는 그대로 */
 .ds-ios .rl-h .bt, .ds-ios .rl-pay, .ds-ios .rc-beta { display: none !important; }
+/* 12-23 신규상장주 카드: 재료 줄이 없으니 종목이 머리 바로 아래로(옆 카드 재료 줄 높이만큼 비던 것) */
+#rdLive .rd-card.nowhy .rd-why0 { display: none; }
+#rdLive .rd-card.nowhy .rd-bd { grid-row: 2 / span 2; }

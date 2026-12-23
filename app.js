@@ -1529,6 +1529,7 @@ function liftTitles(root) {
     const ipo = (window.EVENTS || []).some((e) => e.cat === "ipo" && e.date === kstDay && e.title.startsWith(`${nm} 신규 상장`)) && "신규상장";
     let t = sdy[nm] || sdy[b] || ipo || (td?.is && td.th && !fx[nm] && !fx[b] && td.th) || grp?.name || (td?.ai && td.fit >= 3 && td.th && !td.via && !td.hub && (td.title || "").includes(b || nm) && !NEWS_NEG.test(td.title || "") && td.th) || fx[nm] || fx[b] || (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || window.RD_TH?.[nm] || newsTheme(nm) || newsTheme(b) || flowMap.get(nm) || flowMap.get(b) || AUTO_TH[nm]?.th || secMap.get(nm) || secMap.get(b) || nameTheme(nm);
     if (!t) return null;
+    if (t === "신규상장") t = "신규상장주"; // 오늘 상장한 종목도 며칠 된 신규주와 한 묶음(12-23 사용자 "다 신규상장주로 묶어버려")
     t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();
     const i = THEME_SAME.findIndex((re) => re.test(t));
     return i >= 0 && themeCanon.has(i) ? themeCanon.get(i) : t;

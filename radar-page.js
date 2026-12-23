@@ -54,8 +54,8 @@
   const won = (v) => (v ? Math.round(v).toLocaleString() : "");
   function row(x) {
     const ul = isUL(x.rate);
-    return `<li class="${ul ? "ul" : ""}">${stk(x, `${x.am ? "am" : ""}${x.e930 ? " e930" : ""}`)}<span class="r">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
-      + `<span class="p">${won(x.price)}${ul && x.upT ? `<em>${x.upT}</em>` : ""}</span><span class="a">${money(x.amt)}</span>${dayBar(x)}</li>`;
+    return `<li class="${ul ? "ul" : ""}">${stk(x, `${x.am ? "am" : ""}${x.e930 ? " e930" : ""}`)}<span class="r${x.rate < 0 ? " dn" : ""}">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
+      + `<span class="p">${won(x.price)}${ul && x.upT ? `<em>${x.upT}</em>` : ""}${x.day1 ? "<em>신규상장</em>" : ""}</span><span class="a">${money(x.amt)}</span>${dayBar(x)}</li>`;
   }
   // 돈 유입 막대(12-09 사용자 "누적 선은 오른 애들만 보여줘서 의미 없음" → 15분 막대): 15분마다 새로 들어온 대금, 최근 30분(마지막 2개)만 진하게
   //  높이는 장 시작 첫 막대(시초 몰림)를 빼고 맞춤 — 첫 막대가 너무 커서 나머지가 다 납작해지는 것 막음(첫 막대는 꼭대기에서 잘림)
@@ -107,7 +107,7 @@
     $("rdMix").hidden = !tot;
     if (tot) $("rdMix").innerHTML = `<div class="mx-bar">${themes.map((t, i) => val(t) > 0 ? `<i style="flex:${val(t)};--tc:${COLORS[i] || "var(--line-strong)"}"></i>` : "").join("")}${sortBy === "sum" && R.solo.length ? `<i class="etc" style="flex:${R.solo.reduce((a, x) => a + x.amt, 0)}"></i>` : ""}</div>`
       + `<div class="mx-lg">${themes.slice(0, 5).map((t, i) => `<span style="--tc:${COLORS[i]}"><i></i>${esc(t.name)} <b>${Math.round((val(t) / tot) * 100)}%</b></span>`).join("")}</div>`;
-    $("rdGrid").innerHTML = themes.map((t, i) => card(t, i)).join("") + (R.minor || []).map(minorCard).join("") + R.solo.map(soloCard).join("");
+    $("rdGrid").innerHTML = themes.map((t, i) => card(t, i)).join("") + (R.minor || []).map(minorCard).join("") + (R.ipo?.length ? minorCard({ name: "신규상장주", sum: R.ipo.reduce((a, x) => a + x.amt, 0), stocks: R.ipo }) : "") + R.solo.filter((x) => !x.ipo).map(soloCard).join(""); // 신규상장주는 한 카드로(12-23)
     const BG = [...(R.mega?.stocks || []), ...R.bigs]; // 12-18 반도체 대형주(R.mega)도 이 칸에
     $("rdBigSec").hidden = !BG.length;
     $("rdBig").innerHTML = BG.map((x) => `<span>${stk(x)}<span class="r${x.rate < 0 ? " dn" : ""}">${x.rate > 0 ? "+" : ""}${x.rate.toFixed(1)}%</span> <span class="a">${money(x.amt)}</span></span>`).join("");
