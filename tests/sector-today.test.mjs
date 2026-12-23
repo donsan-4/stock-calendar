@@ -86,3 +86,16 @@ test("12-23 세종시 카드 재료 줄 = 사람이 정한 줄", () => {
   assert.ok(c, "세종시 카드");
   assert.match(c.why?.title || "", /세종 공공기관 이전 발표 수혜/);
 });
+
+// 12-23 사용자 "삼표 뭘로 간 거야?": 그날 사람이 정한 종목 재료 줄(STOCK_TODAY_W)이 자동 재료 줄보다 먼저
+describe("STOCK_TODAY_W 종목 재료 줄", () => {
+  test("삼표시멘트 자동 '영업이익 개선' 대신 사람 줄", () => {
+    const snap = { t: "13:10", s: [["038500", "삼표시멘트", 21, 900]] };
+    const nw = { 삼표시멘트: { title: "삼표시멘트 주가 21% 급등…최대주주 차입금 50억원 상환·영업이익 32% ...", w: "최대주주 차입금 50억 상환과 영업이익 개선 소식", link: "https://x", th: "건설", ai: 1, fit: 2 } };
+    const R = W.Radar.build({ date: "2026-12-23", snaps: [snap] }, W, nw);
+    const x = [...(R.themes || []), ...(R.minor || [])].flatMap((t) => t.stocks).concat(R.solo || []).find((y) => y.name === "삼표시멘트");
+    assert.ok(x, "삼표시멘트");
+    assert.match(x.news.w, /32% 감소/);
+    assert.doesNotMatch(x.news.w, /개선/);
+  });
+});

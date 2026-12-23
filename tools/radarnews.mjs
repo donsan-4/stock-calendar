@@ -262,6 +262,7 @@ async function judge(day, now, cache, names, info, dry) {
 - 시장 맥락(arts에도 us에도 공통 재료가 없을 때만): idx(지수 등락률)와 peers(같은 테마인데 카드 밖 대금 상위 종목의 등락률)를 보고 오늘 시장 속 이 카드의 위치를 사실로만 한 줄 써(k=true, a=-1, u=false).
   예: 하이닉스·삼성전자가 빠지는데 카드 종목만 오르면 "반도체 대형주 조정 속 일부 반도체주 강세", 코스피가 2% 넘게 빠지면 "코스피 급락 속 OO 역행 강세". 오른 이유를 지어내지 마(가격 사실만). 쓸 게 없으면 w="".
 - w: 재료 한 줄, 20자 안팎, 네 말로(기사 문장 복사 금지), 가운뎃점 쓰지 말 것. 추측·전망 말고 사실.
+- 제목이 "..."나 "…"로 잘렸으면 잘린 뒤를 짐작하지 마. 늘었는지 줄었는지(개선, 증가, 감소 등)는 제목이나 요약(sum)에 그 말이 보일 때만 써(12-23 삼표시멘트 "영업이익 32% ..."는 실제로 32% 감소였는데 '개선'으로 씀).
 JSON만: {"r":[{"n":"종목","a":번호또는-1,"s":번호또는-1,"th":"테마"|null,"fit":1~3,"w":"한 줄"}]}`;
   const user = JSON.stringify({ day, themes: [...new Set([...THEME_NAMES, ...themesToday])], stocks, shared });
   const res = await askJson("레이더 재료 판정", sys, user, 2500);
@@ -276,8 +277,15 @@ JSON만: {"r":[{"n":"종목","a":번호또는-1,"s":번호또는-1,"th":"테마"
     let it = Number.isInteger(r.a) && r.a >= 0 ? arts[r.a] : Number.isInteger(r.s) && r.s >= 0 && r.fit >= 2 ? SWEPT[r.s] : null;
     if (it && (cache[r.n]?.nb || []).includes(it.link)) it = null; // 점검이 뗀 남의 기사
     const th = typeof r.th === "string" && r.th.trim() ? r.th.trim().slice(0, 20) : null;
-    const w = typeof r.w === "string" ? r.w.replace(/·/g, ", ").trim().slice(0, 40) : "";
+    let w = typeof r.w === "string" ? r.w.replace(/·/g, ", ").trim().slice(0, 40) : "";
     const fit = [1, 2, 3].includes(r.fit) ? r.fit : 1;
+    // 12-23 삼표시멘트 "영업이익 32% ..."(잘린 제목, 실제는 32% 감소)를 '영업이익 개선'으로 지어낸 일: 재료 줄의 방향 낱말(개선, 증가, 감소…)은
+    //  기사 제목이나 요약에 그 말이 실제로 있을 때만 씀. 없으면 재료 줄을 비우고 화면은 기사 제목을 그대로 보여 줌
+    if (it && w) {
+      const src = `${it.title || ""} ${it.desc || ""}`;
+      const DIR = /개선|증가|급증|확대|성장|상승|호조|흑자|턴어라운드|감소|급감|축소|악화|부진|하락|적자|역성장/g;
+      if ((w.match(DIR) || []).some((d) => !src.includes(d))) { console.log(`${r.n} 재료 줄 방향 낱말이 기사에 없어 뺌: ${w}`); w = ""; }
+    }
     if (!it) { // Claude가 '이유 기사 없음'이라 본 종목: 규칙이 붙인 기사도 이유가 아니면 떼어 냄(종목 이름만 맞는 기사 방지)
       if (cache[r.n]?.title && !cache[r.n].sw) { cache[r.n] = { t: cache[r.n].t, ai: 1, ...(cache[r.n].nb ? { nb: cache[r.n].nb } : {}) }; n++; }
       continue;
