@@ -52,3 +52,10 @@ test("종목 코드는 6자리", () => { for (const [n, c] of Object.entries(w.T
 test("가지는 양쪽으로 나뉘고 빠지는 갈래 없음", () => {
   for (const t of ix.themes) { const [l, r] = split(t.branches); assert.equal(l.length + r.length, t.branches.length); if (t.branches.length > 1) assert.ok(l.length && r.length, t.name); }
 });
+test("묶인 날 기록: 사전 종목만, 굵은 종목은 10일 이상", () => {
+  for (const [t, m] of Object.entries(w.THEME_DAYS)) {
+    const ss = ix.themes.find((x) => x.name === t).branches.flatMap((b) => b.stocks);
+    for (const [n, [c, last]] of Object.entries(m)) { assert.ok(ss.some((s) => s.name === n), n); assert.ok(c > 0); assert.match(last, /^\d{4}-\d\d-\d\d$/); }
+    for (const s of ss) assert.equal(s.top, (m[s.name]?.[0] || 0) >= 10, s.name);
+  }
+});

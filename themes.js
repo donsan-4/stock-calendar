@@ -108,7 +108,7 @@
     const t = x.type === "theme" && IX.themes.find((y) => y.name === x.name);
     $("tdNote").textContent = !t ? "이 종목과 엮인 테마, 미국 종목이에요. 이름을 누르면 전체가 펼쳐져요."
       : t.us ? `${t.none ? `${t.none} ` : ""}실선은 기사로 확인한 관계, 점선은 같은 업종이라 함께 움직이는 종목이에요.`
-      : "굵은 이름은 최근 9개월 이 테마로 자주 묶인 종목이에요. 종목을 누르면 재료와 연관기업이 나와요.";
+      : "굵은 이름은 2023년 8월부터 쌓인 기록에서 이 테마로 10일 이상 묶인 종목이에요. 종목을 누르면 재료와 연관기업이 나와요.";
     more(t, x.name);
     $("tdNote").hidden = false; $("tdNone").hidden = true; $("tdMap").hidden = false;
     for (const b of document.querySelectorAll(".td-all [data-t]")) b.setAttribute("aria-pressed", String(x.type === "theme" && b.dataset.t === x.name));
@@ -139,8 +139,11 @@
     const memo = (here || at[0])?.memo || "", info = INFO[n] || {};
     const us = at.filter((a) => a.theme.us), th = at.filter((a) => !a.theme.us);
     const rel = th.flatMap((a) => a.theme.rel).filter(([, ss]) => ss.includes(n)).map(([x]) => x);
+    // 이 종목이 테마로 묶인 날 수(모아 둔 기록 전체)
+    const days = th.map((a) => [a.theme.name, window.THEME_DAYS?.[a.theme.name]?.[n]]).filter(([, x]) => x)
+      .map(([t, [c, last]]) => `<p class="td-d">${esc(t)}으로 묶인 날 <b>${c}일</b>, 최근 ${esc(day(last))}</p>`).join("");
     const chip = (a) => `<button type="button" data-t="${esc(a.theme.name)}"${cur?.name === a.theme.name ? ' aria-pressed="true"' : ""}>${esc(a.theme.name)}</button>`;
-    $("tdCard").innerHTML = `<div class="td-c-h"><b>${esc(n)}</b><button type="button" class="td-x" aria-label="닫기">×</button></div>${memo ? `<p>${esc(memo)}</p>` : ""}<div class="td-c-b">`
+    $("tdCard").innerHTML = `<div class="td-c-h"><b>${esc(n)}</b><button type="button" class="td-x" aria-label="닫기">×</button></div>${memo ? `<p>${esc(memo)}</p>` : ""}${days}<div class="td-c-b">`
       + facts(info)
       + row("미국 종목", us.length && `<div class="td-c-t">${us.map(chip).join("")}</div>`)
       + row("테마", (th.length || rel.length) && `<div class="td-c-t">${th.map(chip).join("")}${rel.map((x) => `<span>${esc(x)}</span>`).join("")}</div>`)

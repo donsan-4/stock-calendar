@@ -68,6 +68,8 @@
 .td-c-h b { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; }
 .td-x { width: 36px; height: 36px; margin: -6px -8px -6px 0; background: none; border: 0; font-size: 22px; line-height: 1; color: var(--muted); }
 .td-card p { margin-top: 4px; font-size: 14px; color: var(--text-2); }
+.td-card .td-d { font-size: 13px; color: var(--muted); }
+.td-d b { color: var(--text); }
 .td-c-b { max-height: min(46vh, 380px); margin-bottom: 14px; overflow-y: auto; overscroll-behavior: contain; }
 .td-card h4 { margin: 12px 0 2px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .td-k li { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 14px; }
