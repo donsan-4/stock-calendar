@@ -16,6 +16,14 @@ export function kwFresh(kw, day, hm, maxLag = 3) {
   return lag >= -1 && lag <= maxLag ? ks : null;
 }
 
+// 장후(15:35~20:00) 한투 통합 대금: 지금 KRX 누적(krx) + 지금 NXT 누적(nxt). 키움 대금 순위에 없는 종목이 이 값을 씀
+//  장중 마지막 대금(last)은 이미 KRX+NXT 통합이라 거기에 NXT 누적을 또 더하면 두 번 셈(12-23 강원에너지: 약 590억이 993억으로 나옴)
+//  KRX 시세를 못 받았으면 last에 NXT가 그 뒤로 늘어난 만큼(nxt − base)만 더함. 누적이라 last보다 작아질 수는 없음
+export function afterAmt({ last = null, krx = null, nxt = 0, base = 0 }) {
+  const v = krx != null ? krx + nxt : (last ?? 0) + (last == null ? nxt : Math.max(0, nxt - base));
+  return Math.max(v, last ?? 0);
+}
+
 // lists: 한투 줄 묶음([[코드, 이름, 등락률, 대금, 고가%, ...], ...] 여러 개). 제자리에서 고침
 // opt.rate: 등락률도 키움 값으로(정규장·애프터 true, 15:30~15:40 KRX 마감 값 유지할 땐 false)
 // opt.vamt: [[코드, 대금], ...] 도 같이 맞춤

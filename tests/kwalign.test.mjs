@@ -2,7 +2,7 @@
 //  한투 줄은 키움 서버(KRX+NXT 통합) 값으로 덮고, 키움에만 있는 대금 상위는 더하고, 키움이 묵으면 한투 그대로(예비)
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { kwFresh, kwAlign } from "../tools/kwalign.mjs";
+import { afterAmt, kwFresh, kwAlign } from "../tools/kwalign.mjs";
 
 const KW = { date: "2026-12-18", snaps: [
   { t: "10:00", s: [["000660", "SK하이닉스", -1.3, 12000, 1.2]] },
@@ -87,4 +87,12 @@ describe("kwAlign 키움 값으로 덮기", () => {
     assert.ok(r.missing.some((x) => x[1] === "다우데이타"));
     assert.equal(up[0][3], 232.3); // up 줄 값도 키움으로
   });
+});
+
+describe("afterAmt 장후 통합 대금(NXT 두 번 더하지 않기)", () => {
+  test("지금 KRX + 지금 NXT", () => assert.equal(afterAmt({ last: 535, krx: 130, nxt: 458, base: 406 }), 588));
+  test("KRX를 못 받으면 마감 통합 대금에 NXT 늘어난 만큼만", () => assert.equal(afterAmt({ last: 535, nxt: 458, base: 406 }), 587));
+  test("NXT에 없는 종목은 KRX 그대로", () => assert.equal(afterAmt({ last: 437.6, krx: 437.6 }), 437.6));
+  test("둘 다 못 받아도 마감 대금보다 줄지 않음", () => { assert.equal(afterAmt({ last: 535 }), 535); assert.equal(afterAmt({ last: 535, krx: 130 }), 535); });
+  test("장중 목록에 없던 종목", () => assert.equal(afterAmt({ krx: 200, nxt: 80 }), 280));
 });
