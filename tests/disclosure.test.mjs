@@ -1,7 +1,7 @@
 // 공시 알리미(disclosure.mjs): 분류·수주 금액 읽기·텔방 보낼지·잡주 거르기·시장경보 기사
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { classify, parseContract, tgWorthy, tgText, junkReason, warnOf, RULES } from "../tools/disclosure.mjs";
+import { classify, parseContract, tgWorthy, tgLevel, TG_SEND, tgText, junkReason, warnOf, RULES } from "../tools/disclosure.mjs";
 
 const cat = (t) => classify(t)?.cat ?? null;
 
@@ -92,20 +92,54 @@ describe("parseContract 수주 원문 표 읽기", () => {
   test("세 자리 이하 숫자는 금액으로 안 봄", () => assert.equal(parseContract(doc([["계약금액(원)", "100"]])).amt, null));
 });
 
-describe("tgWorthy 텔방에 보낼 공시", () => {
-  test("자회사 공시는 안 보냄", () => assert.equal(tgWorthy({ cat: "수주", amt: 1e10, ratio: 50, sub: true }), false));
-  test("투자주의는 공시 페이지에만", () => assert.equal(tgWorthy({ cat: "시장경보", warn: "투자주의" }), false));
-  test("투자경고는 보냄", () => assert.equal(tgWorthy({ cat: "시장경보", warn: "투자경고" }), true));
-  test("수주 금액이 아직 없으면 기다림", () => assert.equal(tgWorthy({ cat: "수주", amt: null }), false));
-  test("원문 끝내 못 읽었으면(nodetail) 금액 없이 보냄", () => assert.equal(tgWorthy({ cat: "수주", amt: null, nodetail: true }), true));
-  test("매출 대비 10% 미만 수주는 안 보냄", () => assert.equal(tgWorthy({ cat: "수주", amt: 1e9, ratio: 9.9 }), false));
-  test("매출 대비 정확히 10%는 보냄", () => assert.equal(tgWorthy({ cat: "수주", amt: 1e9, ratio: 10 }), true));
-  test("비율 모르면 금액만으로 보냄", () => assert.equal(tgWorthy({ cat: "수주", amt: 1e9, ratio: null }), true));
-  for (const [c, t] of [["공개매수", "공개매수결과보고서"], ["공개매수", "공개매수설명서"], ["최대주주변경", "최대주주등소유주식변동신고서(최대주주변경시)"]])
-    test(`뒷서류는 공시 페이지에만: ${t}`, () => { assert.equal(cat(t), c); assert.equal(tgWorthy({ cat: c, title: t }), false); });
-  for (const [c, t] of [["공개매수", "공개매수신고서"], ["최대주주변경", "최대주주변경"], ["최대주주변경", "최대주주변경을수반하는주식양수도계약체결"]])
-    test(`새 소식은 보냄: ${t}`, () => assert.equal(tgWorthy({ cat: c, title: t }), true));
-  test("일반 공시는 보냄", () => assert.equal(tgWorthy({ cat: "유상증자" }), true));
+describe("tgWorthy 텔방에 보낼 공시(보낼 것만 정함)", () => {
+  const M = "투자판단관련주요경영사항";
+  const yes = [
+    ["큰 수주(10%·100억 이상)", { cat: "수주", amt: 100e8, ratio: 10 }],
+    ["비율 모르면 금액으로", { cat: "수주", amt: 100e8, ratio: null }],
+    ["5,000억 이상은 비율 낮아도", { cat: "수주", amt: 5000e8, ratio: 3.6 }],
+    ["투자경고", { cat: "시장경보", warn: "투자경고" }],
+    ["새 공개매수", { cat: "공개매수", title: "공개매수신고서" }],
+    ["무상증자", { cat: "무상증자", title: "주요사항보고서(무상증자결정)" }],
+    ["최대주주변경", { cat: "최대주주변경", title: "최대주주변경" }],
+    ["경영권 넘기는 계약", { cat: "최대주주변경", title: "최대주주변경을수반하는주식양수도계약체결" }],
+    ["기술수출", { cat: "경영사항", title: `${M} (케이캡(tegoprazan) 유럽 기술수출 계약 체결)` }],
+    ["판매 승인 권고", { cat: "경영사항", title: `${M} (CTP6 SC 유럽의약품청(EMA) 판매 승인 권고 획득)` }],
+  ];
+  for (const [n, x] of yes) test(`보냄: ${n}`, () => assert.equal(tgWorthy(x), true));
+  const no = [
+    ["자회사 공시", { cat: "수주", amt: 1e12, ratio: 50, sub: true }],
+    ["투자주의", { cat: "시장경보", warn: "투자주의" }],
+    ["금액 아직 없는 수주", { cat: "수주", amt: null }],
+    ["원문 끝내 못 읽은 수주", { cat: "수주", amt: null, nodetail: true }],
+    ["매출 대비 10% 미만", { cat: "수주", amt: 4999e8, ratio: 9.9 }],
+    ["100억 미만", { cat: "수주", amt: 99e8, ratio: 50 }],
+    ["아파트 도급", { cat: "수주", amt: 12088e8, ratio: 9.7, party: "방배13구역 주택재건축정비사업조합" }],
+    ["전환사채", { cat: "CB·BW", title: "주요사항보고서(전환사채권발행결정)" }],
+    ["자사주 처분", { cat: "자사주처분", title: "주요사항보고서(자기주식처분결정)" }],
+    ["자사주 취득", { cat: "자사주", title: "주요사항보고서(자기주식취득결정)" }],
+    ["숫자 없는 잠정실적", { cat: "실적", title: "영업(잠정)실적(공정공시)" }],
+    ["공개매수 결과보고서", { cat: "공개매수", title: "공개매수결과보고서" }],
+    ["공개매수설명서", { cat: "공개매수", title: "공개매수설명서" }],
+    ["최대주주 변동신고서", { cat: "최대주주변경", title: "최대주주등소유주식변동신고서(최대주주변경시)" }],
+    ["최대주주 담보계약", { cat: "최대주주변경", title: "최대주주변경을수반하는주식담보제공계약해제ㆍ취소등" }],
+    ["제목뿐인 경영사항", { cat: "경영사항", title: M }],
+    ["임상 계획 신청", { cat: "경영사항", title: `${M}(임상시험계획승인신청) (미국 IND 승인 신청)` }],
+    ["모르는 유형", { cat: "새유형", title: "가" }],
+  ];
+  for (const [n, x] of no) test(`안 보냄: ${n}`, () => assert.equal(tgWorthy(x), false));
+  test("유상증자·주식소각은 평소 대금 300억 이상 종목만", () => {
+    for (const x of [{ cat: "유상증자", title: "유상증자결정" }, { cat: "자사주", title: "주식소각결정" }]) {
+      assert.equal(tgLevel(x), "big");
+      assert.equal(junkReason(x, { tv: 300, price: 5000 }, false), null);
+      assert.match(junkReason(x, { tv: 299.9, price: 5000 }, false), /큰 종목만/);
+      assert.match(junkReason(x, null, false), /시세 없음/);
+    }
+  });
+  test("모든 분류에 텔방 기준이 있거나 일부러 뺀 것", () => {
+    const off = new Set(["CB·BW", "자사주처분", "실적"]);
+    for (const r of RULES) if (!off.has(r.cat)) assert.ok(TG_SEND[r.cat], r.cat);
+  });
 });
 
 describe("tgText 텔방 문구", () => {
