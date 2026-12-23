@@ -271,7 +271,7 @@
       // 대형주(대금 3,000억↑인데 5% 미만): 지수 따라 움직인 돈이라 테마 카드·테마 끌어당김에서 빼고 '대형주' 칸으로
       //   (장 초반엔 대금이 덜 쌓였으니 기준을 시각에 맞춰 낮춤: 9시 30분 1,000억 → 오후 3,000억)
       const big = !ipo && rate < 5 && amt >= bigMin;
-      stocks.push({ big, code, name, rate, amt, high: high ?? null, open: open ?? null, low: low ?? null, price: price || null, upT: upT.get(code) || null, am: am.has(code), e930: e930.has(code), inflow, aft, c, ipo, day1, th: c.lock || c.list[0] || null, news: nw?.[name]?.title ? nw[name] : null });
+      stocks.push({ big, code, name, rate, amt, high: high ?? null, open: open ?? null, low: low ?? null, price: price || null, upT: upT.get(code) || null, am: am.has(code), e930: e930.has(code), inflow, aft, c, ipo, day1, th: c.lock || c.list[0] || null, news: (() => { const h = W.STOCK_TODAY_W?.[file.date]?.[name]; return h?.w ? { ...(nw?.[name] || {}), title: h.title || h.w, w: h.w, link: h.link || "", fix: true, via: undefined, hub: undefined } : nw?.[name]?.title ? nw[name] : null; })() });
     }
     // 반도체 대형주 카드(12-18): MEGA 종목 + 5% 미만 대형주(3,000억↑) 중 테마가 반도체인 것(삼성전기 등) → 테마 돈·카드·대형주 칸에서 빼고 따로
     const mega = [];
