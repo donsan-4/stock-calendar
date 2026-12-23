@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261223-dl";
+  const V = "20261223-dl2";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -97,6 +97,27 @@
     const d = dictOf(name);
     return d ? `<a class="rd-dl" href="themes.html?q=${encodeURIComponent(d)}" aria-label="${esc(name)}, 테마사전에서 관련 종목 보기"><b>${esc(name)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>` : `<b>${esc(name)}</b>`;
   }
+  // 사전에 갔다가 뒤로 오면 누른 카드 자리로(12-23): 화면을 새로 그리는 동안 위 칸들이 늦게 차서 브라우저가 기억한 자리가 어긋남
+  //  → 누를 때 카드 이름과 화면 높이를 적어 두고, 돌아오면 칸이 다 찰 때까지(최대 6초, 손대면 바로 그만) 그 높이에 맞춤
+  const BACK = "sc:rdBack";
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest?.("#rdLive .rd-dl")?.closest(".rd-card");
+    if (c) try { sessionStorage.setItem(BACK, JSON.stringify([c.dataset.th, Math.round(c.getBoundingClientRect().top)])); } catch {}
+  });
+  (function backTo() {
+    let v = null; try { v = JSON.parse(sessionStorage.getItem(BACK)); sessionStorage.removeItem(BACK); } catch {}
+    if (!v || performance.getEntriesByType?.("navigation")[0]?.type !== "back_forward") return;
+    history.scrollRestoration = "manual";
+    const evs = ["touchstart", "wheel", "keydown", "mousedown"], end = Date.now() + 6000;
+    const stop = () => { clearInterval(iv); evs.forEach((n) => removeEventListener(n, stop)); history.scrollRestoration = "auto"; };
+    const iv = setInterval(() => {
+      if (Date.now() > end) return stop();
+      const c = [...document.querySelectorAll("#rdLive .rd-card")].find((x) => x.dataset.th === v[0]);
+      const d = c?.offsetParent ? c.getBoundingClientRect().top - v[1] : 0;
+      if (Math.abs(d) > 1) scrollBy({ top: d, behavior: "instant" });
+    }, 80);
+    evs.forEach((n) => addEventListener(n, stop, { passive: true }));
+  })();
   // 카드는 늘 세 칸(머리·재료·종목): 나란히 놓인 두 카드의 칸 높이를 맞춤(12-09 사용자 "두 칸 높이 맞춰라", radar.css subgrid)
   function card(t, i) {
     const why = t.why ? (t.why.link === "" ? `<span class="rd-why">${esc(t.why.title)}</span>` : `<a class="rd-why" href="${/^https?:\/\//i.test(t.why.link || "") ? esc(t.why.link) : "radar.html"}" target="_blank" rel="noopener">${esc(t.why.title)}</a>`) : `<span class="rd-why rd-why0"></span>`;
