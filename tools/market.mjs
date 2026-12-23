@@ -11,6 +11,7 @@ import { usBrief, usNewsSum } from "./usbrief.mjs";
 import { econCal, econFlash } from "./econcal.mjs";
 import { usFlash } from "./usflash.mjs";
 import { usDiv } from "./usdiv.mjs";
+import { freshQuote, useYahoo } from "./ixfix.mjs";
 
 // sym: Yahoo Finance 심볼, inv: 클릭 시 열리는 인베스팅닷컴 페이지, kind: 표시 방식
 const ITEMS = [
@@ -66,8 +67,10 @@ async function chart(sym, range = "1d", interval = "5m") {
 
 function toItem(def, r) {
   const m = r.meta;
-  const price = m.regularMarketPrice;
-  const prev = m.chartPreviousClose ?? m.previousClose;
+  const fq = freshQuote(r); // 야후 현재가가 전 거래일에 멈춰 있으면 마지막 봉으로(ixfix.mjs)
+  if (fq) console.warn(`[고침] ${def.name}: 야후 현재가가 지난 거래일 값 → 마지막 봉`);
+  const price = fq ? fq.price : m.regularMarketPrice;
+  const prev = fq ? fq.prev : m.chartPreviousClose ?? m.previousClose;
   const closes = (r.indicators?.quote?.[0]?.close || []).filter((v) => v != null);
   // 스파크라인은 최대 48점으로 줄여서 저장
   const step = Math.max(1, Math.ceil(closes.length / 48));
@@ -77,7 +80,7 @@ function toItem(def, r) {
     price: r4(price), prev: prev != null ? r4(prev) : null,
     chg: prev != null ? r4(price - prev) : null,
     pct: prev ? Math.round(((price - prev) / prev) * 1e4) / 100 : null,
-    time: m.regularMarketTime ? m.regularMarketTime * 1000 : null,
+    time: fq ? fq.time : m.regularMarketTime ? m.regularMarketTime * 1000 : null,
     spark,
   };
 }
@@ -118,7 +121,7 @@ if (kisPath) {
       if (diff || pct) next = { price, prev: r4(price - diff), chg: diff, pct, time: tMs };
       else if (old[id]?.src === "kis" && Math.abs(old[id].price - price) < 0.01) next = { price, prev: old[id].prev, chg: old[id].chg, pct: old[id].pct, time: old[id].time };
       if (!next) continue;
-      if (!it.stale && it.time && it.time - next.time > 30 * 60e3) continue; // 한투 수집이 30분 넘게 멈췄으면 야후 그대로
+      if (!it.stale && useYahoo(it.time, next.time)) continue; // 한투 수집이 30분 넘게 멈췄으면 야후 그대로(마감 값은 한투)
       Object.assign(it, next, { src: "kis" });
       delete it.stale;
     }

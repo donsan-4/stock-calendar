@@ -74,7 +74,7 @@ function ctxOf(env, now = Date.now()) {
     const j = await gh(`commits?sha=${branch}&per_page=1${path ? `&path=${encodeURIComponent(path)}` : ""}`, priv && branch === "movers-data");
     return j[0] ? Date.parse(j[0].commit.committer.date) : 0;
   };
-  const runs = (wf) => gh(`actions/workflows/${wf}/runs?per_page=3`).then((j) => j.workflow_runs || []);
+  const runs = (wf) => gh(`actions/workflows/${wf}/runs?per_page=10`).then((j) => j.workflow_runs || []);
   const k = kst(now);
   // 휴장: 한투 수집기가 장 안 여는 날 kis-pre.json 에 {date:오늘, open:false} 를 적음
   const holiday = () => once("holiday", async () => {
@@ -127,14 +127,16 @@ function daily({ branch, path, after, late, days, fix, u, fileOfDay }) {
     return { lv: c.k.m < hm(late) ? "warn" : "bad", v: `오늘 것 아직 없음 (보통 ${after}까지)`, fix, u };
   };
 }
+const ACTIVE = ["in_progress", "queued", "pending", "waiting", "requested"];
 // 이어달리기 워크플로: 맨 위 실행이 돌고 있거나 막 끝났으면 살아 있음
 function chain(wf, gapMin = 15) {
   return async (c) => {
     const rs = await c.runs(wf);
     const u = `${ACT}/${wf}`;
     if (!rs.length) return { lv: "bad", v: "실행 기록 없음", fix: "Actions에서 Run workflow", u };
-    const r = rs[0];
-    if (["in_progress", "queued", "pending", "waiting", "requested"].includes(r.status)) {
+    // 한 번짜리 수동 실행(kis.yml radarnews 등)이 이어달리기보다 나중에 끝나 있으면 rs[0]만 봐선 '끊김'으로 잘못 뜸(12-23) → 도는 실행이 있으면 그걸 봄
+    const r = rs.find((x) => ACTIVE.includes(x.status)) || rs[0];
+    if (ACTIVE.includes(r.status)) {
       const run = (c.now - Date.parse(r.run_started_at || r.created_at)) / 60e3;
       if (run > 6 * 60 + 15) return { lv: "bad", v: `${Math.round(run / 60)}시간째 안 끝남(멈춘 듯)`, fix: "Actions에서 이 실행 Cancel 뒤 Run workflow", u };
       return { lv: "ok", v: `도는 중 (${ago(Date.parse(r.created_at), c.now).replace(" 전", "")}째)` };
