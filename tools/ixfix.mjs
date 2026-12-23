@@ -29,3 +29,22 @@ export function useYahoo(yahooMs, kisMs) {
   const K = 9 * 3600, closed = ((kisMs + K * 1000) % DAY) >= (15 * 60 + 30) * 60e3;
   return !(closed && dayNo(yahooMs, K) === dayNo(kisMs, K));
 }
+
+// 야후 일봉에 하루가 빠지면 전일 종가(chartPreviousClose)가 그보다 앞 날 값으로 옴(12-23: 항셍 실제 +1.63%가 +2.67%, 대만 -3.61%가 -3.03%, 상해 -0.68%가 -1.14%)
+//  → 최근 5일 15분봉에서 지금 거래일 바로 앞 거래일의 마지막 봉을 찾아 견줌. 0.25% 넘게 다르면 그 봉을 전일 종가로.
+//  마감 동시호가 때문에 봉과 공식 종가가 조금 다를 수 있어 그 안이면 야후 값 그대로. 바로 앞 거래일 봉이 없으면(긴 휴장 포함) null
+//  curMs = 지금 값의 시각. 돌려주는 값 = 전일 종가 또는 null
+export const PREV_GAP = 0.0025;
+export function prevFromBars(r5, curMs) {
+  const ts = r5?.timestamp || [], cl = r5?.indicators?.quote?.[0]?.close || [], off = r5?.meta?.gmtoffset || 0;
+  if (!curMs) return null;
+  const cur = dayNo(curMs, off);
+  for (let i = Math.min(ts.length, cl.length) - 1; i >= 0; i--) {
+    if (cl[i] == null) continue;
+    const d = dayNo(ts[i] * 1000, off);
+    if (d < cur) return bizGap(d, cur) === 1 ? cl[i] : null;
+  }
+  return null;
+}
+export const pickPrev = (yahooPrev, barPrev) => barPrev == null ? yahooPrev : yahooPrev != null && Math.abs(yahooPrev / barPrev - 1) <= PREV_GAP ? yahooPrev : barPrev;
+export const dayKey = (ms, off) => dayNo(ms, off || 0);
