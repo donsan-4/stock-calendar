@@ -46,11 +46,11 @@
       .then((t) => { t = (t || "").trim(); put(b, t); return ok40(t) ? t : null; })
       .catch(() => null).finally(() => { apiP[b] = null; }));
   };
-  const fresh = (b) => (sha[b] && Date.now() - sha[b].at < KEEP ? sha[b].s : null);
+  const fresh = (b, keep = KEEP) => (sha[b] && Date.now() - sha[b].at < keep ? sha[b].s : null);
 
   // 브랜치 최신 번호(없으면 null)
-  window.dsHead = (b = "movers-data") => {
-    const f = fresh(b);
+  window.dsHead = (b = "movers-data", keep) => { // keep = 이 시간(ms)보다 오래된 번호면 다시 물음(지표 발표 직후 빨리 볼 때)
+    const f = fresh(b, keep);
     if (f) return Promise.resolve(f);
     if (isPriv(b) && Date.now() - (window.dsRelayOk || 0) < 5000) return Promise.resolve(lastP(b)); // 방금 물었는데 비공개 번호가 없었음
     return askRelay().then(() => fresh(b) || (isPriv(b) ? lastP(b) : askApi(b)));
