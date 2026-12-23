@@ -49,6 +49,10 @@ test("국장 배당: 입금 달 어림(삼성전자 5·8·11·4월, 결산은 4�
   assert.deepEqual([mo("105560", "2026-02-26"), mo("105560", "2026-08-06")], [4, 9]);
   const r = divStats("024110", "기업은행", [{ ex: "2026-07-30", pay: "", a: 210 }, { ex: "2026-03-30", pay: "", a: 1048 }, { ex: "2025-03-28", pay: "", a: 1065 }], 18710, "2026-12-23");
   assert.deepEqual([r.nx.ex, r.nx.a], ["2027-03-30", 1048]);
+  // 다음 입금 예상도 그 회차 달로(삼성전자 12월 배당락이 2월 입금, 금융지주 2월 배당락이 3월 입금으로 뜨던 것)
+  const nx = (code, exs, today) => { const pay = (e) => new Date(Date.parse(e) + krGap(code, e) * 864e5).toISOString().slice(0, 10); return divStats(code, code, exs.map((ex) => ({ ex, pay: pay(ex), a: 1 })), 100, today, null, pay).nx.pay.slice(0, 7); };
+  assert.equal(nx("005930", ["2026-09-29", "2026-06-29", "2026-03-30", "2025-12-29"], "2026-12-23"), "2027-04");
+  assert.equal(nx("105560", ["2026-11-11", "2026-08-06", "2026-05-07", "2026-02-26"], "2026-12-23"), "2027-04");
 });
 test("테마사전: 같은 종목코드를 두 이름으로 담지 않음", () => {
   const w = {}; new Function("window", read("data/themedict.js"))(w);
