@@ -8,12 +8,14 @@
 //    그 사이 시간 칸만 새로 덮어씁니다. 시간 칸이 하루 24칸 다 차면 그날 합계를 days 에 남깁니다.
 //  · 처음 실행할 때는 받을 수 있는 만큼(최대 30일) 거슬러 올라가 과거 기록을 채웁니다.
 //  · 같은 키워드에 검색어가 여러 개면 기사 주소로 중복을 빼고 합칩니다.
+//  · 사진 기사는 빼고, 같은 언론사가 같은 제목으로 여러 번 올린 기사는 한 건으로 셉니다(trendpick.mjs).
 // 기사 본문은 저장하지 않습니다. 화면에 보여줄 최신 기사 3건의 제목·언론사 링크만 남깁니다.
 //
 // 사용법: NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET=... node trend.mjs <출력 경로> [이전 trend.json 경로]
 //         node trend.mjs --demo <출력 경로>   (API 키 없이 화면 확인용 가짜 데이터)
 import { readFile, writeFile } from "node:fs/promises";
 import { checkLeads } from "./lead.mjs";
+import { isPhoto, dropRepeats, pickLatest } from "./trendpick.mjs";
 
 // id: 고정 이름(바꾸면 기록이 끊김), name: 화면 표시, group: 묶음, q: 네이버 검색어(여러 개면 합산)
 export const KEYWORDS = [
@@ -134,7 +136,7 @@ async function collect(kw, prev, now) {
     for (const it of r.items) if (!seen.has(it.key)) seen.set(it.key, it);
   }
   // 제목에 없는 기사만 원문 서두 확인(최신순). 확인 못 한 기사가 남으면 그 시각까지만 센 것으로 봄
-  const got = [...seen.values()].filter((x) => x.t <= now + 10 * 60e3 && !REACT.test(x.title));
+  const got = dropRepeats([...seen.values()].filter((x) => x.t <= now + 10 * 60e3 && !REACT.test(x.title) && !isPhoto(x)));
   const ck = (x) => `${kw.id}|${x.key}`; // 같은 기사도 키워드마다 따로 판단
   const need = got.filter((x) => x.t >= coverFrom && !titleHas(x.title, kw.q)).sort((a, b) => b.t - a.t).map((x) => ({ ...x, key: ck(x) }));
   const budget = Math.max(0, Math.min(LEAD_PER_KW, leadLeft));
@@ -171,10 +173,10 @@ async function collect(kw, prev, now) {
   const hourCut = kstDate(now - KEEP_HOURS_DAYS * DAY), dayCut = kstDate(now - KEEP_DAYS * DAY);
   for (const h of Object.keys(hours)) if (h.slice(0, 10) < hourCut) delete hours[h];
   for (const d of Object.keys(days)) if (d < dayCut) delete days[d];
-  const latest = all.sort((a, b) => b.t - a.t).slice(0, 3).map(({ t, title, link }) => ({ t, title, link }));
+  const latest = pickLatest(all, prev?.latest);
   return {
     id: kw.id, name: kw.name, group: kw.group, q: kw.q,
-    lastFetch: now, capped, rebuild: REBUILD[kw.id], latest: latest.length ? latest : prev?.latest || [],
+    lastFetch: now, capped, rebuild: REBUILD[kw.id], latest,
     hours: sortObj(hours), days: sortObj(days), pre: sortObj(pre), preLive,
   };
 }
