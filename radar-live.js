@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261223-dl4";
+  const V = "20261223-dl5";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -67,9 +67,11 @@
     const L = window.Radar.themesOf(x.name, window, FILE.date, th && !/개별|신규상장|대형주/.test(th) ? th : x.th);
     return `<div class="th-pop" role="group" aria-label="${esc(x.name)} 테마">${L.length ? L.map((t, i) => { const c = `tp-c${i === 0 ? " on" : ""}`, d = dictOf(t); return d ? `<a class="${c}" href="themes.html?q=${encodeURIComponent(d)}">${esc(t)}</a>` : `<span class="${c}">${esc(t)}</span>`; }).join("") : `<span class="tp-n">분류 기록이 아직 없어요</span>`}</div>`;
   }
+  // 이름 길이(한글 1, 영문·숫자 0.75): 좁은 카드에서 긴 이름이 잘리지 않고 한 줄에 들어가게 글자를 그만큼만 줄임(12-23 사용자 "한줄로 나오게 해줘", radar.css .nm)
+  const nameW = (s) => [...String(s || "가")].reduce((a, c) => a + (/[\x20-\x7e]/.test(c) ? 0.75 : 1), 0);
   function row(x, th) {
     const ul = isUL(x.rate), op = thOpen === x.name;
-    return `<li class="${ul ? "ul" : ""}${op ? " tp-open" : ""}"><span class="nm"><button type="button" class="tht" data-n="${esc(x.name)}" aria-label="${esc(x.name)} 테마 보기" aria-expanded="${op}"></button><a class="stk${x.am ? " am" : ""}${x.e930 ? " e930" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a></span><span class="r${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
+    return `<li class="${ul ? "ul" : ""}${op ? " tp-open" : ""}"><span class="nm" style="--n:${nameW(x.name)}"><button type="button" class="tht" data-n="${esc(x.name)}" aria-label="${esc(x.name)} 테마 보기" aria-expanded="${op}"></button><a class="stk${x.am ? " am" : ""}${x.e930 ? " e930" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a></span><span class="r${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
       + `<span class="p${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}${x.day1 ? "<em>신규상장</em>" : ""}</span><span class="a">${x.amt > 0 ? money(x.amt) : ""}</span>${dayBar(x)}${op ? thPop(x, th) : ""}</li>`;
   }
   document.addEventListener("click", (e) => {
