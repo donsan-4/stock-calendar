@@ -784,7 +784,7 @@ function liftTitles(root) {
     // 테마사전으로 가는 칩: 조회순위 바로 위(12-23 사용자 "주도테마쪽이 낫지 않나?")
     if (state.section === "leaders") {
       const td = document.createElement("a"); td.className = "qk td-chip"; td.href = "themes.html"; td.dataset.goatcounterClick = "leaders-themes";
-      td.innerHTML = `<svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M8.8 9.4L3.5 5M15.2 9.4L20.5 5M8.8 14.6L3.5 19M15.2 14.6L20.5 19"/></svg><span class="qk-t">테마사전</span><span class="qk-n">52개 테마 관련 종목 한눈에</span><svg class="qk-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+      td.innerHTML = `<svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M8.8 9.4L3.5 5M15.2 9.4L20.5 5M8.8 14.6L3.5 19M15.2 14.6L20.5 19"/></svg><span class="qk-t">테마사전</span><span class="qk-n">52개 테마, 관련주를 한눈에</span><svg class="qk-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
       el.detail.prepend(td);
     }
     // 뉴스 급증 줄은 재료 성격(빨강) 아래로 — 맨 위에 두면 당일뉴스만 날짜·빨간 바가 한 줄 밀려 탭 넘길 때 덜컥 움직임 (12-07 밤 사용자)
