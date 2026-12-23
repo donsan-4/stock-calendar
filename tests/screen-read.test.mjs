@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { extract, read } from "./_helpers.mjs";
+import { divStats } from "../tools/usdiv.mjs";
 import { dropRepeats, repeats } from "../tools/usflash.mjs";
 
 const H = 36e5, b = (h, t, body = "") => ({ at: h * H, t, body });
@@ -36,4 +37,9 @@ test("미장노트 일정에 미국 휴장·조기폐장이 나옴", () => {
 test("중계 결과: 받침에 맞춰 은/는", () => {
   const f = run("race-page.js", ["eunNeun"], "eunNeun");
   assert.deepEqual(["엠디에스코리아", "제논", "SK"].map(f), ["는", "은", "은(는)"]);
+});
+test("배당: 예상 입금일이 주말이나 휴장일이면 다음 평일", () => {
+  const h = (ex, pay) => ({ ex, pay, a: 0.5 });
+  const r = divStats("SPYI", "", [h("2026-11-18", "2026-11-20"), ...Array.from({ length: 10 }, (_, i) => h(`2026-${String(i + 1).padStart(2, "0")}-20`, "")), h("2025-12-24", "2025-12-26")], 50, "2026-12-23");
+  assert.deepEqual([r.nx.ex, r.nx.pay], ["2026-12-24", "2026-12-28"]);
 });
