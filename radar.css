@@ -304,8 +304,8 @@ a.rd-why:hover { color: var(--text); }
 .rd-ls .tht::after { content: ""; position: absolute; inset: -8px -4px -8px -8px; } /* 손가락 닿는 범위 넓힘 */
 .rd-ls li.tp-open .tht::before { clip-path: polygon(0 0, 100% 0, 50% 100%); left: 1px; top: 5px; }
 .th-pop { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; padding: 7px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); }
-.th-pop .tp-h { width: 100%; font-size: 11px; font-weight: 700; color: var(--muted); }
 .th-pop .tp-c { font-size: 11.5px; font-weight: 700; color: var(--text-2); background: var(--surface); border: 1px solid var(--line); padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.th-pop a.tp-c { text-decoration: none; padding: 5px 9px; -webkit-tap-highlight-color: transparent; }
 .th-pop .tp-c.on { color: #fff; background: var(--brand, #a8202f); border-color: var(--brand, #a8202f); }
 .th-pop .tp-n { font-size: 11.5px; color: var(--muted); }
 .rd-ls .r.dn, .rd-ls .p.dn, .rd-big .r.dn { color: var(--down, #2563eb); }
@@ -328,3 +328,11 @@ a.rd-why:hover { color: var(--text); }
 @media (max-width: 720px) { .rd-h .rd-dl { padding-right: 0; } .rd-h .rd-dl svg { width: 9px; height: 9px; margin: 0 -3px 0 0; stroke-width: 3; } }
 @media (max-width: 400px) { .rd-h b { font-size: 12.5px; letter-spacing: -0.05em; } }
 @media (max-width: 380px) { .rd-h b { font-size: 11.5px; } .rd-h { gap: 3px; } .rd-h .sum { padding: 2px 6px; font-size: 10.5px; } }
+/* 종목 이름은 늘 한 줄(12-23 사용자): 이름 칸 폭에 맞춰 긴 이름만 글자를 줄임. --n = 이름 길이(radar-live.js nameW) */
+#rdLive .rd-ls .nm { justify-self: stretch; container-type: inline-size; }
+#rdLive .rd-ls .nm .stk { --st: 0px; font-size: clamp(9px, calc((100cqi - 10.5px - var(--st)) / (var(--n, 5) * 0.87)), 1em); }
+#rdLive .rd-ls .nm .stk.am { --st: 14.5px; }
+.rd-ls .p em { white-space: nowrap; }
+@media (max-width: 380px) { .rd-ls .p { gap: 4px; } .rd-ls .p em { font-size: 9.5px; letter-spacing: -0.04em; } }
+@media (max-width: 400px) { #rdLive .rd-ls li { column-gap: 4px; } #rdLive .rd-ls .r:not(.ul) { letter-spacing: -0.04em; } #rdLive .rd-ls .nm .stk { letter-spacing: -0.04em; } }
+@media (max-width: 380px) { #rdLive .rd-ls .r { font-size: 11px; } }

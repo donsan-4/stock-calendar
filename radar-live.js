@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261223-dl";
+  const V = "20261223-dl5";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -61,14 +61,17 @@
   const naver = (code) => `https://m.stock.naver.com/domestic/stock/${code}/total`;
   // 12-18 사용자 "빨간 삼각 표시 한번 누르면 테마분류 나오게, 여러 테마가 있잖아 종목마다": 이름 앞 빨간 삼각 → 그 종목 테마 목록(오늘 카드 테마 먼저)
   let thOpen = "";
+  // 펼친 칸의 테마도 누르면 테마사전으로(12-23 사용자 "아래거 누르면 테마사전으로 가야되는데")
   function thPop(x, th) {
     if (!window.Radar?.themesOf || !FILE) return "";
     const L = window.Radar.themesOf(x.name, window, FILE.date, th && !/개별|신규상장|대형주/.test(th) ? th : x.th);
-    return `<div class="th-pop"><span class="tp-h">${esc(x.name)} 테마</span>${L.length ? L.map((t, i) => `<span class="tp-c${i === 0 ? " on" : ""}">${esc(t)}</span>`).join("") : `<span class="tp-n">분류 기록이 아직 없어요</span>`}</div>`;
+    return `<div class="th-pop" role="group" aria-label="${esc(x.name)} 테마">${L.length ? L.map((t, i) => { const c = `tp-c${i === 0 ? " on" : ""}`, d = dictOf(t); return d ? `<a class="${c}" href="themes.html?q=${encodeURIComponent(d)}">${esc(t)}</a>` : `<span class="${c}">${esc(t)}</span>`; }).join("") : `<span class="tp-n">분류 기록이 아직 없어요</span>`}</div>`;
   }
+  // 이름 길이(한글 1, 영문·숫자 0.75): 좁은 카드에서 긴 이름이 잘리지 않고 한 줄에 들어가게 글자를 그만큼만 줄임(12-23 사용자 "한줄로 나오게 해줘", radar.css .nm)
+  const nameW = (s) => [...String(s || "가")].reduce((a, c) => a + (/[\x20-\x7e]/.test(c) ? 0.75 : 1), 0);
   function row(x, th) {
     const ul = isUL(x.rate), op = thOpen === x.name;
-    return `<li class="${ul ? "ul" : ""}${op ? " tp-open" : ""}"><span class="nm"><button type="button" class="tht" data-n="${esc(x.name)}" aria-label="${esc(x.name)} 테마 보기" aria-expanded="${op}"></button><a class="stk${x.am ? " am" : ""}${x.e930 ? " e930" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a></span><span class="r${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
+    return `<li class="${ul ? "ul" : ""}${op ? " tp-open" : ""}"><span class="nm" style="--n:${nameW(x.name)}"><button type="button" class="tht" data-n="${esc(x.name)}" aria-label="${esc(x.name)} 테마 보기" aria-expanded="${op}"></button><a class="stk${x.am ? " am" : ""}${x.e930 ? " e930" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a></span><span class="r${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
       + `<span class="p${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}${x.day1 ? "<em>신규상장</em>" : ""}</span><span class="a">${x.amt > 0 ? money(x.amt) : ""}</span>${dayBar(x)}${op ? thPop(x, th) : ""}</li>`;
   }
   document.addEventListener("click", (e) => {
@@ -97,6 +100,27 @@
     const d = dictOf(name);
     return d ? `<a class="rd-dl" href="themes.html?q=${encodeURIComponent(d)}" aria-label="${esc(name)}, 테마사전에서 관련 종목 보기"><b>${esc(name)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>` : `<b>${esc(name)}</b>`;
   }
+  // 사전에 갔다가 뒤로 오면 누른 카드 자리로(12-23): 화면을 새로 그리는 동안 위 칸들이 늦게 차서 브라우저가 기억한 자리가 어긋남
+  //  → 누를 때 카드 이름과 화면 높이를 적어 두고, 돌아오면 칸이 다 찰 때까지(최대 6초, 손대면 바로 그만) 그 높이에 맞춤
+  const BACK = "sc:rdBack";
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest?.("#rdLive .rd-dl, #rdLive a.tp-c")?.closest(".rd-card");
+    if (c) try { sessionStorage.setItem(BACK, JSON.stringify([c.dataset.th, Math.round(c.getBoundingClientRect().top)])); } catch {}
+  });
+  (function backTo() {
+    let v = null; try { v = JSON.parse(sessionStorage.getItem(BACK)); sessionStorage.removeItem(BACK); } catch {}
+    if (!v || performance.getEntriesByType?.("navigation")[0]?.type !== "back_forward") return;
+    history.scrollRestoration = "manual";
+    const evs = ["touchstart", "wheel", "keydown", "mousedown"], end = Date.now() + 6000;
+    const stop = () => { clearInterval(iv); evs.forEach((n) => removeEventListener(n, stop)); history.scrollRestoration = "auto"; };
+    const iv = setInterval(() => {
+      if (Date.now() > end) return stop();
+      const c = [...document.querySelectorAll("#rdLive .rd-card")].find((x) => x.dataset.th === v[0]);
+      const d = c?.offsetParent ? c.getBoundingClientRect().top - v[1] : 0;
+      if (Math.abs(d) > 1) scrollBy({ top: d, behavior: "instant" });
+    }, 80);
+    evs.forEach((n) => addEventListener(n, stop, { passive: true }));
+  })();
   // 카드는 늘 세 칸(머리·재료·종목): 나란히 놓인 두 카드의 칸 높이를 맞춤(12-09 사용자 "두 칸 높이 맞춰라", radar.css subgrid)
   function card(t, i) {
     const why = t.why ? (t.why.link === "" ? `<span class="rd-why">${esc(t.why.title)}</span>` : `<a class="rd-why" href="${/^https?:\/\//i.test(t.why.link || "") ? esc(t.why.link) : "radar.html"}" target="_blank" rel="noopener">${esc(t.why.title)}</a>`) : `<span class="rd-why rd-why0"></span>`;
