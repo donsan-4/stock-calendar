@@ -68,7 +68,41 @@ async function blsObs(id) {
   })());
   return blsMemo.get(id);
 }
+// 12-23 사용자 "pce 실시간으로 바로 나올 수 있게", "뜨자마자 캡처해서 글 쓸 거임": PCE 묶음은 발표 기관(BEA) 보도자료 페이지에서 바로 읽음(FRED는 늦게 올라옴)
+//  안전장치: 보도자료의 발표일(EMBARGOED 줄)이 일정 날짜와 같고, 표의 마지막 달이 발표 전달일 때만 값을 씀. 하나라도 다르면 null(화면은 '–' 그대로)
+const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const BEA_ROW = { "Core PCE Price Index m/m": "PCE price index excluding food and energy", "PCE Price Index m/m": "PCE price index", "Personal Income m/m": "Current-dollar personal income", "Personal Spending m/m": "Current-dollar PCE" };
+export const isBea = (n) => !!BEA_ROW[n];
+const beaMonth = (d) => { const m = +d.slice(5, 7) - 2, y = +d.slice(0, 4); return m < 0 ? [MON[11], y - 1] : [MON[m], y]; };
+export const beaUrl = (d) => { const [m, y] = beaMonth(d); return `https://www.bea.gov/news/${d.slice(0, 4)}/personal-income-and-outlays-${m.toLowerCase()}-${y}`; };
+export function parseBea(html, d) {
+  const T = String(html).replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, "|").replace(/&nbsp;|&#160;/g, " ").replace(/&minus;|&#8722;|\u2212/g, "-").split("|").map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const day = `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}, ${d.slice(0, 4)}`;
+  if (!new RegExp(`EMBARGOED UNTIL[^]{0,120}?${day}`, "i").test(T.join(" "))) return null; // 다른 날 보도자료
+  const h = T.findIndex((s) => /percent change from preceding month/i.test(s));
+  if (h < 0) return null;
+  let i = h + 1; const months = [];
+  while (MON.includes(T[i])) months.push(T[i++]);
+  if (!months.length || months.at(-1) !== beaMonth(d)[0]) return null;
+  const out = {};
+  for (const [n, row] of Object.entries(BEA_ROW)) {
+    const r = T.findIndex((s, k) => k >= i && s.toLowerCase() === row.toLowerCase());
+    if (r < 0) continue;
+    const v = [];
+    for (let k = r + 1; /^-?\d+\.\d+$/.test(T[k] || ""); k++) v.push(T[k]);
+    if (v.length === months.length) out[n] = `${(+v.at(-1) + 0).toFixed(1)}%`; // 칸 수가 달 수와 다르면 안 씀
+  }
+  return Object.keys(out).length ? out : null;
+}
+export async function beaActual(d) {
+  // ?t= : BEA가 '없는 페이지' 답도 1분 묵혀 줘서 매번 새 주소로
+  const r = await fetch(`${beaUrl(d)}?t=${Date.now()}`, { headers: { "User-Agent": "Mozilla/5.0 (donsan market bot)" }, signal: AbortSignal.timeout(8000) });
+  if (r.status === 404) return null; // 아직 안 올라옴
+  if (!r.ok) throw new Error(`BEA ${r.status}`);
+  return parseBea(await r.text(), d);
+}
 async function fredActual(x, key) {
+  if (isBea(x.n)) try { const v = (await beaActual(x.d))?.[x.n]; if (v) { x.as = "bea"; return v; } } catch (e) { console.warn(`[美 지표] ${e.message}`); }
   const f = FR.find((r) => r[0] === x.n);
   if (!f) return null;
   const before = await asOf(f[1], dayBefore(x.d), key);
@@ -153,7 +187,7 @@ const EF_KO = { "CPI m/m": "전월비", "CPI y/y": "전년비", "Core CPI m/m": 
   "Non-Farm Employment Change": "비농업 고용", "Unemployment Rate": "실업률", "Average Hourly Earnings m/m": "시간당 임금 전월비", "PCE Price Index m/m": "전월비", "PCE Price Index y/y": "전년비", "Core PCE Price Index m/m": "근원 전월비", "Core PCE Price Index y/y": "근원 전년비",
   "Personal Income m/m": "개인소득", "Personal Spending m/m": "개인소비", "Retail Sales m/m": "전월비", "Core Retail Sales m/m": "근원 전월비", "Unemployment Claims": "청구 건수" };
 const efNum = (s) => { const m = String(s || "").replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
-const etMs = (d, hm) => { for (const off of [4, 5]) { const t = Date.parse(`${d}T${hm}:00-0${off}:00`); const e = etParts(t); if (e.d === d && e.hm === hm) return t; } return Date.parse(`${d}T${hm}:00-05:00`); };
+export const etMs = (d, hm) => { for (const off of [4, 5]) { const t = Date.parse(`${d}T${hm}:00-0${off}:00`); const e = etParts(t); if (e.d === d && e.hm === hm) return t; } return Date.parse(`${d}T${hm}:00-05:00`); };
 export function econFlash(flash, econ, now = Date.now()) {
   if (!econ?.list?.length) return flash;
   const groups = new Map();

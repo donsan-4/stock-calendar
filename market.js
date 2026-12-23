@@ -398,5 +398,17 @@
   try { const c = JSON.parse(localStorage.getItem(MK) || "null"); if (c?.d && Date.now() - c.at < 12 * 36e5) render(c.d); } catch {}
   load();
   setInterval(() => document.visibilityState === "visible" && load(), 60 * 1000);
+  // 12-23 사용자 "뜨자마자 캡처해서 글 쓸 거임": PCE 발표 시각부터 15분 동안, 실제 값이 빌 때만 7초마다 새 자료가 올라왔는지 봄(번호가 바뀐 때만 파일을 받음)
+  const etTs = (d, t) => [4, 5].map((o) => Date.parse(`${d}T${t}:00-0${o}:00`)).find((x) => new Date(x).toLocaleTimeString("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit" }) === t);
+  const waiting = () => (lastData?.econ?.list || []).some((x) => { if (x.a || !x.t || !/PCE Price|^Personal /.test(x.n)) return false; const late = Date.now() - etTs(x.d, x.t); return late >= 0 && late < 15 * 60e3; });
+  let seenSha = "", quick = false;
+  setInterval(async () => {
+    if (quick || !window.dsHead || document.visibilityState !== "visible" || !waiting()) return;
+    quick = true;
+    try {
+      const s = await window.dsHead("market-data", 5000);
+      if (s && s !== seenSha) { const d = await window.dsFile("market-data", "market.json"); seenSha = s; last = Date.now(); render(d); keep(d); }
+    } catch {} finally { quick = false; }
+  }, 7000);
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && load());
 })();
