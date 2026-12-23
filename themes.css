@@ -3,7 +3,10 @@
 :root[data-theme="dark"] .td-page { --b0: #4fb5a7; --b1: #d3a04a; --b2: #a08be0; --b3: #86b869; --b4: #cf86a6; --b5: #94a3af; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .td-page { --b0: #4fb5a7; --b1: #d3a04a; --b2: #a08be0; --b3: #86b869; --b4: #cf86a6; --b5: #94a3af; } }
 .td-page .brand { color: inherit; text-decoration: none; }
-.td-page main, .td-page .foot, .td-card { word-break: keep-all; overflow-wrap: anywhere; }
+.td-page main, .td-page .foot, .td-card { word-break: keep-all; overflow-wrap: break-word; }
+.td-p span { white-space: nowrap; }
+.td-p, .td-hub b, .td-note, .td-none, .td-h3 { text-wrap: balance; }
+.td-n a, .td-card p, .td-page .foot p { text-wrap: pretty; }
 .td-wrap { max-width: 980px; }
 .td-h { font-size: 22px; font-weight: 800; letter-spacing: -0.035em; margin-bottom: 12px; }
 .td-h span { font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--muted); margin-left: 4px; }
@@ -89,3 +92,4 @@
   .td-p { font-size: 13.5px; }
   .td-s { padding: 3px 5px; }
 }
+@media (max-width: 345px) { .td-p { padding: 6px 7px; font-size: 11.5px; } .td-side .td-s { font-size: 12px; } }

@@ -36,6 +36,10 @@
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // 긴 이름은 낱말 사이에서만 줄이 바뀌게(AST/스페이스/모바일, 한화에어로/스페이스)
+  const nm = (s) => esc(s).replace(/([가-힣A-Z])(?=에어로|스페이스모바일|테크놀로지|벤처투자|베스틸지주|머트리얼즈|첨단소재|전자재료|동양철관|하이메탈)/g, "$1<wbr>").replace(/(에어로|디펜스앤)(?=스페이스)|(스페이스)(?=모바일)/g, "$&<wbr>");
+  // 갈래 이름은 쉼표 뒤에서 먼저 줄이 바뀌게
+  const br = (s) => (s.includes(", ") ? s.split(", ").map((x, i, a) => `<span>${esc(x)}${i < a.length - 1 ? "," : ""}</span>`).join(" ") : nm(s));
   const DICT = window.THEME_DICT || [], IX = index(DICT, window.THEME_US), INFO = window.THEME_STOCK || {};
   const CODES = window.STOCK_CODES || {}, CODES2 = window.THEME_CODES || {};
   const HOME = DICT[0]?.n || "";
@@ -55,11 +59,22 @@
 
   // ── 마인드맵 ──
   let cur = null;
-  const leaf = (s) => `<li><button type="button" class="td-s${s.top ? " top" : ""}" data-s="${esc(s.name)}">${esc(s.name)}</button></li>`;
-  const side = (bs, cls, from) => `<div class="td-side ${cls}">${bs.map((b) => `<section class="td-b${b.soft ? " soft" : ""}" style="--c:var(--b${from.indexOf(b) % 6})"><h3>${b.go ? `<button type="button" class="td-p" data-t="${esc(b.go)}">${esc(b.name)}</button>` : `<span class="td-p">${esc(b.name)}</span>`}</h3><ul>${b.stocks.map(leaf).join("")}</ul></section>`).join("")}</div>`;
+  const leaf = (s) => `<li><button type="button" class="td-s${s.top ? " top" : ""}" data-s="${esc(s.name)}">${nm(s.name)}</button></li>`;
+  const side = (bs, cls, from) => `<div class="td-side ${cls}">${bs.map((b) => `<section class="td-b${b.soft ? " soft" : ""}" style="--c:var(--b${from.indexOf(b) % 6})"><h3>${b.go ? `<button type="button" class="td-p" data-t="${esc(b.go)}">${br(b.name)}</button>` : `<span class="td-p">${br(b.name)}</span>`}</h3><ul>${b.stocks.map(leaf).join("")}</ul></section>`).join("")}</div>`;
+  // 원 안 이름: 원을 넘지 않을 때까지 조금씩 작게
+  function fit(hub) {
+    const b = hub.firstElementChild, r = document.createRange();
+    b.style.fontSize = ""; r.selectNodeContents(b);
+    for (let f = parseFloat(getComputedStyle(b).fontSize); f > 10; f -= 0.5) {
+      const q = r.getBoundingClientRect();
+      if (Math.hypot(q.width, q.height) <= hub.offsetWidth - 10 && q.height <= hub.offsetHeight - 30) break;
+      b.style.fontSize = `${f - 0.5}px`;
+    }
+  }
   function draw() {
     const map = $("tdMap"), svg = map.querySelector("svg"), hub = map.querySelector(".td-hub");
     if (!svg || !hub) return;
+    fit(hub);
     const o = map.getBoundingClientRect(), h = hub.getBoundingClientRect();
     const cx = h.left + h.width / 2 - o.left, cy = h.top + h.height / 2 - o.top, r = h.width / 2;
     svg.setAttribute("viewBox", `0 0 ${o.width} ${o.height}`);
@@ -89,7 +104,7 @@
     } else bs = IX.stocks.get(x.name).map(({ theme, branch }) => ({ name: theme.name, go: theme.name, soft: branch.soft, stocks: branch.stocks.filter((s) => s.name !== x.name).slice(0, 6) }));
     cur = x;
     const [L, R] = split(bs);
-    $("tdMap").innerHTML = `<svg aria-hidden="true"></svg>${side(L, "l", bs)}<div class="td-mid"><div class="td-hub${x.name.length > 4 ? " long" : ""}"><b>${esc(x.name)}</b><span>${x.type === "theme" ? `${n}종목` : `${bs.length}갈래`}</span></div></div>${side(R, "r", bs)}`;
+    $("tdMap").innerHTML = `<svg aria-hidden="true"></svg>${side(L, "l", bs)}<div class="td-mid"><div class="td-hub${x.name.length > 4 ? " long" : ""}"><b>${nm(x.name)}</b><span>${x.type === "theme" ? `${n}종목` : `${bs.length}갈래`}</span></div></div>${side(R, "r", bs)}`;
     const t = x.type === "theme" && IX.themes.find((y) => y.name === x.name);
     $("tdNote").textContent = !t ? "이 종목과 엮인 테마, 미국 종목이에요. 이름을 누르면 전체가 펼쳐져요."
       : t.us ? `${t.none ? `${t.none} ` : ""}실선은 기사로 확인한 관계, 점선은 같은 업종이라 함께 움직이는 종목이에요.`
