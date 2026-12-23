@@ -103,7 +103,7 @@
     if (push) try { history.pushState(null, "", `?q=${encodeURIComponent(x.name)}`); } catch {}
   }
   // 재료 한 줄: 날짜 + 내용(누르면 기사)
-  const day = (s) => { const [y, m, d] = s.split("-"); return !y ? "" : `${y === (window.THEME_DICT_DAY || "").slice(0, 4) ? "" : `${y.slice(2)}.`}${+m}${d ? `.${+d}` : "월"}`; };
+  const day = (s) => s.split("-").join("."); // 2026-12-23 → 2026.12.23
   const news = (ms) => `<ul class="td-n">${ms.map(([d, t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener"><span>${esc(day(d))}</span>${esc(t)}</a></li>`).join("")}</ul>`;
   const row = (h, body, tag = "h4") => (body ? `<${tag} class="${tag === "h3" ? "td-h3" : ""}">${h}</${tag}>${body}` : "");
   const facts = (info, tag) => row("재료", info.m && news(info.m), tag)
@@ -170,8 +170,7 @@
   }
   const all = (us) => IX.themes.filter((t) => t.us === us).map((t) => `<button type="button" data-t="${esc(t.name)}" aria-pressed="false">${esc(t.name)}</button>`).join("");
   $("tdAll").innerHTML = all(false); $("tdUs").innerHTML = all(true);
-  const d = (window.THEME_DICT_DAY || "").split("-");
-  if (d.length === 3) $("tdDay").textContent = `${+d[1]}.${+d[2]} 기준`;
+  if (window.THEME_DICT_DAY) $("tdDay").textContent = `${day(window.THEME_DICT_DAY)} 기준`;
   fromUrl();
   addEventListener("popstate", fromUrl);
   new ResizeObserver(draw).observe($("tdMap"));

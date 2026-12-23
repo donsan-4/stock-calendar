@@ -27,7 +27,7 @@ test("미국 종목으로 검색하면 엮인 국내 종목, 납품과 같이 �
 test("재료·연관기업: 사전에 있는 종목만, 날짜와 링크가 맞는 모양", () => {
   for (const [n, x] of Object.entries(w.THEME_STOCK)) {
     assert.ok(ix.stocks.has(n), n);
-    for (const [d, t, u] of x.m || []) { assert.match(d, /^(\d{4}-\d\d(-\d\d)?)?$/, n); assert.ok(t && !/매수|추천|수혜/.test(t), n); assert.match(u, /^https?:\/\//, n); }
+    for (const [d, t, u] of x.m || []) { assert.match(d, /^\d{4}-\d\d(-\d\d)?$/, n); assert.ok(t && !/매수|추천|수혜/.test(t), n); assert.match(u, /^https?:\/\//, n); }
     for (const [k, r, u] of x.r || []) { assert.ok(k && r, n); assert.match(u, /^https?:\/\//, n); }
   }
   for (const t of ix.themes) for (const [, ss] of t.rel) for (const s of ss) assert.ok(ix.stocks.has(s), s);

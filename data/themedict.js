@@ -91,7 +91,7 @@ window.THEME_STOCK = {
   "인텔리안테크": { m: [["2026-12-18", "AST스페이스모바일용 지상 안테나 초도 물량 연내 납품", "https://www.newspim.com/news/view/20261218000629"]] },
   "제노코": { m: [["2026-02-24", "6G 저궤도 통신위성에 실릴 컴퓨터 개발", "https://www.finance-scope.com/article/view/scp202602240006"]], r: [["모회사", "한국항공우주", "https://www.finance-scope.com/article/view/scp202602240006"]] },
   "비나텍": { m: [["2025-05-21", "블룸에너지와 슈퍼커패시터 수출 계약", "https://www.jjan.kr/articleAmp/20250521580310"]] },
-  "LS ELECTRIC": { m: [["", "블룸에너지에 데이터센터용 배전반, 변압기 1,853억 공급계약", "https://datacenterdynamics.com/en/news/ls-electric-secures-138m-order-to-supply-switchgear-for-bloom-fuel-cells-at-pennsylvania-data-center"]] },
+  "LS ELECTRIC": { m: [["2026-10-13", "블룸에너지에 데이터센터용 배전반, 변압기 1,853억 공급계약", "https://core.asiae.co.kr/article/2026101309133334246"]] },
   "코세스": { m: [["2025-12-15", "블룸에너지와 전극 셀 자동화 장비 189억 계약", "https://view.asiae.co.kr/en/article/2025121510182814985"]] },
   "LS머트리얼즈": { m: [["2026-12-02", "미국 연료전지 회사에 울트라커패시터 첫 출하, 2028년 초까지 약 750억", "https://biz.heraldcorp.com/article/10956209"]] },
   "영광": { m: [["2026-12-02", "블룸에너지용 연료전지 프레임 5종으로 양산 확대", "https://www.datatooza.com/article/202612020949537680afd33d0cda_80"]] },

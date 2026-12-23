@@ -53,7 +53,7 @@
 /* 재료, 연관테마 */
 .td-n, .td-k { margin: 0; padding: 0; list-style: none; }
 .td-n a { display: flex; gap: 10px; padding: 7px 0; font-size: 14px; line-height: 1.45; color: var(--text); text-decoration: none; }
-.td-n span { flex: none; min-width: 38px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.td-n span { flex: none; min-width: 74px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .td-r { margin: 0; }
 .td-r div { display: flex; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
 .td-r dt { flex: none; width: 58px; padding: 5px 0; font-size: 13.5px; font-weight: 700; }
