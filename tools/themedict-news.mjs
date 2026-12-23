@@ -35,5 +35,7 @@ for (const n of want) {
   out[n] = items.sort((a, b) => (a[0] < b[0] ? 1 : -1)).slice(0, 40);
   await new Promise((s) => setTimeout(s, 150));
 }
+// 고를 때 보려고 실행 기록에도 남김(제목·링크·날짜뿐)
+for (const [n, x] of Object.entries(out)) if (x.length) console.log(`TD\t${JSON.stringify([n, x])}`);
 await mdWrite(OUT, JSON.stringify(out), `테마사전 기사 후보 ${Object.keys(out).length}종목`, UA);
 console.log(`끝: 검색 ${calls}회, 기사 있는 종목 ${Object.values(out).filter((x) => x.length).length}/${Object.keys(out).length}`);
