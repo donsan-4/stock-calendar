@@ -80,3 +80,13 @@ describe("kwView", () => {
     assert.equal((await kisView(c)).lv, "ok"); assert.deepEqual(c.seen, ["intraday/kis-view.json"]);
   });
 });
+
+describe("chain (이어달리기)", () => {
+  const ACTIVE = ["in_progress", "queued", "pending", "waiting", "requested"];
+  const { chain } = pickFns("relay/src/watch.js", ["chain"], { ACT: "https://x", ACTIVE, ago: (t, n) => `${Math.round((n - t) / 60e3)}분 전` });
+  const r = (status, start, end) => ({ status, conclusion: status === "completed" ? "success" : null, created_at: new Date(NOW - start * 60e3).toISOString(), updated_at: new Date(NOW - (end ?? 0) * 60e3).toISOString() });
+  const go = (rs) => chain("kis.yml")({ now: NOW, runs: async () => rs });
+  test("한 번짜리 실행이 먼저 끝나 있어도 이어달리기가 돌면 초록", async () => assert.equal((await go([r("completed", 23, 21), r("completed", 26, 24), r("in_progress", 29)])).lv, "ok"));
+  test("도는 게 없고 21분 전 끝났으면 빨강", async () => assert.equal((await go([r("completed", 60, 21)])).lv, "bad"));
+  test("7시간째 도는 실행은 빨강", async () => assert.equal((await go([r("in_progress", 420)])).lv, "bad"));
+});
