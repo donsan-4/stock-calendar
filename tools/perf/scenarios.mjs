@@ -148,6 +148,7 @@ for (const [id, path, name, sel, min] of [
   ["race", "/race.html", "실시간 주도주", "body", 100],
   ["disc", "/disclosure.html", "주요 공시", "body", 200],
   ["trend", "/trend.html", "뉴스 관심도", "body", 200],
+  ["themes", "/themes.html", "테마사전", "#tdMap", 100],
   ["pc", "/", "국장노트 PC", "body", 800],
 ]) {
   const { p, st, close } = await page({ pc: id === "pc" });

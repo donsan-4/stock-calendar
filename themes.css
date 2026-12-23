@@ -1,0 +1,102 @@
+/* 테마사전 (themes.html) — 색은 styles.css 토큰을 그대로 씀. --b0~5 = 가지 색 */
+.td-page { --b0: #2f8f83; --b1: #b07a1e; --b2: #7a62bd; --b3: #5b8c3e; --b4: #a8587c; --b5: #6b7a86; }
+:root[data-theme="dark"] .td-page { --b0: #4fb5a7; --b1: #d3a04a; --b2: #a08be0; --b3: #86b869; --b4: #cf86a6; --b5: #94a3af; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .td-page { --b0: #4fb5a7; --b1: #d3a04a; --b2: #a08be0; --b3: #86b869; --b4: #cf86a6; --b5: #94a3af; } }
+.td-page .brand { color: inherit; text-decoration: none; }
+.td-page main, .td-page .foot, .td-card { word-break: keep-all; overflow-wrap: break-word; }
+.td-p span { white-space: nowrap; }
+.td-p, .td-hub b, .td-note, .td-none, .td-h3 { text-wrap: balance; }
+.td-n a, .td-card p, .td-page .foot p { text-wrap: pretty; }
+.td-wrap { max-width: 980px; }
+.td-h { font-size: 22px; font-weight: 800; letter-spacing: -0.035em; margin-bottom: 12px; }
+.td-h span { font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--muted); margin-left: 4px; }
+
+.td-form { position: relative; z-index: 5; }
+.td-form > svg { position: absolute; left: 14px; top: 14px; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.td-form input { width: 100%; height: 46px; padding: 0 14px 0 40px; font: inherit; font-size: 16px; color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 14px; outline: 0; -webkit-appearance: none; appearance: none; }
+.td-form input:focus { border-color: var(--brand); }
+.td-form input::placeholder { color: var(--muted); }
+.td-sug { position: absolute; left: 0; right: 0; top: 50px; margin: 0; padding: 6px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.td-sug button { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 40px; padding: 0 10px; background: none; border: 0; border-radius: 9px; text-align: left; }
+.td-sug button:hover, .td-sug button:focus-visible { background: var(--surface-2); }
+.td-sug b { font-weight: 600; font-size: 14.5px; }
+.td-sug span { font-size: 12px; color: var(--muted); }
+.td-none { margin: 28px 0; text-align: center; color: var(--text-2); }
+
+/* 마인드맵: 왼쪽 가지 | 원 | 오른쪽 가지 */
+.td-map { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 112px minmax(0, 1fr); align-items: center; margin: 22px 0 14px; }
+.td-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.td-map path { fill: none; stroke-width: 1.2; stroke-linecap: round; opacity: .55; }
+.td-map path.s { stroke-dasharray: 3 5; }
+.td-map path.m { stroke-width: 2.4; opacity: .9; }
+.td-mid { display: flex; justify-content: center; position: relative; }
+.td-hub { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 84px; height: 84px; padding: 6px; border-radius: 50%; background: var(--brand); color: #fff; text-align: center; }
+.td-hub b span { font-size: inherit; opacity: 1; margin: 0; white-space: nowrap; }
+.td-hub b { font-size: 15.5px; font-weight: 800; line-height: 1.2; letter-spacing: -0.04em; }
+.td-hub.long b { font-size: 13.5px; }
+.td-hub span { font-size: 11px; opacity: .85; margin-top: 2px; }
+.td-side { display: flex; flex-direction: column; gap: 20px; position: relative; }
+.td-b h3 { margin: 0; font-size: inherit; line-height: 1; }
+.td-p { display: inline-block; padding: 6px 10px; font-size: 12.5px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--text); background: var(--surface); border: 1.5px solid var(--c); border-radius: 11px; }
+.soft .td-p { border-style: dashed; }
+.td-b ul { margin: 3px 0 0; padding: 0; list-style: none; }
+.td-s { padding: 5px 3px; background: none; border: 0; border-radius: 7px; font-size: 13px; line-height: 1.3; letter-spacing: -0.03em; color: var(--text-2); text-align: inherit; }
+.td-s.top { font-weight: 700; color: var(--text); }
+.td-s:hover, .td-s.on { background: var(--surface-3); color: var(--text); }
+.l { text-align: right; }
+.l ul { padding-right: 16px; }
+.r ul { padding-left: 16px; }
+.td-note { font-size: 12.5px; color: var(--muted); text-align: center; }
+
+.td-h3 { margin: 30px 0 10px; font-size: 16px; font-weight: 800; letter-spacing: -0.03em; }
+.td-all { display: flex; flex-wrap: wrap; gap: 6px; }
+.td-all button, .td-c-t button { height: 34px; padding: 0 12px; font-size: 13px; font-weight: 500; color: var(--text-2); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
+.td-all button:hover, .td-c-t button:hover { border-color: var(--line-strong); }
+.td-all button[aria-pressed="true"], .td-c-t button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+/* 재료, 연관테마 */
+.td-n, .td-k { margin: 0; padding: 0; list-style: none; }
+.td-n a { display: flex; gap: 10px; padding: 7px 0; font-size: 14px; line-height: 1.45; color: var(--text); text-decoration: none; }
+.td-n span { flex: none; min-width: 74px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.td-r { margin: 0; }
+.td-r div { display: flex; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
+.td-r dt { flex: none; width: 96px; }
+.td-r dt button { padding: 5px 0; background: none; border: 0; font-size: 13.5px; font-weight: 700; line-height: 1.35; letter-spacing: -0.03em; color: var(--text); text-align: left; }
+.td-r dt button:hover { color: var(--brand); }
+.td-r dt span { white-space: nowrap; }
+.td-r dd > span { padding: 5px 3px; font-size: 12.5px; color: var(--muted); }
+.td-r dd { margin: 0; }
+
+/* 종목 카드 */
+.td-card { position: fixed; z-index: 60; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(440px, calc(100% - 24px)); padding: 14px 16px 16px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 18px; box-shadow: var(--shadow); }
+.td-c-h { display: flex; justify-content: space-between; align-items: center; }
+.td-c-h b { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; }
+.td-x { width: 36px; height: 36px; margin: -6px -8px -6px 0; background: none; border: 0; font-size: 22px; line-height: 1; color: var(--muted); }
+.td-card p { margin-top: 4px; font-size: 14px; color: var(--text-2); }
+.td-card .td-d { font-size: 13px; color: var(--muted); }
+.td-d b { color: var(--text); }
+.td-c-b { max-height: min(46vh, 380px); margin-bottom: 14px; overflow-y: auto; overscroll-behavior: contain; }
+.td-card h4 { margin: 12px 0 2px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.td-k li { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: 14px; }
+.td-k span { flex: none; min-width: 74px; color: var(--muted); font-size: 13px; }
+.td-k .td-s, .td-k b { padding: 4px 0; font-size: 14px; font-weight: 600; color: var(--text); }
+.td-k a { margin-left: auto; padding: 6px 2px; font-size: 12px; color: var(--muted); }
+.td-c-t { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.td-c-t button { height: 32px; }
+.td-go { display: block; padding: 11px; text-align: center; font-size: 14px; font-weight: 700; color: var(--text); background: var(--surface-3); border-radius: 12px; text-decoration: none; }
+
+/* 넓은 화면: 원 → 갈래 → 종목이 바깥으로 */
+@media (min-width: 760px) {
+  .td-map { grid-template-columns: minmax(0, 1fr) 210px minmax(0, 1fr); margin: 30px 0 18px; }
+  .td-hub { width: 116px; height: 116px; }
+  .td-hub b { font-size: 20px; } .td-hub.long b { font-size: 16px; } .td-hub > span { font-size: 12.5px; }
+  .td-b { display: flex; align-items: center; gap: 44px; }
+  .l .td-b { flex-direction: row-reverse; }
+  .td-b h3 { flex: none; max-width: 150px; }
+  .td-b ul { margin: 0; }
+  .l ul, .r ul { padding: 0; }
+  .td-p { font-size: 13.5px; }
+  .td-s { padding: 3px 5px; }
+}
+@media (max-width: 345px) { .td-p { padding: 6px 7px; font-size: 11.5px; } .td-side .td-s { font-size: 12px; } }
+@media (min-width: 760px) and (max-width: 900px) { .td-map { grid-template-columns: minmax(0, 1fr) 160px minmax(0, 1fr); } .td-b { gap: 30px; } }

@@ -3854,3 +3854,12 @@ html.ug-lock, html.ug-lock body { overflow: hidden; }
 
 /* 12-22 아이폰 앱(html.ds-ios)에서는 미장노트 beta 배지도 숨김: 애플 심사 지침 2.2(베타는 스토어 X). 웹·안드로이드는 그대로 */
 .ds-ios .beta { display: none !important; }
+
+/* 테마사전 칩(12-23): 주도테마 탭 맨 위 한 줄. 첫 화면 끝에 실시간 주도테마 빨간 바가 그대로 보이게 조회순위 줄 높이에서 그만큼 뺌 */
+#detail .td-chip { display: flex; height: 38px; margin: 6px 0 -4px; padding: 0 12px; gap: 7px; }
+#detail .td-chip .qk-ic { width: 16px; height: 16px; }
+#detail .td-chip .qk-t { font-size: 14px; font-weight: 700; color: var(--text); }
+#detail .td-chip .qk-n { font-size: 13px; font-weight: 400; color: var(--muted); }
+#detail .td-chip + .vr { margin-top: 0; }
+#detail .td-chip ~ .vr .vr-list li { height: clamp(31px, calc((100svh - 394px) / var(--vr-rows, 10)), 54px); }
+@media (max-width: 720px) { #detail .td-chip .qk-n { justify-content: flex-end; } } /* 12-23 사용자 "오른쪽에 붙일까". PC는 줄이 길어 이름과 너무 벌어져서 그대로 */

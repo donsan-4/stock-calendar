@@ -196,6 +196,7 @@ export const TREE = [
       { id: "radar", name: "실시간 레이더", run: page("/radar.html") },
       { id: "disc", name: "주요 공시", run: page("/disclosure.html") },
       { id: "trend", name: "뉴스 관심도", run: page("/trend.html") },
+      { id: "themes", name: "테마사전", run: page("/themes.html") },
     ] },
     { id: "users", name: "접속", items: [
       { id: "live", name: "지금 접속(최근 2분 안 기기)", run: async (c) => {

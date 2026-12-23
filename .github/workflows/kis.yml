@@ -92,6 +92,7 @@ jobs:
           mkdir -p .kis
           if [ -z "$KIS_APP_KEY" ]; then echo "KIS_APP_KEY 시크릿이 아직 없어 건너뜀 (이어달리기도 멈춤)"; echo "nokey=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ "$MODE" = themehist ]; then node tools/themehist.mjs $NAMES; exit 0; fi
+          if [ "$MODE" = themedict ]; then node tools/themedict-news.mjs "$NAMES"; exit $?; fi   # 테마사전 빈 재료 칸 기사 후보(20시 이후에만, 한 번에 600회까지)
           if [ "$MODE" = radarnews ]; then node tools/radarnews.mjs $NAMES; exit 0; fi
           if [ "$MODE" = autotheme ]; then if [ -n "$NAMES" ]; then node tools/autotheme.mjs test "$NAMES"; else node tools/autotheme.mjs; fi; exit 0; fi
           if [ "$MODE" = warnpred ]; then node tools/kis.mjs warnpred $NAMES; exit $?; fi   # names 비우면 지금 가격, 'final' 오늘 종가, 'test 20261209' 그날 거꾸로 확인(안 보냄)
