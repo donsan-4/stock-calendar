@@ -3862,3 +3862,4 @@ html.ug-lock, html.ug-lock body { overflow: hidden; }
 #detail .td-chip .qk-n { font-size: 13px; font-weight: 400; color: var(--muted); }
 #detail .td-chip + .vr { margin-top: 0; }
 #detail .td-chip ~ .vr .vr-list li { height: clamp(31px, calc((100svh - 394px) / var(--vr-rows, 10)), 54px); }
+@media (max-width: 720px) { #detail .td-chip .qk-n { justify-content: flex-end; } } /* 12-23 사용자 "오른쪽에 붙일까". PC는 줄이 길어 이름과 너무 벌어져서 그대로 */
