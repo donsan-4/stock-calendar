@@ -9,7 +9,7 @@ import { htmlText, parseRss, pickToday, parseRadar } from "../tools/infostock.mj
 import { toKst, findPublished } from "../tools/newsdates.mjs";
 import { parseList } from "../tools/newsrecall.mjs";
 process.env.RADAR_NO_MAIN = "1"; // import 때 수집이 돌지 않게
-const { hubTheme, pick, open, ownFeature, strippable } = await import("../tools/radarnews.mjs");
+const { hubTheme, pick, open, ownFeature, strippable, sure } = await import("../tools/radarnews.mjs");
 
 const et = (s) => Date.parse(s); // ISO + 오프셋
 
@@ -177,6 +177,12 @@ describe("radarnews 뗀 기사 다음 기사로·자기 [특징주] 지키기", 
     assert.ok(strippable("라온시큐어", xg));
     assert.ok(strippable("비에이치아이", { title: "비에이치아이 5.97% 상승, 계약 2529억원으로 정정" }));
     assert.equal(ownFeature("LS", "[특징주] LS에코에너지, 희토류주 동반 급등"), false);
+  });
+  test("뗀 적 있는 종목은 요약에만 나온 기사를 규칙만으로 안 붙임", () => {
+    const ball = { title: "프로야구 FA 총액 역대 최고 돌파", desc: "두산은 3명을 계약했다", link: "ball", pub: at("12:00") };
+    assert.equal(sure(pick("두산", [ball], D), ["x"]), null);
+    assert.equal(sure(pick("두산", [ball], D), []).link, "ball");
+    assert.equal(sure(pick("라온시큐어", [pqc], D), ["xg"]).link, "pqc");
   });
   test("사람·인포스탁이 고정한 기사, 기사 없는 종목은 안 뗌", () => {
     assert.equal(strippable("인터엑스", { title: "아무 기사", fix: 1 }), false);

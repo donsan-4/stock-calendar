@@ -115,6 +115,8 @@ export function ownFeature(name, title) {
   return !!nm && new RegExp(`^\\s*\\[[^\\]]{0,12}특징주[^\\]]{0,6}\\]\\s*['"‘“]?${reEsc(nm)}(?:은|는|이|가|도|의)?(?![가-힣A-Za-z0-9])`).test(String(title || ""));
 }
 export const open = (name, items, nb = []) => (nb?.length ? items.filter((it) => !nb.includes(it.link) || ownFeature(name, it.title)) : items);
+// 한 번 뗀 적 있는 종목은 요약에만 이름이 나온 기사(via "d")를 규칙만으로 붙이지 않고 Claude 판정 후보로만 넘김(12-23 다시 돌려 보니 두산에 프로야구 기사가 붙음)
+export const sure = (p, nb = []) => (p?.via === "d" && nb?.length ? null : p);
 // 점검이 뗄 기사 고르기: 재료 기사가 있고 사람·인포스탁 고정(fix)이 아니고 자기 [특징주] 기사가 아닌 것만
 export const strippable = (name, c) => !!c?.title && !c.fix && !ownFeature(name, c.title);
 
@@ -158,7 +160,7 @@ async function sweep(day, cache, now, names = []) {
   for (const n of names) {
     if (cache[n]?.title || ETF.test(n)) continue;
     const nm = n.replace(/\d?우[B-C]?$/, "");
-    const p = pick(nm, open(nm, today, cache[n]?.nb), day); // 점검이 뗀 남의 기사는 빼고(12-15)
+    const p = sure(pick(nm, open(nm, today, cache[n]?.nb), day), cache[n]?.nb); // 점검이 뗀 남의 기사는 빼고(12-15)
     if (!p) continue;
     cache[n] = { t: now, ...p, ...(cache[n]?.nb ? { nb: cache[n].nb } : {}) };
     viaD++;
@@ -176,6 +178,7 @@ async function main() {
   if (src?.date !== day) { console.log(`${day} 장중 자료 없음 — 건너뜀`); return; }
   const OUT = `intraday/radar-news-${day}.json`;
   const cache = (await ghRead(OUT)) || {};
+  const before = Object.fromEntries(Object.entries(cache).map(([n, v]) => [n, JSON.stringify(v)])); // dry 때 달라진 종목만 보여 줌
   // 레이더에 들어갈 종목: 그날 스냅샷 전체에서 한 번이라도 대금 상위였던 오른 종목 + 등락률 상위 중 대금 300억↑ (대금 큰 순)
   const best = new Map();
   for (const sn of src.snaps || []) {
@@ -215,6 +218,7 @@ async function main() {
         const pp = pick(par, open(par, await news(`"${par}"`), nb), day, true);
         if (pp) { CAND.set(nm, (CAND.get(par) || []).map((it) => ({ ...it, parent: par }))); p = { ...pp, via: "p", parent: par }; }
       }
+      p = sure(p, nb);
       cache[n] = p ? { t: now, ...p, ...(nb.length ? { nb } : {}) } : cache[n]?.title ? { ...cache[n], t: now } : { t: now, ...(nb.length ? { nb } : {}) }; // 다시 찾다 못 찾으면 앞서 찾은 재료 유지
       console.log(`${n} → ${p ? `${p.th || "-"} · ${p.title}` : "못 찾음"}`);
       touched.add(n);
@@ -233,7 +237,7 @@ async function main() {
   try { await judge(day, now, cache, [...touched], info, DRY || !GH); } catch (e) { console.log(`Claude 판정 실패(규칙 결과 유지): ${e.message}`); }
   try { await themeJudge(day, now, src, cache, DRY || !GH); } catch (e) { console.log(`테마 공통 재료 실패: ${e.message}`); }
   try { await groupJudge(day, now, src, cache, DRY || !GH); } catch (e) { console.log(`그날 재료 묶음 실패: ${e.message}`); }
-  if (DRY) for (const n of touched) console.log(`결과 ${n}: ${cache[n]?.title ? `${cache[n].th || "-"} · ${cache[n].w || "(한 줄 없음)"} · ${cache[n].title} · ${cache[n].link}` : "빈칸"}`);
+  if (DRY) for (const n of Object.keys(cache).filter((k) => JSON.stringify(cache[k]) !== before[k])) console.log(`결과 ${n}: ${cache[n]?.title ? `${cache[n].th || "-"} · ${cache[n].w || "(한 줄 없음)"} · ${cache[n].title} · ${cache[n].link}` : "빈칸"}`);
   if (DRY || !GH) { console.log("(업로드 생략)"); return; }
   await ghWrite(OUT, JSON.stringify(cache), `레이더 뉴스 ${day} ${now}`);
 }
@@ -276,7 +280,7 @@ async function judge(day, now, cache, names, info, dry) {
 - 제목이 "..."나 "…"로 잘렸으면 잘린 뒤를 짐작하지 마. 늘었는지 줄었는지(개선, 증가, 감소 등)는 제목이나 요약(sum)에 그 말이 보일 때만 써(12-23 삼표시멘트 "영업이익 32% ..."는 실제로 32% 감소였는데 '개선'으로 씀).
 JSON만: {"r":[{"n":"종목","a":번호또는-1,"s":번호또는-1,"th":"테마"|null,"fit":1~3,"w":"한 줄"}]}`;
   const user = JSON.stringify({ day, themes: [...new Set([...THEME_NAMES, ...themesToday])], stocks, shared });
-  const res = await askJson("레이더 재료 판정", sys, user, 2500);
+  const res = await askJson("레이더 재료 판정", sys, user, 8000); // 12-23: 2,500이면 15종목 답이 잘려(JSON 없음) 판정이 통째로 버려짐
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   if (!res?.r?.length) { console.log("Claude 판정 없음 — 규칙 결과 유지"); return; }
