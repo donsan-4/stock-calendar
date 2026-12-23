@@ -99,3 +99,6 @@ describe("STOCK_TODAY_W 종목 재료 줄", () => {
     assert.doesNotMatch(x.news.w, /개선/);
   });
 });
+
+// 12-24 사용자 "한텍 원전": 옛 기록(전쟁·석유/가스)보다 먼저
+test("12-24 한텍 = 원전", () => assert.equal(lock("한텍", "2026-12-24"), "원전"));
