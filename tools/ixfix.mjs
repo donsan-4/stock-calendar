@@ -48,3 +48,35 @@ export function prevFromBars(r5, curMs) {
 }
 export const pickPrev = (yahooPrev, barPrev) => barPrev == null ? yahooPrev : yahooPrev != null && Math.abs(yahooPrev / barPrev - 1) <= PREV_GAP ? yahooPrev : barPrev;
 export const dayKey = (ms, off) => dayNo(ms, off || 0);
+
+// 야후 일봉에 하루가 통째로 빠지면 등락률이 이틀 치로 합쳐짐(12-24: 12-22 봉이 없어 반도체 ETF 가 실제로는 올랐는데 -3.06%, 비트코인 ETF 는 내렸는데 +5.54%)
+//  gapDays = 최근 일봉 사이(마지막 봉과 현재가 날짜 사이 포함)에 빠진 평일. 공휴일일 수도 있으니 fillDaily 가 15분봉이 있는 날만 채움
+export function gapDays(r) {
+  const ts = r?.timestamp || [], cl = r?.indicators?.quote?.[0]?.close || [], m = r?.meta || {}, off = m.gmtoffset || 0;
+  const days = ts.map((t, i) => cl[i] == null ? null : dayNo(t * 1000, off)).filter((d) => d != null);
+  if (!days.length) return [];
+  const end = Math.max(days.at(-1), m.regularMarketTime ? dayNo(m.regularMarketTime * 1000, off) : 0), have = new Set(days), out = [];
+  for (let d = Math.max(days[0], end - 7) + 1; d < end; d++) if (!have.has(d) && bizGap(d - 1, d) === 1) out.push(d);
+  return out;
+}
+// 빠진 날을 5일 15분봉으로 채운 새 일봉(종가 = 그날 마지막 봉, 거래량 = 합). 채울 것이 없으면 받은 그대로
+export function fillDaily(r, r5) {
+  const gaps = new Set(gapDays(r)), q5 = r5?.indicators?.quote?.[0] || {}, off = r5?.meta?.gmtoffset || 0, add = new Map();
+  (r5?.timestamp || []).forEach((t, i) => {
+    const d = dayNo(t * 1000, off);
+    if (!gaps.has(d) || q5.close?.[i] == null) return;
+    const x = add.get(d) || { t, o: q5.open?.[i] ?? q5.close[i], v: 0 };
+    x.c = q5.close[i]; x.v += q5.volume?.[i] || 0;
+    add.set(d, x);
+  });
+  if (!add.size) return r;
+  const q = r.indicators.quote[0], ac = r.indicators.adjclose?.[0]?.adjclose;
+  const rows = r.timestamp.map((t, i) => ({ t, o: q.open?.[i], c: q.close?.[i], v: q.volume?.[i], a: ac?.[i] })).filter((x) => !add.has(dayNo(x.t * 1000, off)));
+  for (const x of add.values()) {
+    const n = rows.find((y) => y.t > x.t && y.c > 0 && y.a > 0) || rows.findLast((y) => y.t < x.t && y.c > 0 && y.a > 0);
+    rows.push({ ...x, a: n ? x.c * (n.a / n.c) : x.c }); // 분배금 반영 비율은 옆 봉과 같게
+  }
+  rows.sort((a, b) => a.t - b.t);
+  const col = (k) => rows.map((x) => x[k] ?? null);
+  return { ...r, timestamp: col("t"), indicators: { ...r.indicators, quote: [{ ...q, open: col("o"), close: col("c"), volume: col("v"), high: undefined, low: undefined }], ...(ac ? { adjclose: [{ adjclose: col("a") }] } : {}) } };
+}

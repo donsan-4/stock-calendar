@@ -78,6 +78,9 @@ const freqOf = (n) => (n >= 10 ? "m" : n >= 3 ? "q" : n === 2 ? "h" : "y");
 const addDays = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 const addMonths = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCMonth(x.getUTCMonth() + n); return x.toISOString().slice(0, 10); };
 
+// 국장 주식 배당락 → 입금 어림(날): 12월 결산 = 4월 중순, 1~2월 배당락(결산 배당 기준일을 늦춘 금융지주 등) = 주총 뒤 4월, 삼성전자 분기 = 두 달 뒤(5·8·11월 말), 그 밖 = 30일
+export const krGap = (code, ex) => { const m = ex.slice(5, 7); return m === "12" ? 105 : m === "01" || m === "02" ? 50 : code === "005930" ? 59 : 30; };
+
 export function divStats(sym, name, dv, price, today, gap0 = null) {
   dv = [...dv].sort((a, b) => (a.ex < b.ex ? 1 : -1)); // 최근 것이 앞
   const yAgo = addDays(today, -365);
@@ -95,6 +98,9 @@ export function divStats(sym, name, dv, price, today, gap0 = null) {
     // 지난해 같은 달 배당락일이 있으면 그 '일'에 맞춤
     const ly = past.find((x) => x.ex.slice(0, 7) === addMonths(ex, -12).slice(0, 7));
     if (ly) ex = addMonths(ly.ex, 12);
+    // 반기 배당은 간격이 6개월이 아닌 회사가 많음(기업은행 3월·7월, 12-23: 1월 배당락 210원으로 뜸) → 지난해 이맘때 다음 회차를 그대로
+    const h2 = f === "h" ? past.filter((x) => x.ex > addDays(last.ex, -345) && x.ex < last.ex).at(-1) : null;
+    if (h2) ex = addMonths(h2.ex, 12);
     while (ex <= today) ex = addMonths(ex, step);
     if (/-(01-01|12-25|07-04)$/.test(ex)) ex = addDays(ex, 1); // 미국 휴장일(새해, 성탄, 독립기념일)이면 다음 날
     const wd = new Date(ex + "T12:00:00Z").getUTCDay(); // 예상일이 주말이면 가까운 평일로
@@ -102,7 +108,7 @@ export function divStats(sym, name, dv, price, today, gap0 = null) {
     const gap = last.pay ? Math.round((Date.parse(last.pay) - Date.parse(last.ex)) / 864e5) : gap0;
     let pay = gap != null && gap >= 0 && gap < 60 ? addDays(ex, gap) : "";
     while (pay && (/-(01-01|12-25|07-04)$/.test(pay) || [0, 6].includes(new Date(pay + "T12:00:00Z").getUTCDay()))) pay = addDays(pay, 1); // 예상 입금일이 주말·휴장일이면 다음 평일(12-23: 토요일 입금으로 뜸)
-    nx = { ex, pay, est: 1 };
+    nx = { ex, pay, est: 1, ...(h2 ? { a: r3(h2.a) } : {}) };
   }
   // 지급 달(포트 짤 때 '몇 월에 들어오나'): 지급일 없으면 배당락 달
   // 월배당은 12달 모두(배당락이 달 끝·초에 걸려 한 달이 빠져 보이던 것, 12-15 JEPI 1월)
@@ -125,7 +131,7 @@ export function divStats(sym, name, dv, price, today, gap0 = null) {
 
 // prev = 이전 market.json usdiv. 12시간 안이면 그대로
 // 계산 방식을 바꾸면 VER을 올림 → 12시간 기다리지 않고 바로 다시 받음
-const VER = 5;
+const VER = 6;
 export async function usDiv(prev, now = Date.now()) {
   if (prev?.v === VER && prev?.at && now - prev.at < 12 * 36e5 && (prev.list?.some((x) => x.m === "kr") || now - (prev.kt || 0) < 36e5)) return prev; // 국장이 없으면 1시간마다 다시 시도
   const today = etDay(now), old = new Map((prev?.list || []).map((x) => [x.s, x]));
@@ -161,7 +167,7 @@ export async function usDiv(prev, now = Date.now()) {
     } catch (e) { console.warn(`[미장 배당] ${sym}: ${e.message}`); if (old.has(sym)) list.push(old.get(sym)); }
   }
   console.log(`[미장 배당] ${list.length}/${DIV_ETF.length}개, 지급일(나스닥) ${nq}개, stockanalysis ${yc}개`);
-  // 국장: 야후 배당 이벤트(배당락일, 원). 입금일 자료가 없어 어림: 주식은 12월 배당락(결산) = 105일 뒤(4월 중순), 그 밖 = 30일 뒤, ETF는 4일 뒤 → pe:1
+  // 국장: 야후 배당 이벤트(배당락일, 원). 입금일 자료가 없어 어림: 주식은 krGap, ETF는 4일 뒤 → pe:1
   const kToday = kstDay(now);
   let kn = 0;
   for (const [code, name] of KR_DIV) {
@@ -170,7 +176,7 @@ export async function usDiv(prev, now = Date.now()) {
       // ETF 분배금은 기준일(배당락 다음 영업일) 뒤 2영업일쯤 입금 → 배당락 + 4일(주말이면 월요일). 12-15 KODEX 월배당이 3월 지급으로 보이던 것
       const etf = /^(TIGER|SOL|KODEX|ACE|RISE|PLUS|KBSTAR|HANARO|KOSEF|ARIRANG)\b/.test(name);
       const kPay = (ex) => {
-        if (!etf) return addDays(ex, ex.slice(5, 7) === "12" ? 105 : 30);
+        if (!etf) return addDays(ex, krGap(code, ex));
         let d = addDays(ex, 4); const w = new Date(d + "T12:00:00Z").getUTCDay();
         if (w === 6) d = addDays(d, 2); else if (w === 0) d = addDays(d, 1);
         return d;
