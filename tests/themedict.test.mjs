@@ -70,3 +70,17 @@ test("연관테마: 자기 자신과 미국 종목은 빼고, 2종목 이상 겹
   }
 });
 test("로, 으로", () => { assert.deepEqual(["방산", "반도체", "철강", "의료AI", "화장품", "2차전지"].map(ro), ["방산으로", "반도체로", "철강으로", "의료AI로", "화장품으로", "2차전지로"]); });
+test("별칭 표(themedict-names.js)가 사전과 같음", () => {
+  const n = {}; vm.runInNewContext(read("data/themedict-names.js"), { window: n });
+  const want = {}, seen = new Set(), norm = g.ThemeDict.norm;
+  for (const t of w.THEME_DICT) for (const k of [t.n, ...t.n.split(","), ...t.k].map(norm)) if (k && !seen.has(k)) { seen.add(k); (want[t.n] ||= []).push(k); }
+  assert.deepEqual(JSON.parse(JSON.stringify(n.THEME_NAMES)), Object.fromEntries(Object.entries(want).map(([k, v]) => [k, v.join(" ")])));
+});
+test("실시간 카드 이름 → 사전 테마, 사전에 없으면 링크 없음", () => {
+  const src = read("radar-live.js"), a = src.indexOf("  const DICT_FIX"), b = src.indexOf("  window.rdDictOf");
+  assert.ok(a > 0 && b > a);
+  const c = { window: {} }; vm.runInNewContext(read("data/themedict-names.js"), c); vm.runInNewContext(`${src.slice(a, b)}\nwindow.f = dictOf;`, c);
+  const f = c.window.f;
+  for (const [k, v] of [["양자암호/보안", "정보보안"], ["원전", "원전"], ["희토류/광물", "희토류"], ["우주항공", "우주항공"], ["반도체 대형주", "반도체"], ["반도체 소부장", "반도체"], ["전선/전력설비", "전력설비, 전선"], ["AI·소프트웨어", "AI, 소프트웨어"], ["증권·금융", "증권"], ["중국소비·여행", "여행, 항공"], ["화장품·소비재", "화장품"], ["건설", "건설, 재건"], ["창투사", "퓨리오사AI, 리벨리온"], ["신규상장주", ""], ["개별 이슈", ""], ["", ""]]) assert.equal(f(k), v, k);
+  for (const n of w.THEME_DICT.map((t) => t.n)) assert.equal(f(n), n);
+});

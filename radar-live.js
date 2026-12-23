@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261223-sp";
+  const V = "20261223-dl";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -81,10 +81,26 @@
     if (!was) { const th = li.closest(".rd-card")?.dataset.th || ""; const x = { name: n, th: (window.RD_TH_ALL || {})[n] || "" }; li.classList.add("tp-open"); b.setAttribute("aria-expanded", "true"); li.insertAdjacentHTML("beforeend", thPop(x, th)); }
     const box = document.getElementById("rdLive"); if (box) html = box.innerHTML;
   });
+  // 카드 테마 이름 → 테마사전(12-23 이용자 제안 "테마이름 누르면 테마사전으로"). 이름이 사전과 달라도(양자암호/보안, 증권·금융) 별칭으로 찾고, 없으면(신규상장주) 링크 없음
+  const DICT_FIX = { "양자암호/보안": "정보보안", "시스템통합(SI)": "AI, 소프트웨어" }; // 양자암호/보안 카드는 보안주가 대부분
+  let dictMap = null;
+  function dictOf(name) {
+    if (!dictMap) { dictMap = new Map(); for (const [n, ks] of Object.entries(window.THEME_NAMES || {})) for (const k of ks.split(" ")) dictMap.set(k, n); }
+    const nz = (s) => s.toLowerCase().replace(/[\s·,./()&-]/g, "");
+    const n = String(name || "").replace(/\s*(대형주|소부장|관련주|테마)$/, "");
+    if (DICT_FIX[n] && dictMap.size) return DICT_FIX[n];
+    for (const k of [n, ...n.split(/[/·,]/)]) { const hit = dictMap.get(nz(k)); if (hit) return hit; }
+    return "";
+  }
+  window.rdDictOf = dictOf; // 시험용
+  function thName(name) {
+    const d = dictOf(name);
+    return d ? `<a class="rd-dl" href="themes.html?q=${encodeURIComponent(d)}" aria-label="${esc(name)}, 테마사전에서 관련 종목 보기"><b>${esc(name)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>` : `<b>${esc(name)}</b>`;
+  }
   // 카드는 늘 세 칸(머리·재료·종목): 나란히 놓인 두 카드의 칸 높이를 맞춤(12-09 사용자 "두 칸 높이 맞춰라", radar.css subgrid)
   function card(t, i) {
     const why = t.why ? (t.why.link === "" ? `<span class="rd-why">${esc(t.why.title)}</span>` : `<a class="rd-why" href="${/^https?:\/\//i.test(t.why.link || "") ? esc(t.why.link) : "radar.html"}" target="_blank" rel="noopener">${esc(t.why.title)}</a>`) : `<span class="rd-why rd-why0"></span>`;
-    return `<article class="rd-card${i === 0 ? " top" : ""}${t.mega ? " mega" : ""}${t.ipo && !t.why ? " nowhy" : ""}" data-th="${esc(t.name)}" style="--tc:${t.mega ? "var(--line-strong)" : tc(t.name)}"><div class="rd-h"><b>${esc(t.name)}</b><span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks, t.name)}</div></article>`;
+    return `<article class="rd-card${i === 0 ? " top" : ""}${t.mega ? " mega" : ""}${t.ipo && !t.why ? " nowhy" : ""}" data-th="${esc(t.name)}" style="--tc:${t.mega ? "var(--line-strong)" : tc(t.name)}"><div class="rd-h">${thName(t.name)}<span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks, t.name)}</div></article>`;
   }
   // 테마 수급(12-08 사용자 "카드 밑 바, 순매수 빨강 순매도 파랑" → "한 화면(카드 안)에 하지 말고"): 카드 아래 따로 한 칸
   //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
