@@ -13,10 +13,11 @@
 // 환경 변수: KIS_APP_KEY, KIS_APP_SECRET (GitHub Secrets), GH_TOKEN, REPO, KIS_TOKEN_FILE(토큰 캐시, 암호화 저장)
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { afterAmt } from "./kwalign.mjs";
 import { mdJson, mdWrite, mdList } from "./md.mjs";
 import { logText, logList } from "./logrepo.mjs";
 import { kwFresh, kwAlign } from "./kwalign.mjs";
-import { closePath, encrypt, packClose, rowsFromBars } from "./closeall.mjs";
+import { closePath, encrypt, fixClose, keepClose, packClose, rowsFromBars } from "./closeall.mjs";
 
 const HOST = "https://openapi.koreainvestment.com:9443";
 const KEY = process.env.KIS_APP_KEY, SECRET = process.env.KIS_APP_SECRET;
@@ -543,11 +544,17 @@ async function close(dry = false) {
   const all = await multiPrice(list);
   if (all.length < list.length * 0.9) throw new Error(`시세 ${all.length}/${list.length}종목만 받음 — 기록 안 함`);
   const MIN = 100;
-  const top_rate = all.filter((x) => x.amt_eok >= MIN).sort((a, b) => b.ret - a.ret).slice(0, 40);
-  const top_amount = [...all].sort((a, b) => b.amt_eok - a.amt_eok).slice(0, 40);
+  // 16:00부터는 현재가가 시간외 값이라 등락률을 정규장 종가로 고정: 15:40~16:00에 만든 첫 기록(reg)을 지킴
+  //  (당일 일봉도 그날 밤까지는 시간외 값이라 못 씀, 12-23 22:50 확인: 두산에너빌리티 일봉 +10.21%, KRX 종가 +7.71%)
+  const prev = dry ? null : await ghRead(`movers/kis-${day}.json`), hm = kHM();
+  const kept = prev?.date === day && prev.reg ? keepClose(prev, all) : null;
+  let reg = kept ? prev.reg : hm >= "15:30" && hm < "16:00" ? "first" : "";
+  if (!reg && !dry) console.log("16시 전 첫 기록이 없어 등락률이 시간외 값일 수 있음 — 다음 날 새벽 closebars로 바로잡을 것");
+  const top_rate = kept ? kept.top_rate : all.filter((x) => x.amt_eok >= MIN).sort((a, b) => b.ret - a.ret).slice(0, 40);
+  const top_amount = kept ? kept.top_amount : [...all].sort((a, b) => b.amt_eok - a.amt_eok).slice(0, 40);
   const m = await marketAmt();
   const out = {
-    date: day, source: "kis", made: kstNow().toISOString().slice(0, 19), min_amt_eok: MIN, n_stocks: all.length,
+    date: day, source: "kis", made: kstNow().toISOString().slice(0, 19), min_amt_eok: MIN, n_stocks: all.length, ...(reg ? { reg } : {}),
     top_rate, top_amount, market_amt_eok: { KOSPI: m.KOSPI, KOSDAQ: m.KOSDAQ },
     note: "한국투자 전 종목 시세(주권, ETF·ETN·스팩·리츠 제외) 기준 · KRX 정규장",
   };
@@ -560,7 +567,7 @@ async function close(dry = false) {
   await ghWrite(`movers/kis-${day}.json`, text, `한투 장마감 ${day}`);
   await ghWrite("movers/kis-latest.json", text, `한투 장마감 ${day}`);
   // 전 종목 종가(암호화) — 장마감 특징테마 표 쓰기용. 실패해도 장마감 기록은 그대로
-  try { await ghWrite(closePath(day), encrypt(JSON.stringify(packClose(day, all))), `전 종목 종가 ${day} (암호화)`); } catch (e) { console.log(`전 종목 종가 실패: ${e.message}`); }
+  if (!kept) try { await ghWrite(closePath(day), encrypt(JSON.stringify(packClose(day, all))), `전 종목 종가 ${day} (암호화)`); } catch (e) { console.log(`전 종목 종가 실패: ${e.message}`); }
   await appendMarket(day, m);
   console.log(`장마감 ${day}: ${all.length}/${list.length}종목 · 대금 1위 ${top_amount[0]?.name} ${Math.round(top_amount[0]?.amt_eok || 0).toLocaleString()}억 · 등락 1위 ${top_rate[0]?.name} ${top_rate[0]?.ret}% · 코스피 ${m.KOSPI.toLocaleString()}억 코스닥 ${m.KOSDAQ.toLocaleString()}억`);
 }
@@ -569,16 +576,24 @@ async function close(dry = false) {
 async function closebars(arg = "") {
   const [from, to] = arg.trim().split(/\s+/);
   if (!/^\d{8}$/.test(from) || !/^\d{8}$/.test(to || "")) throw new Error("closebars: '시작일 끝일'(YYYYMMDD) 필요");
-  const pre = ymd8(new Date(Date.parse(dash(from) + "T00:00:00Z") - 14 * 864e5)), all = await masterCached(), days = {};
+  const pre = ymd8(new Date(Date.parse(dash(from) + "T00:00:00Z") - 14 * 864e5)), all = await masterCached(), days = {}, list = [];
   let fail = 0;
   await pool(all, 8, async (x) => {
-    try { for (const [d, r] of Object.entries(rowsFromBars(x, await dailyBars(x.code, pre, to), from))) (days[d] ||= []).push(r); } catch { fail++; }
+    try { const bars = await dailyBars(x.code, pre, to); list.push({ x, bars }); for (const [d, r] of Object.entries(rowsFromBars(x, bars, from))) (days[d] ||= []).push(r); } catch { fail++; }
   });
   if (fail > all.length * 0.1) throw new Error(`일봉 실패 ${fail}/${all.length} — 기록 안 함`);
   for (const d of Object.keys(days).sort()) {
     const day = dash(d);
     await ghWrite(closePath(day), encrypt(JSON.stringify(packClose(day, days[d]))), `전 종목 종가 ${day} (암호화)`);
     console.log(`전 종목 종가 ${day}: ${days[d].length}종목`);
+    // 화면이 읽는 장마감 기록(movers/kis-날짜)도 정규장 종가로 바로잡음. 대금은 그대로
+    const file = await ghRead(`movers/kis-${day}.json`);
+    if (!file?.top_rate || day === kDay()) continue; // 당일 일봉은 시간외 값이 섞여 다음 날부터 바로잡음
+    const fx = fixClose(file, list), was = new Map([...file.top_amount, ...file.top_rate].map((x) => [x.code, x.ret]));
+    const diff = [...new Map([...fx.top_amount, ...fx.top_rate].map((x) => [x.code, x])).values()].filter((x) => was.has(x.code) && Math.abs(was.get(x.code) - x.ret) >= 0.3);
+    await ghWrite(`movers/kis-${day}.json`, JSON.stringify(fx, null, 1), `한투 장마감 ${day} 정규장 종가로 바로잡음`);
+    if ((await ghRead("movers/kis-latest.json"))?.date === day) await ghWrite("movers/kis-latest.json", JSON.stringify(fx, null, 1), `한투 장마감 ${day} 정규장 종가로 바로잡음`);
+    console.log(`장마감 기록 ${day}: 등락률 ${diff.length}종목 바로잡음 · ${diff.slice(0, 5).map((x) => `${x.name} ${was.get(x.code)}→${x.ret}`).join(", ")}`);
   }
 }
 
@@ -600,7 +615,7 @@ async function viewRank() {
 }
 
 // ── NXT 애프터마켓(15:40~20:00) 레이더 자료 (12-08 사용자 "넥장도 해야지", "다 넥장 nxt krx 다 돌아야돼") → intraday/kis-after.json
-//    대금 = KRX 정규장 마감 대금(kis-latest 마지막 스냅샷) + NXT 오늘 누적 대금 전체(프리·정규 시간·애프터) = KRX+NXT 통합. 'after'(애프터 유입 합)만 NXT 누적 − 처음 본 값 base0
+//    대금 = 지금 KRX 누적 + 지금 NXT 누적(프리·정규 시간·애프터) = KRX+NXT 통합(kwalign.mjs afterAmt). 'after'(애프터 유입 합)만 NXT 누적 − 처음 본 값 base0
 //    등락률·현재가 = NXT 현재(NXT에 없는 종목은 KRX 마감 값 그대로). 고가·시가·저가 막대는 정규장 값.
 //    kis-latest(종목압축·거래대금 줄)는 안 건드림. 앱 레이더는 kis-latest 뒤에 이 파일 스냅샷을 이어 붙여 씀
 async function asnap() {
@@ -616,21 +631,19 @@ async function asnap() {
   for (const r of nx) if (!names.has(r[0])) names.set(r[0], r[1]);
   const codes = [...names.keys()];
   const nxp = new Map((await multiPrice(codes.map((code) => ({ code })), "NX")).map((x) => [x.code, x]));
-  // KRX 목록에 없던 종목(NXT 순위에서 새로 들어온 것)은 KRX 마감 대금·등락률을 따로 받음
-  const miss = codes.filter((c) => !krx.has(c));
-  const krp = new Map(miss.length ? (await multiPrice(miss.map((code) => ({ code })), "J")).map((x) => [x.code, x]) : []);
+  // KRX 누적 대금은 모든 종목을 다시 받음(kis-latest 대금은 이미 NXT가 든 통합이라 더하는 바탕으로 못 씀). 목록에 없던 종목은 등락률·고가도 여기서
+  const krp = new Map((await multiPrice(codes.map((code) => ({ code })), "J")).map((x) => [x.code, x]));
   const prev = await ghRead("intraday/kis-after.json");
-  const data = prev && prev.date === day ? prev : { date: day, source: "kis NXT after (KRX 마감 + NXT 오늘 누적 = 통합)", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], base0: {}, snaps: [] };
+  const data = prev && prev.date === day ? prev : { date: day, source: "kis NXT after (KRX 누적 + NXT 누적 = 통합)", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], base0: {}, snaps: [] };
   const rows = [];
   for (const code of codes) {
     const k = krx.get(code), q = nxp.get(code), j = krp.get(code);
     const nAmt = q?.amt_eok || 0;
     if (q && !(code in data.base0)) data.base0[code] = nAmt;
-    const kAmt = k ? k[3] : j?.amt_eok || 0;
     const live = q && q.close > 0;
     const rate = live ? q.ret : k ? k[2] : j?.ret ?? 0;
     // 12-17 사용자(안랩 KRX 3,805억 + NXT 3,822억 = 통합 7,627억인데 앱엔 4천억대): NXT 낮 거래(프리+정규 시간)까지 다 더해 KRX+NXT 통합 대금으로
-    rows.push([code, names.get(code), rate, r1(kAmt + (q ? nAmt : 0)), k?.[4] ?? j?.high_ret ?? null, k?.[5] ?? null, k?.[6] ?? null, live ? q.close : k?.[7] ?? j?.close ?? null]);
+    rows.push([code, names.get(code), rate, r1(afterAmt({ last: k?.[3], krx: j?.amt_eok > 0 ? j.amt_eok : null, nxt: nAmt, base: data.base0[code] })), k?.[4] ?? j?.high_ret ?? null, k?.[5] ?? null, k?.[6] ?? null, live ? q.close : k?.[7] ?? j?.close ?? null]);
   }
   // 12-20 사용자 "키움 메인으로 통일": 애프터도 키움 서버(통합, 20시까지 1분) 값이 3분 안쪽이면 대금·등락률(NXT 현재) 키움 값으로, 키움에만 있는 종목은 더함
   let kwal = null;

@@ -5,7 +5,7 @@
   const DEMO = /[?&]demo=1/.test(location.search);
   const SRC = DEMO ? "data/trend-demo.json" : "https://raw.githubusercontent.com/donsan-4/stock-calendar/trend-data/trend.json";
   const HOT_RATIO = 1.5, HOT_MIN = 10;
-  const PRE_RATIO = 1.5, PRE_MIN = 3; // 장전 기사: 평소(최근 7거래일 장전 평균)의 1.5배·3건 이상이면 카드로
+  const PRE_RATIO = 1.5, PRE_MIN = 6, PRE_FLOOR = 3; // 장전 기사: 평소(최근 7거래일 장전 평균)의 1.5배·6건 이상이면 카드로. 평소가 3건 미만이면 3건으로 보고 나눔(12-23: 평소 0건인 테마가 기사 5건에 '5.0배')
   const DOD_MIN = 5; // 전날 24시간 기사가 이보다 적으면 전날 대비를 %가 아니라 건수 차이(+20건)로
   const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
   const $ = (id) => document.getElementById(id);
@@ -41,7 +41,7 @@
     const cur = k.preLive && p[k.preLive] != null ? k.preLive : keys[keys.length - 1];
     const past = keys.filter((d) => d < cur).slice(-7).map((d) => p[d]);
     const base = past.length >= 3 ? past.reduce((a, b) => a + b, 0) / past.length : null;
-    return { date: cur, n: p[cur], live: cur === k.preLive, base, ratio: base != null ? p[cur] / Math.max(base, 1) : null };
+    return { date: cur, n: p[cur], live: cur === k.preLive, base, ratio: base != null ? p[cur] / Math.max(base, PRE_FLOOR) : null };
   }
   const pctTxt = (v) => v == null ? "–" : `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`;
   const ratioTxt = (v) => v == null ? "–" : `${v.toFixed(1)}배`;
@@ -148,7 +148,7 @@
     if (preDate) $("trPreWhen").textContent = `${md(preDate)}(${wd(preDate)}) 장 시작 전${pres.some((x) => x.p.live && x.p.date === preDate) ? " · 지금까지" : ""}`;
     $("trPreRow").innerHTML = preHot.map(({ s, p }) => `<button class="tr-hot-card" data-open="${s.k.id}">
         <span class="tr-hot-name">${esc(s.k.name)}</span>
-        <span class="tr-hot-ratio">평소의 <b>${p.ratio.toFixed(1)}배</b></span>
+        <span class="tr-hot-ratio">${p.base < PRE_FLOOR ? `평소보다 <b>+${nf(Math.round(p.n - p.base))}건</b>` : `평소의 <b>${p.ratio.toFixed(1)}배</b>`}</span>
         <span class="tr-hot-n"><span>장전 ${nf(p.n)}건</span><i>·</i><span>평소 ${nf(Math.round(p.base * 10) / 10)}건</span></span>
       </button>`).join("");
 

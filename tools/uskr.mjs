@@ -48,16 +48,16 @@ export function flows(stat, spy) {
   return out.sort((a, b) => b.pct - a.pct);
 }
 
-// market.json us.kr = { d, at, n, f }. 미국 날짜마다 한 번만 받고, 빠진 종목이 많으면 30분 뒤 다시
+// market.json us.kr = { v, d, at, n, f }(v 2 = 빠진 일봉을 채운 값, 그 전 판은 새로 계산). 미국 날짜마다 한 번만 받고, 빠진 종목이 많으면 30분 뒤 다시
 export async function usKr(chart, prev, d, now = Date.now()) {
   if (!d || inUsSession(now)) return prev || null;
   const syms = [...new Set(PAIRS.flatMap((p) => p.s))];
-  if (prev?.d === d && (prev.n >= syms.length * 0.9 || now - prev.at < 30 * 60e3)) return prev;
+  if (prev?.d === d && prev.v === 2 && (prev.n >= syms.length * 0.9 || now - prev.at < 30 * 60e3)) return prev;
   const stat = {};
   const one = async (s) => { try { const x = dayStat(await chart(s, "3mo", "1d"), d); if (x) stat[s] = x; } catch (e) { console.warn(`[미장→국장] ${s}: ${e.message}`); } };
   await one("SPY");
   if (!stat.SPY) return prev || null;
   for (let i = 0; i < syms.length; i += 8) await Promise.all(syms.slice(i, i + 8).map(one));
   const n = syms.filter((s) => stat[s]).length;
-  return { d, at: now, n, f: flows(stat, stat.SPY.pct) };
+  return { v: 2, d, at: now, n, f: flows(stat, stat.SPY.pct) };
 }

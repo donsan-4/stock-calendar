@@ -265,6 +265,7 @@
     el.style.fontSize = "";
     for (let f = parseFloat(getComputedStyle(el).fontSize) - 0.5; el.scrollWidth > el.clientWidth && f >= 8; f -= 0.5) el.style.fontSize = f + "px";
   }
+  const eunNeun = (w) => { const c = String(w || "").trim().charCodeAt(String(w || "").trim().length - 1) - 0xac00; return c >= 0 && c < 11172 ? (c % 28 ? "은" : "는") : "은(는)"; };
   function result(live) {
     const st = SIM.st;
     const conf = Object.keys(st).filter((c) => st[c].max === 5).sort((a, b) => st[a].cm - st[b].cm);
@@ -274,7 +275,7 @@
     return `<h4>${dLabel(D.date)} 마감 (NXT 20:00 포함)</h4><div class="h">오늘의 경기 결과</div>`
       + live.slice(0, 3).map((x, i) => `<div class="row" style="border-left:5px solid ${tcol(x.c)}"><div><div class="rk">${i + 1}등${TH(x.c) ? " · " + esc(TH(x.c)) : ""}</div><div class="n">${x.r >= 29.5 ? '<span class="up">상</span>' : ""}${esc(D.names[x.c])}</div><div style="margin-top:4px">${badge(x.c, x.a, SIM.m)}</div></div><div class="m"><em${x.r < 0 ? ' class="dn"' : ""}>${sg(x.r)}</em><br>${fmtA(x.a)}</div></div>`).join("")
       + (ar.length ? `<div class="tm">오늘 돈이 간 테마</div><div class="tb">${ar.map((a) => `<i style="width:${(a[1] / tot) * 100}%;background:${TC[a[0]] || "#c4c7cc"}"></i>`).join("")}</div><div class="tl">${ar.map((a) => `<span style="color:${TC[a[0]] || "#c4c7cc"}">■</span> <b>${esc(a[0])}</b> ${fmtA(a[1])}`).join("&nbsp;&nbsp;")}</div>` : "")
-      + `<div class="note">20%+2,000억 돌파 순서: ${conf.map((c) => esc(D.names[c]) + " " + fmtT(st[c].cm)).join(", ") || "없음"}${nn.length ? "<br>" + nn.join(", ") + "은 상장 첫날이라 순위에서 뺌" : ""}</div>`;
+      + `<div class="note">20%+2,000억 돌파 순서: ${conf.map((c) => esc(D.names[c]) + " " + fmtT(st[c].cm)).join(", ") || "없음"}${nn.length ? "<br>" + nn.join(", ") + eunNeun(D.names[[...D.isNew].pop()]) + " 상장 첫날이라 순위에서 뺌" : ""}</div>`;
   }
 
   // ── 자료 받기 ─────────────────────────────

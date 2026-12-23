@@ -134,7 +134,10 @@ const ACTIVE = ["in_progress", "queued", "pending", "waiting", "requested"];
 // 이어달리기 워크플로: 맨 위 실행이 돌고 있거나 막 끝났으면 살아 있음
 function chain(wf, gapMin = 15) {
   return async (c) => {
-    const rs = await c.runs(wf);
+    const all = await c.runs(wf);
+    // 한 번짜리 수동 실행(kis.yml run-name '(한 번: …)')은 빼고 이어달리기만 봄. 안 빼면 거짓 '끊김'이 뜨거나, 진짜 끊겼는데 한 번짜리가 돌아 초록으로 가려짐
+    const relay = all.filter((x) => !/\(한 번: /.test(x.display_title || ""));
+    const rs = relay.length ? relay : all;
     const u = `${ACT}/${wf}`;
     if (!rs.length) return { lv: "bad", v: "실행 기록 없음", fix: "Actions에서 Run workflow", u };
     // 한 번짜리 수동 실행(kis.yml radarnews 등)이 이어달리기보다 나중에 끝나 있으면 rs[0]만 봐선 '끊김'으로 잘못 뜸(12-23) → 도는 실행이 있으면 그걸 봄
@@ -285,6 +288,7 @@ export const TREE = [
         const u = (await perfData(c)).run ? `https://github.com/${REPO}/actions/runs/${(await perfData(c)).run}` : `${ACT}/perf.yml`;
         return !bad.length ? { lv: "ok", v: `${(p.results || []).length}개 시나리오 통과` } : { lv: "bad", v: `실패: ${bad.map((r) => r.name + (r.checks || []).filter((x) => !x.ok).map((x) => `(${x.name})`).join("")).join(", ").slice(0, 160)}`, fix: "실행 기록에서 실패한 시나리오 확인", u };
       } },
+      { id: "t-theme", name: "주도테마 묶음·기사 점검", run: async (c) => themeCheck((await perfData(c))?.perf) },
     ] },
     { id: "speed", name: "속도·버벅임(느린 폰 기준)", items: [
       perfItem("kr-load", "국장노트 첫 화면", "load", "tbt"),
@@ -474,6 +478,15 @@ export async function noteVisit(req, env, ctx, isHead) {
 
 // 테스트 결과(perf-data 브랜치 latest.json, .github/workflows/perf.yml 이 하루 한 번 올림)
 const perfData = (c) => (c._perf ||= c.raw("perf-data", "latest.json").then((t) => (t ? JSON.parse(t) : null)).catch(() => null));
+// 1분시황 주도테마 카드(12-23): 남의 테마 종목·안 맞는 기사·겹친 기사가 마지막 점검에 걸렸는지. 걸린 것은 화면에서 이미 빠져 있어 노랑
+function themeCheck(perf) {
+  const r = (perf?.results || []).find((x) => x.id === "kr-theme");
+  if (!r) return { lv: "off", v: "결과 없음" };
+  if (!r.ok) return { lv: "bad", v: `실패: ${(r.checks || []).filter((x) => !x.ok).map((x) => x.name).join(", ")}`, fix: "app.js rxCheck·themeReacts 확인" };
+  const s = r.skip || [];
+  return s.length ? { lv: "warn", v: `${r.day} ${s.length}건 걸러 냄: ${s.join(" / ").slice(0, 160)}`, fix: "화면에선 이미 빠짐. 그날 표(leaders.js)나 종목 테마(SECTOR_FIX)가 맞는지 확인" }
+    : { lv: "ok", v: `${r.day} 걸린 것 없음` };
+}
 const PLIM = { load: 3000, tab: 300, tbt: 600 };
 function perfItem(id, name, kind, tk) {
   return { id: `t-${id}`, name, run: async (c) => {

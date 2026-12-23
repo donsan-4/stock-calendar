@@ -106,6 +106,12 @@ function cpuFrom(profile) {
   add({ id: "kr-load", name: "국장노트 첫 화면(느린 폰)", ms: load, fcp: nav.fcp, tbt: tbtOf(a), longMax: Math.max(0, ...a),
     ok: !st.errs.length && body > 800, checks: [check("JS 오류 없음", !st.errs.length, st.errs[0]), check("본문이 채워짐", body > 800, body)] });
 
+  // 12-23 사용자 "다음부터 그런 실수 안 하게": 마지막 장마감 주도테마 카드에 남의 종목·안 맞는 기사가 들어올 뻔했는지(app.js rxCheck). 걸린 것은 화면에서 이미 빠짐
+  const rx = await p.evaluate(() => (window.rxCheck ? window.rxCheck() : null)).catch((e) => ({ err: String(e.message).slice(0, 160) }));
+  const arts = (rx?.themes || []).flatMap((t) => t.arts);
+  add({ id: "kr-theme", name: "주도테마 묶음·기사 점검", day: rx?.day, skip: rx?.skip || [], themes: rx?.themes || [],
+    ok: !!rx && !rx.err && new Set(arts).size === arts.length, checks: [check("점검이 돎", !!rx && !rx.err, rx?.err), check("같은 기사가 두 번 안 나옴", new Set(arts).size === arts.length)] });
+
   const TABS = [["brief", "1분시황", "#tabbar [data-tab=brief]"], ["index", "지수·수급"], ["news", "당일뉴스"], ["leaders", "주도테마"], ["events", "일정이슈"]];
   for (const [tab, name] of TABS) {
     await lt(p);
