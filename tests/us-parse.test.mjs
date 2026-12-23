@@ -9,7 +9,7 @@ import { htmlText, parseRss, pickToday, parseRadar } from "../tools/infostock.mj
 import { toKst, findPublished } from "../tools/newsdates.mjs";
 import { parseList } from "../tools/newsrecall.mjs";
 process.env.RADAR_NO_MAIN = "1"; // import 때 수집이 돌지 않게
-const { hubTheme, pick } = await import("../tools/radarnews.mjs");
+const { hubTheme, pick, open, ownFeature, strippable } = await import("../tools/radarnews.mjs");
 
 const et = (s) => Date.parse(s); // ISO + 오프셋
 
@@ -155,6 +155,33 @@ describe("radarnews.hubTheme 시장이 부르는 'OO 관련주'", () => {
   test("고유 이름", () => { assert.equal(hubTheme("리벨리온 관련주 급등"), "리벨리온"); assert.equal(hubTheme("[특징주] 화신, 보스턴다이나믹스 수혜주 부각"), "보스턴다이나믹스"); });
   test("흔한 낱말(AI·반도체·관련 등)·숫자 시작은 null", () => { assert.equal(hubTheme("AI 관련주 강세"), null); assert.equal(hubTheme("반도체 관련주"), null); assert.equal(hubTheme("2차전지 테마주"), null); assert.equal(hubTheme("3분기 관련주"), null); });
   test("낱말 없으면 null", () => { assert.equal(hubTheme("오늘 장"), null); assert.equal(hubTheme(null), null); });
+});
+
+// 12-23 사용자 "왜올랐는지는 니가 잘 서치해야지": 점검이 기사를 떼면 재료가 빈칸으로 남던 일
+describe("radarnews 뗀 기사 다음 기사로·자기 [특징주] 지키기", () => {
+  const D = "2026-12-23", at = (t) => `${D}T${t}`;
+  const xg = { title: "[특징주] 엑스게이트 주가 13% 급락…172만주 매도 계획", desc: "엔키화이트햇과 라온시큐어는 올랐다", link: "xg", pub: at("13:26") };
+  const pqc = { title: "라온시큐어, PQC 진단 전환 솔루션 출시", desc: "", link: "pqc", pub: at("09:46") };
+  test("뗀 기사(nb)는 고르기 전에 빠져 다음 기사가 뽑힘", () => {
+    assert.equal(pick("라온시큐어", open("라온시큐어", [xg], ["xg"]), D), null);
+    assert.equal(pick("라온시큐어", open("라온시큐어", [xg, pqc], ["xg"]), D).link, "pqc");
+  });
+  test("뗀 기사가 없으면 후보 그대로", () => assert.equal(open("라온시큐어", [xg, pqc]).length, 2));
+  test("자기 [특징주] 기사는 점검이 못 떼고, 이미 뗐어도 다시 씀", () => {
+    const own = "[특징주] 강원에너지, 원전 테마 매수세 유입에 급반등";
+    assert.ok(ownFeature("강원에너지", own));
+    assert.equal(strippable("강원에너지", { title: own }), false);
+    assert.equal(open("강원에너지", [{ title: own, link: "kw" }], ["kw"]).length, 1);
+  });
+  test("남의 [특징주]·일반 기사·이름이 이어지는 다른 회사는 뗄 수 있음", () => {
+    assert.ok(strippable("라온시큐어", xg));
+    assert.ok(strippable("비에이치아이", { title: "비에이치아이 5.97% 상승, 계약 2529억원으로 정정" }));
+    assert.equal(ownFeature("LS", "[특징주] LS에코에너지, 희토류주 동반 급등"), false);
+  });
+  test("사람·인포스탁이 고정한 기사, 기사 없는 종목은 안 뗌", () => {
+    assert.equal(strippable("인터엑스", { title: "아무 기사", fix: 1 }), false);
+    assert.equal(strippable("인터엑스", {}), false);
+  });
 });
 
 describe("radarnews.pick 급등 종목의 그날 재료 기사", () => {
