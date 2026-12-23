@@ -3124,6 +3124,17 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
   .vr-h h3 { font-size: 15px; }
   .vr-h .vr-seg button { padding: 4px 7px; }
 }
+/* 12-23 '주가' 버튼이 붙어 세 칸 → 폰에선 '등락·대금·주가' 두 글자로 줄여 제목 줄이 안 넘치게 */
+.vr-h .vr-seg button i { font-style: normal; }
+@media (max-width: 480px) { .vr-h .vr-seg button i { display: none; } }
+/* 주가는 자리수가 길어(1,326,000) 숫자를 조금 좁혀 종목 이름 자리를 남김 */
+.vr-r.px { font-size: 11px; letter-spacing: -0.06em; }
+@media (max-width: 400px) {
+  .vr-h .vr-seg button { padding: 4px 6px; }
+  .vr-list li.lp { gap: 2px; }
+  .vr-list li.lp .vr-stk { font-size: 10px; letter-spacing: -0.08em; padding-left: 3px; padding-right: 3px; } /* 긴 이름 + 100만원 넘는 주가: 이름이 안 잘리게 */
+}
+@media (max-width: 380px) { .vr-h h3 { font-size: 14px; } #viewRank .vr-h { padding-left: 10px; } .vr-h .vr-seg button { padding: 4px 5px; } }
 
 /* iOS 26·27 홈 화면 앱: 상태바 아래 시스템 흐림(스크롤 엣지 블러)이 헤더를 덮는 문제.
    WebKit은 화면 맨 위 가운데(4px 아래)에 폭 넓은 fixed 요소가 있으면 흐림 대신 그 배경색으로 칠한다.

@@ -3,7 +3,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { pickFns } from "./_helpers.mjs";
 
-const { nxtTraded, fillPreRates } = pickFns("app.js", ["nxtTraded", "fillPreRates"]);
+const { nxtTraded, fillPreRates, viewPx } = pickFns("app.js", ["nxtTraded", "fillPreRates", "viewPx"]);
 const run = (row, { snaps = [], all = snaps, ex = [] } = {}) => {
   const rows = [{ code: "A", name: "가", ...row }];
   fillPreRates(rows, snaps, nxtTraded(all), new Map(ex));
@@ -33,5 +33,17 @@ describe("장전 조회순위 등락률", () => {
   test("등락률이 있으면 그대로", () => assert.equal(run({ rate: 4.7 }, { snaps: [kw("08:10", 1)] }), 4.7));
   test("채움 종목의 0은 최근 스냅샷 값으로", () => {
     assert.equal(run({ rate: 0, fill: 1 }, { snaps: [kw("08:05", 0), { t: "08:10", s: [["A", "가", 1.2, 30]] }] }), 1.2);
+  });
+});
+
+describe("조회순위 주가(viewPx): 화면 등락률과 같은 응답에서 온 주가만", () => {
+  const snaps = [{ t: "10:59", vpx: [["A", 1000, 1.5]] }, { t: "11:00", vpx: [["A", 1010, 2.51], ["B", 1326000, 0], ["C", 0, 3]] }];
+  const px = (code, rate, sn = snaps) => viewPx(sn)({ code, rate });
+  test("코드·등락률이 같으면 그 주가", () => { assert.equal(px("A", 2.51), 1010); assert.equal(px("A", 1.5), 1000); assert.equal(px("B", 0), 1326000); });
+  test("등락률이 다른 값(다른 시각·시장)이면 주가 없음", () => assert.equal(px("A", 2.4), null));
+  test("등락률이 '–'이거나 주가 0·없는 종목은 주가 없음", () => { assert.equal(px("B", null), null); assert.equal(px("C", 3), null); assert.equal(px("Z", 1), null); });
+  test("장전 예상체결은 예상가, 예전 모양(가격 없음)은 건너뜀", () => {
+    assert.equal(px("A", 2.5, [{ t: "08:35", vexp: [["A", 2.5, 5120]] }]), 5120);
+    assert.equal(px("A", 2.5, [{ t: "08:35", vexp: [["A", 2.5]] }]), null);
   });
 });

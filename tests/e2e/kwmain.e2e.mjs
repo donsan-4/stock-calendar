@@ -71,6 +71,24 @@ describe("키움 메인 장중(가짜 시세, 11:00)", () => {
     assert.equal(await firstView(page), "가짜종목31");
     await ctx.close();
   });
+  test("조회순위 '주가' 버튼: 자료에 주가가 있을 때만 보이고, 누르면 주가·다시 열어도 그대로", async () => {
+    const f = files("11:00", "11:00");
+    const old = await open(f);
+    await old.page.click('#tabbar button[data-tab="leaders"]'); await old.page.waitForTimeout(1200);
+    assert.equal(await old.page.locator("#viewRank [data-vramt]").count(), 2); // 주가 없는 자료(서버 반영 전)
+    await old.ctx.close();
+    for (const k of ["intraday/latest.json", "intraday/kw-tail.json"]) for (const sn of f[k].snaps) sn.vpx = sn.view.slice(1).map((r) => [r[0], 1326000, r[2]]);
+    const { ctx, page, errors } = await open(f);
+    await page.click('#tabbar button[data-tab="leaders"]'); await page.waitForTimeout(1200);
+    await page.click('#viewRank [data-vramt="2"]');
+    const nums = () => page.locator("#viewRank .vr-r").allTextContents();
+    assert.deepEqual((await nums()).slice(0, 2), ["–", "1,326,000"]); // 첫 종목은 주가가 안 온 경우
+    await page.reload(); await page.waitForSelector("#tabbar button[data-tab]"); await page.waitForTimeout(2000);
+    await page.click('#tabbar button[data-tab="leaders"]'); await page.waitForTimeout(1200);
+    assert.equal((await nums())[1], "1,326,000");
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
   test("조회순위: 키움·한투 같은 시각 → 키움", async () => {
     const { ctx, page } = await open(files("11:00", "11:00"));
     await page.click('#tabbar button[data-tab="leaders"]'); await page.waitForTimeout(1200);
