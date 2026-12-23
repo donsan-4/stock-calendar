@@ -3034,7 +3034,7 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 .ix-more { margin-top: 4px; }
 .ix-more summary { padding: 3px 2px; font-size: 11.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
 .ix-cp { gap: 5px; margin-top: 0; }
-.ix-cr { grid-template-columns: 26px 78px 1fr 44px; gap: 6px; }
+.ix-cr { grid-template-columns: 26px 78px 1fr 62px; gap: 6px; } /* 끝 칸 62px = '약한 정비례'(12-23) 한 줄 */
 .ix-cg { margin: 0; font-size: 11.5px; }
 .ix-cb { height: 8px; }
 .ix-cax { margin-bottom: -2px; }
