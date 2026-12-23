@@ -11,7 +11,7 @@ import { usBrief, usNewsSum } from "./usbrief.mjs";
 import { econCal, econFlash } from "./econcal.mjs";
 import { usFlash } from "./usflash.mjs";
 import { usDiv } from "./usdiv.mjs";
-import { freshQuote, useYahoo } from "./ixfix.mjs";
+import { freshQuote, useYahoo, prevFromBars, pickPrev, dayKey } from "./ixfix.mjs";
 
 // sym: Yahoo Finance 심볼, inv: 클릭 시 열리는 인베스팅닷컴 페이지, kind: 표시 방식
 const ITEMS = [
@@ -91,11 +91,29 @@ if (oldPath) {
   try { for (const it of JSON.parse(await readFile(oldPath, "utf8")).items || []) old[it.id] = it; } catch {}
 }
 
+// 전일 종가 확인(ixfix.mjs prevFromBars): 지수마다 거래일에 한 번만 5일 15분봉을 더 받고, 그날은 맞춘 값(pv)을 다시 씀
+const PREV_CHECK = new Set(["kospi", "kosdaq", "ixic", "spx", "dji", "sox", "n225", "hsi", "sse", "twii"]);
+async function fixPrev(it, def, meta) {
+  if (!it.time) return;
+  const d = dayKey(it.time, meta.gmtoffset), o = old[def.id]?.pv;
+  try {
+    const bar = o?.d === d ? o.p : prevFromBars(await chart(def.sym, "5d", "15m"), it.time);
+    if (bar == null) return; // 바로 앞 거래일 봉이 없음 → 야후 값 그대로, 다음 판에 다시
+    it.pv = { d, p: r4(bar) };
+    const prev = pickPrev(it.prev, bar);
+    if (prev === it.prev) return;
+    console.warn(`[고침] ${def.name}: 전일 종가 ${it.prev} → ${r4(prev)}`);
+    Object.assign(it, { prev: r4(prev), chg: r4(it.price - prev), pct: Math.round((it.price / prev - 1) * 1e4) / 100 });
+  } catch (e) { console.warn(`[실패] ${def.name} 전일 종가 확인: ${e.message}`); }
+}
+
 const items = [];
 let ok = 0;
 for (const def of ITEMS) {
   try {
-    items.push(toItem(def, await chart(def.sym)));
+    const r = await chart(def.sym), it = toItem(def, r);
+    if (PREV_CHECK.has(def.id)) await fixPrev(it, def, r.meta);
+    items.push(it);
     ok++;
   } catch (e) {
     console.warn(`[실패] ${def.name} (${def.sym}): ${e.message}`);
