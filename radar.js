@@ -425,6 +425,9 @@
       if (h?.w) return { title: h.w, link: h.link || "" };
       const x = mega.find((y) => y.news?.title && !y.news.via && y.news.title.includes(base(y.name)) && !/VI|주가\s*\d|\d+%\s*(급등|상승|강세)/.test(y.news.title));
       if (x) return { title: clean(x.news.title), link: x.news.link };
+      // 12-24: 간밤 미장 반도체가 근거인 줄(엔진 u)은 대형주에도 그대로 맞음
+      const rt = W.RADAR_THEME?.["반도체"];
+      if (rt?.u && rt.w) return { title: rt.w, link: rt.link || "" };
       const a = D.aw?.get("반도체");
       return a && !/약함|없음|뚜렷하지|불분명/.test(a) ? { title: a, link: "" } : null;
     };
