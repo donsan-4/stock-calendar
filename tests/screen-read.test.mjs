@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { extract, read } from "./_helpers.mjs";
-import { divStats } from "../tools/usdiv.mjs";
+import { divStats, krGap } from "../tools/usdiv.mjs";
 import { dropRepeats, repeats } from "../tools/usflash.mjs";
 
 const H = 36e5, b = (h, t, body = "") => ({ at: h * H, t, body });
@@ -42,4 +42,17 @@ test("배당: 예상 입금일이 주말이나 휴장일이면 다음 평일", (
   const h = (ex, pay) => ({ ex, pay, a: 0.5 });
   const r = divStats("SPYI", "", [h("2026-11-18", "2026-11-20"), ...Array.from({ length: 10 }, (_, i) => h(`2026-${String(i + 1).padStart(2, "0")}-20`, "")), h("2025-12-24", "2025-12-26")], 50, "2026-12-23");
   assert.deepEqual([r.nx.ex, r.nx.pay], ["2026-12-24", "2026-12-28"]);
+});
+test("국장 배당: 입금 달 어림(삼성전자 5·8·11·4월, 결산은 4월), 반기 배당은 지난해 다음 회차", () => {
+  const mo = (code, ex) => +new Date(Date.parse(ex) + krGap(code, ex) * 864e5).toISOString().slice(5, 7);
+  assert.deepEqual(["2026-03-30", "2026-06-29", "2026-09-29", "2025-12-29"].map((d) => mo("005930", d)), [5, 8, 11, 4]);
+  assert.deepEqual([mo("105560", "2026-02-26"), mo("105560", "2026-08-06")], [4, 9]);
+  const r = divStats("024110", "기업은행", [{ ex: "2026-07-30", pay: "", a: 210 }, { ex: "2026-03-30", pay: "", a: 1048 }, { ex: "2025-03-28", pay: "", a: 1065 }], 18710, "2026-12-23");
+  assert.deepEqual([r.nx.ex, r.nx.a], ["2027-03-30", 1048]);
+});
+test("테마사전: 같은 종목코드를 두 이름으로 담지 않음", () => {
+  const w = {}; new Function("window", read("data/themedict.js"))(w);
+  const own = {}, dup = [];
+  for (const [n, c] of Object.entries(w.THEME_CODES)) { if (own[c]) dup.push(`${own[c]}=${n}`); own[c] = n; }
+  assert.deepEqual(dup, []);
 });

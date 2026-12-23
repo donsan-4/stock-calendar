@@ -329,7 +329,6 @@ window.PREMARKET = {
   "2026-12-14": {
     news: [
       { theme: "반도체", title: "리벨리온에 450억 투자한 SV인베, '프로라타' 베팅 적중 [넘버스]", url: "https://www.bloter.net/news/articleViewAmp.html?idxno=658263", src: "블로터" },
-      { theme: "반도체", title: "미래에셋벤처투자 \"리벨리온 주식 600억원어치 취득\"", url: "https://news.nate.com/view/20260324n31310", src: "네이트 뉴스" },
       { theme: "전력·에너지", title: "현대건설, 불가리아 코즐로두이 원전 설계계약 확대···본계약 속도", url: "https://www.newsway.co.kr/news/view?ud=2026121310292656365", src: "뉴스웨이" },
       { theme: "증시·정책", title: "뉴욕증시, 유가급락 속 기술주 반발매수 유입…나스닥 1.1%↑(종합)", url: "https://www.yna.co.kr/view/AKR20261212009951072?input=1195m", src: "연합뉴스" },
       { theme: "증시·정책", title: "美 정부 셧다운 위기 모면…임시 예산안 막판 통과(종합)", url: "https://www.yna.co.kr/view/AKR20261212028351009", src: "연합뉴스" },
