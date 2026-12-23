@@ -1177,6 +1177,19 @@ function liftTitles(root) {
   const LINK_AMT_MIN = 500; // 선행 기사로 잇는 종목의 최소 거래대금(억)
   const RX_STOP = new Set(["소식에", "소식", "상승", "강세", "급등", "상한가", "기대감", "기대", "지속", "관련", "관련주", "일제히", "개별", "이슈로", "이슈", "추진", "통과", "공개", "확대", "따른", "영향", "등"]);
   const rxWords = (s) => [...new Set(String(s || "").replace(/[()·,'"“”‘’…]/g, " ").split(/\s+/).map((w) => w.replace(/(에|으로|로|의|과|와|및|에서)$/, "")).filter((w) => w.length >= 2 && !RX_STOP.has(w)))];
+  // 기사·테마의 성격(여러 개일 수 있음): 테마에 기사를 붙일 때 서로 맞는지 봄 (12-23 사용자 "뉴스 안 맞는다": 세종시/건설에 SMR 기사)
+  const RX_FAM = [
+    ["보안", /양자|보안|해킹|인증|암호|시큐/], ["전력", /전선|전력|변압기|송전|배전|케이블|전기설비/], ["원전", /원전|원자력|SMR/i],
+    ["핵융합", /핵융합/], ["초전도", /초전도/], ["로봇", /로봇|휴머노이드|액추에이터/], ["반도체", /반도체|HBM|파운드리|웨이퍼|D램|낸드|기판|MLCC/i],
+    ["2차전지", /2차전지|이차전지|배터리|리튬|양극재|음극재|전고체|ESS/], ["조선", /조선(?!일보)|선박|해운|잠수함/], ["방산", /방산|방위|미사일|탄약|잠수함/],
+    ["우주", /우주|위성|발사체|스페이스X|스타십/i], ["항공", /항공(?!우주)|LCC/], ["바이오", /바이오|제약|신약|임상|치료제|비만|의료|헬스케어/],
+    ["코인", /스테이블|지역화폐|결제|핀테크|가상자산|비트코인|코인|블록체인|STO/], ["자동차", /자율주행|전기차|자동차|완성차/],
+    ["화장품", /화장품|뷰티/], ["건설", /건설|시멘트|재건|세종시|지방\s?이전|공공기관.{0,8}이전|SOC/], ["희토류", /희토류|광물|게르마늄|영구자석/],
+    ["남북", /남북|대북|북한/], ["수소", /수소|연료전지|SOFC|블룸에너지/i], ["신재생", /태양광|풍력|신재생/], ["가스", /LNG|강관|가스전/],
+    ["통신", /통신장비|광통신|5G|6G|주파수/], ["AI", /AI(?!DC)|인공지능|챗봇|데이터센터/], ["지주", /지주|주주환원|밸류업|자사주/],
+    ["금융", /증권|은행|보험/], ["철강", /철강|석유화학/], ["중국소비", /한한령|중국 소비|면세|카지노/], ["SI", /시스템통합|\bSI\b/],
+  ];
+  const rxFam = (t) => RX_FAM.filter(([, re]) => re.test(t || "")).map(([k]) => k);
   function themeReacts(L, scored) {
     const core = (r) => String(r || "").replace(/\s*(에|으로|로)?\s*(상한가|강세|급등|상승)[^]*$/, "").trim();
     const pool = [...(L.features || []), ...(L.highs || [])];
@@ -1185,6 +1198,7 @@ function liftTitles(root) {
       if (!x?.name) continue;
       const o = info.get(x.name) || { name: x.name };
       for (const k of ["rate", "amount", "reason"]) if (o[k] == null && x[k] != null) o[k] = x[k];
+      if (x.amount > o.amount) o.amount = x.amount; // 표마다 대금이 다르면 큰 쪽 = KRX+NXT 통합 (12-17 안랩: 주도 기록 3,806억은 KRX만, 특징주 7,626억이 통합)
       info.set(x.name, o);
     }
     const leadRank = new Map(leadOrder(L).slice(0, 2).map((x, i) => [x.name, i + 1]));
@@ -1195,11 +1209,20 @@ function liftTitles(root) {
       (t.stocks || []).forEach((x) => g.members.add(x.name));
       groups.set(t.name, g);
     }
+    // 상승 이유마다 주인 테마 하나: 그 이유로 오른 종목이 가장 많은 테마(같으면 그 종목들 대금이 큰 쪽)
+    //  12-23: 현대건설(세종시/건설 표)의 이유가 '체코 원전'이라 두산에너빌리티 등 원전주가 건설로 딸려 와 건설 대금이 1조로 부풀었음
+    const owner = new Map();
+    for (const g of groups.values()) {
+      if (!g.reason) continue;
+      const by = new Map();
+      for (const m of g.members) { const x = info.get(m), r = core(x?.reason); if (r.length < 6) continue; const o = by.get(r) || { g, cnt: 0, amt: 0 }; o.cnt++; o.amt += x.amount || 0; by.set(r, o); }
+      for (const [r, o] of by) { const p = owner.get(r); if (!p || o.cnt > p.cnt || (o.cnt === p.cnt && o.amt > p.amt)) owner.set(r, o); }
+    }
     const out = [];
     for (const g of groups.values()) {
       if (!g.reason) continue;
-      // 같은 상승 이유로 함께 오른 특징주·신고가도 그 테마 종목으로
-      const why = new Set([...g.members].map((m) => core(info.get(m)?.reason)).filter((r) => r.length >= 6));
+      // 같은 상승 이유로 함께 오른 특징주·신고가도 그 테마 종목으로 (그 이유의 주인 테마이거나 이름만 다른 같은 계열일 때만)
+      const why = new Set([...owner].filter(([r, o]) => o.g === g || ([...g.members].some((m) => core(info.get(m)?.reason) === r) && rxFam(o.g.name).some((k) => rxFam(g.name).includes(k)))).map(([r]) => r));
       for (const x of pool) if (why.has(core(x.reason))) g.members.add(x.name);
       const ms = [...g.members].map((m) => info.get(m) || { name: m });
       const amt = ms.reduce((a, x) => a + (x.amount || 0), 0);
@@ -1207,31 +1230,55 @@ function liftTitles(root) {
       const lead = Math.min(...ms.map((x) => leadRank.get(x.name) || 9));
       // 영향력 = 돈: 테마 종목 거래대금 합이 1순위, 같으면 주도1·2 포함 → 오른 종목 수 (등락률은 안 봄)
       const impact = amt * 10 + (lead < 9 ? 3 - lead : 0) * 5 + up;
-      // 근거 기사는 당일뉴스(장 시작 전에 모은 기사 = 주가보다 먼저 나온 기사)에서만 찾음. 장중·장후에 나온 후행 기사는 안 붙임
-      // ① ↗: 상승 이유와 핵심 단어 2개 이상 겹치는 기사
-      const ws = rxWords(g.reason);
+      const leadM = ms.filter((x) => leadRank.has(x.name)).sort((a, b) => leadRank.get(a.name) - leadRank.get(b.name))[0];
+      const rep = leadM || ms.slice().sort((a, b) => (b.amount || 0) - (a.amount || 0))[0];
+      out.push({ n: null, also: null, why: g.reason, theme: g.name, rep, lead: leadM ? leadRank.get(leadM.name) : 0, members: [...g.members], impact, amt, cnt: ms.filter((x) => x.amount != null).length, ms });
+    }
+    const top = [];
+    for (const r of out.sort((a, b) => b.impact - a.impact)) {
+      if (top.length >= 2) break;
+      // 이름만 다른 같은 테마(양자암호/보안 · 정보보안/양자암호)가 두 자리를 다 차지하지 않게: 같은 계열이고 종목 대금이 절반 넘게 겹치면 건너뜀
+      const dup = top.some((t) => rxFam(t.theme).some((k) => rxFam(r.theme).includes(k)) && r.ms.filter((x) => t.members.includes(x.name)).reduce((s, x) => s + (x.amount || 0), 0) * 2 > r.amt);
+      if (!dup) top.push(r);
+    }
+    // 근거 기사는 당일뉴스(장 시작 전에 모은 기사 = 주가보다 먼저 나온 기사)에서만 찾음. 장중·장후에 나온 후행 기사는 안 붙임
+    //  12-23 사용자 "뉴스 안 맞는다": 기사 성격이 그 테마와 맞을 때만, 한 기사는 한 테마에만. 맞는 기사가 없으면 비워 둠
+    const stocks = [...info.keys()].filter((x) => x.length >= 3).sort((a, b) => b.length - a.length);
+    const famOf = new Map(scored.map((x) => {
+      const t = stocks.reduce((s, nm) => s.split(nm).join(" "), x.n.title || ""); // 회사 이름 속 낱말(현대'건설')은 기사 성격으로 안 침
+      const f = rxFam(t);
+      return [x.n, f.length ? f : rxFam(x.n.theme)];
+    }));
+    const used = new Set();
+    for (const r of top) r.fam = rxFam(r.theme).length ? rxFam(r.theme) : rxFam(r.why);
+    // ① ↗: 상승 이유와 핵심 단어 2개 이상 겹치는 기사 (성격을 알 수 없는 기사는 단어 겹침만으로 인정)
+    for (const r of top) {
+      const ws = rxWords(r.why);
       let best = null;
       for (const x of scored) {
+        const f = famOf.get(x.n);
+        if (used.has(x.n) || (f.length && !f.some((k) => r.fam.includes(k)))) continue;
         const hit = ws.filter((w) => (x.n.title || "").includes(w)).length;
         if (hit < 2) continue;
         const sc = hit * 100 + x.s.tags.length * 10 + (x.n.auto ? 0 : 5);
         if (!best || sc > best.sc) best = { n: x.n, sc };
       }
-      // ② 함께 붙는 선행 기사: 그 테마에서 돈이 몰린 종목(거래대금 500억↑ 또는 주도1·2)이 제목에 나오는 기사 (예: 법안 통과 + 가온전선 수주)
-      const names = ms.filter((x) => (x.amount || 0) >= LINK_AMT_MIN || leadRank.has(x.name)).map((x) => x.name).filter((x) => x.length >= 3).sort((a, b) => b.length - a.length);
+      if (best) { r.n = best.n; used.add(best.n); }
+    }
+    // ② 함께 붙는 선행 기사: 그 테마에서 돈이 몰린 종목(거래대금 500억↑ 또는 주도1·2)이 제목에 나오는 기사 (예: 법안 통과 + 가온전선 수주)
+    for (const r of top) {
+      const names = r.ms.filter((x) => (x.amount || 0) >= LINK_AMT_MIN || leadRank.has(x.name)).map((x) => x.name).filter((x) => x.length >= 3).sort((a, b) => b.length - a.length);
       let also = null;
       for (const x of scored) {
-        if (best && x.n === best.n) continue;
+        if (used.has(x.n) || !famOf.get(x.n).some((k) => r.fam.includes(k))) continue;
         const nm = names.find((v) => (x.n.title || "").includes(v));
         if (!nm) continue;
         const sc = (leadRank.has(nm) ? 300 : 200) + (info.get(nm)?.amount || 0) / 100 + x.s.tags.length * 10 + (x.n.auto ? 0 : 5);
         if (!also || sc > also.sc) also = { n: x.n, sc };
       }
-      const leadM = ms.filter((x) => leadRank.has(x.name)).sort((a, b) => leadRank.get(a.name) - leadRank.get(b.name))[0];
-      const rep = leadM || ms.slice().sort((a, b) => (b.amount || 0) - (a.amount || 0))[0];
-      out.push({ n: best ? best.n : null, also: also ? also.n : null, why: g.reason, theme: g.name, rep, lead: leadM ? leadRank.get(leadM.name) : 0, members: [...g.members], impact, amt, cnt: ms.filter((x) => x.amount != null).length });
+      if (also) { r.also = also.n; used.add(also.n); }
     }
-    return out.sort((a, b) => b.impact - a.impact).slice(0, 2);
+    return top;
   }
 
   // ── 1분 요약 (요약 카드 아래 접힌 한 줄 → 누르면 펼침) ──
