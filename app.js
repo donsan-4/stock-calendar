@@ -1190,7 +1190,26 @@ function liftTitles(root) {
     ["금융", /증권|은행|보험/], ["철강", /철강|석유화학/], ["중국소비", /한한령|중국 소비|면세|카지노/], ["SI", /시스템통합|\bSI\b/],
   ];
   const rxFam = (t) => RX_FAM.filter(([, re]) => re.test(t || "")).map(([k]) => k);
-  function themeReacts(L, scored) {
+  // ── 화면에 나가기 전 마지막 점검 (12-23 사용자 "다음부터 그런 실수 안 하게 해라") ──
+  //  위 묶기·붙이기 규칙과 따로 결과만 다시 봄. 걸린 것은 빼고 skip 에 적음 → 하루 한 번 컨트롤타워 '주도테마 묶음·기사 점검'에 뜸
+  // ① 끌어온 종목: 사람이 정해 둔 테마(SECTOR_FIX)도, 그 종목의 상승 이유도 이 테마와 다르면 남의 종목
+  const rxForeign = (x, fam, fix) => {
+    const hit = (t) => rxFam(t).some((k) => fam.includes(k));
+    return !!fam.length && rxFam(fix?.[x.name]).length > 0 && !hit(fix[x.name]) && !hit(x.reason);
+  };
+  // ② 붙은 기사: 성격이 테마와 다르거나, 같은 기사(주소·제목)가 이미 다른 자리에 있으면 뺌
+  function rxGuard(top, famOf, skip) {
+    const seen = new Set(), key = (n) => [n.url, String(n.title || "").replace(/[^0-9A-Za-z가-힣]/g, "")].filter(Boolean);
+    for (const k of ["n", "also"]) for (const r of top) {
+      const n = r[k];
+      if (!n) continue;
+      const f = famOf(n), bad = f.length && !f.some((x) => r.fam.includes(x)) ? "성격 다름" : key(n).some((x) => seen.has(x)) ? "같은 기사 겹침" : "";
+      if (bad) { skip.push(`${r.theme}: 기사 ${bad} (${n.title})`); r[k] = null; } else key(n).forEach((x) => seen.add(x));
+    }
+    return top;
+  }
+  function themeReacts(L, scored, fix = {}) {
+    const skip = []; // 마지막 점검에서 뺀 것
     const core = (r) => String(r || "").replace(/\s*(에|으로|로)?\s*(상한가|강세|급등|상승)[^]*$/, "").trim();
     const pool = [...(L.features || []), ...(L.highs || [])];
     const info = new Map();
@@ -1223,7 +1242,10 @@ function liftTitles(root) {
       if (!g.reason) continue;
       // 같은 상승 이유로 함께 오른 특징주·신고가도 그 테마 종목으로 (그 이유의 주인 테마이거나 이름만 다른 같은 계열일 때만)
       const why = new Set([...owner].filter(([r, o]) => o.g === g || ([...g.members].some((m) => core(info.get(m)?.reason) === r) && rxFam(o.g.name).some((k) => rxFam(g.name).includes(k)))).map(([r]) => r));
-      for (const x of pool) if (why.has(core(x.reason))) g.members.add(x.name);
+      const gf = rxFam(g.name).length ? rxFam(g.name) : rxFam(g.reason);
+      for (const x of pool) if (why.has(core(x.reason)) && !g.members.has(x.name)) {
+        if (rxForeign(x, gf, fix)) skip.push(`${g.name}: ${x.name} 종목 뺌(${fix[x.name]})`); else g.members.add(x.name);
+      }
       const ms = [...g.members].map((m) => info.get(m) || { name: m });
       const amt = ms.reduce((a, x) => a + (x.amount || 0), 0);
       const up = ms.filter((x) => (x.rate || 0) > 0).length;
@@ -1278,8 +1300,18 @@ function liftTitles(root) {
       }
       if (also) { r.also = also.n; used.add(also.n); }
     }
+    rxGuard(top, (n) => famOf.get(n) || [], skip);
+    top.skip = [...new Set(skip)];
     return top;
   }
+  // 하루 한 번 실제 화면 시험(tools/perf/scenarios.mjs)이 부름: 마지막 장마감 날의 카드를 그대로 만들어 점검 결과를 돌려줌
+  window.rxCheck = () => {
+    const day = leaderDates.filter((d) => LEADERS[d]).pop();
+    if (!day) return null;
+    const S = snpOf(day), scored = (PREMARKET[day]?.news || []).map((n, i) => ({ n, s: S.get(n), i })).filter((x) => x.s && !x.s.market);
+    const top = themeReacts(LEADERS[day], scored, window.SECTOR_FIX);
+    return { day, skip: top.skip, themes: top.map((r) => ({ theme: r.theme, amt: r.amt, arts: [r.n, r.also].filter(Boolean).map((n) => n.title) })) };
+  };
 
   // ── 1분 요약 (요약 카드 아래 접힌 한 줄 → 누르면 펼침) ──
   // 장 전엔 '오늘의 재료'·'다가오는 일정' 위주, 장 마감 기록이 올라오면 '시장이 반응한 재료'·'주도섹터·주도주'·'장 마감 코멘트'가 채워짐.
@@ -1351,7 +1383,7 @@ function liftTitles(root) {
     //    ① 그날 특징테마·주도섹터별로 반응 크기 = 돈(테마 종목 거래대금 합) 1순위, 주도1·2 포함·오른 종목 수는 보조 (등락률은 안 봄)
     //    ② 기사 제목에 그 테마에서 돈이 몰린 종목(거래대금 500억↑ 또는 주도1·2, 같은 상승 이유로 함께 오른 특징주 포함)이 나오면 그 테마의 재료로 연결
     //    ③ 테마별 대표 기사 1건씩, 영향력 큰 테마부터. 남는 자리는 제목 속 종목 단독 급등(+10%↑) 기사
-    const reacts = L ? themeReacts(L, scored) : [];
+    const reacts = L ? themeReacts(L, scored, window.SECTOR_FIX) : [];
     {
       const used = new Set(reacts.flatMap((r) => r.members));
       const seen = new Set(reacts.flatMap((r) => [r.n, r.also]).filter(Boolean));
@@ -1416,7 +1448,7 @@ function liftTitles(root) {
     const MD = after ? L : PL;
     if (mDay) loadMovers(mDay);
     const mo = mDay ? moneyOf(mDay) : null;
-    const dir = MD ? themeReacts(MD, []).filter((r) => r.theme) : [];
+    const dir = MD ? themeReacts(MD, [], window.SECTOR_FIX).filter((r) => r.theme) : [];
     const hm = (after ? L?.mood : P?.mood);
     const mood = hm ? { text: hm } : autoMood(ds, after ? "24:00" : "09:00");
     const fng = window.MARKET_DATA?.fng;
