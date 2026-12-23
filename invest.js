@@ -272,11 +272,19 @@
     try { localStorage.setItem("sc:ixMkt", mkt); } catch {}
     render();
   });
-  const kwGet = () => (window.dsMovers ? window.dsMovers("intraday/kw-flow.json").catch(() => null) : Promise.resolve(null));
+  // 12-24: 08:00~09:00엔 화면(data)은 전 거래일인데 kw-flow.json은 오늘 것으로 바뀌어, 어제 순매수가 KRX만으로 되돌아갔음(외국인 +2,179억 → −30억)
+  //   → 날짜가 다르면 서버가 그날 처음 올려 둔 전 거래일 파일(kw-flow-prev.json)을 씀. 그 날짜도 안 맞으면 예전처럼 한투 KRX
+  const kwFile = (f) => (window.dsMovers ? window.dsMovers(`intraday/${f}.json`).catch(() => null) : Promise.resolve(null));
+  const kwPair = async (day, read) => {
+    const j = await read("kw-flow");
+    if (!j?.date || !day || j.date === day) return j;
+    const p = await read("kw-flow-prev");
+    return p?.date === day ? p : j;
+  };
   window.addEventListener("kis-data", (e) => {
     data = e.detail;
     if (document.body.dataset.tab === "index" || box.hidden) render();
-    kwGet().then((j) => { if (j?.snaps?.length && j.made !== KW?.made) { KW = j; if (document.body.dataset.tab === "index") render(); } });
+    kwPair(data?.date, kwFile).then((j) => { if (j?.snaps?.length && j.made !== KW?.made) { KW = j; if (document.body.dataset.tab === "index") render(); } });
   });
   window.addEventListener("tab-change", (e) => { if (e.detail === "index") render(); });
   render();
