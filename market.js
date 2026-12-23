@@ -121,12 +121,12 @@
       ["유동성", ["netliq"], []],
       ["원자재·코인", [], ["gold", "copper", "wti", "btc"]],
     ];
-    // 접힌 상태엔 위험 지표 4개만(12-06 사용자 "4개만 보이게 접자", 지수는 맨 위 지표 띠와 겹쳐 위험 지표 우선), 펼치면 분류별 묶음 전체
-    const FOLD_KEYS = ["fng", "vix", "krfng", "hy"];
+    // 접힌 상태엔 위험 지표만(12-06 사용자 "4개만 보이게 접자", 지수는 맨 위 지표 띠와 겹쳐 위험 지표 우선), 펼치면 분류별 묶음 전체
+    const FOLD_KEYS = ["vix", "hy"]; // 12-23 압축: 공포탐욕은 바로 위 '돈의 심리'에 있어 더보기 안으로
     const allN = GROUPS.reduce((a, [, m, x]) => a + m.concat(x).filter((k) => byKey[k]).length, 0);
     const fold = FOLD_KEYS.map((k) => byKey[k]).filter(Boolean);
     const hiddenN = allN - fold.length;
-    const grps = !macroOpen ? `<section class="mc-grp mc-fold"><h4 class="mc-gh">위험 지표</h4><div class="mc-g">${fold.join("")}</div></section>` : GROUPS.map(([label, main, more]) => {
+    const grps = !macroOpen ? `<section class="mc-grp mc-fold"><div class="mc-g">${fold.join("")}</div></section>` : GROUPS.map(([label, main, more]) => {
       const items = main.concat(more).map((k) => byKey[k]).filter(Boolean);
       const n = items.length;
       if (!n) return "";
@@ -140,6 +140,7 @@
 
   // 전일 미장 (매크로 한눈에 바로 위, 12-08 사용자·스레드 독자 요청): 강했던 섹터 3개 + 특징 종목 5개
   //   특징 종목 = 대형주 위주 X, +7%↑ 오르며 거래대금(돈)이 크게 몰린 종목 (tools/usmarket.mjs). 빨강은 등락률에만
+  let usOpen = false; // 장후엔 특징 종목 접힘(12-23 압축), 장전엔 늘 보임
   function renderUs() {
     const host = document.getElementById("usmk");
     if (!host) return;
@@ -159,7 +160,8 @@
     const yh = (s, k) => `href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" data-goatcounter-click="out-us-${k}"`;
     const sec = (u.sec || []).map((x) => `<a class="us-row" ${yh(x.s, "sec")} title="${esc(x.n)} (${esc(x.s)}) · Yahoo Finance에서 보기"><span class="us-nm">${esc(x.n)}</span><span class="us-tk">${esc(x.s)}</span>${pct(x.pct)}</a>`).join("");
     const stk = (u.stk || []).map((x) => `<a class="us-row" ${yh(x.s, "stk")} title="${esc(x.n)}${x.ie ? ` (${esc(x.ie)})` : ""} · 거래대금 약 $${x.dv.toLocaleString("en-US")}M${x.vx ? ` · 평소 거래량의 ${x.vx}배` : ""} · Yahoo Finance에서 보기"><span class="us-nm"><b>${esc(x.s)}</b>${x.k ? ` <i class="us-ind">${esc(x.k)}</i>` : ""} <small>${esc(x.n)}</small></span><span class="us-amt">${amt(x.dv)}</span>${pct(x.pct)}</a>`).join("");
-    host.innerHTML = `<div class="mc-head"><h3>전일 미장</h3><span class="mc-time">${dLabel}</span></div><div class="us-body">${sec ? `<section class="us-grp"><h4 class="mc-gh">강한 섹터</h4>${sec}</section>` : ""}${stk ? `<section class="us-grp"><h4 class="mc-gh">특징 종목 <small>+7%↑ · 거래대금순</small></h4>${stk}</section>` : ""}</div><button type="button" class="usmk-go" data-note-to="us" data-goatcounter-click="go-usnote">미장노트에서 자세히 보기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`; // 12-11 사용자 "전일 미장 밑에 미장노트로 가기"
+    host.innerHTML = `<div class="mc-head"><h3>전일 미장</h3><span class="mc-time">${dLabel}</span></div><div class="us-body">${sec ? `<section class="us-grp us-secs"><h4 class="mc-gh">강한 섹터</h4>${sec}</section>` : ""}${stk ? `<section class="us-grp"><h4 class="mc-gh">특징 종목 <small>+7%↑ · 거래대금순</small></h4>${stk}</section>` : ""}${stk ? `<button type="button" class="v-more us-more" data-usmore aria-expanded="${usOpen}">${usOpen ? "접기" : `특징 종목 ${u.stk.length}개 보기`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : ""}</div><button type="button" class="usmk-go" data-note-to="us" data-goatcounter-click="go-usnote">미장노트에서 자세히 보기 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`; // 12-11 사용자 "전일 미장 밑에 미장노트로 가기"
+    host.classList.toggle("us-open", usOpen);
     host.hidden = false;
   }
 
@@ -313,7 +315,7 @@
     }, 160);
   });
   document.getElementById("usnote")?.addEventListener("click", (e) => { const b = e.target.closest("[data-note-to]"); if (b) setNote(b.dataset.noteTo); });
-  document.getElementById("usmk")?.addEventListener("click", (e) => { const b = e.target.closest("[data-note-to]"); if (b) setNote(b.dataset.noteTo); });
+  document.getElementById("usmk")?.addEventListener("click", (e) => { if (e.target.closest("[data-usmore]")) { usOpen = !usOpen; renderUs(); return; } const b = e.target.closest("[data-note-to]"); if (b) setNote(b.dataset.noteTo); });
   setInterval(() => document.visibilityState === "visible" && renderUsNote(), 60 * 1000);
   renderUsNote();
 

@@ -70,6 +70,20 @@ for (const [vn, view] of Object.entries(VIEWS)) for (const theme of ["light", "d
       const cls2 = await P.page.$eval("#flow .fl-head", (e) => (e.closest(".open") ? 1 : 0) + (e.classList.contains("open") ? 2 : 0));
       assert.ok(cls1 !== cls2 || was !== now, "눌러도 바뀌는 게 없음");
     });
+    test("1분시황 접힌 칸: 자세히 누르면 펼치고 다시 접기", async () => {
+      const vis = (sel) => P.page.evaluate((q) => [...document.querySelectorAll(q)].some((e) => e.offsetWidth > 0), sel);
+      for (const [btn, sel] of [["#brief [data-fold='mx']", "#brief .mx-fng:not([data-lv])"], ["#flow [data-flmore]", "#flow .fl-note > span:first-child"]]) {
+        assert.equal(await vis(sel), false, `${sel} 처음부터 보임`);
+        await P.page.locator(btn).click(); await P.page.waitForTimeout(200);
+        assert.equal(await vis(sel), true, `${btn} 눌러도 안 펼쳐짐`);
+        await P.page.locator(btn).click(); await P.page.waitForTimeout(200);
+        assert.equal(await vis(sel), false, `${btn} 다시 눌러도 안 접힘`);
+      }
+    });
+    test("국장·미장 버튼: 지금 보는 쪽만 색이 참", async () => {
+      const bg = await P.page.evaluate(() => [".ns-a", ".ns-b"].map((q) => getComputedStyle(document.querySelector(`#noteSw ${q}`)).backgroundColor));
+      assert.notEqual(bg[0], "rgba(0, 0, 0, 0)"); assert.equal(bg[1], "rgba(0, 0, 0, 0)");
+    });
     test("지수·수급: 차트와 투자자별 순매수", async () => {
       await tab(P.page, "index");
       const t = await text(P.page, "#ix");

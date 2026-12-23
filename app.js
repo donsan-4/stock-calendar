@@ -1285,6 +1285,8 @@ function liftTitles(root) {
     const x = pickL("내러티브") || pickL("시장");
     return { text: x.title.replace(/^\[[^\]]{1,12}\]\s*/, ""), url: x.url, auto: true };
   }
+  let mxMore = false, rxMore = false; // 1분시황 압축(12-23 사용자): 돈의 흐름 자세히·주도테마 관련 기사는 누르면 펼침
+  const moreBtn = (k, on, label) => `<button type="button" class="v-more" data-fold="${k}" aria-expanded="${on}">${on ? "접기" : label}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
   function renderBrief() {
     const box = $("brief");
     const ds = briefDay;
@@ -1352,7 +1354,7 @@ function liftTitles(root) {
     });
     const parts = {
       news: picks.length ? sec("news", ds < todayStr ? "장전 재료" : "오늘의 재료", `<ul class="br-list">${picks.map(({ n, s }) => `<li><a href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer"><span class="br-t">${esc(n.title)}</span><span class="br-m">${label(s)}<span class="br-src">${esc(newsSrc(n))}</span></span></a></li>`).join("")}</ul>`, more("news", ds)) : "",
-      react: reacts.length || (after && leads.length) ? sec("react", after && leads.length ? "주도테마·재료" : "시장이 반응한 재료", `<ul class="br-list br-rxs">${rxItems.map(({ n, also, why, theme, rep, lead, amt, cnt, ld }) => !n && !why && !rep ? `<li class="br-rx2">${ld}</li>` : `<li class="br-rx2"><span class="br-rh">${theme ? `<span class="br-tm" style="--c:${sectorColor(theme)}"><i></i>${esc(theme)}</span>${amt ? `<span class="br-money" title="테마 종목 거래대금 합 (${cnt}종목)">${fmtMoney(amt)}</span>` : ""}` : `${stockA({ name: rep.name }, "br-stk")}${rep.amount != null ? `<span class="br-money">${fmtMoney(rep.amount)}</span>` : ""}`}</span>${why ? `<span class="br-rt">${esc(why)} ${n ? `<a class="br-rl" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer" title="${esc(n.title)}">↗</a>` : `<a class="br-rl" href="https://search.naver.com/search.naver?where=news&query=${encodeURIComponent(why.replace(/\s*(소식에|소식|에)?\s*(상한가|강세|급등|상승)[^]*$/, "").replace(/\([^)]*\)/g, "").trim().slice(0, 40))}" target="_blank" rel="noopener noreferrer" title="관련 기사 찾기 (네이버 뉴스, 새 창)">↗</a>`}</span>${also ? `<a class="br-ra" href="${safeUrl(also.url)}" target="_blank" rel="noopener noreferrer"><b>+</b>${esc(also.title)}</a>` : ""}` : `<a class="br-rt" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`}${ld || ""}</li>`).join("")}</ul>`, after && leads.length ? more("leaders", ds) : "") : "",
+      react: reacts.length || (after && leads.length) ? sec("react", after && leads.length ? "주도테마·재료" : "시장이 반응한 재료", `<ul class="br-list br-rxs${rxMore ? " fx" : ""}">${rxItems.map(({ n, also, why, theme, rep, lead, amt, cnt, ld }) => !n && !why && !rep ? `<li class="br-rx2">${ld}</li>` : `<li class="br-rx2"><span class="br-rh">${theme ? `<span class="br-tm" style="--c:${sectorColor(theme)}"><i></i>${esc(theme)}</span>${amt ? `<span class="br-money" title="테마 종목 거래대금 합 (${cnt}종목)">${fmtMoney(amt)}</span>` : ""}` : `${stockA({ name: rep.name }, "br-stk")}${rep.amount != null ? `<span class="br-money">${fmtMoney(rep.amount)}</span>` : ""}`}</span>${why ? `<span class="br-rt">${n ? `<a class="br-rw" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer" title="${esc(n.title)}">${esc(why)}</a>` : `<a class="br-rw" href="https://search.naver.com/search.naver?where=news&query=${encodeURIComponent(why.replace(/\s*(소식에|소식|에)?\s*(상한가|강세|급등|상승)[^]*$/, "").replace(/\([^)]*\)/g, "").trim().slice(0, 40))}" target="_blank" rel="noopener noreferrer" title="관련 기사 찾기 (네이버 뉴스, 새 창)">${esc(why)}</a>`}</span>${also ? `<a class="br-ra" href="${safeUrl(also.url)}" target="_blank" rel="noopener noreferrer"><b>+</b>${esc(also.title)}</a>` : ""}` : `<a class="br-rt" href="${safeUrl(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`}${ld || ""}</li>`).join("")}</ul>${rxItems.some((r) => r.also && (r.why || r.rep)) ? moreBtn("rx", rxMore, "관련 기사 보기") : ""}`, after && leads.length ? more("leaders", ds) : "") : "",
       lead: leads.length && !after ? sec("lead", "주도테마·주도주", leadBody(L, leads), more("leaders", ds)) : "",
       prev: prevLeads.length ? sec("lead", `전일 주도테마·주도주 <small class="br-sub">${fmtD(prevDay)}</small>`, leadBody(PL, prevLeads), more("leaders", prevDay)) : "",
       ev: evPick.length ? sec("ev", "다가오는 일정", `<ul class="br-evs">${evPick.map((e) => `<li class="${e.hot ? "hot" : ""}"><span class="br-d">${fmtD(e._d)}</span><span class="br-et">${tt(e)}</span></li>`).join("")}</ul>`, more("events", todayStr)) : "",
@@ -1412,7 +1414,7 @@ function liftTitles(root) {
       const fTxt = fLv ? `<a class="mx-fng" data-lv="${fLv}" href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener" title="CNN 공포·탐욕 지수 (미국 증시 심리, 새 창)">공포탐욕 <b>${fng.score}</b> ${{ xf: "극단적 공포", f: "공포", n: "중립", g: "탐욕", xg: "극단적 탐욕" }[fLv]}</a>` : "";
       const krF = `<a class="mx-fng" href="https://feargreed.co.kr/" target="_blank" rel="noopener" data-goatcounter-click="out-kr-fng" title="한국 공포·탐욕 지수 (feargreed.co.kr, 새 창)">한국 공포탐욕 ↗</a>`;
       const feel = (mood ? `<span class="mx-nr${mood.auto ? " auto" : ""}">${mood.url ? `<a href="${safeUrl(mood.url)}" target="_blank" rel="noopener noreferrer">${esc(mood.text)}</a>` : esc(mood.text)}${mood.auto ? `<small class="mx-au" title="텔레 채널에 나간 시장 소식 제목으로 자동으로 채운 초안이에요">자동</small>` : ""}</span>` : "") + (fTxt ? fTxt.replace("공포탐욕 <b>", "미국 공포탐욕 <b>") : "") + krF;
-      money = `<div class="mx">${sec("mxs", "돈의 흐름", `<div class="mx-rows" aria-label="돈의 양·방향·심리">${risk ? row("rf", "시장 필터 <small class=\"rk-k\">20일선 대비</small>", risk) : ""}${row("q", `돈의 양${tag}`, qty)}${row("w", `돈의 방향${tag}`, way)}${feel ? row("f", "돈의 심리", feel) : ""}</div>`, hdDay !== ds ? `<span class="mx-hd">${fmtD(hdDay)}</span>` : "")}</div>`; // 같은 날이면 위 '시황 디테일' 날짜와 겹쳐서 뺌 (2026-12-06 사용자), 장전(전일 기준)일 때만 표시
+      money = `<div class="mx">${sec("mxs", "돈의 흐름", `<div class="mx-rows${mxMore ? " fx" : ""}" aria-label="돈의 양·방향·심리">${risk ? row(risk.includes("rk-on") ? "rf on" : "rf", "시장 필터 <small class=\"rk-k\">20일선 대비</small>", risk) : ""}${row("q", `돈의 양${tag}`, qty)}${row("w", `돈의 방향${tag}`, way)}${feel ? row("f", "돈의 심리", feel) : ""}</div>${moreBtn("mx", mxMore, "자세히")}`, hdDay !== ds ? `<span class="mx-hd">${fmtD(hdDay)}</span>` : "")}</div>`; // 같은 날이면 위 '시황 디테일' 날짜와 겹쳐서 뺌 (2026-12-06 사용자), 장전(전일 기준)일 때만 표시
     }
     let h = `<div class="br-head"><button class="br-toggle" data-btoggle aria-expanded="${briefOpen}" aria-controls="briefBody"><svg class="br-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg><h2>시황 디테일</h2><span class="br-date">${ds < todayStr ? "지난 거래일 " : ""}${x.getMonth() + 1}.${x.getDate()}(${DOW[x.getDay()]})${after && L ? `<span class="br-dx"> 장 마감 반영</span>` : ""}</span>${mo?.lv ? `<span class="br-mq ${mo.lv}" title="${after ? "오늘" : "전일"} 돈의 양">${after ? "" : "전일 "}돈 ${LV[mo.lv]}</span>` : ""}<span class="br-chev"><span class="br-hint">${briefOpen ? "접기" : "펼치기"}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
       <span class="br-seg" role="group" aria-label="개장전·개장후 보기"><button data-bmode="before" aria-pressed="${!after}">개장전</button><button data-bmode="after" aria-pressed="${after}">개장후</button></span></div><div class="br-body" id="briefBody">${money}<div class="br-grid${after ? " after" : ""}">`;
@@ -1421,6 +1423,7 @@ function liftTitles(root) {
     { const fl = $("flow"); if (fl && box.contains(fl)) box.after(fl); } // 다시 그리기 전에 종목압축 칸을 밖으로 빼 둠 (안 그러면 같이 지워짐)
     box.innerHTML = h;
     box.classList.toggle("open", briefOpen);
+    box.classList.toggle("after", after); // 장후엔 아래 '전일 미장' 특징 종목을 접음(styles.css)
     box.hidden = false;
     placeFlow();
   }
@@ -1430,7 +1433,7 @@ function liftTitles(root) {
     const c = document.getElementById("flowCopy"), f = $("flow");
     if (!c) return;
     if (!f || f.hidden || !f.dataset.date || f.dataset.date !== c.dataset.day) { c.hidden = true; c.innerHTML = ""; return; }
-    c.innerHTML = f.innerHTML.replace(/<button class="fl-head" data-ftoggle[^>]*>/, '<div class="fl-head">').replace(/<svg class="fl-chev"[^]*?<\/svg><\/button>/, "</div>");
+    c.innerHTML = f.innerHTML.replace(/<button class="fl-head" data-ftoggle[^>]*>/, '<div class="fl-head">').replace(/<svg class="fl-chev"[^]*?<\/svg><\/button>/, "</div>").replace(/<button[^>]*data-flmore[^]*?<\/button>/, "");
     c.hidden = false;
   };
   function placeFlow() {
@@ -1448,6 +1451,8 @@ function liftTitles(root) {
     if (e.target.closest("[data-btoggle]")) return; // 1분요약 탭에선 접지 않음
     const m = e.target.closest("[data-bmode]");
     if (m) { briefMode = m.dataset.bmode; renderBrief(); return; }
+    const fd = e.target.closest("[data-fold]");
+    if (fd) { if (fd.dataset.fold === "mx") mxMore = !mxMore; else rxMore = !rxMore; renderBrief(); return; }
     const b = e.target.closest("[data-brief]");
     if (!b) return;
     hashOn = true;
@@ -1461,7 +1466,8 @@ function liftTitles(root) {
   const FLOW_API = "https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday/latest.json?ref=movers-data";
   const FLOW_RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/intraday/latest.json";
   const FLOW_TOP = 5, FLOW_WIN = 30;
-  let FLOW = null;
+  let FLOW = null, flowMore = false; // flowMore = 고가 %·안내문 펼침(12-23 압축)
+  const flMoreBtn = () => `<button type="button" class="fl-more" data-flmore aria-expanded="${flowMore}">${flowMore ? "접기" : "자세히"}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
   // 테마 우선순위(12-08 사용자 "업종 말고 시장의 테마대로", "그래 이대로하자"):
   //  사람 정정 > 오늘 특징주 뉴스 테마 > 최근 30일 장마감 기록 > 과거 테마 표(5년) > 뉴스 자동(미분류) > 업종 표(예비) > 이름 단서
   const flowMap = (() => { // 장마감 기록·과거 표 (업종 표·사람 정정은 따로)
@@ -1616,7 +1622,7 @@ function liftTitles(root) {
       + `<span class="fl-peek">${peek}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<button class="fl-fold" data-ftoggle aria-expanded="${fo}"><span class="fl-fold-p">${peek}<small class="fl-fold-c">${FLOW_AMT >= 2000 ? "종가" : "12시 전"} ${FLOW_AMT.toLocaleString()}억↑ + 고가 ${FLOW_RATE}%↑ 종목</small></span><span class="fl-fold-k">펼쳐 보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
-      + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span></p>`
+      + `<div class="fl-body${flowMore ? " fx" : ""}"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? "종가 기준" : "12시 이전"} 거래대금 ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span>${flMoreBtn()}</p>`
       + (staleNote ? `<p class="fl-warn">${staleNote}</p>` : "")
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
       + `<p class="fl-note"><span>${prev && !late ? "9시 장 시작 후 오늘 종목으로 바뀝니다 · " : ""}5분마다 갱신 · 대금은 KRX+NXT 통합(장 끝난 뒤엔 NXT 애프터마켓 포함) · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p>${amN ? `<p class="fl-am-row"><span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span></p>` : ""}</div>`;
@@ -1659,7 +1665,7 @@ function liftTitles(root) {
       + `<span class="fl-peek">${top ? `대금 1위 ${esc(top.name)}` : "아직 없음"}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<button class="fl-fold" data-ftoggle aria-expanded="${fo}"><span class="fl-fold-p">${top ? `대금 1위 ${esc(top.name)}` : "아직 없음"}</span><span class="fl-fold-k">펼쳐 보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
-      + `<div class="fl-body"><p class="fl-cond"><span class="amt-hl">넥스트레이드 08:00~ 거래대금 상위 ${PRE_TOP}</span></p>`
+      + `<div class="fl-body${flowMore ? " fx" : ""}"><p class="fl-cond"><span class="amt-hl">넥스트레이드 08:00~ 거래대금 상위 ${PRE_TOP}</span>${flMoreBtn()}</p>`
       + `<ol class="fl-list">${list.map((g) => `<li><span class="fl-tm${g.etc ? " etc" : ""}">${esc(g.name)}</span><span class="fl-ss">${g.stocks.map((x) => `<span class="fl-s">${stockA(x, "fl-stk")}${rt(x.rate)}<span class="fl-h"></span><span class="fl-a">${money(x.amt)}</span></span>`).join("")}</span></li>`).join("")}</ol>`
       + `<p class="fl-note"><span>NXT 프리마켓 값이라 KRX 정규장 기준과 따로 봅니다 · 9시 장 시작 후 KRX 기준으로 바뀝니다 · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p></div>`;
     box.classList.toggle("open", fo);
@@ -1821,6 +1827,7 @@ function liftTitles(root) {
       .then((j) => { if (j?.snaps?.length) { PRE = j; if (typeof renderTicker === "function") renderTicker(); } });
   }
   $("flow").addEventListener("click", (e) => {
+    if (e.target.closest("[data-flmore]")) { flowMore = !flowMore; renderFlow(); return; }
     if (e.target.closest("[data-ftoggle]")) { flowOpen = !$("flow").classList.contains("open"); renderFlow(); }
   });
   loadFlow();
