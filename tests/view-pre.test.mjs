@@ -3,7 +3,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { pickFns } from "./_helpers.mjs";
 
-const { nxtTraded, fillPreRates, viewPx } = pickFns("app.js", ["nxtTraded", "fillPreRates", "viewPx"]);
+const { nxtTraded, fillPreRates, viewPx, viewAmts } = pickFns("app.js", ["nxtTraded", "fillPreRates", "viewPx", "viewAmts"]);
 const run = (row, { snaps = [], all = snaps, ex = [] } = {}) => {
   const rows = [{ code: "A", name: "가", ...row }];
   fillPreRates(rows, snaps, nxtTraded(all), new Map(ex));
@@ -46,4 +46,14 @@ describe("조회순위 주가(viewPx): 화면 등락률과 같은 응답에서 �
     assert.equal(px("A", 2.5, [{ t: "08:35", vexp: [["A", 2.5, 5120]] }]), 5120);
     assert.equal(px("A", 2.5, [{ t: "08:35", vexp: [["A", 2.5]] }]), null);
   });
+});
+
+describe("조회순위 대금(viewAmts)", () => {
+  const kwf = (o) => ({ source: "kiwoom-rest ka10032", snaps: [{ t: "19:59", ...o }] }), kis = (o) => ({ source: "kis volume-rank", snaps: [{ t: "15:49", ...o }] });
+  test("키움 등락률 순위의 추정 대금보다 실제 대금(대금 순위)", () => {
+    assert.equal(viewAmts([kis({ up: [["A", "가", 25, 1362.7]] }), kwf({ s: [["A", "가", 22, 1459.7]], up: [["A", "가", 22, 1492]] })]).get("A"), 1459.7);
+    assert.equal(viewAmts([kwf({ dn: [["A", "가", -9, 90]] }), kis({ vamt: [["A", 80]] })]).get("A"), 80);
+  });
+  test("실제 대금이 없으면 추정이라도", () => assert.equal(viewAmts([kwf({ up: [["A", "가", 22, 300]] })]).get("A"), 300));
+  test("같은 날 누적이라 큰 값(장전 KRX 몇억이 NXT 대금을 안 가림)", () => assert.equal(viewAmts([kis({ s: [["A", "가", 1, 900]], view: [["A", "가", 1, 1]] })]).get("A"), 900));
 });
