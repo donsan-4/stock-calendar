@@ -1,0 +1,24 @@
+name: bea-probe
+on:
+  push:
+    branches: [claude/project-thread-0mmx3g]
+permissions: { contents: read }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          UA="Mozilla/5.0 (donsan market bot)"
+          for u in https://www.bea.gov/news/2026/personal-income-and-outlays-october-2026 https://www.bea.gov/news/2026/personal-income-and-outlays-november-2026 https://www.bea.gov/data/personal-consumption-expenditures-price-index-excluding-food-and-energy https://www.bea.gov/data/personal-consumption-expenditures-price-index https://www.bea.gov/data/income-saving/personal-income https://www.bea.gov/news/current-releases https://www.bea.gov/; do
+            curl -sL -A "$UA" -D h -o b -m 20 -w "=== %{http_code} %{time_total}s %{size_download} $u\n" "$u"
+            grep -iE '^(cache-control|age|x-cache|cf-cache|last-modified|x-drupal-cache|server|date):' h
+            python3 - <<'P'
+          import re,html
+          s=open('b',errors='replace').read()
+          s=re.sub(r'(?s)<(script|style).*?</\1>','',s)
+          t=html.unescape(re.sub(r'<[^>]+>',' | ',s)); t=re.sub(r'(\s*\|\s*)+',' | ',t)
+          print(re.findall(r'<title>(.*?)</title>',s)[:1])
+          for m in list(re.finditer(r'(?i)food and energy|preceding month|EMBARGOED|Outlays',t))[:9]: print('  >',re.sub(r'\s+',' ',t[max(0,m.start()-120):m.end()+220]))
+          P
+          done
