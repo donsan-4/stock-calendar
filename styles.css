@@ -3124,13 +3124,14 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
   .vr-h h3 { font-size: 15px; }
   .vr-h .vr-seg button { padding: 4px 7px; }
 }
-/* 12-23 '주가' 버튼이 붙어 세 칸 → 폰에선 '등락·대금·주가' 두 글자로 줄여 제목 줄이 안 넘치게 */
+/* 12-23 '주가' 버튼이 붙어 세 칸 → 폰에선 '거래대금'을 '대금'으로 줄이고 버튼 여백을 좁혀 제목 줄이 안 넘치게 */
 .vr-h .vr-seg button i { font-style: normal; }
-@media (max-width: 480px) { .vr-h .vr-seg button i { display: none; } }
+@media (max-width: 480px) { .vr-h .vr-seg button i { display: none; } .vr-h .vr-seg button { padding: 4px 6px; } }
 /* 주가는 자리수가 길어(1,326,000) 숫자를 조금 좁혀 종목 이름 자리를 남김 */
 .vr-r.px { font-size: 11px; letter-spacing: -0.06em; }
 @media (max-width: 400px) {
-  .vr-h .vr-seg button { padding: 4px 6px; }
+  .vr-h h3 { font-size: 15px; }
+  .vr-h .vr-seg button { padding: 4px 5px; }
   .vr-list li.lp { gap: 2px; }
   .vr-list li.lp .vr-stk { font-size: 10px; letter-spacing: -0.08em; padding-left: 3px; padding-right: 3px; } /* 긴 이름 + 100만원 넘는 주가: 이름이 안 잘리게 */
 }

@@ -1893,7 +1893,7 @@ function liftTitles(root) {
     // 시각 위 작은 글씨: 지난 날짜면 날짜, NXT 시간이면 'NXT' (12-23 버튼이 셋이라 날짜를 옆에 두면 폰에서 버튼이 잘림)
     const tag = [today ? "" : `${d.getMonth() + 1}.${d.getDate()}`, (snap.t >= "08:00" && snap.t < "09:00") || (snap.t > "15:30" && snap.t <= "20:00") ? "NXT" : ""].filter(Boolean).join(" ");
     box.innerHTML = `<div class="vr-h"><h3>테마별 실시간 조회순위</h3><span class="vr-t">${tag ? `<b>${tag}</b>` : ""}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}`
-      + `<div class="ix-seg sm vr-seg" role="group" aria-label="숫자 선택">${[["등락률", "등락<i>률</i>"], ["거래대금", "<i>거래</i>대금"], ...(hasPx ? [["주가", "주가"]] : [])].map(([t, h], i) => `<button type="button" data-vramt="${i}" aria-label="${t}" aria-pressed="${num === i}">${h}</button>`).join("")}</div></div>`
+      + `<div class="ix-seg sm vr-seg" role="group" aria-label="숫자 선택">${[[0, "등락률", "등락률"], ...(hasPx ? [[2, "주가", "주가"]] : []), [1, "거래대금", "<i>거래</i>대금"]].map(([v, t, h]) => `<button type="button" data-vramt="${v}" aria-label="${t}" aria-pressed="${num === v}">${h}</button>`).join("")}</div></div>`
       + `<div class="card vr-c"><ol class="vr-list" style="--vr-rows:${Math.ceil(rows.length / 2)}">${rows.map(cell).join("")}</ol>`
       + `<div class="vr-foot"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div></div></div>`; // 12-07 사용자: 색 막대·범례는 목록 아래로, 범례는 잘리지 않게 줄바꿈 // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;
