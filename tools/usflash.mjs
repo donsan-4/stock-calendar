@@ -38,6 +38,22 @@ export function dedupeList(list) {
   }
   return kept.sort((a, b) => b.at - a.at);
 }
+// 제목만 조금 바꾼 같은 사건 빼기(12-23 종합점검: '반도체 수출통제법 331대0 통과'가 07:55, 10:10, 20:12 세 번, 희토류 금지 검토가 18:25, 20:43 두 번)
+//  24시간 안 앞선 글과 제목이 비슷하면(0.55↑) 뺌. 단 새 제목에 앞 글엔 없던 진행(상원, 서명, 부결 등)이나 숫자가 있으면 새 소식으로 보고 남김
+const STEP = /상원|하원|서명|거부권|발효|시행|확정|철회|취소|부결|가결|통과|중단|재개|상승|반등|급등|하락|급락|\d+(?:\.\d+)?/g;
+export function repeats(x, list) {
+  return list.some((o) => {
+    if (o === x || Math.abs(x.at - o.at) >= 24 * 36e5 || simTitle(x.t, o.t) < 0.55) return false;
+    const was = `${o.t} ${o.body}`;
+    return (String(x.t).match(STEP) || []).every((w) => was.includes(w));
+  });
+}
+// 오래된 글부터 보며 되풀이만 뺌. 사람이 고친 글(ed)과 지표 발표 글(ek)은 그대로
+export function dropRepeats(list) {
+  const kept = [];
+  for (const x of [...list].sort((a, b) => a.at - b.at)) if (x.ed || x.ek || !repeats(x, kept)) kept.push(x);
+  return kept.sort((a, b) => b.at - a.at);
+}
 // 사건(원인) 낱말: 유가, 금리 같은 가격 기사보다 먼저 제목으로(12-11 사용자 "이란 종전 결의안이 중요한 거지")
 const EVENT = /결의안|종전|휴전|전쟁 중단|공습|침공|미사일|제재|셧다운|관세|발표|합의|협상|resolution|ceasefire|truce|halt .*war|strike|invasion|sanction|shutdown|tariff|deal|talks/i;
 const STRICT = /\bIran|\bwar\b|ceasefire|truce|sanction|shutdown|invasion|missile|Hormuz|OPEC/i;
@@ -187,6 +203,7 @@ async function refill(list) {
 
 export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.now() } = {}) {
   let list = (prev?.list || []).filter((x) => now - x.at < 36 * 36e5 && (x.ed || !META.test(x.body || ""))); // 내용 없이 기사 소개만 한 글은 뺌
+  list = dropRepeats(list);
   if (prev && !prev.dd) { const n = list.length; list = dedupeList(list); prev = { ...prev, dd: 1, list }; console.log(`[미장 브리핑] 쌓인 중복 정리 ${n}→${list.length}건`); }
   if (!prev?.bf && list.length && list.length < 5 && chart && process.env.ANTHROPIC_API_KEY) {
     let add = [];
@@ -253,14 +270,14 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
     mode, kstNow: new Date(now + 9 * 36e5).toISOString().slice(0, 16).replace("T", " "),
     hoursSinceLast: top ? r2((now - top.at) / 36e5) : null, lastTitle: top?.t || "",
     news: news.map((x, i) => ({ i, t: x.ko || x.en, en: x.en, d: x.d || "", k: x.k || "", src: x.src, brk: x.b ? 1 : 0, ...(mu.has(x.url) ? { must: 1 } : {}) })),
-    recent: recentB.filter((x) => now - x.at < 6 * 36e5).slice(0, 4).map((x) => ({ t: x.t, body: x.body })),
+    recent: recentB.map((x, i) => ({ t: x.t, ...(i < 8 ? { body: x.body } : {}) })), // 12-23: 6시간 4건만 넘겨 아침에 쓴 사건을 저녁에 또 씀 → 24시간 전부
   };
   // 12-13 사용자 "있는 그대로의 기사를 요약해야지", "쓸데없는 거 쓰지 말고 사실 전달만": 브리핑 한 건 = 기사 한 건 요약. 기사끼리 엮지 않고, 기사에 없는 시세나 해석을 붙이지 않음
   const sys = [
     "너는 한국 개인투자자용 미국 증시 앱 '돈산 미장노트'의 속보 브리핑 담당이다. news(해외 기사 제목 번역) 중 중요한 기사를 골라 기사 하나당 브리핑 하나로 요약한다.",
     "원칙: 사실 전달만. 그 기사 제목에 있는 내용만 쓴다. 다른 기사 내용, 시세 숫자, 원인, 연결, 해석, 전망, 평가('눈에 띄네요', '시장을 끌었다' 등)를 보태지 마라.",
     "news 중 must=1은 매크로 속보(지정학, 유가, 금리와 연준, 관세, 셧다운)다. 있으면 반드시 고른다.",
-    "고를 기사: must 전부 + 시장 전체나 큰 섹터에 영향 있는 기사. 합쳐 최대 3개. 같은 사건을 다룬 기사가 여럿이면 하나만. recent(최근 6시간에 이미 올린 브리핑)에 있는 사건은 새 사실이 없으면 고르지 마라. 고를 게 없으면 {\"skip\":1}.",
+    "고를 기사: must 전부 + 시장 전체나 큰 섹터에 영향 있는 기사. 합쳐 최대 3개. 같은 사건을 다룬 기사가 여럿이면 하나만. recent(최근 24시간에 이미 올린 브리핑)에 있는 사건은 새 사실이 없으면 고르지 마라. 고를 게 없으면 {\"skip\":1}.",
     "d는 기사 본문 앞부분(영어)이다. " + FACT + " 기사를 소개하는 말('~짚은 기사네요', '~를 다뤘습니다', '~를 분석했습니다', '어떤 의미인지') 금지. 기사 속 사실 그 자체를 말하라.",
     "d가 비어 있으면 제목에 적힌 사실만 한 문장으로 쓴다. 제목이나 d가 분석, 의견, 질문, 전망형('~의 의미', '~할까', '~해야 할 이유')이라 전할 사실이 없으면 그 기사는 고르지 마라.",
     "지난 일 다시 쓰기 금지(12-14 점검: 12월 7일 테슬라, 스페이스X 합병 결렬이 일주일 뒤 새 소식처럼 올라옴): d 속 사건이 kstNow보다 이틀 넘게 지난 일이고 그 뒤 새로 나온 사실이 없으면 그 기사는 고르지 마라. 새 사실이 있으면 그 새 사실을 제목과 첫 문장에 쓴다.",
@@ -272,8 +289,9 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
   const r = await askJson("미장 브리핑", sys, JSON.stringify(F), 2000);
   const outs = [], seenI = new Set();
   for (const x of Array.isArray(r?.list) ? r.list : []) {
-    const n = news[x?.i], t = String(x?.t || "").replace(/·/g, ", ").trim(), body = String(x?.body || "").replace(/·/g, ", ").replace(/\s+/g, " ").trim();
+    const n = news[x?.i], t = String(x?.t || "").replace(/·/g, ", ").replace(/向/g, "행").trim(), body = String(x?.body || "").replace(/·/g, ", ").replace(/向/g, "행").replace(/\s+/g, " ").trim();
     if (!n || seenI.has(x.i) || t.length < 4 || body.length < 15 || META.test(body)) continue;
+    if (repeats({ t, body, at: now }, [...outs, ...recentB])) { console.log(`[미장 브리핑] 같은 사건 되풀이라 뺌: ${t}`); continue; }
     seenI.add(x.i);
     // 12-17 사용자 "시간 왜 이러냐"(정시 배치라 00:00 셋): nt = 기사 시각(발행, 없으면 처음 본 시각), 화면은 이걸 보여 줌
     outs.push({ at: now - outs.length * 1000, nt: Math.min(n.t || now, seenAt(n) || now, now), t: t.slice(0, 40), body: body.slice(0, 320), mode, px, src: [{ ko: n.ko || n.en, en: n.en, url: n.url, s: n.src }], tn: 1, cf: 1, ...(mu.has(n.url) ? { mac: 1 } : {}) });

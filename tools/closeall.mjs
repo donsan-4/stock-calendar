@@ -21,6 +21,36 @@ export function packClose(day, all) {
   return { date: day, note: "[코드, 이름, 등락률%, 고가%, KRX 대금(억)]", rows: all.filter((x) => x.amt_eok > 0 && x.ret != null).map((x) => [x.code, x.name, x.ret, x.high_ret, x.amt_eok]) };
 }
 
+// KRX 정규장 종가로 맞춘 줄. x = { code, name, close, ret, … }, bars = 일봉(오래된 순), d8 = 날짜8
+//  12-23 종합점검: 장마감 기록을 20시까지 다시 쓰면서 등락률이 시간외 값으로 바뀜(두산에너빌리티 +7.71% → +10.21%)
+//  상장 첫날은 전일 봉이 없어 원래 줄의 종가와 등락률로 기준가를 되짚음. 대금은 원래 줄 값을 그대로 둠
+export function regRow(x, bars, d8) {
+  const i = bars.findIndex((b) => b[0] === d8);
+  if (i < 0) return null;
+  const [, , h, , c, amt] = bars[i], base = i > 0 ? bars[i - 1][4] : x.close && x.ret != null ? x.close / (1 + x.ret / 100) : 0;
+  if (!base) return null;
+  const pct = (v) => +((v / base - 1) * 100).toFixed(2);
+  return { ...x, close: c, ret: pct(c), high_ret: pct(h), amt_eok: x.amt_eok ?? amt };
+}
+const byRet = (a, b) => b.ret - a.ret, byAmt = (a, b) => b.amt_eok - a.amt_eok;
+// 같은 날 두 번째부터: 종가·등락률·고가는 첫 기록 그대로, 대금만 새 값
+export function keepClose(prev, all) {
+  const now = new Map(all.map((x) => [x.code, x]));
+  const f = (l) => l.map((x) => ({ ...x, amt_eok: now.get(x.code)?.amt_eok ?? x.amt_eok }));
+  return { top_rate: f(prev.top_rate).sort(byRet), top_amount: f(prev.top_amount).sort(byAmt) };
+}
+// 지난 날짜 장마감 기록 바로잡기. list = [{ x: { code, name, market }, bars }] 전 종목 일봉
+export function fixClose(file, list) {
+  const d8 = file.date.replace(/-/g, ""), old = new Map([...file.top_amount, ...file.top_rate].map((x) => [x.code, x]));
+  const rows = new Map(old);
+  for (const { x, bars } of list) { const r = regRow(old.get(x.code) || x, bars, d8); if (r) rows.set(x.code, r); }
+  return {
+    ...file, reg: "bars",
+    top_rate: [...rows.values()].filter((x) => x.amt_eok >= (file.min_amt_eok || 100)).sort(byRet).slice(0, 40),
+    top_amount: file.top_amount.map((x) => rows.get(x.code)).sort(byAmt),
+  };
+}
+
 // 일봉 [날짜8, 시가, 고가, 저가, 종가, 대금억] 오래된 순 → { 날짜8: 전일 종가 대비 줄 }
 export function rowsFromBars(x, bars, from) {
   const out = {};

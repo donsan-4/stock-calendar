@@ -1,0 +1,39 @@
+// 화면을 사람처럼 읽어 찾은 것(12-23 두 번째 종합점검): 되풀이 브리핑, 카드 색, 5000억 종목 수, 미장 휴장 일정, 은/는
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { extract, read } from "./_helpers.mjs";
+import { dropRepeats, repeats } from "../tools/usflash.mjs";
+
+const H = 36e5, b = (h, t, body = "") => ({ at: h * H, t, body });
+const run = (file, names, ret, args = {}) => new Function(...Object.keys(args), `${names.map((n) => extract(read(file), n)).join("\n")}\nreturn ${ret};`)(...Object.values(args));
+
+test("미장 주요뉴스: 제목만 바꾼 같은 사건은 뺌", () => {
+  const l = [b(20, "하원, 반도체 수출통제 강화법 331대0 통과"), b(18, "중국, 희토류 수출 전면 금지 검토 보도"), b(20.5, "중국, 미국 칩법 대응 희토류 전면 수출금지 검토"), b(8, "AI칩 수출규제 강화법 하원 331대0 통과")];
+  assert.deepEqual(dropRepeats(l).map((x) => x.at / H), [18, 8]);
+});
+test("미장 주요뉴스: 진행이 있거나 하루 지난 글, 사람이 고친 글은 남김", () => {
+  const old = b(8, "AI칩 수출규제 강화법 하원 331대0 통과");
+  assert.equal(repeats(b(12, "AI칩 수출규제 강화법 상원 통과"), [old]), false);
+  assert.equal(repeats(b(33, "AI칩 수출규제 강화법 하원 통과"), [old]), false);
+  assert.equal(dropRepeats([old, { ...b(9, old.t), ed: 1 }]).length, 2);
+});
+test("카드뉴스: 대금 뒤에 붙은 마이너스도 내림 색", () => {
+  const isDn = run("tools/brief/render.mjs", ["isDn"], "isDn");
+  assert.deepEqual(["1431억 -2.35%", "-0.5%", "1431억 +2.35%", "+1.2%"].map(isDn), [true, true, false, false]);
+});
+test("5000억 종목 수는 TOP10 띠와 같은 통합 대금으로, 날짜가 다르면 안 셈", () => {
+  const FLOW = { date: "2026-12-23", snaps: [{ s: [["1", "가", 1, 6000], ["2", "KODEX 200", 1, 9000], ["3", "나", 1, 5000], ["4", "다", 1, 4999]] }] };
+  const f = run("app.js", ["TK_BAD", "big5k"], "big5k", { FLOW });
+  assert.equal(f("2026-12-23"), 2);
+  assert.equal(f("2026-12-22"), null);
+});
+test("미장노트 일정에 미국 휴장·조기폐장이 나옴", () => {
+  const f = run("app.js", ["US_EV"], "US_EV");
+  assert.equal(f({ title: "성탄절 휴장 (한국·미국)", cat: "index" }), true);
+  assert.equal(f({ title: "미국·영국·프랑스·홍콩 증시 조기폐장", cat: "index" }), true);
+  assert.equal(f({ title: "독일 증시 휴장", cat: "index" }), false);
+});
+test("중계 결과: 받침에 맞춰 은/는", () => {
+  const f = run("race-page.js", ["eunNeun"], "eunNeun");
+  assert.deepEqual(["엠디에스코리아", "제논", "SK"].map(f), ["는", "은", "은(는)"]);
+});
