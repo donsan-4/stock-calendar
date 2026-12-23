@@ -342,7 +342,10 @@ a.rd-why:hover { color: var(--text); }
 @media (max-width: 380px) { #rdLive .rd-ls .r { font-size: 11px; } }
 
 /* 컴팩트 카드(12-24 사용자 "칸은 최대한 컴팩트하게", 글씨 크기는 그대로): 종목 = 이름·등락률 / 현재가·막대·대금 두 줄, 재료 줄은 상자 없이 */
-#rdLive .rd-h { padding-top: 11px; padding-bottom: 6px; }
+/* 테마 이름 띠: 글씨 그대로, 위아래 여백만 줄임(12-24 사용자 "여기좀 줄일수있냐") */
+#rdLive .rd-card:not(.one) { padding-top: 0; }
+#rdLive .rd-card:not(.one) .rd-h { margin-top: 0; padding-top: 6px; padding-bottom: 3px; min-height: 0; align-items: center; }
+#rdLive .rd-h .sum { padding-top: 0; padding-bottom: 0; line-height: 18px; }
 #rdLive .rd-why:not(.rd-why0) { margin: 7px 0 0; padding: 0; background: none; line-height: 1.35; }
 #rdLive .rd-card { padding-bottom: 5px; }
 #rdLive .rd-ls { margin-top: 3px; }
@@ -375,3 +378,4 @@ a.rd-why:hover { color: var(--text); }
 /* 좁은 폰: 상한가 시각·신규상장 표시가 붙은 줄은 막대 자리가 거의 안 남아 막대를 뺌 */
 #rdLive .rd-ls .a { margin-left: auto; text-align: right; }
 @media (max-width: 380px) { #rdLive .rd-card:not(.wide):not(.one) .rd-ls .p:has(em) ~ .db { display: none; } }
+#rdLive .rd-h .sum:empty { display: none; }
