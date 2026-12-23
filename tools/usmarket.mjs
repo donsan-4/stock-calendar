@@ -357,12 +357,13 @@ export async function usMarket(chart, prev, now = Date.now(), want = []) {
   const vol = H.vol || (prev?.d === d ? prev.vol : null), hist = H.hist || prev?.hist || null;
   if (!mv.length && prev?.d === d && prev.chk && prev.mv?.length) mv = prev.mv;
   if (!gn.length && prev?.d === d && prev.chk && prev.gn?.length) gn = prev.gn;
-  let etf = await etfAll(chart, prev?.etf, d);
+  let etf = await etfAll(chart, prev?.fv === 1 ? prev.etf : (prev?.etf || []).map((e) => ({ ...e, d: "" })), d);
   if (etf.length < US_ETF.length / 2 && prev?.etf?.length) etf = prev.etf;
   let lev = await levAll(chart);
   if (!lev.length && prev?.lev?.length) lev = prev.lev;
   const dca = await dcaAll(chart, prev?.dca, d);
   // 장중 값(live)은 그날 마감 뒤엔 뺌(전일 값이 같은 날로 바뀌었으니)
   const live = prev?.live && prev.live.d && prev.live.d > d ? prev.live : undefined;
-  return { at: now, d, chk: 1, sec: top.slice(0, 3), wk: top.slice(-2).reverse(), all: top, stk, src, mv, gn, ind, ...(vol ? { vol } : {}), ...(hist ? { hist } : {}), ...(etf.length ? { etf } : {}), ...(lev.length ? { lev } : {}), ...(dca.length ? { dca } : {}), ...(live ? { live } : {}) };
+  return { at: now, d, chk: 1, fv: 1, // fv: 빠진 일봉을 채우기 시작한 판(그 전에 받은 ETF 값은 같은 날짜여도 새로 받음)
+    sec: top.slice(0, 3), wk: top.slice(-2).reverse(), all: top, stk, src, mv, gn, ind, ...(vol ? { vol } : {}), ...(hist ? { hist } : {}), ...(etf.length ? { etf } : {}), ...(lev.length ? { lev } : {}), ...(dca.length ? { dca } : {}), ...(live ? { live } : {}) };
 }

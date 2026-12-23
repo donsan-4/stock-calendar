@@ -11,7 +11,7 @@ import { usBrief, usNewsSum } from "./usbrief.mjs";
 import { econCal, econFlash } from "./econcal.mjs";
 import { usFlash } from "./usflash.mjs";
 import { usDiv } from "./usdiv.mjs";
-import { freshQuote, useYahoo, prevFromBars, pickPrev, dayKey } from "./ixfix.mjs";
+import { freshQuote, useYahoo, prevFromBars, pickPrev, dayKey, gapDays, fillDaily } from "./ixfix.mjs";
 
 // sym: Yahoo Finance 심볼, inv: 클릭 시 열리는 인베스팅닷컴 페이지, kind: 표시 방식
 const ITEMS = [
@@ -47,7 +47,14 @@ const HOSTS = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const r4 = (n) => Math.round(n * 1e4) / 1e4;
 
+// 일봉은 빠진 날을 채워서 돌려줌(ixfix.mjs fillDaily). 빠진 평일이 없으면 요청은 그대로 한 번
 async function chart(sym, range = "1d", interval = "5m") {
+  const r = await chartRaw(sym, range, interval);
+  if (interval !== "1d" || !gapDays(r).length) return r;
+  try { const f = fillDaily(r, await chartRaw(sym, "5d", "15m")); if (f !== r) console.warn(`[고침] ${sym}: 야후 일봉에 빠진 날을 15분봉으로 채움`); return f; }
+  catch (e) { console.warn(`[실패] ${sym} 빠진 일봉: ${e.message}`); return r; }
+}
+async function chartRaw(sym, range, interval) {
   let lastErr;
   for (const host of HOSTS) {
     for (let attempt = 0; attempt < 2; attempt++) {

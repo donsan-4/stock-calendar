@@ -28,7 +28,7 @@ describe("usKr 받기", () => {
   const night = Date.parse("2026-12-21T22:00:00Z");
   test("신호와 받은 종목 수", async () => { const r = await usKr(async (s) => { const b = bar(); if (s === "SPY") b.indicators.quote[0].close[29] = 100.5; return b; }, null, "2026-12-21", night); assert.equal(r.d, "2026-12-21"); assert.equal(r.f.length, PAIRS.length); });
   test("같은 날은 다시 안 받음, 정규장 중에도 그대로", async () => {
-    const boom = async () => assert.fail("부르면 안 됨"), p = { d: "2026-12-21", at: 0, n: 999, f: [] };
+    const boom = async () => assert.fail("부르면 안 됨"), p = { v: 2, d: "2026-12-21", at: 0, n: 999, f: [] };
     assert.equal(await usKr(boom, p, "2026-12-21", night), p);
     assert.equal(await usKr(boom, p, "2026-12-22", Date.parse("2026-12-22T15:00:00Z")), p);
   });

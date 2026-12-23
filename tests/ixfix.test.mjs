@@ -1,7 +1,7 @@
 // 지수 값 바로잡기(tools/ixfix.mjs)
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { freshQuote, useYahoo, prevFromBars, pickPrev } from "../tools/ixfix.mjs";
+import { freshQuote, useYahoo, prevFromBars, pickPrev, gapDays, fillDaily } from "../tools/ixfix.mjs";
 
 const T = (s) => Date.parse(s), sec = (s) => T(s) / 1000;
 const chart = (meta, bars, off = -5 * 3600) => ({ meta: { regularMarketPrice: 7349.16, regularMarketTime: sec(meta), gmtoffset: off, chartPreviousClose: 7301.33 }, timestamp: bars.map((b) => sec(b[0])), indicators: { quote: [{ close: bars.map((b) => b[1]) }] } });
@@ -40,4 +40,27 @@ describe("전일 종가 확인 (야후 일봉에 하루가 빠짐)", () => {
     assert.equal(b, null); assert.equal(pickPrev(22006.6, b), 22006.6);
   });
   test("야후 전일이 비어 있으면 봉으로 채움", () => assert.equal(pickPrev(null, 38667), 38667));
+});
+
+describe("fillDaily (일봉에 하루가 통째로 빠짐 → 이틀 치 등락률)", () => {
+  const off = -5 * 3600, day = (d, c, v = 100) => [sec(`${d}T14:30:00Z`), c, v];
+  const daily = (rows, meta = "2026-12-23T21:00:00Z") => ({ meta: { gmtoffset: off, regularMarketTime: sec(meta), regularMarketPrice: 97 }, timestamp: rows.map((x) => x[0]), indicators: { quote: [{ open: rows.map((x) => x[1]), close: rows.map((x) => x[1]), volume: rows.map((x) => x[2]) }], adjclose: [{ adjclose: rows.map((x) => x[1] && x[1] / 2) }] } });
+  const m15 = { meta: { gmtoffset: off }, timestamp: ["2026-12-21T20:45:00Z", "2026-12-22T14:30:00Z", "2026-12-22T20:45:00Z", "2026-12-23T20:45:00Z"].map(sec), indicators: { quote: [{ open: [100, 99, 95.5, 96], close: [100, 98, 95, 97], volume: [5, 30, 40, 9] }] } };
+  const pct = (r) => { const c = r.indicators.quote[0].close.filter((x) => x != null); return Math.round((c.at(-1) / c.at(-2) - 1) * 1e4) / 100; };
+  test("12-24 실제 모양: 12-22가 없으면 -3%, 채우면 +2.11%", () => {
+    const r = daily([day("2026-12-18", 101), day("2026-12-21", 100), day("2026-12-23", 97)]);
+    assert.equal(pct(r), -3);
+    const f = fillDaily(r, m15);
+    assert.equal(pct(f), 2.11); assert.equal(f.timestamp.length, 4);
+    assert.equal(f.indicators.quote[0].volume[2], 70); assert.equal(f.indicators.quote[0].open[2], 99); assert.equal(f.indicators.adjclose[0].adjclose[2], 47.5);
+    assert.deepEqual(gapDays(f), []);
+  });
+  test("그날 칸은 있는데 종가가 비어도 채우고, 칸이 겹치지 않음", () => { const f = fillDaily(daily([day("2026-12-21", 100), day("2026-12-22", null), day("2026-12-23", 97)]), m15); assert.equal(pct(f), 2.11); assert.equal(f.timestamp.length, 3); });
+  test("마지막 봉과 현재가 날짜 사이가 빠져도 찾음", () => assert.equal(gapDays(daily([day("2026-12-21", 100)])).length, 1));
+  test("빠진 날 없음, 주말, 성탄절은 그대로", () => {
+    const r = daily([day("2026-12-18", 1), day("2026-12-21", 2), day("2026-12-22", 3), day("2026-12-23", 4)]);
+    assert.deepEqual(gapDays(r), []); assert.equal(fillDaily(r, m15), r);
+    assert.deepEqual(gapDays(daily([day("2026-12-24", 1), day("2026-12-28", 2)], "2026-12-28T21:00:00Z")), []);
+  });
+  test("평일 휴장(15분봉도 없음)은 채우지 않음", () => { const r = daily([day("2026-12-16", 1), day("2026-12-18", 2), day("2026-12-21", 3), day("2026-12-22", 3), day("2026-12-23", 4)]); assert.equal(gapDays(r).length, 1); assert.equal(fillDaily(r, m15), r); });
 });
