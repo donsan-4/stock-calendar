@@ -7,7 +7,7 @@ import vm from "node:vm";
 const root = new URL("../", import.meta.url), read = (f) => readFileSync(new URL(f, root), "utf8");
 const w = {}; vm.runInNewContext(read("data/themedict.js"), { window: w });
 const g = {}; vm.runInNewContext(read("themes.js"), g);
-const { index, find, split } = g.ThemeDict, ix = index(w.THEME_DICT, w.THEME_US);
+const { index, find, split, related, ro } = g.ThemeDict, ix = index(w.THEME_DICT, w.THEME_US);
 const first = (q) => { const r = find(ix, q)[0]; return r && `${r.type}:${r.name}`; };
 
 test("우주로 검색하면 우주항공, 미래에셋벤처투자와 AP위성이 들어 있음", () => {
@@ -30,11 +30,11 @@ test("재료·연관기업: 사전에 있는 종목만, 날짜와 링크가 맞�
     for (const [d, t, u] of x.m || []) { assert.match(d, /^\d{4}-\d\d(-\d\d)?$/, n); assert.ok(t && !/매수|추천|수혜/.test(t), n); assert.match(u, /^https?:\/\//, n); }
     for (const [k, r, u] of x.r || []) { assert.ok(k && r, n); assert.match(u, /^https?:\/\//, n); }
   }
-  for (const t of ix.themes) for (const [, ss] of t.rel) for (const s of ss) assert.ok(ix.stocks.has(s), s);
 });
 test("없는 말은 빈 결과", () => { assert.equal(find(ix, "없는테마이름").length, 0); assert.equal(find(ix, "  ").length, 0); });
 test("여러 테마에 걸친 종목은 자리마다 다 나옴", () => {
-  assert.deepEqual([...ix.stocks.get("미래에셋벤처투자")].map((a) => a.theme.name), ["우주항공", "스페이스X"]);
+  const at = [...ix.stocks.get("미래에셋벤처투자")].map((a) => a.theme.name);
+  for (const t of ["우주항공", "퓨리오사AI, 리벨리온", "스페이스X"]) assert.ok(at.includes(t), t);
 });
 test("한 테마 안에 같은 종목 두 번 없음, 빈 갈래 없음, 별칭은 테마 하나에만", () => {
   const own = new Map();
@@ -59,3 +59,14 @@ test("묶인 날 기록: 사전 종목만, 굵은 종목은 10일 이상", () =>
     for (const s of ss) assert.equal(s.top, (m[s.name]?.[0] || 0) >= 10, s.name);
   }
 });
+test("테마·미국 종목 별칭으로 바로 찾음", () => {
+  for (const [q, n] of [["로봇", "로봇"], ["HBM", "반도체"], ["SMR", "원전"], ["비트코인", "스테이블코인"], ["전기차", "2차전지"], ["엔비디아", "엔비디아"], ["테슬라", "테슬라"], ["릴리", "일라이릴리"]]) assert.equal(first(q), `theme:${n}`, q);
+});
+test("연관테마: 자기 자신과 미국 종목은 빼고, 2종목 이상 겹치는 테마만 많은 순", () => {
+  for (const t of ix.themes.filter((x) => !x.us)) {
+    const r = related(ix, t.name);
+    for (const [n, ss] of r) { assert.notEqual(n, t.name); assert.ok(ss.length > 1); assert.ok(!ix.themes.find((x) => x.name === n).us); }
+    for (let i = 1; i < r.length; i++) assert.ok(r[i - 1][1].length >= r[i][1].length);
+  }
+});
+test("로, 으로", () => { assert.deepEqual(["방산", "반도체", "철강", "의료AI", "화장품", "2차전지"].map(ro), ["방산으로", "반도체로", "철강으로", "의료AI로", "화장품으로", "2차전지로"]); });

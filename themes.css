@@ -31,6 +31,7 @@
 .td-map path.m { stroke-width: 2.4; opacity: .9; }
 .td-mid { display: flex; justify-content: center; position: relative; }
 .td-hub { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 84px; height: 84px; padding: 6px; border-radius: 50%; background: var(--brand); color: #fff; text-align: center; }
+.td-hub b span { font-size: inherit; opacity: 1; margin: 0; white-space: nowrap; }
 .td-hub b { font-size: 15.5px; font-weight: 800; line-height: 1.2; letter-spacing: -0.04em; }
 .td-hub.long b { font-size: 13.5px; }
 .td-hub span { font-size: 11px; opacity: .85; margin-top: 2px; }
@@ -59,7 +60,11 @@
 .td-n span { flex: none; min-width: 74px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .td-r { margin: 0; }
 .td-r div { display: flex; gap: 10px; padding: 4px 0; border-top: 1px solid var(--line); }
-.td-r dt { flex: none; width: 58px; padding: 5px 0; font-size: 13.5px; font-weight: 700; }
+.td-r dt { flex: none; width: 96px; }
+.td-r dt button { padding: 5px 0; background: none; border: 0; font-size: 13.5px; font-weight: 700; line-height: 1.35; letter-spacing: -0.03em; color: var(--text); text-align: left; }
+.td-r dt button:hover { color: var(--brand); }
+.td-r dt span { white-space: nowrap; }
+.td-r dd > span { padding: 5px 3px; font-size: 12.5px; color: var(--muted); }
 .td-r dd { margin: 0; }
 
 /* 종목 카드 */
@@ -77,7 +82,6 @@
 .td-k .td-s, .td-k b { padding: 4px 0; font-size: 14px; font-weight: 600; color: var(--text); }
 .td-k a { margin-left: auto; padding: 6px 2px; font-size: 12px; color: var(--muted); }
 .td-c-t { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.td-c-t span { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; font-size: 13px; color: var(--text-2); background: var(--surface-3); border-radius: 999px; }
 .td-c-t button { height: 32px; }
 .td-go { display: block; padding: 11px; text-align: center; font-size: 14px; font-weight: 700; color: var(--text); background: var(--surface-3); border-radius: 12px; text-decoration: none; }
 
@@ -85,7 +89,7 @@
 @media (min-width: 760px) {
   .td-map { grid-template-columns: minmax(0, 1fr) 210px minmax(0, 1fr); margin: 30px 0 18px; }
   .td-hub { width: 116px; height: 116px; }
-  .td-hub b { font-size: 20px; } .td-hub.long b { font-size: 16px; } .td-hub span { font-size: 12.5px; }
+  .td-hub b { font-size: 20px; } .td-hub.long b { font-size: 16px; } .td-hub > span { font-size: 12.5px; }
   .td-b { display: flex; align-items: center; gap: 44px; }
   .l .td-b { flex-direction: row-reverse; }
   .td-b h3 { flex: none; max-width: 150px; }
@@ -95,3 +99,4 @@
   .td-s { padding: 3px 5px; }
 }
 @media (max-width: 345px) { .td-p { padding: 6px 7px; font-size: 11.5px; } .td-side .td-s { font-size: 12px; } }
+@media (min-width: 760px) and (max-width: 900px) { .td-map { grid-template-columns: minmax(0, 1fr) 160px minmax(0, 1fr); } .td-b { gap: 30px; } }
