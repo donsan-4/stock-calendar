@@ -151,7 +151,7 @@ async function contractDetail(rcept_no) {
 
 const MARKET = { Y: "코스피", K: "코스닥" };
 // 처음 15번(약 15분)은 매번, 그 뒤엔 5분마다 공시 후 12시간까지 다시 읽음.
-// 15번 넘으면 nodetail 표시 → 텔레그램은 금액 없이 먼저 보내고, 화면은 나중에라도 채움
+// 15번 넘으면 nodetail 표시 → 텔레그램엔 안 보내고, 화면은 나중에라도 채움
 // (2026-12-03 17:03 비츠로넥스텍: 15분 안에 원문이 안 올라와 매출 대비가 끝내 빈칸)
 const DETAIL_TRIES = 15, DETAIL_LATE_GAP = 5 * 60e3, DETAIL_MAX_AGE = 12 * 3600e3;
 const needsDetail = (x, now = Date.now()) => x.cat === "수주" && x.amt == null && x.ratio == null
@@ -170,22 +170,40 @@ async function fillContract(x) {
 }
 
 // --- 돈산 텔레그램 채널로 보내기 (TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT 이 있을 때만) ---
-// 보내는 것: 매출 대비 10% 미만 수주·자회사 공시·뒷서류(TG_FOLLOWUP)·잡주(아래 junkReason)는 빼고, 하루 최대 TG_DAILY_MAX 건. 종목 추천 표현 없이 사실만.
-const TG_DAILY_MAX = 20, TG_RATIO_MIN = 10;
+// 보내는 것: 아래 TG_SEND 에 적힌 것만(나머지는 공시 페이지에만), 잡주(아래 junkReason)는 빼고, 하루 최대 TG_DAILY_MAX 건. 종목 추천 표현 없이 사실만.
+const TG_DAILY_MAX = 20;
+const TG_RATIO_MIN = 10, TG_AMT_MIN = 100e8, TG_AMT_BIG = 5000e8; // 수주: 매출 대비 10%↑ 이면서 100억↑, 또는 비율과 상관없이 5,000억↑
 const TG_SITE = "https://donsan.kr/disclosure.html?ref=telegram";
 const h = (s) => String(s ?? "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const eok = (n) => { const e = n / 1e8; return e >= 10000 ? `${(e / 10000).toFixed(1)}조` : `${Math.round(e).toLocaleString("ko-KR")}억`; };
-// 이미 나간 공시의 뒷서류(새 소식 없음)는 텔방에 안 보냄, 공시 페이지엔 그대로(12-23 사용자, 메타바이오메드 공개매수결과보고서)
-//  공개매수설명서는 신고서와 같은 날 같은 내용, 변동신고서(최대주주변경시)는 '최대주주변경' 공시와 짝으로 나옴
-const TG_FOLLOWUP = /공개매수결과보고서|공개매수설명서|최대주주등소유주식변동신고서/;
-export function tgWorthy(x) {
-  if (x.sub) return false;
-  if (TG_FOLLOWUP.test(String(x.title || "").replace(/\s+/g, ""))) return false;
-  if (x.cat === "시장경보" && x.warn === "투자주의") return false; // 투자주의는 하루 몇십 개라 텔방엔 안 보내고 공시 페이지에만(12-07)
-  if (x.cat === "수주" && x.amt == null && !x.nodetail) return false; // 원문 금액이 채워지면 그때 보냄
-  if (x.cat === "수주" && x.ratio != null && x.ratio < TG_RATIO_MIN) return false;
-  return true;
+// ── 텔방에 보낼 공시 ── (12-23 사용자 "이딴게 주요공시냐", "잘 필터해라 짜치는거 하지말고")
+// 빼는 목록 대신 보낼 것만 적음. 여기 없는 유형은 공시 페이지에만 보임(CB·BW, 자사주 취득·처분, 잠정실적, 담보계약, 뒷서류 등).
+//  "yes" = 보냄(잡주 거르기만) / "big" = 평소 대금이 큰 종목(BIG_TV_MIN 억↑)만 / null = 안 보냄
+export const TG_SEND = {
+  시장경보: (x) => (x.warn === "투자주의" ? null : "yes"), // 투자주의는 하루 몇십 개라 공시 페이지에만(12-07)
+  수주: (x) => {
+    if (x.amt == null) return null; // 원문 금액이 채워지면 그때 다시 봄(끝내 못 읽으면 안 보냄)
+    if (/정비사업|재건축|재개발|조합/.test(x.party || "")) return null; // 아파트 도급(12-21 사용자, 뉴스 쪽 PR 775와 같은 기준)
+    if (x.amt >= TG_AMT_BIG) return "yes";
+    return x.amt >= TG_AMT_MIN && (x.ratio == null || x.ratio >= TG_RATIO_MIN) ? "yes" : null;
+  },
+  공개매수: (x, t) => (/공개매수신고서/.test(t) ? "yes" : null), // 설명서·결과보고서는 뒷서류
+  무상증자: () => "yes",
+  // '투자판단관련주요경영사항'은 제목에 알맹이(기술수출·허가·마일스톤 등)가 적힌 것만. 제목뿐인 것과 임상 계획 신청은 안 보냄
+  경영사항: (x, t) => (/기술수출|기술이전|라이선스|품목허가|판매승인|승인권고|허가승인|신약승인|마일스톤|기한이익의?상실/.test(t) && !/계획승인|승인신청|허가신청/.test(t) ? "yes" : null),
+  최대주주변경: (x, t) => (/담보|소유주식변동신고서/.test(t) ? null : "yes"),
+  자사주: (x, t) => (/소각/.test(t) ? "big" : null),
+  유상증자: () => "big",
+  감자: () => "big",
+  계약해지: () => "big",
+  경영권분쟁: () => "big",
+  "거래정지·위험": () => "big",
+};
+export function tgLevel(x) {
+  if (x.sub) return null;
+  return TG_SEND[x.cat]?.(x, String(x.title || "").replace(/\s+/g, "")) ?? null;
 }
+export const tgWorthy = (x) => tgLevel(x) != null;
 export function tgText(x) {
   const lines = [`${x.cat === "시장경보" ? "⚠️ " : ""}<b>[${h(x.cat === "시장경보" ? x.warn || x.cat : x.cat)}] ${h(x.corp)}</b>${x.mkt ? ` <i>${h(x.mkt)}</i>` : ""}`, h(x.title.replace(/^주요사항보고서/, ""))];
   if (x.cat === "수주") {
@@ -203,9 +221,10 @@ export function tgText(x) {
 // 텔레방에만 적용, 공시 페이지엔 그대로 다 보임. 기준 = 돈(최근 20거래일 평균 거래대금, 네이버 일봉)
 //  1. 거래정지·위험(상장적격성·상폐·불성실공시·관리종목·회생·횡령 등) 공시: 평균 거래대금 RISK_TV_MIN 억 이상인 종목만
 //  2. 최근 10일 안에 거래정지·위험 공시가 나온 회사는 다른 공시(수주·경보 등)도 같은 기준(RISK_TV_MIN)
-//  3. 나머지 공시: 평균 거래대금 JUNK_TV_MIN 억 미만이거나 주가 JUNK_PRICE_MIN 원 미만(동전주)이면 안 보냄
-//  시세를 못 받으면: 1·2는 안 보냄, 3은 보냄(좋은 공시를 놓치지 않게)
-const RISK_TV_MIN = 300, JUNK_TV_MIN = 30, JUNK_PRICE_MIN = 1000;
+//  3. 유상증자·주식소각 등 TG_SEND 에서 "big"인 유형: 평균 거래대금 BIG_TV_MIN 억 이상만(시세 없으면 안 보냄)
+//  4. 나머지 공시: 평균 거래대금 JUNK_TV_MIN 억 미만이거나 주가 JUNK_PRICE_MIN 원 미만(동전주)이면 안 보냄
+//  시세를 못 받으면: 1·2·3은 안 보냄, 4는 보냄(좋은 공시를 놓치지 않게)
+const RISK_TV_MIN = 300, BIG_TV_MIN = 300, JUNK_TV_MIN = 30, JUNK_PRICE_MIN = 1000;
 const liqCache = new Map();
 export async function liquidity(code) {
   if (!/^[0-9A-Z]{6}$/.test(code || "")) return null;
@@ -229,6 +248,7 @@ export function junkReason(x, liq, risky) {
     if (liq.tv < RISK_TV_MIN) return `위험 공시 회사·평균 거래대금 ${liq.tv}억`;
     return null;
   }
+  if (tgLevel(x) === "big" && !(liq?.tv >= BIG_TV_MIN)) return liq ? `큰 종목만 보내는 유형·평균 거래대금 ${liq.tv}억` : "큰 종목만 보내는 유형·시세 없음";
   if (!liq) return null;
   if (liq.tv < JUNK_TV_MIN) return `평균 거래대금 ${liq.tv}억`;
   if (liq.price < JUNK_PRICE_MIN) return `동전주 ${liq.price}원`;
