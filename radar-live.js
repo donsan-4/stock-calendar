@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261224-why";
+  const V = "20261224-color";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -14,9 +14,11 @@
   // 12-09 사용자 "위 실시간 조회순위 색이랑 밑 테마 색 톤 맞추면 더 직관적": 조회순위 12색(app.js VR_COLORS)과 같은 색 계열을 같은 순서로 — 진한 판
   const COLORS = ["#D9A21B", "#2FA57E", "#3D8BD9", "#8A63D6", "#E07B35", "#D2569A", "#7FA22A", "#A88A6A", "#1F9EA6", "#5469D4", "#B54BC2", "#7E8A2E"];
   // 같은 테마는 조회순위와 같은 색 번호(window.VR_TC = 조회순위 색 순서대로 테마 이름). 이름은 '/'·'·' 앞 첫 말로 비교(지주사 ↔ 지주사/밸류업)
-  const thKey = (n) => String(n || "").split(/[\/·]/)[0].trim();
-  let TC = new Map();
-  function setTC(names) {
+  const thKey = (n) => String(n || "").split(/[\/·]/)[0].replace(/\s*대형주$/, "").trim(); // 반도체 대형주 = 조회순위 반도체 색
+  let TC = new Map(), SHOWN = []; // SHOWN = 지금 화면의 카드 이름 전부
+  function setTC(lead) {
+    // 12-24 사용자 "구분이 하나도 안된다", "색깔이 없어서 눈에 안띈다고": 주도 카드만 색을 받고 빈칸 채운 카드·반도체 대형주는 회색이던 것 → 보이는 카드는 모두 색
+    const names = [...new Set([...lead, ...SHOWN])].filter((n) => !/^개별\s*이슈/.test(n)); // 개별이슈는 테마가 아니라 회색(비중 막대와 같게)
     const vr = (window.VR_TC || []).map(thKey), used = new Set(), m = new Map();
     for (const n of names) { const j = vr.indexOf(thKey(n)); if (j >= 0 && !used.has(j)) { m.set(n, j); used.add(j); } }
     let k = 0;
@@ -24,6 +26,9 @@
     TC = m;
   }
   const tc = (n) => (TC.has(n) ? COLORS[TC.get(n)] : "var(--line-strong)");
+  // 카드 머리 색 진하기(%): 돈이 많이 붙은 테마일수록 진하게, 가장 작은 카드도 색은 보이게 13부터. 반도체 대형주는 늘 대금이 커서 기준(max)에서 뺌
+  const tint = (sum, max) => Math.round(13 + 15 * Math.sqrt(Math.min(1, Math.max(0, sum || 0) / (max || 1))));
+  let maxSum = 0;
   const CARDS = 4, ROWS = 3, MAXS = 6; // 12-08 사용자 "옆으로 스와이프" "6개까진" → 3개씩 두 장
   // ?rdlive=1 이면 장 밖에도 마지막 장중 자료로 보여 줌(확인용)
   const force = /[?&]rdlive=1/.test(location.search);
@@ -124,7 +129,7 @@
   // 카드는 늘 세 칸(머리·재료·종목): 나란히 놓인 두 카드의 칸 높이를 맞춤(12-09 사용자 "두 칸 높이 맞춰라", radar.css subgrid)
   function card(t, i) {
     const why = t.why ? (t.why.link === "" ? `<span class="rd-why">${esc(t.why.title)}</span>` : `<a class="rd-why" href="${/^https?:\/\//i.test(t.why.link || "") ? esc(t.why.link) : "radar.html"}" target="_blank" rel="noopener">${esc(t.why.title)}</a>`) : `<span class="rd-why rd-why0"></span>`;
-    return `<article class="rd-card${i === 0 ? " top" : ""}${t.mega ? " mega" : ""}${t.ipo && !t.why ? " nowhy" : ""}" data-th="${esc(t.name)}" style="--tc:${t.mega ? "var(--line-strong)" : tc(t.name)}"><div class="rd-h">${thName(t.name)}<span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks, t.name)}</div></article>`;
+    return `<article class="rd-card${i === 0 ? " top" : ""}${t.mega ? " mega" : ""}${t.ipo && !t.why ? " nowhy" : ""}" data-th="${esc(t.name)}" style="--tc:${tc(t.name)};--tk:${tint(t.sum, maxSum)}%"><div class="rd-h">${thName(t.name)}<span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks, t.name)}</div></article>`;
   }
   // 테마 수급(12-08 사용자 "카드 밑 바, 순매수 빨강 순매도 파랑" → "한 화면(카드 안)에 하지 말고"): 카드 아래 따로 한 칸
   //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
@@ -376,6 +381,8 @@
   function body(R, at) {
     const cards = withMega(R, at ? withIpo(R) : fillCards(R), at);
     window.RD_TH_ALL = R.all || {};
+    maxSum = Math.max(0, ...cards.filter((t) => !t.mega).map((t) => t.sum || 0));
+    SHOWN = cards.map((t) => t.name); // 막대·범례·카드 색을 한 번에 정하게 mix보다 먼저
     return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${cards.map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15% <span class="rd-e9-key">밑줄</span> 9:15 이전 800억+15%</p>`
  + (at ? "" : watch(R, cards)) + alertsHtml(FILE, NEWS, at);
   }
