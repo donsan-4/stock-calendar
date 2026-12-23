@@ -304,7 +304,6 @@ a.rd-why:hover { color: var(--text); }
 .rd-ls .tht::after { content: ""; position: absolute; inset: -8px -4px -8px -8px; } /* 손가락 닿는 범위 넓힘 */
 .rd-ls li.tp-open .tht::before { clip-path: polygon(0 0, 100% 0, 50% 100%); left: 1px; top: 5px; }
 .th-pop { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; padding: 7px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); }
-.th-pop .tp-h { width: 100%; font-size: 11px; font-weight: 700; color: var(--muted); }
 .th-pop .tp-c { font-size: 11.5px; font-weight: 700; color: var(--text-2); background: var(--surface); border: 1px solid var(--line); padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
 .th-pop .tp-c.on { color: #fff; background: var(--brand, #a8202f); border-color: var(--brand, #a8202f); }
 .th-pop .tp-n { font-size: 11.5px; color: var(--muted); }

@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261223-dl2";
+  const V = "20261223-dl3";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -64,7 +64,7 @@
   function thPop(x, th) {
     if (!window.Radar?.themesOf || !FILE) return "";
     const L = window.Radar.themesOf(x.name, window, FILE.date, th && !/개별|신규상장|대형주/.test(th) ? th : x.th);
-    return `<div class="th-pop"><span class="tp-h">${esc(x.name)} 테마</span>${L.length ? L.map((t, i) => `<span class="tp-c${i === 0 ? " on" : ""}">${esc(t)}</span>`).join("") : `<span class="tp-n">분류 기록이 아직 없어요</span>`}</div>`;
+    return `<div class="th-pop" role="group" aria-label="${esc(x.name)} 테마">${L.length ? L.map((t, i) => `<span class="tp-c${i === 0 ? " on" : ""}">${esc(t)}</span>`).join("") : `<span class="tp-n">분류 기록이 아직 없어요</span>`}</div>`;
   }
   function row(x, th) {
     const ul = isUL(x.rate), op = thOpen === x.name;
