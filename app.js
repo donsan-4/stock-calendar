@@ -1993,7 +1993,8 @@ function liftTitles(root) {
     const box = $("quick");
     if (box && (dc || hot)) {
       box.innerHTML = `<a class="qk" href="disclosure.html" data-goatcounter-click="quick-disclosure"><svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20.5H7z"/><path d="M14 3.5v4h4M10 12h5M10 15.5h5"/></svg><span class="qk-t">주요 공시</span>${dc ? `<span class="qk-n qk-dc"><span class="qk-when">${dc.when}</span><span><b>${dc.n}</b>건</span></span>` : ""}${qkArrow}</a>`
-        + `<a class="qk" href="trend.html" data-goatcounter-click="quick-trend"><svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V11M9.5 19V6M15 19v-9M20.5 19V4"/></svg><span class="qk-t">뉴스 급증</span><span class="qk-n">${hot?.length ? hot.slice(0, 2).map(hotTxt).join("") : hot ? "평소 수준" : ""}</span>${qkArrow}</a>`;
+        + `<a class="qk" href="trend.html" data-goatcounter-click="quick-trend"><svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V11M9.5 19V6M15 19v-9M20.5 19V4"/></svg><span class="qk-t">뉴스 급증</span><span class="qk-n">${hot?.length ? hot.slice(0, 2).map(hotTxt).join("") : hot ? "평소 수준" : ""}</span>${qkArrow}</a>`
+        + `<a class="qk qk-dict" href="themes.html" data-goatcounter-click="quick-themes"><svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M8.8 9.4L3.5 5M15.2 9.4L20.5 5M8.8 14.6L3.5 19M15.2 14.6L20.5 19"/></svg><span class="qk-t">테마사전</span><span class="qk-n">우주 관련 종목 한눈에</span>${qkArrow}</a>`;
       box.hidden = false;
     }
     const band = $("newsHot");
