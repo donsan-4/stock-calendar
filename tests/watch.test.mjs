@@ -88,5 +88,8 @@ describe("chain (이어달리기)", () => {
   const go = (rs) => chain("kis.yml")({ now: NOW, runs: async () => rs });
   test("한 번짜리 실행이 먼저 끝나 있어도 이어달리기가 돌면 초록", async () => assert.equal((await go([r("completed", 23, 21), r("completed", 26, 24), r("in_progress", 29)])).lv, "ok"));
   test("도는 게 없고 21분 전 끝났으면 빨강", async () => assert.equal((await go([r("completed", 60, 21)])).lv, "bad"));
+  const once = (x) => ({ ...x, display_title: "한투 장중 수집 (한 번: newsreact)" });
+  test("이어달리기가 진짜 끊겼으면 한 번짜리가 돌고 있어도 빨강", async () => assert.equal((await go([once(r("in_progress", 5)), r("completed", 60, 21)])).lv, "bad"));
+  test("한 번짜리가 21분 전 끝났어도 이어달리기가 막 넘기는 중이면 초록", async () => assert.equal((await go([once(r("completed", 30, 21)), r("completed", 40, 1)])).lv, "ok"));
   test("7시간째 도는 실행은 빨강", async () => assert.equal((await go([r("in_progress", 420)])).lv, "bad"));
 });
