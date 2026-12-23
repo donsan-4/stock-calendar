@@ -103,3 +103,8 @@
 /* 왼쪽 위 뒤로가기(12-23 이용자 "뒤로가기 버튼이 없어서"): trend.css에만 있던 모양이라 이 페이지에선 안 보였음 */
 .sub-back { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 40px; margin: 0 2px 0 -8px; color: var(--text); flex: 0 0 auto; -webkit-tap-highlight-color: transparent; }
 .sub-back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* 아래로 내려도 뒤로가기가 늘 보이게 머리줄을 붙여 둠 + 버튼처럼 보이게 둥근 바탕(12-23 사용자 "뒤로가기버튼 왜 안보이지?") */
+.td-page .masthead { position: sticky; top: 0; z-index: 30; overflow: visible; background: var(--bg); padding-top: env(safe-area-inset-top); }
+.td-page .mast-inner { padding-top: 8px; padding-bottom: 8px; }
+.td-page .sub-back { width: 40px; height: 40px; margin: 0 6px 0 -4px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line-strong, var(--line)); box-sizing: border-box; }
+.td-page .sub-back svg { width: 22px; height: 22px; margin-left: -2px; stroke-width: 2.6; }

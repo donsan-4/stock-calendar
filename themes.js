@@ -192,7 +192,7 @@
   document.addEventListener("click", (e) => {
     const s = e.target.closest("#tdSug [data-n]"); if (s) return pick({ type: s.dataset.k, name: s.dataset.n });
     if (!e.target.closest("#tdForm")) hideSug();
-    const t = e.target.closest("[data-t]"); if (t) { pick({ type: "theme", name: t.dataset.t }); if (t.closest(".td-all, #tdCard, #tdMore")) scrollTo({ top: $("tdForm").offsetTop - 12, behavior: "smooth" }); return; }
+    const t = e.target.closest("[data-t]"); if (t) { pick({ type: "theme", name: t.dataset.t }); if (t.closest(".td-all, #tdCard, #tdMore")) scrollTo({ top: $("tdForm").getBoundingClientRect().top + scrollY - document.querySelector(".masthead").offsetHeight - 12, behavior: "smooth" }); return; }
     const l = e.target.closest(".td-s"); if (l) return openCard(l.dataset.s);
     if (e.target.closest(".td-x") || !e.target.closest("#tdCard")) closeCard();
   });
