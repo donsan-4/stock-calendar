@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261223-dl3";
+  const V = "20261223-dl4";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -61,10 +61,11 @@
   const naver = (code) => `https://m.stock.naver.com/domestic/stock/${code}/total`;
   // 12-18 사용자 "빨간 삼각 표시 한번 누르면 테마분류 나오게, 여러 테마가 있잖아 종목마다": 이름 앞 빨간 삼각 → 그 종목 테마 목록(오늘 카드 테마 먼저)
   let thOpen = "";
+  // 펼친 칸의 테마도 누르면 테마사전으로(12-23 사용자 "아래거 누르면 테마사전으로 가야되는데")
   function thPop(x, th) {
     if (!window.Radar?.themesOf || !FILE) return "";
     const L = window.Radar.themesOf(x.name, window, FILE.date, th && !/개별|신규상장|대형주/.test(th) ? th : x.th);
-    return `<div class="th-pop" role="group" aria-label="${esc(x.name)} 테마">${L.length ? L.map((t, i) => `<span class="tp-c${i === 0 ? " on" : ""}">${esc(t)}</span>`).join("") : `<span class="tp-n">분류 기록이 아직 없어요</span>`}</div>`;
+    return `<div class="th-pop" role="group" aria-label="${esc(x.name)} 테마">${L.length ? L.map((t, i) => { const c = `tp-c${i === 0 ? " on" : ""}`, d = dictOf(t); return d ? `<a class="${c}" href="themes.html?q=${encodeURIComponent(d)}">${esc(t)}</a>` : `<span class="${c}">${esc(t)}</span>`; }).join("") : `<span class="tp-n">분류 기록이 아직 없어요</span>`}</div>`;
   }
   function row(x, th) {
     const ul = isUL(x.rate), op = thOpen === x.name;
@@ -101,7 +102,7 @@
   //  → 누를 때 카드 이름과 화면 높이를 적어 두고, 돌아오면 칸이 다 찰 때까지(최대 6초, 손대면 바로 그만) 그 높이에 맞춤
   const BACK = "sc:rdBack";
   document.addEventListener("click", (e) => {
-    const c = e.target.closest?.("#rdLive .rd-dl")?.closest(".rd-card");
+    const c = e.target.closest?.("#rdLive .rd-dl, #rdLive a.tp-c")?.closest(".rd-card");
     if (c) try { sessionStorage.setItem(BACK, JSON.stringify([c.dataset.th, Math.round(c.getBoundingClientRect().top)])); } catch {}
   });
   (function backTo() {
