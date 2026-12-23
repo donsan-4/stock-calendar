@@ -277,8 +277,8 @@ async function snap() {
   let up2 = [];
   try { const seen = new Set(up.map((r) => r[0])); up2 = (await rateRank("0", "20", "30")).concat(await rateRank("0", "15", "20"), await rateRank("0", "12", "15"), await rateRank("0", "10", "12"), await rateRank("0", "7", "10"), await rateRank("0", "5", "7")).filter((x) => x.ret >= 5 && x.amt_eok >= 30 && !seen.has(x.code)).filter((x, i, a) => a.findIndex((y) => y.code === x.code) === i).sort((a, b) => b.ret - a.ret).slice(0, 100).map(mk); } catch (e) { console.log(`등락률 5~30% 실패: ${e.message}`); }
   try { dn = (await rateRank("1")).filter((x) => x.ret < 0 && x.amt_eok >= 30).sort((a, b) => a.ret - b.ret).slice(0, 30).map(mk); } catch (e) { console.log(`등락률 하위 실패: ${e.message}`); }
-  let view = [];
-  try { view = await viewRank(); } catch (e) { console.log(`조회순위 실패: ${e.message}`); }
+  let view = [], vpx = [];
+  try { ({ view, vpx } = await viewRank()); } catch (e) { console.log(`조회순위 실패: ${e.message}`); }
   // 키움 조회순위(ka00198)엔 거래대금이 없음 → 위 순위들에 없는 키움 조회순위 종목만 멀티시세로 대금 채움(12-07 사용자 "이스트소프트는 왜 대금 안 나오냐")
   let vamt = [], vw = [];
   try {
@@ -371,7 +371,7 @@ async function snap() {
 
   const prev = await ghRead("intraday/kis-latest.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], snaps: [] };
-  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(up2.length ? { up2 } : {}), ...(vamt.length ? { vamt } : {}), ...(vw.length ? { vw } : {}), ...(nws.length ? { nws } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}), ...(amtchk ? { amtchk } : {}) }]), hm);
+  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(vpx.length ? { vpx } : {}), ...(up2.length ? { up2 } : {}), ...(vamt.length ? { vamt } : {}), ...(vw.length ? { vw } : {}), ...(nws.length ? { nws } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}), ...(amtchk ? { amtchk } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
   await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);
@@ -584,6 +584,7 @@ async function closebars(arg = "") {
 
 // HTS 조회 상위 20종목(실시간 조회순위, 12-07 사용자: 주도테마 탭에 1~20위를 테마 색으로) — 코드만 와서 이름·등락률은 멀티 시세로 붙임. ETF·ETN은 뺌
 const ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈|대신343)\b|ETN|레버리지|인버스/;
+//  → { view: [[코드, 이름, 등락률, 대금]], vpx: [[코드, 현재가, 등락률]] } — 주가는 등락률과 같은 시세 응답의 값(12-23 조회순위 '주가' 버튼, 키움이 멈췄을 때 예비)
 async function viewRank() {
   const j = await get("/uapi/domestic-stock/v1/ranking/hts-top-view", "HHMCM000100C0", {});
   const rows = j.output1 || j.output || [];
@@ -594,7 +595,8 @@ async function viewRank() {
   if (nx) console.log(`NXT 시세 ${list.length}/${codes.length}종목 · 예: ${list.slice(0, 3).map((x) => `${x.name} ${x.ret}% ${x.amt_eok}억`).join(", ")}`);
   if (list.length < codes.length * 0.5) list = await multiPrice(codes.map((code) => ({ code })));
   const px = new Map(list.map((x) => [x.code, x]));
-  return codes.map((c) => px.get(c)).filter((x) => x?.name && !ETF.test(x.name)).map((x) => [x.code, x.name, x.ret, x.amt_eok]);
+  const list2 = codes.map((c) => px.get(c)).filter((x) => x?.name && !ETF.test(x.name));
+  return { view: list2.map((x) => [x.code, x.name, x.ret, x.amt_eok]), vpx: list2.filter((x) => x.ret != null && x.close > 0).map((x) => [x.code, x.close, x.ret]) };
 }
 
 // ── NXT 애프터마켓(15:40~20:00) 레이더 자료 (12-08 사용자 "넥장도 해야지", "다 넥장 nxt krx 다 돌아야돼") → intraday/kis-after.json
@@ -658,7 +660,7 @@ async function asnap() {
 async function vsnap() {
   const day = kDay(), hm = kHM();
   if (!(await tradingToday())) { console.log(`${day} 휴장일 — 수집 안 함`); return; }
-  const view = await viewRank();
+  const { view, vpx } = await viewRank();
   if (!view.length) { console.log("조회순위 비어 있음"); return; }
   // 키움 조회순위(노트북, 대금 없음)에만 있는 종목은 멀티시세로 대금 채움 — 장중 snap과 같은 방식(12-07 사용자 "이거 대금 왜 안될까", 17:06 한컴·이수앱지스 등 '–')
   let vamt = [];
@@ -682,14 +684,14 @@ async function vsnap() {
         const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code }).catch(() => null);
         const o = j?.output2 || {};
         const r = o.antc_cntg_prdy_ctrt ?? o.antc_cntg_prdy_ctrt1;
-        if (r != null && r !== "" && num(o.antc_cnpr) > 0) vexp.push([code, r2(num(r))]);
+        if (r != null && r !== "" && num(o.antc_cnpr) > 0) vexp.push([code, r2(num(r)), num(o.antc_cnpr)]);
       }
       console.log(`예상체결 ${vexp.length}/${need.length}종목 · 예: ${vexp.slice(0, 4).map((x) => x.join(" ")).join(", ")}`);
     } catch (e) { console.log(`예상체결 실패: ${e.message}`); }
   }
   const prev = await ghRead("intraday/kis-view.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis hts-top-view (장 마감 뒤)", fields: ["code", "name", "rate", "amt"], snaps: [] };
-  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, view, ...(vamt.length ? { vamt } : {}), ...(vexp.length ? { vexp } : {}) }]).slice(-60);
+  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, view, ...(vpx.length ? { vpx } : {}), ...(vamt.length ? { vamt } : {}), ...(vexp.length ? { vexp } : {}) }]).slice(-60);
   data.made = kstNow().toISOString().slice(0, 19);
   await ghWrite("intraday/kis-view.json", JSON.stringify(data), `한투 조회순위 ${day} ${hm}`);
   // 하루 보관(12-13 해자 점검): kis-view.json은 최근 60분만 남아 장전·장후 조회순위가 지워짐 → 5분마다 날짜 파일에 덧붙임(정규장은 intraday/kis-날짜.json view에 이미 있음)
@@ -1416,7 +1418,7 @@ try {
   else if (cmd === "tgflowtest") await tgflow(true);
   else if (cmd === "tgwarn") await tgwarn(process.argv[3], process.argv[4]);
   else if (cmd === "warnpred") { const a = process.argv[3] || "live"; await (a === "test" ? warnpred("final", process.argv[4]) : warnpred(a)); }
-  else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const v = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
+  else if (cmd === "views") { await token(); { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: "005930" }); const o = j.output2 || {}; console.log(`예상체결 필드: ${Object.entries(o).filter(([k]) => /antc|prdy|ctrt/.test(k)).map(([k, v]) => `${k}=${v}`).join(" ")}`); } const { view: v } = await viewRank(); console.log(`조회순위: ${v.length}종목 · ${v.map((x) => `${x[1]} ${x[2]}%`).join(", ")}`); }
   else await probe();
 } catch (e) {
   console.error(`실패: ${e.message}`);

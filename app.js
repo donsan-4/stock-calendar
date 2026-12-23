@@ -1680,7 +1680,17 @@ function liftTitles(root) {
   const VR_ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스/;
   let VR_SRC = [null, null, null, null, null, null]; // [4]=비움, [5]=키움 장전(kw-pre, 07:30~08:59 노트북, 12-08 사용자 "키움을 써야지") // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
   let vrPick = null; // 범례 칩 누르면 그 테마만 진하게
-  let vrAmt = (() => { try { return localStorage.getItem("sc:vrAmt") === "1"; } catch (e) { return false; } })(); // 12-07 사용자: 오른쪽 숫자를 등락률 ↔ 거래대금 전환
+  let vrNum = (() => { try { return +localStorage.getItem("sc:vrAmt") || 0; } catch (e) { return 0; } })(); // 오른쪽 숫자: 0 등락률, 1 거래대금(12-07 사용자), 2 주가(12-23 사용자 "주가를 모르네")
+  // 조회순위 주가: 스냅샷의 vpx [코드, 현재가, 등락률]·vexp [코드, 예상 등락률, 예상가]에서 코드+등락률이 똑같은 값만 씀
+  //  → 화면의 등락률과 시각·시장(KRX·NXT)이 어긋난 주가는 안 나옴. 짝이 없으면 '–'
+  function viewPx(snaps) {
+    const m = new Map();
+    for (const sn of snaps) {
+      for (const [code, p, rate] of sn.vpx || []) if (p > 0) m.set(`${code}|${rate}`, p);
+      for (const [code, rate, p] of sn.vexp || []) if (p > 0) m.set(`${code}|${rate}`, p);
+    }
+    return (x) => (x.rate == null ? null : m.get(`${x.code}|${x.rate}`) ?? null);
+  }
   // 장전(08:00~) NXT에서 오늘 거래된 종목 코드: 대금이 있거나 등락률이 한 번이라도 0이 아니었으면 거래된 것
   //  키움 순위엔 대금이 없어 대금은 한투 자료에서만 옴 → 한투가 멈춰도 키움 등락률이 움직인 적 있으면 알아봄
   function nxtTraded(snaps) {
@@ -1755,6 +1765,10 @@ function liftTitles(root) {
       const traded = nxtTraded([VR_SRC[2], VR_SRC[5], PRE].filter((f) => f && f.date === vDate).flatMap((f) => upto(f.snaps || [])));
       fillPreRates(rows, snap.t >= "08:00" ? day.flatMap((sn) => upto(sn).slice(-3)) : [], traded, ex);
     }
+    const pxOf = viewPx(VR_SRC.filter((f) => f && f.date === vDate).flatMap((f) => f.snaps || []));
+    rows.forEach((x) => { x.px = pxOf(x); });
+    const hasPx = rows.some((x) => x.px != null); // 주가가 하나도 없는 자료(08:00 전 등)면 버튼을 숨기고 등락률로
+    const num = vrNum === 2 && !hasPx ? 0 : vrNum;
     const cnt = new Map();
     rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });
     const order = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
@@ -1768,16 +1782,19 @@ function liftTitles(root) {
     if (vrPick && !color.has(vrPick)) vrPick = null;
     const rt = (r) => r == null ? `<span class="vr-r amt">–</span>` : `<span class="vr-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(1)}%</span>`;
     const am = (a) => `<span class="vr-r amt">${a == null ? "–" : a >= 10000 ? `${(a / 10000).toFixed(1)}조` : `${Math.round(a).toLocaleString()}억`}</span>`;
+    const pr = (x) => x.px == null ? `<span class="vr-r amt">–</span>` : `<span class="vr-r px${x.rate < 0 ? " neg" : ""}">${x.px.toLocaleString()}</span>`;
     const cell = (x, i) => {
       const c = color.get(x.th);
-      return `<li class="${c ? "on" : ""}${vrPick && x.th !== vrPick ? " dim" : ""}"${c ? ` style="--vc:${c}"` : ""} title="${esc(x.th || "미분류")}"${x.name.length >= 6 ? ` data-long="${x.name.length >= 9 ? 3 : x.name.length >= 7 ? 2 : 1}"` : ""}><span class="vr-n">${i + 1}</span>${stockA(x, "vr-stk")}${vrAmt ? am(x.amt) : rt(x.rate)}</li>`;
+      return `<li class="${c ? "on" : ""}${vrPick && x.th !== vrPick ? " dim" : ""}${num === 2 && x.px >= 1e6 && x.name.length >= 7 ? " lp" : ""}"${c ? ` style="--vc:${c}"` : ""} title="${esc(x.th || "미분류")}"${x.name.length >= 6 ? ` data-long="${x.name.length >= 9 ? 3 : x.name.length >= 7 ? 2 : 1}"` : ""}><span class="vr-n">${i + 1}</span>${stockA(x, "vr-stk")}${num === 2 ? pr(x) : num === 1 ? am(x.amt) : rt(x.rate)}</li>`;
     };
     const etcN = rows.length - [...color.keys()].reduce((a, t) => a + cnt.get(t), 0);
     // 막대 아래 범례 = 테두리 없는 글자 한 줄(누르면 그 테마만 진하게)
     const legend = order.filter(([t]) => color.has(t)).map(([t, n]) => `<button type="button" data-vrpick="${esc(t)}" aria-pressed="${vrPick === t}" style="--vc:${color.get(t)}"><i></i>${esc(t)} ${n}</button>`).join("");
     const bar = order.filter(([t]) => color.has(t)).map(([t, n]) => `<i style="flex:${n};background:${color.get(t)}"></i>`).join("") + (etcN ? `<i class="etc" style="flex:${etcN}"></i>` : "");
-    box.innerHTML = `<div class="vr-h"><h3>테마별 실시간 조회순위</h3><span class="vr-t">${today ? "" : `${d.getMonth() + 1}.${d.getDate()} `}${(snap.t >= "08:00" && snap.t < "09:00") || (snap.t > "15:30" && snap.t <= "20:00") ? "<b>NXT</b>" : ""}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}`
-      + `<div class="ix-seg sm vr-seg" role="group" aria-label="숫자 선택"><button type="button" data-vramt="0" aria-pressed="${!vrAmt}">등락률</button><button type="button" data-vramt="1" aria-pressed="${vrAmt}">거래대금</button></div></div>`
+    // 시각 위 작은 글씨: 지난 날짜면 날짜, NXT 시간이면 'NXT' (12-23 버튼이 셋이라 날짜를 옆에 두면 폰에서 버튼이 잘림)
+    const tag = [today ? "" : `${d.getMonth() + 1}.${d.getDate()}`, (snap.t >= "08:00" && snap.t < "09:00") || (snap.t > "15:30" && snap.t <= "20:00") ? "NXT" : ""].filter(Boolean).join(" ");
+    box.innerHTML = `<div class="vr-h"><h3>테마별 실시간 조회순위</h3><span class="vr-t">${tag ? `<b>${tag}</b>` : ""}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}`
+      + `<div class="ix-seg sm vr-seg" role="group" aria-label="숫자 선택">${[["등락률", "등락<i>률</i>"], ["거래대금", "<i>거래</i>대금"], ...(hasPx ? [["주가", "주가"]] : [])].map(([t, h], i) => `<button type="button" data-vramt="${i}" aria-label="${t}" aria-pressed="${num === i}">${h}</button>`).join("")}</div></div>`
       + `<div class="card vr-c"><ol class="vr-list" style="--vr-rows:${Math.ceil(rows.length / 2)}">${rows.map(cell).join("")}</ol>`
       + `<div class="vr-foot"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div></div></div>`; // 12-07 사용자: 색 막대·범례는 목록 아래로, 범례는 잘리지 않게 줄바꿈 // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;
@@ -1788,7 +1805,7 @@ function liftTitles(root) {
   window.renderViewRank = renderViewRank;
   document.addEventListener("click", (e) => {
     const a = e.target.closest("[data-vramt]");
-    if (a) { vrAmt = a.dataset.vramt === "1"; try { localStorage.setItem("sc:vrAmt", vrAmt ? "1" : "0"); } catch (err) {} renderViewRank(); return; }
+    if (a) { vrNum = +a.dataset.vramt; try { localStorage.setItem("sc:vrAmt", String(vrNum)); } catch (err) {} renderViewRank(); return; }
     const b = e.target.closest("[data-vrpick]");
     if (!b) return;
     vrPick = vrPick === b.dataset.vrpick ? null : b.dataset.vrpick;

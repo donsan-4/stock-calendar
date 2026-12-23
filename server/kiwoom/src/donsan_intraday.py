@@ -120,8 +120,8 @@ def fetch(k):
     return rows
 
 
-def extra(k, api_id, body, name, path="/api/dostk/rkinfo"):
-    """보조 순위(등락률 상위·하위, 실시간 조회순위). 실패해도 본 수집은 계속."""
+def extra(k, api_id, body, name, path="/api/dostk/rkinfo", px=None):
+    """보조 순위(등락률 상위·하위, 실시간 조회순위). 실패해도 본 수집은 계속. px(목록)를 주면 [코드, 현재가, 등락률]을 같이 담음."""
     try:
         d, _, _ = k.post(path, api_id, body, "N", "")
         dbg = os.path.join(DIR, f"debug_{api_id}_{name}_{path.rsplit('/', 1)[-1]}.json")
@@ -140,21 +140,28 @@ def extra(k, api_id, body, name, path="/api/dostk/rkinfo"):
             qty = abs(num(pick(r, "now_trde_qty", "trde_qty")))
             amt = abs(num(pick(r, "trde_prica"))) / 100 if pick(r, "trde_prica") != "" else price * qty / 1e8
             out.append([code, nm, round(num(pick(r, "flu_rt", "base_comp_chgr")), 2), round(amt, 1)])
+            if px is not None and price > 0:
+                px.append([code, int(price), out[-1][2]])
         return out
     except Exception as e:
         log(f"{name} 실패: {e}"); return []
 
 
 def view_rank(k):
-    """실시간 조회순위(ka00198) 30초 간격. 20개가 안 오면(12-18 08:01 NXT 프리 첫 1분에 12개만 와서 13~20위가 빈칸) 1분 간격 순위로 뒤를 채움."""
-    view = extra(k, "ka00198", {"qry_tp": "5"}, "view", "/api/dostk/stkinfo")[:30]  # 5 = 30초 간격(사용자 HTS 실시간조회순위 화면 설정과 같음, 12-07). 1=1분, 2=10분, 3=1시간, 4=당일
+    """실시간 조회순위(ka00198) 30초 간격. 20개가 안 오면(12-18 08:01 NXT 프리 첫 1분에 12개만 와서 13~20위가 빈칸) 1분 간격 순위로 뒤를 채움.
+    → (순위, 주가). 주가 vpx = [[코드, 현재가, 등락률]] — 순위와 같은 응답의 값이라 등락률과 시각·시장(KRX·NXT)이 같음(12-23 사용자 "주가를 모르네")"""
+    px = []
+    view = extra(k, "ka00198", {"qry_tp": "5"}, "view", "/api/dostk/stkinfo", px)[:30]  # 5 = 30초 간격(사용자 HTS 실시간조회순위 화면 설정과 같음, 12-07). 1=1분, 2=10분, 3=1시간, 4=당일
     if len(view) < 20:
         seen = {v[0] for v in view}
-        more = [v for v in extra(k, "ka00198", {"qry_tp": "1"}, "view1", "/api/dostk/stkinfo") if v[0] not in seen]
+        px1 = []
+        more = [v for v in extra(k, "ka00198", {"qry_tp": "1"}, "view1", "/api/dostk/stkinfo", px1) if v[0] not in seen]
+        px += [p for p in px1 if p[0] not in seen]
         if more:
             log(f"조회순위 30초 {len(view)}개뿐 → 1분 순위로 {min(len(more), 20 - len(view))}개 채움")
         view = (view + more)[:30]
-    return view
+    on = {v[0] for v in view}
+    return view, [p for p in px if p[0] in on]
 
 
 HIGH_MIN_AMT = 900  # 이 거래대금(억) 이상 종목만 고가 조회 (화면 조건 최소 1,000억대)
@@ -190,7 +197,7 @@ def main():
         # 20시 뒤 / 장전: 조회순위(ka00198)만 받아 view(pre)-날짜.json에 쌓고 intraday/kw-view.json(kw-pre.json)으로 올림
         tag, fname, label = ("pre", "kw-pre.json", "장전") if pre else ("view", "kw-view.json", "20시 뒤")
         k = kiwoom()
-        view = view_rank(k)
+        view, vpx = view_rank(k)
         if not view:
             log(f"{now.strftime('%H:%M')} {label} 조회순위 비어 있음")
             return
@@ -200,7 +207,7 @@ def main():
             vd = json.load(open(vp, encoding="utf-8"))
         except Exception:
             vd = {"date": day, "source": f"kiwoom ka00198 ({label})", "fields": ["code", "name", "rate", "amt"], "snaps": []}
-        vd["snaps"] = ([s for s in vd["snaps"] if s["t"] != hm] + [{"t": hm, "view": view}])[-60:]
+        vd["snaps"] = ([s for s in vd["snaps"] if s["t"] != hm] + [{"t": hm, "view": view, "vpx": vpx}])[-60:]
         vd["made"] = now.strftime("%Y-%m-%dT%H:%M:%S")
         text = json.dumps(vd, ensure_ascii=False, separators=(",", ":"))
         with open(vp, "w", encoding="utf-8") as f:
@@ -232,14 +239,14 @@ def main():
           "updown_incls": "1", "pric_cnd": "0", "trde_prica_cnd": "0", "stex_tp": "3"}
     up = [r for r in extra(k, "ka10027", rb, "up") if r[3] >= 30][:30]
     dn = [r for r in extra(k, "ka10027", {**rb, "sort_tp": "3"}, "down") if r[3] >= 30][:30]
-    view = view_rank(k)
+    view, vpx = view_rank(k)
     day, hm = now.strftime("%Y-%m-%d"), now.strftime("%H:%M")
     path = os.path.join(DIR, f"{day}.json")
     try:
         data = json.load(open(path, encoding="utf-8"))
     except Exception:
         data = {"date": day, "source": "kiwoom-rest ka10032", "unit": "억", "fields": ["code", "name", "rate", "amt", "high_rate"], "snaps": []}
-    data["snaps"] = [s for s in data["snaps"] if s["t"] != hm] + [{"t": hm, "s": out, "up": up, "dn": dn, "view": view}]
+    data["snaps"] = [s for s in data["snaps"] if s["t"] != hm] + [{"t": hm, "s": out, "up": up, "dn": dn, "view": view, "vpx": vpx}]
     # 12-07 1분 수집 → 파일이 커지지 않게 최근 60분만 1분 간격, 그 전은 5분 간격(+12:00)만 남김
     mm = lambda t: int(t[:2]) * 60 + int(t[3:5])
     data["snaps"] = [s for s in data["snaps"] if mm(hm) - mm(s["t"]) <= 60 or mm(s["t"]) % 5 == 0]
