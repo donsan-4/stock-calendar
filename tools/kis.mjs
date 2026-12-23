@@ -17,7 +17,7 @@ import { afterAmt } from "./kwalign.mjs";
 import { mdJson, mdWrite, mdList } from "./md.mjs";
 import { logText, logList } from "./logrepo.mjs";
 import { kwFresh, kwAlign } from "./kwalign.mjs";
-import { closePath, encrypt, fixClose, keepClose, packClose, regRow, rowsFromBars } from "./closeall.mjs";
+import { closePath, encrypt, fixClose, keepClose, packClose, rowsFromBars } from "./closeall.mjs";
 
 const HOST = "https://openapi.koreainvestment.com:9443";
 const KEY = process.env.KIS_APP_KEY, SECRET = process.env.KIS_APP_SECRET;
@@ -541,18 +541,15 @@ async function close(dry = false) {
   const day = kDay();
   if (!dry && !(await tradingToday())) { console.log(`${day} 휴장일 — 기록 안 함`); return; }
   const list = await master();
-  let all = await multiPrice(list);
+  const all = await multiPrice(list);
   if (all.length < list.length * 0.9) throw new Error(`시세 ${all.length}/${list.length}종목만 받음 — 기록 안 함`);
   const MIN = 100;
-  // 16:00부터는 현재가가 시간외 값이라 등락률을 정규장 종가로 고정: 15:40~16:00에 만든 첫 기록(reg)을 지키고, 그때 못 만들었으면 일봉으로 맞춤
+  // 16:00부터는 현재가가 시간외 값이라 등락률을 정규장 종가로 고정: 15:40~16:00에 만든 첫 기록(reg)을 지킴
+  //  (당일 일봉도 그날 밤까지는 시간외 값이라 못 씀, 12-23 22:50 확인: 두산에너빌리티 일봉 +10.21%, KRX 종가 +7.71%)
   const prev = dry ? null : await ghRead(`movers/kis-${day}.json`), hm = kHM();
   const kept = prev?.date === day && prev.reg ? keepClose(prev, all) : null;
   let reg = kept ? prev.reg : hm >= "15:30" && hm < "16:00" ? "first" : "";
-  if (!reg && !dry) {
-    const d8 = ymd8(kstNow()), from = ymd8(new Date(+kstNow() - 14 * 864e5)), fixed = [];
-    await pool(all, 8, async (x) => { try { const r = regRow(x, (await dailyBars(x.code, from, d8)), d8); if (r) fixed.push(r); } catch {} });
-    if (fixed.length >= all.length * 0.9) { all = fixed; reg = "bars"; } else console.log(`정규장 종가 맞추기 실패: 일봉 ${fixed.length}/${all.length}종목 — 다음 실행 때 다시`);
-  }
+  if (!reg && !dry) console.log("16시 전 첫 기록이 없어 등락률이 시간외 값일 수 있음 — 다음 날 새벽 closebars로 바로잡을 것");
   const top_rate = kept ? kept.top_rate : all.filter((x) => x.amt_eok >= MIN).sort((a, b) => b.ret - a.ret).slice(0, 40);
   const top_amount = kept ? kept.top_amount : [...all].sort((a, b) => b.amt_eok - a.amt_eok).slice(0, 40);
   const m = await marketAmt();
@@ -591,7 +588,7 @@ async function closebars(arg = "") {
     console.log(`전 종목 종가 ${day}: ${days[d].length}종목`);
     // 화면이 읽는 장마감 기록(movers/kis-날짜)도 정규장 종가로 바로잡음. 대금은 그대로
     const file = await ghRead(`movers/kis-${day}.json`);
-    if (!file?.top_rate) continue;
+    if (!file?.top_rate || day === kDay()) continue; // 당일 일봉은 시간외 값이 섞여 다음 날부터 바로잡음
     const fx = fixClose(file, list), was = new Map([...file.top_amount, ...file.top_rate].map((x) => [x.code, x.ret]));
     const diff = [...new Map([...fx.top_amount, ...fx.top_rate].map((x) => [x.code, x])).values()].filter((x) => was.has(x.code) && Math.abs(was.get(x.code) - x.ret) >= 0.3);
     await ghWrite(`movers/kis-${day}.json`, JSON.stringify(fx, null, 1), `한투 장마감 ${day} 정규장 종가로 바로잡음`);
