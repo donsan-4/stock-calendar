@@ -100,3 +100,6 @@
 }
 @media (max-width: 345px) { .td-p { padding: 6px 7px; font-size: 11.5px; } .td-side .td-s { font-size: 12px; } }
 @media (min-width: 760px) and (max-width: 900px) { .td-map { grid-template-columns: minmax(0, 1fr) 160px minmax(0, 1fr); } .td-b { gap: 30px; } }
+/* 왼쪽 위 뒤로가기(12-23 이용자 "뒤로가기 버튼이 없어서"): trend.css에만 있던 모양이라 이 페이지에선 안 보였음 */
+.sub-back { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 40px; margin: 0 2px 0 -8px; color: var(--text); flex: 0 0 auto; -webkit-tap-highlight-color: transparent; }
+.sub-back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }

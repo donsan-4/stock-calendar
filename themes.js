@@ -71,6 +71,12 @@
 
   // ── 마인드맵 ──
   let cur = null;
+  // 뒤로가기: 메인에서 바로 왔으면 보던 자리 그대로, 사전 안에서 옮겨 다녔거나 링크로 들어왔으면 메인으로
+  let moved = false;
+  document.querySelector(".sub-back").addEventListener("click", (e) => {
+    let from = null; try { from = new URL(document.referrer); } catch {}
+    if (!moved && history.length > 1 && from?.origin === location.origin && !/themes\.html$/.test(from.pathname)) { e.preventDefault(); history.back(); }
+  });
   const leaf = (s) => `<li><button type="button" class="td-s${s.top ? " top" : ""}" data-s="${esc(s.name)}">${nm(s.name)}</button></li>`;
   const side = (bs, cls, from) => `<div class="td-side ${cls}">${bs.map((b) => `<section class="td-b${b.soft ? " soft" : ""}" style="--c:var(--b${from.indexOf(b) % 6})"><h3>${b.go ? `<button type="button" class="td-p" data-t="${esc(b.go)}">${br(b.name)}</button>` : `<span class="td-p">${br(b.name)}</span>`}</h3><ul>${b.stocks.map(leaf).join("")}</ul></section>`).join("")}</div>`;
   // 원 안 이름: 원을 넘지 않을 때까지 조금씩 작게
@@ -127,6 +133,7 @@
     closeCard();
     draw();
     document.title = `${x.name} 관련 종목 · 테마사전 · 돈산 국장노트`;
+    if (push) moved = true;
     if (push) try { history.pushState(null, "", `?q=${encodeURIComponent(x.name)}`); } catch {}
   }
   // 재료 한 줄: 날짜 + 내용(누르면 기사)
