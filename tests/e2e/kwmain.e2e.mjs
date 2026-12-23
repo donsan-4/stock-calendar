@@ -80,6 +80,8 @@ describe("키움 메인 장중(가짜 시세, 11:00)", () => {
     for (const k of ["intraday/latest.json", "intraday/kw-tail.json"]) for (const sn of f[k].snaps) sn.vpx = sn.view.slice(1).map((r) => [r[0], 1326000, r[2]]);
     const { ctx, page, errors } = await open(f);
     await page.click('#tabbar button[data-tab="leaders"]'); await page.waitForTimeout(1200);
+    // 순서는 등락률·주가·거래대금(12-23 사용자), 저장 값은 그대로 0·2·1이라 예전에 고른 버튼이 안 바뀜
+    assert.deepEqual(await page.locator("#viewRank [data-vramt]").evaluateAll((l) => l.map((x) => x.dataset.vramt + x.getAttribute("aria-label"))), ["0등락률", "2주가", "1거래대금"]);
     await page.click('#viewRank [data-vramt="2"]');
     const nums = () => page.locator("#viewRank .vr-r").allTextContents();
     assert.deepEqual((await nums()).slice(0, 2), ["–", "1,326,000"]); // 첫 종목은 주가가 안 온 경우
