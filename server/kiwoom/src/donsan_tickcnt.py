@@ -9,11 +9,13 @@
      기사: 그날 재료 기사(radar-news)가 붙은 종목 / 급등: 일봉 고가가 전일 종가보다 10% 넘게 뛴 날이 있는 종목(대금 10억 이상)
      대조: 어디에도 안 든, 거래대금이 비슷한 종목 — 순위에 든 종목만 보면 결과가 실제보다 좋아 보이는 것을 막음
   2) 종목마다 30틱봉(거래가 적으면 10·3틱봉)을 KRX+NXT 통합(_AL)으로 최신부터 FIRST까지 거슬러 받음
-     틱봉 하나 = 체결 N번. 앞 봉과의 사이 시간에 고르게 나눠 1분 칸에 더함(오차는 봉 하나 크기 안)
+     틱봉 하나 = 체결 N번. 틱봉의 시각(cntr_tm)은 '첫 체결' 시각이라, 이 봉 시각~다음 봉 시각에 고르게 나눠 1분 칸에 더함
+     (12-25 확인: 처음엔 끝 시각인 줄 알고 앞쪽으로 나눠 15:30 마감 동시호가가 15:19에, 09:00 시가가 08:49에 들어갔고 급증이 최대 봉 하나만큼 일찍 보였음 → ver 2에서 고침)
+     받은 틱봉 원본은 서버 kiwoom_data/tickcnt3/raw/코드.csv.gz 에 남김(셈법을 또 고쳐도 다시 안 받게)
   3) 비공개 저장소 intraday/tickcnt-날짜.json 으로 올림. 진행 상태는 intraday/tickcnt-status.json
      파일이 커서 350종목씩 나눔: tickcnt-날짜-1.json, -2.json …
 종목 하나: {g:묶음, k:틱봉 크기, n:[1분 체결 횟수 720칸], v:[1분 체결량(주) 720칸],
-           b:[그 분에 끝난 틱봉 가운데 '한 번 체결당 평균 주수'가 가장 큰 값 720칸], a:[5분 대금(백만원) 144칸]}
+           b:[그 분에 시작한 틱봉 가운데 '한 번 체결당 평균 주수'가 가장 큰 값 720칸], a:[5분 대금(백만원) 144칸]}
   b는 가장 큰 한 번 체결량이 아님(그건 1틱봉이 있어야 하고 호출이 최대 30배) — 틱봉 크기 k가 종목마다 달라 같은 종목 안에서만 견줄 것
 
 시세 수집을 방해하지 않게: 평일 07:20~20:05에는 안 돌고 돌던 중이면 멈춤(다음에 이어서), 초당 1번 이하, 토큰은 kwrun.py로 같이 씀.
@@ -28,7 +30,7 @@ from donsan_movers import read_token, md_config, read_key, BAD
 KST = dt.timezone(dt.timedelta(hours=9))
 FIRST = "2026-12-04"          # 관심순위 비교에 쓰는 첫 날
 LAST = "2026-12-24"           # 마지막 날
-WD = os.path.join(C.OUT, "tickcnt2")
+WD = os.path.join(C.OUT, "tickcnt3")
 DONE = os.path.join(WD, "done")
 T0, NMIN = 8 * 60, 12 * 60    # 08:00부터 720분
 PAUSE = 0.7                   # collector.SLEEP(0.25)에 더해 쉼 → 초당 1번 이하
@@ -84,7 +86,23 @@ def load_file(name, empty):
     return r.json() if r.status_code == 200 else empty
 
 
-def recorded():
+def full_codes(k):
+    """{이름: 코드} 전 종목(ka10099). 12-20 전 장중 기록엔 영문 섞인 새 코드가 잘려 있음(0091L0 → 00910) → 이름으로 되찾음"""
+    out = {}
+    for mkt in ("0", "10"):
+        cont, key = "N", ""
+        while True:
+            d, cont, key = k.post("/api/dostk/stkinfo", "ka10099", {"mrkt_tp": mkt}, cont, key)
+            for it in C.first_list(d):
+                code = stk_code(it.get("code") or it.get("stk_cd"))
+                if len(code) == 6:
+                    out[str(it.get("name") or it.get("stk_nm") or "").strip()] = code
+            if cont != "Y" or not key:
+                break
+    return out
+
+
+def recorded(full):
     """장중 기록에 나온 종목 → ({코드: 조회순위에 나온 횟수}, {이름: 코드}, 대금 상위에 든 적 있는 코드)"""
     score, names, big = {}, {}, set()
     for day in days():
@@ -94,6 +112,10 @@ def recorded():
             for key in ("s", "up", "dn", "view"):
                 for r in s.get(key) or []:
                     code = stk_code(r[0])
+                    if len(code) < 6:
+                        code = full.get(r[1])
+                        if not code:
+                            continue
                     names[r[1]] = code
                     score[code] = score.get(code, 0) + (key == "view")
                     if key == "s":
@@ -141,9 +163,9 @@ def pick_controls(peers, pool, amt):
     return out
 
 
-def targets():
+def targets(k):
     """{코드: 묶음} — 네 묶음을 번갈아(중간까지만 받아도 비교가 되게), 기록은 조회순위에 자주 나온 종목부터"""
-    score, names, big = recorded()
+    score, names, big = recorded(full_codes(k))
     st = C.pd.read_csv(os.path.join(C.OUT, "stocks.csv"), dtype={"code": str})
     listed = {str(n): c for n, c in zip(st.name, st.code) if not re.search(BAD, str(n))}
     rec = sorted(score, key=lambda c: (-score[c], c))
@@ -181,37 +203,37 @@ def parse(page):
     return out
 
 
+KRX_OPEN, KRX_CLOSE = 9 * 3600 - T0 * 60, 15 * 3600 + 1800 - T0 * 60   # 동시호가 체결 시각(08:00부터 초)
+
+
 class Buckets:
-    """틱봉을 최신부터 차례로 넣으면 1분 칸에 셈. 봉 하나의 체결 scope번을 앞 봉 시각~이 봉 시각에 고르게 나눔.
-    서버 메모리가 1GB라 봉을 쌓아 두지 않고 하나(newer)만 들고 있음"""
+    """틱봉을 최신부터 차례로 넣으면 1분 칸에 셈. 봉 하나의 체결 scope번을 이 봉 시각~다음(더 늦은) 봉 시각에 고르게 나눔.
+    서버 메모리가 1GB라 봉을 쌓아 두지 않음"""
 
     def __init__(self, scope):
-        self.scope, self.newer, self.days = scope, None, {}
+        self.scope, self.next, self.days = scope, None, {}
 
     def add(self, rows):
         for t, qty, won in rows:
             day = f"{t[:4]}-{t[4:6]}-{t[6:8]}"
             sec = int(t[8:10]) * 3600 + int(t[10:12]) * 60 + int(t[12:14]) - T0 * 60
-            if self.newer:
-                self._put(*self.newer, lo=sec if self.newer[0] == day else None)
-            self.newer = (day, sec, qty, won)
+            hi = self.next[1] if self.next and self.next[0] == day and self.next[1] >= sec else sec
+            self.next = (day, sec)
+            self._put(day, sec, hi, qty, won)
 
-    def close(self):
-        if self.newer:
-            self._put(*self.newer, lo=None)
-            self.newer = None
-        return self.days
-
-    def _put(self, day, sec, qty, won, lo):
-        lo = sec if lo is None or lo > sec else lo
+    def _put(self, day, sec, hi, qty, won):
         n, v, b, a = self.days.setdefault(day, ([0.0] * NMIN, [0.0] * NMIN, [0.0] * NMIN, [0.0] * (NMIN // 5)))
-        width = sec - lo
+        # 멈춘 시간(08:50~09:00, 15:20~15:30)을 건너는 봉은 동시호가 한 건이 물량 거의 전부 → 그 시각에 몰아 넣음
+        for at in (KRX_OPEN, KRX_CLOSE):
+            if at - 900 <= sec < at - 599 and hi >= at:
+                sec = hi = at
+        width = hi - sec
         if 0 <= sec // 60 < NMIN:
             b[sec // 60] = max(b[sec // 60], qty / self.scope)
-        for m in range(lo // 60, sec // 60 + 1):
+        for m in range(sec // 60, hi // 60 + 1):
             if not 0 <= m < NMIN:
                 continue
-            part = 1.0 if not width else max(0, min(sec, m * 60 + 60) - max(lo, m * 60)) / width
+            part = 1.0 if not width else max(0, min(hi, m * 60 + 60) - max(sec, m * 60)) / width
             n[m] += self.scope * part
             v[m] += qty * part
             a[m // 5] += won * part / 1e6
@@ -251,16 +273,21 @@ def fetch(k, code):
         page, cont, key = call(k, code, scope)
         rows, pages = parse(page), 2
     b, oldest = Buckets(scope), None
-    while rows:
-        b.add(rows)
-        oldest = rows[-1][0]
-        if cont != "Y" or not key or oldest[:8] < first or pages >= MAX_PAGES:
-            break
-        page, cont, key = call(k, code, scope, "Y", key)
-        rows = parse(page)
-        pages += 1
+    raw = os.path.join(WD, "raw", f"{code}.csv.gz")
+    os.makedirs(os.path.dirname(raw), exist_ok=True)
+    with gzip.open(raw + ".tmp", "wt", encoding="utf-8") as f:   # 시각,주수,대금(원) — 최신부터
+        while rows:
+            b.add(rows)
+            f.writelines(f"{t},{qty:.0f},{won:.0f}\n" for t, qty, won in rows)
+            oldest = rows[-1][0]
+            if cont != "Y" or not key or oldest[:8] < first or pages >= MAX_PAGES:
+                break
+            page, cont, key = call(k, code, scope, "Y", key)
+            rows = parse(page)
+            pages += 1
+    os.replace(raw + ".tmp", raw)
     want = set(days())
-    got = {d: {key: [short(x) for x in col] for key, col in zip("nvba", cols)} for d, cols in b.close().items() if d in want}
+    got = {d: {key: [short(x) for x in col] for key, col in zip("nvba", cols)} for d, cols in b.days.items() if d in want}
     return {"scope": scope, "pages": pages, "page_size": size, "oldest": oldest, "days": got}
 
 
@@ -276,7 +303,7 @@ def status(token, group, note):
             j = json.load(f)
         sample[c] = [j["scope"], j["pages"], j["page_size"], j["oldest"], len(j["days"])]
     upload(token, "intraday/tickcnt-status.json", json.dumps(
-        {"made": dt.datetime.now(KST).strftime("%Y-%m-%dT%H:%M:%S"), "note": note, "total": len(group),
+        {"made": dt.datetime.now(KST).strftime("%Y-%m-%dT%H:%M:%S"), "ver": 2, "note": note, "total": len(group),
          "groups": {g: list(group.values()).count(g) for g in ("기록", "기사", "급등", "대조")}, "done": len(done),
          "fields": ["틱봉", "장수", "한 장 줄 수", "가장 오래된 시각", "날짜 수"], "stocks": sample}, ensure_ascii=False), f"체결 횟수 소급 {len(done)}/{len(group)}")
 
@@ -293,7 +320,7 @@ def publish(token, group):
                     st[c] = {"g": group.get(c), "k": j["scope"], **j["days"][day]}
             part = i // PART + 1
             upload(token, f"intraday/tickcnt-{day}-{part}.json", json.dumps(
-                {"date": day, "part": part, "parts": -(-len(codes) // PART), "source": "kiwoom ka10079 _AL", "t0": "08:00", "stocks": st},
+                {"date": day, "part": part, "parts": -(-len(codes) // PART), "ver": 2, "source": "kiwoom ka10079 _AL", "t0": "08:00", "stocks": st},
                 ensure_ascii=False, separators=(",", ":")), f"1분 체결 횟수 {day} ({part}) {len(st)}종목")
         log(f"{day} 올림")
 
@@ -305,8 +332,8 @@ def main():
         return  # 마지막 날 장이 끝난 뒤부터
     os.makedirs(WD, exist_ok=True)
     token = read_token()
-    todo = targets()
     k = kiwoom()
+    todo = targets(k)
     note, new, bad = "다 받음", 0, 0
     try:
         for code in todo:
