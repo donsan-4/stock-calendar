@@ -116,9 +116,12 @@
 .rc-wrap .rc-beta { white-space: nowrap; display: inline-block; }
 /* 12-19 시간 막대 눈금(9:30·12:00·14:40·15:20·18:00·19:00), 누르면 그 시각으로 */
 .rc-wrap .rc-sw { position: relative; flex: 1; min-width: 0; }
-.rc-wrap .rc-sw input[type=range] { width: 100%; margin: 0; display: block; }
+/* 시각, 막대, 버튼은 모두 24px 한 줄(12-24 사용자 "다시보기수평맞춰라"). 눈금은 그 밑이라 줄은 위로 맞춤 */
+.rc-wrap .rc-ctl .row:has(.rc-sw) { align-items: flex-start; }
+.rc-wrap .rc-sw input[type=range] { width: 100%; height: 24px; margin: 0; display: block; }
+.rc-wrap .rc-ctl #rcAtT { line-height: 24px; }
 /* 눈금은 막대 밑에 자리 차지(폰마다 막대 높이가 달라 겹치던 것 — 12-19 캡처에서 19:00이 다시보기 버튼에 걸림) */
-.rc-wrap .rc-tk { position: relative; height: 28px; margin-top: 6px; }
+.rc-wrap .rc-tk { position: relative; height: 28px; margin-top: 2px; }
 .rc-wrap .rc-tk button { position: absolute; top: 0; transform: translateX(-50%); padding: 0 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 10.5px; font-weight: 700; line-height: 14px; cursor: pointer; font-variant-numeric: tabular-nums; }
 .rc-wrap .rc-tk button::before { content: ""; position: absolute; left: 50%; top: -5px; width: 1px; height: 4px; background: var(--line-strong); }
 .rc-wrap .rc-tk button.lo { top: 14px; }
@@ -134,10 +137,11 @@
 .rc-emb .pill { top: 20px; padding: 0 7px; font-size: 11px; line-height: 18px; }
 .rc-emb .pill .a { font-size: 10.5px; }
 .rc-emb .rc-vs { padding: 12px 14px 10px; }
-.rc-emb .rc-ctl { padding: 10px 12px 4px; }
+.rc-emb .rc-ctl { padding: 8px 12px 4px; }
 .rc-emb .rc-ctl .row { gap: 8px; align-items: flex-start; }
-.rc-emb .rc-ctl #rcAtT { min-width: 38px; font-size: 12.5px; line-height: 22px; text-align: left; margin: 0; }
-.rc-emb .rc-ctl .rc-play { flex: none; font-size: 12px; padding: 5px 10px; border-radius: 99px; line-height: 1.2; }
+.rc-emb .rc-ctl #rcAtT { min-width: 38px; font-size: 12.5px; line-height: 24px; text-align: left; margin: 0; }
+.rc-emb .rc-ctl .rc-play { flex: none; font-size: 11px; height: 20px; margin: 2px 0; padding: 0 8px; border-radius: 99px; line-height: 20px; position: relative; }
+.rc-emb .rc-play::after { content: ""; position: absolute; inset: -10px -6px; } /* 버튼은 작아도(12-24 사용자) 누르는 자리는 넓게 */
 .rc-emb .rc-vs .nm { font-size: 18px; } .rc-emb .rc-vs .rate { font-size: 15px; }
 .rc-emb .rc-box { padding: 12px 12px 8px; }
 .rc-emb .th { margin-bottom: 6px; }
