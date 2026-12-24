@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261224-color2";
+  const V = "20261224-even";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -67,7 +67,7 @@
   function row(x, th) {
     const ul = isUL(x.rate), op = thOpen === x.name;
     return `<li class="${ul ? "ul" : ""}${op ? " tp-open" : ""}"><span class="nm" style="--n:${nameW(x.name)}"><button type="button" class="tht" data-n="${esc(x.name)}" aria-label="${esc(x.name)} 테마 보기" aria-expanded="${op}"></button><a class="stk${x.am ? " am" : ""}${x.e930 ? " e930" : ""}" href="${naver(x.code)}" target="_blank" rel="noopener">${esc(x.name)}</a></span><span class="r${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${ul ? "↑" : x.rate > 0 ? "+" : ""}${x.rate.toFixed(2)}%</span>`
-      + `<span class="p${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}${x.day1 ? "<em>신규상장</em>" : ""}</span><span class="a">${x.amt > 0 ? money(x.amt) : ""}</span>${dayBar(x)}${op ? thPop(x, th) : ""}</li>`;
+      + `<span class="p${x.rate < 0 ? " dn" : x.rate === 0 ? " z0" : ""}">${x.price ? Math.round(x.price).toLocaleString() : ""}${ul && x.upT ? `<em>${x.upT}</em>` : ""}${x.day1 ? "<em>신규상장</em>" : x.tag ? `<em class="tg">${esc(x.tag)}</em>` : ""}</span><span class="a">${x.amt > 0 ? money(x.amt) : ""}</span>${dayBar(x)}${op ? thPop(x, th) : ""}</li>`;
   }
   document.addEventListener("click", (e) => {
     const b = e.target.closest?.("#rdLive .tht");
@@ -119,7 +119,7 @@
   // 카드는 늘 세 칸(머리·재료·종목): 나란히 놓인 두 카드의 칸 높이를 맞춤(12-09 사용자 "두 칸 높이 맞춰라", radar.css subgrid)
   function card(t, i) {
     const why = t.why ? (t.why.link === "" ? `<span class="rd-why">${esc(t.why.title)}</span>` : `<a class="rd-why" href="${/^https?:\/\//i.test(t.why.link || "") ? esc(t.why.link) : "radar.html"}" target="_blank" rel="noopener">${esc(t.why.title)}</a>`) : `<span class="rd-why rd-why0"></span>`;
-    return `<article class="rd-card${i === 0 ? " top" : ""}${t.mega ? " mega" : ""}${t.ipo && !t.why ? " nowhy" : ""}${t.one ? " one" : ""}${t.wide ? " wide" : ""}" data-th="${esc(t.name)}" style="--tc:${tc(t.name)};--tk:${tint(t.sum, maxSum)}%"><div class="rd-h">${thName(t.name)}<span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks, t.name)}</div></article>`;
+    return `<article class="rd-card${i === 0 ? " top" : ""}${t.mega ? " mega" : ""}${t.etc ? " etc" : ""}${t.etc && !t.why ? " nowhy" : ""}" data-th="${esc(t.name)}" style="--tc:${tc(t.name)};--tk:${tint(t.sum, maxSum)}%"><div class="rd-h">${thName(t.name)}<span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks, t.name)}</div></article>`;
   }
   // 테마 수급(12-08 사용자 "카드 밑 바, 순매수 빨강 순매도 파랑" → "한 화면(카드 안)에 하지 말고"): 카드 아래 따로 한 칸
   //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
@@ -372,18 +372,29 @@
     const more = at ? [] : fillCards(R, CARDS + 1).filter((t) => !shown.has(t.name)).slice(0, 1);
     return [...cards, R.mega, ...more];
   }
-  // 12-24 사용자 "칸은 최대한 컴팩트하게": 한 종목짜리 테마는 두 칸짜리 카드 대신 한 줄로 아래에 모음. 나머지가 홀수면 마지막 카드를 두 칸 폭으로(빈자리 없게)
-  function compact(cards) {
-    const one = cards.filter((t, i) => i > 0 && t.stocks.length === 1), many = cards.filter((t) => !one.includes(t));
-    return [...many.map((t, i) => (many.length % 2 && i === many.length - 1 ? { ...t, wide: true } : t)), ...one.map((t) => ({ ...t, one: true }))];
+  // 12-24 사용자 "신규상장 그걸 개별이슈로 해서 다 넣던지 몰아", "앞으로도 재료 애매하거나 개별이슈는 그렇게 해", "가로 길게 하는 건 왜 그런 거니"
+  //  → 한 종목짜리 테마(신규상장주 포함)와 엔진의 개별이슈 종목은 늘 '개별이슈' 카드 하나로 맨 끝에. 카드는 모두 같은 크기, 가로로 늘리지 않음
+  //  카드 수가 홀수로 남으면 2종목↑ 테마(more)를 하나 더 채우고, 그것도 없으면 비워 둠
+  const ETC = "개별이슈", ETC_MIN = 200; // 엔진 개별이슈는 5%↑·200억↑만(잡주 X, radar.js CARD_MIN과 같은 값)
+  function compact(cards, solo, more) {
+    const many = cards.filter((t) => t.mega || t.stocks.length > 1), one = cards.filter((t) => !many.includes(t));
+    const seen = new Set(many.flatMap((t) => t.stocks.map((x) => x.name))), etc = [];
+    const put = (x, tag) => { if (!seen.has(x.name)) { seen.add(x.name); etc.push({ ...x, tag: x.day1 || tag === x.name || /^(신규상장|개별)/.test(tag || "") ? "" : tag || "" }); } };
+    one.forEach((t) => t.stocks.forEach((x) => put(x, t.name)));
+    solo.filter((x) => x.rate >= 5 && x.amt >= ETC_MIN).sort((a, b) => b.amt - a.amt).forEach((x) => put(x, x.th));
+    const L = etc.slice(0, MAXS), out = [...many];
+    const add = (out.length + (L.length ? 1 : 0)) % 2 && more.find((t) => t.stocks.length > 1 && !out.some((m) => m.name === t.name) && !t.stocks.some((x) => seen.has(x.name)));
+    if (add) out.push(add);
+    if (L.length) out.push({ name: ETC, etc: true, sum: L.reduce((a, x) => a + (x.amt || 0), 0), stocks: L, why: L.length === 1 && one.length ? one[0].why : null });
+    return out;
   }
   function body(R, at) {
-    const cards = compact(withMega(R, at ? withIpo(R) : fillCards(R), at));
+    const base = withMega(R, at ? withIpo(R) : fillCards(R), at), cards = compact(base, R.solo || [], at ? R.themes : fillCards(R, CARDS * 3));
     window.RD_TH_ALL = R.all || {};
-    maxSum = Math.max(0, ...cards.filter((t) => !t.mega).map((t) => t.sum || 0));
+    maxSum = Math.max(0, ...cards.filter((t) => !t.mega && !t.etc).map((t) => t.sum || 0));
     SHOWN = cards.map((t) => t.name); // 막대·범례·카드 색을 한 번에 정하게 mix보다 먼저
     return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${cards.map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15% <span class="rd-e9-key">밑줄</span> 9:15 이전 800억+15%</p>`
- + (at ? "" : watch(R, cards)) + alertsHtml(FILE, NEWS, at);
+ + (at ? "" : watch(R, [...base, ...cards])) + alertsHtml(FILE, NEWS, at);
   }
   // 지난 날짜 되감기(12-08 스레드 독자 "과거 날짜들 시간대별로 확인은 힘들까요?" → 사용자 "이것도 되냐"):
   //  movers-data intraday에 날짜별 장중 파일(kis-날짜.json·날짜.json, 15:20 이후 저장)이 있는 날만. 12-03부터(12-05 없음)
