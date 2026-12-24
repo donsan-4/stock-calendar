@@ -5,8 +5,9 @@
   1) 볼 종목·날: 일봉에서 그날 고가가 3% 넘게 뛰고 대금(KRX) 150억을 넘은 것. NXT 까지 더한 하루 대금 300억은 받은 봉으로 다시 봄. 상장 첫날은 뺌
   2) 종목마다 10초 대금이 WONS, 1분 대금이 50억을 넘은 때를 등락률 기준(RATES)마다 그날 처음 한 번만 남김(정규장)
   3) 주도주였는지는 따로 견주려고 그날 고가·마감 등락률과 15:30까지 대금을 같이 남김
-키움이 어디까지 거슬러 주는지는 모름 → 덜 받은 날은 버리고 oldest 에 적음.
-결과(가격 없이 %와 억)는 비공개 저장소 intraday/tickwide-status.json. 개인 연구라 결과는 화면·공개 저장소에 쓰지 말 것.
+키움은 약 20거래일 전까지만 거슬러 줌(12-25 확인, 10월부터 물었는데 11-27까지) → 덜 받은 날은 버리고 oldest 에 적음.
+틱봉의 시각은 첫 체결 시각이라(봉이 다 차기 전) 다음 봉의 시각으로 미뤄서 잼. 앞 결과(tickwide-status.json)는 안 미룬 값.
+결과(가격 없이 %와 억)는 비공개 저장소 intraday/tickwide2-status.json. 개인 연구라 결과는 화면·공개 저장소에 쓰지 말 것.
 """
 import csv, json, os, datetime as dt
 import collector as C
@@ -16,8 +17,8 @@ from donsan_tick import NOT_STOCK, WD
 from donsan_tickcnt import Reject, Stop, log, quiet_time, KST
 import donsan_ticktest as X
 
-FIRST, LAST = "2026-10-01", "2026-12-24"
-OUT = os.path.join(WD, "wide")
+FIRST, LAST = "2026-11-27", "2026-12-24"
+OUT = os.path.join(WD, "wide2")
 DONE = os.path.join(OUT, "done")
 HIGH, KRX_AMT = 1.03, 15_000          # 고가/전일 종가, 그날 KRX 대금(백만원)
 STEPS = [(10, w) for w in (10, 13, 15, 20)] + [(60, 50)]
@@ -54,7 +55,9 @@ def targets():
 
 def day_row(bars, base):
     """하루 봉 → [하루 대금, 고가 %, 마감 %, [HIT_FIELDS…]]"""
-    at, cum, rate, hits, seen = [b[0] for b in bars], [0], [(b[1] / base - 1) * 100 for b in bars], [], set()
+    began = [b[0] for b in bars]
+    at = began[1:] + began[-1:]          # 봉이 다 찬 때 = 다음 봉의 첫 체결
+    cum, rate, hits, seen = [0], [(b[1] / base - 1) * 100 for b in bars], [], set()
     for b in bars:
         cum.append(cum[-1] + b[2] / 1e8)
     for span in sorted({s for s, _ in STEPS}):
@@ -66,7 +69,7 @@ def day_row(bars, base):
                     if rate[i] >= r and (span, w, r) not in seen:
                         seen.add((span, w, r))
                         hits.append([span, w, r, at[i], round(rate[i], 2), round(cum[i + 1])])
-    reg = [r for x, r in zip(at, rate) if X.OPEN <= x <= 55800]
+    reg = [r for x, r in zip(began, rate) if X.OPEN <= x <= 55800]
     till = sum(b[2] for b in bars if b[0] <= 55800) / 1e8
     return [round(till), round(max(reg), 2), round(reg[-1], 2), hits] if reg else None
 
@@ -80,7 +83,7 @@ def main():
     k, rows, oldest, skipped, done = kiwoom(), [], {}, {}, 0
 
     def report(note):
-        upload(read_token(), "intraday/tickwide-status.json", json.dumps(
+        upload(read_token(), "intraday/tickwide2-status.json", json.dumps(
             {"made": dt.datetime.now(KST).strftime("%Y-%m-%dT%H:%M:%S"), "note": note, "done": done, "total": len(need), "first": FIRST, "last": LAST, "fields": FIELDS, "hit_fields": HIT_FIELDS,
              "oldest": oldest, "skipped": skipped, "rows": rows}, ensure_ascii=False, separators=(",", ":")), f"10초 15억 넓힌 시험 {done}/{len(need)}")
 
