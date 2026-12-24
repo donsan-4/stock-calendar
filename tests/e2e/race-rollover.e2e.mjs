@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { serve } from "./server.mjs";
 
-const PREV = "2026-12-18", DAY = "2026-12-21", AT = new Date(`${DAY}T08:58:40+09:00`).getTime();
+const PREV = "2026-12-18", DAY = "2026-12-21", at = (hm, d = DAY) => new Date(`${d}T${hm}:40+09:00`).getTime(), AT = at("08:58"), EARLY = at("07:50");
 const row = (i, rate, amt, hi) => [`9${String(i).padStart(5, "0")}`, `가짜종목${i}`, rate, amt, hi];
 const snap = (t, a) => ({ t, s: [row(1, 12, a, 18), row(2, 9, a * 0.6, 11), row(3, 1, 400, 2)] });
 const day = (date, ts) => ({ date, source: "kiwoom-rest ka10032", unit: "억", snaps: ts.map((t, i) => snap(t, 800 + i * 200)) });
@@ -25,7 +25,7 @@ let S, browser;
 before(async () => { S = serve(); browser = await chromium.launch(); });
 after(async () => { await browser?.close(); S?.close(); });
 
-async function open(url, delay = 0) {
+async function open(url, delay = 0, time = EARLY) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "ko-KR", timezoneId: "Asia/Seoul" });
   const prev = day(PREV, ["09:00", "09:30", "10:00"]);
   // 경기 전: 오늘 파일은 아직 금요일 것(키움 서버가 08:00~ 정규장 자료를 안 씀)
@@ -34,7 +34,7 @@ async function open(url, delay = 0) {
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e.message || e)));
-  await page.clock.install({ time: AT });
+  await page.clock.install({ time });
   await page.route("**/*", (route) => {
     const u = route.request().url();
     if (/\/relay\.js(\?|$)/.test(u)) return route.fulfill({ status: 200, contentType: "text/javascript", body: STUB });
@@ -55,7 +55,7 @@ async function todayArrives(page, d = DAY) {
 }
 
 describe("실시간 주도주: 경기 전에 연 화면", () => {
-  test("08:58에 열면 지난 경기, 오늘 자료가 생기면 다시 안 열어도 오늘로", async () => {
+  test("07:50에 열면 지난 경기, 오늘 자료가 생기면 다시 안 열어도 오늘로", async () => {
     const { ctx, page, errors } = await open("race.html");
     let s = await state(page);
     assert.equal(s.d, PREV); assert.equal(s.empty, false);
@@ -66,11 +66,56 @@ describe("실시간 주도주: 경기 전에 연 화면", () => {
     assert.deepEqual(errors, []);
     await ctx.close();
   });
-  test("오늘 자료가 아직 없으면 지난 경기 화면 그대로(깨지지 않음)", async () => {
+  test("12-24: 07:55 전엔 지난 경기, 07:55부터 오늘 빈 화면으로 저절로 바뀌고 첫 자료가 오면 08:00 기록부터", async () => {
     const { ctx, page, errors } = await open("race.html");
-    await page.clock.runFor(4 * 60000); await page.waitForTimeout(800);
+    const tx = (id) => page.evaluate((i) => document.getElementById(i).innerText, id);
+    await page.clock.runFor(3 * 60000); await page.waitForTimeout(500); // 07:53
+    let s = await state(page);
+    assert.equal(s.d, PREV); assert.equal(s.clk, "10:00"); assert.match(await tx("rcEmpty"), /아래는 지난 경기/);
+    await page.clock.runFor(3 * 60000); await page.waitForTimeout(800); // 07:56
+    s = await state(page);
+    assert.equal(s.d, DAY, "07:55가 지났는데 지난 경기 그대로"); assert.match(s.clk, /^07:5[5-9]$/);
+    assert.match(await tx("rcEmpty"), /^오늘 경기는 08:00\(NXT 프리\)에 시작해요\.$/);
+    assert.match(await tx("rcA"), /대기 중/); assert.match(await tx("rcB"), /대기 중/);
+    assert.doesNotMatch(await page.evaluate(() => document.querySelector(".rc-wrap").innerText), /가짜종목/, "지난 경기 종목이 남아 있음");
+    assert.equal(await page.evaluate(() => document.getElementById("rcEnd").hidden), true);
+    await page.evaluate((p) => { window.__MD["intraday/kis-pre.json"] = p; }, { date: DAY, open: true, snaps: [{ t: "08:00", s: [row(7, 16, 700)] }] });
+    await page.clock.runFor(5 * 60000); await page.waitForTimeout(800);
+    s = await state(page);
+    assert.equal(s.empty, true, "대기 안내가 남아 있음"); assert.equal(s.clk, "08:00");
+    assert.match(await tx("rcA"), /가짜종목7/); assert.match(await tx("rcLog"), /08:00가짜종목7 \+16/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+  test("12-24: 07:57에 새로 열어도 오늘 빈 화면, 08:00 지나 자료가 늦으면 '기다리는 중'", async () => {
+    const { ctx, page, errors } = await open("race.html", 0, at("07:57"));
+    let s = await state(page);
+    assert.equal(s.d, DAY); assert.equal(s.clk, "07:57");
+    await page.clock.runFor(5 * 60000); await page.waitForTimeout(800);
+    s = await state(page);
+    assert.equal(s.d, DAY); assert.equal(s.clk, "08:00");
+    assert.match(await page.evaluate(() => document.getElementById("rcEmpty").textContent), /기다리는 중/);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+  test("12-24: 휴장일(성탄절)·주말엔 07:55가 지나도 지난 경기 그대로", async () => {
+    for (const d of ["2026-12-25", "2026-12-26"]) {
+      const { ctx, page, errors } = await open("race.html", 0, at("07:50", d));
+      await page.clock.runFor(15 * 60000); await page.waitForTimeout(800);
+      const s = await state(page);
+      assert.equal(s.d, PREV); assert.equal(s.clk, "10:00");
+      assert.match(await page.evaluate(() => document.getElementById("rcEmpty").textContent), /쉬는 날/);
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
+  });
+  test("12-24: 표에 없는 휴장일은 수집기가 open:false 를 적으면 지난 경기로 돌아옴", async () => {
+    const { ctx, page, errors } = await open("race.html", 0, at("07:57"));
+    assert.equal((await state(page)).d, DAY);
+    await page.evaluate((d) => { window.__MD["intraday/kis-pre.json"] = { date: d, open: false, snaps: [] }; }, DAY);
+    await page.clock.runFor(3 * 60000); await page.waitForTimeout(800);
     const s = await state(page);
-    assert.equal(s.d, PREV); assert.equal(s.empty, false); assert.equal(s.clk, "10:00");
+    assert.equal(s.d, PREV); assert.equal(s.clk, "10:00");
     assert.deepEqual(errors, []);
     await ctx.close();
   });
