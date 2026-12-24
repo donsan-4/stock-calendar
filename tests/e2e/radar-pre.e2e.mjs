@@ -50,10 +50,12 @@ describe("실시간 주도테마 되감기 08:00부터", () => {
     assert.equal(await page.locator("#rdLive .rl-t0").innerText(), "08:00");
     assert.match(await tt(page), /^10:30$/);
     assert.equal(await page.locator("#rdLive .rl-tk button").first().innerText(), "09:00");
-    await seek(page, 1);
+    const mid = await page.evaluate(() => ["#rdLive .rl-t0", "#rdLive .rl-at", "#rdLive .rl-play"].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return b.top + b.height / 2; }));
+    assert.ok(Math.max(...mid) - Math.min(...mid) <= 1, `시각·막대·버튼 수평이 안 맞음 ${mid}`);
+    await seek(page, 500);
     assert.match(await tt(page), /NXT\s*08:20/);
     assert.match(await page.locator("#rdLive .rd-grid").innerText(), /로봇[\s\S]*가짜종목1/);
-    await seek(page, 0); // 막 열린 시각이라 카드가 없어도 칸은 남아 있어야 다시 밀 수 있음
+    await seek(page, 480); // 막 열린 시각이라 카드가 없어도 칸은 남아 있어야 다시 밀 수 있음
     await page.clock.runFor(130000); await page.waitForTimeout(500);
     assert.match(await tt(page), /08:00/);
     assert.equal(await page.locator("#rdLive .rl-at").isVisible(), true);
@@ -71,6 +73,8 @@ describe("실시간 주도테마 되감기 08:00부터", () => {
     const t1 = await tt(page); assert.match(t1, /08:(20|40)/);
     await btn.click(); await page.clock.runFor(10000);
     assert.equal(await tt(page), t1, "멈췄는데 계속 흐름");
+    const shown = await page.locator("#rdLive .rd-grid").innerText(); await seek(page, 495); await seek(page, t1.includes("08:20") ? 500 : 520);
+    assert.equal(await page.locator("#rdLive .rd-grid").innerText(), shown, "멈춘 화면 숫자가 그 시각 실제 값과 다름(움직이던 중간 값이 남음)");
     await btn.click(); await page.waitForTimeout(100);
     assert.equal(await tt(page), t1, "멈춘 자리에서 안 이어짐");
     const more = krx(DAY); more.snaps.push({ ...more.snaps.at(-1), t: "10:31" });
@@ -114,7 +118,7 @@ describe("실시간 주도테마 되감기 08:00부터", () => {
   test("다시보기 중 다른 탭에 갔다 와도, 막대를 직접 밀어도 엉키지 않음", async () => {
     const { ctx, page, errors } = await open({ "intraday/kis-latest.json": krx(DAY), "intraday/kis-tail.json": krx(DAY), "intraday/kis-pre.json": pre(DAY) });
     const btn = page.locator("#rdLive .rl-play");
-    await btn.click(); await page.waitForTimeout(100); await seek(page, 5);
+    await btn.click(); await page.waitForTimeout(100); await seek(page, 575);
     assert.equal(await btn.innerText(), "▶ 다시보기"); await page.clock.runFor(5000);
     assert.equal((await tt(page)).trim(), "09:30");
     await btn.click();
