@@ -36,6 +36,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # 텔방 속보 고르기(12-24, tools/tgturn.mjs)용. 설치가 안 되면 규칙(turnRule)으로 대신 돎
+      - name: Claude SDK 설치 (키 있을 때만)
+        timeout-minutes: 3
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1 \
+              && node -e 'console.log("ANTHROPIC_SDK="+require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)' >> "$GITHUB_ENV" \
+              && echo "SDK 설치됨" || echo "SDK 설치 실패(규칙으로 대신)"
+          else echo "ANTHROPIC_API_KEY 없음(규칙으로 대신)"; fi
+          # 오늘 쓴 비용 장부 이어받기(텔방 속보 몫만 따로, disclosure-data/ai-cost.json)
+          git fetch -q origin disclosure-data 2>/dev/null && git show FETCH_HEAD:ai-cost.json > /tmp/ai-cost.json 2>/dev/null || echo '{}' > /tmp/ai-cost.json
       - name: 공시 받기·올리기 (약 50분)
         id: run
         env:
@@ -46,6 +60,10 @@ jobs:
           TELEGRAM_CHAT: "@donsan4"
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_DAILY_USD: "1"   # 텔방 속보 고르기 하루 상한(달러). 넘으면 그날은 규칙으로 대신
+          AI_ALERT_CHAT: "5926081436"
+          AI_COST_FILE: /tmp/ai-cost.json
           TG_LIVE_SEND: "1"   # 실시간 뉴스: 0 = 시험 운영(보낼 기사만 tgnews.json 에 기록), 1 = 채널로 실제 전송
         run: |
           if [ -z "$DART_API_KEY" ]; then
@@ -84,6 +102,7 @@ jobs:
                   git add disclosure.json tgnews.json
                   [ -s disclosure-seen.json ] && git add disclosure-seen.json
                   [ -s tgmood.json ] && git add tgmood.json
+                  [ -s /tmp/ai-cost.json ] && cp /tmp/ai-cost.json ai-cost.json && git add ai-cost.json
                   git commit -q -m "주요 공시 $(date -u +%FT%TZ)"
                   git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" disclosure-data ) && echo "업로드 완료"
               fi
