@@ -83,7 +83,10 @@ export function pick(name, items, day, strict = false) {
   if (!ok.length) {
     ok = items.filter((it) => inDay(it) && it.desc && own.test(it.desc) && WHY_RE.test(it.title)
       && !/오늘의 특징주|특징주 모음|마감 특징주|장마감|마감시황|\[마감|시황|코스피|코스닥|증시|지수|상승률|하락률|급등주|급락주|상한가 종목|외국인|기관|순매[수도]|공매도/.test(it.title)
-      && !/\(\+?\d+(\.\d+)?%\)/.test(it.desc.slice(Math.max(0, it.desc.search(own) - 2), it.desc.search(own) + name.length + 12))); // 요약 속 'OO(+6.70%)' 같은 등락 나열은 '왜'가 아님
+      && !/\(\+?\d+(\.\d+)?%\)/.test(it.desc.slice(Math.max(0, it.desc.search(own) - 2), it.desc.search(own) + name.length + 12))
+      // 12-24: 전날 저녁에 나온 '전날 장 정리' 기사(제목이 '…주 강세', 'OO 상한가')는 오늘 오른 이유가 아님.
+      //  HD현대일렉트릭·효성중공업·LS ELECTRIC에 12-23 19:01 '중국 희토류 수출 제한 우려에 전기장비주 강세…LS에코에너지 상한가' 요약이 붙음(오늘 실제 재료는 美 전력망 확충)
+      && !(it.pub.slice(0, 10) < day && /강세|약세|급등|급락|상한가|하한가|껑충|들썩|↑|↓/.test(it.title))); // 요약 속 'OO(+6.70%)' 같은 등락 나열은 '왜'가 아님
     if (ok.length) via = "d";
   }
   if (!ok.length) return null;

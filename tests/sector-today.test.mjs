@@ -108,3 +108,17 @@ test("12-24 아주IB투자·미래에셋벤처투자 = 우주항공, 다른 날�
   assert.equal(lock(n, "2026-12-24"), "우주항공");
   assert.equal(lock(n, "2099-01-03"), "창투사");
 }));
+
+describe("12-24 1%대 동반 종목 묶기", () => {
+  const snap = { t: "10:30", s: [["267260", "HD현대일렉트릭", 2.6, 400], ["298040", "효성중공업", 1.2, 300], ["010120", "LS ELECTRIC", 1.5, 250], ["005930", "삼성전자", 1.1, 9000], ["000660", "SK하이닉스", 1.3, 8000], ["051910", "LG화학", 1.4, 600], ["006400", "삼성SDI", 1.2, 500]] };
+  const R = W.Radar.build({ date: "2099-02-02", snaps: [snap] }, W, {});
+  test("2%↑ 하나 있는 테마에 1%대가 같이 묶임", () => {
+    const c = [...R.themes, ...R.minor].find((t) => t.stocks.some((x) => x.name === "HD현대일렉트릭"));
+    assert.ok(c, "전력설비 카드");
+    assert.equal(c.stocks.map((x) => x.name).sort().join(","), ["HD현대일렉트릭", "LS ELECTRIC", "효성중공업"].sort().join(","));
+  });
+  test("1%대끼리만 모인 테마는 카드도 개별이슈도 안 됨", () => {
+    const names = [...R.themes, ...R.minor].flatMap((t) => t.stocks.map((x) => x.name)).concat(R.solo.map((x) => x.name));
+    assert.ok(!names.includes("LG화학") && !names.includes("삼성SDI"));
+  });
+});
