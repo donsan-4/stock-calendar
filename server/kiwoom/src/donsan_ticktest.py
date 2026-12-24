@@ -6,6 +6,7 @@
   2) 그 종목의 30틱봉(봉 하나 = 체결 30번)을 필요한 날까지 거슬러 받음. 12-24 에 걸린 종목부터
   3) 정규장에서 하루 대금 300억·+3% 이상이고 최근 3·5·10·30초 대금이 기준(STEPS)과 직전 10분 평균의 배수(안 봄·5·10배)를 넘은 순간마다(꺼졌다 다시 터진 것도 따로) 3초 뒤 값에 샀다고 보고 뒤를 잼
   4) 12-24 는 1초 자료(donsan_tickback.py 가 서버에 남긴 것)로 재고, 종목마다 3·5·10·30초 대금이 가장 컸던 순간들도 뽑음(peaks)
+  5) 화면 규칙(FIRE)대로 터진 순간은 하한 없이 모두 남김(fires): 그날 주도주를 얼마나 일찍 띄웠나, 쓸데없는 게 얼마나 떴나, 같은 테마가 겹쳤나를 재려고
 결과(가격 없이 몇 %인지만)는 비공개 저장소 intraday/ticktest-status.json. 개인 연구라 결과는 화면·공개 저장소에 쓰지 말 것.
 평일 07:20~20:05에는 안 돌고 초당 1번 이하(donsan_tickcnt.py 와 같은 규칙). 종목마다 저장해 두어 끊기면 이어서.
 """
@@ -15,7 +16,7 @@ from donsan_movers import read_token
 from donsan_tick import NOT_STOCK, WD
 from donsan_tickcnt import Reject, Stop, call, days, load_file, log, parse, quiet_time, KST
 
-OUT = os.path.join(WD, "test3")
+OUT = os.path.join(WD, "test4")
 DONE = os.path.join(OUT, "done")
 MAX_PAGES = 1500
 BEFORE = 600                         # 견줄 직전 10분
@@ -68,6 +69,34 @@ def windows(at, cum, span):
         length = max(span, x - span - since)
         out.append((lo, cum[i + 1] - cum[lo], max(.01 * span, (cum[lo] - cum[min(far, lo)]) / length * span)))
     return out
+
+
+FIRE = {"span": 10, "won": 3, "mult": 5}   # 화면(tick-theme.js)이 한 종목이 터졌다고 보는 값
+FIRE_FIELDS = ["날", "종목", "시각(초)", "10초 대금(억)", "직전 10분 대비 배수", "등락률", "하루 대금(억)"]
+
+
+def fires(bars, base, buys=None):
+    """화면 규칙대로 터진 순간마다 [초, 억, 배수, 등락률, 하루 대금]. 대금·등락률 하한 없이 08시부터(얼마나 일찍 뜨는지, 같은 테마끼리 겹치는지 보려고). buys: 봉마다 큰 매수(원), 없으면 전체 대금"""
+    at, day, cum = [b[0] for b in bars], [0], [0]
+    for i, b in enumerate(bars):
+        day.append(day[-1] + b[2] / 1e8)
+        cum.append(cum[-1] + (b[2] if buys is None else buys[i]) / 1e8)
+    out, on = [], False
+    for i, (_, won, usual) in enumerate(windows(at, cum, FIRE["span"])):
+        if at[i] > CLOSE:
+            break
+        if on:
+            on = won >= FIRE["won"] / 2
+        elif won >= FIRE["won"] and won >= FIRE["mult"] * usual:
+            on = True
+            out.append([at[i], round(won, 1), round(won / usual, 1), round((bars[i][1] / base - 1) * 100, 2), round(day[i + 1])])
+    return out
+
+
+def big_buys(code):
+    """12-24 1초 자료에서 1초 1억 이상 매수만(원). 화면에 오는 것과 같은 줄"""
+    with gzip.open(os.path.join(WD, "back2-2026-12-24", f"{code}-sec.json.gz"), "rt", encoding="utf-8") as f:
+        return [b * 1e4 if b >= 1e4 else 0 for _, _, b, _, _ in json.load(f)]
 
 
 def seconds_of(code):
@@ -176,12 +205,12 @@ def main():
                 amt.update({(day, r[0]): r[3] for r in s.get("s") or []})
     todo = sorted(need, key=lambda c: (D[-1] not in need[c], min(need[c]) if D[-1] not in need[c] else "", c))   # 마지막 날 걸린 종목부터
     log(f"시험할 종목 {len(todo)}개, 종목·날 {sum(map(len, need.values()))}개")
-    k, rows, check, note, done, peak = kiwoom(), [], [], "다 받음", 0, peaks()
+    k, rows, check, fired, note, done, peak = kiwoom(), [], [], [], "다 받음", 0, peaks()
 
     def report():
         upload(read_token(), "intraday/ticktest-status.json", json.dumps(
             {"made": dt.datetime.now(KST).strftime("%Y-%m-%dT%H:%M:%S"), "note": note, "done": done, "total": len(todo), "days": D, "fields": FIELDS,
-             "check_fields": ["날", "종목", "장수", "봉 수", "15:30까지 대금/장중 기록"], "check": check, "peaks": peak, "rows": rows}, ensure_ascii=False, separators=(",", ":")), f"10초 대금 시험 {done}/{len(todo)}")
+             "check_fields": ["날", "종목", "장수", "봉 수", "15:30까지 대금/장중 기록"], "check": check, "peaks": peak, "fire_fields": FIRE_FIELDS, "fires": fired, "rows": rows}, ensure_ascii=False, separators=(",", ":")), f"10초 대금 시험 {done}/{len(todo)}")
 
     for code in todo:
         p = os.path.join(OUT, f"{code}.json")
@@ -190,7 +219,7 @@ def main():
                 j = json.load(open(p, encoding="utf-8"))
             else:
                 got, pages = fetch(k, code, need[code])
-                j = {"rows": [], "check": []}
+                j = {"rows": [], "check": [], "fires": []}
                 for day, bars in sorted(got.items()):
                     base = base_of(bars, need[code][day])
                     if not base:
@@ -200,12 +229,14 @@ def main():
                     exact = seconds_of(code) if day == "2026-12-24" else []
                     if exact:
                         bars, base = exact, 100
+                    j["fires"] += [[D.index(day), code, *r] for r in fires(bars, base, big_buys(code) if exact else None)]
                     j["rows"] += [[*r[:3], D.index(day), code, *r[3:]] for r in bursts(bars, base)]
                 with open(p + ".tmp", "w", encoding="utf-8") as f:
                     json.dump(j, f)
                 os.replace(p + ".tmp", p)
             rows += j["rows"]
             check += j["check"]
+            fired += j["fires"]
             done += 1
             log(f"{code} {len(need[code])}일 터진 횟수 {len(j['rows'])}")
             if done in (10, 25) or done % 40 == 0:

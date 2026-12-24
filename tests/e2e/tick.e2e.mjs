@@ -18,7 +18,7 @@ const tally = { 900001: ["종목일", 10100, 5.5, 812, { 2: [9, 2, 360000, 80000
 // 다시보기: 09:10 은 아직 300억이라 기준 밖, 10:00:30 부터 뜸
 const PARTS = {
   "0900": { names: { 900009: "옛종목", 900008: "둘째" }, est: ["900009"], ev: [["091000", "900009", 1000, 200000, 20000, 0, 6.1, 300]] },
-  1000: { names: { 900009: "옛종목", 900008: "둘째" }, est: ["900009"], ev: [["100030", "900009", 1100, 200000, 22000, 0, 9.5, 700], ["100100", "900008", 5000, 100000, 50000, 0, 7, 900], ["100200", "900009", 1100, -200000, 22000, 0, 9, 710], ["103000", "900009", 1200, 100000, 12000, 0, 15, 800]] },
+  1000: { names: { 900009: "옛종목", 900008: "둘째", 900006: "로봇가", 900007: "로봇나" }, est: ["900009"], ev: [["100030", "900009", 1100, 200000, 22000, 0, 9.5, 700], ["100100", "900008", 5000, 100000, 50000, 0, 7, 900], ["100200", "900009", 1100, -200000, 22000, 0, 9, 710], ["101500", "900006", 3000, 200000, 60000, 0, 3, 100], ["101512", "900007", 3000, 150000, 45000, 0, 2.5, 80], ["103000", "900009", 1200, 100000, 12000, 0, 15, 800]] },
 };
 let S, browser;
 before(async () => { S = serve(); browser = await chromium.launch(); });
@@ -40,6 +40,7 @@ async function open({ hash = `#k=${KEY}`, shape = {} } = {}) {
       if (u.pathname === "/v1/tick/part") return r.fulfill({ headers: h, body: gzipSync(JSON.stringify(PARTS[u.searchParams.get("p")])) });
     }
     if (u.pathname.includes("radar-news-2026-12-24")) return r.fulfill({ headers: h, json: { 옛종목: { title: "늦게 난 기사", link: "https://news.example/2", pub: "2026-12-24T10:20" } } });
+    if (u.pathname.includes("radar-group-")) return r.fulfill({ headers: h, json: { t: "15:00", groups: [{ name: "로봇", w: "", stocks: ["로봇가", "로봇나", "종목일"] }] } });
     if (u.pathname.startsWith("/v1/tick/") && r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: h });
     if (u.pathname !== "/v1/tick/get") return r.fulfill({ status: 404, body: "" });
     if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: h });
@@ -63,7 +64,7 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
   await page.selectOption("#amt", "0"); assert.deepEqual(await rank(page), ["종목일 4억"]);
   await page.selectOption("#up", "0");
   assert.deepEqual(await rank(page), ["종목일 4억", "종목이 2.7억"]);
-  assert.match(await page.textContent("#rank li:nth-child(2)"), /2번, 평소의 21배.*로봇 \[특징주\] 종목이 <b>강세<\/b>/);
+  assert.match(await page.textContent("#rank li:nth-child(2)"), /종목이-2.10%로봇.*2번, 평소의 21배.*\[특징주\] 종목이 <b>강세<\/b>/);
   assert.equal(await list(page), 4);
   await page.uncheck("#buy");
   assert.deepEqual(await rank(page), ["종목이 4.7억", "종목일 4억"]);
@@ -109,6 +110,10 @@ test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌
   assert.equal(await page.isVisible("#rank .news"), true);
   assert.match(await page.textContent("#foot"), /추정/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  // 테마째 터짐: 500억, 5% 기준과 상관없이 같은 테마 두 종목이 같이 터진 때
+  assert.match(await page.textContent("#bursts"), /^로봇10.5억10:15:12 14분 전로봇가\+3.00%6억로봇나\+2.50%4.5억$/);
+  await at(sec(10, 15, 11)); assert.match(await page.textContent("#bursts"), /아직 같은 테마/);
+  await at(sec(10, 15, 20)); assert.equal(await page.isVisible(".burst.hot"), true);
   await page.click('[data-r="5"]'); await page.click("#replay"); await page.waitForTimeout(500);
   assert.equal(await page.textContent("#state"), "실시간");
   assert.deepEqual(await rank(page), ["종목일 4억"]);
