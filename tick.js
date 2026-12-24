@@ -90,6 +90,8 @@
       return b;
     };
     const top = L.filter((g, i) => L.findIndex((x) => x.th === g.th) === i && (!i || now - g.last <= KEEP)).slice(0, 3), old = L.filter((g) => !top.includes(g)); // 테마마다 가장 최근 것 하나씩, 최근 10분 안에서 세 줄까지
+    const no = (g) => names?.no(g.th, nowHm()) || 99;
+    top.sort((a, b) => no(a) - no(b)); // 주도 1위가 맨 위(12-25 사용자 "돈쏠림 1위면 맨위여야지"). 순위 밖은 아래에 최근 순
     const hotG = L.find((g) => now - g.last <= TickTheme.SPAN);
     document.title = hotG && !rp ? `${hotG.th} ${won(money(hotG))} 들어옴` : "순간체결";
     if (L.some((g) => !g.rung && (g.rung = true) && now - g.at <= TickTheme.SPAN) && (!rp || rp.play)) ding();
