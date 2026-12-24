@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261224-flow";
+  const V = "20261224-hot";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -119,7 +119,7 @@
   // 카드는 늘 세 칸(머리·재료·종목): 나란히 놓인 두 카드의 칸 높이를 맞춤(12-09 사용자 "두 칸 높이 맞춰라", radar.css subgrid)
   function card(t, i) {
     const why = t.why ? (t.why.link === "" ? `<span class="rd-why">${esc(t.why.title)}</span>` : `<a class="rd-why" href="${/^https?:\/\//i.test(t.why.link || "") ? esc(t.why.link) : "radar.html"}" target="_blank" rel="noopener">${esc(t.why.title)}</a>`) : `<span class="rd-why rd-why0"></span>`;
-    return `<article class="rd-card${i === 0 ? " top" : ""}${t.mega ? " mega" : ""}${t.etc ? " etc" : ""}${t.etc && !t.why ? " nowhy" : ""}" data-th="${esc(t.name)}" style="--tc:${tc(t.name)};--tk:${tint(t.sum, maxSum)}%"><div class="rd-h">${thName(t.name)}<span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks, t.name)}</div></article>`;
+    return `<article class="rd-card${i === 0 ? " top" : ""}${t.mega ? " mega" : ""}${t.etc ? " etc" : ""}${t.etc && !t.why ? " nowhy" : ""}${t.hot30 ? " hot30" : ""}" data-th="${esc(t.name)}" style="--tc:${tc(t.name)};--tk:${tint(t.sum, maxSum)}%"><div class="rd-h">${thName(t.name)}<span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks, t.name)}</div></article>`;
   }
   // 테마 수급(12-08 사용자 "카드 밑 바, 순매수 빨강 순매도 파랑" → "한 화면(카드 안)에 하지 말고"): 카드 아래 따로 한 칸
   //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
@@ -221,7 +221,7 @@
     const solo = R.solo.reduce((a, x) => a + x.amt, 0), tot = R.themes.reduce((a, t) => a + t.sum, 0) + solo;
     if (!tot) return playing ? `<div class="rd-mix card"><div class="mx-bar"><i class="etc" style="flex:1"></i></div><div class="mx-lg"><span class="mx-none">아직 같이 오르는 테마가 없어요</span></div></div>` : ""; // 다시보기 첫 장면(08:00)엔 테마가 아직 없어도 자리는 둠
     return `<div class="rd-mix card"><div class="mx-bar">${R.themes.map((t, i) => `<i style="flex:${t.sum};--tc:${tc(t.name)}"></i>`).join("")}${solo ? `<i class="etc" style="flex:${solo}"></i>` : ""}</div>`
-      + `<div class="mx-lg">${R.themes.slice(0, 5).map((t, i) => `<span style="--tc:${tc(t.name)}"><i></i>${esc(t.name)} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
+      + `<div class="mx-lg">${R.themes.filter((t, i) => i < 5 || t.hot30).map((t) => `<span${t.hot30 ? " data-hot" : ""} style="--tc:${tc(t.name)}"><i></i>${esc(t.name)} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
       + (tl && tlOpen ? tl : "")
       + (FILE ? `<div class="rl-btns">${tl ? `<button type="button" class="rl-fbtn rl-tbtn${tlOpen ? " on" : ""}" aria-expanded="${tlOpen}">거래대금 흐름<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>` : ""}<button type="button" class="rl-fbtn${flowOpen ? " on" : ""}" aria-expanded="${flowOpen}">수급<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button></div>` : "") + `</div>`;
   }
