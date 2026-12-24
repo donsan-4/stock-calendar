@@ -34,6 +34,8 @@ async function open(hm, md, days) {
     const u = route.request().url();
     if (/\/relay\.js(\?|$)/.test(u)) return route.fulfill({ status: 200, contentType: "text/javascript", body: STUB });
     if (/\/data\/leaders\.js(\?|$)/.test(u)) return route.fulfill({ status: 200, contentType: "text/javascript", body: `window.LEADERS = { ${days.map((d) => `"${d}": ${rec}`).join(", ")} };` });
+    // 자동 채움(leaders-auto.js)에 시험 날짜가 실제로 들어오면(12-24 16시) 가짜 기록에 섞임 → 비움
+    if (/\/data\/leaders-auto\.js(\?|$)/.test(u)) return route.fulfill({ status: 200, contentType: "text/javascript", body: "" });
     if (u.startsWith("http://127.0.0.1")) return route.continue();
     return route.fulfill({ status: 404, body: "" });
   });
