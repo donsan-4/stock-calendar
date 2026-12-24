@@ -68,12 +68,25 @@
   function drawBursts() {
     const L = bursts.all.slice().sort((a, b) => b.last - a.last), money = (g) => [...g.st.values()].reduce((a, b) => a + b, 0);
     const byMoney = (g) => [...g.st].sort((a, b) => b[1] - a[1]);
+    // 돈이 모이는 흐름(12-25 사용자 "돈이 얼마나 많이 모이는지 그 흐름을 알게하는것"): 그 테마 종목들에 들어온 큰 매수를 1분씩 10칸
+    const thOf = {}, flow = (th) => {
+      const m = Array(10).fill(0);
+      for (const e of ev) if (!e[6] && e[4] > 0 && e[0] > now - KEEP && (thOf[e[2]] ??= themeOf(e[2]) || "") === th) m[9 - Math.min(9, Math.floor((now - e[0]) / 60e3))] += e[5];
+      const sum = m.reduce((a, b) => a + b, 0), max = Math.max(...m), box = el("div", "flow"), bars = el("div", "bars");
+      if (!sum) return null;
+      m.forEach((v, i) => { const b = el("i", v ? "" : "zero"); b.style.height = `${v ? Math.max(12, (v / max) * 100) : 0}%`; b.title = `${i === 9 ? "최근 1분" : `${9 - i}분 전`} ${won(v)}`; bars.append(b); });
+      const tx = el("span", "", "10분 동안 "); tx.append(el("b", "", won(sum)));
+      box.append(bars, tx);
+      return box;
+    };
     const card = (g) => {
       const age = now - g.last, hot = age <= TickTheme.TOGETHER, box = el("div", hot || (rp?.play && age <= rp.sp * 1500) ? "burst hot" : "burst"), top = el("div", "bt");
       top.append(tag(g.th, true), el("b", "", `${won(money(g))} 들어옴`), el("span", "sub", `${hot ? "지금" : age < 60e3 ? `${Math.round(age / 1000)}초 전` : age < 3600e3 ? `${Math.floor(age / 60e3)}분 전` : `${Math.floor(age / 3600e3)}시간 전`}`));
       const ul = el("ul");
       for (const [c, m] of byMoney(g).slice(0, 6)) { const s = of(c), li = el("li"); li.append(naver(c, s[0]), el("span", tone(s[2]), signed(s[2])), el("b", "", won(m))); ul.append(li); }
       box.append(top, ul);
+      const fl = flow(g.th);
+      if (fl) box.append(fl);
       const past = performance.now() - (g.seen ||= performance.now()); // 새로 뜬 묶음은 2.4초 번쩍임(그 사이 다시 그려도 이어지게)
       if (hot && past < 2400) { box.classList.add("pop"); box.style.animationDelay = `${-past}ms`; }
       return box;

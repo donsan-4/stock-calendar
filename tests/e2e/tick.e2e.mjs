@@ -115,9 +115,10 @@ test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌
   assert.match(await page.textContent("#foot"), /추정/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   // 테마 단위 돈쏠림: 500억, 5% 기준과 상관없이 같은 테마 두 종목이 같이 터진 때
-  assert.match(await page.textContent("#bursts"), /^로봇10.5억 들어옴14분 전로봇가\+3.00%6억로봇나\+2.50%4.5억$/);
+  assert.match(await page.textContent("#bursts"), /^로봇10.5억 들어옴14분 전로봇가\+3.00%6억로봇나\+2.50%4.5억$/, "10분 넘게 지나면 흐름 막대는 없음");
   await at(sec(10, 15, 11)); assert.match(await page.textContent("#bursts"), /아직 한 테마/);
-  await at(sec(10, 15, 20)); assert.equal(await page.isVisible(".burst.hot"), true); assert.equal(await page.textContent("#idx"), "코스피+1.20%코스닥-0.30%", "그 시각 지수"); assert.equal(await page.isVisible(".burst.pop"), true, "새로 뜨면 번쩍임");
+  await at(sec(10, 15, 20)); assert.equal(await page.isVisible(".burst.hot"), true); assert.equal(await page.textContent(".flow"), "10분 동안 10.5억"); assert.deepEqual(await page.$$eval(".bars i", (a) => a.map((x) => x.className)), [...Array(9).fill("zero"), ""], "1분씩 10칸, 마지막이 최근 1분");
+  assert.equal(await page.textContent("#idx"), "코스피+1.20%코스닥-0.30%", "그 시각 지수"); assert.equal(await page.isVisible(".burst.pop"), true, "새로 뜨면 번쩍임");
   await page.click("#sound"); assert.equal(await page.textContent("#sound"), "소리 켜짐");
   await page.click('[data-r="5"]'); await page.click("#replay"); await page.waitForTimeout(500);
   assert.equal(await page.textContent("#state"), "실시간");
