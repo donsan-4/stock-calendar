@@ -1,7 +1,7 @@
 /* 순간체결 급증(tick.html) — 작게·차분하게, 빨강·파랑은 오르내림과 매수·매도에만 */
-:root { --bg: #f3f4f1; --card: #fff; --ink: #1b1d1f; --sub: #666b70; --line: #e4e6e1; --up: #c4283a; --dn: #2460c0; --new: #fff6da; }
+:root { --bg: #f3f4f1; --card: #fff; --ink: #1b1d1f; --sub: #666b70; --line: #e4e6e1; --up: #c4283a; --dn: #2460c0; --new: #fff6da; --hi: #d9480f; --re: #0b7285; }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #121314; --card: #1c1e20; --ink: #eceeed; --sub: #9aa0a4; --line: #2b2e31; --up: #ff6b78; --dn: #74a6ff; --new: #33301f; }
+  :root { --bg: #121314; --card: #1c1e20; --ink: #eceeed; --sub: #9aa0a4; --line: #2b2e31; --up: #ff6b78; --dn: #74a6ff; --new: #33301f; --hi: #ff922b; --re: #3bc9db; }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -132,14 +132,8 @@ button.bl { cursor: pointer; }
 /* 10초 15억을 막 넘은 종목: 색 상자 대신 빨간 점 하나와 금액 색으로만(12-25 사용자 "뭔가 미감상 잘 모르겠어") */
 .rank .no { color: var(--sub); font-weight: 600; }
 #ten li { grid-template-columns: 1fr auto; }
-.rank .more, .rank .cnt small { font-size: 12px; font-weight: 500; color: var(--sub); letter-spacing: 0; }
-/* 테마, 같이 움직이는 종목 수, 세기, 시각 */
+.rank .more { font-size: 12px; font-weight: 500; color: var(--sub); }
 .rank .more { grid-column: 2 / 4; }
-#ten .more { grid-column: 1 / 3; }
-.rank .more.pin { grid-template-columns: auto 1fr auto auto; gap: 8px; }
-.pw { display: inline-grid; grid-template-columns: repeat(4, 9px); gap: 2px; }
-.pw i { height: 7px; border-radius: 1.5px; background: var(--line); }
-.pw .on { background: var(--up); }
 .rank .hot { background: color-mix(in srgb, var(--up) 4%, var(--card)); }
 .rank .hot .cnt { color: var(--up); }
 .rank .hot .nm::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--up); }
@@ -148,3 +142,29 @@ button.bl { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .rank .pop .nm::before { animation: none; } }
 .ten .hd { min-height: 26px; margin-bottom: 5px; }
 .rank .empty { padding: 11px 12px; font-size: 13px; }
+/* 라벨은 최소로(12-25 사용자 "라벨이 너무 많아서 좀 난잡한데"): 종목 줄에서 테마는 상자 없이 색 글자 */
+.rank li { padding: 8px 13px; }
+.rank .more { grid-template-columns: 1fr auto; margin-top: 1px; }
+.rank .more:has(> :nth-child(3)) { grid-template-columns: 1fr auto auto; }
+.rank .more > .th { padding: 0; border: 0; background: none; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--tc, var(--sub)) 72%, var(--ink)); }
+.rank .th i { margin-left: 4px; font-size: 1em; font-weight: 600; }
+.rank .cnt em { display: inline-block; margin-left: 5px; font-size: 13px; font-style: normal; font-weight: 600; letter-spacing: 0; }
+.rank .hot.sold { background: color-mix(in srgb, var(--dn) 5%, var(--card)); }
+.rank .hot.sold .cnt { color: var(--dn); }
+.rank .hot.sold .nm::before { background: var(--dn); }
+/* 10초 돈쏠림: 이름과 테마 | 일봉 | 금액과 시각 */
+#ten li:not(.empty) { grid-template-columns: minmax(0, 1fr) 70px 88px; gap: 0 6px; }
+#ten .cnt { grid-column: 3; grid-row: 1; }
+#ten .cd { grid-column: 2; grid-row: 1 / 3; align-self: center; width: 100%; height: 36px; }
+#ten .more { display: contents; }
+#ten .more > :first-child { grid-column: 1; grid-row: 2; }
+#ten .more > :last-child { grid-column: 3; grid-row: 2; text-align: right; font-size: 12px; font-weight: 500; color: var(--sub); }
+#ten .nm { gap: 1px 5px; }
+#ten .nm > span { font-size: 12.5px; }
+.ten .hd { display: grid; grid-template-columns: minmax(0, 1fr) 70px 88px; gap: 0 6px; padding-right: 14px; }
+#cdH { font-size: 11.5px; text-align: center; white-space: nowrap; }
+.cd .u { fill: color-mix(in srgb, var(--sub) 62%, var(--card)); }
+.cd .d { fill: color-mix(in srgb, var(--sub) 32%, var(--card)); }
+.cd .top { stroke: var(--sub); stroke-width: .8; stroke-dasharray: 2 3; }
+.cd .now { fill: var(--sub); } .cd.hi .now { fill: var(--hi); } .cd.re .now { fill: var(--re); }
+@media (max-width: 380px) { #ten li:not(.empty), .ten .hd { grid-template-columns: minmax(0, 1fr) 58px 86px; gap: 0 5px; } }

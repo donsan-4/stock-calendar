@@ -13,7 +13,7 @@ import csv, json, os, datetime as dt
 import collector as C
 from donsan_intraday import kiwoom, upload
 from donsan_movers import read_token
-from donsan_tick import NOT_STOCK, WD
+from donsan_tick import NOT_STOCK, WD, daily, energy
 from donsan_tickcnt import Reject, Stop, log, quiet_time, KST
 import donsan_ticktest as X
 
@@ -74,7 +74,35 @@ def day_row(bars, base):
     return [round(till), round(max(reg), 2), round(reg[-1], 2), hits] if reg else None
 
 
+def places(todo):
+    """일봉 자리(신고가, 반등) 기준이 말이 되나 한 번 봄. 이미 받아 둔 일봉만 읽어 키움에 안 물음 → [[날, 코드, 자리, 1년 고점까지 %, 역배열이었나]], 12-24 는 봉 모양도(그날 종가 = 1000)"""
+    out, shape = [], {}
+    for code, days in todo.items():
+        with open(os.path.join(C.OUT, "daily", f"{code}.csv"), encoding="utf-8-sig") as h:
+            rows = [{"dt": r["date"], "open_pric": r["open"], "high_pric": r["high"], "low_pric": r["low"], "cur_prc": r["close"]} for r in csv.DictReader(h)][::-1]
+        for d in days:
+            now, x = next((r for r in rows if r["dt"] == d.replace("-", "")), None), daily(rows, d)
+            if not now or not x:
+                out.append([d, code, -1, None, None])
+                continue
+            p = float(now["cur_prc"])
+            out.append([d, code, energy(x, p), round((x["hi"] / p - 1) * 100, 1), int(x["rev"])])
+            if d == LAST:
+                shape[code] = [round(x["hi"] / p * 1000), [[round(v / p * 1000) for v in b] for b in x["b"]], [round(float(now[k]) / p * 1000) for k in ("open_pric", "high_pric", "low_pric", "cur_prc")]]
+    return {"rows": out, "shape": shape}
+
+
+def check_places():
+    mark = os.path.join(OUT, "places")
+    if os.path.exists(mark):
+        return
+    os.makedirs(OUT, exist_ok=True)
+    upload(read_token(), "intraday/tickplace-status.json", json.dumps(places(targets()), separators=(",", ":")), "일봉 자리 확인")
+    open(mark, "w").close()
+
+
 def main():
+    check_places()
     if os.path.exists(DONE) or not quiet_time(dt.datetime.now(KST)):
         return
     os.makedirs(OUT, exist_ok=True)

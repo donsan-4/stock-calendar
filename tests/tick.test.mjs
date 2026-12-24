@@ -106,6 +106,7 @@ describe("성적표", () => {
   test("실시간 첫 돈은 체결과 같이 옴", async () => {
     await push({ now: 9e7 + 1, first: [row] }); assert.deepEqual((await get()).first, [row]);
     await push({ now: 9e7 + 2 }); assert.deepEqual((await get()).first, []);
+    await push({ now: 9e7 + 3, hot: [row], days: { A: [1, []] } }); const j = await get(); assert.deepEqual([j.hot, j.days], [[row], { A: [1, []] }]);
   });
 });
 

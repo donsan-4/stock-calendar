@@ -6,7 +6,7 @@
 (() => {
   const WON = [10000, 30000, 50000, 100000, 300000]; // 만원
   const RELAY = (window.DS_RELAY || "https://donsan-relay.donsan.workers.dev").replace(/\/$/, "");
-  const KEEP = 600e3, SHOW = 20, TOP = 5, PINS = 6; // 12-24 사용자 "이것도 압축이 중요하다고"
+  const KEEP = 600e3, SHOW = 20, TOP = 5, PINS = 4; // 12-24 사용자 "이것도 압축이 중요하다고"
   const $ = (id) => document.getElementById(id);
   const get = (k, d) => { try { return localStorage.getItem("tick:" + k) ?? d; } catch { return d; } };
   const set = (k, v) => { try { localStorage.setItem("tick:" + k, v); } catch {} };
@@ -27,7 +27,7 @@
   //  (12-04~12-24 장중 기록: 9시 반 5종목, 10시 7종목, 11시 12종목쯤 남음). 1초에 3억 이상(12-24 정규장 5분에 가운데 3줄, 1억이면 16줄). 0 = 안 봄
   const f = { amt: +get("amt", 500), up: +get("up", 5), won: Math.max(WON[0], +get("won", 30000)), buy: get("buy", "1") === "1", r: get("r", "5") };
   if (!["1", "5", "day"].includes(f.r)) f.r = "5";
-  let ev = [], st = {}, tally = {}, info = {}, day = "", now = 0, end = false, seq = 0, got = 0, fails = 0, paused = false, drawn = 0, dayAt = 0, names = null, rp = null, first = [], cards = null, rung = null;
+  let ev = [], st = {}, tally = {}, info = {}, day = "", now = 0, end = false, seq = 0, got = 0, fails = 0, paused = false, drawn = 0, dayAt = 0, names = null, rp = null, first = [], hot = null, bars = {}, cards = null, rung = null;
 
   const of = (c) => st[c] || tally[c] || [c, 0, 0, 0];
   const keep = (c) => { const s = of(c); return s[3] >= f.amt && (!f.up || s[2] >= f.up); };
@@ -106,13 +106,18 @@
   const FRESH = 600, secs = (t) => +t.slice(0, 2) * 3600 + t.slice(2, 4) * 60 + +t.slice(4);
   const at5 = (t) => `${t.slice(0, 2)}:${t.slice(2, 4)}`;
   const firsts = () => (rp ? (cards?.[day] || []).filter((r) => secs(r[2]) <= rp.t) : first);
-  const again = (r) => firsts().some((q) => q[0] === r[0] && q[2] < r[2]); // 오전에 떴다가 오후에 또 터진 것
   const nowSec = () => (now ? secs(clock(now).slice(11, 19).replace(/:/g, "")) : 0);
-  // 최근 10분 안에 뜬 종목은 모두 같은 크기로, 새 것부터(12-25 사용자 "지금처럼하면 아래 비에이치는 묻히잖아")
-  const pins = () => { const t = nowSec(); return firsts().filter((r) => t - secs(r[2]) < FRESH).slice(-PINS).reverse(); };
+  // 10초 돈쏠림 줄(서버 Bursts) = [코드, 이름, "HHMMSS", 등락률, 가장 셌던 10초 억, 하루 억, 그 10초 움직임 %p, 일봉 자리, 오늘 봉]. 이미 뜬 종목도 또 터지면 다시 맨 위로(12-25 사용자)
+  // 이 줄이 없는 날(12-24)과 서버가 아직 옛것일 때는 처음 뜬 것(firsts)으로 대신함
+  const old = (r) => [...r.slice(0, 4), rp && nowSec() - secs(r[2]) < 60 ? r[4] : r[9] ?? r[4], r[5], null, -1, null];
+  const pins = () => {
+    const t = nowSec(), L = (rp ? rp.hot : hot) || firsts().map(old) /* 다시보기에서 막 뜬 1분은 그 순간 값(앞일을 안 보이게) */, m = new Map();
+    for (const r of L) if (secs(r[2]) <= t + 5 && t - secs(r[2]) < FRESH) { m.delete(r[0]); m.set(r[0], r); }
+    return [...m.values()].slice(-PINS).reverse();
+  };
   function drawFirst(L) {
     const all = firsts(), t = nowSec();
-    if (L.length && !rp && t - secs(L[0][2]) < 60) document.title = `${L[0][1]} 10초 ${best(L[0])}억`; // 다른 창을 보고 있어도 탭에서 보이게
+    if (L.length && !rp && t - secs(L[0][2]) < 60) document.title = `${L[0][1]} 10초 ${Math.round(L[0][4])}억`; // 다른 창을 보고 있어도 탭에서 보이게
     // 새로 뜨면 한 번 울림(화면을 열 때 이미 떠 있던 것은 안 울림)
     const id = `${rp ? "r" : ""}${day}`, n = all.length;
     if (rung?.id === id && n > rung.n && (!rp || rp.play)) ding(1);
@@ -159,18 +164,25 @@
     return Object.values(by).filter((x) => x.buy + x.sell).sort((a, b) => b.amt - a.amt).slice(0, TOP);
   }
 
-  // x.r = 최근 10분 안에 10초 15억을 넘은 종목의 첫 돈 줄. 금액 자리에 이름표 대신 "10초 22억"을 그대로(12-25 사용자 "그게나은듯"), 막 터진 1분은 빨간 점
-  // 한 줄이 이 순서로 읽히게(12-25 사용자): "10초에 얼마 터졌구나" → "오 돈이 쎄게몰렸구나"(세기 네 칸: 15, 30, 50, 100억) → "근데 시황은 로봇시황이구나"
-  const POWER = [15, 30, 50, 100];
-  const best = (r) => Math.round(rp && nowSec() - secs(r[2]) < 60 ? r[4] : r[9] ?? r[4]); // 다시보기에선 막 뜬 1분은 그 순간 값(앞일을 안 보이게)
-  function power(eok) {
-    const b = el("span", "pw"), n = Math.max(1, POWER.filter((v) => eok >= v).length);
-    b.title = `세기 ${n}/${POWER.length}`;
-    POWER.forEach((_, i) => b.append(el("i", i < n ? "on" : "")));
-    return b;
+  // 일봉 자리(12-25 사용자): 신고가면 과열에너지(주황), 역배열이다 올라오면 반등에너지(청록). 최근 한 달 봉은 회색, 오늘 봉만 색. 점선은 1년 고점(그림 가까이 있을 때만)
+  const NS = "http://www.w3.org/2000/svg", KIND = { 1: ["hi", "신고가 자리"], 2: ["re", "반등 자리"], 0: ["mid", ""] };
+  function candles([hi, past], today, kind) {
+    const W = 78, H = 34, L = [...past, today], step = (W - 2) / L.length, svg = document.createElementNS(NS, "svg");
+    let top = Math.max(...L.map((x) => x[1])); const low = Math.min(...L.map((x) => x[2])), line = hi <= top + (top - low) * 0.25;
+    if (line) top = Math.max(top, hi);
+    const y = (v) => (2 + ((top - v) / (top - low || 1)) * (H - 4)).toFixed(1);
+    const path = (d, cls) => { const e = document.createElementNS(NS, "path"); e.setAttribute("d", d); e.setAttribute("class", cls); svg.append(e); };
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", `cd ${KIND[kind][0]}`); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", `최근 한 달 일봉 ${KIND[kind][1]}`.trim());
+    if (line) path(`M0 ${y(hi)}H${W}`, "top");
+    L.forEach(([o, h, l, c], i) => {
+      const x = 1 + step * (i + 0.5), w = i === past.length ? 2.2 : 1.3, a = +y(Math.max(o, c)), b = Math.max(a + 1, +y(Math.min(o, c)));
+      path(`M${x - 0.4} ${y(h)}h.8V${y(l)}h-.8zM${(x - w).toFixed(1)} ${a}h${2 * w}V${b.toFixed(1)}h${-2 * w}z`, i === past.length ? "now" : c >= o ? "u" : "d");
+    });
+    return svg;
   }
-  // 시황인지 그 종목만인지: 최근 10분에 큰 매수가 들어온 같은 테마 종목 수
-  const mates = (th) => { const m = {}; for (const e of ev) if (!e[6] && e[4] > 0 && e[5] >= 30000 && e[0] > now - KEEP) m[e[2]] ??= themeOf(e[2]) === th; return Object.values(m).filter(Boolean).length; };
+
+  // x.r = 10초 돈쏠림 줄. 한 줄이 이 순서로 읽히게(12-25 사용자): 어떤 자리에서(일봉) → 10초에 얼마가 → 얼마나 세게(그 10초 움직임) → 시황(테마 순위)
+  // 라벨은 최소로(12-25 사용자 "라벨이 너무 많아서 좀 난잡한데"): 상자와 막대는 맨 위 테마 칸에만
   function rankRow(x, i) {
     const [name, , rate, amt] = st[x.c] || tally[x.c] || (x.r ? [x.r[1], 0, x.r[3], x.r[5]] : of(x.c));
     const li = el("li"), age = x.r ? nowSec() - secs(x.r[2]) : 0;
@@ -183,14 +195,14 @@
     if (!x.r) li.append(el("span", "no", i + 1));
     const nm = el("span", "nm"), th = themeOf(x.c);
     nm.append(naver(x.c, name), el("span", tone(rate), signed(rate)));
-    const cnt = el("span", "cnt", x.r ? ` ${best(x.r)}억` : won(x.amt));
-    if (x.r) cnt.prepend(el("small", "", "10초"));
+    const cnt = el("span", "cnt", x.r ? `${Math.round(x.r[4])}억` : won(x.amt)), move = x.r?.[6];
+    if (move != null) { cnt.append(el("em", tone(+move.toFixed(1)), `${move >= 0.05 ? "+" : ""}${move.toFixed(1).replace("-0.0", "0.0")}%`)); if (move <= -0.05) li.classList.add("sold"); } // 돈은 터졌는데 그 10초에 밀렸으면 파랑
     li.append(nm, cnt);
-    const more = el("div", x.r ? "more pin" : "more");
+    if (x.r && bars[x.c] && x.r[8] && x.r[7] >= 0) li.append(candles(bars[x.c], x.r[8], x.r[7]));
+    const more = el("div", "more");
     more.append(th ? tag(th, true) : el("span"));
     if (!f.buy && !x.r) { const s = el("span"); s.append(el("span", "up", `매수 ${x.buy}`), " ", el("span", "dn", `매도 ${x.sell}`)); more.append(s); }
-    if (x.r) more.append(el("span", "", th ? (mates(th) > 1 ? `${mates(th)}종목 같이` : "이 종목만") : ""), power(best(x.r)), el("span", "", (again(x.r) ? "오늘 두 번째, " : "") + (age >= 60 || rp ? at5(x.r[2]) : age < 5 ? "방금" : `${age}초 전`)));
-    else more.append(flow((c) => c === x.c), el("span", "", `오늘 ${comma(amt)}억`));
+    more.append(el("span", "", !x.r ? `오늘 ${comma(amt)}억` : age >= 60 || rp ? at5(x.r[2]) : age < 5 ? "방금" : `${age}초 전`));
     li.append(more);
     return li;
   }
@@ -229,12 +241,13 @@
     const P = pins(), R = ranks(), L = ev.filter(pass).slice(-SHOW).reverse();
     const go = rp && rp.play && !calm.matches ? slide() : null;
     const lead = (names && now && names.themes(nowHm())) || []; // 색 자리를 실시간 주도테마 카드와 같은 순서로 받아야 같은 색이 됨
-    ThemeColor.show({ card: lead.slice(0, 6), view: [...new Set([...bursts.all.slice(-12).reverse().map((g) => g.th), ...R.map((x) => themeOf(x.c)).filter(Boolean)])], more: lead });
+    ThemeColor.show({ card: lead.slice(0, 6), view: [...new Set([...bursts.all.slice(-12).reverse().map((g) => g.th), ...[...P.map((r) => r[0]), ...R.map((x) => x.c)].map((c) => themeOf(c)).filter(Boolean)])], more: lead });
     drawBursts(); drawFirst(P);
     const ix = names && now ? names.index(nowHm()) : null; // 12-24 사용자: 돈 들어온 종목 + 시황 + 지수 좋을 때
     $("idx").hidden = !ix;
     if (ix) $("idx").replaceChildren(...["코스피", "코스닥"].flatMap((n, i) => [el("span", "", n), el("b", tone(ix[i]), signed(ix[i]))]));
     $("ten").replaceChildren(...(P.length ? P.map((r) => rankRow({ c: r[0], r })) : [el("li", "empty", "최근 10분 동안 10초에 15억 넘게 몰린 종목이 없어요")]));
+    $("cdH").hidden = !$("ten").querySelector(".cd");
     $("rank").replaceChildren(...(R.length ? R.map(rankRow) : [el("li", "empty", f.r === "day" ? "오늘 돈쏠린 종목이 없어요" : `최근 ${f.r}분 동안 돈쏠린 종목이 없어요`)]));
     if (go) go();
     if (rp) $("rank").style.minHeight = rp.play ? `${(rp.h = Math.max(rp.h, $("rank").offsetHeight))}px` : ""; // 재생 중 아래 칸이 들썩이지 않게
@@ -244,7 +257,7 @@
     $("recentN").textContent = L.length ? `방금 들어온 큰돈 ${L.length}번 (마지막 ${L[0][1].slice(0, 2)}:${L[0][1].slice(2, 4)}:${L[0][1].slice(4)})` : "방금 들어온 큰돈";
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
-    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 오늘 처음으로 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 오전에 뜬 종목이 12시 넘어 또 몰리면 한 번 더, 10분 동안 보임). 금액은 뜬 뒤 가장 셌던 10초이고, 빨간 칸은 그 세기예요(15억, 30억, 50억, 100억에서 한 칸씩).";
+    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 최근 10분, 또 터지면 다시 맨 위로). 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 한 달 일봉이고 오늘 봉만 색을 칠해요. 1년 고점에 5% 안으로 붙었거나 넘었으면 주황(신고가 자리), 얼마 전까지 역배열이었고 고점이 20% 넘게 남았으면 청록(반등 자리), 나머지는 회색이에요. 점선은 1년 고점이에요.";
   }
 
   function state() {
@@ -271,9 +284,9 @@
       if (!r.ok) throw new Error(r.status);
       const j = await r.json();
       if (rp) return true; // 받는 사이 다시보기를 켬
-      if (j.day !== day || j.seq < seq) { const again = seq > 0; ev = []; seq = 0; tally = {}; dayAt = 0; day = j.day; names = null; first = []; bursts = newBursts(); if (again) return load(); } // 날이 바뀜
+      if (j.day !== day || j.seq < seq) { const again = seq > 0; ev = []; seq = 0; tally = {}; dayAt = 0; day = j.day; names = null; first = []; hot = null; bars = {}; bursts = newBursts(); if (again) return load(); } // 날이 바뀜
       ev = ev.concat(j.ev).filter((e) => e[0] > j.now - KEEP);
-      ({ st, info, now, end } = j); first = j.first || []; if (names) j.ev.forEach((e) => bursts.push(e)); seq = j.seq; got = Date.now(); fails = 0;
+      ({ st, info, now, end } = j); first = j.first || []; hot = j.hot || null; bars = j.days || {}; if (names) j.ev.forEach((e) => bursts.push(e)); seq = j.seq; got = Date.now(); fails = 0;
       lag = (j.at - j.now) / 1000;
       if (j.tally) { tally = j.tally; dayAt = Date.now(); }
       draw();
@@ -307,8 +320,8 @@
   async function openDay(d) {
     const me = rp;
     if (rp.play) stop();
-    Object.assign(rp, { ev: [], i: 0, t: 0, est: new Set(), names: {}, msg: "하루 기록을 불러오는 중", bad: false });
-    day = d; names = null; reset(); draw(); state();
+    Object.assign(rp, { ev: [], i: 0, t: 0, est: new Set(), names: {}, hot: null, msg: "하루 기록을 불러오는 중", bad: false });
+    day = d; names = null; bars = {}; reset(); draw(); state();
     try {
       const parts = await Promise.all(Object.keys(me.days[d]).sort().map(async (p) => {
         const r = await ask(`part?d=${d}&p=${p}`);
@@ -318,9 +331,10 @@
       const all = [];
       for (const p of parts) {
         Object.assign(rp.names, p.names); p.est.forEach((c) => rp.est.add(c));
+        if (p.hot) { rp.hot = [...(rp.hot || []), ...p.hot]; Object.assign(bars, p.days); }
         for (const e of p.ev) all.push([((+e[0].slice(0, 2)) * 3600 + e[0].slice(2, 4) * 60 + +e[0].slice(4)) * 1000, ...e]);
       }
-      rp.ev = all.sort((a, b) => a[0] - b[0]);
+      rp.ev = all.sort((a, b) => a[0] - b[0]); rp.hot?.sort((a, b) => (a[2] < b[2] ? -1 : 1));
       if (!all.length) throw new Error("empty");
       rp.from = Math.max(8 * 3600, Math.floor(all[0][0] / 60e3) * 60); rp.to = Math.ceil(all.at(-1)[0] / 1000);
       $("rpAt").min = rp.from; $("rpAt").max = rp.to; rp.msg = "";
@@ -379,7 +393,7 @@
     else { me.msg = me.bad ? "기록 목록을 못 불러왔어요" : "아직 다시 볼 기록이 없어요"; reset(); draw(); state(); }
   }
   function leave() {
-    stop(); rp = null; reset(); day = ""; dayAt = 0; names = null; first = []; $("rank").style.minHeight = "";
+    stop(); rp = null; reset(); day = ""; dayAt = 0; names = null; first = []; hot = null; bars = {}; $("rank").style.minHeight = "";
     $("rp").hidden = true; $("pause").hidden = false; $("replay").textContent = "▶ 다시보기";
     got = 0; state(); loop().then(loadNews);
   }

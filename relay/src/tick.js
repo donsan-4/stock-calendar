@@ -80,7 +80,7 @@ export class TickHub extends DurableObject {
     let i = Math.max(0, s.ev.length - KEEP_N);
     while (i < s.ev.length && s.ev[i][0] < old) i++;
     if (i) s.ev = s.ev.slice(i);
-    s.now = b.now; s.end = b.end; s.st = b.st; s.info = b.info; s.first = b.first || [];
+    s.now = b.now; s.end = b.end; s.st = b.st; s.info = b.info; s.first = b.first || []; s.hot = b.hot || []; s.days = b.days || {};
     if (b.tally) s.tally = b.tally;
     // 밤·주말에도 마지막 화면이 보이게 가끔 저장(메모리는 몇 분 안 쓰면 비워짐)
     if (b.end || Date.now() - this.saved > SAVE_MS) { this.saved = Date.now(); await this.ctx.storage.put("s", s); }

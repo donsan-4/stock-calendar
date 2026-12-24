@@ -27,7 +27,7 @@ let S, browser;
 before(async () => { S = serve(); browser = await chromium.launch(); });
 after(async () => { await browser?.close(); S?.close(); });
 
-async function open({ hash = `#k=${KEY}`, shape = {}, first = [], cards = {} } = {}) {
+async function open({ hash = `#k=${KEY}`, shape = {}, first = [], cards = {}, more = {} } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", ...shape });
   const page = await ctx.newPage(), errors = [], asked = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -52,7 +52,7 @@ async function open({ hash = `#k=${KEY}`, shape = {}, first = [], cards = {} } =
     asked.push(u.search);
     if (r.request().headers().authorization !== `Bearer ${KEY}`) return r.fulfill({ status: 401, headers: h, json: {} });
     const since = +u.searchParams.get("since");
-    return r.fulfill({ headers: h, json: { day: "2026-12-28", now: T0, at: T0, seq: ev.at(-1)[0], end: false, st, first, info: { ws: "연결됨", on: 200, cap: 200 }, ev: ev.filter((e) => e[0] > since), ...(u.searchParams.get("day") ? { tally } : {}) } });
+    return r.fulfill({ headers: h, json: { day: "2026-12-28", now: T0, at: T0, seq: ev.at(-1)[0], end: false, st, first, ...more, info: { ws: "연결됨", on: 200, cap: 200 }, ev: ev.filter((e) => e[0] > since), ...(u.searchParams.get("day") ? { tally } : {}) } });
   });
   await page.goto(`${S.base}/tick.html${hash}`);
   await page.waitForTimeout(700);
@@ -94,8 +94,8 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
 
 test("10초 순위, 첫 돈, 성적표", async () => {
   const { ctx, page, errors } = await open({ first: FIRST, cards: CARDS });
-  assert.deepEqual(await ten(page), ["종목일 10초 34억"], "10분 안에 처음 터진 종목만"); assert.deepEqual(await page.$$eval("main h2", (a) => a.map((x) => x.textContent)), ["테마 단위 돈쏠림", "10초 돈쏠림", "돈쏠린 종목"], "사용자가 정한 순서");
-  assert.match(await page.textContent("#ten li"), /^종목일\+5\.50%10초 34억로봇이 종목만\d+초 전$/); assert.equal(await page.isVisible("#ten .hot.pop"), true); assert.equal(await page.getAttribute("#ten .pw", "title"), "세기 2/4"); assert.equal(await page.title(), "종목일 10초 34억");
+  assert.deepEqual(await ten(page), ["종목일 34억"], "10분 안에 처음 터진 종목만"); assert.deepEqual(await page.$$eval("main h2", (a) => a.map((x) => x.textContent)), ["테마 단위 돈쏠림", "10초 돈쏠림", "돈쏠린 종목"], "사용자가 정한 순서");
+  assert.match(await page.textContent("#ten li"), /^종목일\+5\.50%34억로봇\d+초 전$/); assert.equal(await page.isVisible("#ten .hot.pop"), true); assert.equal(await page.title(), "종목일 10초 34억");
   assert.equal(await page.textContent("#cardN"), "오늘 10초 15억 넘은 종목 2개");
   await page.click("#card summary"); await page.waitForSelector("#cardL tr"); // 펼침 알림(toggle)은 누른 뒤 조금 늦게 옴
   const rows = () => page.$$eval("#cardL tr", (a) => a.map((x) => [...x.children].map((y) => y.textContent).join(" ")));
@@ -106,21 +106,33 @@ test("10초 순위, 첫 돈, 성적표", async () => {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await page.click('[data-r="5"]'); await page.click("#replay"); await page.waitForTimeout(800); // 다시보기
   const at = async (t) => { await page.$eval("#rpAt", (x, v) => { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); }, t); return ten(page); };
-  assert.ok(!(await at(36020)).some((x) => x.includes("10초")), "뜨기 전에는 안 보임"); assert.equal(await page.isVisible("#card"), false, "앞일이 보이는 성적표를 숨김");
-  assert.deepEqual(await at(36040), ["옛종목 10초 16억"]); assert.equal(await page.isVisible("#ten .hot"), true);
-  assert.deepEqual(await at(36180), ["옛종목 10초 31억"], "1분이 지나도 같은 자리에"); assert.equal(await page.isVisible("#ten .hot"), false);
-  assert.equal((await at(36700)).some((x) => x.includes("10초")), false, "10분 뒤 내려감");
+  assert.deepEqual(await at(36020), [], "뜨기 전에는 안 보임"); assert.equal(await page.isVisible("#card"), false, "앞일이 보이는 성적표를 숨김");
+  assert.deepEqual(await at(36040), ["옛종목 16억"]); assert.equal(await page.isVisible("#ten .hot"), true);
+  assert.deepEqual(await at(36180), ["옛종목 31억"], "1분이 지나도 같은 자리에"); assert.equal(await page.isVisible("#ten .hot"), false);
+  assert.deepEqual(await at(36700), [], "10분 뒤 내려감");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test("오전에 뜬 종목이 오후에 또 터지면 두 번째라고 알림", async () => {
+test("성적표는 두 번 뜬 종목을 한 번만 셈", async () => {
   const { ctx, page, errors } = await open({ first: [["900001", "종목일", "092000", 4, 16, 300, 7.1, "100455", 6.2, 20], ...FIRST], shape: { viewport: { width: 360, height: 740 } } });
-  assert.deepEqual(await ten(page), ["종목일 10초 34억"]);
-  assert.match(await page.textContent("#ten li"), /오늘 두 번째, \d+초 전$/);
+  assert.deepEqual(await ten(page), ["종목일 34억"]);
   assert.equal(await page.textContent("#cardN"), "오늘 10초 15억 넘은 종목 2개", "종목 수는 한 번만 셈");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
   await page.locator("#ten").screenshot({ path: process.env.SHOT || "/dev/null", type: "png" });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("10초 돈쏠림 줄: 또 터지면 맨 위로, 그 10초 움직임, 일봉 자리", async () => {
+  const past = (a, d) => Array.from({ length: 22 }, (_, i) => { const c = a + d * i; return [c - d, c + 20, c - 20, c]; });
+  const hot = [["900001", "종목일", "095900", 4, 40, 700, 0.5, 1, [1500, 1600, 1490, 1590]], ["900002", "종목이", "100400", 9, 16, 400, -2.03, 2, [1000, 1200, 990, 1150]], ["900003", "종목삼", "100410", 5, 22, 300, 0.04, -1, null], ["900001", "종목일", "100420", 5.5, 16.1, 812, 1.55, 1, [1500, 1700, 1490, 1690]], ["900004", "종목사", "093000", 5, 99, 300, 1, 0, null]];
+  const { ctx, page, errors } = await open({ first: FIRST, more: { hot, days: { 900001: [1560, past(1000, 25)], 900002: [4000, past(2000, -45)] } }, shape: { viewport: { width: 360, height: 740 } } });
+  assert.deepEqual(await ten(page), ["종목일 16억+1.6%", "종목삼 22억0.0%", "종목이 16억-2.0%"], "종목마다 마지막 줄만, 새 것부터, 10분 안");
+  assert.deepEqual(await page.$$eval("#ten li", (a) => a.map((x) => [x.classList.contains("sold"), x.querySelector(".cd")?.getAttribute("class")])), [[false, "cd hi"], [false, undefined], [true, "cd re"]]);
+  assert.deepEqual(await page.$$eval("#ten .cd", (a) => a.map((x) => [x.querySelectorAll(".u, .d").length, x.querySelectorAll(".now").length, x.querySelectorAll(".top").length])), [[22, 1, 1], [22, 1, 0]], "먼 고점은 점선을 안 그림");
+  assert.equal(await page.isVisible("#cdH"), true); assert.equal(await page.title(), "종목일 10초 16억");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
