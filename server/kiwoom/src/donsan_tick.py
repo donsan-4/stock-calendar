@@ -11,7 +11,7 @@
      키움 실시간은 한 번에 등록할 수 있는 종목 수에 한도가 있어 CAP 개까지만. 거절당하면 줄여서 계속
   2) 키움 웹소켓 0B(주식체결)를 KRX+NXT 통합(_AL)으로 받아 체결 한 건이 기준을 넘으면 한 줄 기록
      기준(화면에서 더 좁힐 수 있는 가장 넓은 값): 5천만원 이상, 또는 5천 주 이상이면서 1천만원 이상
-  3) 2초마다 중계 서버로 보냄. 하루 기록은 kiwoom_data/tick/날짜.jsonl, 끝나면 비공개 저장소 tick/날짜.jsonl.gz
+  3) 2초마다 중계 서버로 보냄. 다시보기용 기록은 30분 조각으로 2분마다 같은 잠긴 칸에 올림(post_part). 하루 기록은 kiwoom_data/tick/날짜.jsonl, 끝나면 비공개 저장소 tick/날짜.jsonl.gz
 기존 시세 수집을 방해하지 않게: 웹소켓은 이 작업만 씀, 조회 호출은 초당 1번 이하, 토큰은 kwrun.py 로 같이 씀.
 """
 import collections, gzip, hashlib, hmac, json, os, re, sys, threading, time, datetime as dt
@@ -61,6 +61,20 @@ def step(steps, v):
 def link_key(what):
     """중계 서버와 서버가 둘 다 가진 DATA_TOKEN 에서 뽑은 열쇠(relay/src/tick.js 와 같은 식). 바꾸려면 양쪽 v1 을 v2 로"""
     return hmac.new((read_key("DATA_TOKEN") or "").encode(), f"donsan-tick-{what}-v1".encode(), hashlib.sha256).hexdigest()
+
+
+def slot_of(t):
+    """체결 시각 HHMMSS → 다시보기 30분 조각 이름 HHMM"""
+    return t[:2] + ("30" if t[2:4] >= "30" else "00")
+
+
+def post_part(day, slot, rows, names, est=(), session=requests):
+    """다시보기 조각 하나 올리기(같은 이름이면 덮어씀). est: 매수·매도를 가격 움직임으로 추정한 종목"""
+    codes = {r[1] for r in rows}
+    b = gzip.compress(json.dumps({"names": {c: names.get(c, c) for c in codes}, "est": sorted(codes & set(est)), "ev": rows},
+                                 ensure_ascii=False, separators=(",", ":")).encode())
+    r = session.post(f"{RELAY}/v1/tick/part?d={day}&p={slot}", data=b, headers={"Authorization": f"Bearer {link_key('push')}"}, timeout=20)
+    return r.ok
 
 
 def plan(now_on, wanted, seen, t, cap):
@@ -158,6 +172,7 @@ class Tick:
         self.ws, self.stop = None, False
         self.info = {"ws": "연결 전", "login": 0, "ticks": 0, "reject": "", "push": "", "fields": [], "last_tick": ""}
         self.unsaved, self.grids = [], []
+        self.parts, self.part_at = {}, 0            # 다시보기 조각 {"0930": [[시각, 코드, 가격, 주, 만원, 동시호가, 등락률, 누적 대금(억)], …]}
         self.load_today()
 
     # ── 하루 기록 ──
@@ -166,11 +181,32 @@ class Tick:
         try:
             for ln in open(self.path, encoding="utf-8"):
                 try:
-                    self.book.add(json.loads(ln))
+                    e = json.loads(ln)
+                    self.book.add(e[:7])
+                    self.keep_part(e)
                 except ValueError:
                     continue                        # 쓰다 끊긴 줄
         except OSError:
             pass
+
+    def keep_part(self, e):
+        if len(e) == 9:                             # 등락률·누적 대금이 없는 첫날(12-24) 줄은 다시보기에 못 씀
+            self.parts.setdefault(slot_of(e[1]), []).append(e[1:])
+
+    def send_parts(self, session, end):
+        """다시보기 조각 올리기. 끝난 조각은 올린 뒤 메모리에서 비움"""
+        now = (dt.datetime.now(KST) - dt.timedelta(minutes=2)).strftime("%H%M%S")
+        with self.lock:
+            todo = {s: list(rows) for s, rows in self.parts.items()}
+        for s, rows in sorted(todo.items()):
+            try:
+                ok = post_part(self.day, s, rows, self.book.names, session=session)
+            except requests.RequestException:
+                ok = False
+            self.info["part"] = f"{s} {'올림' if ok else '실패'}"
+            if ok and (end or s < slot_of(now)):
+                with self.lock:
+                    self.parts.pop(s, None)
 
     def save(self):
         with self.lock:
@@ -347,7 +383,9 @@ class Tick:
                 with self.lock:
                     e = self.book.trade(stk_code(x.get("item")), v, ms)
                     if e:
-                        self.unsaved.append(e)
+                        _, rate, cum = self.book.now[e[2]]
+                        self.unsaved.append([*e, rate, round(cum / 100)])
+                        self.keep_part(self.unsaved[-1])
                 self.info["ticks"] += 1
                 self.info["last_tick"] = str(v.get("20") or "")
                 if not self.info["fields"]:
@@ -457,6 +495,9 @@ class Tick:
                     self.info["push"] = type(e).__name__
                     time.sleep(5)
             self.save()
+            if end or t - self.part_at > 120:
+                self.part_at = t
+                self.send_parts(s, end)
             if end or t - stat_at > 600 or (stat_at and self.info["login"] and not self.info.get("told") and self.info["ticks"]):
                 stat_at = t
                 self.info["told"] = bool(self.info["ticks"])
