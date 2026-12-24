@@ -47,6 +47,7 @@
   const LIMIT = 29.5, PM_IN = 500, PM_T = "14:00";
   const TINY = 100; // 대금 100억 미만(12-10 사용자 잡주)
   const CARD_MIN = 200; // 테마 카드에 넣는 대금 하한(12-14 사용자 "잡주는 빼")
+  const HOT_IN = 300; // '30분 돈 1위' 표시 하한(억)
   const MAIN_AMT = 300; // 카드 안 앞줄 대금 하한(12-14 사용자 "테마 카드가 너무 잡주야")
   const NEWS_MIN = 30; // [특징주] 기사 난 종목은 대금 30억↑(상한가는 대금 상관없이)면 레이더 목록에(보통은 등락률 상위 300억↑)
   const FLOWT = /외국인 ['‘]|기관 ['‘]|순매[수도]/;
@@ -276,7 +277,10 @@
       const inflow = pm ? Math.max(0, amt - (pm.has(code) ? pm.get(code) : Math.min(pmMin, amt))) : null;
       // 대형주(대금 3,000억↑인데 5% 미만): 지수 따라 움직인 돈이라 테마 카드·테마 끌어당김에서 빼고 '대형주' 칸으로
       //   (장 초반엔 대금이 덜 쌓였으니 기준을 시각에 맞춰 낮춤: 9시 30분 1,000억 → 오후 3,000억)
-      const big = !ipo && rate < 5 && amt >= bigMin;
+      //  단 오늘 고가 10%↑를 찍은 종목은 5% 아래로 밀려도 지수 돈이 아니라 테마 돈이라 합계에 남김(12-24 엔키화이트햇이 4.86%로 밀리는 순간 7,000억이 빠져
+      //   보안이 2위에서 4위로 떨어진 일, 사용자 카드 승인. 현대차처럼 10%를 못 간 대형주는 예전대로 뺌).
+      //   5% 턱에서 4.83%, 5.17%로 오가며 합계가 수천억씩 들락날락하던 것(삼성에스디에스, 17:05 우주항공이 튀어 올랐다 내려간 까닭)은 5%를 넘은 뒤 4.5%까지는 그대로 둠
+      const big = !ipo && rate < 5 && amt >= bigMin && !((high ?? rate) >= 10 && rate >= UP_MIN) && !((high ?? rate) >= 5 && rate >= 4.5);
       stocks.push({ big, code, name, rate, amt, high: high ?? null, open: open ?? null, low: low ?? null, price: price || null, upT: upT.get(code) || null, am: am.has(code), e930: e930.has(code), inflow, aft, c, ipo, day1, th: c.lock || c.list[0] || null, news: (() => { const h = W.STOCK_TODAY_W?.[file.date]?.[name]; return h?.w ? { ...(nw?.[name] || {}), title: h.title || h.w, w: h.w, link: h.link || "", fix: true, via: undefined, hub: undefined } : nw?.[name]?.title ? nw[name] : null; })() });
     }
     // 반도체 대형주 카드(12-18): MEGA 종목 + 5% 미만 대형주(3,000억↑) 중 테마가 반도체인 것(삼성전기 등) → 테마 돈·카드·대형주 칸에서 빼고 따로
@@ -389,6 +393,11 @@
          inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: why.news.w || clean(why.news.title), link: why.news.link, from: why.name } : null });
     }
     themes.sort((a, b) => b.sum - a.sum);
+    // 최근 30분 돈 1위(12-24 사용자 "로봇->보안+우주항공->로봇 이런 느낌인데", 카드 승인): 순서는 하루 누적 그대로 두고 지금 돈이 가장 많이 들어오는 테마에 표시만.
+    //  합계처럼 대형주는 빼고, 300억 미만이면 안 붙임(장 마감 뒤나 한산할 때 의미 없는 1위가 안 뜨게)
+    const inOf = (g) => g.stocks.reduce((t, x) => t + (x.big ? 0 : x.inflow || 0), 0);
+    const hotG = pm && cur.t >= "09:30" && cur.t <= "15:30" ? themes.slice().sort((a, b) => inOf(b) - inOf(a))[0] : null;
+    if (hotG && inOf(hotG) >= HOT_IN) hotG.hot30 = true;
     minor.sort((a, b) => b.sum - a.sum);
     // 종가 고가권(12-07 사용자: 종가베팅은 주도주에서, 종가=고가 좋아함): 상위 3개 테마 카드 안,
     //  5%↑ 오르고 지금가가 그날 고가에서 1%p 안쪽(상한가 제외). 고가는 대금 상위 목록에만 있음
