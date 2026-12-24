@@ -416,6 +416,8 @@ async function pre() {
   const day = kDay(), hm = kHM();
   // 장 시작 전엔 일별 시세에 오늘 줄이 없을 수 있어 휴장일 조회 API(하루 1번 권장)를 씀 → 결과는 kis-pre.json 에 적어 재사용
   const prev = await ghRead("intraday/kis-pre.json");
+  // 새 날 첫 저장 전에 지난 거래일 프리를 날짜별 사본으로 남김(12-24: 지난 날 되감기도 08:00부터)
+  if (prev?.date && prev.date !== day && prev.snaps?.length) { try { await ghWrite(`intraday/kis-pre-${prev.date}.json`, JSON.stringify(prev), `한투 NXT 프리마켓 사본 ${prev.date}`); } catch (e) { console.log(`프리 사본 실패: ${e.message}`); } }
   let open = prev?.date === day ? prev.open : undefined;
   if (open === undefined) {
     const h = await get("/uapi/domestic-stock/v1/quotations/chk-holiday", "CTCA0903R", { BASS_DT: day.replace(/-/g, ""), CTX_AREA_FK: "", CTX_AREA_NK: "" });

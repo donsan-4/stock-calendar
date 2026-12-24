@@ -3,7 +3,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { pickFns } from "./_helpers.mjs";
 
-const { nxtTraded, fillPreRates, viewPx, viewAmts } = pickFns("app.js", ["nxtTraded", "fillPreRates", "viewPx", "viewAmts"]);
+const { nxtTraded, fillPreRates, viewPx, viewAmts, openRates } = pickFns("app.js", ["nxtTraded", "fillPreRates", "viewPx", "viewAmts", "openRates"]);
 const run = (row, { snaps = [], all = snaps, ex = [] } = {}) => {
   const rows = [{ code: "A", name: "가", ...row }];
   fillPreRates(rows, snaps, nxtTraded(all), new Map(ex));
@@ -56,4 +56,20 @@ describe("조회순위 대금(viewAmts)", () => {
   });
   test("실제 대금이 없으면 추정이라도", () => assert.equal(viewAmts([kwf({ up: [["A", "가", 22, 300]] })]).get("A"), 300));
   test("같은 날 누적이라 큰 값(장전 KRX 몇억이 NXT 대금을 안 가림)", () => assert.equal(viewAmts([kis({ s: [["A", "가", 1, 900]], view: [["A", "가", 1, 1]] })]).get("A"), 900));
+});
+
+describe("9시 직후 조회순위 등락률 (12-24 사용자 \"시세 왜빨리안되냐\")", () => {
+  const go = (rate, t, snaps, traded = []) => { const rows = [{ code: "A", name: "가", rate }]; openRates(rows, t, snaps, new Set(traded)); return rows[0].rate; };
+  const kis = (t, r, amt) => ({ t, view: [["A", "가", r, amt]], vpx: [["A", 25650, r]] });
+  test("키움 09:00의 0.0은 한투 9시 값으로", () => assert.equal(go(0, "09:00", [kw("09:00", 0), kis("09:00", 220.62, 274.7)]), 220.62));
+  test("아직 아무 값도 없으면 0.0%가 아니라 null", () => assert.equal(go(0, "09:00", [kw("09:00", 0), { t: "08:59", view: [["A", "가", 5, 0]] }]), null));
+  test("NXT에서 거래된 보합, 대금 있는 보합은 0", () => {
+    assert.equal(go(0, "09:00", [kw("09:00", 0)], ["A"]), 0);
+    assert.equal(go(0, "09:01", [kis("09:01", 0, 12)]), 0);
+  });
+  test("키움이 한 번 건너뛰면 더 새 한투 값, 같은 시각이면 키움 값 그대로", () => {
+    assert.equal(go(10, "09:02", [kis("09:03", 12, 50)]), 12);
+    assert.equal(go(10, "09:02", [kis("09:02", 12, 50)]), 10);
+  });
+  test("09:05 뒤의 0.0은 진짜 보합", () => assert.equal(go(0, "09:06", [kw("09:06", 0)]), 0));
 });

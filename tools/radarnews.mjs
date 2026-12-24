@@ -57,7 +57,9 @@ const kwTheme = (text) => hubTheme(text) || (THEME_KW.find(([re]) => re.test(tex
 // 모회사·계열사 이름(12-15 위메이드맥스: 오늘 기사는 모회사 '위메이드' 중국 매각 임시주총뿐인데 제목에 '위메이드맥스'가 없어 못 찾음 → +4.9%→+12.4%)
 //  종목 이름 앞부분이 다른 상장사 이름(3자↑)이면 그 회사를 모회사 후보로. 자기 기사가 없을 때만 모회사 기사를 후보로 보고 Claude가 판단
 const LISTED = (() => { try { return new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "tools/bars-names.json"), "utf8")).filter(([, c]) => c).map(([n]) => n)); } catch { return new Set(); } })();
-export const parentOf = (n) => { for (let k = n.length - 1; k >= 3; k--) if (LISTED.has(n.slice(0, k))) return n.slice(0, k); return null; };
+// 12-24: 이름 앞부분만 같은 남남(비에이치아이 = 발전설비, 비에이치 = 기판)은 모회사로 안 봄 → 비에이치 휴머노이드 기사가 비에이치아이에 붙어 로봇으로 감
+const NOT_PARENT = new Set(["비에이치아이"]);
+export const parentOf = (n) => { if (NOT_PARENT.has(n)) return null; for (let k = n.length - 1; k >= 3; k--) if (LISTED.has(n.slice(0, k))) return n.slice(0, k); return null; };
 const WHY_RE = /특징주|상한가|급등|강세|껑충|들썩|쑥|수혜|기대|계약|수주|공급|승인|돌파|최초|협력|MOU|인수|합병|출시|선정|흑자|최대|투자|지분|개발|허가|임상|관련주/;
 
 const CAND = new Map(); // 이번 실행에서 종목별로 모은 오늘 기사 후보(요약 포함, 저장 X)
@@ -83,7 +85,10 @@ export function pick(name, items, day, strict = false) {
   if (!ok.length) {
     ok = items.filter((it) => inDay(it) && it.desc && own.test(it.desc) && WHY_RE.test(it.title)
       && !/오늘의 특징주|특징주 모음|마감 특징주|장마감|마감시황|\[마감|시황|코스피|코스닥|증시|지수|상승률|하락률|급등주|급락주|상한가 종목|외국인|기관|순매[수도]|공매도/.test(it.title)
-      && !/\(\+?\d+(\.\d+)?%\)/.test(it.desc.slice(Math.max(0, it.desc.search(own) - 2), it.desc.search(own) + name.length + 12))); // 요약 속 'OO(+6.70%)' 같은 등락 나열은 '왜'가 아님
+      && !/\(\+?\d+(\.\d+)?%\)/.test(it.desc.slice(Math.max(0, it.desc.search(own) - 2), it.desc.search(own) + name.length + 12))
+      // 12-24: 전날 저녁에 나온 '전날 장 정리' 기사(제목이 '…주 강세', 'OO 상한가')는 오늘 오른 이유가 아님.
+      //  HD현대일렉트릭·효성중공업·LS ELECTRIC에 12-23 19:01 '중국 희토류 수출 제한 우려에 전기장비주 강세…LS에코에너지 상한가' 요약이 붙음(오늘 실제 재료는 美 전력망 확충)
+      && !(it.pub.slice(0, 10) < day && /강세|약세|급등|급락|상한가|하한가|껑충|들썩|↑|↓/.test(it.title))); // 요약 속 'OO(+6.70%)' 같은 등락 나열은 '왜'가 아님
     if (ok.length) via = "d";
   }
   if (!ok.length) return null;
@@ -118,6 +123,16 @@ export const open = (name, items, nb = []) => (nb?.length ? items.filter((it) =>
 // 한 번 뗀 적 있는 종목은 요약에만 이름이 나온 기사(via "d")를 규칙만으로 붙이지 않고 Claude 판정 후보로만 넘김(12-23 다시 돌려 보니 두산에 프로야구 기사가 붙음)
 export const sure = (p, nb = []) => (p?.via === "d" && nb?.length ? null : p);
 // 점검이 뗄 기사 고르기: 재료 기사가 있고 사람·인포스탁 고정(fix)이 아니고 자기 [특징주] 기사가 아닌 것만
+// 자동 검사·점검이 건드리면 안 되는 종목(사용자 말이 먼저): cur = 지금 카드, peers = 그 카드의 다른 종목 [{n, rate}]
+//  1) 그날 사용자가 직접 정한 종목(SECTOR_TODAY): 화면은 어차피 안 바뀌는데 점검이 하루 종일 옮기려 하고 기록만 어지러웠음(12-24 현대오토에버, 대우건설)
+//  2) 우주주가 같이 오르는 날의 아주IB투자, 미래에셋벤처투자(12-24 "우주애들움직이면 우주로묶어"): 점검이 10:07, 14:12에 창투사로 되돌리려 함.
+//     카드에 둘만 남고 진짜 우주주가 안 오르면 해당 없음
+const SPACE_VC = new Set(["아주IB투자", "미래에셋벤처투자"]);
+export const userSet = (W, day, n, cur, peers = []) => {
+  const t = W.SECTOR_TODAY?.[day] || {};
+  if (t[n] || t[n.replace(/\d?우[B-C]?$/, "")]) return true;
+  return SPACE_VC.has(n) && cur === "우주항공" && peers.some((x) => !SPACE_VC.has(x.n) && x.rate > 0);
+};
 export const strippable = (name, c) => !!c?.title && !c.fix && !ownFeature(name, c.title);
 
 // [특징주] 기사 전체 훑기(12-08 사용자 "코난테크·솔트룩스·셀바스AI 얘넨 재료 이슈에도 있을텐데?"):
@@ -463,7 +478,7 @@ async function groupJudge(day, now, src, cache, dry) {
 - 한 테마 안에 돈이 몰린 흐름이 둘이면(예: 바이오에서 면역항암 임상 기대 종목들과 비만약 반등 종목들) 쪼개지 말고 한 테마로 묶어(12-14 사용자 "바이오로 돈이 들어오는지 아닌지를 알아야 하잖아"), 대금이 큰 흐름을 앞에 두고 w에 둘 다 짧게 써(예: "면역항암 임상 기대, 비만약주도 반등").
 - w에 종목 이름을 쓰지 마. "OO 상한가 후 동반 강세"처럼 종목 하나를 이유로 삼지 말고, 그 테마 전체가 오른 바깥 재료(정책, 해외 소식, 업황, 행사)를 써. 그런 재료가 근거에 없으면 w는 "".
 - 한 종목은 한 테마에만. 대금(amt, 억)이 큰 종목이 테마를 정하는 중심.
-- 한 종목이 여러 테마에 걸리면(cands: 시장에서 그 종목을 불러 온 테마 후보들, 사람이 붙인 것 포함) 기록 순서가 아니라 오늘 시장 상황에 가장 맞는 테마로. 같은 후보를 가진 종목들이 오늘 같이 오르고 그 재료 기사가 있으면 그 테마(예: 미래에셋벤처투자 = 우주항공, 리벨리온, 창투사 후보 → 리벨리온 투자 소식에 창투사들이 같이 오르는 날이면 창투사, 스페이스X 소식에 우주주가 같이 오르는 날이면 우주항공).
+- 한 종목이 여러 테마에 걸리면(cands: 시장에서 그 종목을 불러 온 테마 후보들, 사람이 붙인 것 포함) 기록 순서가 아니라 오늘 시장 상황에 가장 맞는 테마로. 같은 후보를 가진 종목들이 오늘 같이 오르고 그 재료 기사가 있으면 그 테마(예: 미래에셋벤처투자 = 우주항공, 리벨리온, 창투사 후보 → 리벨리온 투자 소식에 창투사들이 같이 오르는 날이면 창투사, 스페이스X 소식에 우주주가 같이 오르는 날이면 우주항공. 아주IB투자도 스페이스X 투자사라 똑같이).
 - 테마 이유는 정책·법안·지정학 사실(policy: 오늘 법안 통과, 규제 완화, 종전 기대 같은 기사 제목)을 먼저 확인해. 예: 美 바이오시밀러 규제완화 법안 상원 통과 → 바이오, 미-이란·러-우 종전 기대 → '전후 재건'(철강, 건설기계, 건설 종목을 한 테마로).
 - infostock(있으면): 증권정보 전문사 인포스탁의 오늘 오전장 특징주(stocks: 종목, 테마, 이유)와 오전 테마 강약(theme). 사람이 시장을 보고 쓴 정답에 가까우니 그 종목의 테마와 재료는 이것을 따르고, 같은 재료로 오른 다른 종목도 그 테마로 묶어.
 - w는 30자 안팎, 네 말로, 가운뎃점 쓰지 말 것.
@@ -559,6 +574,7 @@ out에는 빼거나 옮길 종목만 넣어(그대로 둘 종목은 적지 마).
     if (fx && cur && W.Radar.canon(fx) === W.Radar.canon(cur.th)) continue;
     // 기사 없이 시장 기록에 그 카드 테마가 있는 종목은 빼지 않음(12-15 매드업: 프롬프트로 막아도 Haiku가 계속 뺌 → 코드로 막음)
     const row = cur?.stocks.find((x) => x.n === o.n);
+    if (userSet(W, day, o.n, W.Radar.canon(cur?.th || ""), cur?.stocks)) continue; // 사용자가 정한 종목은 검사가 안 건드림
     if (!to && row && !row.why && row.mkt.includes(cur.th)) continue;
     out[o.n] = to;
   }
@@ -626,6 +642,9 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
 5. 카드 재료 줄(w)이 지금 그 카드 대장들(대금 크고 많이 오른 종목)의 why와 다른 재료를 말하거나 비어 있으면 cardw에 고친 줄. 대장들 why와 news에서 확인되는 공통 재료로 30자 안팎, 네 말로, 종목 이름·종목 하나의 계약 금액 쓰지 말 것, 가운뎃점 금지. 근거가 없으면 w는 ""(빈 줄이 틀린 줄보다 낫다). 지금 줄이 맞으면 적지 마.
 고칠 종목만, 최대 ${AUDIT_MAX}개. warn은 네가 고칠 수 없는 것만, 최대 3개(카드 재료 줄은 cardw로 직접 고쳐). 같은 재료로 오른 종목이 둘 이상 카드 없이 흩어져 있으면 warn 말고 fix로 그 종목들을 같은 새 테마 이름(to)으로 묶어 카드를 만들어(예: 자율주행 종목 여럿 → to "자율주행"). 종목 하나가 카드와 안 맞는 건 warn 말고 개별이슈로 빼.
 맞는 카드가 없어 solo(개별이슈)에 남은 종목은 정상이다(12-15 사용자 "개별이슈라고 해서 넣어버려"). 대금이 커도 같은 재료 카드가 없으면 개별이슈가 맞으니 warn에 쓰지 마.
+같은 테마 종목이 같이 오르면 재료 기사가 없어도 그 카드에 둬(12-24 사용자 "무조건 재료 있을 필요 없으니까 테마나 잘 묶어"). 혼자 움직이고 재료가 애매한 종목은 억지로 카드에 넣지 말고 개별이슈(to=null)로(12-24 사용자 "재료 애매하거나 개별이슈는 개별이슈로").
+같이 움직이는 카드에 있는 종목을 그 회사 기사 하나(공장 선정, 인사, 신사업 협력 등)로 다른 카드로 옮기지 마. 여러 종목을 같은 재료로 묶어 부르는 기사가 있을 때만 옮겨(12-24 HL만도, 현대오토에버, 대우건설).
+우주주가 같이 오르는 날 우주항공 카드에 있는 아주IB투자, 미래에셋벤처투자는 그대로 둬(12-24 사용자 "우주애들 움직이면 우주로 묶어").
 방산과 우주항공은 다른 카드다(12-22 사용자 "방산 우주 따로해라"). 국방비, 무기 수출 재료 종목을 우주항공 카드로, 위성, 발사체 재료 종목을 방산 카드로 옮기지 마.
 설명 없이 JSON만: {"fix":[{"n":"종목","to":"카드"|null,"r":"이유"}],"bad":["종목"],"cardw":[{"th":"카드","w":"재료 한 줄"}],"warn":["한 줄"]}`;
   if (process.env.RADAR_DEBUG) console.log(`점검 입력: 카드 ${cards.length}, 개별 ${solo.length}, 기사 ${news.length}\n${JSON.stringify({ cards, solo }).slice(0, 3000)}`);
@@ -636,6 +655,7 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
   for (const o of (res?.fix || []).slice(0, AUDIT_MAX)) {
     const hit = names.get(o?.n);
     if (!hit) continue;
+    if (userSet(W, day, o.n, W.Radar.canon(hit.cur || ""), cards.find((c) => c.th === hit.cur)?.stocks)) continue; // 사용자가 정한 종목은 점검이 안 건드림
     let to = typeof o.to === "string" && o.to.trim() && !/개별/.test(o.to) ? o.to.trim().slice(0, 20) : null;
     if (to) to = ths.has(to) ? to : W.Radar.canon(to) || to;
     if ((to && W.Radar.canon(to) === W.Radar.canon(hit.cur || "")) || (!to && !hit.cur)) continue; // 지금 그대로
@@ -660,6 +680,9 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
       const own = cache[o.n]?.via ? "" : `${cache[o.n]?.title || ""} ${cache[o.n]?.w || ""}`;
       if (to && DS[ct] && other && !DS[ct].test(own)) continue;
     }
+    // 12-24 HL만도 로봇→자동차(베이징 공장 탄소제로 선정), 현대오토에버 로봇→AI(사장 인사), 대우건설 건설→수소(보령시 연료전지 협력): 회사 기사 하나로 같이 움직이는 카드에서 빼 가던 일.
+    //  지금 카드에 동료가 둘 이상 같이 있으면, 자기 회사 기사(여러 종목을 묶어 부르는 'OO 관련주' 기사 말고)만으로는 다른 카드로 못 옮김(빼기는 위 규칙대로)
+    if (to && hit.cur && !cache[o.n]?.hub && (cards.find((c) => c.th === hit.cur)?.stocks.filter((x) => x.n !== o.n).length || 0) >= 2) continue;
     const fx = W.SECTOR_FIX?.[o.n] || W.SECTOR_FIX?.[o.n.replace(/\d?우[B-C]?$/, "")];
     if (fx && hit.cur && W.Radar.canon(fx) === W.Radar.canon(hit.cur)) continue; // 사람이 정한 테마 카드면 안 뺌
     if (fx && to && W.Radar.canon(fx) !== W.Radar.canon(to)) continue; // 사람이 정한 테마와 다른 카드로는 안 옮김(12-16 미래에셋벤처투자 창투사→AI 오류)

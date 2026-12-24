@@ -10,7 +10,7 @@
   → kiwoom_data/intraday/flow-날짜.json 에 쌓고 GitHub movers-data intraday/kw-flow.json 으로 올림
   snaps: [{t:"HH:MM", u:{KOSPI:[개인,외인,기관], KOSDAQ:[...]}, k:{...KRX만, 한투와 맞춰 보기용}}]
 """
-import os, sys, json, datetime as dt
+import os, re, sys, json, datetime as dt
 import collector as C
 from donsan_intraday import kiwoom, upload, log, num, DIR
 from donsan_movers import read_token
@@ -45,6 +45,26 @@ def get(k, mrkt, stex, code):
     return [round(num(r.get(f))) for f in ("ind_netprps", "frgnr_netprps", "orgn_netprps", "sc_netprps", "invtrt_netprps", "endw_netprps")]
 
 
+def prev_day(names, day):
+    """flow-날짜.json 이름들 중 오늘보다 앞선 가장 최근 날짜."""
+    ds = [m.group(1) for m in (re.fullmatch(r"flow-(\d{4}-\d{2}-\d{2})\.json", n) for n in names) if m]
+    return max((d for d in ds if d < day), default=None)
+
+
+def upload_prev(token, day):
+    """12-24: 장전엔 화면이 전 거래일 수급을 보여주는데 kw-flow.json은 08:00부터 오늘 것 → 전 거래일 파일을 하루 한 번 따로 올림(invest.js kwPair)."""
+    p = prev_day(os.listdir(DIR), day)
+    mark = os.path.join(DIR, "flow-prev.done")
+    done = open(mark, encoding="utf-8").read().strip() if os.path.exists(mark) else ""
+    if not p or done == p:
+        return
+    with open(os.path.join(DIR, f"flow-{p}.json"), encoding="utf-8") as f:
+        upload(token, "intraday/kw-flow-prev.json", f.read(), f"키움 투자자 순매수(통합) 전 거래일 {p}")
+    with open(mark, "w", encoding="utf-8") as f:
+        f.write(p)
+    log(f"전 거래일 수급 {p} 올림")
+
+
 def main():
     os.makedirs(DIR, exist_ok=True)
     now = dt.datetime.now(KST)
@@ -72,6 +92,10 @@ def main():
     log(f"{hm} 수급 통합 코스피 {u.get('KOSPI')} (KRX {kr.get('KOSPI')}) · 코스닥 {u.get('KOSDAQ')}")
     token = read_token()
     if token:
+        try:
+            upload_prev(token, day)
+        except Exception as e:  # noqa: BLE001 — 전날 파일은 되는 만큼만, 오늘 수급은 꼭 올림
+            log(f"전 거래일 수급 올리기 실패: {e}")
         upload(token, "intraday/kw-flow.json", text, f"키움 투자자 순매수(통합) {day} {hm}")
 
 

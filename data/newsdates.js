@@ -40,6 +40,7 @@ window.NEWS_DATES = {
   "https://cnevpost.com/2026/12/10/catl-begins-batch-production-sodium-energy-storage-systems/": "2026-12-10T14:06",
   "https://daily.hankooki.com/news/articleView.html?idxno=1436052": "2026-12-19T08:00",
   "https://dealsite.co.kr/articles/174514": "2026-12-11T12:38",
+  "https://dealsite.co.kr/articles/175207": "2026-12-23T15:14",
   "https://finance.yahoo.com/technology/ai/articles/nvidia-just-sent-cerebras-systems-172534658.html": "2026-12-02T02:25",
   "https://financialpost.co.kr/news/articleView.html?idxno=306060": "2026-12-10T10:50",
   "https://health.chosun.com/site/data/html_dir/2026/12/03/2026120303299.html": "2026-12-04T08:30",

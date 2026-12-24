@@ -1,0 +1,25 @@
+// 주도테마 카드 배치(radar-live.js compact) — 12-24 사용자 "가로 길게 하는 건 왜 그런 거니", "신규상장 그걸 개별이슈로 다 넣던지 몰아", "앞으로도 그렇게 해"
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { read, extract } from "./_helpers.mjs";
+
+const compact = new Function("ETC", "ETC_MIN", "MAXS", `${extract(read("radar-live.js"), "compact")}; return compact;`)("개별이슈", 200, 6);
+const c = (name, n, o = {}) => ({ name, sum: 300 * n, stocks: Array.from({ length: n }, (_, i) => ({ name: name + i, rate: 7, amt: 300, ...o })) });
+const show = (L, solo = [], more = []) => compact(L, solo, more).map((t) => (t.etc ? `개별이슈(${t.stocks.map((x) => x.name + (x.day1 ? ":신규상장" : x.tag ? `:${x.tag}` : "")).join(",")})` : t.name));
+
+test("한 종목 테마는 몇 개든 개별이슈 카드 하나로 맨 끝에, 신규상장·테마 이름은 종목 옆에", () => assert.deepEqual(show([c("원전", 3), c("신규상장주", 1, { day1: true }), c("로봇", 3), c("게임", 1), c("반도체", 3)]), ["원전", "로봇", "반도체", "개별이슈(신규상장주0:신규상장,게임0:게임)"]));
+test("1위가 한 종목이어도 개별이슈로", () => assert.deepEqual(show([c("창투사", 1), c("로봇", 2)]), ["로봇", "개별이슈(창투사0:창투사)"]));
+test("엔진 개별이슈는 5%↑·200억↑만, 카드에 이미 있는 종목은 빼고 대금 순", () => {
+  const s = (name, rate, amt, th) => ({ name, rate, amt, th });
+  assert.deepEqual(show([c("로봇", 2)], [s("가", 9, 250, "수소"), s("나", 9, 900), s("다", 3, 900), s("라", 9, 90), s("로봇1", 9, 900)]), ["로봇", "개별이슈(나,가:수소)"]);
+});
+test("개별이슈를 넣어 홀수가 되면 2종목 이상 테마를 하나 더, 없으면 비워 둠", () => {
+  const L = [c("원전", 3), c("로봇", 3), c("게임", 1)];
+  assert.deepEqual(show(L, [], [c("원전", 3), c("수소", 1), c("조선", 2), c("방산", 2)]), ["원전", "로봇", "조선", "개별이슈(게임0:게임)"]);
+  assert.deepEqual(show(L), ["원전", "로봇", "개별이슈(게임0:게임)"]);
+});
+test("한 종목 테마도 개별이슈도 없으면 카드 그대로", () => assert.deepEqual(show([c("원전", 3), c("로봇", 2)]), ["원전", "로봇"]));
+test("카드는 여섯 종목까지, 가로로 늘리는 카드는 없음", () => {
+  assert.equal(compact([c("로봇", 2), ...Array.from({ length: 9 }, (_, i) => c("테마" + i, 1))], [], []).at(-1).stocks.length, 6);
+  assert.ok(!/rd-card\.(wide|one)/.test(read("radar.css")));
+});

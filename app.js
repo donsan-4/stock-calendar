@@ -1763,7 +1763,6 @@ function liftTitles(root) {
   //    자료 = 키움 실시간 조회순위(서버 1분, latest·kw-view·kw-pre) 우선, 키움이 5분 넘게 멈추면 한투 HTS 조회 상위(kis-latest·kis-view). ETF·ETN은 뺌
   //    테마 = 1초 종목압축과 같은 분류(최근 30일 장마감 기록 → 기본 업종표), 못 찾으면 회색 '미분류'
   //    색 = 이번 화면에서 종목 수 많은 테마부터 고정 팔레트 순서 (탭 안에서는 같은 테마 = 같은 색)
-  const VR_COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6", "#5DBCC0", "#8798E3", "#D08BD6", "#A8B16A"]; // 12-09 사용자 선택: 9~12번째 테마도 색(청록·수레국화·난초·올리브), 13번째부터 회색 // 12-07 사용자: 1위 노랑, 붉은 톤 X, 파스텔 8색(노랑·민트·하늘·라벤더·살구·분홍·연두·모래), 9번째 테마부터 회색. 4색으로 줄인 안은 "헷갈려도 이전 색이 낫다"로 되돌림
   const VR_ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스/;
   let VR_SRC = [null, null, null, null, null, null]; // [4]=비움, [5]=키움 장전(kw-pre, 07:30~08:59 노트북, 12-08 사용자 "키움을 써야지") // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
   let vrPick = null; // 범례 칩 누르면 그 테마만 진하게
@@ -1797,6 +1796,21 @@ function liftTitles(root) {
     for (const x of rows) {
       if (x.rate || (x.rate === 0 && !x.fill && traded.has(x.code))) continue; // 채움 종목(fill)의 0은 옛 순위 값일 수 있어 최근 값으로
       x.rate = recent.get(x.code) ?? ex.get(x.code) ?? null;
+    }
+  }
+  // 9시 직후 조회순위 등락률(12-24 09:01 사용자 "시세 왜빨리안되냐"): 키움 09:00 순위(9시 0~4초에 받음)는 NXT 미거래 종목이 아직 0.0이고, 9시 직후엔 키움이 1분씩 건너뛰기도 함
+  //  ① 09:00~09:05의 0.0은 오늘 거래된 증거(대금, 움직인 적 있는 등락률)가 있을 때만 그대로, 아니면 다른 파일의 9시 뒤 값, 그것도 없으면 null('–')
+  //  ② 순위보다 뒤 시각의 스냅샷에 주가까지 있으면 그 값(주가·등락률 짝이 맞게)
+  function openRates(rows, t, snaps, traded) {
+    const after = snaps.filter((x) => x.t >= "09:00").sort((x, y) => y.t.localeCompare(x.t));
+    const on = new Map(), late = new Map();
+    for (const sn of after) {
+      for (const k of ["s", "vw", "view", "up", "dn"]) for (const [code, , rate, amt] of sn[k] || []) if (rate != null && (rate || amt > 0) && !on.has(code)) on.set(code, rate);
+      if (sn.t > t) for (const [code, p, rate] of sn.vpx || []) if (p > 0 && rate != null && !late.has(code)) late.set(code, rate);
+    }
+    for (const x of rows) {
+      if (late.has(x.code)) x.rate = late.get(x.code);
+      else if (t <= "09:05" && !x.rate) x.rate = on.get(x.code) ?? (x.rate === 0 && traded.has(x.code) ? 0 : null);
     }
   }
   // 조회순위 대금표(종목코드 → 억). 같은 날 누적 대금이라 큰 값이 최신 — 장전엔 KRX 장전시간외(08:30~)의 몇억짜리가 NXT 프리마켓 대금을 가리던 것 막음(12-08 08:39 사용자 "거래대금 왜이래", 삼성전자 1억)
@@ -1854,6 +1868,8 @@ function liftTitles(root) {
       VR_SRC.filter((f) => f && f.date === vDate).flatMap((f) => (f.snaps || []).filter((x) => x.t <= snap.t && x.t >= "09:00").slice(-3)).sort((x, y) => y.t.localeCompare(x.t))
         .forEach((sn) => ["s", "up", "dn", "view"].forEach((k) => (sn[k] || []).forEach((r) => { if (r[2] != null && !rateOf.has(r[0])) rateOf.set(r[0], r[2]); })));
       rows.forEach((x) => { if ((x.rate == null || x.fill) && rateOf.has(x.code)) x.rate = rateOf.get(x.code); }); // 채움 종목은 옛 순위의 등락률보다 최신 값
+      const day = VR_SRC.filter((f) => f && f.date === vDate).flatMap((f) => (f.snaps || []).slice(-6));
+      openRates(rows, snap.t, day, nxtTraded([VR_SRC[2], VR_SRC[5], PRE].filter((f) => f && f.date === vDate).flatMap((f) => (f.snaps || []).filter((x) => x.t >= "08:00" && x.t < "09:00"))));
     }
     // 장전(09:00 전): 키움이 0.0, 한투 NXT가 빈칸인 종목(NXT 미거래)은 KRX 예상체결 등락률(vexp, 08:30~)로, 그것도 없으면 '–' (12-08 사용자 "왜 0.0%")
     //  단, NXT에서 오늘 실제로 거래된 종목의 0.0은 진짜 보합이라 0.0%로 보임(12-23 사용자, 두산에너빌리티)
@@ -1874,9 +1890,9 @@ function liftTitles(root) {
     const cnt = new Map();
     rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });
     const order = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
-    // 테마마다 색(1종목 테마도, 12-07 사용자) — 많은 테마부터, 12개 넘으면 나머지 회색
-    const color = new Map(order.slice(0, VR_COLORS.length).map(([t], i) => [t, VR_COLORS[i]]));
-    window.VR_TC = order.slice(0, VR_COLORS.length).map(([t]) => t); // 실시간 주도테마(radar-live.js)가 같은 테마에 같은 색 계열을 씀(12-09 사용자)
+    // 테마마다 색(1종목 테마도, 12-07 사용자). 아래 실시간 주도테마 카드와 늘 같은 색 → theme-color.js가 한 곳에서 정함(12-24 사용자 "위아래 색깔 통일"), 자리가 모자라면 종목 적은 테마부터 회색
+    window.ThemeColor.show({ view: order.map(([t]) => t) });
+    const color = new Map(order.filter(([t]) => window.ThemeColor.has(t)).map(([t]) => [t, window.ThemeColor.soft(t)]));
     const none = rows.filter((x) => !x.th).length;
     const today = vDate === todayStr;
     const live = today && (flowLive() || viewLive());
@@ -1955,6 +1971,9 @@ function liftTitles(root) {
   // 12-08 사용자 "폰에서 시간 갱신이 느림": 1분 주기를 아무 때나 돌리면 최대 1~2분 밀림 → 자료가 올라오는 시각(키움 :15초·한투 :26초 무렵) 직후인 매분 :32초에 맞춰 받음
   const atSec = (sec, fn) => { const go = () => { let ms = ((sec * 1000 - (Date.now() % 60000)) + 60000) % 60000; if (ms < 1000) ms += 60000; setTimeout(() => { fn(); go(); }, ms); }; go(); };
   atSec(32, () => { if (document.visibilityState === "visible" && flowLive()) { loadFlow(); if (FLOW) renderFlow(); } }); // 1분(12-07 사용자, 수집도 1분) // 자료가 안 와도 '멈춤' 표시는 갱신
+  // 9시 첫 10분은 한 번 더(:55초): 한투 새 값은 매분 :36~:40초에 올라와 :32초 한 번으로는 1분 늦게 보임(12-24 사용자 "시세 왜빨리안되냐")
+  const openMin = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(); return m >= 540 && m < 550; };
+  atSec(55, () => { if (document.visibilityState === "visible" && flowLive() && openMin()) loadFlow(); });
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && flowLive() && loadFlow());
   // 장 끝난 뒤(15:30~20:00)에도 조회순위는 1분마다 (12-07 사용자 "종가베팅하려고 한참 쪼고 있는데 안 돌면 어쩌냐")
   //   한투 kis-view.json(1분) · 키움 kw-view.json(노트북, 5분) — 장중 파일은 그대로 두고 조회순위만 따로 받음

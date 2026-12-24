@@ -206,9 +206,11 @@
   }
   // memo = 알림 계산(alertsGen)이 스냅샷마다 build를 부를 때만 넘기는 기억: 종목 후보(cd)와 앞 스냅샷의 카드 묶음(sp). 표(dict)가 바뀌면 비움(12-22 속도)
   function build(file, W, nw, at, memo) {
-    const snaps = (file?.snaps || []).filter((x) => x.s?.length && (!at || x.t <= at));
+    let snaps = (file?.snaps || []).filter((x) => x.s?.length && (!at || x.t <= at));
     const cur = snaps[snaps.length - 1];
     if (!cur) return null;
+    // 12-24 되감기 08:00부터: 앞에 붙인 NXT 프리(withPre)는 09:00 전 시각을 볼 때만 씀. 정규장 계산(상한가 시각·30분 유입·돈 흐름)은 예전 그대로
+    if (cur.t >= "09:00") snaps = snaps.filter((x) => x.t >= "09:00");
     const D = dict(W, file.date);
     if (memo && memo.D !== D) { memo.D = D; memo.cd = new Map(); memo.sp = new Map(); }
     const candsOf = !memo ? (n) => cands(n, D, nw) : (n) => { let c = memo.cd.get(n); if (!c) memo.cd.set(n, (c = cands(n, D, nw))); return c; };
@@ -234,7 +236,7 @@
     // 종목 고르기
     const pool = new Map();
     // NXT 프리마켓(08:00~09:00)은 등락폭·대금이 작아서 기준을 낮춤(12-09 사용자 "프리마켓은 기준 낮춰주라"): 편입 1%↑, 카드 대장 3%↑
-    const PRE = file.src === "pre" || /프리마켓/.test(file.market || "");
+    const PRE = file.src === "pre" || /프리마켓/.test(file.market || "") || cur.t < "09:00";
     const UP_MIN = PRE ? 1 : 2, HOT = PRE ? 3 : 5;
     for (const r of cur.s) if (r[2] >= UP_MIN) pool.set(r[0], r); // 2% 미만은 '오르는 테마'라 보기 어려워 뺌
     // 12-18 사용자 "1번도 하고"(티마 '반도체대형주' 카드): 삼성전자·SK하이닉스 같은 반도체 대형주는 오르든 내리든 따로 한 카드로 → 테마 카드가 대형주 대금에 안 묻힘
@@ -259,6 +261,10 @@
     const bigMin = Math.max(1000, Math.min(3000, 3000 * (toMin(cur.t) - 540) / 300));
     // 12-14 사용자 "대금 작은 잡주는 빼는 식으로?"(티마 화면 참고): 테마 카드엔 대금 CARD_MIN억↑만. 장 초반엔 대금이 덜 쌓였으니 09:00 30%에서 11:00 100%로
     const cardMin = W.RADAR_CARD_MIN != null ? W.RADAR_CARD_MIN : Math.round(CARD_MIN * Math.max(0.3, Math.min(1, (toMin(cur.t) - 540) / 120)));
+    // 12-24 사용자 "무조건 재료 있을 필요 없으니까 테마나 잘 묶어", "시장 흐름을 보여주는 게 중요": 2%에 못 미쳐도 1%↑로 같이 오른 종목(대금 순위 줄, 카드 하한↑)은
+    //  같은 테마에 2%↑ 종목이 하나라도 있으면 그 카드에 같이 묶음(전력설비 HD현대일렉트릭 +2.6%에 효성중공업 +1.2%, LS ELECTRIC +1.5%). 혼자서는 카드도 개별이슈도 안 만듦, 대형주(bigMin↑)는 지수 돈이라 뺌
+    const WEAK = new Set(), WEAK_MIN = PRE ? UP_MIN : 1;
+    for (const r of cur.s) if (!pool.has(r[0]) && !pName.has(r[1]) && r[1] && !ETF.test(r[1]) && !MEGA.has(r[1]) && r[2] >= WEAK_MIN && r[2] < UP_MIN && r[3] >= cardMin && r[3] < bigMin) { pool.set(r[0], r); pName.add(r[1]); WEAK.add(r[0]); }
     for (const [code, name, rate, amt, high, open, low, price] of pool.values()) {
       if (ETF.test(name)) continue;
       // 12-11 사용자 "조회순위랑 실시간 주도테마 로봇 괴리": 상장 첫날 종목(엔키화이트햇 +217%, 5,000억)은 공모가 대비라 가격제한 ±30%를 넘음
@@ -347,6 +353,8 @@
     }
     for (const [k, all] of g) {
       let xs = all.filter((x) => !x.big && x.amt >= cardMin);
+      if (!xs.some((x) => !WEAK.has(x.code))) continue; // 1%대만 모인 테마는 안 띄움
+      if (!k) xs = xs.filter((x) => !WEAK.has(x.code));
       // 소형주 동반 급등(12-16 사용자 동의, 자율주행 퓨런티어·스마트레이더·넥스트칩이 대금 하한 아래라 카드 없음):
       //  같은 테마 +15%↑ 3종목↑(대금 30억↑, 상한가는 대금 무관)이고 그중 하나는 100억↑이면 대금 하한 아래여도 카드로
       const surge = all.filter((x) => !x.big && x.rate >= 15 && (x.amt >= NEWS_MIN || x.rate >= LIMIT));
@@ -354,7 +362,7 @@
       if (!xs.length) continue;
       // 2종목 이상이고 그중 하나는 5%↑ 올라야 테마 카드(약하게 같이 오른 대형주 묶음 거르기)
       const keep = k && xs.length === 1 && (wasCard.get(k) || 0) >= 3 && (wasIn.get(xs[0].name) || 0) >= 3 && xs[0].rate >= HOT && xs[0].amt >= 500;
-      if (!k || (xs.length < 2 && !keep)) { solo.push(...xs.filter((x) => !VW.has(x.code) || x.amt >= 300)); continue; }
+      if (!k || (xs.length < 2 && !keep)) { solo.push(...xs.filter((x) => (!VW.has(x.code) || x.amt >= 300) && !WEAK.has(x.code))); continue; }
       rankSort(xs);
       // 12-14 사용자 "2차전지 재료는 LG화학 비만신약 인수? 이게 말이 되냐": 카드 재료 줄은 그 테마와 맞는 기사만.
       //  다른 테마로 잡힌 기사(LG화학 비만신약=바이오)는 안 붙임. 테마 단어가 없는 [특징주] 기사만 예비로(현대모비스 주식매수청구 같은 개별 사유)
@@ -425,6 +433,9 @@
       if (h?.w) return { title: h.w, link: h.link || "" };
       const x = mega.find((y) => y.news?.title && !y.news.via && y.news.title.includes(base(y.name)) && !/VI|주가\s*\d|\d+%\s*(급등|상승|강세)/.test(y.news.title));
       if (x) return { title: clean(x.news.title), link: x.news.link };
+      // 12-24: 간밤 미장 반도체가 근거인 줄(엔진 u)은 대형주에도 그대로 맞음
+      const rt = W.RADAR_THEME?.["반도체"];
+      if (rt?.u && rt.w) return { title: rt.w, link: rt.link || "" };
       const a = D.aw?.get("반도체");
       return a && !/약함|없음|뚜렷하지|불분명/.test(a) ? { title: a, link: "" } : null;
     };
@@ -522,5 +533,13 @@
     return out;
   }
 
-  G.Radar = { build, compare, canon, alerts, alertsGen, dict, cands, clean, themesOf, MEGA };
+  // 정규장 자료(f) 앞에 같은 날 NXT 프리(08:00~09:00) 스냅샷을 붙임(12-24 사용자 "8시부터 되게"). 정규장 자료가 아직 없으면 프리만
+  function withPre(f, pre) {
+    const P = (pre?.snaps || []).filter((x) => x.t < "09:00" && x.s?.length);
+    if (!P.length || f?.src === "pre" || (f && f.date !== pre.date)) return f || null;
+    if (!f) return { ...pre, src: "pre" };
+    return { ...f, snaps: [...P, ...(f.snaps || []).filter((x) => x.t >= "09:00")] };
+  }
+
+  G.Radar = { withPre, build, compare, canon, alerts, alertsGen, dict, cands, clean, themesOf, MEGA };
 })(typeof window !== "undefined" ? window : globalThis);

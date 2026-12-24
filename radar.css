@@ -203,6 +203,8 @@ a.rd-why:hover { color: var(--text); }
 /* 12-08 사용자 "카드랑 제목이랑 찝힌다": #detail h3.sx-h 음수 아래 여백이 이겨서 제목이 카드 윗선에 붙던 것 → 더 구체적인 선택자로 */
 #detail .rl-prev[open] > h3.sx-h { margin: 22px 10px 10px; }
 #detail .rl-prev[open] > h3.sx-h + .card { margin-top: 0; }
+#detail .rl-prev > .fl-copy { margin: 22px 6px 10px; }
+#detail .rl-prev > .fl-copy > .fl-head { padding: 0 4px; }
 
 /* 실시간 주도테마 카드: 종목 3개씩 두 장, 옆으로 넘김(12-08 사용자 "스와이프" "6개까진") */
 .rl-pg { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; margin: 0 -6px; padding: 0 6px; scroll-padding: 0 6px; }
@@ -310,9 +312,11 @@ a.rd-why:hover { color: var(--text); }
 .th-pop .tp-n { font-size: 11.5px; color: var(--muted); }
 .rd-ls .r.dn, .rd-ls .p.dn, .rd-big .r.dn { color: var(--down, #2563eb); }
 
-/* 반도체 대형주 카드(12-18): 테마 카드와 따로, 회색 윗줄 */
-.rd-card.mega .rd-h b { color: var(--text-2); }
-.rd-card.mega .rd-h .sum { background: var(--surface-2); border-color: var(--line); }
+/* 앱 카드 머리에 테마 색을 옅게 깔아 카드끼리 한눈에 구분(12-24 사용자 "색깔이 없어서 눈에 안띈다") */
+#rdLive .rd-card::before { height: 4px; }
+#rdLive .rd-h { margin: -13px -14px 0; padding: 14px 14px 9px; background: color-mix(in srgb, var(--tc) var(--tk, 17%), var(--surface)); }
+#rdLive .rd-h .sum { background: var(--surface); border-color: color-mix(in srgb, var(--tc) 45%, transparent); }
+:root[data-theme="dark"] #rdLive .rd-h { background: color-mix(in srgb, var(--tc) calc(var(--tk, 17%) + 7%), var(--surface)); }
 
 .rd-ls .r.z0, .rd-ls .p.z0 { color: var(--text-2); }
 
@@ -336,3 +340,40 @@ a.rd-why:hover { color: var(--text); }
 @media (max-width: 380px) { .rd-ls .p { gap: 4px; } .rd-ls .p em { font-size: 9.5px; letter-spacing: -0.04em; } }
 @media (max-width: 400px) { #rdLive .rd-ls li { column-gap: 4px; } #rdLive .rd-ls .r:not(.ul) { letter-spacing: -0.04em; } #rdLive .rd-ls .nm .stk { letter-spacing: -0.04em; } }
 @media (max-width: 380px) { #rdLive .rd-ls .r { font-size: 11px; } }
+
+/* 컴팩트 카드(12-24 사용자 "칸은 최대한 컴팩트하게", 글씨 크기는 그대로): 종목 = 이름·등락률 / 현재가·막대·대금 두 줄, 재료 줄은 상자 없이 */
+/* 테마 이름 띠: 글씨 그대로, 위아래 여백만 줄임(12-24 사용자 "여기좀 줄일수있냐") */
+#rdLive .rd-card { padding-top: 0; }
+#rdLive .rd-card .rd-h { margin-top: 0; padding-top: 6px; padding-bottom: 3px; min-height: 0; align-items: center; }
+#rdLive .rd-h .sum { padding-top: 0; padding-bottom: 0; line-height: 18px; }
+#rdLive .rd-why:not(.rd-why0) { margin: 7px 0 0; padding: 0; background: none; line-height: 1.35; }
+#rdLive .rd-card { padding-bottom: 5px; }
+#rdLive .rd-ls { margin-top: 3px; }
+#rdLive .rd-ls li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 5px 6px; }
+#rdLive .rd-ls .nm { flex: 1 1 0; }
+#rdLive .rd-ls .r { flex: none; }
+#rdLive .rd-ls li::after { content: ""; order: 1; flex: 0 0 100%; height: 0; } /* 여기서 줄 바꿈 */
+#rdLive .rd-ls .p { order: 2; flex: none; }
+#rdLive .rd-ls .p:empty { display: none; }
+#rdLive .rd-ls .db { order: 3; flex: 1 1 0; min-width: 0; height: 6px; margin: 0; }
+#rdLive .rd-ls .db .w { top: 2px; }
+#rdLive .rd-ls .a { order: 4; flex: none; min-width: 45px; } /* 막대 끝을 종목끼리 맞춤 */
+#rdLive .rd-ls .th-pop { order: 5; flex: 0 0 100%; }
+/* 개별이슈 카드(12-24 사용자 "개별이슈로 몰아"): 현재가 옆에 신규상장·테마 이름. 이름표가 붙은 줄은 막대 자리가 없어 막대를 뺌 */
+#rdLive .rd-card.etc .p:has(em) { flex: 1 1 0; min-width: 0; overflow: hidden; }
+#rdLive .rd-card.etc .p em { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#rdLive .rd-card.etc .p:has(em) ~ .db { display: none; }
+/* 좁은 폰: 상한가 시각·신규상장 표시가 붙은 줄은 막대 자리가 거의 안 남아 막대를 뺌 */
+#rdLive .rd-ls .a { margin-left: auto; text-align: right; }
+@media (max-width: 380px) { #rdLive .rd-card .rd-ls .p:has(em) ~ .db { display: none; } }
+#rdLive .rd-h .sum:empty { display: none; }
+/* 다시보기 버튼(12-24): 실시간 주도주 칸의 버튼과 같은 모양 */
+#rdLive .rl-play { flex: none; padding: 5px 10px; border: 0; border-radius: 99px; background: var(--solid); color: var(--on-solid); font: inherit; font-family: var(--font, inherit); font-size: 12px; font-weight: 800; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+/* 재생 중엔 칸 높이를 고정해 카드가 위아래로 안 밀리게(12-24): 비중 범례는 3개(두 줄 자리), 재료 3줄 자리, 종목 3줄 자리 */
+#rdLive.rl-playing .rd-mix { box-sizing: border-box; height: var(--mh, auto); min-height: 88px; overflow: hidden; }
+#rdLive.rl-playing .mx-lg { padding-right: 0; }
+#rdLive.rl-playing .mx-lg > span:nth-child(n + 4), #rdLive.rl-playing .rl-btns, #rdLive.rl-playing .mx-tl { display: none; }
+#rdLive.rl-playing .rd-card > .rd-why, #rdLive.rl-playing .rd-card.nowhy > .rd-why0 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; box-sizing: border-box; height: 48px; }
+#rdLive.rl-playing .rd-card.nowhy .rd-bd { grid-row: auto; }
+#rdLive.rl-playing .rd-card > .rd-bd { box-sizing: border-box; height: 162px; overflow: hidden; }
+#rdLive.rl-playing .rl-body { contain: layout style; }
