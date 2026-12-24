@@ -5,6 +5,8 @@
 #  · check : 두 곳의 파일 전부를 비교(tools/mdcompare.mjs, 읽기만) + 재료 장부·반응 기록이 어디 있는지
 #  · logs-move : 재료 판정 장부·테마 일지(ledger-data), 뉴스 반응 기록(reaction-log)을 기록째 비공개로 복사 → 그 뒤 비공개에만 쌓임(tools/logmove.sh)
 #            공개 쪽 옛 기록은 안 지움. 16:00~16:30, 19:25~19:45 는 피할 것
+#  · wipe  : (12-24 사용자 승인) 공개 movers-data 옛 기록 지우기. public=false 일 때만, 전부 비교(check)에서 빠진 것 0일 때만.
+#            지우기 전 공개 기록 전체를 비공개 저장소 movers-data-public-archive 브랜치로 보관 → 공개 브랜치를 안내 파일 하나짜리 새 기록으로 교체
 #  · on/off: 중계 서버 비공개 중계 켜기/끄기(끄면 화면은 바로 예전 공개 브랜치로 받음 = 비상 스위치)
 # 시크릿: DATA_TOKEN(비공개 저장소 Contents 읽기·쓰기 fine-grained 토큰), CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 name: 시세 원자료 비공개 동기화
@@ -12,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "sync / check / logs-move / on / off"
+        description: "sync / check / logs-move / wipe / on / off"
         default: check
 permissions:
   contents: read
@@ -23,6 +25,8 @@ jobs:
   md:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: write  # wipe 때 공개 movers-data 교체(GITHUB_TOKEN). 수동 실행만 됨
     env:
       ACTION: ${{ inputs.action }}
       DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
@@ -50,16 +54,46 @@ jobs:
           git init -q /tmp/m && cd /tmp/m
           git -c http.postBuffer=524288000 fetch -q "https://github.com/$PUB.git" +refs/heads/movers-data:refs/heads/movers-data
           echo "공개 movers-data: $(git rev-parse movers-data), 커밋 $(git rev-list --count movers-data)개"
+          ok=0
           for i in 1 2 3; do
-            git -c http.postBuffer=524288000 push -q --force "https://x-access-token:$DATA_TOKEN@github.com/$PRIV.git" movers-data:movers-data && break
+            git -c http.postBuffer=524288000 push -q --force "https://x-access-token:$DATA_TOKEN@github.com/$PRIV.git" movers-data:movers-data && { ok=1; break; }
             echo "push 다시($i)"; sleep $((10 * i))
           done
+          # 12-24: 세 번 다 'cannot lock ref' 등으로 실패해도 success 로 끝나던 것 고침
+          [ "$ok" = 1 ] || { echo "::error::비공개 저장소로 push 3번 다 실패"; exit 1; }
           git ls-remote "https://x-access-token:$DATA_TOKEN@github.com/$PRIV.git" refs/heads/movers-data
       - name: 두 곳 비교(파일 전부, 읽기만)
-        if: env.ACTION == 'sync' || env.ACTION == 'check'
+        if: env.ACTION == 'sync' || env.ACTION == 'check' || env.ACTION == 'wipe'
         run: |
           [ "$ACTION" = sync ] && sleep 20
           node tools/mdcompare.mjs
+      - name: 공개 옛 기록 보관 후 지우기(wipe)
+        if: env.ACTION == 'wipe'
+        run: |
+          # 위 '두 곳 비교'가 빠진 것 없이 통과해야 여기까지 옴(빠진 게 있으면 mdcompare 가 exit 1)
+          node -e 'process.exit(require("./tools/md-config.json").public === false ? 0 : 1)' || { echo "::error::md-config public=false 가 아님 — 공개에 아직 쓰는 중이라 멈춤"; exit 1; }
+          git init -q /tmp/w && cd /tmp/w
+          git -c http.postBuffer=524288000 fetch -q "https://github.com/$PUB.git" +refs/heads/movers-data:refs/heads/old
+          OLD=$(git rev-parse old); echo "공개 movers-data: $OLD, 커밋 $(git rev-list --count old)개, 파일 $(git ls-tree -r --name-only old | wc -l)개"
+          # 1) 공개 기록 전체를 비공개 저장소에 보관(이미 있으면 같은 기록인지 확인)
+          A="https://x-access-token:$DATA_TOKEN@github.com/$PRIV.git"
+          ok=0
+          for i in 1 2 3; do
+            git -c http.postBuffer=524288000 push -q "$A" old:refs/heads/movers-data-public-archive && { ok=1; break; }
+            echo "보관 push 다시($i)"; sleep $((10 * i))
+          done
+          [ "$(git ls-remote "$A" refs/heads/movers-data-public-archive | cut -f1)" = "$OLD" ] || { echo "::error::비공개 보관 브랜치가 공개 기록과 다름(ok=$ok) — 안 지우고 멈춤"; exit 1; }
+          echo "보관 확인: $PRIV movers-data-public-archive = $OLD"
+          # 2) 공개 브랜치를 안내 파일 하나짜리 새 기록으로 교체
+          git checkout -q --orphan fresh
+          git rm -rq --cached . 2>/dev/null || true
+          printf '%s\n' "# movers-data" "" "시세 원자료는 2026-12-21부터 비공개 저장소에만 쌓여요. 화면은 중계 서버(donsan-relay)로 받아요." > README.md
+          git add README.md
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "시세 원자료 비공개 이전 — 옛 공개 기록 정리(12-24)"
+          git push -q --force-with-lease=movers-data:$OLD "https://x-access-token:$GH_TOKEN@github.com/$PUB.git" fresh:movers-data
+          NEW=$(git ls-remote "https://github.com/$PUB.git" refs/heads/movers-data | cut -f1)
+          [ "$NEW" = "$(git rev-parse fresh)" ] || { echo "::error::공개 브랜치 교체 확인 실패"; exit 1; }
+          echo "공개 movers-data 교체 끝: $OLD → $NEW"
       - name: 재료 장부·반응 기록 확인/옮기기
         if: ${{ !cancelled() && env.PRIV != '' && (env.ACTION == 'check' || env.ACTION == 'logs-move') }}
         run: bash tools/logmove.sh "$([ "$ACTION" = logs-move ] && echo move || echo check)"
