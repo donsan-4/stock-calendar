@@ -6,7 +6,7 @@
   2) 그 종목의 30틱봉(봉 하나 = 체결 30번)을 필요한 날까지 거슬러 받음. 12-24 에 걸린 종목부터
   3) 정규장에서 하루 대금 300억·+3% 이상이고 최근 3·5·10·30초 대금이 기준(STEPS)과 직전 10분 평균의 배수(안 봄·5·10배)를 넘은 순간마다(꺼졌다 다시 터진 것도 따로) 3초 뒤 값에 샀다고 보고 뒤를 잼
   4) 12-24 는 1초 자료(donsan_tickback.py 가 서버에 남긴 것)로 재고, 종목마다 3·5·10·30초 대금이 가장 컸던 순간들도 뽑음(peaks)
-  5) 화면 규칙(FIRE)대로 터진 순간은 하한 없이 모두 남김(fires): 그날 주도주를 얼마나 일찍 띄웠나, 쓸데없는 게 얼마나 떴나, 같은 테마가 겹쳤나를 재려고
+  5) 화면과 같은 30초 대금이 기준(FIRES)을 넘은 순간은 하한 없이 모두 남김(fires): 그날 주도주를 얼마나 일찍 띄웠나, 쓸데없는 게 얼마나 떴나, 같은 테마가 겹쳤나를 재려고
 결과(가격 없이 몇 %인지만)는 비공개 저장소 intraday/ticktest-status.json. 개인 연구라 결과는 화면·공개 저장소에 쓰지 말 것.
 평일 07:20~20:05에는 안 돌고 초당 1번 이하(donsan_tickcnt.py 와 같은 규칙). 종목마다 저장해 두어 끊기면 이어서.
 """
@@ -16,7 +16,7 @@ from donsan_movers import read_token
 from donsan_tick import NOT_STOCK, WD
 from donsan_tickcnt import Reject, Stop, call, days, load_file, log, parse, quiet_time, KST
 
-OUT = os.path.join(WD, "test4")
+OUT = os.path.join(WD, "test5")
 DONE = os.path.join(OUT, "done")
 MAX_PAGES = 1500
 BEFORE = 600                         # 견줄 직전 10분
@@ -71,25 +71,25 @@ def windows(at, cum, span):
     return out
 
 
-FIRE = {"span": 10, "won": 3, "mult": 5}   # 화면(tick-theme.js)이 한 종목이 터졌다고 보는 값
-FIRE_FIELDS = ["날", "종목", "시각(초)", "10초 대금(억)", "직전 10분 대비 배수", "등락률", "하루 대금(억)"]
+FIRE_SPAN, FIRES = 30, (3, 5, 10, 20, 30, 50)   # 화면(tick-theme.js)과 같은 30초에 들어온 돈(억). 평소 대비 몇 배는 안 봄
+FIRE_FIELDS = ["날", "종목", "기준(억)", "시각(초)", "등락률", "하루 대금(억)"]
 
 
 def fires(bars, base, buys=None):
-    """화면 규칙대로 터진 순간마다 [초, 억, 배수, 등락률, 하루 대금]. 대금·등락률 하한 없이 08시부터(얼마나 일찍 뜨는지, 같은 테마끼리 겹치는지 보려고). buys: 봉마다 큰 매수(원), 없으면 전체 대금"""
+    """30초에 들어온 돈이 기준(FIRES)을 넘어선 순간마다 [기준, 초, 등락률, 하루 대금]. 반으로 식어야 다시 셈. 대금·등락률 하한 없이 08시부터(얼마나 일찍 뜨는지, 같은 테마끼리 겹치는지 보려고). buys: 봉마다 큰 매수(원), 없으면 전체 대금"""
     at, day, cum = [b[0] for b in bars], [0], [0]
     for i, b in enumerate(bars):
         day.append(day[-1] + b[2] / 1e8)
         cum.append(cum[-1] + (b[2] if buys is None else buys[i]) / 1e8)
-    out, on = [], False
-    for i, (_, won, usual) in enumerate(windows(at, cum, FIRE["span"])):
+    out, on = [], set()
+    for i, (_, won, _) in enumerate(windows(at, cum, FIRE_SPAN)):
         if at[i] > CLOSE:
             break
-        if on:
-            on = won >= FIRE["won"] / 2
-        elif won >= FIRE["won"] and won >= FIRE["mult"] * usual:
-            on = True
-            out.append([at[i], round(won, 1), round(won / usual, 1), round((bars[i][1] / base - 1) * 100, 2), round(day[i + 1])])
+        on -= {w for w in on if won < w / 2}
+        for w in FIRES:
+            if won >= w and w not in on:
+                on.add(w)
+                out.append([w, at[i], round((bars[i][1] / base - 1) * 100, 2), round(day[i + 1])])
     return out
 
 

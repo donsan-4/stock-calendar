@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="tick.css?v=20261225a" />
+  <link rel="stylesheet" href="tick.css?v=20261225d" />
 </head>
 <body>
   <header class="top">
@@ -32,18 +32,9 @@
     </div>
     <p id="idx" class="idx" hidden></p>
     <section class="bs">
-      <div class="hd"><h2>테마 단위 돈쏠림</h2><span id="burstN" class="sub"></span><button id="sound" class="btn" type="button" aria-pressed="false"></button></div>
-      <div id="bursts" class="bursts"></div>
-      <details id="burstOld" hidden><summary id="burstOldN"></summary><div id="burstL" class="burstL"></div></details>
+      <div class="hd"><h2>테마 단위 돈쏠림</h2><details id="burstOld" hidden><summary id="burstOldN"></summary><div id="burstL" class="burstL"></div></details><button id="sound" class="btn" type="button" aria-pressed="false"></button></div>
+      <div id="bursts" class="burstL"></div>
     </section>
-    <details class="crit"><summary id="crit"></summary>
-    <div class="filters">
-      <label>종목 대금 <select id="amt"></select></label>
-      <label>등락률 <select id="up"></select></label>
-      <label>1초 금액 <select id="won"></select></label>
-      <label class="chk"><input type="checkbox" id="buy" /> 매수만</label>
-    </div>
-    </details>
     <div class="cols">
       <section>
         <div class="hd">
@@ -55,6 +46,14 @@
           </div>
         </div>
         <ol id="rank" class="rank"></ol>
+    <details class="crit"><summary id="crit"></summary>
+    <div class="filters">
+      <label>종목 대금 <select id="amt"></select></label>
+      <label>등락률 <select id="up"></select></label>
+      <label>1초 금액 <select id="won"></select></label>
+      <label class="chk"><input type="checkbox" id="buy" /> 매수만</label>
+    </div>
+    </details>
       </section>
       <section>
         <div class="hd"><h2>방금 들어온 큰돈</h2><span id="span" class="sub"></span></div>
@@ -76,7 +75,7 @@
   <script src="data/themes-long.js?v=20261212-1"></script>
   <script src="radar.js?v=20261224-hot"></script>
   <script src="theme-color.js?v=20261224-pre8"></script>
-  <script src="tick-theme.js?v=20261225a"></script>
-  <script src="tick.js?v=20261225a"></script>
+  <script src="tick-theme.js?v=20261225d"></script>
+  <script src="tick.js?v=20261225d"></script>
 </body>
 </html>

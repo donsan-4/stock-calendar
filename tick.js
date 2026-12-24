@@ -43,7 +43,7 @@
   function tag(th, rank) {
     const s = el("span", "th", th), no = rank && names.no(th, nowHm());
     s.style.background = ThemeColor.soft(th);
-    if (no && no < 5) s.append(el("i", "", `주도 ${no}위`));
+    if (no && no < 5) s.append(el("i", "", `${no}위`));
     return s;
   }
   const naver = (c, text) => { const a = el("a", "", text); a.href = `https://m.stock.naver.com/domestic/stock/${c}/total`; a.target = "_blank"; a.rel = "noopener"; return a; };
@@ -64,48 +64,39 @@
   document.addEventListener("pointerdown", wake);
   soundBtn();
 
-  // 맨 위 칸: 같은 테마 종목이 같이 터진 때, 최근 것부터. 두 개는 크게, 나머지는 한 줄씩(다시보기에선 누르면 그때로 감)
+  // 돈이 모이는 흐름(12-25 사용자 "돈이 얼마나 많이 모이는지 그 흐름을 알게하는것"): 고른 종목들에 들어온 큰 매수를 1분씩 10칸
+  function flow(is) {
+    const m = Array(10).fill(0), box = el("span", "bars");
+    for (const e of ev) if (!e[6] && e[4] > 0 && e[0] > now - KEEP && is(e[2])) m[9 - Math.min(9, Math.floor((now - e[0]) / 60e3))] += e[5];
+    const max = Math.max(...m);
+    box.title = `10분 동안 ${won(m.reduce((a, b) => a + b, 0))}`;
+    m.forEach((v) => { const b = el("i", v ? "" : "zero"); b.style.height = `${v ? Math.max(14, (v / max) * 100) : 0}%`; box.append(b); });
+    return box;
+  }
+
+  // 테마 단위 돈쏠림: 종목 목록을 거드는 칸이라 테마마다 한 줄(12-25 사용자 "최대한 짧고 컴팩트하게"). 다시보기에선 누르면 그때로 감
   function drawBursts() {
     const L = bursts.all.slice().sort((a, b) => b.last - a.last), money = (g) => [...g.st.values()].reduce((a, b) => a + b, 0);
-    const byMoney = (g) => [...g.st].sort((a, b) => b[1] - a[1]);
-    // 돈이 모이는 흐름(12-25 사용자 "돈이 얼마나 많이 모이는지 그 흐름을 알게하는것"): 그 테마 종목들에 들어온 큰 매수를 1분씩 10칸
-    const thOf = {}, flow = (th) => {
-      const m = Array(10).fill(0);
-      for (const e of ev) if (!e[6] && e[4] > 0 && e[0] > now - KEEP && (thOf[e[2]] ??= themeOf(e[2]) || "") === th) m[9 - Math.min(9, Math.floor((now - e[0]) / 60e3))] += e[5];
-      const sum = m.reduce((a, b) => a + b, 0), max = Math.max(...m), box = el("div", "flow"), bars = el("div", "bars");
-      if (!sum) return null;
-      m.forEach((v, i) => { const b = el("i", v ? "" : "zero"); b.style.height = `${v ? Math.max(12, (v / max) * 100) : 0}%`; b.title = `${i === 9 ? "최근 1분" : `${9 - i}분 전`} ${won(v)}`; bars.append(b); });
-      const tx = el("span", "", "10분 동안 "); tx.append(el("b", "", won(sum)));
-      box.append(bars, tx);
-      return box;
-    };
-    const card = (g) => {
-      const age = now - g.last, hot = age <= TickTheme.TOGETHER, box = el("div", hot || (rp?.play && age <= rp.sp * 1500) ? "burst hot" : "burst"), top = el("div", "bt");
-      top.append(tag(g.th, true), el("b", "", `${won(money(g))} 들어옴`), el("span", "sub", `${hot ? "지금" : age < 60e3 ? `${Math.round(age / 1000)}초 전` : age < 3600e3 ? `${Math.floor(age / 60e3)}분 전` : `${Math.floor(age / 3600e3)}시간 전`}`));
-      const ul = el("ul");
-      for (const [c, m] of byMoney(g).slice(0, 6)) { const s = of(c), li = el("li"); li.append(naver(c, s[0]), el("span", tone(s[2]), signed(s[2])), el("b", "", won(m))); ul.append(li); }
-      box.append(top, ul);
-      const fl = flow(g.th);
-      if (fl) box.append(fl);
-      const past = performance.now() - (g.seen ||= performance.now()); // 새로 뜬 묶음은 2.4초 번쩍임(그 사이 다시 그려도 이어지게)
-      if (hot && past < 2400) { box.classList.add("pop"); box.style.animationDelay = `${-past}ms`; }
-      return box;
-    };
-    const line = (g) => {
-      const b = el(rp ? "button" : "div", "bl"), all = byMoney(g).map(([c]) => of(c)[0]);
-      b.append(el("span", "sub", clock(g.at).slice(11, 19)), tag(g.th), el("span", "bn", all.join(", ")), el("b", "", won(money(g))));
+    const thOf = {}, isTh = (th) => (c) => (thOf[c] ??= themeOf(c) || "") === th;
+    const ago = (ms) => (ms <= TickTheme.SPAN ? "지금" : ms < 60e3 ? `${Math.round(ms / 1000)}초 전` : ms < 3600e3 ? `${Math.floor(ms / 60e3)}분 전` : `${Math.floor(ms / 3600e3)}시간 전`);
+    const line = (g, top) => {
+      const age = now - g.last, hot = age <= TickTheme.SPAN, b = el(rp ? "button" : "div", hot || (top && rp?.play && age <= rp.sp * 1500) ? "bl hot" : "bl");
+      b.append(tag(g.th, true), el("b", "", won(money(g))), el("span", "bn", [...g.st].sort((x, y) => y[1] - x[1]).map(([c]) => of(c)[0]).join(", ")));
+      if (top) b.append(flow(isTh(g.th)));
+      b.append(el("span", "sub", top ? ago(age) : clock(g.at).slice(11, 16)));
       if (rp) { b.type = "button"; b.onclick = () => { stop(); seek(Math.ceil(g.at / 1000)); $("rpAt").value = rp.t; scrollTo(0, 0); }; }
+      const past = performance.now() - (g.seen ||= performance.now()); // 새로 뜬 줄은 2.4초 번쩍임(그 사이 다시 그려도 이어지게)
+      if (hot && past < 2400) { b.classList.add("pop"); b.style.animationDelay = `${-past}ms`; }
       return b;
     };
-    const hotG = L.find((g) => now - g.last <= TickTheme.TOGETHER);
+    const top = L.filter((g, i) => L.findIndex((x) => x.th === g.th) === i && (!i || now - g.last <= KEEP)).slice(0, 3), old = L.filter((g) => !top.includes(g)); // 테마마다 가장 최근 것 하나씩, 최근 10분 안에서 세 줄까지
+    const hotG = L.find((g) => now - g.last <= TickTheme.SPAN);
     document.title = hotG && !rp ? `${hotG.th} ${won(money(hotG))} 들어옴` : "순간체결";
-    if (L.some((g) => !g.rung && (g.rung = true) && now - g.at <= TickTheme.TOGETHER) && (!rp || rp.play)) ding();
-    const old = L.slice(2);
-    $("bursts").replaceChildren(...(L.length ? L.slice(0, 2).map(card) : [el("p", "empty", names ? "아직 한 테마에 돈이 쏠린 때가 없어요" : "테마를 불러오는 중")]));
-    $("burstN").textContent = L.length ? `${rp ? "이 시각까지" : "화면을 연 뒤"} ${L.length}번` : "";
+    if (L.some((g) => !g.rung && (g.rung = true) && now - g.at <= TickTheme.SPAN) && (!rp || rp.play)) ding();
+    $("bursts").replaceChildren(...(top.length ? top.map((g) => line(g, true)) : [el("p", "empty", names ? "아직 한 테마에 돈이 쏠린 때가 없어요" : "테마를 불러오는 중")]));
     $("burstOld").hidden = !old.length;
-    $("burstOldN").textContent = `앞서 돈 쏠린 테마 ${old.length}번`;
-    if ($("burstOld").open || !old.length) $("burstL").replaceChildren(...old.map(line));
+    $("burstOldN").textContent = `앞서 쏠린 ${old.length}번`;
+    if ($("burstOld").open || !old.length) $("burstL").replaceChildren(...old.map((g) => line(g)));
   }
 
   // 들어온 돈 순(12-24 사용자 "제일 중요한 건 우린 돈을 쫓는다는 거야"). 최근 1분·5분: 받은 체결을 셈. 오늘: 서버가 금액 칸마다 세어 둔 것을 기준에 맞는 칸만 더함
@@ -122,19 +113,17 @@
   }
 
   function rankRow(x, i) {
-    const [name, , rate, amt, mult] = st[x.c] || [...(tally[x.c] || [x.c, 0, 0, 0]).slice(0, 4), null];
+    const [name, , rate, amt] = of(x.c);
     const li = el("li");
     li.dataset.c = x.c;
     li.append(el("span", "no", i + 1));
     const nm = el("span", "nm"), th = themeOf(x.c);
     nm.append(naver(x.c, name), el("span", tone(rate), signed(rate)));
-    if (th) nm.append(tag(th, true));
     li.append(nm, el("span", "cnt", won(x.amt)));
     const more = el("div", "more");
-    const usual = mult == null ? "" : `, 평소의 ${mult >= 10 ? Math.round(mult) : mult}배`;
-    more.append(el("span", "", f.buy ? `큰 매수 ${x.buy}번${usual}` : `${x.buy + x.sell}번${usual}`));
+    more.append(th ? tag(th, true) : el("span"));
     if (!f.buy) { const s = el("span"); s.append(el("span", "up", `매수 ${x.buy}`), " ", el("span", "dn", `매도 ${x.sell}`)); more.append(s); }
-    else more.append(el("span", "", `오늘 거래 ${comma(amt)}억`));
+    more.append(flow((c) => c === x.c), el("span", "", `오늘 ${comma(amt)}억`));
     li.append(more);
     const n = news[name];
     if (n && n.title && (!rp || (n.pub && n.pub.slice(0, 16) <= `${day}T${hm(rp.t)}`)) && /^https?:\/\//.test(n.link || "")) {
@@ -192,8 +181,8 @@
     $("list").replaceChildren(...(L.length ? L.map(listRow) : [none]));
     $("span").textContent = L.length === SHOW ? `최근 ${SHOW}번` : "최근 10분";
     drawn = seq;
-    $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요. 몇 배는 최근 5분 대금을 그 종목이 평소 이 시간대에 터지던 대금과 견준 값이에요.` : "";
-    $("foot").textContent += " 테마 단위 돈쏠림은 같은 테마 종목 두 개 이상에 30초 안에 같이 큰돈이 들어온 때예요. 10초 동안 큰 매수가 3억 넘게, 그 종목의 직전 10분 흐름보다 5배 넘게 들어오면 큰돈으로 봐요. 이 칸은 위에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요.";
+    $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
+    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요.";
   }
 
   function state() {
