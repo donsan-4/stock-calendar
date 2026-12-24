@@ -34,16 +34,12 @@ main { max-width: 1120px; margin: 0 auto; padding: 12px 14px calc(32px + env(saf
 .rank { list-style: none; }
 .rank li { display: grid; grid-template-columns: 22px 1fr auto; gap: 0 8px; padding: 9px 12px; }
 .rank li + li { border-top: 1px solid var(--line); }
-.rank .no { color: var(--sub); font-weight: 600; }
 .rank .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 6px; min-width: 0; }
 .rank a { color: inherit; text-decoration: none; }
 .rank .nm > a { font-weight: 700; }
 .rank .cnt { text-align: right; font-weight: 700; white-space: nowrap; }
 .rank .more span { white-space: nowrap; }
 .rank .more { grid-column: 2 / 4; display: flex; justify-content: space-between; gap: 10px; color: var(--sub); font-size: 12.5px; }
-.rank .news { grid-column: 2 / 4; margin-top: 2px; font-size: 12.5px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rank .news b { font-weight: 600; }
-.rank .news a:hover { text-decoration: underline; }
 .empty { padding: 18px 12px; color: var(--sub); text-align: center; }
 .rank .empty { display: block; }
 
@@ -110,9 +106,6 @@ button.bl { cursor: pointer; }
 .rank .more > .th { justify-self: start; color: var(--ink); }
 .rank .more > :last-child { text-align: right; }
 .list td:last-child { font-weight: 700; }
-/* 첫 돈: 오늘 처음 10초 15억을 넘은 종목. 막 터진 1분은 크게, 10분까지는 얇게 */
-.fn { flex: 1; display: flex; gap: 6px; min-width: 0; white-space: nowrap; }
-.fn a { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: inherit; font-weight: 700; text-decoration: none; }
 /* 성적표 */
 .cardHd { display: flex; align-items: center; gap: 10px; margin: 10px 0 8px; }
 .cardHd select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; }
@@ -136,22 +129,19 @@ button.bl { cursor: pointer; }
 .cols { gap: 14px; margin-top: 0; }
 .bs { margin-bottom: 0; }
 @media (min-width: 860px) { .cols { grid-template: "rk bs" auto "rk folds" 1fr / 1fr 1fr; gap: 14px 18px; } .bs { grid-area: bs; } .rk { grid-area: rk; } .folds { grid-area: folds; } .rk .hd { min-height: 30px; margin-bottom: 5px; } }
-/* 색 상자 대신 빨간 점 하나와 금액 색으로만(12-25 사용자 "뭔가 미감상 잘 모르겠어") */
-.one { overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-.one .rank { border: 0; border-radius: 0; }
-#firsts { border-bottom: 1px solid var(--line); }
-#firsts .bl { position: relative; padding: 7px 13px 7px 43px; } /* 이름이 아래 순위 이름과 같은 줄에 서게 */
-#firsts .bl b { font-size: 14px; }
-#firsts b small { font-size: 12px; font-weight: 500; color: var(--sub); letter-spacing: 0; }
-#firsts .hot { background: color-mix(in srgb, var(--up) 4%, var(--card)); }
-#firsts .hot .sub { color: var(--sub); font-weight: 400; }
-#firsts .big { flex-wrap: wrap; gap: 4px 8px; padding-top: 11px; padding-bottom: 11px; }
-#firsts .big .fn { align-items: baseline; font-size: 14px; }
-#firsts .big .fn a { font-size: 16px; }
-#firsts .big .fn::before { content: ""; position: absolute; left: 15px; top: 19px; width: 7px; height: 7px; border-radius: 50%; background: var(--up); }
-#firsts .big b { font-size: 18px; letter-spacing: -0.02em; }
-#firsts .big .l2 { flex-basis: 100%; display: flex; align-items: center; justify-content: space-between; }
-#firsts .bl.pop { animation: none; }
-#firsts .pop .fn::before { animation: dot .6s ease-in-out 4; }
+/* 10초 15억을 막 넘은 종목: 색 상자 대신 빨간 점 하나와 금액 색으로만(12-25 사용자 "뭔가 미감상 잘 모르겠어") */
+.rank li { grid-template-columns: 1fr auto; }
+.rank .more, .rank .cnt small { font-size: 12px; font-weight: 500; color: var(--sub); letter-spacing: 0; }
+/* 테마, 같이 움직이는 종목 수, 세기, 시각 */
+.rank .more { grid-column: 1 / 3; }
+.rank .more.pin { grid-template-columns: auto 1fr auto auto; gap: 8px; }
+.pw { display: inline-grid; grid-template-columns: repeat(4, 9px); gap: 2px; }
+.pw i { height: 7px; border-radius: 1.5px; background: var(--line); }
+.pw .on { background: var(--up); }
+.idx .now { margin-right: 10px; font-weight: 600; color: var(--ink); }
+.rank .hot { background: color-mix(in srgb, var(--up) 4%, var(--card)); }
+.rank .hot .cnt { color: var(--up); }
+.rank .hot .nm::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--up); }
+.rank .pop .nm::before { animation: dot .6s var(--past) ease-in-out 4; }
 @keyframes dot { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--up) 22%, transparent); } }
-@media (max-width: 859px) { #firsts .bl:not(.big) > .th { display: none; } } /* 폰에서는 종목 이름이 잘리지 않는 게 먼저 */
+@media (prefers-reduced-motion: reduce) { .rank .pop .nm::before { animation: none; } }

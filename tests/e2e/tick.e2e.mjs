@@ -21,13 +21,13 @@ const PARTS = {
   1000: { names: { 900009: "옛종목", 900008: "둘째", 900006: "로봇가", 900007: "로봇나" }, est: ["900009"], ev: [["100030", "900009", 1100, 200000, 22000, 0, 9.5, 700], ["100100", "900008", 5000, 100000, 50000, 0, 7, 900], ["100200", "900009", 1100, -200000, 22000, 0, 9, 710], ["101500", "900006", 3000, 200000, 160000, 0, 3, 100], ["101512", "900007", 3000, 150000, 45000, 0, 2.5, 80], ["103000", "900009", 1200, 100000, 12000, 0, 15, 800]] },
 };
 // 첫 돈과 성적표: [코드, 이름, 뜬 시각, 뜰 때, 10초 억, 하루 억, 최고, 최고 시각, 마지막]
-const FIRST = [["900001", "종목일", "100450", 5.5, 15.6, 812, 7.1, "100455", 6.2], ["900002", "종목이", "093000", 4, 20, 400, 9, "094000", 8]].sort((a, b) => (a[2] < b[2] ? -1 : 1));
-const CARDS = { "2026-12-24": [["900009", "옛종목", "100030", 9.5, 16.2, 700, 12.3, "104000", -1.5]] };
+const FIRST = [["900001", "종목일", "100450", 5.5, 15.6, 812, 7.1, "100455", 6.2, 34.2], ["900002", "종목이", "093000", 4, 20, 400, 9, "094000", 8]].sort((a, b) => (a[2] < b[2] ? -1 : 1));
+const CARDS = { "2026-12-24": [["900009", "옛종목", "100030", 9.5, 16.2, 700, 12.3, "104000", -1.5, 31]] };
 let S, browser;
 before(async () => { S = serve(); browser = await chromium.launch(); });
 after(async () => { await browser?.close(); S?.close(); });
 
-async function open({ hash = `#k=${KEY}`, shape = {} } = {}) {
+async function open({ hash = `#k=${KEY}`, shape = {}, first = [], cards = {} } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", ...shape });
   const page = await ctx.newPage(), errors = [], asked = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -40,7 +40,7 @@ async function open({ hash = `#k=${KEY}`, shape = {} } = {}) {
     if (u.pathname.includes("radar-news-2026-12-28")) return r.fulfill({ headers: h, json: { 종목이: { title: "[특징주] 종목이 <b>강세</b>", link: "https://news.example/1", th: "로봇" } } });
     if (r.request().method() === "GET" && r.request().headers().authorization === `Bearer ${KEY}`) {
       if (u.pathname === "/v1/tick/days") return r.fulfill({ headers: h, json: { "2026-12-24": { "0900": 9, 1000: 9 } } });
-      if (u.pathname === "/v1/tick/cards") return r.fulfill({ headers: h, json: CARDS });
+      if (u.pathname === "/v1/tick/cards") return r.fulfill({ headers: h, json: cards });
       if (u.pathname === "/v1/tick/part") return r.fulfill({ headers: h, body: gzipSync(JSON.stringify(PARTS[u.searchParams.get("p")])) });
     }
     if (u.pathname.includes("radar-news-2026-12-24")) return r.fulfill({ headers: h, json: { 옛종목: { title: "늦게 난 기사", link: "https://news.example/2", pub: "2026-12-24T10:20" } } });
@@ -52,7 +52,7 @@ async function open({ hash = `#k=${KEY}`, shape = {} } = {}) {
     asked.push(u.search);
     if (r.request().headers().authorization !== `Bearer ${KEY}`) return r.fulfill({ status: 401, headers: h, json: {} });
     const since = +u.searchParams.get("since");
-    return r.fulfill({ headers: h, json: { day: "2026-12-28", now: T0, at: T0, seq: ev.at(-1)[0], end: false, st, first: FIRST, info: { ws: "연결됨", on: 200, cap: 200 }, ev: ev.filter((e) => e[0] > since), ...(u.searchParams.get("day") ? { tally } : {}) } });
+    return r.fulfill({ headers: h, json: { day: "2026-12-28", now: T0, at: T0, seq: ev.at(-1)[0], end: false, st, first, info: { ws: "연결됨", on: 200, cap: 200 }, ev: ev.filter((e) => e[0] > since), ...(u.searchParams.get("day") ? { tally } : {}) } });
   });
   await page.goto(`${S.base}/tick.html${hash}`);
   await page.waitForTimeout(700);
@@ -73,7 +73,7 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
   await page.selectOption("#amt", "0"); assert.deepEqual(await rank(page), ["종목일 4억"]);
   await page.selectOption("#up", "0");
   assert.deepEqual(await rank(page), ["종목일 4억", "종목이 2.7억"]);
-  assert.match(await page.textContent("#rank li:nth-child(2)"), /종목이-2.10%.*로봇.*오늘 95억.*\[특징주\] 종목이 <b>강세<\/b>/);
+  assert.match(await page.textContent("#rank li:nth-child(2)"), /종목이-2.10%.*로봇.*오늘 95억$/);
   assert.equal(await list(page), 4);
   await page.uncheck("#buy");
   assert.deepEqual(await rank(page), ["종목이 4.7억", "종목일 4억"]);
@@ -92,10 +92,10 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
 });
 
 test("10초 순위, 첫 돈, 성적표", async () => {
-  const { ctx, page, errors } = await open();
-  assert.equal(await page.textContent("#firsts"), "종목일+5.50%10초 16억로봇10초 전", "10분 안에 처음 터진 종목만");
-  assert.equal(await page.isVisible("#firsts .bl.big.pop"), true); assert.equal(await page.title(), "종목일 10초 16억");
-  await page.click('[data-r="10s"]'); assert.match(await page.textContent("#rank"), /최근 10초 동안 큰돈/);
+  const { ctx, page, errors } = await open({ first: FIRST, cards: CARDS });
+  assert.deepEqual(await rank(page), ["종목일 10초 34억"], "10분 안에 처음 터진 종목은 맨 위에 한 번만");
+  assert.match(await page.textContent("#rank li"), /^종목일\+5\.50%10초 34억로봇이 종목만\d+초 전$/); assert.equal(await page.isVisible("#rank .hot.pop"), true); assert.equal(await page.getAttribute("#rank .pw", "title"), "세기 2/4"); assert.equal(await page.title(), "종목일 10초 34억");
+  await page.click('[data-r="10s"]'); assert.deepEqual(await rank(page), ["종목일 10초 34억"], "10초로 봐도 그대로");
   assert.equal(await page.textContent("#cardN"), "오늘 10초 15억 넘은 종목 2개");
   await page.click("#card summary");
   const rows = () => page.$$eval("#cardL tr", (a) => a.map((x) => [...x.children].map((y) => y.textContent).join(" ")));
@@ -104,6 +104,12 @@ test("10초 순위, 첫 돈, 성적표", async () => {
   await page.selectOption("#cardDay", "2026-12-24");
   assert.deepEqual(await rows(), ["10:00 옛종목 +9.5% +12.3%10:40 -1.5%"]); assert.equal(await page.textContent("#cardE"), "마감");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.click('[data-r="5"]'); await page.click("#replay"); await page.waitForTimeout(800); // 다시보기
+  const at = async (t) => { await page.$eval("#rpAt", (x, v) => { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); }, t); return rank(page); };
+  assert.ok(!(await at(36020)).some((x) => x.includes("10초")), "뜨기 전에는 안 보임"); assert.equal(await page.isVisible("#card"), false, "앞일이 보이는 성적표를 숨김");
+  assert.deepEqual(await at(36040), ["옛종목 10초 16억"]); assert.equal(await page.isVisible("#rank .hot"), true);
+  assert.deepEqual(await at(36180), ["옛종목 10초 31억", "둘째 5억"], "1분이 지나도 같은 자리에"); assert.equal(await page.isVisible("#rank .hot"), false);
+  assert.equal((await at(36700)).some((x) => x.includes("10초")), false, "10분 뒤 내려감");
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -129,16 +135,11 @@ test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌
   assert.notEqual(await page.textContent("#rpT"), "09:10", "시각이 흐름");
   assert.deepEqual(await at(sec(9, 11)), ["undefined undefined"], "대금이 아직 300억");
   assert.deepEqual(await at(sec(10, 3)), ["둘째 5억", "옛종목 2.2억"], "들어온 돈 순");
-  assert.equal(await page.isVisible("#rank .news"), false, "아직 안 난 기사는 안 보임");
   assert.deepEqual(await at(sec(10, 0, 40)), ["옛종목 2.2억"], "뒤로 감아도 맞음");
-  assert.equal(await page.textContent("#firsts"), "옛종목+9.50%10초 16억10:00"); assert.equal(await page.isVisible("#card"), false, "다시보기에선 앞일이 보이는 성적표를 숨김");
-  await at(sec(10, 3)); assert.equal(await page.textContent("#firsts"), "옛종목+9.50%10초 16억10:00", "1분 지나면 얇은 줄"); assert.equal(await page.title(), "실시간 돈쏠림");
-  await page.click('[data-r="10s"]'); assert.deepEqual(await at(sec(10, 0, 35)), ["옛종목 2.2억"]); await at(sec(10, 0, 40)); assert.match(await page.textContent("#rank"), /최근 10초/);
-  await at(sec(10, 0, 20)); assert.equal(await page.isVisible("#firsts"), false, "뜨기 전에는 안 보임");
+  await page.click('[data-r="10s"]'); assert.deepEqual(await at(sec(10, 0, 35)), ["옛종목 2.2억"]); await at(sec(10, 0, 41)); assert.match(await page.textContent("#rank"), /최근 10초/);
   await page.click('[data-r="1"]'); assert.deepEqual(await at(sec(10, 1, 40)), ["둘째 5억"], "최근 1분");
   await page.click('[data-r="day"]');
   assert.deepEqual(await at(sec(10, 30)), ["옛종목 5.4억", "둘째 5억"]);
-  assert.equal(await page.isVisible("#rank .news"), true);
   assert.match(await page.textContent("#foot"), /추정/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   // 테마 단위 돈쏠림: 500억, 5% 기준과 상관없이 같은 테마 두 종목이 같이 터진 때

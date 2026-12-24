@@ -103,11 +103,11 @@ def post_card(day, rows, session=requests):
 class First:
     """첫 돈(12-25 사용자 "다 해버리자"): 10초 동안 거래대금(매수+매도) 15억을 그날 처음 넘은 종목과 그 뒤 성적.
     15억·300억·3%는 12월 시험(donsan_ticktest.py)으로 고른 값. 누적 대금의 차이가 아니라 받은 체결을 더함(연결이 끊겼다 붙은 뒤 밀린 대금을 한꺼번에 세지 않게)"""
-    SPAN, WON, AMT, RATE = 10, 15e8, 30_000, 3        # 초, 원, 하루 대금(백만원), 등락률
+    SPAN, WON, AMT, RATE, PEAK = 10, 15e8, 30_000, 3, 600   # 초, 원, 하루 대금(백만원), 등락률, 세기를 보는 시간(초)
     REGULAR = "154000"                                 # 이 앞에 뜬 종목의 고가·마감은 정규장까지만
 
     def __init__(self):
-        self.rows = {}                                 # 코드→["HHMMSS", 그때 등락률, 10초 대금(억), 하루 대금(억), 최고 등락률, 최고 시각, 마지막 등락률]
+        self.rows = {}                                 # 코드→["HHMMSS", 그때 등락률, 10초 대금(억), 하루 대금(억), 최고 등락률, 최고 시각, 마지막 등락률, 뜬 뒤 10분 안에 가장 셌던 10초 대금(억)]
         self.box = {}                                  # 코드→[deque[(초, 원)], 합계]
 
     def follow(self, code, t, rate):
@@ -121,9 +121,11 @@ class First:
 
     def trade(self, code, t, won, rate, cum):
         """체결 하나(cum: 하루 대금 백만원) → 방금 첫 돈이면 True"""
-        if self.follow(code, t, rate):
-            return False
+        x = self.follow(code, t, rate) and self.rows[code]
         sec = int(t[:2]) * 3600 + int(t[2:4]) * 60 + int(t[4:])
+        if x and sec - (int(x[0][:2]) * 3600 + int(x[0][2:4]) * 60 + int(x[0][4:])) > self.PEAK:
+            self.box.pop(code, None)
+            return False
         b = self.box.setdefault(code, [collections.deque(), 0])
         if b[0] and b[0][-1][0] == sec:
             b[0][-1][1] += won
@@ -132,10 +134,13 @@ class First:
         b[1] += won
         while b[0] and b[0][0][0] <= sec - self.SPAN:
             b[1] -= b[0].popleft()[1]
+        if x:                                          # 넘은 순간은 늘 15억 언저리라, 얼마나 세게 몰렸는지는 그 뒤 10분에서 봄
+            x[7] = max(x[7], round(b[1] / 1e8, 1))
+            return False
         if b[1] < self.WON or cum < self.AMT or rate < self.RATE:
             return False
-        self.rows[code] = [t, rate, round(b[1] / 1e8, 1), round(cum / 100), rate, t, rate]
-        del self.box[code]
+        won = round(b[1] / 1e8, 1)
+        self.rows[code] = [t, rate, won, round(cum / 100), rate, t, rate, won]
         return True
 
     def card(self, names):
