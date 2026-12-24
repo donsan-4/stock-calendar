@@ -11,6 +11,7 @@
      키움 실시간은 한 번에 등록할 수 있는 종목 수에 한도가 있어 CAP 개까지만. 거절당하면 줄여서 계속
   2) 키움 웹소켓 0B(주식체결)를 KRX+NXT 통합(_AL)으로 받아, 같은 1초에 같은 쪽(매수/매도)으로 체결된 돈을 합쳐 1억이 넘으면 한 줄 기록
      왜 합치나(12-24 장중을 1틱봉으로 되받아 확인): 큰 주문도 잘게 쪼개져 체결됨. 비에이치는 하루 3,000억이 25만 번(평균 120만원)이라 체결 한 건 기준으로는 돈을 거의 다 놓침
+     따로, 10초 동안 15억 넘게 거래된 종목을 그날 처음 한 번만 '첫 돈'으로 잡고(First), 그때 등락률과 그 뒤 고가·마감을 성적표로 남김
   3) 1초마다 중계 서버로 보냄. 다시보기용 기록은 30분 조각으로 2분마다 같은 잠긴 칸에 올림(post_part). 하루 기록은 kiwoom_data/tick/날짜.jsonl, 끝나면 비공개 저장소 tick/날짜.jsonl.gz
 기존 시세 수집을 방해하지 않게: 웹소켓은 이 작업만 씀, 조회 호출은 초당 1번 이하, 토큰은 kwrun.py 로 같이 씀.
 """
@@ -57,6 +58,11 @@ def step(steps, v):
     return sum(v >= s for s in steps)
 
 
+def is_open(t, seen):
+    """동시호가(시가·종가) 체결인가. seen: 9시 뒤 체결이 이미 있었나"""
+    return "153000" <= t < "153100" or ("090000" <= t < "090030" and not seen)
+
+
 def link_key(what):
     """중계 서버와 서버가 둘 다 가진 DATA_TOKEN 에서 뽑은 열쇠(relay/src/tick.js 와 같은 식). 바꾸려면 양쪽 v1 을 v2 로"""
     return hmac.new((read_key("DATA_TOKEN") or "").encode(), f"donsan-tick-{what}-v1".encode(), hashlib.sha256).hexdigest()
@@ -87,6 +93,56 @@ def plan(now_on, wanted, seen, t, cap):
     return add, spare[:need]
 
 
+def post_card(day, rows, session=requests):
+    """그날 성적표(첫 돈 목록) 올리기. 같은 날이면 덮어씀"""
+    r = session.post(f"{RELAY}/v1/tick/card?d={day}", data=json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode(),
+                     headers={"Authorization": f"Bearer {link_key('push')}"}, timeout=20)
+    return r.ok
+
+
+class First:
+    """첫 돈(12-25 사용자 "다 해버리자"): 10초 동안 거래대금(매수+매도) 15억을 그날 처음 넘은 종목과 그 뒤 성적.
+    15억·300억·3%는 12월 시험(donsan_ticktest.py)으로 고른 값. 누적 대금의 차이가 아니라 받은 체결을 더함(연결이 끊겼다 붙은 뒤 밀린 대금을 한꺼번에 세지 않게)"""
+    SPAN, WON, AMT, RATE = 10, 15e8, 30_000, 3        # 초, 원, 하루 대금(백만원), 등락률
+    REGULAR = "154000"                                 # 이 앞에 뜬 종목의 고가·마감은 정규장까지만
+
+    def __init__(self):
+        self.rows = {}                                 # 코드→["HHMMSS", 그때 등락률, 10초 대금(억), 하루 대금(억), 최고 등락률, 최고 시각, 마지막 등락률]
+        self.box = {}                                  # 코드→[deque[(초, 원)], 합계]
+
+    def follow(self, code, t, rate):
+        """이미 뜬 종목이면 고가·마지막 값을 고치고 True"""
+        x = self.rows.get(code)
+        if x and (t < self.REGULAR or x[0] >= self.REGULAR):
+            x[6] = rate
+            if rate > x[4]:
+                x[4], x[5] = rate, t
+        return bool(x)
+
+    def trade(self, code, t, won, rate, cum):
+        """체결 하나(cum: 하루 대금 백만원) → 방금 첫 돈이면 True"""
+        if self.follow(code, t, rate):
+            return False
+        sec = int(t[:2]) * 3600 + int(t[2:4]) * 60 + int(t[4:])
+        b = self.box.setdefault(code, [collections.deque(), 0])
+        if b[0] and b[0][-1][0] == sec:
+            b[0][-1][1] += won
+        else:
+            b[0].append([sec, won])
+        b[1] += won
+        while b[0] and b[0][0][0] <= sec - self.SPAN:
+            b[1] -= b[0].popleft()[1]
+        if b[1] < self.WON or cum < self.AMT or rate < self.RATE:
+            return False
+        self.rows[code] = [t, rate, round(b[1] / 1e8, 1), round(cum / 100), rate, t, rate]
+        del self.box[code]
+        return True
+
+    def card(self, names):
+        """[[코드, 이름, …rows]] 뜬 순서대로"""
+        return sorted(([c, names.get(c, c), *v] for c, v in self.rows.items()), key=lambda r: r[2])
+
+
 class Book:
     """체결을 받아 큰 것만 남기고 세는 곳(키움과 무관)"""
 
@@ -97,7 +153,8 @@ class Book:
         self.now = {}                              # 코드→[가격, 등락률, 누적 대금(백만원)]
         self.hist = {}                             # 코드→deque[(분, 그 분 처음의 누적 대금)]
         self.tally = {}                            # 코드→{칸: [매수 횟수, 매도 횟수, 매수 만원, 매도 만원]}
-        self.first = set()
+        self.opened = set()                        # 9시 뒤 체결이 있었던 종목
+        self.first = First()
         self.sec, self.acc = "", {}                # 지금 모으는 1초, (코드, 매도인가)→[주, 원]
 
     def trade(self, code, v, now_ms):
@@ -117,12 +174,14 @@ class Book:
         if not h or h[-1][0] != m:
             h.append((m, cum))
         # 동시호가(시가·종가)는 한 번에 몰아 체결돼 늘 크게 찍힘 → 합치지 않고 표시만, 돈 합계엔 안 넣음
-        auction = "153000" <= t < "153100" or ("090000" <= t < "090030" and code not in self.first)
+        auction = is_open(t, code in self.opened)
         if t >= "090000":
-            self.first.add(code)
+            self.opened.add(code)
         if auction:
+            self.first.follow(code, t, self.now[code][1])
             e = self.make(code, t, qty, price * abs(qty), 1, now_ms)
             return out + [e] if e else out
+        self.first.trade(code, t, price * abs(qty), self.now[code][1], cum)
         a = self.acc.setdefault((code, qty < 0), [0, 0])
         a[0] += qty
         a[1] += price * abs(qty)
@@ -188,6 +247,7 @@ class Tick:
         self.ws, self.stop = None, False
         self.info = {"ws": "연결 전", "login": 0, "ticks": 0, "reject": "", "push": "", "fields": [], "last_tick": ""}
         self.unsaved, self.grids = [], []
+        self.card_path, self.carded = os.path.join(WD, f"{self.day}-first.json"), 0
         self.parts, self.part_at = {}, 0            # 다시보기 조각 {"0930": [줄에서 번호를 뺀 것, …]}
         self.load_today()
 
@@ -205,6 +265,25 @@ class Tick:
                     continue                        # 쓰다 끊긴 줄
         except OSError:
             pass
+        try:
+            self.book.first.rows = json.load(open(self.card_path, encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+
+    def send_card(self, session):
+        """성적표를 서버에 적어 두고(다시 켜져도 같은 종목이 또 첫 돈으로 안 뜨게) 중계에 올림"""
+        with self.lock:
+            rows, card = json.dumps(self.book.first.rows), self.book.first.card(self.book.names)
+        if not card:
+            return
+        with open(self.card_path + ".tmp", "w", encoding="utf-8") as f:
+            f.write(rows)
+        os.replace(self.card_path + ".tmp", self.card_path)
+        try:
+            ok = post_card(self.day, card, session)
+        except requests.RequestException:
+            ok = False
+        self.info["card"] = f"{len(card)}종목 {'올림' if ok else '실패'}"
 
     def keep_part(self, e):
         self.parts.setdefault(slot_of(e[1]), []).append(e[1:])
@@ -365,7 +444,7 @@ class Tick:
                 raise ConnectionError("등록 답이 안 옴")
             return
         with self.lock:
-            want = list(self.wanted)
+            want = [*self.book.first.rows, *self.wanted] if self.wanted else []   # 첫 돈으로 뜬 종목은 마감까지 봐야 성적이 맞음
             hot = {e[2] for e in self.book.ev if e[0] > (t - 300) * 1000}
         if not want:
             return
@@ -486,27 +565,28 @@ class Tick:
             ev = [e for e in self.book.ev if e[0] > since][-3000:]
             recent = {e[2] for e in self.book.ev if e[0] > (time.time() - 660) * 1000}
             b = {"day": self.day, "now": int(time.time() * 1000), "end": end, "ev": ev,
-                 "st": self.book.stocks(recent, minute),
+                 "st": self.book.stocks(recent, minute), "first": self.book.first.card(self.book.names),
                  "info": {"ws": self.info["ws"], "on": len(self.on), "cap": self.cap}}
             if day:
                 b["tally"] = {c: [*self.book.stocks([c], minute)[c][:4], v] for c, v in self.book.tally.items()}
         return b
 
     def push(self):
-        s, key, last, sent_at, day_at, stat_at = requests.Session(), link_key("push"), 0, 0, 0, 0
+        s, key, last, firsts, sent_at, day_at, stat_at = requests.Session(), link_key("push"), 0, 0, 0, 0, 0
         while True:
             end, t = self.stop, time.time()
             with self.lock:
                 if end or self.book.sec < (dt.datetime.now(KST) - dt.timedelta(seconds=3)).strftime("%H%M%S"):
                     self.keep(self.book.flush(int(t * 1000)))   # 체결이 뜸해 다음 1초가 안 오면 여기서 닫음
-                fresh, any_yet = self.book.seq > last, bool(self.book.now or self.book.ev)
+                n = len(self.book.first.rows)
+                fresh, any_yet = self.book.seq > last or n > firsts, bool(self.book.now or self.book.ev)
             if any_yet and (fresh or end or t - sent_at > 10):   # 쉬는 날엔 안 보냄(직전 거래일 화면이 남게)
                 day = end or t - day_at > 20
                 try:
                     r = s.post(f"{RELAY}/v1/tick/push", json=self.body(last, end, day), headers={"Authorization": f"Bearer {key}"}, timeout=10)
                     self.info["push"] = str(r.status_code)
                     if r.ok:
-                        last, sent_at = r.json()["seq"], t   # 중계가 마지막으로 가진 번호 → 다음엔 그 뒤부터(중계가 새로 떠도 저절로 메워짐)
+                        last, firsts, sent_at = r.json()["seq"], n, t   # 중계가 마지막으로 가진 번호 → 다음엔 그 뒤부터(중계가 새로 떠도 저절로 메워짐)
                         day_at = t if day else day_at
                     else:
                         time.sleep(10)
@@ -514,6 +594,9 @@ class Tick:
                     self.info["push"] = type(e).__name__
                     time.sleep(5)
             self.save()
+            if end or n != self.carded or t - self.part_at > 120:
+                self.carded = n
+                self.send_card(s)
             if end or t - self.part_at > 120:
                 self.part_at = t
                 self.send_parts(s, end)
@@ -554,6 +637,8 @@ class Tick:
         if dt.datetime.now(KST).time() >= CLOSE and os.path.exists(self.path):
             with open(self.path, "rb") as f:
                 upload(read_token(), f"tick/{self.day}.jsonl.gz", gzip.compress(f.read()), f"순간체결 {self.day}")
+            if self.book.first.rows:
+                upload(read_token(), f"tick/{self.day}-card.json", json.dumps(self.book.first.card(self.book.names), ensure_ascii=False), f"첫 돈 성적표 {self.day}")
         log("끝")
 
 

@@ -57,6 +57,22 @@ for c, cum, rate in (("E", 60_000, "+6"), ("F", 60_000, "+4"), ("G", 40_000, "+9
         g.trade(c, {**row("100000", "20000", q, cum), "12": rate}, ms)
 g.flush(ms)
 assert g.grid(ms) == [[1, 1], [0, 0], [0, 0], [0, 0], [0, 0]]
+# 첫 돈: 10초 동안 15억(매수+매도)을 그날 처음 넘을 때 한 번. 하루 300억, 3% 넘은 종목만
+def fb():
+    return T.Book("2026-12-28")
+def go(b, t, eok, rate=6, cum=40_000, code="A"):
+    b.trade(code, {"20": t, "10": "10000", "15": str(round(eok * 1e4)), "12": str(rate), "14": str(cum)}, ms)
+    return len(b.first.rows)
+b = fb()
+assert [go(b, "091000", 8), go(b, "091009", -6), go(b, "091010", 8)] == [0, 0, 0], "10초가 지난 돈은 뺌"
+assert go(b, "091012", 1.5, 18.4) == 1 and b.first.rows["A"] == ["091012", 18.4, 15.5, 400, 18.4, "091012", 18.4]
+go(b, "093000", 50, 25); go(b, "153010", 50, 20); go(b, "160000", 50, 29)
+assert b.first.card({"A": "가"}) == [["A", "가", "091012", 18.4, 15.5, 400, 25, "093000", 20]], "한 번만, 고가와 마감은 정규장까지(종가 동시호가 포함)"
+assert go(b, "160500", 16, 5, code="B") == 2 and go(b, "161000", 1, 9, code="B") == 2 and b.first.rows["B"][4:] == [9, "161000", 9]
+assert go(fb(), "090005", 90) == 0 and go(fb(), "153005", 90) == 0, "동시호가 아님"
+assert go(fb(), "100000", 90, 2.9) == 0 and go(fb(), "100000", 90, 6, 29_000) == 0
+b = fb(); go(b, "100000", 1, 6, 40_000)
+assert go(b, "101000", 1, 6, 90_000) == 0, "연결이 끊긴 사이 밀린 대금은 안 셈"
 # 볼 종목 바꾸기
 add, drop = T.plan({"a", "b", "c"}, ["d", "a"], {"a": 100, "b": 50, "c": 90}, 100, 3)
 assert add == ["d"] and drop == ["b"], "자리가 모자라면 빠진 지 오래된 것부터"
@@ -84,6 +100,22 @@ k.message(json.dumps({"trnm": "REG", "return_code": 1, "return_msg": "초과"}))
 assert (len(k.on), k.cap, set(k.group.values())) == (100, 100, {"1"})
 k.sync()
 assert len(sent) == 2, "한도 안이면 다시 안 보챔"
+
+k.book.first.rows["Z"] = ["091000"]; k.on -= {"000001"}
+k.wanted, k.cap = k.wanted[:50], 200
+k.sync()
+assert sent[-1]["data"][0]["item"] == ["Z_AL", "000001_AL"], "첫 돈으로 뜬 종목은 목록에서 빠져도 계속 봄"
+k.pend.clear()
+with __import__("tempfile").TemporaryDirectory() as d:
+    k.card_path, k.day, k.path = f"{d}/f.json", "2026-12-28", f"{d}/none"
+    k.book = fb(); go(k.book, "091000", 16)
+    T.post_card = lambda day, rows, s: got.append((day, rows)) or True
+    got = []
+    k.send_card(None)
+    assert got[0][1][0][:3] == ["A", "A", "091000"] and k.info["card"] == "1종목 올림"
+    k.book = fb(); k.load_today()
+    assert go(k.book, "093000", 90, 7) == 1 and k.book.first.rows["A"][0] == "091000", "다시 켜져도 또 안 뜸"
+k.book = fb()
 
 # 다시보기 조각: 체결에 그때 등락률·누적 대금을 붙여 30분씩, 끝난 조각만 비움
 k.unsaved, k.parts, k.info["ticks"], k.info["fields"], k.day = [], {}, 0, [], "2026-12-28"
@@ -117,6 +149,9 @@ assert K.flood({"A": [ok_row("094100", "A", 1, 12000), ok_row("094459", "A", 1, 
                 "B": [ok_row("094000", "B", 1, 5000), ok_row("094600", "B", 1, 5000, 6, 400)]}) == {"0940": [[2, 1, 2], [1, 1, 1], [0, 0, 0], [0, 0, 0], [0, 0, 0]]}
 assert K.per_minute({"A": [ok_row("094100", "A", 1, 60000), ok_row("094159", "A", 1, 50000), ok_row("094200", "A", 1, 9000)]}) == {"09": [[1, 1], [0, 0], [0, 0], [0, 0]]}
 assert [c for c, _, _ in K.targets([{"s": [["090460", "바", 5, 300], ["A", "가", 6, 300], ["B", "나", 4, 900], ["C", "다", 250, 900], ["D", "KODEX", 9, 900], ["E", "마", 9, 400]]}])] == ["090460", "E", "A"]
+
+f = K.card([("A", [["090001", 9, 200000, 0, 400], ["090002", 9.5, 90000, 0, 409], ["090005", 10, 40000, 30000, 416], ["100000", 12, 1, 1, 500], ["153011", 11, 1, 1, 600]])])
+assert f.rows == {"A": ["090005", 10, 16.0, 416, 12, "100000", 11]}, f.rows
 
 # 1분에 크게 터졌을 때 샀다면
 import donsan_ticktest as X  # noqa: E402

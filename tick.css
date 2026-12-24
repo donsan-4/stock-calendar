@@ -112,3 +112,20 @@ button.bl { cursor: pointer; }
 .rank .more > :last-child { text-align: right; }
 .crit { margin-top: 8px; }
 .list td:last-child { font-weight: 700; }
+/* 첫 돈: 오늘 처음 10초 15억을 넘은 종목. 10분 동안만 순위 위에 얇게 */
+#firsts { margin-bottom: 8px; }
+.f1 { flex: none; padding: 1px 6px; border: 1px solid currentColor; border-radius: 999px; color: var(--up); font-size: 11px; font-weight: 700; font-style: normal; line-height: 1.4; }
+.fn { flex: 1; display: flex; gap: 6px; min-width: 0; white-space: nowrap; }
+.fn a { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: inherit; font-weight: 700; text-decoration: none; }
+/* 성적표 */
+.cardHd { display: flex; align-items: center; gap: 10px; margin: 10px 0 8px; }
+.cardHd select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; }
+.card .list { border: 0; background: none; border-radius: 0; table-layout: fixed; }
+.card .list th, .card .list td { width: auto; padding-left: 3px; padding-right: 3px; }
+.card .list th:nth-child(1) { width: 44px; }
+.card .list th:nth-child(2) { width: 32%; }
+.card .list th:first-child, .card .list td:first-child { padding-left: 0; }
+.card .list th:last-child, .card .list td:last-child { padding-right: 0; }
+.card .list a { color: inherit; text-decoration: none; }
+.cols .hd h2 { white-space: nowrap; }
+@media (max-width: 380px) { .seg { gap: 4px; } .seg button { padding: 5px 8px; font-size: 12.5px; } }
