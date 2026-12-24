@@ -62,6 +62,7 @@
     }
     if (JSON.stringify([...mem]) !== before) try { localStorage.setItem(KEY, JSON.stringify({ d: memDay, m: [...mem] })); } catch {}
   }
+  window.addEventListener?.("storage", (e) => { if (e.key === KEY) memDay = ""; }); // 다른 탭(실시간 주도테마, 순간체결)이 색을 새로 정하면 다음에 그릴 때 따라감
   const has = (t) => now.has(key(t));
   window.ThemeColor = { key, assign, show, has, soft: (t) => `var(--ths${id(key(t))})`, deep: (t) => `var(--thd${id(key(t))})` };
 })();

@@ -62,52 +62,53 @@ main { max-width: 1120px; margin: 0 auto; padding: 12px 14px calc(32px + env(saf
 @media (prefers-reduced-motion: reduce) { .list tr.new td { animation: none; } }
 .up { color: var(--up); } .dn { color: var(--dn); }
 
-.th { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px; color: #1b1d1f; font-size: 11.5px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
-.th i { margin-left: 5px; font-style: normal; font-size: .86em; font-weight: 600; opacity: .62; }
+/* 실시간 주도테마 카드 머리와 같은 색, 같은 진하기 */
+.th { display: inline-flex; align-items: center; padding: 2px 7px; border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent); border-radius: 6px; background: color-mix(in srgb, var(--tc) 17%, var(--card)); color: var(--ink); font-size: 11.5px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+.th i { margin-left: 5px; font-style: normal; font-size: .86em; font-weight: 700; color: color-mix(in srgb, var(--tc) 72%, var(--ink)); }
 .idx { display: flex; align-items: baseline; gap: 5px; margin: 0 2px 6px; font-size: 13px; color: var(--sub); }
 .idx b + span { margin-left: 9px; }
 .idx b { font-weight: 700; }
 .bs { margin-bottom: 16px; }
-.bs .hd .sub { margin-left: auto; }
-#sound { margin-left: 10px; padding: 4px 11px; font-size: 12.5px; }
-.bursts { display: grid; gap: 8px; }
-@media (min-width: 860px) { .bursts { grid-template-columns: 1fr 1fr; align-items: start; } }
-.burst, .bursts .empty { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-.burst { padding: 12px 14px 11px; }
-.bt { display: flex; align-items: center; gap: 9px; }
-.bt .th { padding: 3px 9px; border-radius: 7px; font-size: 14px; }
-.bt b { font-size: 16px; letter-spacing: -0.02em; }
-.bt .sub { margin-left: auto; white-space: nowrap; }
-.burst ul { display: grid; margin: 9px 0 0; padding: 0; list-style: none; }
-.burst li { display: grid; grid-template-columns: minmax(0, 1fr) auto 62px; align-items: baseline; gap: 8px; padding: 3.5px 0; }
-.burst li a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; font-weight: 600; text-decoration: none; }
-.burst li span { font-size: 13px; }
-.burst li b { text-align: right; font-weight: 600; }
-.flow { display: flex; align-items: flex-end; gap: 12px; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); color: var(--sub); font-size: 12.5px; white-space: nowrap; }
-.flow b { color: var(--ink); }
-.bars { flex: 1; display: grid; grid-template-columns: repeat(10, 1fr); align-items: end; gap: 3px; height: 30px; box-shadow: 0 1px 0 var(--line); }
-.bars i { border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--sub) 38%, var(--card)); }
-.burst.hot .bars i:last-child { background: var(--up); }
-/* 지금 쏠리는 묶음: 얇은 빨강 테두리와 옅은 바탕, 금액만 한 단계 크게 */
-.burst.hot { border-color: color-mix(in srgb, var(--up) 50%, var(--line)); background: color-mix(in srgb, var(--up) 3%, var(--card)); }
-.burst.hot .bt b { font-size: 19px; color: var(--up); }
-.burst.hot .bt .sub { color: var(--up); font-weight: 600; }
-.burst.pop { animation: pop .6s ease-in-out 4; }
-@keyframes pop { 50% { background: var(--new); border-color: var(--up); } }
-@media (prefers-reduced-motion: reduce) { .burst.pop { animation: none; background: var(--new); } }
+.bs .hd { position: relative; justify-content: flex-start; min-height: 30px; margin-bottom: 5px; }
+.bs h2 { font-size: 13.5px; }
+#sound { margin-left: auto; padding: 3px 10px; font-size: 12px; }
+#burstOld { margin-left: 10px; }
+#burstOld .burstL { position: absolute; z-index: 1; top: 100%; left: 0; right: 0; max-height: 50vh; overflow: auto; box-shadow: 0 8px 24px rgb(0 0 0 / .16); }
+.burstL .empty { margin: 0; padding: 10px 12px; font-size: 13px; }
+/* 1분씩 10칸 막대, 마지막 칸이 최근 1분 */
+.bars { display: grid; grid-template-columns: repeat(10, 4px); align-items: end; gap: 1.5px; height: 16px; }
+.bars i { border-radius: 1px 1px 0 0; background: color-mix(in srgb, var(--sub) 42%, var(--card)); }
+.bars i.zero { height: 1px !important; background: var(--line); }
+.bars i:last-child:not(.zero) { background: var(--up); }
 /* 펼치는 줄: 앞서 쏠린 테마, 기준 바꾸기 */
 .bs summary, .crit summary { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 12.5px; line-height: 1.45; word-break: keep-all; cursor: pointer; list-style: none; }
-.bs summary { padding: 10px 2px 2px; }
+.bs summary { padding: 4px 0; white-space: nowrap; }
 summary::-webkit-details-marker { display: none; }
 .bs summary::after, .crit summary::after { content: ""; flex: none; width: 6px; height: 6px; margin: -3px 3px 0; border: solid currentColor; border-width: 0 1.4px 1.4px 0; transform: rotate(45deg); transition: transform .15s; }
 details[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
 .crit { padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .crit summary { justify-content: space-between; }
 .crit .filters { margin-top: 10px; }
-.bs details[open] summary { margin-bottom: 8px; }
-.burstL { overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-.bl { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; }
+.burstL { overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.bl { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 5px 11px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; }
 button.bl { cursor: pointer; }
 .bl + .bl { border-top: 1px solid var(--line); }
-.bn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bl b { white-space: nowrap; }
+.bl .bn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sub); font-size: 12.5px; }
+.bl .sub { min-width: 44px; text-align: right; white-space: nowrap; font-size: 12px; }
+.bl.hot { background: color-mix(in srgb, var(--up) 5%, var(--card)); }
+.bl.hot b, .bl.hot .sub { color: var(--up); }
+.bl.hot .sub { font-weight: 600; }
+.bl.pop { animation: pop .6s ease-in-out 4; }
+@keyframes pop { 50% { background: var(--new); } }
+@media (prefers-reduced-motion: reduce) { .bl.pop { animation: none; background: var(--new); } }
+/* 주인공은 종목(12-25 사용자): 이름과 금액을 한 단계 크게 */
+.cols .hd h2 { font-size: 16.5px; }
+.rank li { padding: 11px 13px; }
+.rank .nm > a { font-size: 16px; }
+.rank .cnt { font-size: 18px; letter-spacing: -0.02em; }
+.rank .more { display: grid; grid-template-columns: 1fr auto minmax(84px, auto); align-items: center; margin-top: 4px; }
+.rank .more > .th { justify-self: start; color: var(--ink); }
+.rank .more > :last-child { text-align: right; }
+.crit { margin-top: 8px; }
 .list td:last-child { font-weight: 700; }
