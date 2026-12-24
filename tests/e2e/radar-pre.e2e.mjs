@@ -70,8 +70,9 @@ describe("실시간 주도테마 되감기 08:00부터", () => {
     await btn.click(); await page.waitForTimeout(200);
     assert.match(await tt(page), /08:00/); assert.equal(await btn.innerText(), "■ 멈춤");
     await page.clock.runFor(2600);
-    const t1 = await tt(page); assert.match(t1, /08:(20|40)/);
-    await btn.click(); await page.clock.runFor(10000);
+    await btn.click(); // 누르는 사이에도 재생은 흐르므로 멈춘 뒤의 시각을 기준으로 봄
+    const t1 = await tt(page); assert.match(t1, /08:(20|40)/); assert.equal(await btn.innerText(), "▶ 다시보기");
+    await page.clock.runFor(10000);
     assert.equal(await tt(page), t1, "멈췄는데 계속 흐름");
     const shown = await page.locator("#rdLive .rd-grid").innerText(); await seek(page, 495); await seek(page, t1.includes("08:20") ? 500 : 520);
     assert.equal(await page.locator("#rdLive .rd-grid").innerText(), shown, "멈춘 화면 숫자가 그 시각 실제 값과 다름(움직이던 중간 값이 남음)");
