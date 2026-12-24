@@ -97,7 +97,7 @@ test("10초 순위, 첫 돈, 성적표", async () => {
   assert.deepEqual(await ten(page), ["종목일 10초 34억"], "10분 안에 처음 터진 종목만"); assert.deepEqual(await page.$$eval("main h2", (a) => a.map((x) => x.textContent)), ["테마 단위 돈쏠림", "10초 돈쏠림", "돈쏠린 종목"], "사용자가 정한 순서");
   assert.match(await page.textContent("#ten li"), /^종목일\+5\.50%10초 34억로봇이 종목만\d+초 전$/); assert.equal(await page.isVisible("#ten .hot.pop"), true); assert.equal(await page.getAttribute("#ten .pw", "title"), "세기 2/4"); assert.equal(await page.title(), "종목일 10초 34억");
   assert.equal(await page.textContent("#cardN"), "오늘 10초 15억 넘은 종목 2개");
-  await page.click("#card summary");
+  await page.click("#card summary"); await page.waitForSelector("#cardL tr"); // 펼침 알림(toggle)은 누른 뒤 조금 늦게 옴
   const rows = () => page.$$eval("#cardL tr", (a) => a.map((x) => [...x.children].map((y) => y.textContent).join(" ")));
   assert.deepEqual(await rows(), ["09:30 종목이 +4.0% +9.0%09:40 +8.0%", "10:04 종목일 +5.5% +7.1%10:04 +6.2%"]);
   assert.equal(await page.textContent("#cardS"), "2종목 중 1종목은 10시 전에 떴어요"); assert.equal(await page.textContent("#cardE"), "지금");
