@@ -420,3 +420,4 @@ a.rd-why:hover { color: var(--text); }
   #rdLive.rl-playing .rd-card > .rd-why, #rdLive.rl-playing .rd-card.nowhy > .rd-why0 { height: 47px; }
   #rdLive.rl-playing .rd-card > .rd-bd { height: 148px; }
 }
+@media (max-width: 374px) { #rdLive .rd-why:not(.rd-why0) { letter-spacing: -0.055em; } } /* 좁은 폰에서 재료 줄이 네 줄로 넘쳐 넷째 카드가 밀리지 않게(글은 자르지 않음) */

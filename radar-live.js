@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261224-fit";
+  const V = "20261224-four";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -378,13 +378,8 @@
       + L.map((w) => `<li><b>${esc(w.t)}</b><span class="n">조회 ${w.a.length}종목</span>${w.sum ? `<span class="n">대금 ${money(w.sum)}</span>` : ""}<span class="top">${esc(w.top.name)} <em>+${(+w.top.rate).toFixed(1)}%</em></span></li>`).join("")
       + `</ul></div>`;
   }
-  // 12-18 사용자 "1번도 하고"(티마처럼 반도체 대형주 따로): 카드 4개 다음 줄에 '반도체 대형주' 카드 + 빈칸 하나 더 채움(두 칸 맞춤)
-  function withMega(R, cards, at) {
-    if (!R.mega) return cards;
-    const shown = new Set(cards.map((t) => t.name));
-    const more = at ? [] : fillCards(R, CARDS + 1).filter((t) => !shown.has(t.name)).slice(0, 1);
-    return [...cards, R.mega, ...more];
-  }
+  // 12-18 사용자 "1번도 하고"(티마처럼 반도체 대형주 따로): 자리는 compact가 정함(테마 4장 뒤, 개별이슈 옆)
+  const withMega = (R, cards) => (R.mega ? [...cards, R.mega] : cards);
   // 12-24 사용자 "신규상장 그걸 개별이슈로 해서 다 넣던지 몰아", "앞으로도 재료 애매하거나 개별이슈는 그렇게 해", "가로 길게 하는 건 왜 그런 거니"
   //  → 한 종목짜리 테마(신규상장주 포함)와 엔진의 개별이슈 종목은 늘 '개별이슈' 카드 하나로 맨 끝에. 카드는 모두 같은 크기, 가로로 늘리지 않음
   //  카드 수가 홀수로 남으면 2종목↑ 테마(more)를 하나 더 채우고, 그것도 없으면 비워 둠
@@ -395,14 +390,18 @@
     const put = (x, tag) => { if (!seen.has(x.name)) { seen.add(x.name); etc.push({ ...x, tag: x.day1 || tag === x.name || /^(신규상장|개별)/.test(tag || "") ? "" : tag || "" }); } };
     one.forEach((t) => t.stocks.forEach((x) => put(x, t.name)));
     solo.filter((x) => x.rate >= 5 && x.amt >= ETC_MIN).sort((a, b) => b.amt - a.amt).forEach((x) => put(x, x.th));
-    const L = etc.slice(0, MAXS), out = [...many];
-    const add = (out.length + (L.length ? 1 : 0)) % 2 && more.find((t) => t.stocks.length > 1 && !out.some((m) => m.name === t.name) && !t.stocks.some((x) => seen.has(x.name)));
-    if (add) out.push(add);
+    // 12-24 사용자 "반도체 대형주는 4등에 계속 있는데 대충 참조만 하면 되니까 5번카드 개별이슈 옆에", "네번째 카드까지 한화면으로 봤을 때 시장을 전체를 조감":
+    //  앞 네 자리는 테마로 채우고(more에서 2종목↑ 다음 테마), 반도체 대형주는 그 뒤 개별이슈 바로 앞
+    const L = etc.slice(0, MAXS), out = many.filter((t) => !t.mega), mega = many.filter((t) => t.mega);
+    const fill = () => { const t = more.find((t) => t.stocks.length > 1 && !out.some((m) => m.name === t.name) && !t.stocks.some((x) => seen.has(x.name))); if (t) { out.push(t); t.stocks.forEach((x) => seen.add(x.name)); } return t; };
+    if (mega.length) while (out.length < 4 && fill());
+    if ((out.length + mega.length + (L.length ? 1 : 0)) % 2) fill();
+    out.push(...mega);
     if (L.length) out.push({ name: ETC, etc: true, sum: L.reduce((a, x) => a + (x.amt || 0), 0), stocks: L, why: L.length === 1 && one.length ? one[0].why : null });
     return out;
   }
   function body(R, at) {
-    const base = withMega(R, at ? (at < "09:00" ? [...withIpo(R), ...(R.minor || [])].slice(0, CARDS) : withIpo(R)) : fillCards(R), at), cards = compact(base, R.solo || [], at ? R.themes : fillCards(R, CARDS * 3));
+    const base = withMega(R, at ? (at < "09:00" ? [...withIpo(R), ...(R.minor || [])].slice(0, CARDS) : withIpo(R)) : fillCards(R)), cards = compact(base, R.solo || [], at ? R.themes : fillCards(R, CARDS * 3));
     window.RD_TH_ALL = R.all || {};
     maxSum = Math.max(0, ...cards.filter((t) => !t.mega && !t.etc).map((t) => t.sum || 0));
     SHOWN = cards.map((t) => t.name); // 막대·범례·카드 색을 한 번에 정하게 mix보다 먼저
