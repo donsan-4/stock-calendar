@@ -175,6 +175,11 @@ got = X.fires(hot, 10000)
 assert [f for f in got if f[1] > 31000] == [[3, x0 + 1, 6.0, 432], [5, x0 + 5, 7.0, 437]], got
 assert [f[0] for f in got if f[1] == 30600] == list(X.FIRES), "하루 대금이 적은 장전부터 봄"
 assert X.fires(hot, 10000, [0] * len(hot)) == [], "큰 매수가 없으면 안 터진 것"
+import donsan_tickwide as Y  # noqa: E402
+day = lambda d, high, close, amt: {"date": d, "high": str(high), "close": str(close), "amount_mil": str(amt)}
+assert Y.picks([day("20260930", 1, 100, 9e4), day("20261001", 104, 102, 2e4), day("20261002", 104, 100, 2e4), day("20261005", 110, 109, 1e4), day("20261006", 300, 300, 9e4)]) == {"2026-10-01": 100.0}
+r = Y.day_row([(30600, 10500, 400e8), (32000, 10500, 90e8), (36001, 10200, 11e8), (36005, 10800, 5e8), (40000, 11300, 14e8), (55801, 12000, 1e8)], 10000)
+assert r[:3] == [520, 13.0, 13.0] and {tuple(h[:3]): h[3] for h in r[3]} == {**{(10, w, r): 36005 for w in (10, 13, 15) for r in (0, 3, 7)} | {(10, 10, 0): 36001}, (10, 10, 12): 40000, (10, 13, 12): 40000}, r
 import gzip, tempfile  # noqa: E402
 with tempfile.TemporaryDirectory() as d:
     X.WD = d

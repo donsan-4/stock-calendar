@@ -192,7 +192,10 @@ def fetch(k, code, need):
 
 
 def main():
-    if os.path.exists(DONE) or not quiet_time(dt.datetime.now(KST)):
+    if os.path.exists(DONE):
+        import donsan_tickwide               # 다 끝났으면 더 긴 기간 시험
+        return donsan_tickwide.main()
+    if not quiet_time(dt.datetime.now(KST)):
         return
     os.makedirs(OUT, exist_ok=True)
     D, need, amt = days(), collections.defaultdict(dict), {}
