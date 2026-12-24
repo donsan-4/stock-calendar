@@ -3216,7 +3216,7 @@
      },
      "label": null,
      "reaction": null,
-     "manual": false
+     "manual": true
     },
     {
      "rank": 5,
@@ -80771,13 +80771,13 @@
   }
  ],
  "manual": {
-  "count": 42,
-  "matchedCandidates": 10,
+  "count": 45,
+  "matchedCandidates": 11,
   "candidates": 106,
   "inLive": 42,
-  "inShown": 9,
-  "inShownEvent": 13,
-  "checkedAt": "2026-12-23T22:51:53.625Z"
+  "inShown": 8,
+  "inShownEvent": 12,
+  "checkedAt": "2026-12-24T22:17:27.050Z"
  },
  "tgSent": "2026-12-24T07:51",
  "tgPicked": [
