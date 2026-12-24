@@ -123,6 +123,16 @@ export const open = (name, items, nb = []) => (nb?.length ? items.filter((it) =>
 // 한 번 뗀 적 있는 종목은 요약에만 이름이 나온 기사(via "d")를 규칙만으로 붙이지 않고 Claude 판정 후보로만 넘김(12-23 다시 돌려 보니 두산에 프로야구 기사가 붙음)
 export const sure = (p, nb = []) => (p?.via === "d" && nb?.length ? null : p);
 // 점검이 뗄 기사 고르기: 재료 기사가 있고 사람·인포스탁 고정(fix)이 아니고 자기 [특징주] 기사가 아닌 것만
+// 자동 검사·점검이 건드리면 안 되는 종목(사용자 말이 먼저): cur = 지금 카드, peers = 그 카드의 다른 종목 [{n, rate}]
+//  1) 그날 사용자가 직접 정한 종목(SECTOR_TODAY): 화면은 어차피 안 바뀌는데 점검이 하루 종일 옮기려 하고 기록만 어지러웠음(12-24 현대오토에버, 대우건설)
+//  2) 우주주가 같이 오르는 날의 아주IB투자, 미래에셋벤처투자(12-24 "우주애들움직이면 우주로묶어"): 점검이 10:07, 14:12에 창투사로 되돌리려 함.
+//     카드에 둘만 남고 진짜 우주주가 안 오르면 해당 없음
+const SPACE_VC = new Set(["아주IB투자", "미래에셋벤처투자"]);
+export const userSet = (W, day, n, cur, peers = []) => {
+  const t = W.SECTOR_TODAY?.[day] || {};
+  if (t[n] || t[n.replace(/\d?우[B-C]?$/, "")]) return true;
+  return SPACE_VC.has(n) && cur === "우주항공" && peers.some((x) => !SPACE_VC.has(x.n) && x.rate > 0);
+};
 export const strippable = (name, c) => !!c?.title && !c.fix && !ownFeature(name, c.title);
 
 // [특징주] 기사 전체 훑기(12-08 사용자 "코난테크·솔트룩스·셀바스AI 얘넨 재료 이슈에도 있을텐데?"):
@@ -564,6 +574,7 @@ out에는 빼거나 옮길 종목만 넣어(그대로 둘 종목은 적지 마).
     if (fx && cur && W.Radar.canon(fx) === W.Radar.canon(cur.th)) continue;
     // 기사 없이 시장 기록에 그 카드 테마가 있는 종목은 빼지 않음(12-15 매드업: 프롬프트로 막아도 Haiku가 계속 뺌 → 코드로 막음)
     const row = cur?.stocks.find((x) => x.n === o.n);
+    if (userSet(W, day, o.n, W.Radar.canon(cur?.th || ""), cur?.stocks)) continue; // 사용자가 정한 종목은 검사가 안 건드림
     if (!to && row && !row.why && row.mkt.includes(cur.th)) continue;
     out[o.n] = to;
   }
@@ -633,6 +644,7 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
 맞는 카드가 없어 solo(개별이슈)에 남은 종목은 정상이다(12-15 사용자 "개별이슈라고 해서 넣어버려"). 대금이 커도 같은 재료 카드가 없으면 개별이슈가 맞으니 warn에 쓰지 마.
 같은 테마 종목이 같이 오르면 재료 기사가 없어도 그 카드에 둬(12-24 사용자 "무조건 재료 있을 필요 없으니까 테마나 잘 묶어"). 혼자 움직이고 재료가 애매한 종목은 억지로 카드에 넣지 말고 개별이슈(to=null)로(12-24 사용자 "재료 애매하거나 개별이슈는 개별이슈로").
 같이 움직이는 카드에 있는 종목을 그 회사 기사 하나(공장 선정, 인사, 신사업 협력 등)로 다른 카드로 옮기지 마. 여러 종목을 같은 재료로 묶어 부르는 기사가 있을 때만 옮겨(12-24 HL만도, 현대오토에버, 대우건설).
+우주주가 같이 오르는 날 우주항공 카드에 있는 아주IB투자, 미래에셋벤처투자는 그대로 둬(12-24 사용자 "우주애들 움직이면 우주로 묶어").
 방산과 우주항공은 다른 카드다(12-22 사용자 "방산 우주 따로해라"). 국방비, 무기 수출 재료 종목을 우주항공 카드로, 위성, 발사체 재료 종목을 방산 카드로 옮기지 마.
 설명 없이 JSON만: {"fix":[{"n":"종목","to":"카드"|null,"r":"이유"}],"bad":["종목"],"cardw":[{"th":"카드","w":"재료 한 줄"}],"warn":["한 줄"]}`;
   if (process.env.RADAR_DEBUG) console.log(`점검 입력: 카드 ${cards.length}, 개별 ${solo.length}, 기사 ${news.length}\n${JSON.stringify({ cards, solo }).slice(0, 3000)}`);
@@ -643,6 +655,7 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
   for (const o of (res?.fix || []).slice(0, AUDIT_MAX)) {
     const hit = names.get(o?.n);
     if (!hit) continue;
+    if (userSet(W, day, o.n, W.Radar.canon(hit.cur || ""), cards.find((c) => c.th === hit.cur)?.stocks)) continue; // 사용자가 정한 종목은 점검이 안 건드림
     let to = typeof o.to === "string" && o.to.trim() && !/개별/.test(o.to) ? o.to.trim().slice(0, 20) : null;
     if (to) to = ths.has(to) ? to : W.Radar.canon(to) || to;
     if ((to && W.Radar.canon(to) === W.Radar.canon(hit.cur || "")) || (!to && !hit.cur)) continue; // 지금 그대로
