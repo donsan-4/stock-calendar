@@ -110,15 +110,24 @@
     const L = all.filter((r) => t - secs(r[2]) < FRESH).slice(-3).reverse();
     $("firsts").hidden = !L.length;
     $("firsts").replaceChildren(...L.map((r) => {
-      const age = t - secs(r[2]), hot = age < (rp?.play ? Math.max(60, rp.sp * 1.5) : 60), b = el("div", hot ? "bl hot" : "bl"), th = themeOf(r[0]), nm = el("span", "fn");
+      const age = t - secs(r[2]), hot = age < (rp?.play ? Math.max(60, rp.sp * 1.5) : 60), b = el("div", hot ? "bl hot big" : "bl"), th = themeOf(r[0]), nm = el("span", "fn");
       const pop = (seenAt[day + r[0]] ||= performance.now()), past = performance.now() - pop;
       if (hot && past < 2400) { b.classList.add("pop"); b.style.animationDelay = `${-past}ms`; }
       nm.append(naver(r[0], r[1]), el("span", tone(r[3]), signed(r[3])));
-      b.append(el("i", "f1", `10초 ${Math.round(r[4])}억`), nm); // 이름 대신 금액을 그대로(12-25 사용자 "그게나은듯")
-      if (th) b.append(tag(th));
-      b.append(el("span", "sub", at5(r[2])));
+      const eok = `10초 ${Math.round(r[4])}억`; // 이름표 대신 금액을 그대로(12-25 사용자 "그게나은듯")
+      // 막 터진 1분은 맨 위에 크게(12-25 사용자 "딱 직관적으로 오? 할수있어야돼"), 그 뒤엔 얇은 한 줄
+      if (hot) {
+        const l2 = el("div", "l2");
+        l2.append(th ? tag(th, true) : el("span"), el("span", "sub", rp ? at5(r[2]) : age < 5 ? "방금" : `${age}초 전`));
+        b.append(nm, el("b", "", eok), l2);
+      } else {
+        b.append(el("i", "f1", eok), nm);
+        if (th) b.append(tag(th));
+        b.append(el("span", "sub", at5(r[2])));
+      }
       return b;
     }));
+    if (L.length && !rp && t - secs(L[0][2]) < 60) document.title = `${L[0][1]} 10초 ${Math.round(L[0][4])}억`; // 다른 창을 보고 있어도 탭에서 보이게
     // 새로 뜨면 한 번 울림(화면을 열 때 이미 떠 있던 것은 안 울림)
     const id = `${rp ? "r" : ""}${day}`, n = all.length;
     if (rung?.id === id && n > rung.n && (!rp || rp.play)) ding(1);
@@ -216,8 +225,8 @@
 
   // 고른 기준을 말로(12-24 사용자 "직관적이어야돼 누가봐도 알수있는")
   const crit = () => {
-    const who = [f.amt && `오늘 ${comma(f.amt)}억 넘게 거래`, f.up && `${f.up}% 넘게 상승`].filter(Boolean).join(", ");
-    $("crit").textContent = `${who ? `${who}한 종목에` : "모든 종목에"} 1초 동안 ${won(f.won)} 넘게 ${f.buy ? "산" : "사고판"} 돈만 보여요`;
+    const who = [f.amt && `오늘 ${comma(f.amt)}억`, f.up && `+${f.up}%`, `1초 ${won(f.won)}`].filter(Boolean).join(", ");
+    $("crit").textContent = `기준: ${who} 넘게 ${f.buy ? "산" : "사고판"} 돈`;
     $("moneyH").textContent = f.buy ? "들어온 돈" : "사고판 돈";
   };
   function draw() {
@@ -236,7 +245,7 @@
     const none = el("tr"), td = el("td", "empty", "아직 들어온 큰돈이 없어요");
     td.colSpan = 4; none.append(td);
     $("list").replaceChildren(...(L.length ? L.map(listRow) : [none]));
-    $("span").textContent = L.length === SHOW ? `최근 ${SHOW}번` : "최근 10분";
+    $("recentN").textContent = L.length ? `방금 들어온 큰돈 ${L.length}번 (마지막 ${L[0][1].slice(0, 2)}:${L[0][1].slice(2, 4)}:${L[0][1].slice(4)})` : "방금 들어온 큰돈";
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
     $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 순위 위의 '10초 몇억' 줄은 오늘 처음으로 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데).";
@@ -378,6 +387,8 @@
     $("rp").hidden = true; $("pause").hidden = false; $("replay").textContent = "▶ 다시보기";
     got = 0; state(); loop().then(loadNews);
   }
+  // 접는 줄은 펼쳐 둔 대로 이 기기에 기억(12-25 사용자 "최대한 컴팩트하게 가야돼" → 처음엔 다 접힘)
+  for (const id of ["card", "recent", "critD"]) { $(id).open = get("open-" + id, "0") === "1"; $(id).addEventListener("toggle", () => set("open-" + id, $(id).open ? "1" : "0")); }
   $("burstOld").ontoggle = () => drawBursts();
   $("replay").onclick = () => (rp ? leave() : enter());
   $("rpPlay").onclick = () => { if (rp.play) { stop(); draw(); } else play(); };

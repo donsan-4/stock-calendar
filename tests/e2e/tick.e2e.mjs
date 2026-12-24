@@ -65,9 +65,10 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
   const { ctx, page, errors, asked } = await open();
   assert.ok(!page.url().includes(KEY));
   assert.equal(await page.textContent("#state"), "실시간");
-  assert.equal(await page.title(), "실시간 돈쏠림");
   assert.deepEqual(await rank(page), ["종목일 4억"]);
-  assert.equal(await page.textContent("#crit"), "오늘 500억 넘게 거래, 5% 넘게 상승한 종목에 1초 동안 3억 넘게 산 돈만 보여요", "처음 값");
+  assert.equal(await page.textContent("#crit"), "기준: 오늘 500억, +5%, 1초 3억 넘게 산 돈", "처음 값");
+  assert.equal(await page.$$eval(".folds details[open]", (x) => x.length), 0, "처음엔 다 접힘"); assert.equal(await page.isVisible("#foot"), false);
+  assert.equal(await page.textContent("#recentN"), "방금 들어온 큰돈 2번 (마지막 10:04:00)");
   await page.click("#crit"); await page.selectOption("#won", "10000");
   await page.selectOption("#amt", "0"); assert.deepEqual(await rank(page), ["종목일 4억"]);
   await page.selectOption("#up", "0");
@@ -92,8 +93,8 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
 
 test("10초 순위, 첫 돈, 성적표", async () => {
   const { ctx, page, errors } = await open();
-  assert.equal(await page.textContent("#firsts"), "10초 16억종목일+5.50%로봇10:04", "10분 안에 처음 터진 종목만");
-  assert.equal(await page.isVisible("#firsts .bl.hot.pop"), true);
+  assert.equal(await page.textContent("#firsts"), "종목일+5.50%10초 16억로봇10초 전", "10분 안에 처음 터진 종목만");
+  assert.equal(await page.isVisible("#firsts .bl.big.pop"), true); assert.equal(await page.title(), "종목일 10초 16억");
   await page.click('[data-r="10s"]'); assert.match(await page.textContent("#rank"), /최근 10초 동안 큰돈/);
   assert.equal(await page.textContent("#cardN"), "오늘 10초 15억 넘은 종목 2개");
   await page.click("#card summary");
@@ -130,7 +131,8 @@ test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌
   assert.deepEqual(await at(sec(10, 3)), ["둘째 5억", "옛종목 2.2억"], "들어온 돈 순");
   assert.equal(await page.isVisible("#rank .news"), false, "아직 안 난 기사는 안 보임");
   assert.deepEqual(await at(sec(10, 0, 40)), ["옛종목 2.2억"], "뒤로 감아도 맞음");
-  assert.equal(await page.textContent("#firsts"), "10초 16억옛종목+9.50%10:00"); assert.equal(await page.isVisible("#card"), false, "다시보기에선 앞일이 보이는 성적표를 숨김");
+  assert.equal(await page.textContent("#firsts"), "옛종목+9.50%10초 16억10:00"); assert.equal(await page.isVisible("#card"), false, "다시보기에선 앞일이 보이는 성적표를 숨김");
+  await at(sec(10, 3)); assert.equal(await page.textContent("#firsts"), "10초 16억옛종목+9.50%10:00", "1분 지나면 얇은 줄"); assert.equal(await page.title(), "실시간 돈쏠림");
   await page.click('[data-r="10s"]'); assert.deepEqual(await at(sec(10, 0, 35)), ["옛종목 2.2억"]); await at(sec(10, 0, 40)); assert.match(await page.textContent("#rank"), /최근 10초/);
   await at(sec(10, 0, 20)); assert.equal(await page.isVisible("#firsts"), false, "뜨기 전에는 안 보임");
   await page.click('[data-r="1"]'); assert.deepEqual(await at(sec(10, 1, 40)), ["둘째 5억"], "최근 1분");
@@ -147,7 +149,6 @@ test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌
   await page.click("#sound"); assert.equal(await page.textContent("#sound"), "소리 켜짐");
   await page.click('[data-r="5"]'); await page.click("#replay"); await page.waitForTimeout(500);
   assert.equal(await page.textContent("#state"), "실시간");
-  assert.equal(await page.title(), "실시간 돈쏠림");
   assert.deepEqual(await rank(page), ["종목일 4억"]);
   assert.equal(await page.isVisible("#rp"), false);
   assert.deepEqual(errors, []);
