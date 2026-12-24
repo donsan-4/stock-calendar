@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="tick.css?v=20261225i" />
+  <link rel="stylesheet" href="tick.css?v=20261225j" />
 </head>
 <body>
   <header class="top">
@@ -31,45 +31,48 @@
       <select id="rpSp" aria-label="빠르기"></select>
     </div>
     <p id="idx" class="idx" hidden></p>
+    <div class="cols">
     <section class="bs">
       <div class="hd"><h2>테마 단위 돈쏠림</h2><details id="burstOld" hidden><summary id="burstOldN"></summary><div id="burstL" class="burstL"></div></details><button id="sound" class="btn" type="button" aria-pressed="false"></button></div>
       <div id="bursts" class="burstL"></div>
     </section>
-    <div class="cols">
-      <section>
+      <section class="ten">
+        <div class="hd"><h2>10초 돈쏠림</h2></div>
+        <ol id="ten" class="rank"></ol>
+      </section>
+      <section class="rk">
         <div class="hd">
-          <h2>큰돈 들어온 종목</h2>
+          <h2>돈쏠린 종목</h2>
           <div class="seg" role="group" aria-label="세는 기간">
-            <button type="button" data-r="10s">10초</button>
             <button type="button" data-r="1">1분</button>
             <button type="button" data-r="5">5분</button>
             <button type="button" data-r="day">오늘</button>
           </div>
         </div>
-        <div id="firsts" class="burstL" hidden></div>
         <ol id="rank" class="rank"></ol>
-        <details id="card" class="crit card" hidden><summary><span id="cardN"></span></summary>
+      </section>
+      <section class="folds">
+        <details id="card" class="card" hidden><summary><span id="cardN"></span></summary>
           <div class="cardHd"><select id="cardDay" aria-label="성적표 날짜"></select><span id="cardS" class="sub"></span></div>
           <table class="list"><thead><tr><th>시각</th><th>종목</th><th>떴을 때</th><th>최고</th><th id="cardE">마감</th></tr></thead><tbody id="cardL"></tbody></table>
         </details>
-    <details class="crit"><summary id="crit"></summary>
-    <div class="filters">
-      <label>종목 대금 <select id="amt"></select></label>
-      <label>등락률 <select id="up"></select></label>
-      <label>1초 금액 <select id="won"></select></label>
-      <label class="chk"><input type="checkbox" id="buy" /> 매수만</label>
-    </div>
-    </details>
+        <details id="recent"><summary><span id="recentN"></span></summary>
+          <table class="list">
+            <thead><tr><th>시각</th><th>종목</th><th>현재가</th><th id="moneyH">들어온 돈</th></tr></thead>
+            <tbody id="list"></tbody>
+          </table>
+        </details>
+        <details id="critD"><summary><span id="crit"></span></summary>
+          <div class="filters">
+            <label>종목 대금 <select id="amt"></select></label>
+            <label>등락률 <select id="up"></select></label>
+            <label>1초 금액 <select id="won"></select></label>
+            <label class="chk"><input type="checkbox" id="buy" /> 매수만</label>
+          </div>
+          <p id="foot" class="foot"></p>
+        </details>
       </section>
-      <section>
-        <div class="hd"><h2>방금 들어온 큰돈</h2><span id="span" class="sub"></span></div>
-        <table class="list">
-          <thead><tr><th>시각</th><th>종목</th><th>현재가</th><th id="moneyH">들어온 돈</th></tr></thead>
-          <tbody id="list"></tbody>
-        </table>
-      </section>
     </div>
-    <p id="foot" class="foot"></p>
   </main>
 
   <script src="data/relay-config.js"></script>
@@ -80,8 +83,8 @@
   <script src="data/themes-recent.js?v=20261208-1"></script>
   <script src="data/themes-long.js?v=20261212-1"></script>
   <script src="radar.js?v=20261224-hot"></script>
-  <script src="theme-color.js?v=20261225i"></script>
-  <script src="tick-theme.js?v=20261225i"></script>
-  <script src="tick.js?v=20261225i"></script>
+  <script src="theme-color.js?v=20261225j"></script>
+  <script src="tick-theme.js?v=20261225j"></script>
+  <script src="tick.js?v=20261225j"></script>
 </body>
 </html>

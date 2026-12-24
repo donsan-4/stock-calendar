@@ -34,16 +34,12 @@ main { max-width: 1120px; margin: 0 auto; padding: 12px 14px calc(32px + env(saf
 .rank { list-style: none; }
 .rank li { display: grid; grid-template-columns: 22px 1fr auto; gap: 0 8px; padding: 9px 12px; }
 .rank li + li { border-top: 1px solid var(--line); }
-.rank .no { color: var(--sub); font-weight: 600; }
 .rank .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 6px; min-width: 0; }
 .rank a { color: inherit; text-decoration: none; }
 .rank .nm > a { font-weight: 700; }
 .rank .cnt { text-align: right; font-weight: 700; white-space: nowrap; }
 .rank .more span { white-space: nowrap; }
 .rank .more { grid-column: 2 / 4; display: flex; justify-content: space-between; gap: 10px; color: var(--sub); font-size: 12.5px; }
-.rank .news { grid-column: 2 / 4; margin-top: 2px; font-size: 12.5px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rank .news b { font-weight: 600; }
-.rank .news a:hover { text-decoration: underline; }
 .empty { padding: 18px 12px; color: var(--sub); text-align: center; }
 .rank .empty { display: block; }
 
@@ -81,14 +77,13 @@ main { max-width: 1120px; margin: 0 auto; padding: 12px 14px calc(32px + env(saf
 .bars i.zero { height: 1px !important; background: var(--line); }
 .bars i:last-child:not(.zero) { background: var(--up); }
 /* 펼치는 줄: 앞서 쏠린 테마, 기준 바꾸기 */
-.bs summary, .crit summary { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 12.5px; line-height: 1.45; word-break: keep-all; cursor: pointer; list-style: none; }
+.bs summary, .folds summary { display: flex; align-items: center; gap: 6px; color: var(--sub); font-size: 12.5px; line-height: 1.45; word-break: keep-all; cursor: pointer; list-style: none; }
 .bs summary { padding: 4px 0; white-space: nowrap; }
 summary::-webkit-details-marker { display: none; }
-.bs summary::after, .crit summary::after { content: ""; flex: none; width: 6px; height: 6px; margin: -3px 3px 0; border: solid currentColor; border-width: 0 1.4px 1.4px 0; transform: rotate(45deg); transition: transform .15s; }
+.bs summary::after, .folds summary::after { content: ""; flex: none; width: 6px; height: 6px; margin: -3px 3px 0; border: solid currentColor; border-width: 0 1.4px 1.4px 0; transform: rotate(45deg); transition: transform .15s; }
 details[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
-.crit { padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; }
-.crit summary { justify-content: space-between; }
-.crit .filters { margin-top: 10px; }
+.folds summary { justify-content: space-between; }
+.folds .filters { margin-top: 10px; }
 .burstL { overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 .bl { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 5px 11px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; }
 button.bl { cursor: pointer; }
@@ -110,13 +105,7 @@ button.bl { cursor: pointer; }
 .rank .more { display: grid; grid-template-columns: 1fr auto minmax(84px, auto); align-items: center; margin-top: 4px; }
 .rank .more > .th { justify-self: start; color: var(--ink); }
 .rank .more > :last-child { text-align: right; }
-.crit { margin-top: 8px; }
 .list td:last-child { font-weight: 700; }
-/* 첫 돈: 오늘 처음 10초 15억을 넘은 종목. 10분 동안만 순위 위에 얇게 */
-#firsts { margin-bottom: 8px; }
-.f1 { flex: none; padding: 1px 6px; border: 1px solid currentColor; border-radius: 999px; color: var(--up); font-size: 11px; font-weight: 700; font-style: normal; line-height: 1.4; }
-.fn { flex: 1; display: flex; gap: 6px; min-width: 0; white-space: nowrap; }
-.fn a { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: inherit; font-weight: 700; text-decoration: none; }
 /* 성적표 */
 .cardHd { display: flex; align-items: center; gap: 10px; margin: 10px 0 8px; }
 .cardHd select { padding: 5px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; }
@@ -129,3 +118,33 @@ button.bl { cursor: pointer; }
 .card .list a { color: inherit; text-decoration: none; }
 .cols .hd h2 { white-space: nowrap; }
 @media (max-width: 380px) { .seg { gap: 4px; } .seg button { padding: 5px 8px; font-size: 12.5px; } }
+/* 접는 줄 묶음: 한 상자에 한 줄씩 */
+.folds { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+.folds details { padding: 8px 12px; }
+.folds details:not([hidden]) ~ details { border-top: 1px solid var(--line); }
+.folds .list { margin-top: 6px; border: 0; border-radius: 0; background: none; }
+.folds .list th:first-child, .folds .list td:first-child { padding-left: 0; }
+.folds .list th:last-child, .folds .list td:last-child { padding-right: 0; }
+.folds .foot { margin: 10px 0 2px; }
+.cols { gap: 14px; margin-top: 0; }
+.bs { margin-bottom: 0; }
+@media (min-width: 860px) { .cols { grid-template: "bs rk" auto "ten rk" auto "folds rk" 1fr / 1fr 1fr; gap: 14px 18px; } .bs { grid-area: bs; } .rk { grid-area: rk; } .ten { grid-area: ten; } .folds { grid-area: folds; } .rk .hd { min-height: 30px; margin-bottom: 5px; } }
+/* 10초 15억을 막 넘은 종목: 색 상자 대신 빨간 점 하나와 금액 색으로만(12-25 사용자 "뭔가 미감상 잘 모르겠어") */
+.rank .no { color: var(--sub); font-weight: 600; }
+#ten li { grid-template-columns: 1fr auto; }
+.rank .more, .rank .cnt small { font-size: 12px; font-weight: 500; color: var(--sub); letter-spacing: 0; }
+/* 테마, 같이 움직이는 종목 수, 세기, 시각 */
+.rank .more { grid-column: 2 / 4; }
+#ten .more { grid-column: 1 / 3; }
+.rank .more.pin { grid-template-columns: auto 1fr auto auto; gap: 8px; }
+.pw { display: inline-grid; grid-template-columns: repeat(4, 9px); gap: 2px; }
+.pw i { height: 7px; border-radius: 1.5px; background: var(--line); }
+.pw .on { background: var(--up); }
+.rank .hot { background: color-mix(in srgb, var(--up) 4%, var(--card)); }
+.rank .hot .cnt { color: var(--up); }
+.rank .hot .nm::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--up); }
+.rank .pop .nm::before { animation: dot .6s var(--past) ease-in-out 4; }
+@keyframes dot { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--up) 22%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .rank .pop .nm::before { animation: none; } }
+.ten .hd { min-height: 26px; margin-bottom: 5px; }
+.rank .empty { padding: 11px 12px; font-size: 13px; }
