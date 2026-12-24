@@ -41,7 +41,7 @@
 
   const day = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), KEY = "sc:thColor";
   let mem = new Map(), memDay = "", now = new Map();
-  const ids = new Map(), scope = { card: [], view: [], more: [] };
+  const ids = new Map(), set = new Map(), scope = { card: [], view: [], more: [] };
   const id = (k) => { if (!ids.has(k)) ids.set(k, ids.size); return ids.get(k); };
   function load() {
     if (memDay === day()) return;
@@ -54,11 +54,11 @@
     for (const s of Object.keys(part)) scope[s] = part[s].map(key);
     const order = [...new Set([...scope.card, ...scope.view, ...scope.more])], before = JSON.stringify([...mem]);
     now = assign(order, mem);
-    const st = document.documentElement.style;
+    const st = document.documentElement.style, put = (k, v) => { if (set.get(k) !== v) { set.set(k, v); st.setProperty(k, v); } }; // 같은 값이면 안 건드림(다시 쓰면 화면 전체 스타일을 다시 계산함)
     for (const k of new Set([...order, ...ids.keys()])) {
       const i = now.get(k);
-      st.setProperty(`--ths${id(k)}`, i == null ? "var(--line-strong)" : SOFT[i]);
-      st.setProperty(`--thd${id(k)}`, i == null ? "var(--line-strong)" : DEEP[i]);
+      put(`--ths${id(k)}`, i == null ? "var(--line-strong)" : SOFT[i]);
+      put(`--thd${id(k)}`, i == null ? "var(--line-strong)" : DEEP[i]);
     }
     if (JSON.stringify([...mem]) !== before) try { localStorage.setItem(KEY, JSON.stringify({ d: memDay, m: [...mem] })); } catch {}
   }
