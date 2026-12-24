@@ -50,9 +50,12 @@ def log(msg):
     print(f"[{dt.datetime.now(KST):%m-%d %H:%M:%S}] {msg}", flush=True)
 
 
+CLOSED = {"2026-12-25", "2026-12-31", "2027-01-01"}      # 평일 휴장일(모을 시세가 없어 낮에도 돌려도 됨)
+
+
 def quiet_time(now):
-    """시세 수집에 방해 안 되는 시간인가(주말, 평일 20:05~다음 날 07:20)"""
-    return now.weekday() >= 5 or not (dt.time(7, 20) <= now.time() < dt.time(20, 5))
+    """시세 수집에 방해 안 되는 시간인가(주말, 휴장일, 평일 20:05~다음 날 07:20)"""
+    return now.weekday() >= 5 or now.strftime("%Y-%m-%d") in CLOSED or not (dt.time(7, 20) <= now.time() < dt.time(20, 5))
 
 
 def is_movers_time(now):
