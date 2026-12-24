@@ -24,28 +24,11 @@
 
   // 고른 기준(이 기기에 기억). 12-24 사용자 "압축해봐, 쓸데없는 잡주 매매하려는 거 아님" → 하루 대금(KRX+NXT) 500억 이상 + 지금 5% 이상인 종목만
   //  (12-04~12-24 장중 기록: 9시 반 5종목, 10시 7종목, 11시 12종목쯤 남음). 1초에 1억 이상. 0 = 안 봄
-  const f = { amt: +get("amt", 500), up: +get("up", 5), m1: +get("m1", 50), won: Math.max(WON[0], +get("won", 10000)), buy: get("buy", "1") === "1", r: get("r", "5") };
+  const f = { amt: +get("amt", 500), up: +get("up", 5), won: Math.max(WON[0], +get("won", 10000)), buy: get("buy", "1") === "1", r: get("r", "5") };
   let ev = [], st = {}, tally = {}, info = {}, day = "", now = 0, end = false, seq = 0, got = 0, fails = 0, paused = false, drawn = 0, dayAt = 0, news = {}, rp = null;
 
   const of = (c) => st[c] || tally[c] || [c, 0, 0, 0];
   const keep = (c) => { const s = of(c); return s[3] >= f.amt && (!f.up || s[2] >= f.up); };
-  // 1분 대금(12-24 사용자 "보통 1분봉에 50-100억 터진 애를 크게 터졌다고 보는 편임"): 매수·매도 합친 그 종목 전체 거래대금.
-  //  줄마다 붙어 온 누적 대금으로 구함. {종목: 고른 기간 안에서 가장 컸던 60초 대금(억)}
-  function minutes() {
-    const by = {}, out = {}, from = now - f.r * 60e3;
-    for (const e of ev) if (e[8] != null) (by[e[2]] ||= []).push(e);
-    for (const [c, L] of Object.entries(by)) {
-      let lo = 0, top = 0;
-      for (const e of L) {
-        while (L[lo][0] < e[0] - 60e3) lo++;
-        if (e[0] > from) top = Math.max(top, e[8] - L[lo][8] + L[lo][5] / 1e4);
-      }
-      out[c] = top;
-    }
-    return out;
-  }
-  let M = {};
-  const hot = (c) => !f.m1 || (M[c] || 0) >= f.m1;
   const pass = (e) => keep(e[2]) && e[5] >= f.won && (!f.buy || e[4] > 0);
 
   // 들어온 돈 순(12-24 사용자 "제일 중요한 건 우린 돈을 쫓는다는 거야"). 최근 1분·5분: 받은 체결을 셈. 오늘: 서버가 금액 칸마다 세어 둔 것을 기준에 맞는 칸만 더함
@@ -57,7 +40,7 @@
       for (const [c, v] of Object.entries(tally)) if (keep(c)) for (const [k, n] of Object.entries(v[4])) {
         if (+k >= w) add(c, n[0], f.buy ? 0 : n[1], n[2] + (f.buy ? 0 : n[3]));
       }
-    } else for (const e of ev) if (hot(e[2]) && !e[6] && e[0] > now - f.r * 60e3 && pass(e)) add(e[2], +(e[4] > 0), +(e[4] < 0), e[5]);
+    } else for (const e of ev) if (!e[6] && e[0] > now - f.r * 60e3 && pass(e)) add(e[2], +(e[4] > 0), +(e[4] < 0), e[5]);
     return Object.values(by).filter((x) => x.buy + x.sell).sort((a, b) => b.amt - a.amt).slice(0, TOP);
   }
 
@@ -72,7 +55,7 @@
     li.append(nm, el("span", "cnt", won(x.amt)));
     const more = el("div", "more");
     const usual = mult == null ? "" : `, 평소의 ${mult >= 10 ? Math.round(mult) : mult}배`;
-    more.append(el("span", "", `${f.r === "day" ? "" : `1분 대금 ${comma(M[x.c] || 0)}억, `}${x.buy + x.sell}번${usual}`));
+    more.append(el("span", "", `${x.buy + x.sell}번${usual}`));
     if (!f.buy) { const s = el("span"); s.append(el("span", "up", `매수 ${x.buy}`), " ", el("span", "dn", `매도 ${x.sell}`)); more.append(s); }
     else more.append(el("span", "", `누적 ${comma(amt)}억`));
     li.append(more);
@@ -111,7 +94,6 @@
 
   function draw() {
     if (paused && !rp) return;
-    M = f.r === "day" ? {} : minutes();
     const R = ranks(), L = ev.filter(pass).slice(-SHOW).reverse();
     const go = rp && rp.play && !calm.matches ? slide() : null;
     $("rank").replaceChildren(...(R.length ? R.map(rankRow) : [el("li", "empty", f.r === "day" ? "오늘 기준을 넘은 체결이 없어요" : `최근 ${f.r}분 동안 기준을 넘은 체결이 없어요`)]));
@@ -122,7 +104,7 @@
     $("list").replaceChildren(...(L.length ? L.map(listRow) : [none]));
     $("span").textContent = L.length === SHOW ? `최근 ${SHOW}건` : "최근 10분";
     drawn = seq;
-    $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 1분 대금은 고른 기간(1분, 5분) 안에서 가장 크게 터진 1분의 거래대금이고 매수와 매도를 합친 값이에요. "오늘"에는 안 걸려요. 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요. 몇 배는 최근 5분 대금을 그 종목이 평소 이 시간대에 터지던 대금과 견준 값이에요.` : "";
+    $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요. 몇 배는 최근 5분 대금을 그 종목이 평소 이 시간대에 터지던 대금과 견준 값이에요.` : "";
   }
 
   function state() {
@@ -256,13 +238,12 @@
   const opts = (id, vals, cur) => vals.forEach(([v, t]) => { const o = el("option", "", t); o.value = v; o.selected = v === cur; $(id).append(o); });
   opts("amt", [[0, "전체"], [300, "300억"], [500, "500억"], [1000, "1,000억"], [1500, "1,500억"], [2000, "2,000억"]], f.amt);
   opts("up", [[0, "전체"], [5, "+5%"], [8, "+8%"], [15, "+15%"]], f.up);
-  opts("m1", [[0, "안 봄"], [30, "30억"], [50, "50억"], [70, "70억"], [100, "100억"]], f.m1);
   opts("won", WON.map((v) => [v, won(v)]), f.won);
   opts("rpSp", [[30, "1초에 30초"], [60, "1초에 1분"], [300, "1초에 5분"], [900, "1초에 15분"]], 300);
   $("rpSp").onchange = (e) => { rp.sp = +e.target.value; set("sp", rp.sp); };
   $("buy").checked = f.buy;
   const seg = () => document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.r === f.r)));
-  for (const id of ["amt", "up", "m1", "won"]) $(id).onchange = (e) => { f[id] = +e.target.value; set(id, f[id]); draw(); };
+  for (const id of ["amt", "up", "won"]) $(id).onchange = (e) => { f[id] = +e.target.value; set(id, f[id]); draw(); };
   $("buy").onchange = (e) => { f.buy = e.target.checked; set("buy", f.buy ? "1" : "0"); draw(); };
   document.querySelectorAll(".seg button").forEach((b) => { b.onclick = () => { f.r = b.dataset.r; set("r", f.r); seg(); draw(); load(); }; });
   $("pause").onclick = () => { paused = !paused; $("pause").setAttribute("aria-pressed", String(paused)); $("pause").textContent = paused ? "계속" : "멈춤"; draw(); state(); };
