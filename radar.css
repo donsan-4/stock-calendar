@@ -377,3 +377,15 @@ a.rd-why:hover { color: var(--text); }
 #rdLive.rl-playing .rd-card.nowhy .rd-bd { grid-row: auto; }
 #rdLive.rl-playing .rd-card > .rd-bd { box-sizing: border-box; height: 162px; overflow: hidden; }
 #rdLive.rl-playing .rl-body { contain: layout style; }
+/* 재생 중 막대는 장면 사이를 이어서 움직임(한 장면 약 0.62초) */
+#rdLive.rl-playing .mx-bar i { transition: flex-grow .62s linear; }
+/* 칸 높이가 정해져 있으니 카드·줄·비중 칸을 따로 배치(숫자 하나 바뀔 때 화면 전체를 다시 계산하지 않게) */
+#rdLive.rl-playing .rd-card { display: block; height: 251px; contain: strict; }
+#rdLive.rl-playing .rd-ls > li, #rdLive.rl-playing .rd-mix { contain: layout style; }
+#rdLive.rl-playing .rd-ls > li:not(.ul) { background: var(--surface); } /* 줄이 자리를 바꿀 때 글자가 겹쳐 비치지 않게 */
+#rdLive.rl-playing.rl-lite .mx-bar i { transition: none; }
+#rdLive .mx-none { color: var(--muted); font-weight: 500; }
+/* 시간 막대 한 줄 수평: 시각·막대·버튼 가운데를 맞추고 눈금은 그 아래(12-24 사용자 "다시보기버튼 수평맞춰봐") */
+#rdLive .rl-time:has(.rl-tk) { padding-bottom: 14px; }
+#rdLive .rl-sw:has(.rl-tk) { padding-bottom: 0; align-items: center; }
+#rdLive .rl-tk { bottom: auto; top: 50%; margin-top: 10px; }
