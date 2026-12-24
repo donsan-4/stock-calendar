@@ -61,6 +61,7 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
   const { ctx, page, errors, asked } = await open();
   assert.ok(!page.url().includes(KEY));
   assert.equal(await page.textContent("#state"), "실시간");
+  assert.equal(await page.title(), "실시간 돈쏠림");
   assert.deepEqual(await rank(page), ["종목일 4억"]);
   assert.equal(await page.textContent("#crit"), "오늘 500억 넘게 거래, 5% 넘게 상승한 종목에 1초 동안 3억 넘게 산 돈만 보여요", "처음 값");
   await page.click("#crit"); await page.selectOption("#won", "10000");
@@ -122,6 +123,7 @@ test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌
   await page.click("#sound"); assert.equal(await page.textContent("#sound"), "소리 켜짐");
   await page.click('[data-r="5"]'); await page.click("#replay"); await page.waitForTimeout(500);
   assert.equal(await page.textContent("#state"), "실시간");
+  assert.equal(await page.title(), "실시간 돈쏠림");
   assert.deepEqual(await rank(page), ["종목일 4억"]);
   assert.equal(await page.isVisible("#rp"), false);
   assert.deepEqual(errors, []);
