@@ -50,10 +50,12 @@ describe("실시간 주도테마 되감기 08:00부터", () => {
     assert.equal(await page.locator("#rdLive .rl-t0").innerText(), "08:00");
     assert.match(await tt(page), /^10:30$/);
     assert.equal(await page.locator("#rdLive .rl-tk button").first().innerText(), "09:00");
-    await seek(page, 1);
+    const mid = await page.evaluate(() => ["#rdLive .rl-t0", "#rdLive .rl-at", "#rdLive .rl-play"].map((q) => { const b = document.querySelector(q).getBoundingClientRect(); return b.top + b.height / 2; }));
+    assert.ok(Math.max(...mid) - Math.min(...mid) <= 1, `시각·막대·버튼 수평이 안 맞음 ${mid}`);
+    await seek(page, 500);
     assert.match(await tt(page), /NXT\s*08:20/);
     assert.match(await page.locator("#rdLive .rd-grid").innerText(), /로봇[\s\S]*가짜종목1/);
-    await seek(page, 0); // 막 열린 시각이라 카드가 없어도 칸은 남아 있어야 다시 밀 수 있음
+    await seek(page, 480); // 막 열린 시각이라 카드가 없어도 칸은 남아 있어야 다시 밀 수 있음
     await page.clock.runFor(130000); await page.waitForTimeout(500);
     assert.match(await tt(page), /08:00/);
     assert.equal(await page.locator("#rdLive .rl-at").isVisible(), true);
@@ -61,16 +63,40 @@ describe("실시간 주도테마 되감기 08:00부터", () => {
     assert.equal((await tt(page)).trim(), "09:00");
     assert.deepEqual(errors, []); await ctx.close();
   });
+  test("네 번째 카드까지 한 화면(360x740): 멈췄을 때도 재생 중에도(12-24 사용자)", async () => {
+    const T = [["로봇", "가"], ["조선", "나"], ["원전", "다"], ["수소", "라"]], th = {}, st = [];
+    T.forEach(([n, c], i) => { for (let k = 0; k < 5; k++) { const nm = `시험${c}${k}`; th[nm] = { th: n, fix: true }; st.push([`9${i}000${k}`, nm, 12 - k, 1500 - i * 200 - k * 50, 14 - k, 2, 1, 10000]); } });
+    const f = { ...krx(DAY), snaps: krx(DAY).snaps.map((x) => ({ ...x, s: st })) };
+    const { ctx, page } = await open({ "themes-auto.json": th, "intraday/kis-latest.json": f, "intraday/kis-tail.json": f, "intraday/kis-pre.json": pre(DAY) });
+    await page.setViewportSize({ width: 360, height: 740 });
+    const over = () => page.evaluate(() => { const r = document.querySelector("#rdLive").getBoundingClientRect(), c = [...document.querySelectorAll("#rdLive .rd-card")].slice(0, 4).map((x) => x.getBoundingClientRect().bottom); return { n: c.length, h: Math.max(...c) - r.top, room: document.querySelector("#tabbar").getBoundingClientRect().top }; });
+    const a = await over(); assert.equal(a.n, 4); assert.ok(a.h <= a.room, `멈춤 ${a.h} > ${a.room}`);
+    await seek(page, 600); await page.locator("#rdLive .rl-play").click(); await page.clock.runFor(300);
+    const b = await over(); assert.equal(b.n, 4); assert.ok(b.h <= b.room, `재생 ${b.h} > ${b.room}`);
+    await ctx.close();
+  });
+  test("다시보기 시계: 자료가 뜸해도 1분씩 고르게 흐름(12-24 사용자 뚝뚝 끊김)", async () => {
+    const { ctx, page } = await open({ "intraday/kis-latest.json": krx(DAY), "intraday/kis-tail.json": krx(DAY), "intraday/kis-pre.json": pre(DAY) });
+    await page.locator("#rdLive .rl-play").click();
+    const seen = [];
+    for (let i = 0; i < 60; i++) { await page.clock.runFor(34); const m = (await tt(page)).match(/(\d\d):(\d\d)/), v = +m[1] * 60 + +m[2]; if (v !== seen.at(-1)) seen.push(v); }
+    const gap = Math.max(...seen.slice(1).map((v, i) => v - seen[i]));
+    assert.ok(seen.length > 15 && gap <= 2, `시계가 한 번에 ${gap}분씩 건너뜀: ${seen}`);
+    await ctx.close();
+  });
   test("다시보기: 08:00부터 흐르고, 멈추면 그 자리, 다시 누르면 이어져서 끝나면 실시간으로 돌아와 새 자료를 받음", async () => {
     const { ctx, page, errors } = await open({ "intraday/kis-latest.json": krx(DAY), "intraday/kis-tail.json": krx(DAY), "intraday/kis-pre.json": pre(DAY) });
     const btn = page.locator("#rdLive .rl-play");
     assert.equal(await btn.innerText(), "▶ 다시보기");
     await btn.click(); await page.waitForTimeout(200);
-    assert.match(await tt(page), /08:00/); assert.equal(await btn.innerText(), "■ 멈춤");
+    assert.match(await tt(page), /08:0[0-5]/); assert.equal(await btn.innerText(), "■ 멈춤"); // 시계가 1분씩 흐르므로 누른 직후 몇 분은 지나 있음
     await page.clock.runFor(2600);
-    const t1 = await tt(page); assert.match(t1, /08:(20|40)/);
-    await btn.click(); await page.clock.runFor(10000);
+    await btn.click(); // 누르는 사이에도 재생은 흐르므로 멈춘 뒤의 시각을 기준으로 봄
+    const t1 = await tt(page); assert.match(t1, /08:(20|40)/); assert.equal(await btn.innerText(), "▶ 다시보기");
+    await page.clock.runFor(10000);
     assert.equal(await tt(page), t1, "멈췄는데 계속 흐름");
+    const shown = await page.locator("#rdLive .rd-grid").innerText(); await seek(page, 495); await seek(page, t1.includes("08:20") ? 500 : 520);
+    assert.equal(await page.locator("#rdLive .rd-grid").innerText(), shown, "멈춘 화면 숫자가 그 시각 실제 값과 다름(움직이던 중간 값이 남음)");
     await btn.click(); await page.waitForTimeout(100);
     assert.equal(await tt(page), t1, "멈춘 자리에서 안 이어짐");
     const more = krx(DAY); more.snaps.push({ ...more.snaps.at(-1), t: "10:31" });
@@ -114,7 +140,7 @@ describe("실시간 주도테마 되감기 08:00부터", () => {
   test("다시보기 중 다른 탭에 갔다 와도, 막대를 직접 밀어도 엉키지 않음", async () => {
     const { ctx, page, errors } = await open({ "intraday/kis-latest.json": krx(DAY), "intraday/kis-tail.json": krx(DAY), "intraday/kis-pre.json": pre(DAY) });
     const btn = page.locator("#rdLive .rl-play");
-    await btn.click(); await page.waitForTimeout(100); await seek(page, 5);
+    await btn.click(); await page.waitForTimeout(100); await seek(page, 575);
     assert.equal(await btn.innerText(), "▶ 다시보기"); await page.clock.runFor(5000);
     assert.equal((await tt(page)).trim(), "09:30");
     await btn.click();

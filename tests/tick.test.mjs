@@ -1,0 +1,90 @@
+// 순간체결 급증(tick.html): 열쇠 없이는 아무것도 안 나감, 체결이 빠지거나 겹치지 않고 이어짐, 서버·중계·화면이 같은 값을 씀
+import { test, describe, before } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { register } from "node:module";
+
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n) { return s === "cloudflare:workers" ? { url: "data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }", shortCircuit: true, format: "module" } : n(s, c); }`));
+const py = (...a) => execFileSync("python3", ["-B", new URL("./tick_book.py", import.meta.url).pathname, ...a], { encoding: "utf8" }).trim();
+const store = new Map();
+const env = { DATA_TOKEN: "secret" };
+let relay, tick, hub, PY;
+const call = (path, key, o = {}) => relay.fetch(new Request(`https://r/v1/tick/${path}`, { ...o, headers: { Origin: "https://donsan.kr", ...(key ? { Authorization: `Bearer ${key}` } : {}) } }), env, { waitUntil() {} });
+const push = (b, key = PY.push) => call("push", key, { method: "POST", body: JSON.stringify({ day: "2026-12-28", now: 1e6, end: false, ev: [], st: {}, info: {}, ...b }) });
+const get = async (since = 0, more = "") => (await call(`get?since=${since}${more}`, PY.view)).json();
+const newHub = () => new tick.TickHub({ blockConcurrencyWhile: (f) => f(), storage: { get: async (k) => structuredClone(store.get(k)), put: async (k, v) => void store.set(k, structuredClone(v)), delete: async (k) => store.delete(k) } }, env);
+
+before(async () => {
+  PY = JSON.parse(py("info"));
+  relay = (await import("../relay/src/index.js")).default;
+  tick = await import("../relay/src/tick.js");
+  hub = newHub();
+  env.TICK = { idFromName: (n) => n, get: () => hub };
+});
+
+test("고르고 세는 규칙(파이썬)", () => assert.match(py(), /(^|\n)ok$/));
+test("금액·수량 칸이 서버와 화면에서 같음", () => {
+  const js = readFileSync(new URL("../tick.js", import.meta.url), "utf8");
+  const arr = (n) => JSON.parse(new RegExp(`const ${n} = (\\[[^\\]]+\\])`).exec(js)[1]);
+  assert.deepEqual(arr("WON"), PY.won); assert.deepEqual(arr("QTY"), PY.qty);
+});
+
+describe("잠금", () => {
+  test("열쇠가 없거나 틀리거나 서로 바뀌면 401", async () => {
+    for (const k of [null, "x", PY.push, PY.view.slice(0, -1), PY.view + "0"]) assert.equal((await call("get", k)).status, 401);
+    for (const k of [null, PY.view]) assert.equal((await push({}, k)).status, 401);
+    assert.equal((await call("get", PY.view)).status, 200);
+  });
+  test("시크릿이 없으면 빈 열쇠로도 안 열림", async () => {
+    env.DATA_TOKEN = "";
+    assert.equal((await call("get", PY.view)).status, 503);
+    env.DATA_TOKEN = "secret";
+  });
+  test("브라우저 사전 확인: 열쇠 머리글 허용, 우리 화면 주소만", async () => {
+    const r = await relay.fetch(new Request("https://r/v1/tick/get", { method: "OPTIONS", headers: { Origin: "https://evil.example" } }), env, {});
+    assert.equal(r.status, 204); assert.match(r.headers.get("Access-Control-Allow-Headers"), /Authorization/); assert.equal(r.headers.get("Access-Control-Allow-Origin"), "https://donsan.kr");
+  });
+});
+
+describe("이어 받기", () => {
+  const e = (n) => [n, "100000", "A", 1000, 10000, 1000, 0];
+  test("겹쳐 보내도 한 번만, since 뒤만", async () => {
+    assert.deepEqual(await (await push({ ev: [e(999001), e(999002)], tally: { A: ["가", 1, 1, 1, {}] } })).json(), { seq: 999002 });
+    await push({ ev: [e(999002), e(999003)] });
+    const j = await get();
+    assert.deepEqual(j.ev.map((x) => x[0]), [999001, 999002, 999003]); assert.ok(!j.tally);
+    assert.deepEqual((await get(999002, "&day=1")).ev.map((x) => x[0]), [999003]);
+    assert.ok((await get(0, "&day=1")).tally.A);
+  });
+  test("10분 지난 체결은 버리고, 꺼졌다 켜져도 마지막 화면이 남음", async () => {
+    await push({ now: 999002 + 600e3, ev: [], end: true });
+    assert.deepEqual((await get()).ev.map((x) => x[0]), [999002, 999003]);
+    hub = newHub(); await new Promise((r) => setTimeout(r));
+    assert.equal((await get()).seq, 999003);
+  });
+  test("새 날이면 비움", async () => {
+    await push({ day: "2026-12-29", now: 9e7, ev: [e(9e7)] });
+    assert.deepEqual((await get()).ev.map((x) => x[0]), [9e7]);
+  });
+});
+
+describe("다시보기 조각", () => {
+  const put = (d, p, body = "gz", key = PY.push) => call(`part?d=${d}&p=${p}`, key, { method: "POST", body });
+  test("서버만 올리고 열쇠로만 받음, 같은 이름은 덮어씀", async () => {
+    assert.equal((await put("2026-12-24", "0900", "a")).status, 200);
+    assert.equal((await put("2026-12-24", "0900", "abc")).status, 200);
+    for (const k of [null, PY.view]) assert.equal((await put("2026-12-24", "0930", "x", k)).status, 401);
+    for (const path of ["days", "part?d=2026-12-24&p=0900"]) for (const k of [null, PY.push]) assert.equal((await call(path, k)).status, 401);
+    assert.deepEqual(await (await call("days", PY.view)).json(), { "2026-12-24": { "0900": 3 } });
+    assert.equal(await (await call("part?d=2026-12-24&p=0900", PY.view)).text(), "abc");
+    assert.equal((await call("part?d=2026-12-24&p=0930", PY.view)).status, 404);
+    assert.equal((await put("../x", "0900")).status, 400); assert.equal((await put("2026-12-24", "0910")).status, 400);
+    assert.equal((await put("2026-12-24", "0900", "x".repeat(2e6))).status, 413);
+  });
+  test("60일만 보관", async () => {
+    for (let i = 0; i < 61; i++) await put(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10), "0900");
+    const days = Object.keys(await (await call("days", PY.view)).json()).sort();
+    assert.equal(days.length, 60); assert.equal(days[0], "2027-01-02"); assert.ok(!store.has("p:2026-12-24:0900") && !store.has("p:2027-01-01:0900"));
+  });
+});

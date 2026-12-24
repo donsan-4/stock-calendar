@@ -368,12 +368,57 @@ a.rd-why:hover { color: var(--text); }
 @media (max-width: 380px) { #rdLive .rd-card .rd-ls .p:has(em) ~ .db { display: none; } }
 #rdLive .rd-h .sum:empty { display: none; }
 /* 다시보기 버튼(12-24): 실시간 주도주 칸의 버튼과 같은 모양 */
-#rdLive .rl-play { flex: none; padding: 5px 10px; border: 0; border-radius: 99px; background: var(--solid); color: var(--on-solid); font: inherit; font-family: var(--font, inherit); font-size: 12px; font-weight: 800; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+#rdLive .rl-play { flex: none; position: relative; height: 20px; padding: 0 8px; border: 0; border-radius: 99px; background: var(--line); color: var(--text); font: inherit; font-family: var(--font, inherit); font-size: 11px; font-weight: 800; line-height: 20px; white-space: nowrap; cursor: pointer; }
+#rdLive .rl-play::after { content: ""; position: absolute; inset: -10px -6px; } /* 버튼은 작아도(12-24 사용자) 누르는 자리는 넓게 */
 /* 재생 중엔 칸 높이를 고정해 카드가 위아래로 안 밀리게(12-24): 비중 범례는 3개(두 줄 자리), 재료 3줄 자리, 종목 3줄 자리 */
 #rdLive.rl-playing .rd-mix { box-sizing: border-box; height: var(--mh, auto); min-height: 88px; overflow: hidden; }
 #rdLive.rl-playing .mx-lg { padding-right: 0; }
-#rdLive.rl-playing .mx-lg > span:nth-child(n + 4), #rdLive.rl-playing .rl-btns, #rdLive.rl-playing .mx-tl { display: none; }
+#rdLive.rl-playing .mx-lg > span:nth-child(n + 4):not([data-hot]), #rdLive.rl-playing .rl-btns, #rdLive.rl-playing .mx-tl { display: none; }
 #rdLive.rl-playing .rd-card > .rd-why, #rdLive.rl-playing .rd-card.nowhy > .rd-why0 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; box-sizing: border-box; height: 48px; }
 #rdLive.rl-playing .rd-card.nowhy .rd-bd { grid-row: auto; }
 #rdLive.rl-playing .rd-card > .rd-bd { box-sizing: border-box; height: 162px; overflow: hidden; }
 #rdLive.rl-playing .rl-body { contain: layout style; }
+/* 재생 중 막대는 장면 사이를 이어서 움직임(한 장면 약 0.62초) */
+#rdLive.rl-playing .mx-bar i { transition: flex-grow .62s linear; }
+/* 칸 높이가 정해져 있으니 카드·줄·비중 칸을 따로 배치(숫자 하나 바뀔 때 화면 전체를 다시 계산하지 않게) */
+#rdLive.rl-playing .rd-card { display: block; height: 251px; contain: strict; }
+#rdLive.rl-playing .rd-ls > li, #rdLive.rl-playing .rd-mix { contain: layout style; }
+#rdLive.rl-playing .rd-ls > li:not(.ul) { background: var(--surface); } /* 줄이 자리를 바꿀 때 글자가 겹쳐 비치지 않게 */
+#rdLive.rl-playing.rl-lite .mx-bar i { transition: none; }
+#rdLive .mx-none { color: var(--muted); font-weight: 500; }
+/* 시간 막대 한 줄 수평: 시각·막대·버튼 가운데를 맞추고 눈금은 그 아래(12-24 사용자 "다시보기버튼 수평맞춰봐") */
+#rdLive .rl-time:has(.rl-tk) { padding-bottom: 14px; }
+#rdLive .rl-sw:has(.rl-tk) { padding-bottom: 0; align-items: center; }
+#rdLive .rl-tk { bottom: auto; top: 50%; margin-top: 10px; }
+/* 재생 중 비중 줄은 늘 두 줄: 30분 돈 1위가 4번째 뒤면 3번째 대신 보여 줌 */
+#rdLive.rl-playing .mx-lg { gap: 4px 10px; }
+#rdLive.rl-playing .mx-lg:has(> [data-hot]:nth-child(n + 4)) > span:nth-child(3) { display: none; }
+#rdLive.rl-playing .mx-bar { flex: none; }
+@media (max-width: 374px) { #rdLive.rl-playing .mx-lg { gap: 5px 7px; font-size: 11.5px; letter-spacing: -0.03em; } #rdLive.rl-playing .mx-lg span { gap: 4px; } #rdLive.rl-playing .mx-lg [data-hot]::after { font-size: 9px; } }
+/* 최근 30분 돈 1위 표시(12-24 사용자 카드 승인): 그 카드가 화면 아래에 있어도 보이게 맨 위 비중 줄에도 같이. 카드는 왼쪽 아래 작은 글씨. 종목이 3개 이하라 넘김 점이 없는 카드는 그만큼만 자리를 둠 */
+#rdLive .rd-card { position: relative; }
+#rdLive .rd-card.hot30::after { content: "30분 돈 1위"; position: absolute; left: 12px; bottom: 6px; font-size: 10px; font-weight: 800; line-height: 1.3; letter-spacing: -0.03em; color: var(--brand, #a8202f); pointer-events: none; }
+#rdLive .mx-lg [data-hot]::after { content: "30분 돈 1위"; margin-left: -1px; font-size: 10px; font-weight: 800; letter-spacing: -0.03em; color: var(--brand, #a8202f); }
+#rdLive .rd-card.hot30:not(:has(.rl-dots)) { padding-bottom: 22px; }
+/* 네 번째 카드까지 한 화면(12-24 사용자 "네번째 카드까지 한화면으로 봤을 때 시장을 전체를 조감할 수 있느냐"): 폰에서 글씨는 그대로 두고 사이 여백만 줄임 */
+@media (max-width: 720px) {
+  #rdLive .rl-h { margin-bottom: 6px; }
+  #rdLive .rl-pay { margin: 0 4px 2px; line-height: 1.3; }
+  #rdLive .rl-time { margin: 0 6px 6px; }
+  #rdLive .rd-mix { margin-bottom: 7px; padding: 9px 14px 8px; }
+  #rdLive .mx-bar { margin-bottom: 6px; }
+  #rdLive .rd-grid { gap: 6px 8px; }
+  #rdLive .rd-why:not(.rd-why0) { margin-top: 5px; line-height: 1.28; }
+  #rdLive .rd-card { padding-bottom: 2px; }
+  #rdLive .rl-dots button { height: 11px; }
+  #rdLive .rd-card.hot30::after { bottom: 2px; }
+  #rdLive.rl-playing .rd-mix { min-height: 72px; }
+  #rdLive .rd-ls li { padding-top: 4px; padding-bottom: 4px; }
+  /* 비중 줄은 멈춰 있을 때도 두 줄: 앞 3개 + 30분 돈 1위(나머지는 막대로) */
+  #rdLive .mx-lg > span:nth-child(n + 4):not([data-hot]), #rdLive .mx-lg:has(> [data-hot]:nth-child(n + 4)) > span:nth-child(3) { display: none; }
+  #rdLive .mx-lg { gap: 4px 10px; }
+  #rdLive.rl-playing .rd-card { height: 230px; }
+  #rdLive.rl-playing .rd-card > .rd-why, #rdLive.rl-playing .rd-card.nowhy > .rd-why0 { height: 47px; }
+  #rdLive.rl-playing .rd-card > .rd-bd { height: 148px; }
+}
+@media (max-width: 374px) { #rdLive .rd-why:not(.rd-why0) { letter-spacing: -0.055em; } } /* 좁은 폰에서 재료 줄이 네 줄로 넘쳐 넷째 카드가 밀리지 않게(글은 자르지 않음) */

@@ -23,3 +23,11 @@ test("카드는 여섯 종목까지, 가로로 늘리는 카드는 없음", () =
   assert.equal(compact([c("로봇", 2), ...Array.from({ length: 9 }, (_, i) => c("테마" + i, 1))], [], []).at(-1).stocks.length, 6);
   assert.ok(!/rd-card\.(wide|one)/.test(read("radar.css")));
 });
+
+test("반도체 대형주는 테마 네 장 뒤 개별이슈 옆, 앞 네 자리가 비면 다음 테마로 채움(12-24 사용자)", () => {
+  const M = { ...c("반도체 대형주", 4), mega: true };
+  const T = ["로봇", "보안", "AI", "우주", "수소", "조선"].map((n) => c(n, 2));
+  assert.deepEqual(show([...T.slice(0, 3), c("제논", 1), M], [], T), ["로봇", "보안", "AI", "우주", "반도체 대형주", "개별이슈(제논0:제논)"]);
+  assert.deepEqual(show([...T.slice(0, 4), M], [], T), ["로봇", "보안", "AI", "우주", "수소", "반도체 대형주"]);
+  assert.deepEqual(show([...T.slice(0, 2), c("제논", 1), M], [], T.slice(0, 2)), ["로봇", "보안", "반도체 대형주", "개별이슈(제논0:제논)"]);
+});

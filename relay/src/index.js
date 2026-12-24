@@ -10,6 +10,7 @@
  *               + "p":{"movers-data":"<sha>"} = 비공개 저장소 번호(시세 원자료, MD_SERVE=1 일 때만) → 파일은 /v1/md/<sha>/<경로> (relay/src/md.js)
  *   /v1/md/…, /v1/ls/… → 시세 원자료 비공개 중계(donsan.kr 화면에서 온 요청만) — relay/src/md.js 맨 위 설명
  *   /v1/status  → 컨트롤타워 점검 결과(대·중·소 초록·노랑·빨강) — relay/src/watch.js, 화면 donsan.kr/admin.html. 5분마다 예약 실행(scheduled)이 점검·텔레 알림
+ *   /v1/tick/…  → 순간체결 급증(사장님 혼자 보는 tick.html, 열쇠 필요) — relay/src/tick.js
  *   /v1/push/…  → 푸시 알림(아이폰 앱 APNs + 웹·안드로이드 Web Push) — relay/src/push.js 맨 위 설명
  * 앞으로 같은 자리에 붙일 것(예약): /v1/me(회원), /v1/sub(유료 확인). 경로 앞 /v1 은 앱과의 약속이라 바꾸지 말 것.
  *
@@ -20,7 +21,8 @@ import { PushHub, verifyGithub } from "./push.js";
 import { mdOn, mdServe, privHead, usHub } from "./md.js";
 import { fromGit, fromApi } from "./gh.js";
 import { Watch, scheduledWatch, statusRoute, noteVisit } from "./watch.js";
-export { PushHub, Watch };
+import { TickHub, tickRoute } from "./tick.js";
+export { PushHub, Watch, TickHub };
 
 const FRESH_MS = 5000; // 이 시간 안엔 GitHub 에 다시 안 물음(이 지역 서버 안에서 공유)
 const STALE_MAX = 10 * 60e3; // GitHub 가 안 될 때 옛 값을 줄 수 있는 최대 나이
@@ -108,8 +110,9 @@ async function push(req, env, pathname) {
 
 export default {
   async fetch(req, env, ctx) {
-    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const { pathname } = new URL(req.url);
+    if (pathname.startsWith("/v1/tick/")) return tickRoute(req, env, pathname); // 잠긴 칸: 허용 머리글이 달라 OPTIONS 도 거기서 답함
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     noteVisit(req, env, ctx, pathname === "/v1/head"); // 컨트롤타워 '지금 접속'·'오늘 중계 요청'(기다리지 않음)
     if (pathname.startsWith("/v1/push/")) return push(req, env, pathname);
     if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "method" }, 405);
