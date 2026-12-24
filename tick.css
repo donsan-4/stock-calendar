@@ -83,6 +83,11 @@ main { max-width: 1120px; margin: 0 auto; padding: 12px 14px calc(32px + env(saf
 .burst li a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; font-weight: 600; text-decoration: none; }
 .burst li span { font-size: 13px; }
 .burst li b { text-align: right; font-weight: 600; }
+.flow { display: flex; align-items: flex-end; gap: 12px; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); color: var(--sub); font-size: 12.5px; white-space: nowrap; }
+.flow b { color: var(--ink); }
+.bars { flex: 1; display: grid; grid-template-columns: repeat(10, 1fr); align-items: end; gap: 3px; height: 30px; box-shadow: 0 1px 0 var(--line); }
+.bars i { border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--sub) 38%, var(--card)); }
+.burst.hot .bars i:last-child { background: var(--up); }
 /* 지금 쏠리는 묶음: 얇은 빨강 테두리와 옅은 바탕, 금액만 한 단계 크게 */
 .burst.hot { border-color: color-mix(in srgb, var(--up) 50%, var(--line)); background: color-mix(in srgb, var(--up) 3%, var(--card)); }
 .burst.hot .bt b { font-size: 19px; color: var(--up); }
