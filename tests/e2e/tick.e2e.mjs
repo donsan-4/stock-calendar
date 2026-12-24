@@ -59,6 +59,7 @@ async function open({ hash = `#k=${KEY}`, shape = {}, first = [], cards = {} } =
   return { ctx, page, errors, asked };
 }
 const rank = (page) => page.$$eval("#rank li", (a) => a.map((x) => `${x.querySelector(".nm a")?.textContent} ${x.querySelector(".cnt")?.textContent}`));
+const ten = (page) => page.$$eval("#ten li:not(.empty)", (a) => a.map((x) => `${x.querySelector(".nm a").textContent} ${x.querySelector(".cnt").textContent}`));
 const list = (page) => page.$$eval("#list tr", (a) => a.length);
 
 test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지워짐", async () => {
@@ -93,9 +94,8 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
 
 test("10초 순위, 첫 돈, 성적표", async () => {
   const { ctx, page, errors } = await open({ first: FIRST, cards: CARDS });
-  assert.deepEqual(await rank(page), ["종목일 10초 34억"], "10분 안에 처음 터진 종목은 맨 위에 한 번만");
-  assert.match(await page.textContent("#rank li"), /^종목일\+5\.50%10초 34억로봇이 종목만\d+초 전$/); assert.equal(await page.isVisible("#rank .hot.pop"), true); assert.equal(await page.getAttribute("#rank .pw", "title"), "세기 2/4"); assert.equal(await page.title(), "종목일 10초 34억");
-  await page.click('[data-r="10s"]'); assert.deepEqual(await rank(page), ["종목일 10초 34억"], "10초로 봐도 그대로");
+  assert.deepEqual(await ten(page), ["종목일 10초 34억"], "10분 안에 처음 터진 종목만"); assert.deepEqual(await page.$$eval("main h2", (a) => a.map((x) => x.textContent)), ["테마 단위 돈쏠림", "10초 돈쏠림", "돈쏠린 종목"], "사용자가 정한 순서");
+  assert.match(await page.textContent("#ten li"), /^종목일\+5\.50%10초 34억로봇이 종목만\d+초 전$/); assert.equal(await page.isVisible("#ten .hot.pop"), true); assert.equal(await page.getAttribute("#ten .pw", "title"), "세기 2/4"); assert.equal(await page.title(), "종목일 10초 34억");
   assert.equal(await page.textContent("#cardN"), "오늘 10초 15억 넘은 종목 2개");
   await page.click("#card summary");
   const rows = () => page.$$eval("#cardL tr", (a) => a.map((x) => [...x.children].map((y) => y.textContent).join(" ")));
@@ -105,10 +105,10 @@ test("10초 순위, 첫 돈, 성적표", async () => {
   assert.deepEqual(await rows(), ["10:00 옛종목 +9.5% +12.3%10:40 -1.5%"]); assert.equal(await page.textContent("#cardE"), "마감");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await page.click('[data-r="5"]'); await page.click("#replay"); await page.waitForTimeout(800); // 다시보기
-  const at = async (t) => { await page.$eval("#rpAt", (x, v) => { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); }, t); return rank(page); };
+  const at = async (t) => { await page.$eval("#rpAt", (x, v) => { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); }, t); return ten(page); };
   assert.ok(!(await at(36020)).some((x) => x.includes("10초")), "뜨기 전에는 안 보임"); assert.equal(await page.isVisible("#card"), false, "앞일이 보이는 성적표를 숨김");
-  assert.deepEqual(await at(36040), ["옛종목 10초 16억"]); assert.equal(await page.isVisible("#rank .hot"), true);
-  assert.deepEqual(await at(36180), ["옛종목 10초 31억", "둘째 5억"], "1분이 지나도 같은 자리에"); assert.equal(await page.isVisible("#rank .hot"), false);
+  assert.deepEqual(await at(36040), ["옛종목 10초 16억"]); assert.equal(await page.isVisible("#ten .hot"), true);
+  assert.deepEqual(await at(36180), ["옛종목 10초 31억"], "1분이 지나도 같은 자리에"); assert.equal(await page.isVisible("#ten .hot"), false);
   assert.equal((await at(36700)).some((x) => x.includes("10초")), false, "10분 뒤 내려감");
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -136,7 +136,6 @@ test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌
   assert.deepEqual(await at(sec(9, 11)), ["undefined undefined"], "대금이 아직 300억");
   assert.deepEqual(await at(sec(10, 3)), ["둘째 5억", "옛종목 2.2억"], "들어온 돈 순");
   assert.deepEqual(await at(sec(10, 0, 40)), ["옛종목 2.2억"], "뒤로 감아도 맞음");
-  await page.click('[data-r="10s"]'); assert.deepEqual(await at(sec(10, 0, 35)), ["옛종목 2.2억"]); await at(sec(10, 0, 41)); assert.match(await page.textContent("#rank"), /최근 10초/);
   await page.click('[data-r="1"]'); assert.deepEqual(await at(sec(10, 1, 40)), ["둘째 5억"], "최근 1분");
   await page.click('[data-r="day"]');
   assert.deepEqual(await at(sec(10, 30)), ["옛종목 5.4억", "둘째 5억"]);

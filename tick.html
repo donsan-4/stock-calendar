@@ -32,11 +32,18 @@
     </div>
     <p id="idx" class="idx" hidden></p>
     <div class="cols">
+    <section class="bs">
+      <div class="hd"><h2>테마 단위 돈쏠림</h2><details id="burstOld" hidden><summary id="burstOldN"></summary><div id="burstL" class="burstL"></div></details><button id="sound" class="btn" type="button" aria-pressed="false"></button></div>
+      <div id="bursts" class="burstL"></div>
+    </section>
+      <section class="ten">
+        <div class="hd"><h2>10초 돈쏠림</h2></div>
+        <ol id="ten" class="rank"></ol>
+      </section>
       <section class="rk">
         <div class="hd">
-          <h2>큰돈 들어온 종목</h2>
+          <h2>돈쏠린 종목</h2>
           <div class="seg" role="group" aria-label="세는 기간">
-            <button type="button" data-r="10s">10초</button>
             <button type="button" data-r="1">1분</button>
             <button type="button" data-r="5">5분</button>
             <button type="button" data-r="day">오늘</button>
@@ -44,10 +51,6 @@
         </div>
         <ol id="rank" class="rank"></ol>
       </section>
-    <section class="bs">
-      <div class="hd"><h2>테마 단위 돈쏠림</h2><details id="burstOld" hidden><summary id="burstOldN"></summary><div id="burstL" class="burstL"></div></details><button id="sound" class="btn" type="button" aria-pressed="false"></button></div>
-      <div id="bursts" class="burstL"></div>
-    </section>
       <section class="folds">
         <details id="card" class="card" hidden><summary><span id="cardN"></span></summary>
           <div class="cardHd"><select id="cardDay" aria-label="성적표 날짜"></select><span id="cardS" class="sub"></span></div>

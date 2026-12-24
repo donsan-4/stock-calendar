@@ -128,20 +128,23 @@ button.bl { cursor: pointer; }
 .folds .foot { margin: 10px 0 2px; }
 .cols { gap: 14px; margin-top: 0; }
 .bs { margin-bottom: 0; }
-@media (min-width: 860px) { .cols { grid-template: "rk bs" auto "rk folds" 1fr / 1fr 1fr; gap: 14px 18px; } .bs { grid-area: bs; } .rk { grid-area: rk; } .folds { grid-area: folds; } .rk .hd { min-height: 30px; margin-bottom: 5px; } }
+@media (min-width: 860px) { .cols { grid-template: "bs rk" auto "ten rk" auto "folds rk" 1fr / 1fr 1fr; gap: 14px 18px; } .bs { grid-area: bs; } .rk { grid-area: rk; } .ten { grid-area: ten; } .folds { grid-area: folds; } .rk .hd { min-height: 30px; margin-bottom: 5px; } }
 /* 10초 15억을 막 넘은 종목: 색 상자 대신 빨간 점 하나와 금액 색으로만(12-25 사용자 "뭔가 미감상 잘 모르겠어") */
-.rank li { grid-template-columns: 1fr auto; }
+.rank .no { color: var(--sub); font-weight: 600; }
+#ten li { grid-template-columns: 1fr auto; }
 .rank .more, .rank .cnt small { font-size: 12px; font-weight: 500; color: var(--sub); letter-spacing: 0; }
 /* 테마, 같이 움직이는 종목 수, 세기, 시각 */
-.rank .more { grid-column: 1 / 3; }
+.rank .more { grid-column: 2 / 4; }
+#ten .more { grid-column: 1 / 3; }
 .rank .more.pin { grid-template-columns: auto 1fr auto auto; gap: 8px; }
 .pw { display: inline-grid; grid-template-columns: repeat(4, 9px); gap: 2px; }
 .pw i { height: 7px; border-radius: 1.5px; background: var(--line); }
 .pw .on { background: var(--up); }
-.idx .now { margin-right: 10px; font-weight: 600; color: var(--ink); }
 .rank .hot { background: color-mix(in srgb, var(--up) 4%, var(--card)); }
 .rank .hot .cnt { color: var(--up); }
 .rank .hot .nm::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--up); }
 .rank .pop .nm::before { animation: dot .6s var(--past) ease-in-out 4; }
 @keyframes dot { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--up) 22%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .rank .pop .nm::before { animation: none; } }
+.ten .hd { min-height: 26px; margin-bottom: 5px; }
+.rank .empty { padding: 11px 12px; font-size: 13px; }

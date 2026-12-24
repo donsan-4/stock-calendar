@@ -26,6 +26,7 @@
   // 고른 기준(이 기기에 기억). 12-24 사용자 "압축해봐, 쓸데없는 잡주 매매하려는 거 아님" → 하루 대금(KRX+NXT) 500억 이상 + 지금 5% 이상인 종목만
   //  (12-04~12-24 장중 기록: 9시 반 5종목, 10시 7종목, 11시 12종목쯤 남음). 1초에 3억 이상(12-24 정규장 5분에 가운데 3줄, 1억이면 16줄). 0 = 안 봄
   const f = { amt: +get("amt", 500), up: +get("up", 5), won: Math.max(WON[0], +get("won", 30000)), buy: get("buy", "1") === "1", r: get("r", "5") };
+  if (!["1", "5", "day"].includes(f.r)) f.r = "5";
   let ev = [], st = {}, tally = {}, info = {}, day = "", now = 0, end = false, seq = 0, got = 0, fails = 0, paused = false, drawn = 0, dayAt = 0, names = null, rp = null, first = [], cards = null, rung = null;
 
   const of = (c) => st[c] || tally[c] || [c, 0, 0, 0];
@@ -106,7 +107,7 @@
   const at5 = (t) => `${t.slice(0, 2)}:${t.slice(2, 4)}`;
   const firsts = () => (rp ? (cards?.[day] || []).filter((r) => secs(r[2]) <= rp.t) : first);
   const nowSec = () => (now ? secs(clock(now).slice(11, 19).replace(/:/g, "")) : 0);
-  // 최근 10분 안에 뜬 종목은 순위 위에 같은 크기로, 새 것부터(12-25 사용자 "지금처럼하면 아래 비에이치는 묻히잖아")
+  // 최근 10분 안에 뜬 종목은 모두 같은 크기로, 새 것부터(12-25 사용자 "지금처럼하면 아래 비에이치는 묻히잖아")
   const pins = () => { const t = nowSec(); return firsts().filter((r) => t - secs(r[2]) < FRESH).slice(-PINS).reverse(); };
   function drawFirst(L) {
     const all = firsts(), t = nowSec();
@@ -145,9 +146,6 @@
   async function loadCards() { try { cards = await (await ask("cards")).json(); } catch { cards ||= {}; return; } draw(); }
 
   // 들어온 돈 순(12-24 사용자 "제일 중요한 건 우린 돈을 쫓는다는 거야"). 최근 1분·5분: 받은 체결을 셈. 오늘: 서버가 금액 칸마다 세어 둔 것을 기준에 맞는 칸만 더함
-  //  10초(12-25 사용자)는 새 체결이 없어도 시간이 가면 빠지게, 받은 뒤 흐른 시간까지 더해서 봄
-  const SPANS = { "10s": [10e3, "10초"], 1: [60e3, "1분"], 5: [300e3, "5분"] };
-  const clockNow = () => (rp || end ? now : now + lag * 1000 + (Date.now() - got));
   function ranks() {
     const by = {};
     const add = (c, buy, sell, amt) => { const x = (by[c] ||= { c, buy: 0, sell: 0, amt: 0 }); x.buy += buy; x.sell += sell; x.amt += amt; };
@@ -156,8 +154,8 @@
       for (const [c, v] of Object.entries(tally)) if (keep(c)) for (const [k, n] of Object.entries(v[4])) {
         if (+k >= w) add(c, n[0], f.buy ? 0 : n[1], n[2] + (f.buy ? 0 : n[3]));
       }
-    } else for (const e of ev) if (!e[6] && e[0] > (f.r === "10s" ? clockNow() : now) - SPANS[f.r][0] && pass(e)) add(e[2], +(e[4] > 0), +(e[4] < 0), e[5]);
-    return Object.values(by).filter((x) => x.buy + x.sell).sort((a, b) => b.amt - a.amt);
+    } else for (const e of ev) if (!e[6] && e[0] > now - f.r * 60e3 && pass(e)) add(e[2], +(e[4] > 0), +(e[4] < 0), e[5]);
+    return Object.values(by).filter((x) => x.buy + x.sell).sort((a, b) => b.amt - a.amt).slice(0, TOP);
   }
 
   // x.r = 최근 10분 안에 10초 15억을 넘은 종목의 첫 돈 줄. 금액 자리에 이름표 대신 "10초 22억"을 그대로(12-25 사용자 "그게나은듯"), 막 터진 1분은 빨간 점
@@ -172,7 +170,7 @@
   }
   // 시황인지 그 종목만인지: 최근 10분에 큰 매수가 들어온 같은 테마 종목 수
   const mates = (th) => { const m = {}; for (const e of ev) if (!e[6] && e[4] > 0 && e[5] >= 30000 && e[0] > now - KEEP) m[e[2]] ??= themeOf(e[2]) === th; return Object.values(m).filter(Boolean).length; };
-  function rankRow(x) {
+  function rankRow(x, i) {
     const [name, , rate, amt] = st[x.c] || tally[x.c] || (x.r ? [x.r[1], 0, x.r[3], x.r[5]] : of(x.c));
     const li = el("li"), age = x.r ? nowSec() - secs(x.r[2]) : 0;
     li.dataset.c = x.c;
@@ -181,6 +179,7 @@
       li.className = past < 2400 ? "hot pop" : "hot";
       li.style.setProperty("--past", `${-past}ms`);
     }
+    if (!x.r) li.append(el("span", "no", i + 1));
     const nm = el("span", "nm"), th = themeOf(x.c);
     nm.append(naver(x.c, name), el("span", tone(rate), signed(rate)));
     const cnt = el("span", "cnt", x.r ? ` ${best(x.r)}억` : won(x.amt));
@@ -226,15 +225,16 @@
   };
   function draw() {
     if (paused && !rp) return;
-    const P = pins(), pin = new Set(P.map((r) => r[0])), R = [...P.map((r) => ({ c: r[0], r })), ...ranks().filter((x) => !pin.has(x.c)).slice(0, Math.max(2, TOP - P.length))], L = ev.filter(pass).slice(-SHOW).reverse();
+    const P = pins(), R = ranks(), L = ev.filter(pass).slice(-SHOW).reverse();
     const go = rp && rp.play && !calm.matches ? slide() : null;
     const lead = (names && now && names.themes(nowHm())) || []; // 색 자리를 실시간 주도테마 카드와 같은 순서로 받아야 같은 색이 됨
     ThemeColor.show({ card: lead.slice(0, 6), view: [...new Set([...bursts.all.slice(-12).reverse().map((g) => g.th), ...R.map((x) => themeOf(x.c)).filter(Boolean)])], more: lead });
     drawBursts(); drawFirst(P);
     const ix = names && now ? names.index(nowHm()) : null; // 12-24 사용자: 돈 들어온 종목 + 시황 + 지수 좋을 때
     $("idx").hidden = !ix;
-    if (ix) $("idx").replaceChildren(...(lead[0] ? [tag(lead[0]), el("span", "now", "시황")] : []), ...["코스피", "코스닥"].flatMap((n, i) => [el("span", "", n), el("b", tone(ix[i]), signed(ix[i]))]));
-    $("rank").replaceChildren(...(R.length ? R.map(rankRow) : [el("li", "empty", f.r === "day" ? "오늘 큰돈 들어온 종목이 없어요" : `최근 ${SPANS[f.r][1]} 동안 큰돈 들어온 종목이 없어요`)]));
+    if (ix) $("idx").replaceChildren(...["코스피", "코스닥"].flatMap((n, i) => [el("span", "", n), el("b", tone(ix[i]), signed(ix[i]))]));
+    $("ten").replaceChildren(...(P.length ? P.map((r) => rankRow({ c: r[0], r })) : [el("li", "empty", "최근 10분 동안 10초에 15억 넘게 몰린 종목이 없어요")]));
+    $("rank").replaceChildren(...(R.length ? R.map(rankRow) : [el("li", "empty", f.r === "day" ? "오늘 돈쏠린 종목이 없어요" : `최근 ${f.r}분 동안 돈쏠린 종목이 없어요`)]));
     if (go) go();
     if (rp) $("rank").style.minHeight = rp.play ? `${(rp.h = Math.max(rp.h, $("rank").offsetHeight))}px` : ""; // 재생 중 아래 칸이 들썩이지 않게
     const none = el("tr"), td = el("td", "empty", "아직 들어온 큰돈이 없어요");
@@ -243,7 +243,7 @@
     $("recentN").textContent = L.length ? `방금 들어온 큰돈 ${L.length}번 (마지막 ${L[0][1].slice(0, 2)}:${L[0][1].slice(2, 4)}:${L[0][1].slice(4)})` : "방금 들어온 큰돈";
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
-    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 순위 위의 '10초 몇억' 줄은 오늘 처음으로 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데).";
+    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 오늘 처음으로 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 10분 동안 보임). 금액은 뜬 뒤 가장 셌던 10초이고, 빨간 칸은 그 세기예요(15억, 30억, 50억, 100억에서 한 칸씩).";
   }
 
   function state() {
