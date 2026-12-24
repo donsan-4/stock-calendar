@@ -24,10 +24,10 @@ before(async () => {
 });
 
 test("고르고 세는 규칙(파이썬)", () => assert.match(py(), /(^|\n)ok$/));
-test("금액·수량 칸이 서버와 화면에서 같음", () => {
+test("금액 칸이 서버와 화면에서 같음", () => {
   const js = readFileSync(new URL("../tick.js", import.meta.url), "utf8");
   const arr = (n) => JSON.parse(new RegExp(`const ${n} = (\\[[^\\]]+\\])`).exec(js)[1]);
-  assert.deepEqual(arr("WON"), PY.won); assert.deepEqual(arr("QTY"), PY.qty);
+  assert.deepEqual(arr("WON"), PY.won);
 });
 
 describe("잠금", () => {

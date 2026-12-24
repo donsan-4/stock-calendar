@@ -7,15 +7,14 @@ import { serve } from "./server.mjs";
 
 const KEY = "ab".repeat(32), T0 = new Date("2026-12-28T10:05:00+09:00").getTime();
 const ev = [
-  [T0 - 400e3, "095820", "900001", 10000, 40000, 40000, 0], // 5분 넘음
-  [T0 - 60e3, "100400", "900001", 10100, 40000, 40400, 0],
-  [T0 - 50e3, "100410", "900002", 2000, 12000, 2400, 0], // 1만 주만 넘음
-  [T0 - 40e3, "100420", "900002", 2010, 15000, 3015, 0],
-  [T0 - 30e3, "100430", "900002", 2000, -20000, 4000, 0], // 매도
-  [T0 - 20e3, "100440", "900003", 50000, 1200, 6000, 0], // 6천만원, 기본 기준엔 못 미침
+  [T0 - 400e3, "095820", "900001", 10000, 40000, 40000, 0, 5, 700], // 5분 넘음
+  [T0 - 60e3, "100400", "900001", 10100, 40000, 40400, 0, 5.5, 812],
+  [T0 - 50e3, "100410", "900002", 2000, 60000, 12000, 0, -2, 90],
+  [T0 - 40e3, "100420", "900002", 2010, 75000, 15075, 0, -2.1, 92],
+  [T0 - 30e3, "100430", "900002", 2000, -100000, 20000, 0, -2.1, 95], // 매도
 ];
 const st = { 900001: ["종목일", 10100, 5.5, 812, 3.4], 900002: ["종목이", 2010, -2.1, 95, 21.3], 900003: ["종목삼", 50000, 0, 300, null] };
-const tally = { 900001: ["종목일", 10100, 5.5, 812, { 34: [9, 2, 360000, 80000] }], 900002: ["종목이", 2010, -2.1, 95, { "02": [2, 0, 5400, 0], "03": [0, 1, 0, 4000] }] };
+const tally = { 900001: ["종목일", 10100, 5.5, 812, { 2: [9, 2, 360000, 80000] }], 900002: ["종목이", 2010, -2.1, 95, { 1: [2, 0, 27075, 0] }] };
 // 다시보기: 09:10 은 아직 300억이라 기준 밖, 10:00:30 부터 뜸
 const PARTS = {
   "0900": { names: { 900009: "옛종목", 900008: "둘째" }, est: ["900009"], ev: [["091000", "900009", 1000, 200000, 20000, 0, 6.1, 300]] },
@@ -62,20 +61,18 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
   assert.equal(await page.textContent("#state"), "실시간");
   assert.deepEqual(await rank(page), ["종목일 4억"], "처음 값: 대금 500억, 5%, 한 건 1억");
   await page.selectOption("#amt", "0"); assert.deepEqual(await rank(page), ["종목일 4억"]);
-  await page.selectOption("#up", "0"); await page.selectOption("#qty", "10000"); await page.selectOption("#won", "30000");
-  assert.deepEqual(await rank(page), ["종목일 4억", "종목이 5,415만"]);
+  await page.selectOption("#up", "0");
+  assert.deepEqual(await rank(page), ["종목일 4억", "종목이 2.7억"]);
   assert.match(await page.textContent("#rank li:nth-child(2)"), /2번, 평소의 21배.*로봇 \[특징주\] 종목이 <b>강세<\/b>/);
   assert.equal(await list(page), 4);
-  await page.selectOption("#won", "5000");
-  assert.deepEqual(await rank(page), ["종목일 4억", "종목삼 6,000만", "종목이 5,415만"]);
-  await page.selectOption("#won", "30000"); await page.uncheck("#buy");
-  assert.deepEqual(await rank(page), ["종목일 4억", "종목이 9,415만"]);
-  await page.selectOption("#qty", "0");
+  await page.uncheck("#buy");
+  assert.deepEqual(await rank(page), ["종목이 4.7억", "종목일 4억"]);
+  await page.selectOption("#won", "30000");
   assert.deepEqual(await rank(page), ["종목일 4억"]);
   await page.click('[data-r="day"]'); await page.waitForTimeout(300);
   assert.deepEqual(await rank(page), ["종목일 44억"]);
-  await page.selectOption("#qty", "20000"); // 금액 3억 또는 2만 주
-  assert.deepEqual(await rank(page), ["종목일 44억", "종목이 4,000만"]);
+  await page.selectOption("#won", "10000");
+  assert.deepEqual(await rank(page), ["종목일 44억", "종목이 2.7억"]);
   assert.ok(asked.some((q) => q.includes(`since=${ev.at(-1)[0]}`)), "두 번째부터는 새 것만");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.deepEqual(errors, []);
