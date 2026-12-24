@@ -55,6 +55,12 @@
       this.ts = (this.file?.snaps || []).filter((x) => x.s?.length).map((x) => x.t);
       return this;
     }
+    // 그 시각 지수 등락률 [코스피, 코스닥] 또는 null
+    index(hm) {
+      let v = null;
+      for (const x of this.file?.snaps || []) if (x.t > hm) break; else if (x.idx?.KOSPI && x.idx.KOSDAQ) v = [x.idx.KOSPI[1], x.idx.KOSDAQ[1]];
+      return v;
+    }
     // 'HH:MM' 까지의 기록으로 본 테마들: { all: 종목 → 테마, no: 테마 → 몇 위 }
     view(hm) {
       if (!this.file || !this.ts.length) return null;

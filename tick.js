@@ -168,6 +168,9 @@
     const go = rp && rp.play && !calm.matches ? slide() : null;
     ThemeColor.show({ card: [...new Set(bursts.all.slice(-12).reverse().map((g) => g.th))].slice(0, 6), view: [...new Set(R.map((x) => themeOf(x.c)).filter(Boolean))] });
     drawBursts();
+    const ix = names && now ? names.index(nowHm()) : null; // 12-24 사용자: 돈 들어온 종목 + 시황 + 지수 좋을 때
+    $("idx").hidden = !ix;
+    if (ix) $("idx").replaceChildren(...["코스피", "코스닥"].flatMap((n, i) => [el("span", "", n), el("b", tone(ix[i]), signed(ix[i]))]));
     $("rank").replaceChildren(...(R.length ? R.map(rankRow) : [el("li", "empty", f.r === "day" ? "오늘 큰돈 들어온 종목이 없어요" : `최근 ${f.r}분 동안 큰돈 들어온 종목이 없어요`)]));
     if (go) go();
     if (rp) $("rank").style.minHeight = rp.play ? `${(rp.h = Math.max(rp.h, $("rank").offsetHeight))}px` : ""; // 재생 중 아래 칸이 들썩이지 않게
