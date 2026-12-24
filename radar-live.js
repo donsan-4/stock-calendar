@@ -210,16 +210,16 @@
       try { if (it) do r = it.next(); while (!r.done && performance.now() - s < 25); } catch (e) { r = { done: true, value: [] }; }
       if (!r.done) { setTimeout(step, 0); return; }
       ALC = { key, all: r.value || [] }; ALJ = null;
-      const re = () => { if (busy) { setTimeout(re, 200); return; } if (ALC.key !== key) return; html = compose(); paint(); };
+      const re = () => { if (busy || playing) { setTimeout(re, 200); return; } if (ALC.key !== key) return; html = compose(); paint(); };
       re();
     };
     setTimeout(step, 0);
   }
   // 돈 비중 막대(12-08 사용자 "이건 왜 없어졌나"): radar.html과 같은 막대+범례, 개별이슈는 회색
   function mix(R) {
-    const tl = tline(R); if (!tl) setTC(R.themes.map((t) => t.name)); // 색 번호는 지난 시각 테마까지 한 번에 정해 위·아래 막대·카드 색을 맞춤
+    const tl = playing ? "" : tline(R); if (!tl) setTC(R.themes.map((t) => t.name)); // 색 번호는 지난 시각 테마까지 한 번에 정해 위·아래 막대·카드 색을 맞춤
     const solo = R.solo.reduce((a, x) => a + x.amt, 0), tot = R.themes.reduce((a, t) => a + t.sum, 0) + solo;
-    if (!tot) return "";
+    if (!tot) return playing ? `<div class="rd-mix card"></div>` : ""; // 다시보기 첫 장면(08:00)엔 테마가 아직 없어도 자리는 둠
     return `<div class="rd-mix card"><div class="mx-bar">${R.themes.map((t, i) => `<i style="flex:${t.sum};--tc:${tc(t.name)}"></i>`).join("")}${solo ? `<i class="etc" style="flex:${solo}"></i>` : ""}</div>`
       + `<div class="mx-lg">${R.themes.slice(0, 5).map((t, i) => `<span style="--tc:${tc(t.name)}"><i></i>${esc(t.name)} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
       + (tl && tlOpen ? tl : "")
@@ -407,7 +407,7 @@
     maxSum = Math.max(0, ...cards.filter((t) => !t.mega && !t.etc).map((t) => t.sum || 0));
     SHOWN = cards.map((t) => t.name); // 막대·범례·카드 색을 한 번에 정하게 mix보다 먼저
     return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${cards.map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15% <span class="rd-e9-key">밑줄</span> 9:15 이전 800억+15%</p>`
- + (at ? "" : watch(R, [...base, ...cards])) + alertsHtml(FILE, NEWS, at);
+ + (at ? "" : watch(R, [...base, ...cards])) + (playing ? "" : alertsHtml(FILE, NEWS, at));
   }
   // 지난 날짜 되감기(12-08 스레드 독자 "과거 날짜들 시간대별로 확인은 힘들까요?" → 사용자 "이것도 되냐"):
   //  movers-data intraday에 날짜별 장중 파일(kis-날짜.json·날짜.json, 15:20 이후 저장)이 있는 날만. 12-03부터(12-05 없음)
@@ -510,55 +510,77 @@
     const sl = document.querySelector("#rdLive .rl-at"); if (!sl) return;
     const i = +k.dataset.i; sl.value = i < 0 ? sl.max : i;
     if (!hintSeen()) { try { localStorage.setItem("sc:rlHint", "1"); } catch (err) {} document.querySelector("#rdLive .rl-hint")?.remove(); }
-    stopPlay(); slEl = sl; seek();
+    stopPlay(+sl.value); slEl = sl; seek();
   });
   // 되감기: 손가락 따라 input이 연달아 와도 화면은 한 프레임에 한 번만 다시 그림
   let slRaf = 0, slEl = null;
   document.addEventListener("input", (e) => {
     const sl = e.target.closest?.("#rdLive .rl-at"); if (!sl || !FILE) return;
     if (!hintSeen()) { try { localStorage.setItem("sc:rlHint", "1"); } catch (err) {} document.querySelector("#rdLive .rl-hint")?.remove(); }
-    stopPlay(); slEl = sl; if (!slRaf) slRaf = requestAnimationFrame(seek);
+    stopPlay(+sl.value); slEl = sl; if (!slRaf) slRaf = requestAnimationFrame(seek);
   });
   // 다시보기(12-24 사용자 "실시간주도테마쪽도 다시보기 넣으면 어떨까", "실시간주도주 리플레이 속도로"): 08:00부터 흐르고 끝나면 실시간(맨 끝)으로
   //  속도는 race-page.js frame()과 같음: 정규장 1초에 15분, 15:30 뒤 40분, 1위 테마가 바뀌면 1.2초 멈춤(하루 약 40초)
   //  시각과 막대는 부드럽게, 카드는 5분(15:30 뒤 15분)마다만 다시 그려 덜 정신없게. 되감아 둔 시각이나 멈춘 자리에서 누르면 거기서 이어짐
   let playT = 0;
   const playLabel = () => { const p = document.querySelector("#rdLive .rl-play"); if (p) p.textContent = PLAY_LB[+playing]; };
-  function stopPlay() {
+  function stopPlay(to) { // to: 막대를 직접 밀었거나 눈금을 누른 자리(그 자리로 감)
     if (!playing) return;
-    playing = false; clearTimeout(playT); playLabel();
-    const b = document.getElementById("rdLive"), bd = b?.querySelector(".rl-body");
-    if (bd) { if (atIdx >= 0) seek(); bd.style.minHeight = ""; html = b.innerHTML; }
+    playing = false; cancelAnimationFrame(playT); playLabel();
+    const b = document.getElementById("rdLive"), bd = b?.querySelector(".rl-body"), sl = b?.querySelector(".rl-at");
+    b?.classList.remove("rl-playing"); if (sl) { sl.step = "1"; if (atIdx >= 0) { sl.value = atIdx; slEl = sl; } }
+    if (sl && to != null) sl.value = Math.round(to);
+    if (bd) { if (atIdx >= 0 && to == null) seek(); bd.style.height = ""; html = b.innerHTML; }
   }
   function startPlay() {
     const b = document.getElementById("rdLive"), bd = b?.querySelector(".rl-body"); if (!bd || !FILE) return;
     if (!hintSeen()) { try { localStorage.setItem("sc:rlHint", "1"); } catch (err) {} b.querySelector(".rl-hint")?.remove(); }
-    const ts = times(), last = ts.length - 1, end = hmM(ts[last]); let H = bd.offsetHeight; // 카드 수가 달라져도 아래 칸이 들썩이지 않게 높이를 잡아 둠
-    let i = atIdx < 0 ? 0 : atIdx, pm = hmM(ts[i]), drawn = -99, top = "", prev = 0, hold = 0.6;
-    playing = true; playLabel();
+    const ts = times(), last = ts.length - 1, end = hmM(ts[last]); let H = bd.offsetHeight;
+    const MH = b.querySelector(".rd-mix")?.offsetHeight || 0; // 재생 중엔 비중 막대 칸·재료 줄·종목 칸 높이를 고정(radar.css .rl-playing, 12-24 사용자 "너무 밀리는 느낌")
+    b.style.setProperty("--mh", `${MH}px`); b.classList.add("rl-playing"); // 카드 수가 달라져도 아래 칸이 들썩이지 않게 높이를 잡아 둠
+    // 렉 줄이기(12-24 사용자 "너무 렉이 있거나 하면 안돼"): 다음 장면은 미리 다른 프레임에서 계산(next)해 두고, 그릴 때는 바뀐 칸만 갈아 끼움
+    const start = atIdx < 0 ? 0 : atIdx, idxAt = (m) => { let k = start; while (k < last && hmM(ts[k + 1]) <= m) k++; return k; };
+    let i = start, pm = hmM(ts[i]), nextM = pm, next = null, shown = -1, top = "", prev = 0, hold = 0.6;
+    const make = (m) => { const k = idxAt(m), R = window.Radar.build(FILE, window, NEWS, ts[k]); atIdx = k; const t = document.createElement("template"); t.innerHTML = R ? body(R, ts[k]) : ""; return { m, t }; };
+    playing = true; atIdx = i; playLabel(); html = b.innerHTML;
     const step = () => {
       if (!playing) return;
       const box = document.getElementById("rdLive"), sl = box?.querySelector(".rl-at");
       if (!sl) { playing = false; atIdx = -1; html = ""; return; } // 다른 탭으로 감: 돌아오면 실시간
+      if (sl.step !== "any") { box.classList.add("rl-playing"); sl.step = "any"; } // 손잡이는 스냅샷 사이도 부드럽게
       const now = Date.now(), dt = Math.min(0.3, (now - (prev || now)) / 1000); prev = now;
       if (!document.hidden) { if (hold > 0) hold -= dt; else pm += dt * (pm > 930 ? 40 : 15); }
-      if (pm >= end) { sl.value = last; slEl = sl; seek(); stopPlay(); render(); return; } // 끝 = 실시간, 그동안 쌓인 새 자료도 바로 받음
+      if (pm >= end) { sl.step = "1"; sl.value = last; slEl = sl; seek(); stopPlay(); render(); return; } // 끝 = 실시간, 그동안 쌓인 새 자료도 바로 받음
       while (i < last && hmM(ts[i + 1]) <= pm) i++;
-      if (+sl.value !== i || drawn < 0) {
-        sl.value = i; slEl = sl;
-        const full = drawn < 0 || pm - drawn >= (pm > 930 ? 15 : 5);
-        if (full) {
-          drawn = pm; seek();
-          const nb = box.querySelector(".rl-body"); H = Math.max(H, nb.offsetHeight); nb.style.minHeight = `${H}px`;
-          const t = box.querySelector(".rd-card.top")?.dataset.th || "";
-          if (top && t !== top) hold = 1.2;
-          top = t;
-        } else { atIdx = i; box.querySelector(".rl-tt").innerHTML = ttl({ t: ts[i] }); tkOn(box); }
-        html = box.innerHTML;
-      }
-      playT = setTimeout(step, 66);
+      if (pm >= nextM) {
+        const bd = box.querySelector(".rl-body"), n = next?.m === nextM ? next : make(nextM); next = null;
+        patch(bd, n.t.content);
+        const h = bd.scrollHeight; if (h > H) H = h; bd.style.height = `${H}px`;
+        const t = bd.querySelector(".rd-card.top")?.dataset.th || "";
+        if (top && t !== top) hold = 1.2;
+        top = t; while (nextM <= pm) nextM += nextM >= 930 ? 15 : 5;
+      } else if (!next && nextM < end) next = make(nextM);
+      atIdx = i;
+      if (i !== shown) { shown = i; box.querySelector(".rl-tt").innerHTML = ttl({ t: ts[i] }); box.querySelector(".rl-dot").hidden = true; tkOn(box); }
+      const a = hmM(ts[i]), z = i < last ? hmM(ts[i + 1]) : a; sl.value = i + (z > a ? Math.min(0.99, (pm - a) / (z - a)) : 0);
+      playT = requestAnimationFrame(step);
     };
     step();
+  }
+  // 새 장면에서 달라진 부분만 바꿈(같은 카드·같은 종목 줄은 그대로 둬서 다시 그리는 양을 줄임)
+  function patch(a, b) {
+    const A = [...a.childNodes], B = [...b.childNodes];
+    B.forEach((y, k) => {
+      const x = A[k];
+      if (!x) a.append(y);
+      else if (x.isEqualNode(y)) return;
+      else if (x.nodeType === 1 && y.nodeType === 1 && x.tagName === y.tagName && x.childNodes.length && y.childNodes.length) {
+        for (const { name } of [...x.attributes]) if (!y.hasAttribute(name)) x.removeAttribute(name);
+        for (const { name, value } of [...y.attributes]) if (x.getAttribute(name) !== value) x.setAttribute(name, value);
+        patch(x, y);
+      } else x.replaceWith(y);
+    });
+    A.slice(B.length).forEach((x) => x.remove());
   }
   document.addEventListener("click", (e) => { if (e.target.closest?.("#rdLive .rl-play")) playing ? stopPlay() : startPlay(); });
   function seek() {
@@ -577,6 +599,7 @@
   const pgKey = (pg) => pg.closest(".rd-card")?.querySelector(".rd-h b")?.textContent || "";
   const paint = () => {
     const b = document.getElementById("rdLive"); if (!b) return;
+    if (playing && b.querySelector(".rl-at")) return; // 다시보기 중엔 startPlay가 그림
     if (html) {
       if (b.innerHTML !== html) {
         const keep = new Map([...b.querySelectorAll(".rl-pg")].filter((x) => x.scrollLeft > 0).map((x) => [pgKey(x), x.scrollLeft / (x.clientWidth || 1)]));
