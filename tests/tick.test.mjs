@@ -89,7 +89,7 @@ describe("다시보기 조각", () => {
   });
 });
 
-describe("테마째 터짐(tick-theme.js)", () => {
+describe("테마 단위 돈쏠림(tick-theme.js)", () => {
   const TH = { a: "로봇", b: "로봇", c: "보안", d: null };
   let Bursts;
   before(async () => { globalThis.window = {}; await import("../tick-theme.js"); Bursts = window.TickTheme.Bursts; delete globalThis.window; });

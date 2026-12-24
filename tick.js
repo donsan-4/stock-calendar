@@ -1,7 +1,7 @@
 /* 순간체결 급증(tick.html) — 사장님 혼자 보는 화면. 자료는 중계 서버 /v1/tick/get(relay/src/tick.js), 수집은 server/kiwoom/src/donsan_tick.py
  * 텔레그램으로 받은 링크(#k=열쇠)로 한 번 열면 이 기기에 열쇠를 적어 두고 주소에서는 지움. 화면 파일은 공개지만 자료는 열쇠가 있어야 옴
  * 다시보기(12-24 사용자 "이것도 리플레이 넣으면"): 하루치 30분 조각(/v1/tick/part)을 받아 그 시각까지의 체결만으로 같은 화면을 그림
- * 테마 이름과 '테마째 터짐'(12-24 사용자 "테마째 터지는거")은 tick-theme.js
+ * 테마 이름과 '테마 단위 돈쏠림'(12-24 사용자 "테마째 터지는거")은 tick-theme.js
  * 줄 하나 = 같은 1초에 같은 쪽으로 체결된 돈(큰 주문도 잘게 쪼개져 체결돼서 합침). 값 목록은 donsan_tick.py WON_STEPS 와 같아야 함(시험이 견줌) */
 (() => {
   const WON = [10000, 30000, 50000, 100000, 300000]; // 만원
@@ -67,10 +67,10 @@
       return b;
     };
     const old = L.slice(2);
-    $("bursts").replaceChildren(...(L.length ? L.slice(0, 2).map(card) : [el("p", "empty", names ? "아직 같은 테마 종목이 같이 터진 때가 없어요" : "테마를 불러오는 중")]));
+    $("bursts").replaceChildren(...(L.length ? L.slice(0, 2).map(card) : [el("p", "empty", names ? "아직 한 테마에 돈이 쏠린 때가 없어요" : "테마를 불러오는 중")]));
     $("burstN").textContent = L.length ? `${rp ? "이 시각까지" : "화면을 연 뒤"} ${L.length}번` : "";
     $("burstOld").hidden = !old.length;
-    $("burstOldN").textContent = `앞서 터진 테마 ${old.length}번`;
+    $("burstOldN").textContent = `앞서 돈 쏠린 테마 ${old.length}번`;
     if ($("burstOld").open || !old.length) $("burstL").replaceChildren(...old.map(line));
   }
 
@@ -150,7 +150,7 @@
     $("span").textContent = L.length === SHOW ? `최근 ${SHOW}건` : "최근 10분";
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요. 몇 배는 최근 5분 대금을 그 종목이 평소 이 시간대에 터지던 대금과 견준 값이에요.` : "";
-    $("foot").textContent += " 테마째 터짐은 같은 테마 종목 두 개 이상이 30초 안에 같이 터진 때예요. 10초 동안 큰 매수가 3억 넘게, 그 종목의 직전 10분 흐름보다 5배 넘게 들어오면 터진 걸로 봐요. 이 칸은 위에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요.";
+    $("foot").textContent += " 테마 단위 돈쏠림은 같은 테마 종목 두 개 이상에 30초 안에 같이 큰돈이 들어온 때예요. 10초 동안 큰 매수가 3억 넘게, 그 종목의 직전 10분 흐름보다 5배 넘게 들어오면 큰돈으로 봐요. 이 칸은 위에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요.";
   }
 
   function state() {
@@ -187,7 +187,7 @@
     state();
     return true;
   }
-  // 테마와 기사(실시간은 1분마다 새로). 테마를 처음 받으면 받아 둔 체결로 테마째 터짐을 다시 셈
+  // 테마와 기사(실시간은 1분마다 새로). 테마를 처음 받으면 받아 둔 체결로 테마 단위 돈쏠림을 다시 셈
   async function loadNews() {
     const d = day, me = rp;
     if (!d) return;
