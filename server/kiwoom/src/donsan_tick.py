@@ -9,8 +9,8 @@
 하는 일 (평일 07:50~20:00 계속 켜 둠, cron 이 매분 살아 있나 보고 죽었으면 다시 켬)
   1) 볼 종목 고르기(20초마다): 실시간 조회순위, 거래량 급증(ka10023), 등락률·대금 상위(intraday 가 이미 받아 둔 파일), 오늘 기사 난 종목
      키움 실시간은 한 번에 등록할 수 있는 종목 수에 한도가 있어 CAP 개까지만. 거절당하면 줄여서 계속
-  2) 키움 웹소켓 0B(주식체결)를 KRX+NXT 통합(_AL)으로 받아 체결 한 건이 기준을 넘으면 한 줄 기록
-     기준(화면에서 더 좁힐 수 있는 가장 넓은 값): 5천만원 이상, 또는 5천 주 이상이면서 1천만원 이상
+  2) 키움 웹소켓 0B(주식체결)를 KRX+NXT 통합(_AL)으로 받아, 같은 1초에 같은 쪽(매수/매도)으로 체결된 돈을 합쳐 1억이 넘으면 한 줄 기록
+     왜 합치나(12-24 장중을 1틱봉으로 되받아 확인): 큰 주문도 잘게 쪼개져 체결됨. 비에이치는 하루 3,000억이 25만 번(평균 120만원)이라 체결 한 건 기준으로는 돈을 거의 다 놓침
   3) 2초마다 중계 서버로 보냄. 다시보기용 기록은 30분 조각으로 2분마다 같은 잠긴 칸에 올림(post_part). 하루 기록은 kiwoom_data/tick/날짜.jsonl, 끝나면 비공개 저장소 tick/날짜.jsonl.gz
 기존 시세 수집을 방해하지 않게: 웹소켓은 이 작업만 씀, 조회 호출은 초당 1번 이하, 토큰은 kwrun.py 로 같이 씀.
 """
@@ -28,10 +28,9 @@ RELAY = os.environ.get("DS_RELAY", "https://donsan-relay.donsan.workers.dev")
 PAGE = "https://donsan.kr/tick.html"
 WD = os.path.join(C.OUT, "tick")
 CAP, GROUP = 200, 100          # 한 번에 보는 종목 수, 등록 한 묶음
+EV_MAX = 10_000                # 최근 10분치(relay/src/tick.js KEEP_N 과 같게)
 KEEP_SEC = 600                 # 목록에서 빠져도 이만큼은 계속 봄
-MIN_WON, MIN_QTY, MIN_QTY_WON = 50_000_000, 5_000, 10_000_000
-WON_STEPS = [5000, 10000, 30000, 50000, 100000, 300000]   # 만원. tick.js 와 같은 값이어야 함
-QTY_STEPS = [5000, 10000, 20000, 30000]                   # 주. tick.js 와 같은 값이어야 함
+WON_STEPS = [10000, 30000, 50000, 100000, 300000]   # 1초 금액, 만원. 첫 칸이 기록하는 바닥. tick.js 와 같은 값이어야 함
 NOT_STOCK = re.compile(BAD + r"|리츠|\d?우[A-C]?$")       # ETF·ETN·스팩(BAD) + 리츠·우선주
 BAD_STATE = re.compile("관리종목|정리매매|거래정지|환기")
 # 하루 대금이 이 시각까지 얼마나 차 있나(12-04~12-24 대금 상위 60종목 장중 기록의 가운데 값) → '평소 이 시간대' 대금 계산용
@@ -93,34 +92,52 @@ class Book:
 
     def __init__(self, day):
         self.day, self.seq = day, 0
-        self.ev = collections.deque(maxlen=6000)   # [번호(받은 시각 ms), "HHMMSS", 코드, 가격, 주(-는 매도), 만원, 동시호가]
+        self.ev = collections.deque(maxlen=EV_MAX)   # [번호(받은 시각 ms), "HHMMSS", 코드, 그 1초의 마지막 가격, 주(-는 매도), 만원, 동시호가, 등락률, 누적 대금(억)]
         self.names, self.base = {}, {}             # 코드→이름, 코드→평소 하루 대금(백만원)
         self.now = {}                              # 코드→[가격, 등락률, 누적 대금(백만원)]
         self.hist = {}                             # 코드→deque[(분, 그 분 처음의 누적 대금)]
         self.tally = {}                            # 코드→{칸: [매수 횟수, 매도 횟수, 매수 만원, 매도 만원]}
         self.first = set()
+        self.sec, self.acc = "", {}                # 지금 모으는 1초, (코드, 매도인가)→[주, 원]
 
     def trade(self, code, v, now_ms):
-        """0B 값 하나 → 기준을 넘으면 기록한 줄, 아니면 None"""
+        """0B 값 하나 → 이 체결로 1초가 넘어가 확정된 줄들(없으면 빈 목록)"""
         t, price = str(v.get("20") or "").strip(), abs(num(v.get("10")))
         qty = num(v.get("15"))
         if len(t) != 6 or not t.isdigit() or not price or not qty:
-            return None
+            return []
+        out = []
+        if t > self.sec:
+            out = self.flush(now_ms)
+            self.sec = t
         cum = abs(num(v.get("14")))
         self.now[code] = [int(price), round(num(v.get("12")), 2), cum]
         m = int(t[:2]) * 60 + int(t[2:4])
         h = self.hist.setdefault(code, collections.deque(maxlen=7))
         if not h or h[-1][0] != m:
             h.append((m, cum))
-        won = price * abs(qty)
-        # 동시호가(시가·종가)는 한 번에 몰아 체결돼 늘 크게 찍힘 → 표시만 하고 횟수엔 안 넣음
+        # 동시호가(시가·종가)는 한 번에 몰아 체결돼 늘 크게 찍힘 → 합치지 않고 표시만, 돈 합계엔 안 넣음
         auction = "153000" <= t < "153100" or ("090000" <= t < "090030" and code not in self.first)
         if t >= "090000":
             self.first.add(code)
-        if won < MIN_WON and not (abs(qty) >= MIN_QTY and won >= MIN_QTY_WON):
+        if auction:
+            e = self.make(code, t, qty, price * abs(qty), 1, now_ms)
+            return out + [e] if e else out
+        a = self.acc.setdefault((code, qty < 0), [0, 0])
+        a[0] += qty
+        a[1] += price * abs(qty)
+        return out
+
+    def flush(self, now_ms):
+        """모으던 1초를 닫음 → 기록한 줄들"""
+        acc, self.acc = self.acc, {}
+        return [e for (code, _), (qty, won) in acc.items() if (e := self.make(code, self.sec, qty, won, 0, now_ms))]
+
+    def make(self, code, t, qty, won, auction, now_ms):
+        if won < WON_STEPS[0] * 1e4:
             return None
-        self.seq = max(self.seq + 1, now_ms)
-        e = [self.seq, t, code, int(price), int(qty), round(won / 1e4), int(auction)]
+        price, rate, cum = self.now[code]
+        e = [max(self.seq + 1, now_ms), t, code, price, int(qty), round(won / 1e4), auction, rate, round(cum / 100)]
         self.add(e)
         return e
 
@@ -129,8 +146,7 @@ class Book:
         self.ev.append(e)
         if e[6]:
             return
-        cell = f"{step(WON_STEPS, e[5])}{step(QTY_STEPS, abs(e[4]))}"
-        c = self.tally.setdefault(e[2], {}).setdefault(cell, [0, 0, 0, 0])
+        c = self.tally.setdefault(e[2], {}).setdefault(str(step(WON_STEPS, e[5])), [0, 0, 0, 0])
         side = 0 if e[4] > 0 else 1
         c[side] += 1
         c[side + 2] += e[5]
@@ -148,7 +164,7 @@ class Book:
         return round((cur[2] - old[0][1]) / usual, 1) if usual > 0 else None
 
     def grid(self, now_ms, amt=50_000, rate=5):
-        """기준값 고르기용(12-24 사용자 "압축해봐 적절한 값"): 최근 5분, 하루 대금 500억·5% 이상 종목의 매수 체결이 한 건 금액 칸마다 [몇 건, 몇 종목]"""
+        """기준값 고르기용(12-24 사용자 "압축해봐 적절한 값"): 최근 5분, 하루 대금 500억·5% 이상 종목의 매수가 1초 금액 칸마다 [몇 건, 몇 종목]"""
         ev = [e for e in self.ev if e[0] > now_ms - 300_000 and not e[6] and e[4] > 0
               and self.now.get(e[2], [0, 0, 0])[2] >= amt and self.now[e[2]][1] >= rate]
         return [[len(x), len({e[2] for e in x})] for x in ([e for e in ev if e[5] >= w] for w in WON_STEPS)]
@@ -172,7 +188,7 @@ class Tick:
         self.ws, self.stop = None, False
         self.info = {"ws": "연결 전", "login": 0, "ticks": 0, "reject": "", "push": "", "fields": [], "last_tick": ""}
         self.unsaved, self.grids = [], []
-        self.parts, self.part_at = {}, 0            # 다시보기 조각 {"0930": [[시각, 코드, 가격, 주, 만원, 동시호가, 등락률, 누적 대금(억)], …]}
+        self.parts, self.part_at = {}, 0            # 다시보기 조각 {"0930": [줄에서 번호를 뺀 것, …]}
         self.load_today()
 
     # ── 하루 기록 ──
@@ -182,16 +198,21 @@ class Tick:
             for ln in open(self.path, encoding="utf-8"):
                 try:
                     e = json.loads(ln)
-                    self.book.add(e[:7])
-                    self.keep_part(e)
+                    if len(e) == 9:                 # 12-24 첫날 앞쪽 줄은 등락률이 없어 못 씀
+                        self.book.add(e)
+                        self.keep_part(e)
                 except ValueError:
                     continue                        # 쓰다 끊긴 줄
         except OSError:
             pass
 
     def keep_part(self, e):
-        if len(e) == 9:                             # 등락률·누적 대금이 없는 첫날(12-24) 줄은 다시보기에 못 씀
-            self.parts.setdefault(slot_of(e[1]), []).append(e[1:])
+        self.parts.setdefault(slot_of(e[1]), []).append(e[1:])
+
+    def keep(self, rows):
+        for e in rows:
+            self.unsaved.append(e)
+            self.keep_part(e)
 
     def send_parts(self, session, end):
         """다시보기 조각 올리기. 끝난 조각은 올린 뒤 메모리에서 비움"""
@@ -381,11 +402,7 @@ class Tick:
                     continue
                 v = x.get("values") or {}
                 with self.lock:
-                    e = self.book.trade(stk_code(x.get("item")), v, ms)
-                    if e:
-                        _, rate, cum = self.book.now[e[2]]
-                        self.unsaved.append([*e, rate, round(cum / 100)])
-                        self.keep_part(self.unsaved[-1])
+                    self.keep(self.book.trade(stk_code(x.get("item")), v, ms))
                 self.info["ticks"] += 1
                 self.info["last_tick"] = str(v.get("20") or "")
                 if not self.info["fields"]:
@@ -466,7 +483,7 @@ class Tick:
         now = dt.datetime.now(KST)
         minute = now.hour * 60 + now.minute
         with self.lock:
-            ev = [e for e in self.book.ev if e[0] > since][-2000:]
+            ev = [e for e in self.book.ev if e[0] > since][-3000:]
             recent = {e[2] for e in self.book.ev if e[0] > (time.time() - 660) * 1000}
             b = {"day": self.day, "now": int(time.time() * 1000), "end": end, "ev": ev,
                  "st": self.book.stocks(recent, minute),
@@ -480,6 +497,8 @@ class Tick:
         while True:
             end, t = self.stop, time.time()
             with self.lock:
+                if end or self.book.sec < (dt.datetime.now(KST) - dt.timedelta(seconds=3)).strftime("%H%M%S"):
+                    self.keep(self.book.flush(int(t * 1000)))   # 체결이 뜸해 다음 1초가 안 오면 여기서 닫음
                 fresh, any_yet = self.book.seq > last, bool(self.book.now or self.book.ev)
             if any_yet and (fresh or end or t - sent_at > 10):   # 쉬는 날엔 안 보냄(직전 거래일 화면이 남게)
                 day = end or t - day_at > 20

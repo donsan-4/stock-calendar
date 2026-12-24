@@ -50,7 +50,7 @@ export async function tickRoute(req, env, pathname) {
   return out(await hub.read(+q.get("since") || 0, q.get("day") === "1"));
 }
 
-const KEEP_MS = 600e3, KEEP_N = 6000, SAVE_MS = 60e3, PART_MAX = 1.9e6, KEEP_DAYS = 60; // 저장 칸 하나가 2MB 까지
+const KEEP_MS = 600e3, KEEP_N = 10000, SAVE_MS = 60e3, PART_MAX = 1.9e6, KEEP_DAYS = 60; // 저장 칸 하나가 2MB 까지
 
 export class TickHub extends DurableObject {
   constructor(ctx, env) {
