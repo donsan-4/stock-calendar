@@ -1,5 +1,5 @@
 #!/bin/bash
-# 키움 수집 한 번 실행: run.sh intraday | movers | themes | usview | flow | watch | tgread | tickcnt
+# 키움 수집 한 번 실행: run.sh intraday | movers | themes | usview | flow | watch | tgread | tickcnt | tick
 # · /opt/donsan/PAUSED 가 있으면 아무것도 안 함(노트북과 동시 실행 방지)
 # · 같은 작업이 아직 돌고 있으면 건너뜀(flock), 토큰은 kwrun.py가 한 파일로 같이 씀
 H=/opt/donsan; W=$H/kiwoom; job=$1; shift
@@ -14,6 +14,7 @@ case "$job" in
   flowhist) py=donsan_flowhist; lim=7200; log=flowhist_cron.txt ;;
   watch)    py=donsan_watch;    lim=600;  log=watch_cron.txt ;;
   tickcnt)  py=donsan_tickcnt;  lim=43200; log=tickcnt_cron.txt ;;
+  tick)     py=donsan_tick;     lim=46800; log=tick_cron.txt ;;
   tgread)   py=donsan_tgread;   lim=120;  log=tgread/tgread_cron.txt ;;
   *) echo "모르는 작업: $job"; exit 1 ;;
 esac

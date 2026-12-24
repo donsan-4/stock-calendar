@@ -28,6 +28,11 @@ class_name = "PushHub"
 name = "WATCH"
 class_name = "Watch"
 
+# 순간체결 급증 화면(사장님 혼자 보는 tick.html) — relay/src/tick.js
+[[durable_objects.bindings]]
+name = "TICK"
+class_name = "TickHub"
+
 [[migrations]]
 tag = "v1-push"
 new_sqlite_classes = ["PushHub"]
@@ -35,3 +40,7 @@ new_sqlite_classes = ["PushHub"]
 [[migrations]]
 tag = "v2-watch"
 new_sqlite_classes = ["Watch"]
+
+[[migrations]]
+tag = "v3-tick"
+new_sqlite_classes = ["TickHub"]
