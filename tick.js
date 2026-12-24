@@ -114,9 +114,9 @@
       const pop = (seenAt[day + r[0]] ||= performance.now()), past = performance.now() - pop;
       if (hot && past < 2400) { b.classList.add("pop"); b.style.animationDelay = `${-past}ms`; }
       nm.append(naver(r[0], r[1]), el("span", tone(r[3]), signed(r[3])));
-      b.append(el("i", "f1", "첫 돈"), nm);
+      b.append(el("i", "f1", `10초 ${Math.round(r[4])}억`), nm); // 이름 대신 금액을 그대로(12-25 사용자 "그게나은듯")
       if (th) b.append(tag(th));
-      b.append(el("b", "", `${Math.round(r[4])}억`), el("span", "sub", at5(r[2])));
+      b.append(el("span", "sub", at5(r[2])));
       return b;
     }));
     // 새로 뜨면 한 번 울림(화면을 열 때 이미 떠 있던 것은 안 울림)
@@ -133,7 +133,7 @@
     $("card").hidden = !!rp || !days.length;
     if ($("card").hidden) return;
     const d = days.includes(cardDay) ? cardDay : days[0], L = all[d], live = d === day && !end && clock(now).slice(11, 16) < "15:40";
-    $("cardN").textContent = d === day && !end ? `오늘 첫 돈 ${L.length}종목 성적표` : `첫 돈 성적표 (${+d.slice(5, 7)}월 ${+d.slice(8)}일 ${L.length}종목)`;
+    $("cardN").textContent = d === day && !end ? `오늘 10초 15억 넘은 종목 ${L.length}개` : `10초 15억 넘은 종목 (${+d.slice(5, 7)}월 ${+d.slice(8)}일 ${L.length}개)`;
     if (!$("card").open) return;
     const opt = days.join();
     if ($("cardDay").dataset.k !== opt) { $("cardDay").dataset.k = opt; $("cardDay").replaceChildren(...days.map((x) => { const o = el("option", "", `${+x.slice(5, 7)}/${+x.slice(8)}`); o.value = x; return o; })); }
@@ -239,7 +239,7 @@
     $("span").textContent = L.length === SHOW ? `최근 ${SHOW}번` : "최근 10분";
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
-    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 첫 돈은 오늘 처음으로 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데).";
+    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 순위 위의 '10초 몇억' 줄은 오늘 처음으로 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데).";
   }
 
   function state() {
