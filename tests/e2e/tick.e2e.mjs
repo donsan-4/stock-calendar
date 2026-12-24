@@ -48,6 +48,9 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
   const { ctx, page, errors, asked } = await open();
   assert.ok(!page.url().includes(KEY));
   assert.equal(await page.textContent("#state"), "실시간");
+  assert.deepEqual(await rank(page), ["종목일 1번"], "처음 값: 대금 500억, 5%, 한 건 1억");
+  await page.selectOption("#amt", "0"); assert.deepEqual(await rank(page), ["종목일 1번"]);
+  await page.selectOption("#up", "0"); await page.selectOption("#qty", "10000"); await page.selectOption("#won", "30000");
   assert.deepEqual(await rank(page), ["종목이 2번", "종목일 1번"]);
   assert.match(await page.textContent("#rank li:first-child"), /평소의 21배.*로봇 \[특징주\] 종목이 <b>강세<\/b>/);
   assert.equal(await list(page), 4);

@@ -133,6 +133,12 @@ class Book:
         usual = base * (curve(minute) - curve(minute - span))
         return round((cur[2] - old[0][1]) / usual, 1) if usual > 0 else None
 
+    def grid(self, now_ms, amt=50_000, rate=5):
+        """기준값 고르기용(12-24 사용자 "압축해봐 적절한 값"): 최근 5분, 하루 대금 500억·5% 이상 종목의 매수 체결이 한 건 금액 칸마다 [몇 건, 몇 종목]"""
+        ev = [e for e in self.ev if e[0] > now_ms - 300_000 and not e[6] and e[4] > 0
+              and self.now.get(e[2], [0, 0, 0])[2] >= amt and self.now[e[2]][1] >= rate]
+        return [[len(x), len({e[2] for e in x})] for x in ([e for e in ev if e[5] >= w] for w in WON_STEPS)]
+
     def stocks(self, codes, minute):
         return {c: [self.names.get(c, c), *self.now.get(c, [0, 0, 0])[:2], round(self.now.get(c, [0, 0, 0])[2] / 100), self.mult(c, minute)] for c in codes}
 
@@ -151,7 +157,7 @@ class Tick:
         self.sent_at = 0
         self.ws, self.stop = None, False
         self.info = {"ws": "연결 전", "login": 0, "ticks": 0, "reject": "", "push": "", "fields": [], "last_tick": ""}
-        self.unsaved = []
+        self.unsaved, self.grids = [], []
         self.load_today()
 
     # ── 하루 기록 ──
@@ -463,8 +469,9 @@ class Tick:
         """수집이 도는지 확인용(시세·종목 없음)"""
         try:
             with self.lock:
+                self.grids.append([dt.datetime.now(KST).strftime("%H:%M"), *self.book.grid(int(time.time() * 1000))])
                 j = {"made": dt.datetime.now(KST).strftime("%Y-%m-%dT%H:%M:%S"), **self.info, "on": len(self.on), "cap": self.cap,
-                     "events": sum(c[0] + c[1] for v in self.book.tally.values() for c in v.values()), "base": sum(v > 0 for v in self.book.base.values())}
+                     "events": sum(c[0] + c[1] for v in self.book.tally.values() for c in v.values()), "base": sum(v > 0 for v in self.book.base.values()), "won_steps": WON_STEPS, "grid": self.grids}
             upload(read_token(), "intraday/tick-status.json", json.dumps(j, ensure_ascii=False), "순간체결 수집 상태")
         except Exception as e:  # noqa: BLE001
             log(f"상태 올리기 실패: {e}")

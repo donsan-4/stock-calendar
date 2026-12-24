@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="tick.css?v=20261224a" />
+  <link rel="stylesheet" href="tick.css?v=20261224b" />
 </head>
 <body>
   <header class="top">
@@ -23,7 +23,9 @@
 
   <main id="main" hidden>
     <div class="filters">
-      <label>금액 <select id="won"></select></label>
+      <label>종목 대금 <select id="amt"></select></label>
+      <label>등락률 <select id="up"></select></label>
+      <label>한 건 금액 <select id="won"></select></label>
       <label>수량 <select id="qty"></select></label>
       <label class="chk"><input type="checkbox" id="buy" /> 매수만</label>
     </div>
@@ -51,6 +53,6 @@
 
   <script src="data/relay-config.js"></script>
   <script src="relay.js?v=20261223-pce"></script>
-  <script src="tick.js?v=20261224a"></script>
+  <script src="tick.js?v=20261224b"></script>
 </body>
 </html>
