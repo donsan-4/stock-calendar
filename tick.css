@@ -18,6 +18,10 @@ main { max-width: 1120px; margin: 0 auto; padding: 12px 14px calc(32px + env(saf
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--sub); }
 .filters select { margin-left: 3px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font: inherit; font-weight: 600; }
 .chk { display: flex; align-items: center; gap: 5px; min-height: 34px; color: var(--ink); font-weight: 600; }
+.rp { position: sticky; top: calc(55px + env(safe-area-inset-top)); z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: -2px 0 12px; padding: 9px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.rp input { flex: 1 1 150px; min-width: 0; height: 30px; margin: 0; accent-color: var(--ink); }
+.rp b { min-width: 42px; font-size: 15px; }
+.rp select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; }
 .cols { display: grid; gap: 18px; margin-top: 14px; }
 .cols > section { min-width: 0; }
 @media (min-width: 860px) { .cols { grid-template-columns: 1fr 1fr; align-items: start; } }

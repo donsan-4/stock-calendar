@@ -13,7 +13,7 @@ let relay, tick, hub, PY;
 const call = (path, key, o = {}) => relay.fetch(new Request(`https://r/v1/tick/${path}`, { ...o, headers: { Origin: "https://donsan.kr", ...(key ? { Authorization: `Bearer ${key}` } : {}) } }), env, { waitUntil() {} });
 const push = (b, key = PY.push) => call("push", key, { method: "POST", body: JSON.stringify({ day: "2026-12-28", now: 1e6, end: false, ev: [], st: {}, info: {}, ...b }) });
 const get = async (since = 0, more = "") => (await call(`get?since=${since}${more}`, PY.view)).json();
-const newHub = () => new tick.TickHub({ blockConcurrencyWhile: (f) => f(), storage: { get: async (k) => structuredClone(store.get(k)), put: async (k, v) => void store.set(k, structuredClone(v)) } }, env);
+const newHub = () => new tick.TickHub({ blockConcurrencyWhile: (f) => f(), storage: { get: async (k) => structuredClone(store.get(k)), put: async (k, v) => void store.set(k, structuredClone(v)), delete: async (k) => store.delete(k) } }, env);
 
 before(async () => {
   PY = JSON.parse(py("info"));
@@ -66,5 +66,25 @@ describe("이어 받기", () => {
   test("새 날이면 비움", async () => {
     await push({ day: "2026-12-29", now: 9e7, ev: [e(9e7)] });
     assert.deepEqual((await get()).ev.map((x) => x[0]), [9e7]);
+  });
+});
+
+describe("다시보기 조각", () => {
+  const put = (d, p, body = "gz", key = PY.push) => call(`part?d=${d}&p=${p}`, key, { method: "POST", body });
+  test("서버만 올리고 열쇠로만 받음, 같은 이름은 덮어씀", async () => {
+    assert.equal((await put("2026-12-24", "0900", "a")).status, 200);
+    assert.equal((await put("2026-12-24", "0900", "abc")).status, 200);
+    for (const k of [null, PY.view]) assert.equal((await put("2026-12-24", "0930", "x", k)).status, 401);
+    for (const path of ["days", "part?d=2026-12-24&p=0900"]) for (const k of [null, PY.push]) assert.equal((await call(path, k)).status, 401);
+    assert.deepEqual(await (await call("days", PY.view)).json(), { "2026-12-24": { "0900": 3 } });
+    assert.equal(await (await call("part?d=2026-12-24&p=0900", PY.view)).text(), "abc");
+    assert.equal((await call("part?d=2026-12-24&p=0930", PY.view)).status, 404);
+    assert.equal((await put("../x", "0900")).status, 400); assert.equal((await put("2026-12-24", "0910")).status, 400);
+    assert.equal((await put("2026-12-24", "0900", "x".repeat(2e6))).status, 413);
+  });
+  test("60일만 보관", async () => {
+    for (let i = 0; i < 61; i++) await put(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10), "0900");
+    const days = Object.keys(await (await call("days", PY.view)).json()).sort();
+    assert.equal(days.length, 60); assert.equal(days[0], "2027-01-02"); assert.ok(!store.has("p:2026-12-24:0900") && !store.has("p:2027-01-01:0900"));
   });
 });

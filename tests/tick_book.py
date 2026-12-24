@@ -79,4 +79,33 @@ k.message(json.dumps({"trnm": "REG", "return_code": 1, "return_msg": "초과"}))
 assert (len(k.on), k.cap, set(k.group.values())) == (100, 100, {"1"})
 k.sync()
 assert len(sent) == 2, "한도 안이면 다시 안 보챔"
+
+# 다시보기 조각: 체결에 그때 등락률·누적 대금을 붙여 30분씩, 끝난 조각만 비움
+k.unsaved, k.parts, k.info["ticks"], k.info["fields"], k.day = [], {}, 0, [], "2026-12-28"
+k.message(json.dumps({"trnm": "REAL", "data": [{"type": "0B", "item": "A_AL", "values": {**row("093015", "10000", "+9000", 51_234), "12": "+7.25"}}]}))
+assert k.unsaved[0][1:] == ["093015", "A", 10000, 9000, 9000, 0, 7.25, 512] and k.parts == {"0930": [k.unsaved[0][1:]]}
+k.keep_part([1, "093016", "A", 1, 1, 1, 0])
+assert len(k.parts["0930"]) == 1, "등락률이 없는 옛 줄은 안 넣음"
+sent = []
+T.post_part = lambda day, slot, rows, names, session=None: sent.append((slot, len(rows))) or slot != "0930"
+k.parts["1000"] = [k.unsaved[0][1:]]
+k.send_parts(None, True)
+assert sent == [("0930", 1), ("1000", 1)] and list(k.parts) == ["0930"], "못 올린 조각은 남김"
+assert [T.slot_of(t) for t in ("092959", "093000", "195959")] == ["0900", "0930", "1930"]
+
+# 12-24 되받기: 가격 움직임으로 매수·매도 추정, 실시간 기록과 견줌
+cnt = sys.modules["donsan_tickcnt"]
+cnt.__dict__.update(Reject=type("Reject", (Exception,), {}), Stop=type("Stop", (Exception,), {}), call=None, log=print, parse=None, quiet_time=None, KST=T.KST)
+import donsan_tickback as K  # noqa: E402
+tk = K.sided([("20261224100003", 9000, 9000 * 9900), ("20261224100002", 9000, 9000 * 10100), ("20261224100001", 9000, 9000 * 10100), ("20261224100000", 10, 100000)])
+assert [(t[0], t[1], t[2]) for t in tk] == [("100000", 10000, 10), ("100001", 10100, 9000), ("100002", 10100, 9000), ("100003", 9900, -9000)]
+assert tk[-1][3] == 100000 + 9000 * 30100
+big = K.pick("A", tk, 10000)
+assert [(r[0], r[3], r[6]) for r in big] == [("100001", 9000, 1.0), ("100002", 9000, 1.0), ("100003", -9000, -1.0)] and all(len(r) == 8 for r in big)
+ok_row = lambda t, c, q, man, up=6, cum=600: [t, c, 1, q, man, 0, up, cum]
+assert K.flood({"A": [ok_row("094100", "A", 1, 12000), ok_row("094459", "A", 1, 40000), ok_row("094200", "A", -1, 40000), ok_row("094200", "A", 1, 40000, 4)],
+                "B": [ok_row("094000", "B", 1, 5000), ok_row("094600", "B", 1, 5000, 6, 400)]}) == {"0940": [[3, 2, 2], [2, 1, 2], [1, 1, 1], [0, 0, 0], [0, 0, 0], [0, 0, 0]]}
+assert K.per_minute({"A": [ok_row("094100", "A", 1, 60000), ok_row("094159", "A", 1, 50000), ok_row("094200", "A", 1, 9000)]}) == {"09": [[1, 1], [0, 0], [0, 0], [0, 0]]}
+assert K.agree(big, [["100001", "A", 10100, 9000, 0, 0], ["100003", "A", 9900, 9000, 0, 0], ["110000", "A", 1, 1, 0, 0]]) == [3, 2, 1]
+assert [c for c, _, _ in K.targets([{"s": [["A", "가", 6, 300], ["B", "나", 4, 900], ["C", "다", 250, 900], ["D", "KODEX", 9, 900], ["E", "마", 9, 400]]}])] == ["E", "A"]
 print("ok")

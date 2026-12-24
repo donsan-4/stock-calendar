@@ -1,6 +1,7 @@
 // 순간체결 급증(tick.html): 링크로 열기, 기준 바꾸기, 오늘 누적, 열쇠 없을 때. 자료는 모두 가짜
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
 import { serve } from "./server.mjs";
 
@@ -15,6 +16,11 @@ const ev = [
 ];
 const st = { 900001: ["종목일", 10100, 5.5, 812, 3.4], 900002: ["종목이", 2010, -2.1, 95, 21.3], 900003: ["종목삼", 50000, 0, 300, null] };
 const tally = { 900001: ["종목일", 10100, 5.5, 812, { 34: [9, 2, 360000, 80000] }], 900002: ["종목이", 2010, -2.1, 95, { "02": [2, 0, 5400, 0], "03": [0, 1, 0, 4000] }] };
+// 다시보기: 09:10 은 아직 300억이라 기준 밖, 10:00:30 부터 뜸
+const PARTS = {
+  "0900": { names: { 900009: "옛종목", 900008: "둘째" }, est: ["900009"], ev: [["091000", "900009", 1000, 200000, 20000, 0, 6.1, 300]] },
+  1000: { names: { 900009: "옛종목", 900008: "둘째" }, est: ["900009"], ev: [["100030", "900009", 1100, 200000, 22000, 0, 9.5, 700], ["100100", "900008", 5000, 100000, 50000, 0, 7, 900], ["100200", "900009", 1100, -200000, 22000, 0, 9, 710], ["103000", "900009", 1200, 100000, 12000, 0, 15, 800]] },
+};
 let S, browser;
 before(async () => { S = serve(); browser = await chromium.launch(); });
 after(async () => { await browser?.close(); S?.close(); });
@@ -30,6 +36,12 @@ async function open({ hash = `#k=${KEY}`, shape = {} } = {}) {
     const h = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" };
     if (u.pathname === "/v1/head") return r.fulfill({ headers: h, json: { b: { "trend-data": "b".repeat(40) }, p: { "movers-data": "a".repeat(40) } } });
     if (u.pathname.includes("radar-news-2026-12-28")) return r.fulfill({ headers: h, json: { 종목이: { title: "[특징주] 종목이 <b>강세</b>", link: "https://news.example/1", th: "로봇" } } });
+    if (r.request().method() === "GET" && r.request().headers().authorization === `Bearer ${KEY}`) {
+      if (u.pathname === "/v1/tick/days") return r.fulfill({ headers: h, json: { "2026-12-24": { "0900": 9, 1000: 9 } } });
+      if (u.pathname === "/v1/tick/part") return r.fulfill({ headers: h, body: gzipSync(JSON.stringify(PARTS[u.searchParams.get("p")])) });
+    }
+    if (u.pathname.includes("radar-news-2026-12-24")) return r.fulfill({ headers: h, json: { 옛종목: { title: "늦게 난 기사", link: "https://news.example/2", pub: "2026-12-24T10:20" } } });
+    if (u.pathname.startsWith("/v1/tick/") && r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: h });
     if (u.pathname !== "/v1/tick/get") return r.fulfill({ status: 404, body: "" });
     if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: h });
     asked.push(u.search);
@@ -48,22 +60,22 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
   const { ctx, page, errors, asked } = await open();
   assert.ok(!page.url().includes(KEY));
   assert.equal(await page.textContent("#state"), "실시간");
-  assert.deepEqual(await rank(page), ["종목일 1번"], "처음 값: 대금 500억, 5%, 한 건 1억");
-  await page.selectOption("#amt", "0"); assert.deepEqual(await rank(page), ["종목일 1번"]);
+  assert.deepEqual(await rank(page), ["종목일 4억"], "처음 값: 대금 500억, 5%, 한 건 1억");
+  await page.selectOption("#amt", "0"); assert.deepEqual(await rank(page), ["종목일 4억"]);
   await page.selectOption("#up", "0"); await page.selectOption("#qty", "10000"); await page.selectOption("#won", "30000");
-  assert.deepEqual(await rank(page), ["종목이 2번", "종목일 1번"]);
-  assert.match(await page.textContent("#rank li:first-child"), /평소의 21배.*로봇 \[특징주\] 종목이 <b>강세<\/b>/);
+  assert.deepEqual(await rank(page), ["종목일 4억", "종목이 5,415만"]);
+  assert.match(await page.textContent("#rank li:nth-child(2)"), /2번, 평소의 21배.*로봇 \[특징주\] 종목이 <b>강세<\/b>/);
   assert.equal(await list(page), 4);
   await page.selectOption("#won", "5000");
-  assert.deepEqual(await rank(page), ["종목이 2번", "종목일 1번", "종목삼 1번"]);
+  assert.deepEqual(await rank(page), ["종목일 4억", "종목삼 6,000만", "종목이 5,415만"]);
   await page.selectOption("#won", "30000"); await page.uncheck("#buy");
-  assert.deepEqual(await rank(page), ["종목이 3번", "종목일 1번"]);
+  assert.deepEqual(await rank(page), ["종목일 4억", "종목이 9,415만"]);
   await page.selectOption("#qty", "0");
-  assert.deepEqual(await rank(page), ["종목일 1번"]);
+  assert.deepEqual(await rank(page), ["종목일 4억"]);
   await page.click('[data-r="day"]'); await page.waitForTimeout(300);
-  assert.deepEqual(await rank(page), ["종목일 11번"]);
+  assert.deepEqual(await rank(page), ["종목일 44억"]);
   await page.selectOption("#qty", "20000"); // 금액 3억 또는 2만 주
-  assert.deepEqual(await rank(page), ["종목일 11번", "종목이 1번"]);
+  assert.deepEqual(await rank(page), ["종목일 44억", "종목이 4,000만"]);
   assert.ok(asked.some((q) => q.includes(`since=${ev.at(-1)[0]}`)), "두 번째부터는 새 것만");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.deepEqual(errors, []);
@@ -79,4 +91,31 @@ test("열쇠가 없거나 틀리면 아무것도 안 보임", async () => {
     if (!hash) assert.equal(asked.length, 0);
     await ctx.close();
   }
+});
+
+test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌아오면 이어짐", async () => {
+  const { ctx, page, errors } = await open();
+  const at = async (t) => { await page.$eval("#rpAt", (x, v) => { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); }, t); return rank(page); };
+  const sec = (h, m, s = 0) => h * 3600 + m * 60 + s;
+  await page.click("#replay"); await page.waitForTimeout(800);
+  assert.equal(await page.textContent("#state"), "12월 24일 다시보기");
+  assert.equal(await page.textContent("#rpPlay"), "■ 멈춤", "열면 바로 재생");
+  await page.waitForTimeout(1500);
+  assert.notEqual(await page.textContent("#rpT"), "09:10", "시각이 흐름");
+  assert.deepEqual(await at(sec(9, 11)), ["undefined undefined"], "대금이 아직 300억");
+  assert.deepEqual(await at(sec(10, 3)), ["둘째 5억", "옛종목 2.2억"], "들어온 돈 순");
+  assert.equal(await page.isVisible("#rank .news"), false, "아직 안 난 기사는 안 보임");
+  assert.deepEqual(await at(sec(10, 0, 40)), ["옛종목 2.2억"], "뒤로 감아도 맞음");
+  await page.click('[data-r="1"]'); assert.deepEqual(await at(sec(10, 1, 40)), ["둘째 5억"], "최근 1분");
+  await page.click('[data-r="day"]');
+  assert.deepEqual(await at(sec(10, 30)), ["옛종목 5.4억", "둘째 5억"]);
+  assert.equal(await page.isVisible("#rank .news"), true);
+  assert.match(await page.textContent("#foot"), /추정/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await page.click('[data-r="5"]'); await page.click("#replay"); await page.waitForTimeout(500);
+  assert.equal(await page.textContent("#state"), "실시간");
+  assert.deepEqual(await rank(page), ["종목일 4억"]);
+  assert.equal(await page.isVisible("#rp"), false);
+  assert.deepEqual(errors, []);
+  await ctx.close();
 });
