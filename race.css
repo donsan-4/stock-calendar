@@ -140,7 +140,7 @@
 .rc-emb .rc-ctl { padding: 8px 12px 4px; }
 .rc-emb .rc-ctl .row { gap: 8px; align-items: flex-start; }
 .rc-emb .rc-ctl #rcAtT { min-width: 38px; font-size: 12.5px; line-height: 24px; text-align: left; margin: 0; }
-.rc-emb .rc-ctl .rc-play { flex: none; font-size: 11px; height: 20px; margin: 2px 0; padding: 0 8px; border-radius: 99px; line-height: 20px; position: relative; }
+.rc-emb .rc-ctl .rc-play { flex: none; font-size: 11px; height: 20px; margin: 2px 0; padding: 0 8px; border-radius: 99px; line-height: 20px; position: relative; background: var(--line); color: var(--text); } /* 옅은 회색(12-24 사용자 "너무튀지않냐? 회색이낫지않냐") */
 .rc-emb .rc-play::after { content: ""; position: absolute; inset: -10px -6px; } /* 버튼은 작아도(12-24 사용자) 누르는 자리는 넓게 */
 .rc-emb .rc-vs .nm { font-size: 18px; } .rc-emb .rc-vs .rate { font-size: 15px; }
 .rc-emb .rc-box { padding: 12px 12px 8px; }
