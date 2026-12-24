@@ -57,7 +57,9 @@ const kwTheme = (text) => hubTheme(text) || (THEME_KW.find(([re]) => re.test(tex
 // 모회사·계열사 이름(12-15 위메이드맥스: 오늘 기사는 모회사 '위메이드' 중국 매각 임시주총뿐인데 제목에 '위메이드맥스'가 없어 못 찾음 → +4.9%→+12.4%)
 //  종목 이름 앞부분이 다른 상장사 이름(3자↑)이면 그 회사를 모회사 후보로. 자기 기사가 없을 때만 모회사 기사를 후보로 보고 Claude가 판단
 const LISTED = (() => { try { return new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "tools/bars-names.json"), "utf8")).filter(([, c]) => c).map(([n]) => n)); } catch { return new Set(); } })();
-export const parentOf = (n) => { for (let k = n.length - 1; k >= 3; k--) if (LISTED.has(n.slice(0, k))) return n.slice(0, k); return null; };
+// 12-24: 이름 앞부분만 같은 남남(비에이치아이 = 발전설비, 비에이치 = 기판)은 모회사로 안 봄 → 비에이치 휴머노이드 기사가 비에이치아이에 붙어 로봇으로 감
+const NOT_PARENT = new Set(["비에이치아이"]);
+export const parentOf = (n) => { if (NOT_PARENT.has(n)) return null; for (let k = n.length - 1; k >= 3; k--) if (LISTED.has(n.slice(0, k))) return n.slice(0, k); return null; };
 const WHY_RE = /특징주|상한가|급등|강세|껑충|들썩|쑥|수혜|기대|계약|수주|공급|승인|돌파|최초|협력|MOU|인수|합병|출시|선정|흑자|최대|투자|지분|개발|허가|임상|관련주/;
 
 const CAND = new Map(); // 이번 실행에서 종목별로 모은 오늘 기사 후보(요약 포함, 저장 X)
