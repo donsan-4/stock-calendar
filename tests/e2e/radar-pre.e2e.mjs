@@ -63,6 +63,18 @@ describe("실시간 주도테마 되감기 08:00부터", () => {
     assert.equal((await tt(page)).trim(), "09:00");
     assert.deepEqual(errors, []); await ctx.close();
   });
+  test("네 번째 카드까지 한 화면(360x740): 멈췄을 때도 재생 중에도(12-24 사용자)", async () => {
+    const T = [["로봇", "가"], ["조선", "나"], ["원전", "다"], ["수소", "라"]], th = {}, st = [];
+    T.forEach(([n, c], i) => { for (let k = 0; k < 5; k++) { const nm = `시험${c}${k}`; th[nm] = { th: n, fix: true }; st.push([`9${i}000${k}`, nm, 12 - k, 1500 - i * 200 - k * 50, 14 - k, 2, 1, 10000]); } });
+    const f = { ...krx(DAY), snaps: krx(DAY).snaps.map((x) => ({ ...x, s: st })) };
+    const { ctx, page } = await open({ "themes-auto.json": th, "intraday/kis-latest.json": f, "intraday/kis-tail.json": f, "intraday/kis-pre.json": pre(DAY) });
+    await page.setViewportSize({ width: 360, height: 740 });
+    const over = () => page.evaluate(() => { const r = document.querySelector("#rdLive").getBoundingClientRect(), c = [...document.querySelectorAll("#rdLive .rd-card")].slice(0, 4).map((x) => x.getBoundingClientRect().bottom); return { n: c.length, h: Math.max(...c) - r.top, room: document.querySelector("#tabbar").getBoundingClientRect().top }; });
+    const a = await over(); assert.equal(a.n, 4); assert.ok(a.h <= a.room, `멈춤 ${a.h} > ${a.room}`);
+    await seek(page, 600); await page.locator("#rdLive .rl-play").click(); await page.clock.runFor(300);
+    const b = await over(); assert.equal(b.n, 4); assert.ok(b.h <= b.room, `재생 ${b.h} > ${b.room}`);
+    await ctx.close();
+  });
   test("다시보기: 08:00부터 흐르고, 멈추면 그 자리, 다시 누르면 이어져서 끝나면 실시간으로 돌아와 새 자료를 받음", async () => {
     const { ctx, page, errors } = await open({ "intraday/kis-latest.json": krx(DAY), "intraday/kis-tail.json": krx(DAY), "intraday/kis-pre.json": pre(DAY) });
     const btn = page.locator("#rdLive .rl-play");

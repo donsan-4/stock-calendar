@@ -399,3 +399,24 @@ a.rd-why:hover { color: var(--text); }
 #rdLive .rd-card.hot30::after { content: "30분 돈 1위"; position: absolute; left: 12px; bottom: 6px; font-size: 10px; font-weight: 800; line-height: 1.3; letter-spacing: -0.03em; color: var(--brand, #a8202f); pointer-events: none; }
 #rdLive .mx-lg [data-hot]::after { content: "30분 돈 1위"; margin-left: -1px; font-size: 10px; font-weight: 800; letter-spacing: -0.03em; color: var(--brand, #a8202f); }
 #rdLive .rd-card.hot30:not(:has(.rl-dots)) { padding-bottom: 22px; }
+/* 네 번째 카드까지 한 화면(12-24 사용자 "네번째 카드까지 한화면으로 봤을 때 시장을 전체를 조감할 수 있느냐"): 폰에서 글씨는 그대로 두고 사이 여백만 줄임 */
+@media (max-width: 720px) {
+  #rdLive .rl-h { margin-bottom: 6px; }
+  #rdLive .rl-pay { margin: 0 4px 2px; line-height: 1.3; }
+  #rdLive .rl-time { margin: 0 6px 6px; }
+  #rdLive .rd-mix { margin-bottom: 7px; padding: 9px 14px 8px; }
+  #rdLive .mx-bar { margin-bottom: 6px; }
+  #rdLive .rd-grid { gap: 6px 8px; }
+  #rdLive .rd-why:not(.rd-why0) { margin-top: 5px; line-height: 1.28; }
+  #rdLive .rd-card { padding-bottom: 2px; }
+  #rdLive .rl-dots button { height: 11px; }
+  #rdLive .rd-card.hot30::after { bottom: 2px; }
+  #rdLive.rl-playing .rd-mix { min-height: 72px; }
+  #rdLive .rd-ls li { padding-top: 4px; padding-bottom: 4px; }
+  /* 비중 줄은 멈춰 있을 때도 두 줄: 앞 3개 + 30분 돈 1위(나머지는 막대로) */
+  #rdLive .mx-lg > span:nth-child(n + 4):not([data-hot]), #rdLive .mx-lg:has(> [data-hot]:nth-child(n + 4)) > span:nth-child(3) { display: none; }
+  #rdLive .mx-lg { gap: 4px 10px; }
+  #rdLive.rl-playing .rd-card { height: 230px; }
+  #rdLive.rl-playing .rd-card > .rd-why, #rdLive.rl-playing .rd-card.nowhy > .rd-why0 { height: 47px; }
+  #rdLive.rl-playing .rd-card > .rd-bd { height: 148px; }
+}
