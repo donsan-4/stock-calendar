@@ -88,3 +88,22 @@ describe("다시보기 조각", () => {
     assert.equal(days.length, 60); assert.equal(days[0], "2027-01-02"); assert.ok(!store.has("p:2026-12-24:0900") && !store.has("p:2027-01-01:0900"));
   });
 });
+
+describe("테마 단위 돈쏠림(tick-theme.js)", () => {
+  const TH = { a: "로봇", b: "로봇", c: "보안", d: null };
+  let Bursts;
+  before(async () => { globalThis.window = {}; await import("../tick-theme.js"); Bursts = window.TickTheme.Bursts; delete globalThis.window; });
+  const run = (evs) => { const b = new Bursts((c) => TH[c], (e) => e[7] >= 2); for (const [s, c, eok, o = {}] of evs) b.push([s * 1000, "", c, 1, o.sell ? -1 : 1, eok * 10000, o.auc || 0, o.up ?? 6, 1]); return b.all.map((g) => [g.th, g.at / 1000, g.last / 1000, Object.fromEntries([...g.st].map(([k, v]) => [k, v / 1e4]))]); };
+  test("같은 테마 두 종목이 30초 안에 터지면 한 묶음, 이어지는 돈도 더함", () => {
+    assert.deepEqual(run([[1000, "a", 2], [1004, "a", 2], [1020, "b", 5], [1025, "a", 1]]), [["로봇", 1020, 1020, { a: 5, b: 5 }]]);
+  });
+  test("다른 테마, 테마 없는 종목, 매도, 동시호가, 덜 오른 종목, 30초 넘게 벌어진 것은 아님", () => {
+    for (const second of [[1010, "c", 5], [1010, "d", 5], [1010, "b", 5, { sell: 1 }], [1010, "b", 5, { auc: 1 }], [1010, "b", 5, { up: 1.5 }], [1031, "b", 5], [1010, "b", 2.9]]) assert.deepEqual(run([[1000, "a", 5], second]), []);
+  });
+  test("늘 돈이 도는 종목은 흐름의 5배가 돼야 터진 것", () => {
+    const usual = Array.from({ length: 120 }, (_, i) => [1000 + i * 5, "a", 2]); // 10초에 4억씩 10분
+    assert.deepEqual(run([...usual, [1601, "b", 5]]), []);
+    assert.equal(run([...usual, [1600, "a", 20], [1601, "b", 5]]).length, 1);
+  });
+  test("1분 넘게 쉬었다 다시 터지면 새 묶음", () => assert.equal(run([[1000, "a", 5], [1001, "b", 5], [1100, "a", 9], [1101, "b", 9]]).length, 2));
+});

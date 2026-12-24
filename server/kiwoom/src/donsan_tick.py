@@ -11,7 +11,7 @@
      키움 실시간은 한 번에 등록할 수 있는 종목 수에 한도가 있어 CAP 개까지만. 거절당하면 줄여서 계속
   2) 키움 웹소켓 0B(주식체결)를 KRX+NXT 통합(_AL)으로 받아, 같은 1초에 같은 쪽(매수/매도)으로 체결된 돈을 합쳐 1억이 넘으면 한 줄 기록
      왜 합치나(12-24 장중을 1틱봉으로 되받아 확인): 큰 주문도 잘게 쪼개져 체결됨. 비에이치는 하루 3,000억이 25만 번(평균 120만원)이라 체결 한 건 기준으로는 돈을 거의 다 놓침
-  3) 2초마다 중계 서버로 보냄. 다시보기용 기록은 30분 조각으로 2분마다 같은 잠긴 칸에 올림(post_part). 하루 기록은 kiwoom_data/tick/날짜.jsonl, 끝나면 비공개 저장소 tick/날짜.jsonl.gz
+  3) 1초마다 중계 서버로 보냄. 다시보기용 기록은 30분 조각으로 2분마다 같은 잠긴 칸에 올림(post_part). 하루 기록은 kiwoom_data/tick/날짜.jsonl, 끝나면 비공개 저장소 tick/날짜.jsonl.gz
 기존 시세 수집을 방해하지 않게: 웹소켓은 이 작업만 씀, 조회 호출은 초당 1번 이하, 토큰은 kwrun.py 로 같이 씀.
 """
 import collections, gzip, hashlib, hmac, json, os, re, sys, threading, time, datetime as dt
@@ -523,7 +523,7 @@ class Tick:
                 self.status()
             if end:
                 return
-            time.sleep(2)
+            time.sleep(1)
 
     def status(self):
         """수집이 도는지 확인용(시세·종목 없음)"""

@@ -134,6 +134,9 @@ assert (g["그날 몇 번째"], g["산 등락률"], g["그 몇 초 동안 오른
 assert 13 < g["직전 10분 대비 배수"] < 16.5, g
 assert (g["30초 뒤 %"], g["3분"], g["15:20"], g["최고"], g["최저"], g["-2% 손절"], g["-3% 손절"], g["최고에서 3% 밀리면 팔기"]) == (5.0, -4.0, -2.0, 5.0, -4.0, -4.0, -4.0, -4.0)
 assert not X.bursts(hot, 11000), "3%가 안 되면 안 봄"
+got = X.fires(hot, 10000)
+assert got[0][0] == 30600 and [(f[0], f[1], f[3], f[4]) for f in got[1:]] == [(x0 + 5, 7.0, 7.0, 437)] and got[1][2] > 13, got   # 하루 대금이 적은 장전부터 봄
+assert X.fires(hot, 10000, [0] * len(hot)) == [], "큰 매수가 없으면 안 터진 것"
 import gzip, tempfile  # noqa: E402
 with tempfile.TemporaryDirectory() as d:
     X.WD = d
