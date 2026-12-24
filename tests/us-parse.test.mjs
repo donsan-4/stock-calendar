@@ -184,6 +184,14 @@ describe("radarnews 뗀 기사 다음 기사로·자기 [특징주] 지키기", 
     assert.equal(sure(pick("두산", [ball], D), []).link, "ball");
     assert.equal(sure(pick("라온시큐어", [pqc], D), ["xg"]).link, "pqc");
   });
+  test("전날 저녁 '전날 장 정리' 기사는 요약에만 이름이 나오면 오늘 재료로 안 씀(12-24 전력설비)", () => {
+    const prevDay = new Date(Date.parse(D + "T00:00:00Z") - 86400e3).toISOString().slice(0, 10);
+    const recap = { title: "중국 희토류 수출 제한 우려에 전기장비주 강세…LS에코에너지 상한가 기염", desc: "HD현대일렉트릭, 효성중공업 등 전력기기 관련주로 매수세가 몰렸다", link: "recap", pub: prevDay + "T19:01" };
+    const grid = { title: "미국 전력망 확충 본격화…HD현대일렉트릭·산일전기에 실적개선 기회 오나", desc: "HD현대일렉트릭, 효성중공업 등이 수혜 후보", link: "grid", pub: D + "T06:49" };
+    assert.equal(pick("효성중공업", [recap], D), null);
+    assert.equal(pick("효성중공업", [recap, grid], D), null); // 오늘 기사가 이름을 제목에 안 쓰고 재료 낱말도 없으면 빈 줄이 틀린 줄보다 나음
+    assert.equal(pick("효성중공업", [{ ...recap, pub: D + "T10:00" }], D).link, "recap"); // 오늘 장중 기사는 그대로
+  });
   test("사람·인포스탁이 고정한 기사, 기사 없는 종목은 안 뗌", () => {
     assert.equal(strippable("인터엑스", { title: "아무 기사", fix: 1 }), false);
     assert.equal(strippable("인터엑스", {}), false);
