@@ -7,7 +7,7 @@
   3) 정규장에서 하루 대금 300억·+3% 이상이고 최근 3·5·10·30초 대금이 기준(STEPS)과 직전 10분 평균의 배수(안 봄·5·10배)를 넘은 순간마다(꺼졌다 다시 터진 것도 따로) 3초 뒤 값에 샀다고 보고 뒤를 잼
   4) 12-24 는 1초 자료(donsan_tickback.py 가 서버에 남긴 것)로 재고, 종목마다 3·5·10·30초 대금이 가장 컸던 순간들도 뽑음(peaks)
   5) 화면과 같은 30초 대금이 기준(FIRES)을 넘은 순간은 하한 없이 모두 남김(fires): 그날 주도주를 얼마나 일찍 띄웠나, 쓸데없는 게 얼마나 떴나, 같은 테마가 겹쳤나를 재려고
-결과(가격 없이 몇 %인지만)는 비공개 저장소 intraday/ticktest-status.json. 개인 연구라 결과는 화면·공개 저장소에 쓰지 말 것.
+결과(가격 없이 몇 %인지만)는 비공개 저장소 intraday/ticktest5-status.json. 개인 연구라 결과는 화면·공개 저장소에 쓰지 말 것.
 평일 07:20~20:05에는 안 돌고 초당 1번 이하(donsan_tickcnt.py 와 같은 규칙). 종목마다 저장해 두어 끊기면 이어서.
 """
 import bisect, collections, glob, gzip, json, os, time, datetime as dt
@@ -20,7 +20,7 @@ OUT = os.path.join(WD, "test5")
 DONE = os.path.join(OUT, "done")
 MAX_PAGES = 1500
 BEFORE = 600                         # 견줄 직전 10분
-STEPS = {3: (3, 5, 10), 5: (3, 5, 10, 20), 10: (5, 10, 20, 30), 30: (10, 20, 30, 50)}   # {최근 몇 초: 대금(억)}
+STEPS = {3: (3, 5, 10), 5: (3, 5, 10, 20), 10: (5, 10, 15, 20, 30), 30: (10, 20, 30, 50)}   # {최근 몇 초: 대금(억)}
 MULTS = (0, 5, 10)                   # 직전 10분의 같은 길이 평균 대비 배수
 AMT, RATE = 300, 3
 OPEN, CLOSE, LAST_BUY = 9 * 3600, 15 * 3600 + 1200, 14 * 3600 + 1800
@@ -208,7 +208,7 @@ def main():
     k, rows, check, fired, note, done, peak = kiwoom(), [], [], [], "다 받음", 0, peaks()
 
     def report():
-        upload(read_token(), "intraday/ticktest-status.json", json.dumps(
+        upload(read_token(), "intraday/ticktest5-status.json", json.dumps(
             {"made": dt.datetime.now(KST).strftime("%Y-%m-%dT%H:%M:%S"), "note": note, "done": done, "total": len(todo), "days": D, "fields": FIELDS,
              "check_fields": ["날", "종목", "장수", "봉 수", "15:30까지 대금/장중 기록"], "check": check, "peaks": peak, "fire_fields": FIRE_FIELDS, "fires": fired, "rows": rows}, ensure_ascii=False, separators=(",", ":")), f"10초 대금 시험 {done}/{len(todo)}")
 
