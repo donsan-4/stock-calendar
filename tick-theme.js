@@ -82,6 +82,7 @@
       return this.show(this.old.get(name));
     }
     show(t) { return t && !/개별/.test(t) ? t : null; }
+    themes(hm) { return [...(this.view(hm)?.no.keys() || [])].filter((t) => this.show(t)); } // 그 시각 주도테마 순위대로
     no(th, hm) { return this.view(hm)?.no.get(th) || 0; }
   }
   window.TickTheme = { Bursts, Names, SPAN };

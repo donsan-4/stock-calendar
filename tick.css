@@ -62,8 +62,9 @@ main { max-width: 1120px; margin: 0 auto; padding: 12px 14px calc(32px + env(saf
 @media (prefers-reduced-motion: reduce) { .list tr.new td { animation: none; } }
 .up { color: var(--up); } .dn { color: var(--dn); }
 
-.th { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px; color: #1b1d1f; font-size: 11.5px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
-.th i { margin-left: 5px; font-style: normal; font-size: .86em; font-weight: 600; opacity: .62; }
+/* 실시간 주도테마 카드 머리와 같은 색, 같은 진하기 */
+.th { display: inline-flex; align-items: center; padding: 2px 7px; border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent); border-radius: 6px; background: color-mix(in srgb, var(--tc) 17%, var(--card)); color: var(--ink); font-size: 11.5px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+.th i { margin-left: 5px; font-style: normal; font-size: .86em; font-weight: 700; color: color-mix(in srgb, var(--tc) 72%, var(--ink)); }
 .idx { display: flex; align-items: baseline; gap: 5px; margin: 0 2px 6px; font-size: 13px; color: var(--sub); }
 .idx b + span { margin-left: 9px; }
 .idx b { font-weight: 700; }
@@ -107,7 +108,7 @@ button.bl { cursor: pointer; }
 .rank .nm > a { font-size: 16px; }
 .rank .cnt { font-size: 18px; letter-spacing: -0.02em; }
 .rank .more { display: grid; grid-template-columns: 1fr auto minmax(84px, auto); align-items: center; margin-top: 4px; }
-.rank .more > .th { justify-self: start; }
+.rank .more > .th { justify-self: start; color: var(--ink); }
 .rank .more > :last-child { text-align: right; }
 .crit { margin-top: 8px; }
 .list td:last-child { font-weight: 700; }

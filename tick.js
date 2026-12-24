@@ -42,7 +42,7 @@
   // 테마 이름표. 순위 = 그 시각 실시간 주도테마 순위(네 번째까지만)
   function tag(th, rank) {
     const s = el("span", "th", th), no = rank && names.no(th, nowHm());
-    s.style.background = ThemeColor.soft(th);
+    s.style.setProperty("--tc", ThemeColor.deep(th)); // 실시간 주도테마 카드와 같은 색(12-25 사용자)
     if (no && no < 5) s.append(el("i", "", `${no}위`));
     return s;
   }
@@ -170,7 +170,8 @@
     if (paused && !rp) return;
     const R = ranks(), L = ev.filter(pass).slice(-SHOW).reverse();
     const go = rp && rp.play && !calm.matches ? slide() : null;
-    ThemeColor.show({ card: [...new Set(bursts.all.slice(-12).reverse().map((g) => g.th))].slice(0, 6), view: [...new Set(R.map((x) => themeOf(x.c)).filter(Boolean))] });
+    const lead = (names && now && names.themes(nowHm())) || []; // 색 자리를 실시간 주도테마 카드와 같은 순서로 받아야 같은 색이 됨
+    ThemeColor.show({ card: lead.slice(0, 6), view: [...new Set([...bursts.all.slice(-12).reverse().map((g) => g.th), ...R.map((x) => themeOf(x.c)).filter(Boolean)])], more: lead });
     drawBursts();
     const ix = names && now ? names.index(nowHm()) : null; // 12-24 사용자: 돈 들어온 종목 + 시황 + 지수 좋을 때
     $("idx").hidden = !ix;
