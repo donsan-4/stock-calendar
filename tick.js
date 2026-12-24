@@ -114,17 +114,11 @@
       const pop = (seenAt[day + r[0]] ||= performance.now()), past = performance.now() - pop;
       if (hot && past < 2400) { b.classList.add("pop"); b.style.animationDelay = `${-past}ms`; }
       nm.append(naver(r[0], r[1]), el("span", tone(r[3]), signed(r[3])));
-      const eok = `10초 ${Math.round(r[4])}억`; // 이름표 대신 금액을 그대로(12-25 사용자 "그게나은듯")
-      // 막 터진 1분은 맨 위에 크게(12-25 사용자 "딱 직관적으로 오? 할수있어야돼"), 그 뒤엔 얇은 한 줄
-      if (hot) {
-        const l2 = el("div", "l2");
-        l2.append(th ? tag(th, true) : el("span"), el("span", "sub", rp ? at5(r[2]) : age < 5 ? "방금" : `${age}초 전`));
-        b.append(nm, el("b", "", eok), l2);
-      } else {
-        b.append(el("i", "f1", eok), nm);
-        if (th) b.append(tag(th));
-        b.append(el("span", "sub", at5(r[2])));
-      }
+      // 이름표 대신 금액을 그대로(12-25 사용자 "그게나은듯"). 막 터진 1분은 순위 줄과 같은 크기 두 줄, 그 뒤엔 얇은 한 줄
+      const eok = el("b"); eok.append(el("small", "", "10초"), ` ${Math.round(r[4])}억`);
+      const when = el("span", "sub", hot && !rp ? (age < 5 ? "방금" : `${age}초 전`) : at5(r[2]));
+      if (hot) { const l2 = el("div", "l2"); l2.append(th ? tag(th, true) : el("span"), when); b.append(nm, eok, l2); }
+      else { b.append(nm); if (th) b.append(tag(th)); b.append(eok, when); }
       return b;
     }));
     if (L.length && !rp && t - secs(L[0][2]) < 60) document.title = `${L[0][1]} 10초 ${Math.round(L[0][4])}억`; // 다른 창을 보고 있어도 탭에서 보이게

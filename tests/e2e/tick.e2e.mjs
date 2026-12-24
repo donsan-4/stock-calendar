@@ -132,7 +132,7 @@ test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌
   assert.equal(await page.isVisible("#rank .news"), false, "아직 안 난 기사는 안 보임");
   assert.deepEqual(await at(sec(10, 0, 40)), ["옛종목 2.2억"], "뒤로 감아도 맞음");
   assert.equal(await page.textContent("#firsts"), "옛종목+9.50%10초 16억10:00"); assert.equal(await page.isVisible("#card"), false, "다시보기에선 앞일이 보이는 성적표를 숨김");
-  await at(sec(10, 3)); assert.equal(await page.textContent("#firsts"), "10초 16억옛종목+9.50%10:00", "1분 지나면 얇은 줄"); assert.equal(await page.title(), "실시간 돈쏠림");
+  await at(sec(10, 3)); assert.equal(await page.textContent("#firsts"), "옛종목+9.50%10초 16억10:00", "1분 지나면 얇은 줄"); assert.equal(await page.title(), "실시간 돈쏠림");
   await page.click('[data-r="10s"]'); assert.deepEqual(await at(sec(10, 0, 35)), ["옛종목 2.2억"]); await at(sec(10, 0, 40)); assert.match(await page.textContent("#rank"), /최근 10초/);
   await at(sec(10, 0, 20)); assert.equal(await page.isVisible("#firsts"), false, "뜨기 전에는 안 보임");
   await page.click('[data-r="1"]'); assert.deepEqual(await at(sec(10, 1, 40)), ["둘째 5억"], "최근 1분");
