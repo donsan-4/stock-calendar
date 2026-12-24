@@ -7,6 +7,17 @@
   // 지난 1분 시황 다시 보기(2차 아이디어 3, 2026-12-06): 오늘까지 올라온 회차 전부, 최신 먼저 (같은 날은 장후 → 장전)
   // 회차 = 손으로 넣은 data/content.js + 자동 1분 시황(brief-data/content.json, 사장님 확인 후 올라간 것). 같은 날·같은 장전/장후면 손으로 넣은 것 우선
   const ord = (c) => c.ord || 1;
+  // 국장 휴장일: race-page.js 의 KR_OFF 와 같은 목록(시험이 같은지 확인). 해마다 두 곳 같이 고칠 것
+  const KR_OFF = new Set(["2026-12-25", "2026-12-31", "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-05", "2027-05-13", "2027-08-16", "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-04", "2027-10-11", "2027-12-27", "2027-12-31"]);
+  // 다음 1분 시황 때: 다음 거래일 장 전 (거래일 9시 전이고 오늘 시황이 없으면 '오늘 장 전', 17시 전이고 장전만 있으면 '오늘 장 후')
+  //  12-24: 주말만 건너뛰어서 성탄절 휴장인 12.25(금) 로 나옴 → 휴장일도 건너뜀. now = 한국 시각을 UTC 칸에 담은 Date
+  function nextBriefTxt(date, o, now) {
+    const day = (d) => d.toISOString().slice(0, 10), open = (d) => d.getUTCDay() % 6 !== 0 && !KR_OFF.has(day(d));
+    if (open(now) && now.getUTCHours() < 9 && date < day(now)) return "오늘 장 전";
+    if (open(now) && now.getUTCHours() < 17 && date === day(now) && o === 1) return "오늘 장 후";
+    const d = new Date(now); do d.setUTCDate(d.getUTCDate() + 1); while (!open(d));
+    return `${d.getUTCMonth() + 1}.${d.getUTCDate()}(${"일월화수목금토"[d.getUTCDay()]}) 장 전`;
+  }
   const merge = (auto) => [...(window.CONTENT || []), ...auto.filter((a) => !(window.CONTENT || []).some((c) => c.date === a.date && ord(c) === ord(a)))]
     .filter((c) => c.date <= k).sort((a, b) => b.date.localeCompare(a.date) || ord(b) - ord(a));
   // 12-09 속도: 지난번 받은 자동 회차를 기억해 두었다가 바로 그림(다시 온 사람은 카드가 곧장 뜸, 새 자료 오면 바꿈)
@@ -182,16 +193,8 @@
   let introOff = true; try { introOff = localStorage.getItem("sc:introOff") === "1"; } catch (e) {}
   const intro = introOff ? "" : `<p class="ls-intro"><span>매일 장 전·후 1분 시황, 돈 몰린 테마와 재료를 정리합니다</span><button type="button" data-introx aria-label="안내 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></p>`;
   // 다시 올 이유: 다음 1분 시황이 언제 올라오는지 한 줄 (content.js 에 next: "12.8(월) 08:30" 처럼 적으면 그 문구 우선)
-  // 기본 = 다음 평일 장 전 (평일 9시 전이고 오늘 시황이 아직 없으면 '오늘 장 전')
-  const nextTxt = (() => {
-    if (C.next) return C.next;
-    const now = new Date(Date.now() + 9 * 3600e3), WD = "일월화수목금토";
-    const wk = (d) => d.getUTCDay() % 6 !== 0;
-    if (wk(now) && now.getUTCHours() < 9 && C.date < k) return "오늘 장 전";
-    if (wk(now) && now.getUTCHours() < 17 && C.date === k && ord(C) === 1) return "오늘 장 후";
-    const d = new Date(now); do d.setUTCDate(d.getUTCDate() + 1); while (!wk(d));
-    return `${d.getUTCMonth() + 1}.${d.getUTCDate()}(${WD[d.getUTCDay()]}) 장 전`;
-  })();
+  // 기본 = 다음 거래일 장 전 (nextBriefTxt)
+  const nextTxt = C.next || nextBriefTxt(C.date, ord(C), new Date(Date.now() + 9 * 3600e3));
   const pick = past.length > 1 ? `<button type="button" class="ls-pick" data-lsarch aria-expanded="${archOpen}" title="지난 1분 시황 보기">${esc(C.label)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>` : esc(C.label);
   const arch = past.length > 1 && archOpen ? `<ul class="ls-arch">${past.map((c, i) => `<li><button type="button" data-lspick="${i}"${c === C ? ' aria-current="true"' : ""}><b>${esc(c.label)}</b><span>${esc(c.title || "")}</span></button></li>`).join("")}</ul>` : "";
   box.classList.toggle("ls-hold", hold);

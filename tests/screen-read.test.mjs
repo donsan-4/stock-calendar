@@ -1,7 +1,7 @@
 // 화면을 사람처럼 읽어 찾은 것(12-23 두 번째 종합점검): 되풀이 브리핑, 카드 색, 5000억 종목 수, 미장 휴장 일정, 은/는
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { extract, read } from "./_helpers.mjs";
+import { extract, pickFns, read } from "./_helpers.mjs";
 import { divStats, krGap } from "../tools/usdiv.mjs";
 import { dropRepeats, repeats } from "../tools/usflash.mjs";
 
@@ -59,4 +59,15 @@ test("테마사전: 같은 종목코드를 두 이름으로 담지 않음", () =
   const own = {}, dup = [];
   for (const [n, c] of Object.entries(w.THEME_CODES)) { if (own[c]) dup.push(`${own[c]}=${n}`); own[c] = n; }
   assert.deepEqual(dup, []);
+});
+test("다음 시황: 주말과 휴장일을 건너뛰고 다음 거래일로", () => {
+  const { nextBriefTxt: f, KR_OFF } = pickFns("lesson.js", ["KR_OFF", "nextBriefTxt"]);
+  const at = (t) => new Date(t + ":00Z");
+  assert.equal(f("2026-12-24", 2, at("2026-12-24T23:41")), "12.28(월) 장 전"); // 성탄절(금)+주말
+  assert.equal(f("2026-12-24", 2, at("2026-12-25T07:00")), "12.28(월) 장 전"); // 휴장일 아침에 '오늘 장 전' 아님
+  assert.equal(f("2026-12-30", 2, at("2026-12-30T18:00")), "1.4(월) 장 전"); // 31일 휴장, 새해 첫날, 주말
+  assert.equal(f("2026-12-24", 2, at("2026-12-28T07:00")), "오늘 장 전");
+  assert.equal(f("2026-12-28", 1, at("2026-12-28T12:00")), "오늘 장 후");
+  assert.equal(f("2026-12-28", 2, at("2026-12-28T18:00")), "12.29(화) 장 전");
+  assert.deepEqual([...KR_OFF], [...pickFns("race-page.js", ["KR_OFF"]).KR_OFF]);
 });
