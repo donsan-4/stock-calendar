@@ -81,6 +81,36 @@ describe("실시간 주도테마 되감기 08:00부터", () => {
     assert.equal((await tt(page)).trim(), "10:31", "다시보기 뒤 실시간으로 안 돌아옴");
     assert.deepEqual(errors, []); await ctx.close();
   });
+  test("12-22 멈춤 문제 되풀이 방지: 주도테마·주도주 다시보기를 같이 눌러도, 재생 중 다른 앱에 갔다 와도 끝나면 둘 다 1분마다 새 자료", async () => {
+    const f = (n) => { const k = krx(DAY); for (let i = 1; i <= n; i++) k.snaps.push({ ...k.snaps.at(-1), t: `10:${30 + i}` }); return k; };
+    const put = (page, k) => page.evaluate((v) => { for (const n of ["kis-latest", "kis-tail", "latest", "kw-tail"]) window.__MD[`intraday/${n}.json`] = v; }, k);
+    const md = Object.fromEntries(["kis-latest", "kis-tail", "latest", "kw-tail"].map((n) => [`intraday/${n}.json`, krx(DAY)]));
+    const { ctx, page, errors } = await open({ ...md, "intraday/kis-pre.json": pre(DAY) });
+    const hide = (on) => page.evaluate((v) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => v }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (v ? "hidden" : "visible") }); document.dispatchEvent(new Event("visibilitychange")); }, on);
+    for (let round = 0; round < 2; round++) {
+      await page.locator("#rdLive .rl-play").click(); await page.locator("#rcPlay").click();
+      await page.clock.runFor(2000); await hide(true); await page.clock.runFor(5000); await hide(false);
+      await put(page, f(round * 2 + 1));
+      await page.clock.runFor(45000); await page.waitForTimeout(300);
+      assert.equal(await page.locator("#rdLive .rl-play").innerText(), "▶ 다시보기"); assert.equal(await page.locator("#rcPlay").innerText(), "▶ 다시보기");
+      await put(page, f(round * 2 + 2));
+      await page.clock.runFor(125000); await page.waitForTimeout(500);
+      const want = `10:${32 + round * 2}`;
+      assert.equal((await tt(page)).trim(), want, "주도테마가 다시보기 뒤 멈춤");
+      assert.match(await page.locator("#rcClk").innerText(), new RegExp(want), "주도주가 다시보기 뒤 멈춤");
+    }
+    assert.deepEqual(errors, []); await ctx.close();
+  });
+  test("지난 날 다시보기: 끝나면 그날 마지막 화면, 오늘로 바꾸면 다시 실시간", async () => {
+    const { ctx, page, errors } = await open({ "intraday/kis-latest.json": krx(DAY), "intraday/kis-tail.json": krx(DAY), "intraday/kis-pre.json": pre(DAY), [`intraday/kis-${PREV}.json`]: krx(PREV), [`intraday/kis-pre-${PREV}.json`]: pre(PREV) });
+    await page.selectOption("#rdLive .rl-day", PREV); await page.waitForTimeout(800);
+    await page.locator("#rdLive .rl-play").click(); await page.clock.runFor(30000); await page.waitForTimeout(300);
+    assert.match(await tt(page), /10:30/); assert.equal(await page.locator("#rdLive .rl-play").innerText(), "▶ 다시보기");
+    await page.locator("#rdLive .rl-play").click(); await page.clock.runFor(1000); // 재생 중에 날짜를 바꿔도
+    await page.selectOption("#rdLive .rl-day", DAY); await page.waitForTimeout(800);
+    assert.equal((await tt(page)).trim(), "10:30"); assert.equal(await page.locator("#rdLive .rl-play").innerText(), "▶ 다시보기");
+    assert.deepEqual(errors, []); await ctx.close();
+  });
   test("다시보기 중 다른 탭에 갔다 와도, 막대를 직접 밀어도 엉키지 않음", async () => {
     const { ctx, page, errors } = await open({ "intraday/kis-latest.json": krx(DAY), "intraday/kis-tail.json": krx(DAY), "intraday/kis-pre.json": pre(DAY) });
     const btn = page.locator("#rdLive .rl-play");
