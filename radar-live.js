@@ -4,28 +4,18 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261224-weak";
+  const V = "20261224-color2";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // 12-09: 브랜치 raw는 5분씩 묵힘 → app.js가 만든 dsMovers(최신 sha 고정 주소)를 먼저 씀
   const get = (p) => (window.dsMovers ? window.dsMovers(p) : fetch(`${RAW}${p}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null))).catch(() => null);
   const money = (v) => (v >= 10000 ? `${(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`);
-  // 12-09 사용자 "위 실시간 조회순위 색이랑 밑 테마 색 톤 맞추면 더 직관적": 조회순위 12색(app.js VR_COLORS)과 같은 색 계열을 같은 순서로 — 진한 판
-  const COLORS = ["#D9A21B", "#2FA57E", "#3D8BD9", "#8A63D6", "#E07B35", "#D2569A", "#7FA22A", "#A88A6A", "#1F9EA6", "#5469D4", "#B54BC2", "#7E8A2E"];
-  // 같은 테마는 조회순위와 같은 색 번호(window.VR_TC = 조회순위 색 순서대로 테마 이름). 이름은 '/'·'·' 앞 첫 말로 비교(지주사 ↔ 지주사/밸류업)
-  const thKey = (n) => String(n || "").split(/[\/·]/)[0].replace(/\s*대형주$/, "").trim(); // 반도체 대형주 = 조회순위 반도체 색
-  let TC = new Map(), SHOWN = []; // SHOWN = 지금 화면의 카드 이름 전부
-  function setTC(lead) {
-    // 12-24 사용자 "구분이 하나도 안된다", "색깔이 없어서 눈에 안띈다고": 주도 카드만 색을 받고 빈칸 채운 카드·반도체 대형주는 회색이던 것 → 보이는 카드는 모두 색
-    const names = [...new Set([...lead, ...SHOWN])].filter((n) => !/^개별\s*이슈/.test(n)); // 개별이슈는 테마가 아니라 회색(비중 막대와 같게)
-    const vr = (window.VR_TC || []).map(thKey), used = new Set(), m = new Map();
-    for (const n of names) { const j = vr.indexOf(thKey(n)); if (j >= 0 && !used.has(j)) { m.set(n, j); used.add(j); } }
-    let k = 0;
-    for (const n of names) { if (m.has(n)) continue; while (used.has(k)) k++; if (k >= COLORS.length) break; m.set(n, k); used.add(k); }
-    TC = m;
-  }
-  const tc = (n) => (TC.has(n) ? COLORS[TC.get(n)] : "var(--line-strong)");
+  // 테마 색은 theme-color.js가 조회순위와 같이 정함(12-24 사용자 "위아래 색깔 통일"). 여기선 화면에 뜬 테마 이름만 알려 줌
+  let SHOWN = []; // 지금 화면의 카드 이름 전부
+  const isSolo = (n) => /^개별\s*이슈/.test(n); // 개별이슈는 테마가 아니라 회색(비중 막대와 같게)
+  const setTC = (lead) => window.ThemeColor.show({ card: [...SHOWN, ...lead.slice(0, 5)].filter((n) => !isSolo(n)), more: lead.filter((n) => !isSolo(n)) });
+  const tc = (n) => (isSolo(n) ? "var(--line-strong)" : window.ThemeColor.deep(n));
   // 카드 머리 색 진하기(%): 돈이 많이 붙은 테마일수록 진하게, 가장 작은 카드도 색은 보이게 13부터. 반도체 대형주는 늘 대금이 커서 기준(max)에서 뺌
   const tint = (sum, max) => Math.round(13 + 15 * Math.sqrt(Math.min(1, Math.max(0, sum || 0) / (max || 1))));
   let maxSum = 0;
@@ -460,7 +450,6 @@
     const R = window.Radar.build(FILE, window, NEWS, at);
     // 12-11 사용자 "장 시작하니 어제 걸로 나온다": 오늘 자료면 주도 카드가 아직 없어도 채울 카드(함께 오른·조회순위·개별)가 있으면 오늘 화면 유지
     if (!R || (!R.themes.length && !(FILE.date === kDay() && !at && fillCards(R).length))) return "";
-    setTC(R.themes.map((t) => t.name));
     // 앱 조회순위도 레이더가 오늘 돈 흐름으로 굳힌 테마를 먼저 씀(12-08 사용자 "시장의 맥락을 봐야함")
     if (!at && !DAY && FILE.date === kDay()) {
       const m = {};

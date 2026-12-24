@@ -1763,7 +1763,6 @@ function liftTitles(root) {
   //    자료 = 키움 실시간 조회순위(서버 1분, latest·kw-view·kw-pre) 우선, 키움이 5분 넘게 멈추면 한투 HTS 조회 상위(kis-latest·kis-view). ETF·ETN은 뺌
   //    테마 = 1초 종목압축과 같은 분류(최근 30일 장마감 기록 → 기본 업종표), 못 찾으면 회색 '미분류'
   //    색 = 이번 화면에서 종목 수 많은 테마부터 고정 팔레트 순서 (탭 안에서는 같은 테마 = 같은 색)
-  const VR_COLORS = ["#F5CF6B", "#8FD3B4", "#93BFEA", "#C3A8E8", "#F2B48A", "#EFA3C6", "#C8D96F", "#C9B8A6", "#5DBCC0", "#8798E3", "#D08BD6", "#A8B16A"]; // 12-09 사용자 선택: 9~12번째 테마도 색(청록·수레국화·난초·올리브), 13번째부터 회색 // 12-07 사용자: 1위 노랑, 붉은 톤 X, 파스텔 8색(노랑·민트·하늘·라벤더·살구·분홍·연두·모래), 9번째 테마부터 회색. 4색으로 줄인 안은 "헷갈려도 이전 색이 낫다"로 되돌림
   const VR_ETF = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|KOSEF|ARIRANG|TIMEFOLIO|TIME|1Q|BNK|WON|KCGI|UNICORN|TRUSTON|FOCUS|VITA|HK|마이다스|에셋플러스|파워|히어로즈)\b|ETN|레버리지|인버스/;
   let VR_SRC = [null, null, null, null, null, null]; // [4]=비움, [5]=키움 장전(kw-pre, 07:30~08:59 노트북, 12-08 사용자 "키움을 써야지") // [한투, 키움] 원본 — 합친 FLOW는 같은 시각대 키움 스냅샷을 빼서, 조회순위는 두 파일에서 직접 고름
   let vrPick = null; // 범례 칩 누르면 그 테마만 진하게
@@ -1891,9 +1890,9 @@ function liftTitles(root) {
     const cnt = new Map();
     rows.forEach((x) => { x.th = flowTheme(x.name); if (x.th) cnt.set(x.th, (cnt.get(x.th) || 0) + 1); });
     const order = [...cnt.entries()].sort((a, b) => b[1] - a[1]);
-    // 테마마다 색(1종목 테마도, 12-07 사용자) — 많은 테마부터, 12개 넘으면 나머지 회색
-    const color = new Map(order.slice(0, VR_COLORS.length).map(([t], i) => [t, VR_COLORS[i]]));
-    window.VR_TC = order.slice(0, VR_COLORS.length).map(([t]) => t); // 실시간 주도테마(radar-live.js)가 같은 테마에 같은 색 계열을 씀(12-09 사용자)
+    // 테마마다 색(1종목 테마도, 12-07 사용자). 아래 실시간 주도테마 카드와 늘 같은 색 → theme-color.js가 한 곳에서 정함(12-24 사용자 "위아래 색깔 통일"), 자리가 모자라면 종목 적은 테마부터 회색
+    window.ThemeColor.show({ view: order.map(([t]) => t) });
+    const color = new Map(order.filter(([t]) => window.ThemeColor.has(t)).map(([t]) => [t, window.ThemeColor.soft(t)]));
     const none = rows.filter((x) => !x.th).length;
     const today = vDate === todayStr;
     const live = today && (flowLive() || viewLive());
