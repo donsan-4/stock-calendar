@@ -12,4 +12,6 @@ for f in $R/server/kiwoom/src/*.py $R/server/kiwoom/kwrun.py; do
   [ -f "$f" ] || continue
   cmp -s "$f" "$W/$(basename "$f")" || { cp "$f" "$W/"; echo "[$(date '+%m-%d %H:%M')] 갱신: $(basename "$f")"; }
 done
+# 파이썬 패키지 목록이 바뀌었으면 설치(스크립트보다 늦게 깔려도 다음 분 실행 때 됨)
+cmp -s $R/server/kiwoom/requirements.txt $W/requirements.txt || { $H/venv/bin/pip install -q -r $R/server/kiwoom/requirements.txt && cp $R/server/kiwoom/requirements.txt $W/ && echo "[$(date '+%m-%d %H:%M')] 패키지 설치"; }
 crontab -l 2>/dev/null | cmp -s - $R/server/kiwoom/crontab.txt || { crontab $R/server/kiwoom/crontab.txt; echo "[$(date '+%m-%d %H:%M')] crontab 갱신"; }

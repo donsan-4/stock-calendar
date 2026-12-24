@@ -1,0 +1,537 @@
+# -*- coding: utf-8 -*-
+"""순간체결 급증(키움 영웅문 [0148] 순간체결량 같은 화면) 수집 — 조회 전용, 사장님 혼자 보는 화면(tick.html)용
+
+왜(12-24 사용자 "야 이건 그냥 우리가 구축해버리자"): 한 번에 큰 돈이 체결되는 종목을 바로 보려고.
+★ 재료가 키움 API 라 남에게 보여 주면 안 됨(코스콤 계약 전). 결과는 공개 저장소·intraday/(중계가 화면에 내주는 폴더)에 절대 올리지 않고
+  중계 서버의 잠긴 칸(/v1/tick)으로만 보냄. 여는 링크는 사장님 텔레그램 DM 으로 한 번 보냄.
+  코스콤 체결로 바꿀 땐 Feed(받는 곳)만 바꾸고 Book(고르고 세는 곳)은 그대로 쓰면 됨.
+
+하는 일 (평일 07:50~20:00 계속 켜 둠, cron 이 매분 살아 있나 보고 죽었으면 다시 켬)
+  1) 볼 종목 고르기(20초마다): 실시간 조회순위, 거래량 급증(ka10023), 등락률·대금 상위(intraday 가 이미 받아 둔 파일), 오늘 기사 난 종목
+     키움 실시간은 한 번에 등록할 수 있는 종목 수에 한도가 있어 CAP 개까지만. 거절당하면 줄여서 계속
+  2) 키움 웹소켓 0B(주식체결)를 KRX+NXT 통합(_AL)으로 받아 체결 한 건이 기준을 넘으면 한 줄 기록
+     기준(화면에서 더 좁힐 수 있는 가장 넓은 값): 5천만원 이상, 또는 5천 주 이상이면서 1천만원 이상
+  3) 2초마다 중계 서버로 보냄. 하루 기록은 kiwoom_data/tick/날짜.jsonl, 끝나면 비공개 저장소 tick/날짜.jsonl.gz
+기존 시세 수집을 방해하지 않게: 웹소켓은 이 작업만 씀, 조회 호출은 초당 1번 이하, 토큰은 kwrun.py 로 같이 씀.
+"""
+import collections, gzip, hashlib, hmac, json, os, re, sys, threading, time, datetime as dt
+import requests
+import collector as C
+from donsan_intraday import kiwoom, upload, num, stk_code, pick, DIR
+from donsan_movers import read_token, read_key, BAD
+from donsan_tickcnt import load_file
+
+KST = dt.timezone(dt.timedelta(hours=9))
+OPEN, CLOSE = dt.time(7, 50), dt.time(20, 0)
+WS_URL = "wss://api.kiwoom.com:10000/api/dostk/websocket"
+RELAY = os.environ.get("DS_RELAY", "https://donsan-relay.donsan.workers.dev")
+PAGE = "https://donsan.kr/tick.html"
+WD = os.path.join(C.OUT, "tick")
+CAP, GROUP = 200, 100          # 한 번에 보는 종목 수, 등록 한 묶음
+KEEP_SEC = 600                 # 목록에서 빠져도 이만큼은 계속 봄
+MIN_WON, MIN_QTY, MIN_QTY_WON = 50_000_000, 5_000, 10_000_000
+WON_STEPS = [5000, 10000, 30000, 50000, 100000, 300000]   # 만원. tick.js 와 같은 값이어야 함
+QTY_STEPS = [5000, 10000, 20000, 30000]                   # 주. tick.js 와 같은 값이어야 함
+NOT_STOCK = re.compile(BAD + r"|리츠|\d?우[A-C]?$")       # ETF·ETN·스팩(BAD) + 리츠·우선주
+BAD_STATE = re.compile("관리종목|정리매매|거래정지|환기")
+# 하루 대금이 이 시각까지 얼마나 차 있나(12-04~12-24 대금 상위 60종목 장중 기록의 가운데 값) → '평소 이 시간대' 대금 계산용
+CURVE = [(480, 0), (540, .089), (545, .128), (550, .163), (555, .184), (560, .207), (565, .227), (570, .245), (575, .265), (600, .344),
+         (630, .421), (660, .485), (690, .540), (720, .581), (750, .618), (780, .656), (810, .696), (840, .738), (870, .798),
+         (900, .858), (930, .902), (960, .950), (1020, .966), (1080, .976), (1140, .987), (1200, 1)]
+
+
+def log(msg):
+    print(f"[{dt.datetime.now(KST):%m-%d %H:%M:%S}] {msg}", flush=True)
+
+
+def curve(minute):
+    if minute <= CURVE[0][0]:
+        return 0.0
+    for (a, x), (b, y) in zip(CURVE, CURVE[1:]):
+        if minute <= b:
+            return x + (y - x) * (minute - a) / (b - a)
+    return 1.0
+
+
+def step(steps, v):
+    """v 가 넘은 칸 수(0 = 첫 칸도 못 넘음)"""
+    return sum(v >= s for s in steps)
+
+
+def link_key(what):
+    """중계 서버와 서버가 둘 다 가진 DATA_TOKEN 에서 뽑은 열쇠(relay/src/tick.js 와 같은 식). 바꾸려면 양쪽 v1 을 v2 로"""
+    return hmac.new((read_key("DATA_TOKEN") or "").encode(), f"donsan-tick-{what}-v1".encode(), hashlib.sha256).hexdigest()
+
+
+def plan(now_on, wanted, seen, t, cap):
+    """→ (새로 볼 종목, 그만 볼 종목). now_on: 지금 보는 종목, wanted: 볼 순서대로, seen: {종목: 마지막으로 목록에 있던 시각}"""
+    want = list(dict.fromkeys(wanted))[:cap]
+    ws = set(want)
+    add = [c for c in want if c not in now_on]
+    spare = sorted(now_on - ws, key=lambda c: seen.get(c, 0))   # 목록에서 빠진 지 오래된 것부터
+    old = [c for c in spare if t - seen.get(c, 0) > KEEP_SEC]
+    need = max(len(old), len(now_on) + len(add) - cap)
+    return add, spare[:need]
+
+
+class Book:
+    """체결을 받아 큰 것만 남기고 세는 곳(키움과 무관)"""
+
+    def __init__(self, day):
+        self.day, self.seq = day, 0
+        self.ev = collections.deque(maxlen=6000)   # [번호(받은 시각 ms), "HHMMSS", 코드, 가격, 주(-는 매도), 만원, 동시호가]
+        self.names, self.base = {}, {}             # 코드→이름, 코드→평소 하루 대금(백만원)
+        self.now = {}                              # 코드→[가격, 등락률, 누적 대금(백만원)]
+        self.hist = {}                             # 코드→deque[(분, 그 분 처음의 누적 대금)]
+        self.tally = {}                            # 코드→{칸: [매수 횟수, 매도 횟수, 매수 만원, 매도 만원]}
+        self.first = set()
+
+    def trade(self, code, v, now_ms):
+        """0B 값 하나 → 기준을 넘으면 기록한 줄, 아니면 None"""
+        t, price = str(v.get("20") or "").strip(), abs(num(v.get("10")))
+        qty = num(v.get("15"))
+        if len(t) != 6 or not t.isdigit() or not price or not qty:
+            return None
+        cum = abs(num(v.get("14")))
+        self.now[code] = [int(price), round(num(v.get("12")), 2), cum]
+        m = int(t[:2]) * 60 + int(t[2:4])
+        h = self.hist.setdefault(code, collections.deque(maxlen=7))
+        if not h or h[-1][0] != m:
+            h.append((m, cum))
+        won = price * abs(qty)
+        # 동시호가(시가·종가)는 한 번에 몰아 체결돼 늘 크게 찍힘 → 표시만 하고 횟수엔 안 넣음
+        auction = "153000" <= t < "153100" or ("090000" <= t < "090030" and code not in self.first)
+        if t >= "090000":
+            self.first.add(code)
+        if won < MIN_WON and not (abs(qty) >= MIN_QTY and won >= MIN_QTY_WON):
+            return None
+        self.seq = max(self.seq + 1, now_ms)
+        e = [self.seq, t, code, int(price), int(qty), round(won / 1e4), int(auction)]
+        self.add(e)
+        return e
+
+    def add(self, e):
+        self.seq = max(self.seq, e[0])
+        self.ev.append(e)
+        if e[6]:
+            return
+        cell = f"{step(WON_STEPS, e[5])}{step(QTY_STEPS, abs(e[4]))}"
+        c = self.tally.setdefault(e[2], {}).setdefault(cell, [0, 0, 0, 0])
+        side = 0 if e[4] > 0 else 1
+        c[side] += 1
+        c[side + 2] += e[5]
+
+    def mult(self, code, minute):
+        """최근 5분 대금 ÷ 평소 이 시간대 5분 대금. 모르면 None"""
+        base, h, cur = self.base.get(code), self.hist.get(code), self.now.get(code)
+        if not base or not h or not cur:
+            return None
+        old = [x for x in h if x[0] >= minute - 5]
+        if not old or minute - old[0][0] < 2:   # 막 보기 시작한 종목은 아직 모름
+            return 0.0 if not old else None
+        span = minute - old[0][0]
+        usual = base * (curve(minute) - curve(minute - span))
+        return round((cur[2] - old[0][1]) / usual, 1) if usual > 0 else None
+
+    def stocks(self, codes, minute):
+        return {c: [self.names.get(c, c), *self.now.get(c, [0, 0, 0])[:2], round(self.now.get(c, [0, 0, 0])[2] / 100), self.mult(c, minute)] for c in codes}
+
+
+class Tick:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.k = kiwoom()
+        self.day = dt.datetime.now(KST).strftime("%Y-%m-%d")
+        self.book = Book(self.day)
+        self.path = os.path.join(WD, f"{self.day}.jsonl")
+        self.on, self.group, self.seen = set(), {}, {}
+        self.wanted, self.cap = [], CAP
+        self.code_of, self.skip = {}, set()
+        self.pend = collections.deque()             # 키움에 보낸 등록·해지(답을 순서대로 기다림)
+        self.sent_at = 0
+        self.ws, self.stop = None, False
+        self.info = {"ws": "연결 전", "login": 0, "ticks": 0, "reject": "", "push": "", "fields": [], "last_tick": ""}
+        self.unsaved = []
+        self.load_today()
+
+    # ── 하루 기록 ──
+    def load_today(self):
+        """오늘 도중에 다시 켜졌으면 이어서 셈"""
+        try:
+            for ln in open(self.path, encoding="utf-8"):
+                try:
+                    self.book.add(json.loads(ln))
+                except ValueError:
+                    continue                        # 쓰다 끊긴 줄
+        except OSError:
+            pass
+
+    def save(self):
+        with self.lock:
+            rows, self.unsaved = self.unsaved, []
+        if rows:
+            with open(self.path, "a", encoding="utf-8") as f:
+                f.writelines(json.dumps(r, separators=(",", ":")) + "\n" for r in rows)
+
+    # ── 볼 종목 ──
+    def listing(self):
+        """종목 이름·코드와 뺄 종목(ETF·ETN·스팩·우선주·리츠·관리종목·정리매매·거래정지·투자주의환기). 하루 한 번 받아 둠"""
+        p = os.path.join(WD, "listing.json")
+        try:
+            j = json.load(open(p, encoding="utf-8"))
+        except (OSError, ValueError):
+            j = {}
+        if j.get("date") != self.day:
+            names, skip = {}, []
+            for mkt in ("0", "10"):
+                cont, key = "N", ""
+                for _ in range(60):
+                    d, cont, key = self.k.post("/api/dostk/stkinfo", "ka10099", {"mrkt_tp": mkt}, cont, key)
+                    for it in C.first_list(d):
+                        code, name = stk_code(it.get("code")), str(it.get("name") or "").strip()
+                        if not code or not name:
+                            continue
+                        names[code] = name
+                        if NOT_STOCK.search(name) or BAD_STATE.search(str(it.get("state") or "")) or str(it.get("orderWarning")) == "2":
+                            skip.append(code)
+                    time.sleep(0.8)
+                    if cont != "Y":
+                        break
+            if len(names) < 1000:
+                raise RuntimeError(f"종목 목록이 {len(names)}개뿐")
+            j = {"date": self.day, "names": names, "skip": skip}
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(j, f, ensure_ascii=False)
+            log(f"종목 목록 {len(names)}개, 뺄 종목 {len(skip)}개")
+        with self.lock:
+            self.book.names.update(j["names"])
+            self.code_of = {n: c for c, n in j["names"].items()}
+            self.skip = set(j["skip"])
+
+    def ok(self, code, name=""):
+        return bool(code) and code not in self.skip and not NOT_STOCK.search(name or self.book.names.get(code, ""))
+
+    def snap(self):
+        """intraday 작업이 매분 받아 둔 마지막 순위(호출 0번)"""
+        for tag in ("", "pre-"):
+            try:
+                s = json.load(open(os.path.join(DIR, f"{tag}{self.day}.json"), encoding="utf-8"))["snaps"]
+                if s:
+                    return s[-1]
+            except (OSError, ValueError, KeyError):
+                continue
+        return {}
+
+    def spikes(self, sort):
+        """거래량 급증 상위(1분 전 대비). sort: 1 급증량, 2 급증률"""
+        d, _, _ = self.k.post("/api/dostk/rkinfo", "ka10023", {"mrkt_tp": "000", "sort_tp": sort, "tm_tp": "1", "trde_qty_tp": "10", "tm": "1",
+                                                              "stk_cnd": "20", "pric_tp": "0", "stex_tp": "3"})
+        if str(d.get("return_code", "0")) != "0":
+            raise RuntimeError(f"ka10023 {d.get('return_msg')}")
+        return [(stk_code(pick(r, "stk_cd")), str(pick(r, "stk_nm")).strip()) for r in C.first_list(d)][:40]
+
+    def choose(self):
+        """볼 종목 순서 정하기 + 평소 대금 채우기(따로 도는 줄기). 실패해도 직전 목록으로 계속"""
+        news, news_at, n, spike = [], 0, 0, {"1": [], "2": []}
+        while not self.stop:
+            t0 = time.time()
+            try:
+                if not self.code_of:
+                    self.listing()
+            except Exception as e:  # noqa: BLE001
+                log(f"종목 목록 실패: {e}")
+            sort = "21"[n % 2]
+            n += 1
+            try:
+                spike[sort] = self.spikes(sort)
+            except Exception as e:  # noqa: BLE001
+                spike[sort] = []
+                log(f"거래량 급증 실패: {e}")
+            if t0 - news_at > 180:
+                news_at = t0
+                try:
+                    j = load_file(f"radar-news-{self.day}.json", {})
+                    rows = sorted(((v.get("pub") or "", k) for k, v in j.items() if isinstance(v, dict) and v.get("title")), reverse=True)
+                    news = [(self.code_of[k], k) for _, k in rows if k in self.code_of][:40]
+                except Exception as e:  # noqa: BLE001
+                    log(f"기사 종목 실패: {e}")
+            s = self.snap()
+            rows = [(r[0], r[1]) for r in (s.get("view") or [])] + spike["2"] + spike["1"] \
+                + [(r[0], r[1]) for r in (s.get("up") or [])] + [(r[0], r[1]) for r in (s.get("s") or [])] + news
+            with self.lock:
+                for c, name in rows:
+                    self.book.names.setdefault(c, name)
+                self.wanted = [c for c, name in rows if self.ok(c, name)]
+            while not self.stop and time.time() - t0 < 20:
+                if not self.fill_base():
+                    time.sleep(1)
+        log("종목 고르기 끝")
+
+    def fill_base(self):
+        """보는 종목 하나의 평소 하루 대금(최근 20거래일 평균, KRX+NXT 통합). 할 일이 없으면 False"""
+        with self.lock:
+            todo = next((c for c in self.on if c not in self.book.base), None)
+        if not todo:
+            return False
+        val = 0
+        try:
+            d, _, _ = self.k.post("/api/dostk/chart", "ka10081", {"stk_cd": f"{todo}_AL", "base_dt": self.day.replace("-", ""), "upd_stkpc_tp": "1"})
+            a = [abs(num(r.get("trde_prica"))) for r in C.first_list(d) if str(r.get("dt")) < self.day.replace("-", "")][:20]
+            val = sum(a) / len(a) if len(a) >= 5 else 0   # 새로 상장한 종목은 '평소'가 없음
+        except Exception as e:  # noqa: BLE001
+            log(f"{todo} 평소 대금 실패: {e}")
+        with self.lock:
+            self.book.base[todo] = val
+        time.sleep(0.8)
+        return True
+
+    # ── 키움 실시간 ──
+    def send(self, trnm, grp, codes):
+        m = {"trnm": trnm, "grp_no": grp, "data": [{"item": [f"{c}_AL" for c in codes], "type": ["0B"]}]}
+        if trnm == "REG":
+            m["refresh"] = "1"
+        self.pend.append((trnm, codes))
+        self.sent_at = time.time()
+        self.ws.send(json.dumps(m))
+
+    def sync(self):
+        """등록 종목을 볼 종목 목록에 맞춤(앞에 보낸 것의 답을 다 받은 뒤에만)"""
+        t = time.time()
+        if self.pend:
+            if t - self.sent_at > 30:
+                raise ConnectionError("등록 답이 안 옴")
+            return
+        with self.lock:
+            want = list(self.wanted)
+            hot = {e[2] for e in self.book.ev if e[0] > (t - 300) * 1000}
+        if not want:
+            return
+        for c in set(want[:self.cap]) | (hot & self.on):
+            self.seen[c] = t
+        add, drop = plan(self.on, want, self.seen, t, self.cap)
+        by = collections.defaultdict(list)
+        for c in drop:
+            by[self.group.pop(c)].append(c)
+            self.on.discard(c)
+        for g, cs in by.items():
+            self.send("REMOVE", g, cs)
+        size = collections.Counter(self.group.values())
+        by = collections.defaultdict(list)
+        for c in add:
+            g = next(str(i) for i in range(1, 99) if size[str(i)] < GROUP)
+            size[g] += 1
+            self.group[c] = g
+            by[g].append(c)
+        with self.lock:
+            self.on |= set(add)
+        for g, cs in by.items():
+            self.send("REG", g, cs)
+
+    def message(self, raw):
+        d = json.loads(raw)
+        kind = d.get("trnm")
+        if kind == "PING":
+            self.ws.send(raw)
+        elif kind == "REAL":
+            ms = int(time.time() * 1000)
+            for x in d.get("data") or []:
+                if x.get("type") != "0B":
+                    continue
+                v = x.get("values") or {}
+                with self.lock:
+                    e = self.book.trade(stk_code(x.get("item")), v, ms)
+                    if e:
+                        self.unsaved.append(e)
+                self.info["ticks"] += 1
+                self.info["last_tick"] = str(v.get("20") or "")
+                if not self.info["fields"]:
+                    self.info["fields"] = sorted(v)
+        elif kind in ("REG", "REMOVE"):
+            sent, codes = self.pend.popleft() if self.pend else (kind, [])
+            if str(d.get("return_code", "0")) != "0" and sent == "REG":
+                for c in codes:
+                    self.group.pop(c, None)
+                with self.lock:
+                    self.on -= set(codes)
+                self.info["reject"] = f"{len(self.on)}개 등록 뒤 {len(codes)}개 거절: {str(d.get('return_msg'))[:80]}"
+                self.cap = max(20, min(self.cap - 10, max(len(self.on), self.cap // 2)))
+                log(f"{self.info['reject']} → {self.cap}개까지만")
+
+    def login(self, bad_token):
+        import websocket
+        self.k.token, self.k.exp = None, 0
+        if not bad_token:
+            self.k._kw_last = None                  # 다른 작업이 새로 받아 둔 토큰을 그대로 씀(멀쩡한 토큰을 버리지 않게)
+        tok = self.k.get_token()
+        self.ws = websocket.create_connection(WS_URL, timeout=10)
+        self.ws.send(json.dumps({"trnm": "LOGIN", "token": tok}))
+        d = json.loads(self.ws.recv())
+        if d.get("trnm") != "LOGIN" or str(d.get("return_code", "0")) != "0":
+            raise PermissionError(f"로그인 거절: {str(d.get('return_msg'))[:100]}")
+        self.ws.settimeout(1)
+        self.pend.clear()
+        self.group = {}
+        with self.lock:
+            self.on = set()
+        self.info["ws"], self.info["login"] = "연결됨", self.info["login"] + 1
+        log("키움 실시간 연결")
+
+    def feed(self, over):
+        """끊기면 다시 붙음. 바로바로 끊기면(다른 곳에서 같은 키로 접속 등) 점점 천천히(최대 5분)"""
+        import websocket
+        wait, bad = 3, False
+        while not over():
+            began = time.time()
+            try:
+                self.login(bad)
+                bad, last, sync_at = False, time.time(), 0
+                while not over():
+                    if time.time() - sync_at > 5:
+                        sync_at = time.time()
+                        self.sync()
+                    try:
+                        raw = self.ws.recv()
+                    except websocket.WebSocketTimeoutException:
+                        if time.time() - last > 180:   # 체결도 PING 도 3분째 없음
+                            raise ConnectionError("3분 동안 아무것도 안 옴") from None
+                        continue
+                    if not raw:
+                        raise ConnectionError("키움이 연결을 닫음")
+                    last = time.time()
+                    self.message(raw)
+            except PermissionError as e:
+                bad = "8005" in str(e)              # 토큰 무효일 때만 새로 받음(그 밖의 거절에 새로 받으면 다른 시세 수집의 토큰이 죽음)
+                self.info["ws"] = str(e)
+            except Exception as e:  # noqa: BLE001
+                self.info["ws"] = f"끊김: {type(e).__name__} {str(e)[:80]}"
+            finally:
+                try:
+                    self.ws and self.ws.close()
+                except Exception:  # noqa: BLE001
+                    pass
+            if over():
+                return
+            wait = 3 if time.time() - began > 120 else min(300, wait * 2)
+            log(f"{self.info['ws']} → {wait}초 뒤 다시")
+            until = time.time() + wait
+            while time.time() < until and not over():
+                time.sleep(1)
+
+    # ── 보내기 ──
+    def body(self, since, end=False, day=False):
+        now = dt.datetime.now(KST)
+        minute = now.hour * 60 + now.minute
+        with self.lock:
+            ev = [e for e in self.book.ev if e[0] > since][-2000:]
+            recent = {e[2] for e in self.book.ev if e[0] > (time.time() - 660) * 1000}
+            b = {"day": self.day, "now": int(time.time() * 1000), "end": end, "ev": ev,
+                 "st": self.book.stocks(recent, minute),
+                 "info": {"ws": self.info["ws"], "on": len(self.on), "cap": self.cap}}
+            if day:
+                b["tally"] = {c: [*self.book.stocks([c], minute)[c][:4], v] for c, v in self.book.tally.items()}
+        return b
+
+    def push(self):
+        s, key, last, sent_at, day_at, stat_at = requests.Session(), link_key("push"), 0, 0, 0, 0
+        while True:
+            end, t = self.stop, time.time()
+            with self.lock:
+                fresh, any_yet = self.book.seq > last, bool(self.book.now or self.book.ev)
+            if any_yet and (fresh or end or t - sent_at > 10):   # 쉬는 날엔 안 보냄(직전 거래일 화면이 남게)
+                day = end or t - day_at > 20
+                try:
+                    r = s.post(f"{RELAY}/v1/tick/push", json=self.body(last, end, day), headers={"Authorization": f"Bearer {key}"}, timeout=10)
+                    self.info["push"] = str(r.status_code)
+                    if r.ok:
+                        last, sent_at = r.json()["seq"], t   # 중계가 마지막으로 가진 번호 → 다음엔 그 뒤부터(중계가 새로 떠도 저절로 메워짐)
+                        day_at = t if day else day_at
+                    else:
+                        time.sleep(10)
+                except (requests.RequestException, ValueError, KeyError) as e:
+                    self.info["push"] = type(e).__name__
+                    time.sleep(5)
+            self.save()
+            if end or t - stat_at > 600 or (stat_at and self.info["login"] and not self.info.get("told") and self.info["ticks"]):
+                stat_at = t
+                self.info["told"] = bool(self.info["ticks"])
+                self.status()
+            if end:
+                return
+            time.sleep(2)
+
+    def status(self):
+        """수집이 도는지 확인용(시세·종목 없음)"""
+        try:
+            with self.lock:
+                j = {"made": dt.datetime.now(KST).strftime("%Y-%m-%dT%H:%M:%S"), **self.info, "on": len(self.on), "cap": self.cap,
+                     "events": sum(c[0] + c[1] for v in self.book.tally.values() for c in v.values()), "base": sum(v > 0 for v in self.book.base.values())}
+            upload(read_token(), "intraday/tick-status.json", json.dumps(j, ensure_ascii=False), "순간체결 수집 상태")
+        except Exception as e:  # noqa: BLE001
+            log(f"상태 올리기 실패: {e}")
+
+    def run(self):
+        me = os.path.abspath(__file__)
+        born = os.path.getmtime(me)
+
+        def over():
+            now = dt.datetime.now(KST)
+            return now.time() >= CLOSE or now.strftime("%Y-%m-%d") != self.day or os.path.exists("/opt/donsan/PAUSED") or os.path.getmtime(me) != born
+
+        ts = [threading.Thread(target=f, daemon=True) for f in (self.choose, self.push)]
+        for t in ts:
+            t.start()
+        self.feed(over)
+        self.stop = True
+        for t in ts:
+            t.join(60)
+        if dt.datetime.now(KST).time() >= CLOSE and os.path.exists(self.path):
+            with open(self.path, "rb") as f:
+                upload(read_token(), f"tick/{self.day}.jsonl.gz", gzip.compress(f.read()), f"순간체결 {self.day}")
+        log("끝")
+
+
+def send_link():
+    """여는 링크를 사장님 텔레그램 DM 으로 한 번만(열쇠가 바뀌면 다시)"""
+    mark, key = os.path.join(WD, "link_sent"), link_key("view")
+    tag = hashlib.sha256(key.encode()).hexdigest()[:12]
+    try:
+        if open(mark).read() == tag:
+            return
+    except OSError:
+        pass
+    bot, chat = read_key("TELEGRAM_BOT_TOKEN"), read_key("WATCH_CHAT_ID")
+    if not bot or not chat:
+        log("텔레그램 설정이 없어 링크를 못 보냄")
+        return
+    try:
+        r = requests.post(f"https://api.telegram.org/bot{bot}/sendMessage", timeout=15, json={
+            "chat_id": chat, "disable_web_page_preview": True,
+            "text": f"순간체결 화면 링크예요. 이 링크로 한 번 열면 그 기기에서는 계속 열려요.\n혼자만 보는 화면이라 링크는 다른 사람에게 주지 마세요.\n\n{PAGE}#k={key}"})
+        ok = r.ok
+    except requests.RequestException:
+        ok = False                                  # 오류 글에 봇 토큰 주소가 섞여 있어 적지 않음
+    if ok:
+        with open(mark, "w") as f:
+            f.write(tag)
+    log("링크 보냄" if ok else "링크 보내기 실패")
+
+
+def main():
+    if not read_key("DATA_TOKEN"):
+        log("DATA_TOKEN 없음 → 안 돎")
+        return
+    os.makedirs(WD, exist_ok=True)
+    send_link()
+    now = dt.datetime.now(KST)
+    if now.weekday() >= 5 or not (OPEN <= now.time() < CLOSE):
+        return
+    Tick().run()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except SystemExit as e:
+        log(f"중단: {e}")
+    except Exception as e:  # noqa: BLE001
+        log(f"실패: {type(e).__name__} {e}")
