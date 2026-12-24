@@ -104,28 +104,36 @@ class First:
     """첫 돈(12-25 사용자 "다 해버리자"): 10초 동안 거래대금(매수+매도) 15억을 그날 처음 넘은 종목과 그 뒤 성적.
     15억·300억·3%는 12월 시험(donsan_ticktest.py)으로 고른 값. 누적 대금의 차이가 아니라 받은 체결을 더함(연결이 끊겼다 붙은 뒤 밀린 대금을 한꺼번에 세지 않게)"""
     SPAN, WON, AMT, RATE, PEAK = 10, 15e8, 30_000, 3, 600   # 초, 원, 하루 대금(백만원), 등락률, 세기를 보는 시간(초)
+    AGAIN, GAP, MARK = "120000", 1800, "+"             # 오전에 뜬 종목이 오후에 또 터지면 한 번 더(12-25 사용자 "오후에 뜨면 그냥 한번더 띄우면"). 바로 이어진 것은 30분 지나야. 둘째 줄은 rows 에 '코드+' 로
     REGULAR = "154000"                                 # 이 앞에 뜬 종목의 고가·마감은 정규장까지만
 
     def __init__(self):
-        self.rows = {}                                 # 코드→["HHMMSS", 그때 등락률, 10초 대금(억), 하루 대금(억), 최고 등락률, 최고 시각, 마지막 등락률, 뜬 뒤 10분 안에 가장 셌던 10초 대금(억)]
+        self.rows = {}                                 # 코드(둘째는 코드+)→["HHMMSS", 그때 등락률, 10초 대금(억), 하루 대금(억), 최고 등락률, 최고 시각, 마지막 등락률, 뜬 뒤 10분 안에 가장 셌던 10초 대금(억)]
         self.box = {}                                  # 코드→[deque[(초, 원)], 합계]
 
     def follow(self, code, t, rate):
-        """이미 뜬 종목이면 고가·마지막 값을 고치고 True"""
-        x = self.rows.get(code)
-        if x and (t < self.REGULAR or x[0] >= self.REGULAR):
-            x[6] = rate
-            if rate > x[4]:
-                x[4], x[5] = rate, t
-        return bool(x)
+        """이미 뜬 종목이면 고가·마지막 값을 고치고, 마지막으로 뜬 줄을 돌려줌"""
+        last = None
+        for key in (code, code + self.MARK):
+            x = self.rows.get(key)
+            if not x:
+                break
+            last = x
+            if t < self.REGULAR or x[0] >= self.REGULAR:
+                x[6] = rate
+                if rate > x[4]:
+                    x[4], x[5] = rate, t
+        return last
 
     def trade(self, code, t, won, rate, cum):
-        """체결 하나(cum: 하루 대금 백만원) → 방금 첫 돈이면 True"""
-        x = self.follow(code, t, rate) and self.rows[code]
+        """체결 하나(cum: 하루 대금 백만원) → 방금 떴으면 True"""
+        x, key = self.follow(code, t, rate), code
         sec = int(t[:2]) * 3600 + int(t[2:4]) * 60 + int(t[4:])
-        if x and sec - (int(x[0][:2]) * 3600 + int(x[0][2:4]) * 60 + int(x[0][4:])) > self.PEAK:
-            self.box.pop(code, None)
-            return False
+        if x and (ago := sec - (int(x[0][:2]) * 3600 + int(x[0][2:4]) * 60 + int(x[0][4:]))) > self.PEAK:
+            if not (x[0] < self.AGAIN <= t and ago >= self.GAP):
+                self.box.pop(code, None)
+                return False
+            x, key = None, code + self.MARK
         b = self.box.setdefault(code, [collections.deque(), 0])
         if b[0] and b[0][-1][0] == sec:
             b[0][-1][1] += won
@@ -140,12 +148,12 @@ class First:
         if b[1] < self.WON or cum < self.AMT or rate < self.RATE:
             return False
         won = round(b[1] / 1e8, 1)
-        self.rows[code] = [t, rate, won, round(cum / 100), rate, t, rate, won]
+        self.rows[key] = [t, rate, won, round(cum / 100), rate, t, rate, won]
         return True
 
     def card(self, names):
         """[[코드, 이름, …rows]] 뜬 순서대로"""
-        return sorted(([c, names.get(c, c), *v] for c, v in self.rows.items()), key=lambda r: r[2])
+        return sorted(([c, names.get(c, c), *v] for c, v in ((k.rstrip(self.MARK), v) for k, v in self.rows.items())), key=lambda r: r[2])
 
 
 class Book:
@@ -449,7 +457,7 @@ class Tick:
                 raise ConnectionError("등록 답이 안 옴")
             return
         with self.lock:
-            want = [*self.book.first.rows, *self.wanted] if self.wanted else []   # 첫 돈으로 뜬 종목은 마감까지 봐야 성적이 맞음
+            want = [*dict.fromkeys(c.rstrip(First.MARK) for c in self.book.first.rows), *self.wanted] if self.wanted else []   # 첫 돈으로 뜬 종목은 마감까지 봐야 성적이 맞음
             hot = {e[2] for e in self.book.ev if e[0] > (t - 300) * 1000}
         if not want:
             return

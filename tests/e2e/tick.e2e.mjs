@@ -114,6 +114,17 @@ test("10초 순위, 첫 돈, 성적표", async () => {
   await ctx.close();
 });
 
+test("오전에 뜬 종목이 오후에 또 터지면 두 번째라고 알림", async () => {
+  const { ctx, page, errors } = await open({ first: [["900001", "종목일", "092000", 4, 16, 300, 7.1, "100455", 6.2, 20], ...FIRST], shape: { viewport: { width: 360, height: 740 } } });
+  assert.deepEqual(await ten(page), ["종목일 10초 34억"]);
+  assert.match(await page.textContent("#ten li"), /오늘 두 번째, \d+초 전$/);
+  assert.equal(await page.textContent("#cardN"), "오늘 10초 15억 넘은 종목 2개", "종목 수는 한 번만 셈");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+  await page.locator("#ten").screenshot({ path: process.env.SHOT || "/dev/null", type: "png" });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test("열쇠가 없거나 틀리면 아무것도 안 보임", async () => {
   for (const hash of ["", `#k=${"cd".repeat(32)}`]) {
     const { ctx, page, asked } = await open({ hash });

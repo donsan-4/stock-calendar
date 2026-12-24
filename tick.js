@@ -106,6 +106,7 @@
   const FRESH = 600, secs = (t) => +t.slice(0, 2) * 3600 + t.slice(2, 4) * 60 + +t.slice(4);
   const at5 = (t) => `${t.slice(0, 2)}:${t.slice(2, 4)}`;
   const firsts = () => (rp ? (cards?.[day] || []).filter((r) => secs(r[2]) <= rp.t) : first);
+  const again = (r) => firsts().some((q) => q[0] === r[0] && q[2] < r[2]); // 오전에 떴다가 오후에 또 터진 것
   const nowSec = () => (now ? secs(clock(now).slice(11, 19).replace(/:/g, "")) : 0);
   // 최근 10분 안에 뜬 종목은 모두 같은 크기로, 새 것부터(12-25 사용자 "지금처럼하면 아래 비에이치는 묻히잖아")
   const pins = () => { const t = nowSec(); return firsts().filter((r) => t - secs(r[2]) < FRESH).slice(-PINS).reverse(); };
@@ -125,13 +126,13 @@
     const all = { ...cards, ...(day && !rp && first.length ? { [day]: first } : {}) }, days = Object.keys(all).filter((d) => all[d].length).sort().reverse();
     $("card").hidden = !!rp || !days.length;
     if ($("card").hidden) return;
-    const d = days.includes(cardDay) ? cardDay : days[0], L = all[d], live = d === day && !end && clock(now).slice(11, 16) < "15:40";
-    $("cardN").textContent = d === day && !end ? `오늘 10초 15억 넘은 종목 ${L.length}개` : `10초 15억 넘은 종목 (${+d.slice(5, 7)}월 ${+d.slice(8)}일 ${L.length}개)`;
+    const d = days.includes(cardDay) ? cardDay : days[0], L = all[d], N = new Set(L.map((r) => r[0])).size, live = d === day && !end && clock(now).slice(11, 16) < "15:40";
+    $("cardN").textContent = d === day && !end ? `오늘 10초 15억 넘은 종목 ${N}개` : `10초 15억 넘은 종목 (${+d.slice(5, 7)}월 ${+d.slice(8)}일 ${N}개)`;
     if (!$("card").open) return;
     const opt = days.join();
     if ($("cardDay").dataset.k !== opt) { $("cardDay").dataset.k = opt; $("cardDay").replaceChildren(...days.map((x) => { const o = el("option", "", `${+x.slice(5, 7)}/${+x.slice(8)}`); o.value = x; return o; })); }
     $("cardDay").value = d;
-    $("cardS").textContent = `${L.length}종목 중 ${L.filter((r) => r[2] < "100000").length}종목은 10시 전에 떴어요`;
+    $("cardS").textContent = `${N}종목 중 ${new Set(L.filter((r) => r[2] < "100000").map((r) => r[0])).size}종목은 10시 전에 떴어요`;
     $("cardE").textContent = live ? "지금" : "마감";
     const cell = (v, t) => { const td = el("td", tone(v), `${v > 0 ? "+" : ""}${v.toFixed(1)}%`); if (t) td.append(el("small", "sub", at5(t))); return td; };
     $("cardL").replaceChildren(...L.map((r) => {
@@ -175,7 +176,7 @@
     const li = el("li"), age = x.r ? nowSec() - secs(x.r[2]) : 0;
     li.dataset.c = x.c;
     if (x.r && age < (rp?.play ? Math.max(60, rp.sp * 1.5) : 60)) {
-      const past = performance.now() - (seenAt[day + x.c] ||= performance.now());
+      const past = performance.now() - (seenAt[day + x.c + x.r[2]] ||= performance.now());
       li.className = past < 2400 ? "hot pop" : "hot";
       li.style.setProperty("--past", `${-past}ms`);
     }
@@ -188,7 +189,7 @@
     const more = el("div", x.r ? "more pin" : "more");
     more.append(th ? tag(th, true) : el("span"));
     if (!f.buy && !x.r) { const s = el("span"); s.append(el("span", "up", `매수 ${x.buy}`), " ", el("span", "dn", `매도 ${x.sell}`)); more.append(s); }
-    if (x.r) more.append(el("span", "", th ? (mates(th) > 1 ? `${mates(th)}종목 같이` : "이 종목만") : ""), power(best(x.r)), el("span", "", age >= 60 || rp ? at5(x.r[2]) : age < 5 ? "방금" : `${age}초 전`));
+    if (x.r) more.append(el("span", "", th ? (mates(th) > 1 ? `${mates(th)}종목 같이` : "이 종목만") : ""), power(best(x.r)), el("span", "", (again(x.r) ? "오늘 두 번째, " : "") + (age >= 60 || rp ? at5(x.r[2]) : age < 5 ? "방금" : `${age}초 전`)));
     else more.append(flow((c) => c === x.c), el("span", "", `오늘 ${comma(amt)}억`));
     li.append(more);
     return li;
@@ -243,7 +244,7 @@
     $("recentN").textContent = L.length ? `방금 들어온 큰돈 ${L.length}번 (마지막 ${L[0][1].slice(0, 2)}:${L[0][1].slice(2, 4)}:${L[0][1].slice(4)})` : "방금 들어온 큰돈";
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
-    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 오늘 처음으로 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 10분 동안 보임). 금액은 뜬 뒤 가장 셌던 10초이고, 빨간 칸은 그 세기예요(15억, 30억, 50억, 100억에서 한 칸씩).";
+    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 오늘 처음으로 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 오전에 뜬 종목이 12시 넘어 또 몰리면 한 번 더, 10분 동안 보임). 금액은 뜬 뒤 가장 셌던 10초이고, 빨간 칸은 그 세기예요(15억, 30억, 50억, 100억에서 한 칸씩).";
   }
 
   function state() {
