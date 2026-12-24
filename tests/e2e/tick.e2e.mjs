@@ -60,7 +60,9 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
   const { ctx, page, errors, asked } = await open();
   assert.ok(!page.url().includes(KEY));
   assert.equal(await page.textContent("#state"), "실시간");
-  assert.deepEqual(await rank(page), ["종목일 4억"], "처음 값: 대금 500억, 5%, 한 건 1억");
+  assert.deepEqual(await rank(page), ["종목일 4억"]);
+  assert.equal(await page.textContent("#crit"), "오늘 500억 넘게 거래, 5% 넘게 상승한 종목에 1초 동안 3억 넘게 산 돈만 보여요", "처음 값");
+  await page.click("#crit"); await page.selectOption("#won", "10000");
   await page.selectOption("#amt", "0"); assert.deepEqual(await rank(page), ["종목일 4억"]);
   await page.selectOption("#up", "0");
   assert.deepEqual(await rank(page), ["종목일 4억", "종목이 2.7억"]);
@@ -95,6 +97,7 @@ test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌
   const { ctx, page, errors } = await open();
   const at = async (t) => { await page.$eval("#rpAt", (x, v) => { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); }, t); return rank(page); };
   const sec = (h, m, s = 0) => h * 3600 + m * 60 + s;
+  await page.click("#crit"); await page.selectOption("#won", "10000");
   await page.click("#replay"); await page.waitForTimeout(800);
   assert.equal(await page.textContent("#state"), "12월 24일 다시보기");
   assert.equal(await page.textContent("#rpPlay"), "■ 멈춤", "열면 바로 재생");
@@ -111,9 +114,10 @@ test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌
   assert.match(await page.textContent("#foot"), /추정/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   // 테마 단위 돈쏠림: 500억, 5% 기준과 상관없이 같은 테마 두 종목이 같이 터진 때
-  assert.match(await page.textContent("#bursts"), /^로봇10.5억10:15:12 14분 전로봇가\+3.00%6억로봇나\+2.50%4.5억$/);
+  assert.match(await page.textContent("#bursts"), /^로봇10.5억 들어옴14분 전로봇가\+3.00%6억로봇나\+2.50%4.5억$/);
   await at(sec(10, 15, 11)); assert.match(await page.textContent("#bursts"), /아직 한 테마/);
-  await at(sec(10, 15, 20)); assert.equal(await page.isVisible(".burst.hot"), true);
+  await at(sec(10, 15, 20)); assert.equal(await page.isVisible(".burst.hot"), true); assert.equal(await page.isVisible(".burst.pop"), true, "새로 뜨면 번쩍임");
+  await page.click("#sound"); assert.equal(await page.textContent("#sound"), "소리 켜짐");
   await page.click('[data-r="5"]'); await page.click("#replay"); await page.waitForTimeout(500);
   assert.equal(await page.textContent("#state"), "실시간");
   assert.deepEqual(await rank(page), ["종목일 4억"]);

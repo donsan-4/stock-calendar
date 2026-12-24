@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="tick.css?v=20261224e" />
+  <link rel="stylesheet" href="tick.css?v=20261224h" />
 </head>
 <body>
   <header class="top">
@@ -31,16 +31,18 @@
       <select id="rpSp" aria-label="빠르기"></select>
     </div>
     <section class="bs">
-      <div class="hd"><h2>테마 단위 돈쏠림</h2><span id="burstN" class="sub"></span></div>
+      <div class="hd"><h2>테마 단위 돈쏠림</h2><span id="burstN" class="sub"></span><button id="sound" class="btn" type="button" aria-pressed="false"></button></div>
       <div id="bursts" class="bursts"></div>
       <details id="burstOld" hidden><summary id="burstOldN"></summary><div id="burstL" class="burstL"></div></details>
     </section>
+    <details class="crit"><summary id="crit"></summary>
     <div class="filters">
       <label>종목 대금 <select id="amt"></select></label>
       <label>등락률 <select id="up"></select></label>
       <label>1초 금액 <select id="won"></select></label>
       <label class="chk"><input type="checkbox" id="buy" /> 매수만</label>
     </div>
+    </details>
     <div class="cols">
       <section>
         <div class="hd">
@@ -54,9 +56,9 @@
         <ol id="rank" class="rank"></ol>
       </section>
       <section>
-        <div class="hd"><h2>큰 체결</h2><span id="span" class="sub"></span></div>
+        <div class="hd"><h2>방금 들어온 큰돈</h2><span id="span" class="sub"></span></div>
         <table class="list">
-          <thead><tr><th>시각</th><th>종목</th><th>현재가</th><th>체결량</th><th>금액</th></tr></thead>
+          <thead><tr><th>시각</th><th>종목</th><th>현재가</th><th id="moneyH">들어온 돈</th></tr></thead>
           <tbody id="list"></tbody>
         </table>
       </section>
@@ -73,7 +75,7 @@
   <script src="data/themes-long.js?v=20261212-1"></script>
   <script src="radar.js?v=20261224-hot"></script>
   <script src="theme-color.js?v=20261224-pre8"></script>
-  <script src="tick-theme.js?v=20261224e"></script>
-  <script src="tick.js?v=20261224e"></script>
+  <script src="tick-theme.js?v=20261224h"></script>
+  <script src="tick.js?v=20261224h"></script>
 </body>
 </html>
