@@ -368,7 +368,8 @@ a.rd-why:hover { color: var(--text); }
 @media (max-width: 380px) { #rdLive .rd-card .rd-ls .p:has(em) ~ .db { display: none; } }
 #rdLive .rd-h .sum:empty { display: none; }
 /* 다시보기 버튼(12-24): 실시간 주도주 칸의 버튼과 같은 모양 */
-#rdLive .rl-play { flex: none; padding: 5px 10px; border: 0; border-radius: 99px; background: var(--solid); color: var(--on-solid); font: inherit; font-family: var(--font, inherit); font-size: 12px; font-weight: 800; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+#rdLive .rl-play { flex: none; position: relative; height: 20px; padding: 0 8px; border: 0; border-radius: 99px; background: var(--solid); color: var(--on-solid); font: inherit; font-family: var(--font, inherit); font-size: 11px; font-weight: 800; line-height: 20px; white-space: nowrap; cursor: pointer; }
+#rdLive .rl-play::after { content: ""; position: absolute; inset: -10px -6px; } /* 버튼은 작아도(12-24 사용자) 누르는 자리는 넓게 */
 /* 재생 중엔 칸 높이를 고정해 카드가 위아래로 안 밀리게(12-24): 비중 범례는 3개(두 줄 자리), 재료 3줄 자리, 종목 3줄 자리 */
 #rdLive.rl-playing .rd-mix { box-sizing: border-box; height: var(--mh, auto); min-height: 88px; overflow: hidden; }
 #rdLive.rl-playing .mx-lg { padding-right: 0; }
