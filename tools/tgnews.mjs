@@ -25,6 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { similar, outletOf, companiesOf, THEMES } from "./autonews.mjs";
+import { turnCand, judgeTurns, turnRule } from "./tgturn.mjs";
 
 const TOTAL = 7, PER_THEME = 2, MARKET_MAX = 2;
 const MARKET_THEMES = new Set(["증시·정책", "금리·환율", "관세·통상", "지정학·유가"]);
@@ -486,6 +487,8 @@ export function liveFill(state, now = Date.now(), { total = 30, marketN = 10, bi
 const EMOJI = { "증시·정책": "📈", 반도체: "💾", "기판·MLCC": "🔌", "AI·데이터센터": "🤖", "전력·에너지": "⚡", "2차전지·전기차": "🔋", 로봇: "🦾", 바이오: "💊", "조선·방산": "🚢", 우주항공: "🚀", "양자·보안": "🔐", "지정학·유가": "🛢️", "금리·환율": "💱", "관세·통상": "🌐", 가상자산: "🪙", "여행·레저": "✈️", 자동차: "🚗", "건설·인프라": "🏗️", "화장품·소비재": "💄", "게임·엔터": "🎮", 금융: "🏦", "통신·플랫폼": "📡", "철강·화학": "🏭" };
 const liveText = (c, lane) => lane === "시장"
   ? `🚨 <b>[시장]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`
+  : lane === "전환"
+  ? `🌏 <b>[시장 흐름]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`
   : lane === "내러티브"
   ? `🔥 <b>[시장 이슈]</b> <a href="${h(c.url)}">${h(c.title)}</a> <i>${h(c.src)}</i>`
   : c.sector === "기타"
@@ -648,8 +651,6 @@ export function staleUrl(url, now = Date.now()) {
   const y = new Date(now + 9 * 3600e3 - 864e5).toISOString().slice(0, 10), next = new Date(now + 9 * 3600e3 + 864e5).toISOString().slice(0, 10);
   return d < y && d >= "2020-01-01" && d <= next;
 }
-// 같은 업종 재료는 하루 2건까지(한 업종이 방을 덮지 않게)
-const TG_SECTOR_MAX = 2;
 // ── 2026-12-03 사용자 선택: 번개맞은뉴스(t.me/stock_messenger4, 8/1~12/3 1,351개) 분석 → '재료'에 더해 두 갈래 추가 ──
 // 큰 흐름: 회사 이름이 없어도 빅네임·주도테마 이야기 + 실제 진전(등장·공개·최초·조원 투자·준공…). 추측(기대·수혜·전망·검토)·목표가는 계속 뺌. 하루 5건, 1시간 간격, 테마당 하루 1건
 const FLOW_SUBJ = /휴머노이드|로봇|우주|위성|발사체|저궤도|HBM|데이터센터|양자|원전|SMR|전고체|자율주행|AI ?반도체|AI ?칩|GPU|방산|조선|LNG|변압기|전력망|디스플레이|유리기판|CPO|피지컬 ?AI|AI 모델/;
@@ -740,9 +741,7 @@ export function newsWorthy(t, sentList, word) {
 }
 // 시장 알림 종류(같은 종류는 몇 시간에 한 번만: 비트코인 급락이 밤새 4번 나감)
 export const mktKind = (t) => MKT_COIN.test(t) ? "coin" : MKT_HALT.test(t) ? "halt" : MKT_FX.test(t) ? "fx" : /나스닥|다우|S&P|필라델피아|닛케이/.test(t) ? "us" : /코스닥/.test(t) ? "kq" : /코스피/.test(t) ? "ks" : "etc";
-const FLOW_DAILY = 1, FLOW_GAP = 3 * 3600e3, MKT_DAILY = 8, NARR_DAILY = 4;
-// 낮 속보 안전장치(2026-12-04 사용자: 직접 장 코멘트를 쓰니 기사에 묻히지 않게 — 목표 건수가 아니라 상한): 재료+흐름 하루 10건, 1시간에 2건, 직전 전송과 20분 간격(사이드카·서킷은 예외)
-const DAY_MAX = 10, HOUR_MAX = 2, MIN_GAP = 20 * 60e3;
+const MKT_DAILY = 8, NARR_DAILY = 4;
 // ── 밤사이(평일 20~07시·주말) 속보 — 2026-12-03 사용자 '밤사이 중요한 뉴스도 가긴 가야지' ──
 // 밤엔 정말 큰 것만: 🚨 시장(나스닥 급변·환율 등), 빅네임 재료, 1,000억 넘는 재료. 큰 흐름은 안 보냄. 날짜별 밤 최대 6건
 // 22~07시엔 무음 전송(disable_notification) — 구독자 잠 깨우지 않게
@@ -750,8 +749,12 @@ const NIGHT_MAX = 6;
 const bigMoney = (t) => /\d+(?:\.\d+)?\s?조/.test(t) || /(\d+(?:\.\d+)?)\s?억\s?달러/.test(t) || [...t.matchAll(/([\d,]+)\s?억/g)].some((m) => +m[1].replace(/,/g, "") >= 1000);
 export const isNight = (now = Date.now()) => { const k = new Date(now + 9 * 3600e3); const h = k.getUTCHours(), dow = k.getUTCDay(); return dow === 0 || dow === 6 || h >= 20 || h < 7; };
 export const isQuiet = (now = Date.now()) => { const h = new Date(now + 9 * 3600e3).getUTCHours(); return h >= 22 || h < 7; };
-// 텔레방으로 보낼 만한가: '강한 것' 또는 점수 5점 이상(2026-12-03 사용자 승인: 통과 기준 한 단계 올림)
-const LIVE_MIN_SCORE = 5, LIVE_MAX_AGE = 10 * 60e3;
+// 2026-12-24 사용자 "텔방은 이런거말고 시장흐름 바꾸는 지정학뉴스": 회사 하나짜리 재료·흐름 갈래는 텔방에서 뺌.
+// 판이 바뀌는 소식(전환 = 시장 전체, 판도 = 섹터·테마 심리가 구조적으로 변함)만 tools/tgturn.mjs 가 골라 보냄. 앱 당일뉴스 후보 기록은 그대로
+const TURN_LANES = new Set(["전환", "판도"]), TURN_DAILY = 12, TURN_MAX_AGE = 20 * 60e3, TURN_SAME_KEEP = 3 * 3600e3;
+// 6분에 한 번 도는 다른 검색어와 달리 매번 보는 검색어(장중 속보가 늦지 않게)
+const FAST_Q = ["속보", "트럼프"];
+const LIVE_MAX_AGE = 10 * 60e3;
 
 // 당일뉴스 자동 채우기용으로 지난 기사를 며칠 남김(2026-12-06: 월요일 아침엔 일요일 기사만 남아 금·토 기사가 빠지던 문제)
 const HIST_DAYS = 4;
@@ -761,7 +764,7 @@ async function live(outFile, oldFile) {
   let st = {};
   try { st = JSON.parse(fs.readFileSync(oldFile, "utf8")); } catch {}
   // 날짜가 바뀌면 어제 모은 기사는 prev 로 넘김 — 08:20 당일뉴스 자동 채우기가 '전날 낮 ~ 오늘 아침' 기사를 씀(tools/autonews.mjs)
-  if (st.date !== today) st = { date: today, sent: [], seen: [], items: [], prev: st.items || [], prevDate: st.date, hist: [...(st.hist || []), ...(st.items || [])].filter((x) => x.t >= kstMin(now - HIST_DAYS * 864e5)), turn: st.turn, prevSent: (st.sent || []).filter((x) => x.at && now - x.at < 12 * 3600e3), listed: st.listed, listedAt: st.listedAt, listedFail: st.listedFail, moods: st.moods };
+  if (st.date !== today) st = { date: today, sent: [], seen: [], items: [], prev: st.items || [], prevDate: st.date, hist: [...(st.hist || []), ...(st.items || [])].filter((x) => x.t >= kstMin(now - HIST_DAYS * 864e5)), turn: st.turn, turnSeen: st.turnSeen, prevSent: [...(st.prevSent || []), ...(st.sent || [])].filter((x) => x.at && now - x.at < (TURN_LANES.has(x.lane) ? 36 : 12) * 3600e3), listed: st.listed, listedAt: st.listedAt, listedFail: st.listedFail, moods: st.moods };
   st.items = st.items || [];
   const save = () => outFile && fs.writeFileSync(outFile, JSON.stringify(st));
   if (!process.env.NAVER_CLIENT_ID || !process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT) { console.log("키 없음 — 실시간 뉴스 건너뜀"); return save(); }
@@ -773,19 +776,31 @@ async function live(outFile, oldFile) {
   st.seen = st.seen || [];
   const seen = new Set(st.seen);
   const extraQ = [...EXTRA_Q, ...leadQ(leadWords(new Date(now + 9 * 3600e3 + 86400e3).toISOString().slice(0, 10)), liveQ())];
-  const cands = (await liveCandidates(since, liveQ().filter((_, i) => night || i % LIVE_GROUPS === st.turn), extraQ.filter((_, i) => i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url) && !PHOTO_URL.test(c.url) && !PHOTO_T.test(c.title));
+  const cands = (await liveCandidates(since, [...new Set([...FAST_Q, ...liveQ().filter((_, i) => night || i % LIVE_GROUPS === st.turn)])], extraQ.filter((_, i) => i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url) && !PHOTO_URL.test(c.url) && !PHOTO_T.test(c.title));
   // TG_LIVE_SEND=1 일 때만 실제로 보냄. 아니면 '보냈을 기사'만 기록(시험 운영)
   const sending = process.env.TG_LIVE_SEND === "1";
   await loadListed(st, now);
   listed(st.listed);
-  // 큰 흐름용 주도테마 낱말(오늘·최근 장 마감 기록의 주도섹터 이름·주도주)
-  const leads = leadWords(new Date(now + 9 * 3600e3 + 86400e3).toISOString().slice(0, 10)).strong;
   let n = 0;
   const kst = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 16);
   // 트레이더 언론사 RSS: 당일뉴스 후보로만 기록(최근 24시간, 이미 있는 기사는 건너뜀)
   for (const c of await rssCandidates(now - 24 * 3600e3))
     if (!st.items.some((x) => x.url === c.url || similar(x.title, c.title) >= SAME))
       st.items.push({ t: kst(c.t), title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, s: +liveScore(c).toFixed(1), rss: true });
+  // 판이 바뀌는 소식 고르기: 이번에 새로 들어온 기사 중 후보만 AI에 한 번에 물음(비슷한 제목을 3시간 안에 이미 봤으면 다시 안 물음)
+  const recentSent = [...(st.prevSent || []), ...st.sent].filter((x) => !x.dry);
+  st.turnSeen = (st.turnSeen || []).filter((x) => now - x.t < TURN_SAME_KEEP);
+  const turnPool = [];
+  for (const c of cands) {
+    if (c.minor || c.xq || now - c.t > TURN_MAX_AGE || staleUrl(c.url, now) || !turnCand(c.title)) continue;
+    if ([...st.turnSeen, ...turnPool].some((x) => similar(x.title, c.title) >= 0.7)) continue;
+    turnPool.push(c);
+  }
+  const picked = await judgeTurns(turnPool, recentSent);
+  if (picked) st.turnSeen.push(...turnPool.map((c) => ({ t: now, title: c.title })));
+  else console.log("텔방 속보 AI 판정 실패 — 규칙으로 대신");
+  const recentNews = picked ? [] : [...st.items.map((x) => ({ ...x, t: Date.parse(x.t + ":00+09:00") })), ...cands].filter((x) => now - x.t < 3600e3);
+  const turnOf = new Map((picked || turnPool.filter((c) => turnRule(c, recentNews, recentSent, now)).slice(0, 1).map((c) => ({ ...c, kind: "시장" }))).map((c) => [c.url, c]));
   for (const c of cands) {
     // 기준을 넘은 기사는 보내든 말든 모두 items 에 기록(같은 소식은 하나만)
     if (!st.items.some((x) => x.url === c.url || similar(x.title, c.title) >= SAME))
@@ -799,47 +814,26 @@ async function live(outFile, oldFile) {
     const real = st.sent.filter((x) => !x.dry && !(st.date === "2026-12-03" && x.t < "09:05"));
     if (sending && (real.length >= LIVE_DAILY || n >= LIVE_PER_RUN)) break;
     st.seen.push(c.url);
-    if (c.minor || c.appOnly) continue;   // 목록에 없는 언론사·시장 칸 전용 기사는 당일뉴스 후보로만(텔방엔 안 보냄)
-    // 2026-12-03 사용자 '바로보내 그냥': 기준 통과 기사는 모두 보냄. TG_STRONG_ONLY=1 이면 강한 것만
-    if (process.env.TG_STRONG_ONLY === "1" && !liveStrong(c)) continue;
-    // 2026-12-03 사용자 승인: 나온 지 10분 넘은 기사는 안 보냄(밀린 기사 몰아 보내기 방지), 통과 기준 상향, 같은 사건은 첫 기사 1건만
-    if (now - c.t > LIVE_MAX_AGE || staleUrl(c.url, now)) continue;
-    // 재료(회사+사건) → 시장 상황 → 큰 흐름 순. 어느 것도 아니면 앱 당일뉴스 기록에만
+    if (c.minor) continue;   // 목록에 없는 언론사 기사는 당일뉴스 후보로만(텔방엔 안 보냄)
+    const turn = turnOf.get(c.url);
+    // 2026-12-03 사용자 승인: 나온 지 10분 넘은 기사는 안 보냄(밀린 기사 몰아 보내기 방지). 판이 바뀌는 소식은 20분까지
+    if (staleUrl(c.url, now) || now - c.t > (turn ? TURN_MAX_AGE : LIVE_MAX_AGE)) continue;
     const todays = st.sent.filter((x) => !x.dry);
-    // 낮엔 '확 드는' 재료만(liveGood), 밤엔 기존대로 빅네임·1,000억 넘는 재료
-    let lane = null, narr = null;
-    // 1순위 시장(사이드카·지수 급변) → 2순위 내러티브(시장을 흔드는 빅네임·매크로 소식) → 3순위 재료 → 흐름
+    // 시장 숫자(사이드카·지수 급변·환율) → 판이 바뀌는 소식 → 시장 이슈(여러 곳이 한꺼번에 전하는 증시 충격). 셋 다 아니면 앱 당일뉴스 기록에만
     const pool = [...todays, ...(st.prevSent || [])];
-    if (liveMarket(c.title, now) && (mktKind(c.title) === "halt" || todays.filter((x) => x.lane === "시장" && !x.night && mktKind(x.title) !== "halt").length < MKT_DAILY || night) && newsWorthy(c.title, pool)) lane = "시장";
-    if (!lane && (narr = narrativeOf(c.title, st.items, now))) {
+    let lane = null, narr = null;
+    if (!c.appOnly && liveMarket(c.title, now) && (mktKind(c.title) === "halt" || todays.filter((x) => x.lane === "시장" && !x.night && mktKind(x.title) !== "halt").length < MKT_DAILY || night) && newsWorthy(c.title, pool)) lane = "시장";
+    if (!lane && turn && todays.filter((x) => TURN_LANES.has(x.lane)).length < TURN_DAILY) lane = turn.kind === "섹터" ? "판도" : "전환";
+    if (!lane && !c.appOnly && (narr = narrativeOf(c.title, st.items, now))) {
       if (todays.filter((x) => x.lane === "내러티브" && !x.night).length < NARR_DAILY && newsWorthy(c.title, pool, narr)) lane = "내러티브";
       else narr = null;
     }
-    if (!lane && (night ? liveImportant(c.title) : liveGood(c.title)) && !tgNoise(c.title) && !(c.sector !== "기타" && todays.filter((x) => x.lane === "재료" && x.sector === c.sector).length >= TG_SECTOR_MAX)) lane = "재료";
-    if (night) {
-      // 밤엔 시장 알림, 빅네임 재료, 1,000억 넘는 재료만
-      if (lane === "재료" && !(BIG.test(c.title) || bigMoney(c.title))) lane = null;
-      if (lane === "흐름") lane = null;
-      if (lane && todays.filter((x) => x.night).length >= NIGHT_MAX) lane = null;
-      if (!lane) continue;
-    }
-    if (!lane && liveFlow(c.title, leads)) {
-      const fl = todays.filter((x) => x.lane === "흐름");
-      const lastFlow = Math.max(0, ...fl.map((x) => x.at || 0));
-      if (fl.length < FLOW_DAILY && now - lastFlow >= FLOW_GAP && !fl.some((x) => x.sector !== "기타" && x.sector === c.sector)) lane = "흐름";
-    }
     if (!lane) continue;
-    if (!night) {
-      const halt = lane === "시장" && mktKind(c.title) === "halt";
-      const lastAt = Math.max(0, ...todays.map((x) => x.at || 0));
-      const dayN = todays.filter((x) => !x.night && (x.lane === "재료" || x.lane === "흐름")).length;
-      const hourN = todays.filter((x) => (x.lane === "재료" || x.lane === "흐름") && now - (x.at || 0) < 3600e3).length;
-      if ((lane === "재료" || lane === "흐름") && now - lastAt < MIN_GAP) continue; // 시장·시장 이슈는 새 사실이면 바로
-      if ((lane === "재료" || lane === "흐름") && (dayN >= DAY_MAX || hourN >= HOUR_MAX)) continue;
-    }
-    if ([...st.sent, ...(st.prevSent || [])].some((x) => x.url === c.url || sameEvent(x.title, c.title) || sameDeal(x.title, c.title) || sameTopic(x.title, c.title))) continue;
+    if (night && !TURN_LANES.has(lane) && todays.filter((x) => x.night && !TURN_LANES.has(x.lane)).length >= NIGHT_MAX) continue;
+    // 같은 사건 거르기: 판이 바뀌는 소식은 판정할 때 이미 보낸 제목과 견줬으므로(상원 통과 → 하원 통과는 새 소식) 거의 같은 제목만 거름
+    if (pool.some((x) => x.url === c.url || (TURN_LANES.has(lane) ? similar(x.title, c.title) >= 0.92 : sameEvent(x.title, c.title) || sameDeal(x.title, c.title) || sameTopic(x.title, c.title)))) continue;
     if (sending) { try { await send(liveText(c, lane), isQuiet(now)); st.lastSend = now; } catch (e) { console.log(e.message); break; } }
-    st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), at: now, lane, word: narr || undefined, night: night || undefined, title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
+    st.sent.push({ t: new Date(now + 9 * 3600e3).toISOString().slice(11, 16), at: now, lane, word: narr || undefined, turn: turn?.turnWhy || undefined, night: night || undefined, title: c.title, url: c.url, src: c.src, why: c.why, sector: c.sector, dry: !sending || undefined });
     // 1분 요약 '돈의 심리' 자동 초안용: 날짜별로 보낸 시장·시장 이슈 기사 제목을 최근 10일치 남김(사람이 쓴 mood 가 있으면 화면은 그걸 씀)
     if (sending && (lane === "시장" || lane === "내러티브")) {
       const m = (st.moods ||= {});
@@ -893,4 +887,7 @@ async function main() {
   console.log(`장전 핵심 뉴스 ${items.length}건 보냄`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await main();
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await main();
+  if (process.argv[2] === "--live") process.exit(process.exitCode || 0);   // 시간 넘긴 AI 요청이 남아 있어도 이어달리기를 붙잡지 않게
+}
