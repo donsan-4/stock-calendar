@@ -21,7 +21,7 @@ MIN_AMT, MIN_RATE = 300, 5
 MAX_PAGES = 1500
 FIRST = ["0091L0", "090460", "027360"]   # 사용자가 물은 엔키화이트햇·비에이치·아주IB투자 먼저
 OUT = os.path.join(WD, f"back2-{DAY}")
-DONE, CARDED = os.path.join(OUT, "done"), os.path.join(OUT, "carded2")
+DONE, CARDED = os.path.join(OUT, "done"), os.path.join(OUT, "carded3")
 
 
 def targets(snaps):
