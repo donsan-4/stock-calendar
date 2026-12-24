@@ -30,6 +30,7 @@ PAGE = "https://donsan.kr/tick.html"
 WD = os.path.join(C.OUT, "tick")
 CAP, GROUP = 200, 100          # 한 번에 보는 종목 수, 등록 한 묶음
 EV_MAX = 10_000                # 최근 10분치(relay/src/tick.js KEEP_N 과 같게)
+BARS = 22                      # 화면에 그리는 일봉 수(오늘 봉은 따로)
 KEEP_SEC = 600                 # 목록에서 빠져도 이만큼은 계속 봄
 WON_STEPS = [10000, 30000, 50000, 100000, 300000]   # 1초 금액, 만원. 첫 칸이 기록하는 바닥. tick.js 와 같은 값이어야 함
 NOT_STOCK = re.compile(BAD + r"|리츠|\d?우[A-C]?$")       # ETF·ETN·스팩(BAD) + 리츠·우선주
@@ -53,6 +54,10 @@ def curve(minute):
     return 1.0
 
 
+def secs(t):
+    return int(t[:2]) * 3600 + int(t[2:4]) * 60 + int(t[4:])
+
+
 def step(steps, v):
     """v 가 넘은 칸 수(0 = 첫 칸도 못 넘음)"""
     return sum(v >= s for s in steps)
@@ -73,10 +78,10 @@ def slot_of(t):
     return t[:2] + ("30" if t[2:4] >= "30" else "00")
 
 
-def post_part(day, slot, rows, names, est=(), session=requests):
-    """다시보기 조각 하나 올리기(같은 이름이면 덮어씀). est: 매수·매도를 가격 움직임으로 추정한 종목"""
+def post_part(day, slot, rows, names, est=(), session=requests, more=None):
+    """다시보기 조각 하나 올리기(같은 이름이면 덮어씀). est: 매수·매도를 가격 움직임으로 추정한 종목, more: 그 조각의 10초 돈쏠림 줄과 일봉"""
     codes = {r[1] for r in rows}
-    b = gzip.compress(json.dumps({"names": {c: names.get(c, c) for c in codes}, "est": sorted(codes & set(est)), "ev": rows},
+    b = gzip.compress(json.dumps({"names": {c: names.get(c, c) for c in codes}, "est": sorted(codes & set(est)), "ev": rows, **(more or {})},
                                  ensure_ascii=False, separators=(",", ":")).encode())
     r = session.post(f"{RELAY}/v1/tick/part?d={day}&p={slot}", data=b, headers={"Authorization": f"Bearer {link_key('push')}"}, timeout=20)
     return r.ok
@@ -156,6 +161,68 @@ class First:
         return sorted(([c, names.get(c, c), *v] for c, v in ((k.rstrip(self.MARK), v) for k, v in self.rows.items())), key=lambda r: r[2])
 
 
+class Bursts:
+    """10초 돈쏠림 줄(12-25 사용자): 10초에 15억을 넘을 때마다 한 줄. 이미 떴던 종목도 또 터지면 다시 맨 위로 올라오게(First 는 성적표용이라 처음 것만).
+    줄마다 그 10초 동안 등락률이 몇 %p 움직였나를 같이 남김: 같은 16억이라도 +1.6 이면 산 돈이 세고 -2.0 이면 판 돈이 셈"""
+    REST, SHOW = 60, 600                               # 초. 15억 밑으로 이만큼 식었다 다시 넘어야 새 줄, 화면에 두는 시간
+
+    def __init__(self):
+        self.log = []                                  # [코드, "HHMMSS", 등락률, 가장 셌던 10초(억), 하루 대금(억), 그 10초 움직임 %p, 마지막으로 15억 위였던 초, 그때 오늘 봉 [시가, 고가, 저가, 현재가]]
+        self.last, self.box = {}, {}                   # 코드→그 종목의 마지막 줄 / 코드→[deque[[초, 원, 등락률]], 합계, 10초 창 바로 앞의 등락률]
+
+    def trade(self, code, t, won, rate, cum, bar):
+        sec = secs(t)
+        b = self.box.setdefault(code, [collections.deque(), 0, None])
+        if b[0] and b[0][-1][0] == sec:
+            b[0][-1][1] += won
+            b[0][-1][2] = rate
+        else:
+            if b[0] and sec - b[0][-1][0] > self.REST: # 한참 만의 체결(연결이 끊겼던 때 포함)은 앞 값과 견주지 않음
+                b[0].clear()
+                b[1], b[2] = 0, None
+            b[0].append([sec, won, rate])
+            if b[2] is None:
+                b[2] = rate
+        b[1] += won
+        while b[0][0][0] <= sec - First.SPAN:
+            _, w, b[2] = b[0].popleft()
+            b[1] -= w
+        if b[1] < First.WON or cum < First.AMT or rate < First.RATE:
+            return False
+        eok, x = round(b[1] / 1e8, 1), self.last.get(code)
+        fresh = not x or sec - x[6] > self.REST
+        if fresh:
+            x = self.last[code] = [code, t, rate, 0, 0, 0, sec, bar]
+            self.log.append(x)
+        x[6] = sec
+        if eok > x[3]:
+            x[2], x[3], x[4], x[5], x[7] = rate, eok, round(cum / 100), round(rate - b[2], 2), bar
+        return fresh
+
+    def show(self, sec):
+        """지금 화면에 둘 줄(종목마다 마지막 것), 뜬 순서대로"""
+        return sorted((x for x in self.last.values() if sec - secs(x[1]) < self.SHOW), key=lambda x: x[1])
+
+
+def daily(rows, day):
+    """키움 일봉(최신부터) → {"b": 오늘 앞의 최근 봉 [[시, 고, 저, 종]…], "hi": 1년 고점, "rev": 최근 한 달 안에 역배열(5<20<60일선)이었나}. 20일이 안 되면 None"""
+    a = [[abs(int(num(r.get(k)))) for k in ("open_pric", "high_pric", "low_pric", "cur_prc")] for r in rows if str(r.get("dt")) < day.replace("-", "")][:320]
+    a = [x for x in a if all(x)]
+    if len(a) < 20:
+        return None
+    close = [x[3] for x in a]
+
+    def ma(i, n):
+        return sum(close[i:i + n]) / n
+    rev = any(ma(i, 5) < ma(i, 20) < ma(i, 60) for i in range(20) if i + 60 <= len(close))
+    return {"b": a[:BARS][::-1], "hi": max(x[1] for x in a[:250]), "rev": rev}
+
+
+def energy(d, price):
+    """일봉 자리(12-25 사용자): 1 = 과열에너지(1년 고점 5% 안이거나 넘음), 2 = 반등에너지(얼마 전까지 역배열이었고 고점은 20% 넘게 남음), 0 = 어느 쪽도 아님"""
+    return 1 if price >= d["hi"] * .95 else 2 if d["rev"] and price <= d["hi"] * .8 else 0
+
+
 class Book:
     """체결을 받아 큰 것만 남기고 세는 곳(키움과 무관)"""
 
@@ -167,7 +234,8 @@ class Book:
         self.hist = {}                             # 코드→deque[(분, 그 분 처음의 누적 대금)]
         self.tally = {}                            # 코드→{칸: [매수 횟수, 매도 횟수, 매수 만원, 매도 만원]}
         self.opened = set()                        # 9시 뒤 체결이 있었던 종목
-        self.first = First()
+        self.first, self.bursts = First(), Bursts()
+        self.daily, self.bar = {}, {}              # 코드→daily() 또는 None(새로 상장), 코드→오늘 [시가, 고가, 저가, 현재가]
         self.sec, self.acc = "", {}                # 지금 모으는 1초, (코드, 매도인가)→[주, 원]
 
     def trade(self, code, v, now_ms):
@@ -182,6 +250,8 @@ class Book:
             self.sec = t
         cum = abs(num(v.get("14")))
         self.now[code] = [int(price), round(num(v.get("12")), 2), cum]
+        p, (o, hi, lo) = int(price), (int(abs(num(v.get(k)))) for k in ("16", "17", "18"))
+        self.bar[code] = [o or p, max(hi, p), min(lo or p, p), p]
         m = int(t[:2]) * 60 + int(t[2:4])
         h = self.hist.setdefault(code, collections.deque(maxlen=7))
         if not h or h[-1][0] != m:
@@ -195,6 +265,7 @@ class Book:
             e = self.make(code, t, qty, price * abs(qty), 1, now_ms)
             return out + [e] if e else out
         self.first.trade(code, t, price * abs(qty), self.now[code][1], cum)
+        self.bursts.trade(code, t, price * abs(qty), self.now[code][1], cum, self.bar[code])
         a = self.acc.setdefault((code, qty < 0), [0, 0])
         a[0] += qty
         a[1] += price * abs(qty)
@@ -241,6 +312,17 @@ class Book:
               and self.now.get(e[2], [0, 0, 0])[2] >= amt and self.now[e[2]][1] >= rate]
         return [[len(x), len({e[2] for e in x})] for x in ([e for e in ev if e[5] >= w] for w in WON_STEPS)]
 
+    def hot(self, rows, live=False):
+        """10초 돈쏠림 줄 → [[코드, 이름, 시각, 등락률, 억, 하루 억, 움직임 %p, 일봉 자리, 오늘 봉]], live 면 자리와 오늘 봉은 지금 값으로. 일봉을 아직 못 받았거나 새로 상장했으면 자리는 -1"""
+        out = []
+        for c, t, rate, won, amt, move, _, bar in rows:
+            bar, d = (self.bar.get(c) or bar) if live else bar, self.daily.get(c)
+            out.append([c, self.names.get(c, c), t, rate, won, amt, move, energy(d, bar[3]) if d else -1, bar])
+        return out
+
+    def candles(self, codes):
+        return {c: [self.daily[c]["hi"], self.daily[c]["b"]] for c in codes if self.daily.get(c)}
+
     def stocks(self, codes, minute):
         return {c: [self.names.get(c, c), *self.now.get(c, [0, 0, 0])[:2], round(self.now.get(c, [0, 0, 0])[2] / 100), self.mult(c, minute)] for c in codes}
 
@@ -261,6 +343,7 @@ class Tick:
         self.info = {"ws": "연결 전", "login": 0, "ticks": 0, "reject": "", "push": "", "fields": [], "last_tick": ""}
         self.unsaved, self.grids = [], []
         self.card_path, self.carded = os.path.join(WD, f"{self.day}-first.json"), 0
+        self.hot_path = os.path.join(WD, f"{self.day}-hot.json")
         self.parts, self.part_at = {}, 0            # 다시보기 조각 {"0930": [줄에서 번호를 뺀 것, …]}
         self.load_today()
 
@@ -282,16 +365,23 @@ class Tick:
             self.book.first.rows = json.load(open(self.card_path, encoding="utf-8"))
         except (OSError, ValueError):
             pass
+        try:
+            b = self.book.bursts
+            b.log = json.load(open(self.hot_path, encoding="utf-8"))
+            b.last = {x[0]: x for x in b.log}
+        except (OSError, ValueError):
+            pass
 
     def send_card(self, session):
         """성적표를 서버에 적어 두고(다시 켜져도 같은 종목이 또 첫 돈으로 안 뜨게) 중계에 올림"""
         with self.lock:
-            rows, card = json.dumps(self.book.first.rows), self.book.first.card(self.book.names)
+            rows, card, hot = json.dumps(self.book.first.rows), self.book.first.card(self.book.names), json.dumps(self.book.bursts.log)
+        for path, text in ((self.card_path, rows), (self.hot_path, hot)):
+            with open(path + ".tmp", "w", encoding="utf-8") as f:
+                f.write(text)
+            os.replace(path + ".tmp", path)
         if not card:
             return
-        with open(self.card_path + ".tmp", "w", encoding="utf-8") as f:
-            f.write(rows)
-        os.replace(self.card_path + ".tmp", self.card_path)
         try:
             ok = post_card(self.day, card, session)
         except requests.RequestException:
@@ -311,9 +401,11 @@ class Tick:
         now = (dt.datetime.now(KST) - dt.timedelta(minutes=2)).strftime("%H%M%S")
         with self.lock:
             todo = {s: list(rows) for s, rows in self.parts.items()}
+            hot = {s: self.book.hot([x for x in self.book.bursts.log if slot_of(x[1]) == s]) for s in todo}
+            more = {s: {"hot": r, "days": self.book.candles({x[0] for x in r})} for s, r in hot.items()}
         for s, rows in sorted(todo.items()):
             try:
-                ok = post_part(self.day, s, rows, self.book.names, session=session)
+                ok = post_part(self.day, s, rows, self.book.names, session=session, more=more[s])
             except requests.RequestException:
                 ok = False
             self.info["part"] = f"{s} {'올림' if ok else '실패'}"
@@ -423,20 +515,22 @@ class Tick:
         log("종목 고르기 끝")
 
     def fill_base(self):
-        """보는 종목 하나의 평소 하루 대금(최근 20거래일 평균, KRX+NXT 통합). 할 일이 없으면 False"""
+        """보는 종목 하나의 일봉과 평소 하루 대금(최근 20거래일 평균, KRX+NXT 통합). 할 일이 없으면 False"""
         with self.lock:
-            todo = next((c for c in self.on if c not in self.book.base), None)
+            todo = next((c for c in [*self.book.bursts.last, *self.on] if c not in self.book.base), None)   # 돈이 터진 종목의 일봉부터
         if not todo:
             return False
-        val = 0
+        val, bars = 0, None
         try:
             d, _, _ = self.k.post("/api/dostk/chart", "ka10081", {"stk_cd": f"{todo}_AL", "base_dt": self.day.replace("-", ""), "upd_stkpc_tp": "1"})
-            a = [abs(num(r.get("trde_prica"))) for r in C.first_list(d) if str(r.get("dt")) < self.day.replace("-", "")][:20]
+            rows = C.first_list(d)
+            bars = daily(rows, self.day)
+            a = [abs(num(r.get("trde_prica"))) for r in rows if str(r.get("dt")) < self.day.replace("-", "")][:20]
             val = sum(a) / len(a) if len(a) >= 5 else 0   # 새로 상장한 종목은 '평소'가 없음
         except Exception as e:  # noqa: BLE001
             log(f"{todo} 평소 대금 실패: {e}")
         with self.lock:
-            self.book.base[todo] = val
+            self.book.base[todo], self.book.daily[todo] = val, bars
         time.sleep(0.8)
         return True
 
@@ -579,27 +673,28 @@ class Tick:
             recent = {e[2] for e in self.book.ev if e[0] > (time.time() - 660) * 1000}
             b = {"day": self.day, "now": int(time.time() * 1000), "end": end, "ev": ev,
                  "st": self.book.stocks(recent, minute), "first": self.book.first.card(self.book.names),
+                 "hot": self.book.hot(show := self.book.bursts.show(now.hour * 3600 + now.minute * 60 + now.second), True), "days": self.book.candles([x[0] for x in show]),
                  "info": {"ws": self.info["ws"], "on": len(self.on), "cap": self.cap}}
             if day:
                 b["tally"] = {c: [*self.book.stocks([c], minute)[c][:4], v] for c, v in self.book.tally.items()}
         return b
 
     def push(self):
-        s, key, last, firsts, sent_at, day_at, stat_at = requests.Session(), link_key("push"), 0, 0, 0, 0, 0
+        s, key, last, firsts, hots, sent_at, day_at, stat_at = requests.Session(), link_key("push"), 0, 0, 0, 0, 0, 0
         while True:
             end, t = self.stop, time.time()
             with self.lock:
                 if end or self.book.sec < (dt.datetime.now(KST) - dt.timedelta(seconds=3)).strftime("%H%M%S"):
                     self.keep(self.book.flush(int(t * 1000)))   # 체결이 뜸해 다음 1초가 안 오면 여기서 닫음
-                n = len(self.book.first.rows)
-                fresh, any_yet = self.book.seq > last or n > firsts, bool(self.book.now or self.book.ev)
+                n, h = len(self.book.first.rows), len(self.book.bursts.log)
+                fresh, any_yet = self.book.seq > last or n > firsts or h > hots, bool(self.book.now or self.book.ev)
             if any_yet and (fresh or end or t - sent_at > 10):   # 쉬는 날엔 안 보냄(직전 거래일 화면이 남게)
                 day = end or t - day_at > 20
                 try:
                     r = s.post(f"{RELAY}/v1/tick/push", json=self.body(last, end, day), headers={"Authorization": f"Bearer {key}"}, timeout=10)
                     self.info["push"] = str(r.status_code)
                     if r.ok:
-                        last, firsts, sent_at = r.json()["seq"], n, t   # 중계가 마지막으로 가진 번호 → 다음엔 그 뒤부터(중계가 새로 떠도 저절로 메워짐)
+                        last, firsts, hots, sent_at = r.json()["seq"], n, h, t   # 중계가 마지막으로 가진 번호 → 다음엔 그 뒤부터(중계가 새로 떠도 저절로 메워짐)
                         day_at = t if day else day_at
                     else:
                         time.sleep(10)
@@ -627,7 +722,8 @@ class Tick:
             with self.lock:
                 self.grids.append([dt.datetime.now(KST).strftime("%H:%M"), *self.book.grid(int(time.time() * 1000))])
                 j = {"made": dt.datetime.now(KST).strftime("%Y-%m-%dT%H:%M:%S"), **self.info, "on": len(self.on), "cap": self.cap,
-                     "events": sum(c[0] + c[1] for v in self.book.tally.values() for c in v.values()), "base": sum(v > 0 for v in self.book.base.values()), "won_steps": WON_STEPS, "grid": self.grids}
+                     "events": sum(c[0] + c[1] for v in self.book.tally.values() for c in v.values()), "base": sum(v > 0 for v in self.book.base.values()),
+                     "daily": sum(bool(v) for v in self.book.daily.values()), "hot": len(self.book.bursts.log), "energy": collections.Counter(str(x[7]) for x in self.book.hot(self.book.bursts.log)), "won_steps": WON_STEPS, "grid": self.grids}
             upload(read_token(), "intraday/tick-status.json", json.dumps(j, ensure_ascii=False), "순간체결 수집 상태")
         except Exception as e:  # noqa: BLE001
             log(f"상태 올리기 실패: {e}")

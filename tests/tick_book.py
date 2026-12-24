@@ -82,6 +82,29 @@ b = fb(); go(b, "114500", 16)
 assert go(b, "120500", 90) == 1 and go(b, "121500", 90) == 2, "뜬 지 30분은 지나야"
 b = fb(); go(b, "120100", 16)
 assert go(b, "143000", 90) == 1, "오후에 처음 뜬 종목은 한 번만"
+# 10초 돈쏠림 줄: 넘을 때마다 한 줄(1분 식었다 다시 넘어야 새 줄), 가장 셌던 10초의 금액과 그 10초 동안 등락률이 움직인 폭
+b = fb()
+go(b, "095650", 1, 24.5); go(b, "095714", 9, 25.5); go(b, "095716", 7, 26.1); go(b, "095718", 3, 26.2)
+assert [x[:6] for x in b.bursts.log] == [["A", "095716", 26.2, 19, 400, 1.7]], "창 앞의 마지막 등락률부터 잼"
+go(b, "095750", 16, 24); assert len(b.bursts.log) == 1, "1분이 안 지나면 같은 줄"
+go(b, "095900", 1, 24); go(b, "095908", 15, 22)
+assert [x[1] for x in b.bursts.log] == ["095716", "095908"] and b.bursts.last["A"][5] == -2, "또 터지면 새 줄, 밀렸으면 마이너스"
+go(b, "100500", 16, 8, code="B"); go(b, "100800", 16, 8, code="C", cum=29_000)
+assert [x[0] for x in b.bursts.show(T.secs("100600"))] == ["A", "B"] and [x[0] for x in b.bursts.show(T.secs("100930"))] == ["B"], "종목마다 마지막 줄, 10분"
+b = fb(); go(b, "100000", 1, 5); go(b, "110000", 16, 9)
+assert b.bursts.log[0][5] == 0, "한참 만의 체결은 앞 값과 견주지 않음"
+# 일봉 자리: 신고가 = 1, 역배열이다 올라옴 = 2
+def bars(closes):   # 옛날 → 최근
+    return [{"dt": "20261224", "open_pric": f"+{c}", "high_pric": f"-{c + 5}", "low_pric": c - 5, "cur_prc": c} for c in map(int, reversed(closes))]
+up, down = T.daily(bars(range(1000, 1300)), "2026-12-28"), T.daily(bars(range(2000, 1700, -1)), "2026-12-28")
+assert (up["hi"], up["rev"], len(up["b"]), up["b"][-1]) == (1304, False, T.BARS, [1299, 1304, 1294, 1299])
+assert [T.energy(up, p) for p in (1400, 1240, 1238)] == [1, 1, 0]
+assert down["rev"] and down["hi"] == 1955 and [T.energy(down, p) for p in (1500, 1700, 1900)] == [2, 0, 1]
+assert T.daily(bars(range(1000, 1019)), "2026-12-28") is None and T.daily(bars(range(1000, 1030)), "2026-12-24") is None, "새로 상장한 종목, 오늘 봉은 뺌"
+b = fb(); b.trade("A", {"20": "100000", "10": "-10000", "15": "160000", "12": "6", "14": "40000", "16": "-9900", "17": "+10100", "18": "-9800"}, ms)
+assert b.hot(b.bursts.log) == [["A", "A", "100000", 6, 16, 400, 0, -1, [9900, 10100, 9800, 10000]]], "일봉을 아직 못 받음"
+b.daily["A"] = {"b": [[1, 2, 1, 2]], "hi": 10_300, "rev": True}; b.trade("A", {"20": "100001", "10": "10200", "15": "1", "12": "8", "14": "40000"}, ms)
+assert b.hot(b.bursts.log, True)[0][7:] == [1, [10200, 10200, 10200, 10200]] and b.candles(["A", "B"]) == {"A": [10_300, [[1, 2, 1, 2]]]}
 # 볼 종목 바꾸기
 add, drop = T.plan({"a", "b", "c"}, ["d", "a"], {"a": 100, "b": 50, "c": 90}, 100, 3)
 assert add == ["d"] and drop == ["b"], "자리가 모자라면 빠진 지 오래된 것부터"
@@ -116,7 +139,7 @@ k.sync()
 assert sent[-1]["data"][0]["item"] == ["Z_AL", "000001_AL"], "첫 돈으로 뜬 종목은 목록에서 빠져도 계속 봄"
 k.pend.clear()
 with __import__("tempfile").TemporaryDirectory() as d:
-    k.card_path, k.day, k.path = f"{d}/f.json", "2026-12-28", f"{d}/none"
+    k.card_path, k.hot_path, k.day, k.path = f"{d}/f.json", f"{d}/h.json", "2026-12-28", f"{d}/none"
     k.book = fb(); go(k.book, "091000", 16)
     T.post_card = lambda day, rows, s: got.append((day, rows)) or True
     got = []
@@ -124,6 +147,7 @@ with __import__("tempfile").TemporaryDirectory() as d:
     assert got[0][1][0][:3] == ["A", "A", "091000"] and k.info["card"] == "1종목 올림"
     k.book = fb(); k.load_today()
     assert go(k.book, "093000", 90, 7) == 1 and k.book.first.rows["A"][0] == "091000", "다시 켜져도 또 안 뜸"
+    assert [x[1] for x in k.book.bursts.log] == ["091000", "093000"], "10초 돈쏠림 줄도 이어짐"
 k.book = fb()
 
 # 다시보기 조각: 체결에 그때 등락률·누적 대금을 붙여 30분씩, 끝난 조각만 비움
@@ -133,7 +157,7 @@ assert not k.unsaved
 k.keep(k.book.flush(5))
 assert k.unsaved[0][1:] == ["093015", "A", 10000, 19000, 19000, 0, 7.25, 512] and k.parts == {"0930": [k.unsaved[0][1:]]}
 sent = []
-T.post_part = lambda day, slot, rows, names, session=None: sent.append((slot, len(rows))) or slot != "0930"
+T.post_part = lambda day, slot, rows, names, session=None, more=None: sent.append((slot, len(rows))) or slot != "0930"
 k.parts["1000"] = [k.unsaved[0][1:]]
 k.send_parts(None, True)
 assert sent == [("0930", 1), ("1000", 1)] and list(k.parts) == ["0930"], "못 올린 조각은 남김"
@@ -188,6 +212,13 @@ assert Y.picks([day("20261126", 1, 100, 9e4), day("20261127", 104, 102, 2e4), da
 r = Y.day_row([(30600, 10500, 400e8), (30601, 10500, 0), (32000, 10500, 90e8), (32001, 10500, 0), (36001, 10200, 11e8), (36005, 10800, 5e8), (36009, 10800, 0), (40000, 11300, 14e8), (40003, 11300, 0), (55801, 12000, 1e8)], 10000)
 assert r[:3] == [520, 13.0, 13.0] and {tuple(h[:3]): h[3] for h in r[3]} == {**{(10, w, r): 36009 for w in (10, 13, 15) for r in (0, 3, 7)} | {(10, 10, 0): 36005}, (10, 10, 12): 40003, (10, 13, 12): 40003}, ("봉은 다음 봉이 시작할 때 다 찬 것으로 봄", r)
 import gzip, tempfile  # noqa: E402
+with tempfile.TemporaryDirectory() as d:   # 일봉 자리 확인(가격 없이)
+    Y.C.OUT = d
+    os.makedirs(f"{d}/daily")
+    with open(f"{d}/daily/A.csv", "w", encoding="utf-8-sig") as f:
+        f.write("date,open,high,low,close,volume,amount_mil\n" + "".join(f"202612{i:02d},{p}.0,{p}.0,{p}.0,{p}.0,1,1\n" for i, p in enumerate(range(100, 340, 10), 1)))
+    got = Y.places({"A": {"2026-12-24": 1, "2026-12-10": 1}})
+    assert got["rows"] == [["2026-12-24", "A", 1, -3.0, 0], ["2026-12-10", "A", -1, None, None]] and got["shape"]["A"][2] == [1000] * 4
 with tempfile.TemporaryDirectory() as d:
     X.WD = d
     os.makedirs(f"{d}/back2-2026-12-24")
