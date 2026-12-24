@@ -93,7 +93,7 @@
     const no = (g) => names?.no(g.th, nowHm()) || 99;
     top.sort((a, b) => no(a) - no(b)); // 주도 1위가 맨 위(12-25 사용자 "돈쏠림 1위면 맨위여야지"). 순위 밖은 아래에 최근 순
     const hotG = L.find((g) => now - g.last <= TickTheme.SPAN);
-    document.title = hotG && !rp ? `${hotG.th} ${won(money(hotG))} 들어옴` : "순간체결";
+    document.title = hotG && !rp ? `${hotG.th} ${won(money(hotG))} 들어옴` : "실시간 돈쏠림";
     if (L.some((g) => !g.rung && (g.rung = true) && now - g.at <= TickTheme.SPAN) && (!rp || rp.play)) ding();
     $("bursts").replaceChildren(...(top.length ? top.map((g) => line(g, true)) : [el("p", "empty", names ? "아직 한 테마에 돈이 쏠린 때가 없어요" : "테마를 불러오는 중")]));
     $("burstOld").hidden = !old.length;
