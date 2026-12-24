@@ -89,6 +89,26 @@ describe("다시보기 조각", () => {
   });
 });
 
+describe("성적표", () => {
+  const put = (d, body, key = PY.push) => call(`card?d=${d}`, key, { method: "POST", body });
+  const row = ["A", "가", "091012", 18.4, 15.5, 400, 25, "093000", 20];
+  test("서버만 올리고 열쇠로만 받음, 90일 보관", async () => {
+    for (const k of [null, PY.view]) assert.equal((await put("2026-12-24", "[]", k)).status, 401);
+    for (const k of [null, PY.push]) assert.equal((await call("cards", k)).status, 401);
+    assert.equal((await put("../x", "[]")).status, 400); assert.equal((await put("2026-12-24", "x")).status, 400);
+    assert.equal((await put("2026-12-24", " ".repeat(3e4))).status, 413);
+    await put("2026-12-24", "[]"); await put("2026-12-24", JSON.stringify([row]));
+    assert.deepEqual(await (await call("cards", PY.view)).json(), { "2026-12-24": [row] });
+    for (let i = 0; i < 90; i++) await put(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10), "[]");
+    const days = Object.keys(await (await call("cards", PY.view)).json());
+    assert.equal(days.length, 90); assert.ok(!days.includes("2026-12-24"));
+  });
+  test("실시간 첫 돈은 체결과 같이 옴", async () => {
+    await push({ now: 9e7 + 1, first: [row] }); assert.deepEqual((await get()).first, [row]);
+    await push({ now: 9e7 + 2 }); assert.deepEqual((await get()).first, []);
+  });
+});
+
 describe("테마 단위 돈쏠림(tick-theme.js)", () => {
   const TH = { a: "로봇", b: "로봇", c: "보안", d: null };
   let Bursts;

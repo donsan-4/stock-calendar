@@ -26,7 +26,7 @@
   // 고른 기준(이 기기에 기억). 12-24 사용자 "압축해봐, 쓸데없는 잡주 매매하려는 거 아님" → 하루 대금(KRX+NXT) 500억 이상 + 지금 5% 이상인 종목만
   //  (12-04~12-24 장중 기록: 9시 반 5종목, 10시 7종목, 11시 12종목쯤 남음). 1초에 3억 이상(12-24 정규장 5분에 가운데 3줄, 1억이면 16줄). 0 = 안 봄
   const f = { amt: +get("amt", 500), up: +get("up", 5), won: Math.max(WON[0], +get("won", 30000)), buy: get("buy", "1") === "1", r: get("r", "5") };
-  let ev = [], st = {}, tally = {}, info = {}, day = "", now = 0, end = false, seq = 0, got = 0, fails = 0, paused = false, drawn = 0, dayAt = 0, news = {}, names = null, rp = null;
+  let ev = [], st = {}, tally = {}, info = {}, day = "", now = 0, end = false, seq = 0, got = 0, fails = 0, paused = false, drawn = 0, dayAt = 0, news = {}, names = null, rp = null, first = [], cards = null, rung = null;
 
   const of = (c) => st[c] || tally[c] || [c, 0, 0, 0];
   const keep = (c) => { const s = of(c); return s[3] >= f.amt && (!f.up || s[2] >= f.up); };
@@ -48,19 +48,19 @@
   }
   const naver = (c, text) => { const a = el("a", "", text); a.href = `https://m.stock.naver.com/domestic/stock/${c}/total`; a.target = "_blank"; a.rel = "noopener"; return a; };
 
-  // 소리(12-24 사용자 "빠르게 눈치채는게 핵심이야"): 테마에 돈이 쏠리면 짧게 두 번. 브라우저는 화면을 한 번 눌러야 소리를 내줌
+  // 소리(12-24 사용자 "빠르게 눈치채는게 핵심이야"): 테마에 돈이 쏠리면 짧게 두 번, 첫 돈은 한 번. 브라우저는 화면을 한 번 눌러야 소리를 내줌
   let sound = get("sound", "0") === "1", au = null;
   const wake = () => { if (sound) { au ||= new AudioContext(); au.resume(); } };
-  function ding() {
+  function ding(one) {
     if (!sound || !au || au.state !== "running") return;
-    [[880, 0], [1320, 0.14]].forEach(([hz, at]) => {
+    (one ? [[660, 0]] : [[880, 0], [1320, 0.14]]).forEach(([hz, at]) => {
       const o = au.createOscillator(), g = au.createGain(), t = au.currentTime + at;
       o.frequency.value = hz; g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
       o.connect(g).connect(au.destination); o.start(t); o.stop(t + 0.24);
     });
   }
   const soundBtn = () => { $("sound").textContent = sound ? "소리 켜짐" : "소리 꺼짐"; $("sound").setAttribute("aria-pressed", String(sound)); };
-  $("sound").onclick = () => { sound = !sound; set("sound", sound ? "1" : "0"); soundBtn(); wake(); if (sound) au.resume().then(ding); };
+  $("sound").onclick = () => { sound = !sound; set("sound", sound ? "1" : "0"); soundBtn(); wake(); if (sound) au.resume().then(() => ding()); };
   document.addEventListener("pointerdown", wake);
   soundBtn();
 
@@ -101,7 +101,61 @@
     if ($("burstOld").open || !old.length) $("burstL").replaceChildren(...old.map((g) => line(g)));
   }
 
+  // 첫 돈(12-25 사용자 "다 해버리자"): 오늘 처음으로 10초 동안 15억 넘게 거래된 종목. 서버(donsan_tick.py First)가 잡아 줌. 줄 = [코드, 이름, "HHMMSS", 뜰 때 등락률, 10초 억, 하루 억, 최고 등락률, 최고 시각, 마지막 등락률]
+  const FRESH = 600, secs = (t) => +t.slice(0, 2) * 3600 + t.slice(2, 4) * 60 + +t.slice(4);
+  const at5 = (t) => `${t.slice(0, 2)}:${t.slice(2, 4)}`;
+  const firsts = () => (rp ? (cards?.[day] || []).filter((r) => secs(r[2]) <= rp.t) : first);
+  function drawFirst() {
+    const all = firsts(), t = now ? secs(clock(now).slice(11, 19).replace(/:/g, "")) : 0;
+    const L = all.filter((r) => t - secs(r[2]) < FRESH).slice(-3).reverse();
+    $("firsts").hidden = !L.length;
+    $("firsts").replaceChildren(...L.map((r) => {
+      const age = t - secs(r[2]), hot = age < (rp?.play ? Math.max(60, rp.sp * 1.5) : 60), b = el("div", hot ? "bl hot" : "bl"), th = themeOf(r[0]), nm = el("span", "fn");
+      const pop = (seenAt[day + r[0]] ||= performance.now()), past = performance.now() - pop;
+      if (hot && past < 2400) { b.classList.add("pop"); b.style.animationDelay = `${-past}ms`; }
+      nm.append(naver(r[0], r[1]), el("span", tone(r[3]), signed(r[3])));
+      b.append(el("i", "f1", "첫 돈"), nm);
+      if (th) b.append(tag(th));
+      b.append(el("b", "", `${Math.round(r[4])}억`), el("span", "sub", at5(r[2])));
+      return b;
+    }));
+    // 새로 뜨면 한 번 울림(화면을 열 때 이미 떠 있던 것은 안 울림)
+    const id = `${rp ? "r" : ""}${day}`, n = all.length;
+    if (rung?.id === id && n > rung.n && (!rp || rp.play)) ding(1);
+    rung = { id, n };
+    drawCard();
+  }
+  const seenAt = {};
+  // 성적표: 언제 띄웠고 그 뒤 어디까지 갔나. 하루가 끝나면 서버가 그대로 남겨 둠. 다시보기에선 앞일이 보이므로 숨김
+  let cardDay = "";
+  function drawCard() {
+    const all = { ...cards, ...(day && !rp && first.length ? { [day]: first } : {}) }, days = Object.keys(all).filter((d) => all[d].length).sort().reverse();
+    $("card").hidden = !!rp || !days.length;
+    if ($("card").hidden) return;
+    const d = days.includes(cardDay) ? cardDay : days[0], L = all[d], live = d === day && !end && clock(now).slice(11, 16) < "15:40";
+    $("cardN").textContent = d === day && !end ? `오늘 첫 돈 ${L.length}종목 성적표` : `첫 돈 성적표 (${+d.slice(5, 7)}월 ${+d.slice(8)}일 ${L.length}종목)`;
+    if (!$("card").open) return;
+    const opt = days.join();
+    if ($("cardDay").dataset.k !== opt) { $("cardDay").dataset.k = opt; $("cardDay").replaceChildren(...days.map((x) => { const o = el("option", "", `${+x.slice(5, 7)}/${+x.slice(8)}`); o.value = x; return o; })); }
+    $("cardDay").value = d;
+    $("cardS").textContent = `${L.length}종목 중 ${L.filter((r) => r[2] < "100000").length}종목은 10시 전에 떴어요`;
+    $("cardE").textContent = live ? "지금" : "마감";
+    const cell = (v, t) => { const td = el("td", tone(v), `${v > 0 ? "+" : ""}${v.toFixed(1)}%`); if (t) td.append(el("small", "sub", at5(t))); return td; };
+    $("cardL").replaceChildren(...L.map((r) => {
+      const tr = el("tr"), nm = el("td");
+      nm.append(naver(r[0], r[1]));
+      tr.append(el("td", "", at5(r[2])), nm, cell(r[3]), cell(r[6], r[7]), cell(r[8]));
+      return tr;
+    }));
+  }
+  $("card").ontoggle = () => { drawCard(); if ($("card").open && !rp) loadCards(); };
+  $("cardDay").onchange = (e) => { cardDay = e.target.value; drawCard(); };
+  async function loadCards() { try { cards = await (await ask("cards")).json(); } catch { cards ||= {}; return; } draw(); }
+
   // 들어온 돈 순(12-24 사용자 "제일 중요한 건 우린 돈을 쫓는다는 거야"). 최근 1분·5분: 받은 체결을 셈. 오늘: 서버가 금액 칸마다 세어 둔 것을 기준에 맞는 칸만 더함
+  //  10초(12-25 사용자)는 새 체결이 없어도 시간이 가면 빠지게, 받은 뒤 흐른 시간까지 더해서 봄
+  const SPANS = { "10s": [10e3, "10초"], 1: [60e3, "1분"], 5: [300e3, "5분"] };
+  const clockNow = () => (rp || end ? now : now + lag * 1000 + (Date.now() - got));
   function ranks() {
     const by = {};
     const add = (c, buy, sell, amt) => { const x = (by[c] ||= { c, buy: 0, sell: 0, amt: 0 }); x.buy += buy; x.sell += sell; x.amt += amt; };
@@ -110,7 +164,7 @@
       for (const [c, v] of Object.entries(tally)) if (keep(c)) for (const [k, n] of Object.entries(v[4])) {
         if (+k >= w) add(c, n[0], f.buy ? 0 : n[1], n[2] + (f.buy ? 0 : n[3]));
       }
-    } else for (const e of ev) if (!e[6] && e[0] > now - f.r * 60e3 && pass(e)) add(e[2], +(e[4] > 0), +(e[4] < 0), e[5]);
+    } else for (const e of ev) if (!e[6] && e[0] > (f.r === "10s" ? clockNow() : now) - SPANS[f.r][0] && pass(e)) add(e[2], +(e[4] > 0), +(e[4] < 0), e[5]);
     return Object.values(by).filter((x) => x.buy + x.sell).sort((a, b) => b.amt - a.amt).slice(0, TOP);
   }
 
@@ -172,11 +226,11 @@
     const go = rp && rp.play && !calm.matches ? slide() : null;
     const lead = (names && now && names.themes(nowHm())) || []; // 색 자리를 실시간 주도테마 카드와 같은 순서로 받아야 같은 색이 됨
     ThemeColor.show({ card: lead.slice(0, 6), view: [...new Set([...bursts.all.slice(-12).reverse().map((g) => g.th), ...R.map((x) => themeOf(x.c)).filter(Boolean)])], more: lead });
-    drawBursts();
+    drawBursts(); drawFirst();
     const ix = names && now ? names.index(nowHm()) : null; // 12-24 사용자: 돈 들어온 종목 + 시황 + 지수 좋을 때
     $("idx").hidden = !ix;
     if (ix) $("idx").replaceChildren(...["코스피", "코스닥"].flatMap((n, i) => [el("span", "", n), el("b", tone(ix[i]), signed(ix[i]))]));
-    $("rank").replaceChildren(...(R.length ? R.map(rankRow) : [el("li", "empty", f.r === "day" ? "오늘 큰돈 들어온 종목이 없어요" : `최근 ${f.r}분 동안 큰돈 들어온 종목이 없어요`)]));
+    $("rank").replaceChildren(...(R.length ? R.map(rankRow) : [el("li", "empty", f.r === "day" ? "오늘 큰돈 들어온 종목이 없어요" : `최근 ${SPANS[f.r][1]} 동안 큰돈 들어온 종목이 없어요`)]));
     if (go) go();
     if (rp) $("rank").style.minHeight = rp.play ? `${(rp.h = Math.max(rp.h, $("rank").offsetHeight))}px` : ""; // 재생 중 아래 칸이 들썩이지 않게
     const none = el("tr"), td = el("td", "empty", "아직 들어온 큰돈이 없어요");
@@ -185,7 +239,7 @@
     $("span").textContent = L.length === SHOW ? `최근 ${SHOW}번` : "최근 10분";
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
-    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요.";
+    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 첫 돈은 오늘 처음으로 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데).";
   }
 
   function state() {
@@ -212,9 +266,9 @@
       if (!r.ok) throw new Error(r.status);
       const j = await r.json();
       if (rp) return true; // 받는 사이 다시보기를 켬
-      if (j.day !== day || j.seq < seq) { const again = seq > 0; ev = []; seq = 0; tally = {}; dayAt = 0; day = j.day; names = null; bursts = newBursts(); if (again) return load(); } // 날이 바뀜
+      if (j.day !== day || j.seq < seq) { const again = seq > 0; ev = []; seq = 0; tally = {}; dayAt = 0; day = j.day; names = null; first = []; bursts = newBursts(); if (again) return load(); } // 날이 바뀜
       ev = ev.concat(j.ev).filter((e) => e[0] > j.now - KEEP);
-      ({ st, info, now, end } = j); if (names) j.ev.forEach((e) => bursts.push(e)); seq = j.seq; got = Date.now(); fails = 0;
+      ({ st, info, now, end } = j); first = j.first || []; if (names) j.ev.forEach((e) => bursts.push(e)); seq = j.seq; got = Date.now(); fails = 0;
       lag = (j.at - j.now) / 1000;
       if (j.tally) { tally = j.tally; dayAt = Date.now(); }
       draw();
@@ -312,6 +366,7 @@
     $("rp").hidden = false; $("pause").hidden = true; $("replay").textContent = "실시간으로"; $("rpSp").value = rp.sp;
     state();
     try { me.days = await (await ask("days")).json(); } catch { me.bad = true; }
+    if (!cards) await loadCards();
     if (rp !== me) return;
     const L = Object.keys(me.days).sort().reverse();
     $("rpDay").replaceChildren(...L.map((d) => { const o = el("option", "", `${+d.slice(5, 7)}/${+d.slice(8)}`); o.value = d; return o; }));
@@ -319,7 +374,7 @@
     else { me.msg = me.bad ? "기록 목록을 못 불러왔어요" : "아직 다시 볼 기록이 없어요"; reset(); draw(); state(); }
   }
   function leave() {
-    stop(); rp = null; reset(); day = ""; dayAt = 0; news = {}; names = null; $("rank").style.minHeight = "";
+    stop(); rp = null; reset(); day = ""; dayAt = 0; news = {}; names = null; first = []; $("rank").style.minHeight = "";
     $("rp").hidden = true; $("pause").hidden = false; $("replay").textContent = "▶ 다시보기";
     got = 0; state(); loop().then(loadNews);
   }
@@ -347,5 +402,6 @@
   const loop = async () => { clearTimeout(timer); if (document.hidden || rp) return; if (await load()) { clearTimeout(timer); if (!rp) timer = setTimeout(loop, end ? 60e3 : 1000); } };
   document.addEventListener("visibilitychange", loop);
   loop().then(loadNews);
+  loadCards();
   setInterval(() => { if (!document.hidden) loadNews(); }, 60e3);
 })();

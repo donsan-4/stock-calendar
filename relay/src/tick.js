@@ -7,6 +7,9 @@
  *   POST /v1/tick/part?d=날짜&p=0900   서버만. 같은 조각은 덮어씀
  *   GET  /v1/tick/days                 화면. {날짜: {조각: 크기}}
  *   GET  /v1/tick/part?d=날짜&p=0900   화면. gzip 그대로(화면이 풂)
+ * 성적표(그날 첫 돈으로 뜬 종목과 그 뒤 고가·마감, 최근 90거래일. 전부는 비공개 저장소 tick/날짜-card.json. 다시보기의 첫 돈 표시에도 씀):
+ *   POST /v1/tick/card?d=날짜          서버만. 같은 날은 덮어씀
+ *   GET  /v1/tick/cards                화면. {날짜: [[코드, 이름, 시각, …]]}
  * 열쇠 두 개는 DATA_TOKEN(서버와 이 Worker 가 둘 다 가진 시크릿)에서 뽑음 → 따로 넣을 시크릿 없음. 바꾸려면 v1 을 v2 로(파이썬 link_key 도 같이)
  */
 import { DurableObject } from "cloudflare:workers";
@@ -26,7 +29,7 @@ export async function tickRoute(req, env, pathname) {
   const h = { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "Authorization", "Access-Control-Max-Age": "86400", Vary: "Origin", "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" };
   const out = (o, status = 200) => new Response(typeof o === "string" ? o : JSON.stringify(o), { status, headers: h });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
-  const what = { "POST /v1/tick/push": "push", "POST /v1/tick/part": "push", "GET /v1/tick/get": "view", "GET /v1/tick/days": "view", "GET /v1/tick/part": "view" }[`${req.method} ${pathname}`];
+  const what = { "POST /v1/tick/push": "push", "POST /v1/tick/part": "push", "POST /v1/tick/card": "push", "GET /v1/tick/cards": "view", "GET /v1/tick/get": "view", "GET /v1/tick/days": "view", "GET /v1/tick/part": "view" }[`${req.method} ${pathname}`];
   if (!what) return out({ error: "not found" }, 404);
   if (!env.TICK || !env.DATA_TOKEN) return out({ error: "tick off" }, 503);
   const tok = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -34,6 +37,15 @@ export async function tickRoute(req, env, pathname) {
   const hub = env.TICK.get(env.TICK.idFromName("hub"));
   const q = new URL(req.url).searchParams;
   if (pathname === "/v1/tick/days") return out(await hub.days());
+  if (pathname === "/v1/tick/cards") return out(await hub.cards());
+  if (pathname === "/v1/tick/card") {
+    const d = q.get("d") || "", b = await req.text();
+    if (!/^\d{4}-\d\d-\d\d$/.test(d)) return out({ error: "bad name" }, 400);
+    if (b.length > CARD_MAX) return out({ error: "size" }, 413);
+    let rows; try { rows = JSON.parse(b); } catch { return out({ error: "json" }, 400); }
+    await hub.putCard(d, rows);
+    return out({ ok: 1 });
+  }
   if (pathname === "/v1/tick/part") {
     const d = q.get("d") || "", p = q.get("p") || "";
     if (!/^\d{4}-\d\d-\d\d$/.test(d) || !/^\d\d[03]0$/.test(p)) return out({ error: "bad name" }, 400);
@@ -50,7 +62,7 @@ export async function tickRoute(req, env, pathname) {
   return out(await hub.read(+q.get("since") || 0, q.get("day") === "1"));
 }
 
-const KEEP_MS = 600e3, KEEP_N = 10000, SAVE_MS = 60e3, PART_MAX = 1.9e6, KEEP_DAYS = 60; // 저장 칸 하나가 2MB 까지
+const KEEP_MS = 600e3, KEEP_N = 10000, SAVE_MS = 60e3, PART_MAX = 1.9e6, KEEP_DAYS = 60, CARD_MAX = 20e3, CARD_DAYS = 90; // 성적표 90일 × 20KB 이하도 저장 칸 하나가 2MB 까지
 
 export class TickHub extends DurableObject {
   constructor(ctx, env) {
@@ -68,7 +80,7 @@ export class TickHub extends DurableObject {
     let i = Math.max(0, s.ev.length - KEEP_N);
     while (i < s.ev.length && s.ev[i][0] < old) i++;
     if (i) s.ev = s.ev.slice(i);
-    s.now = b.now; s.end = b.end; s.st = b.st; s.info = b.info;
+    s.now = b.now; s.end = b.end; s.st = b.st; s.info = b.info; s.first = b.first || [];
     if (b.tally) s.tally = b.tally;
     // 밤·주말에도 마지막 화면이 보이게 가끔 저장(메모리는 몇 분 안 쓰면 비워짐)
     if (b.end || Date.now() - this.saved > SAVE_MS) { this.saved = Date.now(); await this.ctx.storage.put("s", s); }
@@ -86,6 +98,13 @@ export class TickHub extends DurableObject {
       delete days[old];
     }
     await this.ctx.storage.put("days", days);
+  }
+  async cards() { return (await this.ctx.storage.get("cards")) || {}; }
+  async putCard(d, rows) {
+    const all = await this.cards();
+    all[d] = rows;
+    for (const old of Object.keys(all).sort().slice(0, -CARD_DAYS)) delete all[old];
+    await this.ctx.storage.put("cards", all);
   }
   read(since, day) {
     const { tally, ev, ...rest } = this.s;

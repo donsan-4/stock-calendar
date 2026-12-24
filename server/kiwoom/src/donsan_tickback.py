@@ -13,7 +13,7 @@ import collections, gzip, json, os, time, datetime as dt
 import collector as C
 from donsan_intraday import kiwoom, upload, num
 from donsan_movers import read_token
-from donsan_tick import Book, NOT_STOCK, WD, WON_STEPS, post_part, slot_of
+from donsan_tick import Book, First, NOT_STOCK, WD, WON_STEPS, is_open, post_card, post_part, slot_of
 from donsan_tickcnt import Reject, Stop, call, load_file, log, parse, quiet_time, KST
 
 DAY = "2026-12-24"
@@ -21,7 +21,7 @@ MIN_AMT, MIN_RATE = 300, 5
 MAX_PAGES = 1500
 FIRST = ["0091L0", "090460", "027360"]   # 사용자가 물은 엔키화이트햇·비에이치·아주IB투자 먼저
 OUT = os.path.join(WD, f"back2-{DAY}")
-DONE = os.path.join(OUT, "done")
+DONE, CARDED = os.path.join(OUT, "done"), os.path.join(OUT, "carded")
 
 
 def targets(snaps):
@@ -196,8 +196,39 @@ def publish(done, names, real):
             raise RuntimeError(f"{slot} 조각 올리기 실패")
 
 
+def card(secs):
+    """{코드: 1초 자료} → 첫 돈 성적표(실시간과 같은 규칙)"""
+    f = First()
+    for code, sec in secs:
+        seen = False
+        for t, rate, buy, sell, cum in sec:
+            if is_open(t, seen):
+                f.follow(code, t, rate)
+            else:
+                f.trade(code, t, (buy + sell) * 1e4, rate, cum * 100)
+            seen = seen or t >= "090000"
+    return f
+
+
+def send_card():
+    """되받아 둔 1초 자료로 그날 성적표를 한 번 올림(12-25 첫 돈을 만들기 전 날이라)"""
+    codes = [n[:-len("-sec.json.gz")] for n in os.listdir(OUT) if n.endswith("-sec.json.gz")]
+    names = json.load(open(os.path.join(WD, "listing.json"), encoding="utf-8"))["names"]
+
+    def secs():
+        for c in codes:
+            with gzip.open(os.path.join(OUT, f"{c}-sec.json.gz"), "rt", encoding="utf-8") as f:
+                yield c, json.load(f)
+    rows = card(secs()).card(names)
+    if post_card(DAY, rows):
+        open(CARDED, "w").write(str(len(rows)))
+        log(f"성적표 {len(rows)}종목 올림")
+
+
 def main():
     now = dt.datetime.now(KST)
+    if os.path.exists(DONE) and not os.path.exists(CARDED):
+        return send_card()
     if os.path.exists(DONE) or not quiet_time(now) or now < dt.datetime.fromisoformat(f"{DAY}T20:05:00+09:00"):
         return
     os.makedirs(OUT, exist_ok=True)
