@@ -35,7 +35,11 @@
     const latest = await get("intraday/kis-latest.json");
     let f = latest?.date === d ? latest : (await get(`intraday/kis-${d}.json`)) || (await get(`intraday/${d}.json`));
     if (!f && d === kDay()) f = await get("intraday/latest.json"); // 한투가 비면 노트북 키움
-    FILE = f?.date === d ? f : null;
+    f = f?.date === d ? f : null;
+    // 08:00~09:00 NXT 프리도 앞에 붙임(12-24 사용자 "8시부터 되게")
+    let p = await get("intraday/kis-pre.json");
+    if (p?.date !== d) p = d < kDay() ? await get(`intraday/kis-pre-${d}.json`) : null;
+    FILE = Radar.withPre(f, p?.date === d ? p : null);
     NEWS = await get(`intraday/radar-news-${d}.json`); window.RADAR_THEME = (await get(`intraday/radar-theme-${d}.json`)) || {}; window.RADAR_GROUP = await get(`intraday/radar-group-${d}.json`);
   }
 
@@ -158,7 +162,7 @@
     setInterval(async () => {
       if (document.visibilityState !== "visible" || $("rdDate").value !== kDay() || atIdx >= 0) return;
       const h = new Date(Date.now() + 9 * 3600e3), m = h.getUTCHours() * 60 + h.getUTCMinutes();
-      if (m < 535 || m > 940) return;
+      if (m < 480 || m > 940) return;
       await loadDay(kDay()); render();
     }, 60e3);
   })();

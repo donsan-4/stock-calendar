@@ -367,3 +367,5 @@ a.rd-why:hover { color: var(--text); }
 #rdLive .rd-ls .a { margin-left: auto; text-align: right; }
 @media (max-width: 380px) { #rdLive .rd-card .rd-ls .p:has(em) ~ .db { display: none; } }
 #rdLive .rd-h .sum:empty { display: none; }
+/* 다시보기 버튼(12-24): 실시간 주도주 칸의 버튼과 같은 모양 */
+#rdLive .rl-play { flex: none; padding: 5px 10px; border: 0; border-radius: 99px; background: var(--solid); color: var(--on-solid); font: inherit; font-family: var(--font, inherit); font-size: 12px; font-weight: 800; line-height: 1.2; white-space: nowrap; cursor: pointer; }
