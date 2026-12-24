@@ -100,7 +100,7 @@ assert [T.slot_of(t) for t in ("092959", "093000", "195959")] == ["0900", "0930"
 
 # 12-24 되받기: 가격 움직임으로 매수·매도 추정, 실시간 기록과 견줌
 cnt = sys.modules["donsan_tickcnt"]
-cnt.__dict__.update(Reject=type("Reject", (Exception,), {}), Stop=type("Stop", (Exception,), {}), call=None, log=print, parse=None, quiet_time=None, KST=T.KST)
+cnt.__dict__.update(Reject=type("Reject", (Exception,), {}), Stop=type("Stop", (Exception,), {}), call=None, log=print, parse=None, quiet_time=None, days=None, KST=T.KST)
 import donsan_tickback as K  # noqa: E402
 tk = K.sided([("20261224100003", 9000, 9000 * 9900), ("20261224100002", 9000, 9000 * 10100), ("20261224100001", 9000, 9000 * 10100), ("20261224100000", 10, 100000)])
 assert [(t[0], t[1], t[2]) for t in tk] == [("100000", 10000, 10), ("100001", 10100, 9000), ("100002", 10100, 9000), ("100003", 9900, -9000)]
@@ -117,4 +117,30 @@ assert K.flood({"A": [ok_row("094100", "A", 1, 12000), ok_row("094459", "A", 1, 
                 "B": [ok_row("094000", "B", 1, 5000), ok_row("094600", "B", 1, 5000, 6, 400)]}) == {"0940": [[2, 1, 2], [1, 1, 1], [0, 0, 0], [0, 0, 0], [0, 0, 0]]}
 assert K.per_minute({"A": [ok_row("094100", "A", 1, 60000), ok_row("094159", "A", 1, 50000), ok_row("094200", "A", 1, 9000)]}) == {"09": [[1, 1], [0, 0], [0, 0], [0, 0]]}
 assert [c for c, _, _ in K.targets([{"s": [["090460", "바", 5, 300], ["A", "가", 6, 300], ["B", "나", 4, 900], ["C", "다", 250, 900], ["D", "KODEX", 9, 900], ["E", "마", 9, 400]]}])] == ["090460", "E", "A"]
+
+# 1분에 크게 터졌을 때 샀다면
+import donsan_ticktest as X  # noqa: E402
+sn = [{"t": "09:30", "s": [["A", "가", 6, 400], ["B", "나", 250, 900], ["C", "다", 4, 900]]}, {"t": "10:00", "s": [["A", "가", 10, 900]]}]
+assert X.targets("2026-12-24", sn) == {"A": [(34200, 6), (36000, 10)]}
+x0 = 36000
+assert X.base_of([(x0 - 5, 11000, 1)], [(x0, 10)]) == 10000
+quiet = [(x0 - 600 + i * 10, 10500, 5e7) for i in range(60)]                    # 직전 10분 내내 10초에 0.5억
+quiet[0:0] = [(30600, 10500, 400e8)]                                            # 프리마켓
+hot = quiet + [(x0 + 1, 10600, 2e8), (x0 + 5, 10700, 5e8), (x0 + 8, 11000, 1e8), (x0 + 38, 11550, 1e8), (x0 + 100, 10560, 1e8), (x0 + 5000, 10780, 1e8)]
+got = [g for g in X.bursts(hot, 10000) if g[0] == 10]
+assert [g[:4] for g in got] == [[10, 5, [0, 5, 10], x0 + 5]], got
+g = dict(zip([f for f in X.FIELDS if f not in ("날", "종목")], got[0]))
+assert (g["그날 몇 번째"], g["산 등락률"], g["그 몇 초 동안 오른 %p"], g["하루 대금(억)"], g["그 몇 초 대금(억)"]) == (1, 10.0, 2.0, 437, 7.0), g
+assert 13 < g["직전 10분 대비 배수"] < 16.5, g
+assert (g["30초 뒤 %"], g["3분"], g["15:20"], g["최고"], g["최저"], g["-2% 손절"], g["-3% 손절"], g["최고에서 3% 밀리면 팔기"]) == (5.0, -4.0, -2.0, 5.0, -4.0, -4.0, -4.0, -4.0)
+assert not X.bursts(hot, 11000), "3%가 안 되면 안 봄"
+import gzip, tempfile  # noqa: E402
+with tempfile.TemporaryDirectory() as d:
+    X.WD = d
+    os.makedirs(f"{d}/back2-2026-12-24")
+    hms = lambda x: f"{x // 3600:02d}{x // 60 % 60:02d}{x % 60:02d}"
+    with gzip.open(f"{d}/back2-2026-12-24/090460-sec.json.gz", "wt") as f:
+        json.dump([[hms(x), 7, round(w / 1e4), 0, 0] for x, _, w in hot], f)
+    pk = X.peaks()["090460"]
+    assert pk[10][0][:2] == [x0 + 8, 8.0] and pk[3][0][:2] == [x0 + 5, 5.0] and pk[60][0][1] > 9, pk
 print("ok")
