@@ -75,12 +75,21 @@ describe("실시간 주도테마 되감기 08:00부터", () => {
     const b = await over(); assert.equal(b.n, 4); assert.ok(b.h <= b.room, `재생 ${b.h} > ${b.room}`);
     await ctx.close();
   });
+  test("다시보기 시계: 자료가 뜸해도 1분씩 고르게 흐름(12-24 사용자 뚝뚝 끊김)", async () => {
+    const { ctx, page } = await open({ "intraday/kis-latest.json": krx(DAY), "intraday/kis-tail.json": krx(DAY), "intraday/kis-pre.json": pre(DAY) });
+    await page.locator("#rdLive .rl-play").click();
+    const seen = [];
+    for (let i = 0; i < 60; i++) { await page.clock.runFor(34); const m = (await tt(page)).match(/(\d\d):(\d\d)/), v = +m[1] * 60 + +m[2]; if (v !== seen.at(-1)) seen.push(v); }
+    const gap = Math.max(...seen.slice(1).map((v, i) => v - seen[i]));
+    assert.ok(seen.length > 15 && gap <= 2, `시계가 한 번에 ${gap}분씩 건너뜀: ${seen}`);
+    await ctx.close();
+  });
   test("다시보기: 08:00부터 흐르고, 멈추면 그 자리, 다시 누르면 이어져서 끝나면 실시간으로 돌아와 새 자료를 받음", async () => {
     const { ctx, page, errors } = await open({ "intraday/kis-latest.json": krx(DAY), "intraday/kis-tail.json": krx(DAY), "intraday/kis-pre.json": pre(DAY) });
     const btn = page.locator("#rdLive .rl-play");
     assert.equal(await btn.innerText(), "▶ 다시보기");
     await btn.click(); await page.waitForTimeout(200);
-    assert.match(await tt(page), /08:00/); assert.equal(await btn.innerText(), "■ 멈춤");
+    assert.match(await tt(page), /08:0[0-5]/); assert.equal(await btn.innerText(), "■ 멈춤"); // 시계가 1분씩 흐르므로 누른 직후 몇 분은 지나 있음
     await page.clock.runFor(2600);
     await btn.click(); // 누르는 사이에도 재생은 흐르므로 멈춘 뒤의 시각을 기준으로 봄
     const t1 = await tt(page); assert.match(t1, /08:(20|40)/); assert.equal(await btn.innerText(), "▶ 다시보기");

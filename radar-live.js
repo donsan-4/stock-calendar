@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261224-four";
+  const V = "20261224-clock";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -561,7 +561,8 @@
         top = t; while (nextM <= pm) nextM += nextM >= 930 ? 20 : 10;
       } else if (!next && nextM < end) next = make(nextM);
       atIdx = i;
-      if (i !== shown) { shown = i; box.querySelector(".rl-tt").innerHTML = ttl({ t: ts[i] }); box.querySelector(".rl-dot").hidden = true; tkOn(box); }
+      const mm = Math.floor(pm); // 시계는 스냅샷 간격(장중 5분, 장전과 최근 1시간은 1분)과 상관없이 1분씩 흐름(12-24 사용자 "어느때는 뚝뚝 끊기다가 어느때는 스스스슥"). 멈추면 실제 스냅샷 시각
+      if (mm !== shown) { shown = mm; box.querySelector(".rl-tt").innerHTML = ttl({ t: `${String(Math.floor(mm / 60)).padStart(2, "0")}:${String(mm % 60).padStart(2, "0")}` }); box.querySelector(".rl-dot").hidden = true; tkOn(box); }
       sl.value = pm;
       playT = requestAnimationFrame(step);
     };
