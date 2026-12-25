@@ -136,6 +136,17 @@ const KR = [
 export const krOf = (sym) => KR.find(([l]) => l.includes(sym))?.[1] || [];
 // 화면 막대(12-25 사용자 "딱 한눈에 들어오게"): er = { p 분기, k 무엇, d 예상보다 %, bars: [[이름, 글자, 크기, 종류]], etc: [[이름, 값, 견줄 말]], kr }. 글(body)은 막대를 못 그리는 곳용
 const bare = (s) => s.replace(/ 달러$/, "");
+// 발표 전 예상치 목록(tools/usest.mjs) → 화면에 쓸 값. 가운데 값에서 크게 벗어난 것(다른 분기, 단위 틀림)은 뺌. 둘뿐인데 크게 다르면 어느 쪽인지 몰라 둘 다 뺌
+export const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, "").split(".").slice(-2).join("."); } catch { return ""; } };
+const OUT = { "reuters.com": "로이터", "cnbc.com": "CNBC", "bloomberg.com": "블룸버그", "marketwatch.com": "마켓워치", "barrons.com": "배런스", "wsj.com": "WSJ", "yahoo.com": "야후파이낸스", "investing.com": "인베스팅닷컴", "nasdaq.com": "나스닥닷컴", "zacks.com": "잭스", "seekingalpha.com": "시킹알파", "investors.com": "IBD", "fool.com": "모틀리풀", "benzinga.com": "벤징가", "tipranks.com": "팁랭크스", "kiplinger.com": "키플링어", "investopedia.com": "인베스토피디아", "marketbeat.com": "마켓비트", "tradingview.com": "트레이딩뷰", "alphastreet.com": "알파스트리트", "tradingkey.com": "트레이딩키", "forbes.com": "포브스", "cnn.com": "CNN", "thestreet.com": "더스트리트", "businesswire.com": "비즈니스와이어" };
+const outlet = (u) => OUT[host(u)] || host(u).split(".")[0];
+const mid = (a) => { const s = [...a].sort((x, y) => x - y), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+export function estView(e) {
+  const pick = (k, tol) => { const L = (e?.list || []).filter((x) => Number.isFinite(x[k])), c = L.length ? mid(L.map((x) => x[k])) : 0, G = L.filter((x) => Math.abs(x[k] - c) <= Math.abs(c) * tol); return G.map((x) => ({ o: outlet(x.u), u: x.u, v: x[k] })); };
+  const rev = pick("v", 0.06), eps = pick("e", 0.12);
+  if (!rev.length && !eps.length) return null;
+  return { rev: rev.length ? mid(rev.map((x) => x.v)) : null, eps: eps.length ? Math.round(mid(eps.map((x) => x.v)) * 100) / 100 : null, n: rev.length, rl: rev, el: eps };
+}
 export function chart(sym, f, { nq = null, fy = null, er = null, d = null, est = null } = {}) {
   const m = (v) => bare(usd(v)), byRev = f.rev?.v > 0, x = byRev ? f.rev : f.ni, bars = [], etc = [];
   if (x.y > 0 && x.v > 0) bars.push(["1년 전", m(x.y), x.y, "y"]);
@@ -145,26 +156,31 @@ export function chart(sym, f, { nq = null, fy = null, er = null, d = null, est =
   if (byRev && f.ni) etc.push([f.ni.v < 0 ? "순손실" : "순이익", m(Math.abs(f.ni.v)), f.ni.y == null ? "" : `1년 전 ${f.ni.y < 0 ? (f.ni.v < 0 ? "" : "손실 ") : f.ni.v < 0 ? "이익 " : ""}${m(Math.abs(f.ni.y))}`]);
   if (f.eps) etc.push(["주당순이익", `${f.eps.v.toFixed(2)}달러`, f.eps.adj && est?.eps != null ? `예상 ${est.eps.toFixed(2)}달러` : ""]);
   if (fy && !nq) etc.push(["한 해 매출 전망", bare(span(fy)), ""]);
-  return { p: f.period, k: byRev ? "매출" : "순이익", ...(d != null ? { d } : {}), bars, etc, kr: krOf(sym) };
+  // 예상치를 매체마다 그대로(12-25 사용자 "다 리스트업"). 매출 예상이 없으면 주당순이익 예상으로
+  // 같은 값은 묶음: [[값, "매체, 매체"]]
+  const V = new Map(), rows = er && byRev ? est.rl.map((x) => [m(x.v), x.o]) : f.eps?.adj && est?.el?.length ? est.el.map((x) => [`${x.v.toFixed(2)}달러`, x.o]) : [];
+  for (const [v, o] of rows.slice(0, 6)) V.set(v, [...(V.get(v) || []), o]);
+  const es = [...V].map(([v, o]) => [v, o.join(", ")]);
+  return { ...(es.length ? { es } : {}), p: f.period, k: byRev ? "매출" : "순이익", ...(d != null ? { d } : {}), bars, etc, kr: krOf(sym) };
 }
 export function story(sym, f, prev, est) {
   if (!f || f.cur !== "USD") return null;
   const n = /[가-힣]/.test(f.ko) ? f.ko : sym, who = n === sym ? n : `${n}(${sym})`;
   const eps = f.eps ? `${f.eps.adj ? "조정 " : ""}주당순이익은 ${f.eps.v.toFixed(2)}달러${est?.eps != null && f.eps.adj ? `, 예상치는 ${est.eps.toFixed(2)}달러였습니다.` : "입니다."}` : "";
   const ni = f.ni ? `${f.ni.v < 0 ? "순손실" : "순이익"}은 ${usd(Math.abs(f.ni.v))}${f.ni.y == null ? "입니다." : `, 1년 전에는 ${f.ni.y < 0 ? "순손실 " : f.ni.v < 0 ? "순이익 " : ""}${usd(Math.abs(f.ni.y))}였습니다.`}` : "";
-  if (!f.rev || f.rev.v <= 0) return f.ni ? { t: `${n} ${f.ni.v < 0 ? "순손실" : "순이익"} ${usd(Math.abs(f.ni.v))}${f.ni.y > 0 ? `, 1년 전 ${usd(f.ni.y)}` : ""}`.slice(0, 40), body: `${who} ${f.period || "이번 분기"} ${[ni, eps].filter(Boolean).join(" ")}`, er: chart(sym, f) } : null;
+  if (!f.rev || f.rev.v <= 0) return f.ni ? { t: `${n} ${f.ni.v < 0 ? "순손실" : "순이익"} ${usd(Math.abs(f.ni.v))}${f.ni.y > 0 ? `, 1년 전 ${usd(f.ni.y)}` : ""}`.slice(0, 40), body: `${who} ${f.period || "이번 분기"} ${[ni, eps].filter(Boolean).join(" ")}`, er: chart(sym, f, { est }) } : null;
   const { v, y } = f.rev, nq = sane(f.nq, v, 0.5, 2), fy = sane(f.fy, v, 2, 7), g = y > 0 ? Math.round((v / y - 1) * 100) : null, S = [];
   prev = sane(prev, v, 0.5, 2);
   S.push(`${who} ${f.period || "이번 분기"} 매출은 ${usd(v)}${g == null ? "입니다." : g === 0 ? "로 1년 전과 비슷합니다." : `로 1년 전보다 ${Math.abs(g)}% ${g > 0 ? "늘었습니다" : "줄었습니다"}.`}`);
-  // 시장 예상치 = 발표 전 기사 두 곳 이상이 비슷하게 전한 값(tools/usest.mjs)
+  // 시장 예상치 = 발표 전 기사들이 전한 값의 가운데(estView). 한 곳뿐이면 제목에는 안 쓰고 어느 매체인지 밝힘
   const er = est?.rev > 0 && v / est.rev > 0.5 && v / est.rev < 2 ? est.rev : null, d = er ? Math.round((v / er - 1) * 1000) / 10 : null;
-  if (er) S.push(`시장 예상치(약 ${usd(er)})${Math.abs(d) < 0.3 ? "와 비슷합니다" : `보다 ${Math.abs(d)}% ${d > 0 ? "많습니다" : "적습니다"}`}.`);
+  if (er) S.push(`${est.n > 1 ? `시장 예상치(${est.n}곳 기사, 약 ${usd(er)})` : `${est.rl[0].o} 기사에 나온 예상치(${usd(er)})`}${Math.abs(d) < 0.3 ? "와 비슷합니다" : `보다 ${Math.abs(d)}% ${d > 0 ? "많습니다" : "적습니다"}`}.`);
   if (eps) S.push(eps);
   if (ni) S.push(ni);
   if (prev) S.push(`지난 분기에 회사가 내놓은 매출 전망(${span(prev)})${usd(prev.lo) === usd(prev.hi) && Math.abs(v / prev.hi - 1) < 0.01 ? "과 비슷합니다" : v > prev.hi ? "보다 높습니다" : v < prev.lo ? "보다 낮습니다" : " 안에 들었습니다"}.`);
   if (nq) S.push(`회사가 밝힌 다음 분기 매출 전망은 ${span(nq)}입니다.`);
   else if (fy) S.push(`회사가 밝힌 한 해 매출 전망은 ${span(fy)}입니다.`);
-  return { t: `${n} 매출 ${usd(v)}${er ? (Math.abs(d) < 0.3 ? ", 예상과 비슷" : `, 예상보다 ${d > 0 ? "+" : ""}${d}%`) : g ? `, 1년 전보다 ${g > 0 ? "+" : ""}${g}%` : ""}`.slice(0, 40), body: S.join(" "), er: chart(sym, f, { nq, fy, er, d, est }) };
+  return { t: `${n} 매출 ${usd(v)}${er && est.n > 1 ? (Math.abs(d) < 0.3 ? ", 예상과 비슷" : `, 예상보다 ${d > 0 ? "+" : ""}${d}%`) : g ? `, 1년 전보다 ${g > 0 ? "+" : ""}${g}%` : ""}`.slice(0, 40), body: S.join(" "), er: chart(sym, f, { nq, fy, er, d, est }) };
 }
 
 // 매출을 못 뽑으면 한 번 더 물음(구절을 고쳐 옮겨 확인에서 떨어지는 때가 있음)
@@ -210,8 +226,8 @@ export async function earnings(sym, cik, acc, at, { est = null, extract = ask } 
   const [f0, p, facts] = await Promise.all([extract(r.text), old ? extract(old.text) : null, get(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`).catch(() => null)]);
   const f = crosscheck(f0, facts, at);
   for (const k of ["rev", "ni"]) if (f0?.[k]?.y != null && f?.[k]?.y == null) console.warn(`[미장 실적] ${sym} ${k} 1년 전 값이 정식 보고와 달라 뺌: ${f0[k].y}`);
-  const s = story(sym, f, p?.nq, est);
-  return s && { ...s, src: [{ ko: `${f.ko || sym} 실적 발표 원문`, en: "", url: r.url, s: "SEC" }, ...(est?.src || []).slice(0, 2).map((x) => ({ ko: "발표 전 예상치 기사", en: "", url: x, s: new URL(x).hostname.replace(/^www\./, "") }))] };
+  const E = estView(est), s = story(sym, f, p?.nq, E), eu = [...new Set([...(E?.rl || []), ...(E?.el || [])].map((x) => x.u))];
+  return s && { ...s, src: [{ ko: `${f.ko || sym} 실적 발표 원문`, en: "", url: r.url, s: "SEC" }, ...eu.slice(0, 5).map((u) => ({ ko: "발표 전 예상치 기사", en: "", url: u, s: outlet(u) }))] };
 }
 
 // 이번 발표 앞 20일 안에 모은 예상치만(지난 분기 것을 쓰지 않게)

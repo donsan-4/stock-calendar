@@ -1,8 +1,8 @@
 // 미국 기업 실적 속보(tools/usfiling.mjs)와 예상치(tools/usest.mjs): 원문에 없는 숫자가 글에 못 들어가는지
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { parseFeed, pickExhibit, textOf, proven, range, clean, story, usd, pace, prevEarn, fresh, crosscheck, flat } from "../tools/usfiling.mjs";
-import { guessNext, due, agree } from "../tools/usest.mjs";
+import { parseFeed, pickExhibit, textOf, proven, range, clean, story, usd, pace, prevEarn, fresh, crosscheck, flat, estView } from "../tools/usfiling.mjs";
+import { guessNext, due, gather } from "../tools/usest.mjs";
 
 const DOC = textOf("<p>Revenue of $63.61&#160;billion versus $54.23 billion for the prior quarter and $13.64 billion for the same period last year</p><p>GAAP net income of $47.21 billion, or $41.19 per diluted share</p><p>Revenue $68.0 billion &#177; $1.5 billion</p><p>Non-GAAP net income of $45.90 billion, or $39.93 per diluted share</p><p>Revenue is expected to be $130.0 billion, plus or minus 3%.</p>");
 const J = { ko: "마이크론", period: "2027 회계연도 1분기", cur: "USD",
@@ -45,17 +45,24 @@ describe("정식 보고와 맞춰 보기", () => {
 });
 describe("글", () => {
   const f = clean(J, DOC);
+  const E = estView({ list: [{ u: "https://www.cnbc.com/1", v: 62.1e9, e: 38.3 }, { u: "https://finance.yahoo.com/2", v: 61.9e9 }, { u: "https://a.com/3", v: 45e9 }, { u: "https://b.com/4", v: 62e9 }] });
   test("예상치와 회사 전망 비교", () => {
-    const s = story("MU", f, { lo: 60e9, hi: 63e9 }, { rev: 62e9, eps: 38.3 });
+    const s = story("MU", f, { lo: 60e9, hi: 63e9 }, E);
     assert.equal(s.t, "마이크론 매출 636억 달러, 예상보다 +2.6%");
-    assert.equal(s.body, "마이크론(MU) 2027 회계연도 1분기 매출은 636억 달러로 1년 전보다 366% 늘었습니다. 시장 예상치(약 620억 달러)보다 2.6% 많습니다. 조정 주당순이익은 39.93달러, 예상치는 38.30달러였습니다. 순이익은 472억 달러입니다. 지난 분기에 회사가 내놓은 매출 전망(600억~630억 달러)보다 높습니다. 회사가 밝힌 다음 분기 매출 전망은 665억~695억 달러입니다.");
+    assert.equal(s.body, "마이크론(MU) 2027 회계연도 1분기 매출은 636억 달러로 1년 전보다 366% 늘었습니다. 시장 예상치(3곳 기사, 약 620억 달러)보다 2.6% 많습니다. 조정 주당순이익은 39.93달러, 예상치는 38.30달러였습니다. 순이익은 472억 달러입니다. 지난 분기에 회사가 내놓은 매출 전망(600억~630억 달러)보다 높습니다. 회사가 밝힌 다음 분기 매출 전망은 665억~695억 달러입니다.");
   });
   test("화면 막대", () => {
-    const e = story("MU", { ...f, ni: { v: 47.21e9, y: 5.24e9 } }, null, { rev: 62e9, eps: 38.3 }).er;
+    const e = story("MU", { ...f, ni: { v: 47.21e9, y: 5.24e9 } }, null, E).er;
     assert.deepEqual(e.bars.map((b) => [b[0], b[1]]), [["1년 전", "136억"], ["예상", "620억"], ["이번", "636억"], ["다음 전망", "665억~695억"]]);
     assert.deepEqual(e.etc, [["순이익", "472억", "1년 전 52.4억"], ["주당순이익", "39.93달러", "예상 38.30달러"]]);
+    assert.deepEqual(e.es, [["621억", "CNBC"], ["619억", "야후파이낸스"], ["620억", "b"]]);
     assert.deepEqual([e.p, e.d, e.kr], ["2027 회계연도 1분기", 2.6, ["SK하이닉스", "삼성전자"]]);
   });
+  test("한 곳뿐이면 제목은 1년 전과 비교하고 매체를 밝힘", () => {
+    const s = story("MU", f, null, estView({ list: [{ u: "https://www.cnbc.com/1", v: 62e9 }] }));
+    assert.match(s.t, /1년 전보다 \+366%$/); assert.match(s.body, /CNBC 기사에 나온 예상치\(620억 달러\)보다 2\.6% 많습니다/); assert.deepEqual(s.er.es, [["620억", "CNBC"]]);
+  });
+  test("둘뿐인데 크게 다르면 안 씀", () => assert.equal(estView({ list: [{ u: "https://a.com/1", v: 62e9 }, { u: "https://b.com/1", v: 41e9 }] }), null));
   test("예상치가 없으면 1년 전과 비교", () => assert.equal(story("MU", f, null, null).t, "마이크론 매출 636억 달러, 1년 전보다 +366%"));
   test("둘 다 없거나 달러가 아니면 안 씀", () => { assert.equal(story("X", { ...f, rev: null, ni: null }), null); assert.equal(story("X", { ...f, cur: "EUR" }), null); });
   test("매출이 없으면 순이익으로", () => {
@@ -84,18 +91,22 @@ describe("언제, 어느 공시", () => {
     assert.equal(prevEarn(R, "2026-12-17", Date.parse("2026-12-17T21:00:00Z")), "2026-09-30");
     assert.equal(new Date(guessNext(R).next).toISOString().slice(0, 10), "2027-03-17");
   });
-  test("예상치는 발표 5일 전부터, 세 번까지", () => {
+  test("예상치는 발표 5일 전부터, 다섯 번까지", () => {
     const c = guessNext(R), d = (s) => Date.parse(`${s}T12:00:00Z`);
     assert.ok(!due(c, null, null, d("2027-03-01"))); assert.ok(due(c, null, null, d("2027-03-14")));
-    assert.ok(!due(c, { at: d("2027-03-13") }, null, d("2027-03-14"))); assert.ok(!due(c, null, { next: c.next, n: 3, at: 0 }, d("2027-03-14")));
+    assert.ok(due(c, { at: d("2027-03-13"), list: [{}] }, null, d("2027-03-14"))); assert.ok(!due(c, { at: d("2027-03-13"), list: [{}, {}, {}, {}] }, null, d("2027-03-14"))); assert.ok(!due(c, null, { next: c.next, n: 5, at: 0 }, d("2027-03-14")));
   });
   test("지난 분기 예상치는 안 씀", () => { assert.equal(fresh({ at: 0 }, 30 * 864e5), null); assert.ok(fresh({ at: 864e5 }, 5 * 864e5)); });
 });
-describe("예상치 맞추기", () => {
+describe("예상치 모으기", () => {
+  test("시세 사이트의 표 화면은 안 씀", () => {
+    const t = ["https://finance.yahoo.com/quote/FDX/analysis/", "https://in.investing.com/pro/NYSE:JPM/earnings", "https://stocknear.com/stocks/STZ/forecast", "https://nexqual.com/FDX", "https://api.x.net/api/news/1"], a = "https://www.tradingkey.com/analysis/stocks/us-stocks/262345704-accenture";
+    assert.deepEqual(gather({ rev: [...t, a].map((url) => ({ v: 1e9, url })) }, [...t, a]).map((x) => x.u), [a]);
+  });
+  test("1년 전 짝이 없으면 석 달 뒤로 어림", () => assert.equal(guessNext({ form: ["8-K"], items: ["2.02"], acceptanceDateTime: ["2026-10-20T20:00:00Z"] }).next, Date.parse("2027-01-19T20:00:00Z")));
   const u = ["https://www.a.com/1", "https://b.com/2", "https://c.com/3", "https://m.a.com/4"];
-  test("두 매체가 비슷할 때만", () => {
-    assert.equal(agree([{ v: 62e9, url: u[0] }, { v: 61.8e9, url: u[1] }, { v: 50e9, url: u[2] }], u, 0.02).v, 61.9e9);
-    assert.equal(agree([{ v: 62e9, url: u[0] }, { v: 62e9, url: u[3] }], u, 0.02), null);
-    assert.equal(agree([{ v: 62e9, url: u[0] }, { v: 62e9, url: "https://x.com/9" }], u, 0.02), null);
+  test("검색 결과에 있던 주소만, 매체마다 한 줄, 앞서 모은 것과 합침", () => {
+    const j = { rev: [{ v: 62e9, url: u[0] }, { v: 61e9, url: u[3] }, { v: 62e9, url: "https://x.com/9" }, { v: 50, url: u[2] }], eps: [{ v: 38.3, url: u[0] }, { v: 38, url: u[1] }] };
+    assert.deepEqual(gather(j, u, [{ u: "https://b.com/9", v: 1e9 }, { u: "https://d.com/1", v: 63e9 }]), [{ u: u[0], v: 62e9, e: 38.3 }, { u: u[1], e: 38 }, { u: "https://d.com/1", v: 63e9 }]);
   });
 });
