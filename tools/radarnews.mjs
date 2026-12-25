@@ -464,24 +464,29 @@ const USER_GROUPS = [
 //  2) 자기 기사가 있어도 그 기사 테마가 묶음과 다르면 근거로 안 침(12-23 제이에스링크: 희토류 기사인데 로봇에 묶임)
 //     (테마 이름만으로 '닿는 근거 없음'을 가려 빼는 규칙은 넣었다가 뺌: 원전의 한전기술, 바이오의 펩트론처럼 이름 갈래가 달라 멀쩡한 종목이 빠졌음)
 //  3) 공통 재료가 없다고 스스로 적은 묶음("업종 약세 속 개별 강세", "엇갈림 속 일부 강세"): 남은 종목을 쓸어 담은 것이라 지움. 지금 돈이 몰린 테마(flow)면 둠
+export const DEAL_T = /수주|공급\s*계약|공급계약|계약\s*체결|\d[\d,.]*\s*억.{0,10}(공급|계약|수주)|납품/;
 export const VAGUE_W = /개별\s*(종목\s*)?강세|일부\s*(종목\s*)?강세|엇갈|혼조|차별화/;
 export function tidyGroups(groups, { W, cache = {}, flow = [] } = {}) {
   const canon = W?.Radar?.canon || ((x) => x), cn = (x) => canon(x) || x;
   const rel = (a, b) => { a = cn(a); b = cn(b); return !!a && !!b && (a === b || a.includes(b) || b.includes(a)); };
   const alive = [...groups.map((g) => g.name), ...flow];
-  const out = [], cut = [];
+  const out = [], cut = [], move = [];
   for (const g of groups) {
     if (VAGUE_W.test(g.w || "") && !flow.some((f) => rel(f, g.name))) { cut.push(`${g.name}(공통 재료 없음: ${g.stocks.join(", ")})`); continue; }
     const st = g.stocks.filter((n) => {
       const b = n.replace(/\d?우[B-C]?$/, ""), fx = W?.SECTOR_FIX?.[n] || W?.SECTOR_FIX?.[b], nw = cache[n]?.title ? cache[n] : cache[b];
       // 자기 기사가 있어도 그 기사 테마가 묶음과 다르면 근거로 안 침(12-23 제이에스링크: 희토류 기사인데 로봇에 묶임)
-      const own = !!nw?.title && (!nw.th || rel(nw.th, g.name));
+      //  종목 하나의 수주, 계약, 공급 기사도 근거로 안 침: 기사에 딴 테마 낱말이 있어도 그 종목이 파는 물건은 그대로
+      //  (12-23 제이에스링크 "북미 휴머노이드 로봇용 영구자석 100억 공급" → 로봇에 묶임. 사용자 "영구자석이 뭔데 임마": 영구자석은 희토류, 그날 이슈도 희토류였음)
+      const own = !!nw?.title && (!nw.th || rel(nw.th, g.name)) && !DEAL_T.test(nw.title);
       if (own) return true;
-      if (fx && !rel(fx, g.name) && alive.some((a) => rel(a, fx))) { cut.push(`${n}(정한 테마 ${fx}, 묶음 ${g.name})`); return false; }
+      if (fx && !rel(fx, g.name) && alive.some((a) => rel(a, fx))) { cut.push(`${n}(정한 테마 ${fx}, 묶음 ${g.name})`); move.push([n, fx]); return false; }
       return true;
     });
     if (st.length >= 2) out.push({ ...g, stocks: st }); else if (st.length) cut.push(`${g.name}(한 종목만 남음: ${st[0]})`);
   }
+  // 뺀 종목은 정해 둔 테마의 묶음이 오늘 있으면 거기로(그냥 빼면 화면 쪽에서 자기 기사 테마로 다시 끌려감)
+  for (const [n, fx] of move) { const g = out.find((x) => rel(x.name, fx)); if (g && !g.stocks.includes(n)) g.stocks.push(n); }
   return { groups: out, cut };
 }
 // 시황의 흐름(12-25 사용자 "이슈를 중심으로 니가 생각을 안하고 있는거야", "하루하루 우리가 시황을 보잖아. 그 시황의 흐름에 맞춰서 종목들의 움직임을 트래킹해야하는거지",
@@ -562,6 +567,7 @@ async function groupJudge(day, now, src, cache, dry) {
   어제까지 어떤 이슈로 같이 가던 종목(story.recent)이 오늘도 그 무리와 같이 오르면 오늘도 그 이슈의 테마다. 자기 기사가 새 재료를 말할 때만 옮겨.
   여러 테마에 걸친 종목(cands가 여럿)은 단편적으로 고르지 말고 최근 시황에서 가장 많이 회자되고 돈이 들어온 이슈 쪽 테마로 읽어
   (예: 아주IB투자, 미래에셋벤처투자 = 창투사, 리벨리온 투자, 우주 / 미래에셋증권 = 금융, 우주(스페이스X 지분). 스페이스X 기사가 며칠째 쏟아지고 미장에서 우주 섹터로 돈이 들어온 때에 이 종목들이 오르면 창투사나 금융이 아니라 우주항공).
+  종목 하나의 수주, 계약 기사에 딴 테마 낱말이 있어도 그 종목이 파는 물건으로 읽어(예: 희토류 영구자석 회사가 '휴머노이드 로봇용 영구자석'을 수주 → 로봇이 아니라 희토류. 그날 희토류 이슈로 같은 무리가 같이 오르면 더더욱).
   오늘 이슈와 이어지지 않는 테마에 종목을 뜬금없이 넣지 마. 이슈로 설명이 안 되고 자기 기사도 없으면 묶지 말고 빼(개별 이슈).
   w(테마 이유)도 오늘 이슈에서 가져와. story에 없는 사실은 지어내지 마.
 - 종목이 아니라 시장부터 봐. flow는 지금 돈이 몰린 테마 순서(amt 억)다. 오늘 시장의 주도 테마(flow 1, 2위)가 무엇인지 먼저 정하고, 종목은 그 흐름 안에서 읽어.

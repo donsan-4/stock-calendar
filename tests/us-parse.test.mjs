@@ -292,7 +292,7 @@ describe("기사 이름이 다른 종목, 사람이 정한 테마 지키기", ()
   test("정한 테마가 오늘 살아 있으면 자기 기사 없이 딴 묶음으로 못 감", () => {
     const W = { SECTOR_FIX: { 삼성에스디에스: "양자암호/보안", LG씨엔에스: "양자암호/보안", 대덕전자: "반도체 소부장", 미래에셋벤처투자: "창투사" } };
     const ai = { name: "AI 데이터센터", w: "", stocks: ["삼성에스디에스", "LG씨엔에스", "가", "나"] }, sec = { name: "양자암호/보안", w: "", stocks: ["지니언스", "안랩"] };
-    const t = tidyGroups([ai, sec], { W, cache: { LG씨엔에스: { title: "[특징주] LG CNS, 데이터센터 수주" } } });
+    const t = tidyGroups([ai, sec], { W, cache: { LG씨엔에스: { title: "[특징주] LG CNS, AI 데이터센터 기대에 급등" } } });
     assert.deepEqual(t.groups[0].stocks, ["LG씨엔에스", "가", "나"]);
     assert.deepEqual(tidyGroups([ai], { W, flow: ["양자암호/보안"] }).groups[0].stocks, ["가", "나"]);
     // 같은 갈래, 정한 테마가 오늘 조용한 날은 그날 묶음을 따름
@@ -304,6 +304,11 @@ describe("기사 이름이 다른 종목, 사람이 정한 테마 지키기", ()
     assert.deepEqual(tidyGroups([{ name: "원전", w: "", stocks: ["한전기술", "강원에너지"] }], { W: {}, cache: { 한전기술: { title: "x", th: "원자력" } } }).groups[0].stocks.length, 2);
     const js = { SECTOR_FIX: { 제이에스링크: "희토류/광물" } }, rb = [{ name: "로봇", w: "", stocks: ["기아", "제이에스링크", "삼현"] }, { name: "희토류/광물", w: "", stocks: ["고려아연", "유니온"] }];
     assert.deepEqual(tidyGroups(rb, { W: js, cache: { 제이에스링크: { title: "[특징주] 제이에스링크, 희토류 공급망 기대", th: "희토류/광물" } } }).groups[0].stocks, ["기아", "삼현"]);
+    // 수주 기사에 '휴머노이드'가 있어도 영구자석(희토류) 회사는 희토류 묶음으로 옮김. 테마 기대 기사(LG CNS 로봇 기대)는 그대로 근거
+    const t2 = tidyGroups(rb, { W: js, cache: { 제이에스링크: { title: "[특징주] 제이에스링크, 북미 휴머노이드 영구자석 100억 공급 소식에 17% 급등", th: "로봇" } } });
+    assert.deepEqual(t2.groups.map((g) => g.stocks), [["기아", "삼현"], ["고려아연", "유니온", "제이에스링크"]]);
+    const cns = { SECTOR_FIX: { LG씨엔에스: "양자암호/보안" } }, g3 = [{ name: "로봇", w: "", stocks: ["LG전자", "LG씨엔에스"] }, { name: "양자암호/보안", w: "", stocks: ["안랩", "지니언스"] }];
+    assert.deepEqual(tidyGroups(g3, { W: cns, cache: { LG씨엔에스: { title: "[특징주] LG씨엔에스, CES 앞두고 로봇·피지컬 AI 기대에 7% 급등", th: "로봇" } } }).groups[0].stocks, ["LG전자", "LG씨엔에스"]);
     const v = [{ name: "AI·소프트웨어", w: "소프트웨어 업종 약세 속 개별 강세", stocks: ["NAVER", "카카오"] }];
     assert.deepEqual(tidyGroups(v, { W: {}, rows }).groups, []);
     assert.equal(tidyGroups(v, { W: {}, rows, flow: ["AI·소프트웨어"] }).groups.length, 1);
