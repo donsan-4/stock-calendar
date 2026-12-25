@@ -164,18 +164,18 @@
     return Object.values(by).filter((x) => x.buy + x.sell).sort((a, b) => b.amt - a.amt).slice(0, TOP);
   }
 
-  // 일봉 자리(12-25 사용자): 신고가면 과열에너지(주황), 역배열이다 올라오면 반등에너지(청록). 최근 석 달 봉은 회색, 오늘 봉만 색. 점선은 1년 고점(그림 가까이 있을 때만)
-  const NS = "http://www.w3.org/2000/svg", KIND = { 1: ["hi", "신고가 자리"], 2: ["re", "반등 자리"], 0: ["mid", ""] };
-  function candles([hi, past], today, kind) {
+  // 일봉(12-25 사용자): 신고가인지 역배열이다 올라오는지 모양으로 봄. 자리마다 색을 칠하던 것은 뺌("그냥 일봉 표기만 하라한거아닌가?"). 최근 석 달 봉은 회색, 오늘 봉은 진하게. 점선은 1년 고점(그림 가까이 있을 때만)
+  const NS = "http://www.w3.org/2000/svg";
+  function candles([hi, past], today) {
     const W = 72, H = 38, L = [...past, today], step = (W - 5) / past.length, svg = document.createElementNS(NS, "svg");
     let top = Math.max(...L.map((x) => x[1])); const low = Math.min(...L.map((x) => x[2])), line = hi <= top + (top - low) * 0.25;
     if (line) top = Math.max(top, hi);
     const y = (v) => (2 + ((top - v) / (top - low || 1)) * (H - 4)).toFixed(1);
     const path = (d, cls) => { const e = document.createElementNS(NS, "path"); e.setAttribute("d", d); e.setAttribute("class", cls); svg.append(e); };
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", `cd ${KIND[kind][0]}`); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", `최근 석 달 일봉 ${KIND[kind][1]}`.trim());
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "cd"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "최근 석 달 일봉");
     if (line) path(`M0 ${y(hi)}H${W}`, "top");
     L.forEach(([o, h, l, c], i) => {
-      const now = i === past.length, x = now ? W - 2.2 : step * (i + 0.5), w = now ? 2 : Math.min(2, step * 0.36), q = now ? 0.4 : Math.min(0.4, step * 0.14); // 오늘 봉은 색이 보이게 굵게
+      const now = i === past.length, x = now ? W - 2.2 : step * (i + 0.5), w = now ? 2 : Math.min(2, step * 0.36), q = now ? 0.4 : Math.min(0.4, step * 0.14); // 오늘 봉은 굵게
       const a = +y(Math.max(o, c)), b = Math.max(a + (now ? 1.6 : 0.6), +y(Math.min(o, c)));
       const n = (v) => +v.toFixed(2);
       path(`M${n(x - q)} ${y(h)}h${n(2 * q)}V${y(l)}h${n(-2 * q)}zM${n(x - w)} ${a}h${n(2 * w)}V${b.toFixed(1)}h${n(-2 * w)}z`, now ? "now" : c >= o ? "u" : "d");
@@ -200,7 +200,7 @@
     const cnt = el("span", "cnt", x.r ? `${Math.round(x.r[4])}억` : won(x.amt)), move = x.r?.[6];
     if (move != null) { cnt.append(el("em", tone(+move.toFixed(1)), `${move >= 0.05 ? "+" : ""}${move.toFixed(1).replace("-0.0", "0.0")}%`)); if (move <= -0.05) li.classList.add("sold"); } // 돈은 터졌는데 그 10초에 밀렸으면 파랑
     li.append(nm, cnt);
-    if (x.r && bars[x.c] && x.r[8] && x.r[7] >= 0) li.append(candles(bars[x.c], x.r[8], x.r[7]));
+    if (x.r && bars[x.c] && x.r[8] && x.r[7] >= 0) li.append(candles(bars[x.c], x.r[8]));
     const more = el("div", "more");
     more.append(th ? tag(th, true) : el("span"));
     if (!f.buy && !x.r) { const s = el("span"); s.append(el("span", "up", `매수 ${x.buy}`), " ", el("span", "dn", `매도 ${x.sell}`)); more.append(s); }
