@@ -754,6 +754,11 @@ export const isQuiet = (now = Date.now()) => { const h = new Date(now + 9 * 3600
 const TURN_LANES = new Set(["전환", "판도"]), TURN_DAILY = 12, TURN_MAX_AGE = 20 * 60e3, TURN_SAME_KEEP = 3 * 3600e3;
 // 6분에 한 번 도는 다른 검색어와 달리 매번 보는 검색어(장중 속보가 늦지 않게)
 const FAST_Q = ["속보", "트럼프"];
+// 12-25: 밤(20~07시·주말)엔 5분 루프마다 검색어 91개를 전부 돌려 밤 호출만 하루 8,500번쯤 → 12-17부터 평일 밤 21:30~23:40 사이에 하루 25,000번 한도가 바닥나 자정까지 뉴스가 끊김
+//  → 시장 전체를 움직이는 검색어(NIGHT_CORE)는 매번, 나머지는 3조로 나눠 세 번에 한 번(약 20분 간격). 그만큼 뒤로 더 넓게 봐서(NIGHT_BACK) 빠지는 기사는 없게
+const NIGHT_CORE = new Set(["속보", "트럼프", "단독", "뉴욕증시", "코스피", "증시 정책", "반도체", "엔비디아", "SK하이닉스", "오픈AI", "환율", "국채 금리", "연준", "관세", "통상", "중동", "국제유가", "우크라이나", "북한", "비트코인", "사이드카", "서킷브레이커", "미국 특징주", "美증시 특징주", "빅테크", "테슬라"]);
+const NIGHT_TURNS = 3, NIGHT_BACK = 35 * 60e3;
+export const liveQueries = (turn, night, all = liveQ()) => [...new Set([...FAST_Q, ...(night ? [...all.filter((q) => NIGHT_CORE.has(q)), ...all.filter((q) => !NIGHT_CORE.has(q)).filter((_, i) => i % NIGHT_TURNS === turn % NIGHT_TURNS)] : all.filter((_, i) => i % LIVE_GROUPS === turn))])];
 const LIVE_MAX_AGE = 10 * 60e3;
 
 // 당일뉴스 자동 채우기용으로 지난 기사를 며칠 남김(2026-12-06: 월요일 아침엔 일요일 기사만 남아 금·토 기사가 빠지던 문제)
@@ -770,13 +775,13 @@ async function live(outFile, oldFile) {
   if (!process.env.NAVER_CLIENT_ID || !process.env.TELEGRAM_BOT_TOKEN || !process.env.TELEGRAM_CHAT) { console.log("키 없음 — 실시간 뉴스 건너뜀"); return save(); }
   // 처음(또는 오래 끊겼다 다시) 돌 때는 최근 10분만 봄 — 몰아서 보내지 않게
   // 검색어마다 6분에 한 번 돌므로 넉넉히 10분 겹쳐 봄(이미 본 기사는 seen 으로 거름)
-  const since = Math.max(st.last || 0, now - 10 * 60e3) - 10 * 60e3;
   st.turn = ((st.turn ?? -1) + 1) % LIVE_GROUPS;
   const night = isNight(now);
+  const since = night ? now - NIGHT_BACK : Math.max(st.last || 0, now - 10 * 60e3) - 10 * 60e3;
   st.seen = st.seen || [];
   const seen = new Set(st.seen);
   const extraQ = [...EXTRA_Q, ...leadQ(leadWords(new Date(now + 9 * 3600e3 + 86400e3).toISOString().slice(0, 10)), liveQ())];
-  const cands = (await liveCandidates(since, [...new Set([...FAST_Q, ...liveQ().filter((_, i) => night || i % LIVE_GROUPS === st.turn)])], extraQ.filter((_, i) => i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url) && !PHOTO_URL.test(c.url) && !PHOTO_T.test(c.title));
+  const cands = (await liveCandidates(since, liveQueries(st.turn, night), extraQ.filter((_, i) => i % LIVE_GROUPS === st.turn))).filter((c) => !seen.has(c.url) && !PHOTO_URL.test(c.url) && !PHOTO_T.test(c.title));
   // TG_LIVE_SEND=1 일 때만 실제로 보냄. 아니면 '보냈을 기사'만 기록(시험 운영)
   const sending = process.env.TG_LIVE_SEND === "1";
   await loadListed(st, now);
