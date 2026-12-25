@@ -47,7 +47,7 @@
   function tag(th, rank) {
     const s = el("span", "th", th), no = rank && names.no(th, nowHm());
     s.style.setProperty("--tc", ThemeColor.soft(th)); // 아래 종목 이름에 칠한 색과 똑같게(12-25 사용자 "직관적이어야돼")
-    if (no && no < 5) s.append(el("i", "", `${no}위`));
+    if (no && no < 5) s.prepend(el("i", "", `${no}위`)); // 숫자가 앞에 나란히 서야 순위표로 읽힘(12-25 사용자 "1위 로봇, 로봇 1위 뭐가낫냐")
     return s;
   }
   // 종목 이름에 그 테마 색을 칠함, 테마별 실시간 조회순위와 같은 색(12-25 사용자 "테마글씨는 빼고 … 조회순위처럼 하이라이트"). 위 세 칸에 이름이 떠 있는 테마만 칠함: 색마다 이름표가 바로 위에 보여야 직관적(같은 날 "직관적이어야돼")
@@ -117,19 +117,18 @@
     const thOf = {}, isTh = (th) => (c) => (thOf[c] ??= themeOf(c) || "") === th;
     // 그 테마의 나머지 종목: 하루 거래대금이 큰 순
     const mates = (is) => Object.keys(st).filter((c) => fit(c) && is(c)).sort((a, b) => st[b][3] - st[a][3]).map((c) => st[c][0]);
-    const amtNow = new Map(Object.values(st).map((s) => [s[0], s[3]]));
     // 시각은 '2분 전' 말고 몇 시 몇 분으로(12-25 사용자 "몇시인지가안나오는데?")
     const line = (g, top) => {
       const age = now - g.last, hot = age <= TickTheme.SPAN, b = el(rp && g.st.size ? "button" : "div", hot || (top && rp?.play && age <= rp.sp * 1500) ? "bl hot" : "bl");
-      // 종목: 지금 터진 것은 진하게, 그 뒤에 그 테마를 끌고 가는 종목(실시간 주도테마 카드 순서)
-      const on = [...g.st].sort((x, y) => y[1] - x[1]).map(([c]) => of(c)[0]), all = top ? [...new Set([...on, ...(names?.who(g.th, nowHm()) || []), ...mates(isTh(g.th))])].filter((n) => !OUTN.test(n)).slice(0, 12) : [], bn = el("span", "bn");
+      // 종목: 실시간 주도테마 카드 순서대로, 최근에 터진 것은 진하게
+      const on = [...g.st].sort((x, y) => y[1] - x[1]).map(([c]) => of(c)[0]), all = top ? [...new Set([...(names?.who(g.th, nowHm()) || []), ...on, ...mates(isTh(g.th))])].filter((n) => !OUTN.test(n)).slice(0, 12) : [], bn = el("span", "bn");
       const when = el("span", "sub", top && hot && !rp ? "지금" : clock(top ? g.last : g.at).slice(11, 16));
-      // 큰 숫자 = 그 테마 하루 거래대금(순위와 같은 잣대, 체결이 들어올 때마다 움직임), 옆에 막 터진 돈(12-25 사용자 "로봇은 계속 1위인데 왜 19.6억 고정이냐")
-      const sum = top && names ? names.sum(g.th, nowHm(), amtNow, () => mates(isTh(g.th))) : 0, burst = on.length ? won(money(g)) : "";
-      b.append(tag(g.th, true)); if (sum || burst) b.append(el("b", sum ? "tot" : "", sum ? eok(sum) : burst));
-      if (sum && burst) when.replaceChildren(el("em", "", `+${Math.round(money(g) / 1e4)}억`), el("i", "", when.textContent)); // 폰은 자리가 좁아 시각은 빼고(아래 10초 칸에 있음)
+      // 큰 숫자 = 실시간 주도테마 카드의 거래대금, 막 터진 순간에만 옆에 그 돈을 빨갛게
+      const sum = top && names ? names.sum(g.th, nowHm()) : 0, fresh = b.className === "bl hot" && on.length;
+      b.append(tag(g.th, true)); if (sum || on.length) b.append(el("b", sum ? "tot" : "", sum ? eok(sum) : won(money(g))));
+      if (sum && on.length) when.textContent = fresh ? `+${Math.round(money(g) / 1e4)}억` : "";
       if (top) { // 카드 한 칸: 테마, 금액과 시각, 종목 세 개, 1분씩 10칸
-        if (on.length) b.append(when);
+        if (when.textContent && on.length) b.append(when);
         const pages = Math.ceil(all.length / 3), k = Math.min(page[g.th] || 0, Math.max(0, pages - 1)), ds = el("span", "ds");
         bn.append(...all.slice(k * 3, k * 3 + 3).map((n) => el(on.includes(n) ? "em" : "span", "", n)));
         if (pages > 1) for (let i = 0; i < pages; i++) ds.append(el("i", i === k ? "on" : ""));
@@ -142,16 +141,11 @@
       if (hot && past < 2400) { b.classList.add("pop"); b.style.animationDelay = `${-past}ms`; }
       return b;
     };
-    // 1위 테마는 돈이 막 터지지 않았어도 늘 맨 위에(12-25 사용자 "시황을 보고 테마가 로봇인걸 인지, 그다음 종목 … 로봇이 빠지면 어떡함"). 그 밑은 최근 10분 안에 터진 테마, 모두 세 줄까지
-    const no = (g) => names?.no(g.th, nowHm()) || 99, first1 = names && now ? names.themes(nowHm())[0] : null;
-    const top = L.filter((g, i) => (now - g.last <= KEEP || (!i && !first1)) && L.findIndex((x) => x.th === g.th) === i), lead = first1 && (top.find((g) => g.th === first1) || { th: first1, at: 0, last: 0, st: new Map() });
-    if (lead) { const i = top.indexOf(lead); if (i >= 0) top.splice(i, 1); top.unshift(lead); }
-    // 실시간 주도테마 카드처럼 가로로 세 칸(12-25 사용자 "이런식어때 실시간테마카드처럼"). 터진 테마가 모자라면 다음 순위 테마로 채움
-    for (const th of (names && now && names.themes(nowHm())) || []) if (top.length < 3 && !top.some((g) => g.th === th)) top.push({ th, at: 0, last: 0, st: new Map() });
-    shown = new Set(top.slice(0, 3).map((g) => g.th));
-    top.length = Math.min(top.length, 3);
+    // 세 칸 = 실시간 주도테마 1, 2, 3위 그대로(12-25 사용자 "그냥 실시간주도테마. 1 2 3 등 거래대금 쓰는게 어떠냐", "순간체결로 카운팅하니까 이게 미스매치되는듯"). 순위를 아직 모를 때만 최근 10분 안에 터진 테마
+    const lead = (names && now && names.themes(nowHm())) || [], newest = (th) => L.find((g) => g.th === th && now - g.last <= KEEP);
+    const top = lead.length ? lead.slice(0, 3).map((th) => newest(th) || { th, at: 0, last: 0, st: new Map() }) : L.filter((g, i) => now - g.last <= KEEP && L.findIndex((x) => x.th === g.th) === i).slice(0, 3);
+    shown = new Set(top.map((g) => g.th));
     const old = L.filter((g) => !top.includes(g));
-    top.sort((a, b) => no(a) - no(b)); // 주도테마 순위대로(12-25 사용자 "돈쏠림 1위면 맨위여야지"). 순위 밖은 아래에 최근 순
     const hotG = L.find((g) => now - g.last <= TickTheme.SPAN);
     document.title = hotG && !rp ? `${hotG.th} ${won(money(hotG))} 들어옴` : "돈쏠림 추적";
     if (L.filter((g) => g.pair && !mark["r" + g.th + g.at] && (mark["r" + g.th + g.at] = 1)).some((g) => now - g.at <= TickTheme.SPAN) && (!rp || rp.play)) ding();
@@ -287,7 +281,7 @@
     $("list").replaceChildren(...(L.length ? L.map(listRow) : [el("li", "empty", "아직 큰 체결이 없어요")]));
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
-    $("foot").textContent += " 삼성전자와 SK하이닉스는 늘 큰돈이 오가서 뺐어요. 테마 칸의 맨 왼쪽은 지금 주도테마 1위이고 늘 떠 있어요. 큰 숫자는 그 테마 종목들에 오늘 오간 거래대금이고, 옆의 +는 최근 10분 안에 한꺼번에 터진 돈이에요. 진한 이름이 방금 돈이 터진 종목이에요. 아래 두 칸에서 종목 이름에 칠한 색은 위 세 테마의 색이고, 색이 없으면 그 셋에 안 드는 종목이에요. 테마 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때, 또는 한 종목이라도 10초 돈쏠림에 뜬 때예요(그 10초에 오히려 밀렸으면 빼요). 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 또 터지면 다시 맨 위로). 10분이 지난 줄은 흐리게 남겨요. 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 양봉은 빨강, 음봉은 파랑, 오늘 봉은 굵게 그려요. 점선은 1년 고점이에요.";
+    $("foot").textContent += " 삼성전자와 SK하이닉스는 늘 큰돈이 오가서 뺐어요. 테마 칸은 실시간 주도테마 1, 2, 3위와 그 거래대금이에요. 옆에 빨간 +가 뜨면 방금 그 테마에 한꺼번에 터진 돈이에요. 진한 이름이 방금 돈이 터진 종목이에요. 아래 두 칸에서 종목 이름에 칠한 색은 위 세 테마의 색이고, 색이 없으면 그 셋에 안 드는 종목이에요. 테마 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때, 또는 한 종목이라도 10초 돈쏠림에 뜬 때예요(그 10초에 오히려 밀렸으면 빼요). 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 또 터지면 다시 맨 위로). 10분이 지난 줄은 흐리게 남겨요. 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 양봉은 빨강, 음봉은 파랑, 오늘 봉은 굵게 그려요. 점선은 1년 고점이에요.";
   }
 
   function state() {
