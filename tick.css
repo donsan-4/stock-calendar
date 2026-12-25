@@ -30,7 +30,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 12px 14px calc(32px + env(saf
 #rpH button::before { content: ""; position: absolute; top: 0; left: 50%; width: 1px; height: 4px; background: var(--sub); }
 .rp b { min-width: 42px; font-size: 15px; }
 .rp select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; }
-@media (max-width: 599px) { .rp select { padding: 6px 4px; font-size: 12.5px; } }
+@media (max-width: 599px) { .rp select { padding: 6px 4px; font-size: 12.5px; } .rp { display: grid; grid-template-columns: 36px auto 66px minmax(0, 1fr); column-gap: 6px; } .rp[hidden] { display: none; } .rpA { grid-column: 1 / -1; } #rpPlay { width: 36px; } #rpDay { width: 66px; } #rpSp { width: 100%; max-width: 116px; } /* 글꼴이 넓은 폰에서도 줄이 안 바뀌게 */ }
 .cols { display: grid; gap: 18px; margin-top: 14px; }
 .cols > section { min-width: 0; }
 @media (min-width: 860px) { .cols { grid-template-columns: 1fr 1fr; align-items: start; } }
@@ -94,8 +94,15 @@ details[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
 button.bl { cursor: pointer; }
 .bl + .bl { border-top: 1px solid var(--line); }
 .bl b { white-space: nowrap; }
-.bl .bn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sub); font-size: 12.5px; }
+.bl .bn { flex: 1; min-width: 0; color: var(--sub); font-size: 12.5px; line-height: 1.4; word-break: keep-all; }
 .bl .sub { min-width: 44px; text-align: right; white-space: nowrap; font-size: 12px; }
+@media (max-width: 599px) { /* 폰은 종목 이름을 아랫줄에 다(12-25 사용자 "짤린다") */
+  .bl { flex-wrap: wrap; row-gap: 3px; padding-top: 7px; padding-bottom: 7px; }
+  .bl .bn { order: 1; flex: 1 0 100%; }
+  .bl .sub { margin-left: auto; }
+  .bl .bars { margin-left: auto; }
+  .bl .bars + .bn + .sub, .bl .bars + .sub { margin-left: 0; }
+}
 .bl.hot { background: color-mix(in srgb, var(--up) 5%, var(--card)); }
 .bl.hot b, .bl.hot .sub { color: var(--up); }
 .bl.hot .sub { font-weight: 600; }
