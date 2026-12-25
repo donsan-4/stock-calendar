@@ -91,10 +91,10 @@ describe("언제, 어느 공시", () => {
     assert.equal(prevEarn(R, "2026-12-17", Date.parse("2026-12-17T21:00:00Z")), "2026-09-30");
     assert.equal(new Date(guessNext(R).next).toISOString().slice(0, 10), "2027-03-17");
   });
-  test("예상치는 발표 5일 전부터, 세 번까지", () => {
+  test("예상치는 발표 5일 전부터, 다섯 번까지", () => {
     const c = guessNext(R), d = (s) => Date.parse(`${s}T12:00:00Z`);
     assert.ok(!due(c, null, null, d("2027-03-01"))); assert.ok(due(c, null, null, d("2027-03-14")));
-    assert.ok(due(c, { at: d("2027-03-13"), list: [{}] }, null, d("2027-03-14"))); assert.ok(!due(c, { at: d("2027-03-13"), list: [{}, {}, {}, {}] }, null, d("2027-03-14"))); assert.ok(!due(c, null, { next: c.next, n: 3, at: 0 }, d("2027-03-14")));
+    assert.ok(due(c, { at: d("2027-03-13"), list: [{}] }, null, d("2027-03-14"))); assert.ok(!due(c, { at: d("2027-03-13"), list: [{}, {}, {}, {}] }, null, d("2027-03-14"))); assert.ok(!due(c, null, { next: c.next, n: 5, at: 0 }, d("2027-03-14")));
   });
   test("지난 분기 예상치는 안 씀", () => { assert.equal(fresh({ at: 0 }, 30 * 864e5), null); assert.ok(fresh({ at: 864e5 }, 5 * 864e5)); });
 });

@@ -1,7 +1,7 @@
 // 미국 기업 실적 발표 전 시장 예상치 모으기(12-25 사용자 "실적 나오기전에 예상치 가이던스를 미리 기사등등 리서치해서 뽑아서 쟁여놓고 실적만 넣으면 되잖아")
 //  node tools/usest.mjs <out> <old> <us-mcap.json> <us-view.json>   종료 0 = 새로 채움, 1 = 그대로
 //  언제 발표하나: SEC 지난 실적 공시(8-K 2.02) 날짜 + 52주로 어림. 어림 날짜 5일 전부터 웹 검색으로 기사에 나온 예상 매출과 조정 주당순이익을 찾음
-//  찾은 값은 매체마다 한 줄씩 모두 저장(12-25 사용자 "예상치는 여러군데 찾아서 그걸 다 리스트업하는것도방법임"). 네 곳이 모일 때까지 하루 한 번 더 찾아 합침
+//  찾은 값은 매체마다 한 줄씩 모두 저장(12-25 사용자 "예상치는 여러군데 찾아서 그걸 다 리스트업하는것도방법임"). 네 곳이 모일 때까지 하루 한 번(하나도 없으면 8시간마다), 다섯 번까지 더 찾아 합침. 같은 회사도 찾을 때마다 나오는 기사가 달라서
 //  예상치 표를 통째로 긁지 않고 큰 회사만 기사에서 하나씩. 화면에 쓸 값 고르기는 usfiling.mjs estView
 //  us-est.json = { chk: {티커: {at, last, next}}, est: {티커: {at, list: [{u 기사 주소, v 매출, e 주당순이익}]}}, tr: {티커: {next, n, at}} }
 import { readFileSync, writeFileSync } from "node:fs";
@@ -21,7 +21,7 @@ export function guessNext(recent) {
   return { last: T[0], next: c[0] || T[0] + 91 * DAY }; // 상장 첫해나 결산 달을 바꾼 회사는 1년 전 짝이 없어 석 달 뒤로 어림(기사에서 발표일이 나오면 고침)
 }
 export const due = (c, e, tr, now) => !!c?.next && now > c.next - 5 * DAY && now < c.next + 7 * DAY && !(e?.at > c.last && now - e.at < 20 * DAY && e.list?.length >= ENOUGH)
-  && !(tr?.next === c.next && (tr.n >= 3 || now - tr.at < 20 * 36e5));
+  && !(tr?.next === c.next && (tr.n >= 5 || now - tr.at < (e?.at > c.last && e.list?.length ? 20 : 8) * 36e5));
 
 // 기사만. 시세 사이트의 예상치 표 화면은 안 씀
 const TABLE = /\/\/api\.|\/quote\/|\/pro\/|\/stocks?\/[^/]+(\/(earnings|forecast|estimates|analysis))?\/?$|\/earnings\/reports\/|\/\/[^/]+\/[A-Z.]{1,6}\/?$/;
@@ -62,7 +62,8 @@ async function main(out, old, mcapF, viewF) {
   for (const [cik, s] of [...U].filter(([, s]) => !(now - S.chk[s]?.at < 5 * DAY)).slice(0, CHECK)) {
     try { const j = await get(`https://data.sec.gov/submissions/CIK${cik}.json`), g = guessNext(j.filings?.recent); const p = S.chk[s]; S.chk[s] = { at: now, n: j.name, ...(g || {}), ...(p?.fx && p.last === g?.last ? { next: p.next, fx: 1 } : {}) }; ch++; } catch (e) { console.warn(`[미장 예상치] ${s} ${e.message}`); if (/HTTP 4(03|29)/.test(e.message)) break; }
   }
-  const D = [...U.values()].filter((s) => due(S.chk[s], S.est[s], S.tr[s], now)).sort((a, b) => (mcap.mc?.[b] || 0) - (mcap.mc?.[a] || 0)).slice(0, Math.min(ASK, DAILY - S.day.n)); // 큰 회사부터
+  const has = (s) => (S.est[s]?.at > S.chk[s]?.last && S.est[s].list?.length ? 1 : 0);
+  const D = [...U.values()].filter((s) => due(S.chk[s], S.est[s], S.tr[s], now)).sort((a, b) => has(a) - has(b) || (mcap.mc?.[b] || 0) - (mcap.mc?.[a] || 0)).slice(0, Math.max(0, Math.min(ASK, DAILY - S.day.n))); // 아직 하나도 없는 곳, 그다음 큰 회사부터
   for (const s of D) {
     const c = S.chk[s], r = await research(s, c.n, c.next, now), t = S.tr[s]?.next === c.next ? S.tr[s] : { next: c.next, n: 0 };
     S.tr[s] = { ...t, n: t.n + 1, at: now }; S.day.n++; ch++;

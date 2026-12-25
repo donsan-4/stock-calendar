@@ -2,7 +2,7 @@
 //  node tools/usfiling-eval.mjs "MU NVDA" "JPM BAC"
 import { cikOf, get } from "./secinfo.mjs";
 import { earnings, estView } from "./usfiling.mjs";
-import { guessNext, research } from "./usest.mjs";
+import { gather, guessNext, research } from "./usest.mjs";
 const [past = "", next = ""] = process.argv.slice(2);
 const subs = async (s) => { const { cik } = await cikOf(s); return { cik, j: await get(`https://data.sec.gov/submissions/CIK${cik}.json`) }; };
 for (const s of past.split(/\s+/).filter(Boolean)) {
@@ -15,7 +15,7 @@ for (const s of past.split(/\s+/).filter(Boolean)) {
 const one = async (s) => {
   try {
     const { cik, j } = await subs(s), g = guessNext(j.filings.recent), old = Date.now() - g.last < 30 * 864e5; // 막 발표한 곳은 발표 직전 예상치를 찾아 글까지
-    const r = await research(s, j.name, old ? g.last : g.next, Date.now(), old), E = estView(r);
+    const rr = await Promise.all([0, 1].map(() => research(s, j.name, old ? g.last : g.next, Date.now(), old))), r = { n: rr.map((x) => x?.list.length ?? -1), list: gather(null, [], rr.flatMap((x) => x?.list || [])) }, E = estView(r);
     console.log(`## 예상치 ${s} ${old ? "발표" : "어림"} ${new Date(old ? g.last : g.next).toISOString().slice(0, 10)}`, JSON.stringify(r), "\n화면", JSON.stringify(E && { rev: E.rev, eps: E.eps, n: E.n }));
     if (old) { const R = j.filings.recent, i = R.acceptanceDateTime.findIndex((t) => Date.parse(t) === g.last), x = await earnings(s, cik, R.accessionNumber[i], g.last, { est: r }); console.log(x ? `${x.t}\n${x.body}\n${JSON.stringify(x.er)}` : "글 없음"); }
   } catch (e) { console.log(`## 예상치 ${s} 실패 ${e.message}`); }
