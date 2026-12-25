@@ -484,6 +484,22 @@ export function tidyGroups(groups, { W, cache = {}, flow = [] } = {}) {
   }
   return { groups: out, cut };
 }
+// 시황의 흐름(12-25 사용자 "이슈를 중심으로 니가 생각을 안하고 있는거야", "하루하루 우리가 시황을 보잖아. 그 시황의 흐름에 맞춰서 종목들의 움직임을 트래킹해야하는거지",
+//  "결국 주가의 움직임이라는건 내러티브와 센티안에서 움직이잖아". 제이에스링크, 유니온머티리얼즈 = 美 대중국 AI칩 규제 법안 → 中 희토류 규제 얘기로 같이 가는 종목인데 로봇, AI에 묶임):
+//  묶기 전에 읽힐 이야기 = 오늘 장전 시황 한 줄과 장전뉴스(data/premarket.js, 사람이 고른 것), 앞선 이틀의 시황 한 줄, 앞선 거래일들의 묶음(테마, 재료, 종목)
+export function storyOf(day, PM = {}, prev = []) {
+  const t = PM[day] || {}, days = Object.keys(PM).filter((d) => d < day).sort();
+  return {
+    today: { mood: t.mood || null, news: (t.news || []).slice(0, 30).map((x) => `[${x.theme || "미분류"}] ${x.title}`) },
+    before: days.slice(-2).map((d) => ({ d, mood: PM[d].mood || null })).filter((x) => x.mood),
+    recent: prev.map((x) => ({ d: x.d, themes: (x.groups || []).slice(0, 8).map((g) => ({ name: g.name, w: g.w || "", stocks: (g.stocks || []).slice(0, 8) })) })).filter((x) => x.themes.length),
+  };
+}
+function premarket() {
+  const ctx = { window: {} };
+  try { vm.runInNewContext(fs.readFileSync(path.join(ROOT, "data/premarket.js"), "utf8"), ctx); } catch (e) { console.log(`장전 시황 읽기 실패: ${e.message}`); }
+  return ctx.window.PREMARKET || {};
+}
 export function userExamples(W, day) {
   const out = USER_GROUPS.filter((x) => x.d < day);
   for (const d of Object.keys(W.SECTOR_TODAY || {}).filter((x) => x < day).sort()) {
@@ -528,7 +544,17 @@ async function groupJudge(day, now, src, cache, dry) {
   const us = mk ? { brief: (mk.usbrief?.lines || []).map((l) => String(l).replace(/\*\*/g, "")), strong: (mk.us?.sec || []).map((x) => `${x.n} ${x.pct}%`), weak: (mk.us?.wk || []).map((x) => `${x.n} ${x.pct}%`) } : null;
   // 지금 돈이 몰린 테마 순서(엔진 결과 그대로). 묶기 전에 시장부터 보게 함
   const flow = (R.themes || []).slice(0, 6).map((t, i) => ({ no: i + 1, theme: t.name, amt: Math.round(t.sum), top: t.stocks.filter((x) => !x.big).slice(0, 3).map((x) => x.name) }));
+  // 시황의 흐름: 오늘 장전 시황과 앞선 거래일 묶음(이어지는 이슈)
+  const PM = premarket(), prev = [];
+  for (const d of Object.keys(PM).filter((x) => x < day && ![0, 6].includes(new Date(x + "T00:00:00Z").getUTCDay())).sort().slice(-3)) { try { const g = await ghRead(`intraday/radar-group-${d}.json`); if (g?.groups?.length) prev.push({ d, groups: g.groups }); } catch { /* 없으면 건너뜀 */ } }
+  const story = storyOf(day, PM, prev);
   const sys = `너는 한국 주식 단타 트레이더의 장중 보조다. 지금 오르는 종목들을 '그날 재료' 기준으로 테마로 묶는다. 묶는 방식은 examples(사람이 직접 정한 묶음)를 따른다:
+- 주가는 내러티브와 센티 안에서 움직인다. 종목을 보기 전에 story부터 읽고 오늘 시장을 움직이는 이슈를 두세 개로 정리해:
+  story.today(오늘 장전 시황 한 줄 mood, 장전뉴스), story.before(앞선 이틀 시황), story.recent(앞선 거래일들의 테마, 재료, 종목).
+  이슈는 사슬로 이어진다(예: 美 대중국 AI칩 수출통제 법안 → 中 희토류 수출 규제 맞대응 우려 → 희토류 대체 공급망주가 같이 감). 종목은 그 이슈 사슬 안에서 읽어.
+  어제까지 어떤 이슈로 같이 가던 종목(story.recent)이 오늘도 그 무리와 같이 오르면 오늘도 그 이슈의 테마다. 자기 기사가 새 재료를 말할 때만 옮겨.
+  오늘 이슈와 이어지지 않는 테마에 종목을 뜬금없이 넣지 마. 이슈로 설명이 안 되고 자기 기사도 없으면 묶지 말고 빼(개별 이슈).
+  w(테마 이유)도 오늘 이슈에서 가져와. story에 없는 사실은 지어내지 마.
 - 종목이 아니라 시장부터 봐. flow는 지금 돈이 몰린 테마 순서(amt 억)다. 오늘 시장의 주도 테마(flow 1, 2위)가 무엇인지 먼저 정하고, 종목은 그 흐름 안에서 읽어.
   종목의 후보(cands)나 사람이 정한 테마(fix)가 주도 테마에 닿으면 그 테마로 묶어. 종목에 붙은 옛 꼬리표(업종, 과거 테마)만 보고 주도 테마 밖에 뜬금없는 테마를 새로 세우지 마
   (예: 로봇과 보안으로 돈이 몰린 날, 보안으로 정해 둔 SI 대형주를 'AI 데이터센터'로 따로 묶지 않는다).
@@ -557,7 +583,7 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"grou
     try { for (const it of await news(q)) if (it.pub.slice(0, 16) >= from && !policy.some((p) => p.link === it.link)) policy.push(it); } catch (e) { console.log(`정책 기사 실패(${q}): ${e.message}`); }
     await sleep(250);
   }
-  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, flow, us, policy: policy.slice(0, 30).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), examples: userExamples(W, day), themeNews: Object.fromEntries(Object.entries((await ghRead(`intraday/radar-theme-${day}.json`)) || {}).filter(([, v]) => v.w).map(([k, v]) => [k, v.w])), infostock: IS_HINT, news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), stocks: stocks.sort((a, b) => b.amt - a.amt).slice(0, 70) }), 8000); // 12-14: 3,000토큰에서 JSON이 잘려 실패
+  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, story, flow, us, policy: policy.slice(0, 30).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), examples: userExamples(W, day), themeNews: Object.fromEntries(Object.entries((await ghRead(`intraday/radar-theme-${day}.json`)) || {}).filter(([, v]) => v.w).map(([k, v]) => [k, v.w])), infostock: IS_HINT, news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), stocks: stocks.sort((a, b) => b.amt - a.amt).slice(0, 70) }), 8000); // 12-14: 3,000토큰에서 JSON이 잘려 실패
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   const names = new Set(stocks.map((x) => x.n)), used = new Set();

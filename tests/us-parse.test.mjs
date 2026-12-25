@@ -9,7 +9,7 @@ import { htmlText, parseRss, pickToday, parseRadar } from "../tools/infostock.mj
 import { toKst, findPublished } from "../tools/newsdates.mjs";
 import { parseList } from "../tools/newsrecall.mjs";
 process.env.RADAR_NO_MAIN = "1"; // import 때 수집이 돌지 않게
-const { hubTheme, pick, open, ownFeature, strippable, sure, pickAny, tidyGroups, PRESS } = await import("../tools/radarnews.mjs");
+const { hubTheme, pick, open, ownFeature, strippable, sure, pickAny, tidyGroups, storyOf, PRESS } = await import("../tools/radarnews.mjs");
 
 const et = (s) => Date.parse(s); // ISO + 오프셋
 
@@ -308,4 +308,15 @@ describe("기사 이름이 다른 종목, 사람이 정한 테마 지키기", ()
     assert.deepEqual(tidyGroups(v, { W: {}, rows }).groups, []);
     assert.equal(tidyGroups(v, { W: {}, rows, flow: ["AI·소프트웨어"] }).groups.length, 1);
   });
+});
+
+// 12-25 사용자 "이슈를 중심으로", "시황의 흐름에 맞춰서 종목들의 움직임을 트래킹해야"
+test("묶기 전에 읽힐 이야기: 오늘 장전 시황, 앞선 이틀 시황, 앞선 거래일 묶음", () => {
+  const PM = { "2026-12-22": { mood: "보안과 우주로 돈" }, "2026-12-23": { mood: "AI칩 수출통제 법안, 돈은 희토류로", news: [{ theme: "반도체", title: "美 매치법 통과" }] }, "2026-12-24": { mood: "내일 것" } };
+  const s = storyOf("2026-12-23", PM, [{ d: "2026-12-22", groups: [{ name: "희토류/광물", w: "中 규제 우려", stocks: ["제이에스링크", "유니온머티리얼즈"] }] }]);
+  assert.equal(s.today.mood, "AI칩 수출통제 법안, 돈은 희토류로");
+  assert.deepEqual(s.today.news, ["[반도체] 美 매치법 통과"]);
+  assert.deepEqual(s.before.map((x) => x.d), ["2026-12-22"]); // 오늘 뒤 날짜는 안 봄
+  assert.equal(s.recent[0].themes[0].stocks[0], "제이에스링크");
+  assert.deepEqual(storyOf("2026-12-23", {}, []), { today: { mood: null, news: [] }, before: [], recent: [] });
 });
