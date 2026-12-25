@@ -205,7 +205,7 @@
     more.append(th ? tag(th, true) : el("span"));
     if (x.at) more.append(el("span", "at", at5(x.at)));
     if (!f.buy && !x.r) { const s = el("span"); s.append(el("span", "up", `매수 ${x.buy}`), " ", el("span", "dn", `매도 ${x.sell}`)); more.append(s); }
-    more.append(el("span", "", !x.r ? `오늘 ${comma(amt)}억` : age >= 60 || rp ? at5(x.r[2]) : age < 5 ? "방금" : `${age}초 전`));
+    more.append(el("span", "", !x.r ? `거래대금 ${comma(amt)}억` : age >= 60 || rp ? at5(x.r[2]) : age < 5 ? "방금" : `${age}초 전`));
     li.append(more);
     return li;
   }
@@ -237,7 +237,7 @@
   const crit = () => {
     const who = [f.amt && `오늘 ${comma(f.amt)}억`, f.up && `+${f.up}%`, `1초 ${won(f.won)}`].filter(Boolean).join(", ");
     $("crit").textContent = `기준: ${who} 넘게 ${f.buy ? "산" : "사고판"} 돈`;
-    $("rankS").textContent = `${f.r === "day" ? "오늘 아침부터" : `최근 ${f.r}분 동안`} 1초에 ${won(f.won)} 넘게 ${f.buy ? "산" : "사고판"} 돈만 합친 금액`; // 12-25 사용자 "71억이면 몇분에 71억인거지"
+    $("rankS").textContent = `${f.r === "day" ? "오늘" : `${f.r}분 동안`} ${f.buy ? "들어온" : "사고판"} 큰돈`; // 금액 바로 위 한마디(12-25 사용자 "71억이면 몇분에 71억인거지", "딱 봤을때 딱 이해되게"). 큰돈의 기준은 맨 아래 '기준' 줄
     $("moneyH").textContent = f.buy ? "들어온 돈" : "사고판 돈";
   };
   function draw() {
