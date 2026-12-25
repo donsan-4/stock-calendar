@@ -149,7 +149,7 @@
     if (gp && !nw?.[name]?.title && mk.size && !mk.has(canon(gp)) && !(D.fix[n] && canon(D.fix[n]) === canon(gp))) gp = null;
     // 12-25 사용자 "삼성에스디에스는 보안 아니냐"(12-24 그날 묶음이 현대오토에버·현대차 얘기인 새만금 AI 데이터센터 기사로 삼성에스디에스를 AI·소프트웨어에 넣음,
     //  자기 기사는 '보안 급부상'): 사람이 고정한 종목(SECTOR_FIX)은 오늘 자기 기사가 있을 때만 그날 묶음이 다른 테마로 옮길 수 있음
-    if (gp && D.fix[n] && canon(D.fix[n]) !== canon(gp) && !nw?.[name]?.title) gp = null;
+    if (gp && D.fix[n] && !nw?.[name]?.title) { const a = canon(D.fix[n]) || D.fix[n], b = canon(gp) || gp; if (a !== b && !a.includes(b) && !b.includes(a) && [...D.group.values()].includes(a)) gp = null; } // 정한 테마가 오늘 살아 있을 때만 막음. 같은 갈래(반도체 소부장과 반도체)는 그날 묶음을 따름
     if (gp) return { lock: gp, list: [gp], grp: 1, fix: D.fix[n] && canon(D.fix[n]) === canon(gp) ? 1 : 0 };
     // 12-14 사용자 "에이디테크놀로지 뉴스 한번 봐봐"(사람 고정 '리벨리온'이 오늘 273억 반도체 계약을 덮음):
     //  오늘 자기 이름이 제목에 있는 기사를 Claude가 핵심 재료(fit 3)로 판정했으면 사람 고정표보다 오늘 재료가 먼저

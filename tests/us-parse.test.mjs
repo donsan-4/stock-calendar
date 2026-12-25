@@ -9,7 +9,7 @@ import { htmlText, parseRss, pickToday, parseRadar } from "../tools/infostock.mj
 import { toKst, findPublished } from "../tools/newsdates.mjs";
 import { parseList } from "../tools/newsrecall.mjs";
 process.env.RADAR_NO_MAIN = "1"; // import 때 수집이 돌지 않게
-const { hubTheme, pick, open, ownFeature, strippable, sure, pickAny, fixGuard, PRESS } = await import("../tools/radarnews.mjs");
+const { hubTheme, pick, open, ownFeature, strippable, sure, pickAny, tidyGroups, PRESS } = await import("../tools/radarnews.mjs");
 
 const et = (s) => Date.parse(s); // ISO + 오프셋
 
@@ -289,11 +289,23 @@ describe("기사 이름이 다른 종목, 사람이 정한 테마 지키기", ()
     const listed = new Set(JSON.parse(fs.readFileSync(new URL("../tools/bars-names.json", import.meta.url), "utf8")).map(([n]) => n));
     for (const [n, a] of Object.entries(PRESS)) { assert.ok(listed.has(n), n); for (const x of a) assert.equal(listed.has(x) && x !== "LIG넥스원", false, x); }
   });
-  test("사람이 정한 종목은 자기 기사가 없으면 다른 테마 묶음에서 빠짐", () => {
-    const W = { SECTOR_FIX: { 삼성에스디에스: "양자암호/보안", LG씨엔에스: "양자암호/보안" } };
-    const g = [{ name: "AI 데이터센터", w: "", stocks: ["삼성에스디에스", "LG씨엔에스", "가", "나"] }, { name: "양자암호/보안", w: "", stocks: ["삼성에스디에스2", "지니언스"] }];
-    assert.deepEqual(fixGuard(g, W, { LG씨엔에스: { title: "[특징주] LG CNS, 데이터센터 수주" } })[0].stocks, ["LG씨엔에스", "가", "나"]);
-    assert.deepEqual(fixGuard([{ name: "AI 데이터센터", w: "", stocks: ["삼성에스디에스", "LG씨엔에스"] }], W, {}), []);
-    assert.deepEqual(fixGuard([{ name: "양자암호/보안", w: "", stocks: ["삼성에스디에스", "지니언스"] }], W, {})[0].stocks, ["삼성에스디에스", "지니언스"]);
+  test("정한 테마가 오늘 살아 있으면 자기 기사 없이 딴 묶음으로 못 감", () => {
+    const W = { SECTOR_FIX: { 삼성에스디에스: "양자암호/보안", LG씨엔에스: "양자암호/보안", 대덕전자: "반도체 소부장", 미래에셋벤처투자: "창투사" } };
+    const ai = { name: "AI 데이터센터", w: "", stocks: ["삼성에스디에스", "LG씨엔에스", "가", "나"] }, sec = { name: "양자암호/보안", w: "", stocks: ["지니언스", "안랩"] };
+    const t = tidyGroups([ai, sec], { W, cache: { LG씨엔에스: { title: "[특징주] LG CNS, 데이터센터 수주" } } });
+    assert.deepEqual(t.groups[0].stocks, ["LG씨엔에스", "가", "나"]);
+    assert.deepEqual(tidyGroups([ai], { W, flow: ["양자암호/보안"] }).groups[0].stocks, ["가", "나"]);
+    // 같은 갈래, 정한 테마가 오늘 조용한 날은 그날 묶음을 따름
+    assert.deepEqual(tidyGroups([{ name: "반도체", w: "", stocks: ["대덕전자", "심텍"] }], { W, flow: ["반도체 소부장"] }).groups[0].stocks, ["대덕전자", "심텍"]);
+    assert.deepEqual(tidyGroups([{ name: "우주항공", w: "", stocks: ["미래에셋벤처투자", "아주IB투자"] }], { W, flow: ["로봇"] }).groups[0].stocks, ["미래에셋벤처투자", "아주IB투자"]);
+  });
+  test("닿는 근거 없는 종목과 공통 재료 없는 묶음은 빠짐", () => {
+    const rows = new Map([["NAVER", { cands: ["AI·소프트웨어"] }], ["카카오", { cands: ["AI·소프트웨어"] }], ["한국전력", { cands: ["전선/전력설비"] }]]);
+    const g = [{ name: "AI·소프트웨어", w: "美 AI 강세", stocks: ["NAVER", "카카오", "한국전력"] }];
+    assert.deepEqual(tidyGroups(g, { W: {}, rows }).groups[0].stocks, ["NAVER", "카카오"]);
+    assert.deepEqual(tidyGroups(g, { W: {}, rows, cache: { 한국전력: { title: "[특징주] 한국전력, AI 데이터센터 전력 공급" } } }).groups[0].stocks.length, 3);
+    const v = [{ name: "AI·소프트웨어", w: "소프트웨어 업종 약세 속 개별 강세", stocks: ["NAVER", "카카오"] }];
+    assert.deepEqual(tidyGroups(v, { W: {}, rows }).groups, []);
+    assert.equal(tidyGroups(v, { W: {}, rows, flow: ["AI·소프트웨어"] }).groups.length, 1);
   });
 });
