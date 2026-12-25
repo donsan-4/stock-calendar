@@ -179,7 +179,7 @@ async function pickAll(want = [], prevInd = {}, chart = null) {
 }
 
 // 미장노트(12-10): 지수 6개월 일봉(지수 탭 차트) + '돈의 양' = 나스닥·S&P500 거래량 / 직전 60거래일 평균 (국장과 같은 기준 1.2배↑ 많음, 0.8배↓ 적음)
-export const US_IX = [["ixic", "^IXIC", "나스닥"], ["spx", "^GSPC", "S&P500"], ["sox", "^SOX", "SOX 반도체"], ["dji", "^DJI", "다우"]];
+export const US_IX = [["ixic", "^IXIC", "나스닥"], ["spx", "^GSPC", "S&P500"], ["sox", "^SOX", "SOX 반도체"], ["dji", "^DJI", "다우"], ["qqq", "QQQ", "QQQ"], ["spy", "SPY", "SPY"]];
 async function ixHist(chart) {
   const vol = {}, hist = {};
   for (const [id, sym] of US_IX) {
@@ -188,8 +188,9 @@ async function ixHist(chart) {
       const ts = r.timestamp || [], q = r.indicators?.quote?.[0] || {};
       const rows = ts.map((t, i) => [etParts(t * 1000).d, q.close?.[i], q.volume?.[i]]).filter((x) => x[1] != null);
       if (rows.length < 21) continue;
-      hist[id] = { d: rows.map((x) => x[0]), c: rows.map((x) => Math.round(x[1] * 100) / 100) };
-      if (id === "ixic" || id === "spx") {
+      const etf = id === "qqq" || id === "spy"; // 거래량만 씀(12-25, 돈의 양을 지수 대신 ETF로)
+      if (!etf) hist[id] = { d: rows.map((x) => x[0]), c: rows.map((x) => Math.round(x[1] * 100) / 100) };
+      if (etf || id === "ixic" || id === "spx") {
         const vr = rows.filter((x) => x[2] > 0);
         if (vr.length < 21) continue;
         const [d1, , v1] = vr.at(-1), base = vr.slice(-61, -1).map((x) => x[2]);

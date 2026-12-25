@@ -200,8 +200,23 @@
     // 12-10 사용자 "ETF투자 미국 지수랑 겹치지 않냐, 환율도 필요" → "나스닥 S&P500 환율 미국채10년"
     // 12-11 사용자 "여기 미선물 있어야 장전 프리장 예상이 되지": 정규장 밖엔 앞 두 칸을 선물(나스닥·S&P)로, 아래 작은 줄에 현물(전 거래일 마감 등락률). 정규장 중엔 현물이 큰 칸, 선물은 작은 줄
     const live = S.st === "live", PAIR = { ixic: "nqf", spx: "esf", nqf: "ixic", esf: "spx" };
+    // 12-25 사용자 "유료전환 이후에도 유지 가능한 화면으로" + "qqq spy 다 오케이": 지수와 선물 대신 QQQ, SPY. 프리장엔 프리장 값이 큰 칸, 작은 줄에 전날 마감. 자료가 아직 없으면 예전 지수 칸
+    const ETF = by("qqq") && by("spy"), ENM = { qqq: "나스닥100", spy: "S&amp;P500" };
+    const etfCell = (id) => {
+      const it = by(id), x = it.ext, pre = !live && x?.s === "pre", v = pre ? { price: x.p, pct: x.pct, chg: x.p - it.price } : it;
+      const dr = (p) => (p > 0 ? "up" : p < 0 ? "down" : "flat"), ar = (p) => (p > 0 ? "▲" : p < 0 ? "▼" : "");
+      const sb = pre ? ["마감", it.pct] : !live && x?.s === "post" ? ["장후", x.pct] : null;
+      return `<a class="mk-item ${dr(v.pct)}" href="https://finance.yahoo.com/quote/${it.name}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-${id}" title="${it.name}, ${ENM[id]}을 따라가는 ETF">
+          <span class="mk-name">${it.name}<i>${pre ? "프리장" : live ? ENM[id] : "마감"}</i></span>
+          <span class="mk-price">$${nf(v.price, 2)}</span>
+          <span class="mk-chg">${v.pct != null ? `${ar(v.pct)}${Math.abs(v.pct).toFixed(2)}%` : ""} <small>${v.chg != null ? `${v.chg > 0 ? "+" : ""}${nf(v.chg, 2)}` : ""}</small></span>
+          ${sb && sb[1] != null ? `<span class="mk-sub ${dr(sb[1])}">${sb[0]} <b>${ar(sb[1])}${Math.abs(sb[1]).toFixed(2)}%</b></span>` : ""}
+          ${spark(it)}
+        </a>`;
+    };
     const sub = (id) => { const o = by(PAIR[id]); if (!o || o.pct == null) return ""; const d = o.pct > 0 ? "up" : o.pct < 0 ? "down" : "flat"; return `<span class="mk-sub ${d}">${["nqf", "esf"].includes(id) ? "현물" : "선물"} <b>${o.pct > 0 ? "▲" : o.pct < 0 ? "▼" : ""}${Math.abs(o.pct).toFixed(2)}%</b></span>`; };
-    const cards = [live || !by("nqf") ? ["ixic"] : ["nqf", "나스닥 선물"], live || !by("esf") ? ["spx"] : ["esf", "S&P 선물"], ["usdkrw", "원/달러"], ["us10y", "미국채 10년"]].map(([id, nm]) => {
+    const cards = [...(ETF ? [["qqq"], ["spy"]] : [live || !by("nqf") ? ["ixic"] : ["nqf", "나스닥 선물"], live || !by("esf") ? ["spx"] : ["esf", "S&P 선물"]]), ["usdkrw", "원/달러"], ["us10y", "미국채 10년"]].map(([id, nm]) => {
+      if (id === "qqq" || id === "spy") return etfCell(id);
       const it = by(id); if (!it) return "";
       const dir = it.pct > 0 ? "up" : it.pct < 0 ? "down" : "flat", ar = dir === "up" ? "▲" : dir === "down" ? "▼" : "";
       const closed = ["ixic", "spx", "sox"].includes(id) && (!it.time || data.updated - it.time > 40 * 60e3);
@@ -221,8 +236,8 @@
     const pct = (v) => `<b class="us-pct${v < 0 ? " dn" : ""}">${v > 0 ? "+" : ""}${v.toFixed(2)}%</b>`;
     const row = (k, name, body) => `<div class="mx-row mx-${k}"><span class="mx-k">${name}</span><span class="mx-v">${body}</span></div>`;
     const LV = { rich: "많음", mid: "보통", dry: "적음" }, lvOf = (r) => (r = Math.round(r * 10) / 10) >= 1.2 ? "rich" : r <= 0.8 ? "dry" : "mid"; // 화면에 보이는 소수 한 자리로 판정(1.19배가 "1.2배 보통"으로 보이던 것)
-    const vl = (id, nm) => { const v = U.vol?.[id]; if (!v) return ""; const lv = lvOf(v.r); return `<span class="mx-ln"><span class="mx-t">${nm} 거래량 <small class="mx-r${lv === "mid" ? "" : " " + lv}">평소 ${v.r.toFixed(1)}배</small></span><b class="mx-lv ${lv}" title="${nm} 지수 거래량이 직전 60거래일 평균의 ${v.r.toFixed(2)}배 (1.2배 이상 많음, 0.8배 이하 적음)">${LV[lv]}</b></span>`; };
-    const qty = U.vol ? `<span class="mx-mk2">${vl("ixic", "나스닥")}${vl("spx", "S&amp;P500")}</span>${L && U.d ? `<small class="usn-k">${dLb(U.d)} 마감 기준</small>` : ""}` : `<span class="mx-e">거래량 기록 준비 중</span>`;
+    const vl = (id, nm) => { const v = U.vol?.[id]; if (!v) return ""; const lv = lvOf(v.r); return `<span class="mx-ln"><span class="mx-t">${nm} 거래량 <small class="mx-r${lv === "mid" ? "" : " " + lv}">평소 ${v.r.toFixed(1)}배</small></span><b class="mx-lv ${lv}" title="${nm} 거래량이 직전 60거래일 평균의 ${v.r.toFixed(2)}배 (1.2배 이상 많음, 0.8배 이하 적음)">${LV[lv]}</b></span>`; };
+    const qty = U.vol ? `<span class="mx-mk2">${U.vol.qqq && U.vol.spy ? vl("qqq", "QQQ") + vl("spy", "SPY") : vl("ixic", "나스닥") + vl("spx", "S&amp;P500")}</span>${L && U.d ? `<small class="usn-k">${dLb(U.d)} 마감 기준</small>` : ""}` : `<span class="mx-e">거래량 기록 준비 중</span>`;
     const stkOf = (n) => (L ? [] : U.stk || []).find((x) => x.k && (x.k === n || n.includes(x.k) || x.k.includes(n)));
     const way = (V.sec || []).length ? V.sec.map((x) => { const st = stkOf(x.n); return `<span class="mx-th"><span class="br-tm usn-tm"><i></i>${esc(x.n)}</span>${pct(x.pct)}${st ? `<span class="mx-ar">→</span><b class="usn-tk">${esc(st.s)}</b>` : ""}</span>`; }).join("") : `<span class="mx-e">기록 없음</span>`;
     const f = data.fng, fLv = f && typeof f.score === "number" ? (f.score < 25 ? "xf" : f.score < 45 ? "f" : f.score <= 55 ? "n" : f.score <= 75 ? "g" : "xg") : null;
@@ -231,9 +246,10 @@
       + (vix ? `<span class="mx-fng" title="VIX 변동성 지수 (20 넘으면 불안 구간으로 봄)">VIX <b>${vix.price.toFixed(1)}</b>${vix.pct != null ? ` ${vix.pct > 0 ? "▲" : "▼"}${Math.abs(vix.pct).toFixed(1)}%` : ""}</span>` : "")
       + (f?.pc ? `<span class="mx-fng" title="CNN 풋콜 비율 (1 넘으면 하락 대비가 많음)">풋콜 <b>${f.pc.toFixed(2)}</b></span>` : "");
     const N = data.filter?.now, gp = (k, nm) => N?.[k]?.gap != null ? `<span class="rk-i${N[k].gap < 0 ? " neg" : ""}">${nm} <b>${N[k].gap > 0 ? "+" : ""}${N[k].gap.toFixed(1)}%</b></span>` : "";
-    const rk = N ? [gp("ixic", "나스닥"), gp("spx", "S&amp;P500")].filter(Boolean).join(`<i class="rk-c">,</i> `) : "";
-    const down = N && ["ixic", "spx"].filter((k) => N[k]?.state === "down");
-    const risk = rk ? `<span class="rk${down.length ? " rk-on" : ""}"><span class="rk-l">${rk}</span>${down.length ? `<b class="rk-h"><span class="rk-nm">${down.map((k) => ({ ixic: "나스닥", spx: "S&amp;P500" })[k]).join(", ")}</span> 20일선 이탈 주의</b>` : ""}</span>` : "";
+    const FK = N?.qqq && N?.spy ? { qqq: "QQQ", spy: "SPY" } : { ixic: "나스닥", spx: "S&amp;P500" };
+    const rk = N ? Object.entries(FK).map(([k, nm]) => gp(k, nm)).filter(Boolean).join(`<i class="rk-c">,</i> `) : "";
+    const down = N && Object.keys(FK).filter((k) => N[k]?.state === "down");
+    const risk = rk ? `<span class="rk${down.length ? " rk-on" : ""}"><span class="rk-l">${rk}</span>${down.length ? `<b class="rk-h"><span class="rk-nm">${down.map((k) => FK[k]).join(", ")}</span> 20일선 이탈 주의</b>` : ""}</span>` : "";
     // 레버리지 쏠림(12-10): 3배 롱·숏 ETF 거래대금 중 롱 비중, 평소(20일 평균)보다 8%p 넘게 벗어나면 쏠림 표시
     const LEV = U.lev || []; // 12-25 사용자 "유료전환 이후에도 유지 가능한 화면으로": 장중 대금 대신 늘 마감 자료
     // 12-10 사용자 "근거가 뭔지 이해가 안 가": 막대 아래에 실제 거래대금(원)과 쉬운 한 줄
@@ -241,7 +257,7 @@
     const levRow = LEV.length ? LEV.map((x) => { const g = x.r - x.avg, tag = g >= 8 ? `<b class="lv-tag up">롱 쏠림</b>` : g <= -8 ? `<b class="lv-tag dn">숏 쏠림</b>` : ""; return `<span class="lv-p"><span class="lv-k">${esc(x.k)}</span><span class="lv-bar"><i style="width:${x.r}%"></i><u style="left:${x.avg}%"></u></span><span class="lv-n">롱 <b>${x.r}%</b> <small>평소 ${x.avg}%</small></span>${tag}</span><span class="lv-d">${esc(x.l)}(상승 3배) ${lAmt(x.lv)} vs ${esc(x.s)}(하락 3배) ${lAmt(x.sv)} 거래</span>`; }).join("") + (L && U.d ? `<small class="usn-k">${dLb(U.d)} 마감 기준</small>` : "") : "";
     const when = L ? `<span class="usn-live">장중</span> ${kst(L.at).hm} 기준` : U.d ? `${dLb(U.d)} 마감` : "";
     // 12-10 사용자 "풋콜·20일선 위아래 잘 모르잖아, 박스 밑 우하단에 설명": 카드 밑 오른쪽 '용어 설명' 펼침
-    const flow = `<section class="macro usn-box"><div class="mc-head"><h3>돈의 흐름</h3><span class="mc-time">${when}</span></div><div class="mx usn-mx"><div class="mx-rows">${risk ? row("rf", "시장 필터 <small class=\"rk-k\">20일선 대비</small>", risk) : ""}${row("q", "돈의 양", qty)}${row("w", "돈의 방향", way)}${feel ? row("f", "돈의 심리", feel) : ""}${levRow ? row("lev", "레버리지 <small class=\"rk-k\">3배 ETF 거래대금 중 상승 베팅 비중</small>", levRow) : ""}</div></div><details class="usn-after usn-help"><summary>용어 설명</summary><dl><dt>시장 필터</dt><dd>지수가 20일선(최근 20거래일 평균 가격)보다 몇 % 위나 아래에 있는지예요. 20일선 아래로 내려가면 단기 흐름이 꺾였다는 신호라 조심하자는 뜻이에요.</dd><dt>돈의 양</dt><dd>오늘 거래량이 최근 60거래일 평균의 몇 배인지예요. 1.2배를 넘으면 많음, 0.8배보다 적으면 적음이에요.</dd><dt>돈의 방향</dt><dd>섹터 ETF 중 가장 많이 오른 곳과, 그 섹터에서 돈이 몰린 종목이에요.</dd><dt>공포탐욕</dt><dd>CNN이 만든 0에서 100 사이 투자 심리 점수예요. 낮을수록 겁먹은 장, 높을수록 들뜬 장이에요.</dd><dt>VIX</dt><dd>S&amp;P500 옵션 가격으로 본 앞으로 한 달 변동성 예상치예요. 20을 넘으면 불안한 구간으로 봐요.</dd><dt>풋콜</dt><dd>하락에 거는 옵션(풋)과 상승에 거는 옵션(콜)의 거래 비율이에요. 1을 넘으면 하락에 대비하는 사람이 더 많다는 뜻이에요.</dd><dt>레버리지</dt><dd>3배 상승 ETF(SOXL, TQQQ)와 3배 하락 ETF(SOXS, SQQQ)에 하루 동안 거래된 돈 중 상승 쪽 비중이에요. 예를 들어 반도체 롱 70%면 반도체 3배 ETF에 오간 돈 10원 중 7원이 상승 쪽이었다는 뜻이에요. 늘 상승 쪽이 더 많아서 평소(최근 20거래일 평균, 막대의 세로 눈금)와 비교해요. 평소보다 8%p 넘게 높으면 롱 쏠림, 낮으면 숏 쏠림으로 표시해요. 단타 자금 심리가 어느 쪽으로 기울었는지 보는 참고 지표예요.</dd></dl></details></section>`;
+    const flow = `<section class="macro usn-box"><div class="mc-head"><h3>돈의 흐름</h3><span class="mc-time">${when}</span></div><div class="mx usn-mx"><div class="mx-rows">${risk ? row("rf", "시장 필터 <small class=\"rk-k\">20일선 대비</small>", risk) : ""}${row("q", "돈의 양", qty)}${row("w", "돈의 방향", way)}${feel ? row("f", "돈의 심리", feel) : ""}${levRow ? row("lev", "레버리지 <small class=\"rk-k\">3배 ETF 거래대금 중 상승 베팅 비중</small>", levRow) : ""}</div></div><details class="usn-after usn-help"><summary>용어 설명</summary><dl><dt>시장 필터</dt><dd>나스닥100 ETF(QQQ)와 S&amp;P500 ETF(SPY)가 20일선(최근 20거래일 평균 가격)보다 몇 % 위나 아래에 있는지예요. 20일선 아래로 내려가면 단기 흐름이 꺾였다는 신호라 조심하자는 뜻이에요.</dd><dt>돈의 양</dt><dd>오늘 거래량이 최근 60거래일 평균의 몇 배인지예요. 1.2배를 넘으면 많음, 0.8배보다 적으면 적음이에요.</dd><dt>돈의 방향</dt><dd>섹터 ETF 중 가장 많이 오른 곳과, 그 섹터에서 돈이 몰린 종목이에요.</dd><dt>공포탐욕</dt><dd>CNN이 만든 0에서 100 사이 투자 심리 점수예요. 낮을수록 겁먹은 장, 높을수록 들뜬 장이에요.</dd><dt>VIX</dt><dd>S&amp;P500 옵션 가격으로 본 앞으로 한 달 변동성 예상치예요. 20을 넘으면 불안한 구간으로 봐요.</dd><dt>풋콜</dt><dd>하락에 거는 옵션(풋)과 상승에 거는 옵션(콜)의 거래 비율이에요. 1을 넘으면 하락에 대비하는 사람이 더 많다는 뜻이에요.</dd><dt>레버리지</dt><dd>3배 상승 ETF(SOXL, TQQQ)와 3배 하락 ETF(SOXS, SQQQ)에 하루 동안 거래된 돈 중 상승 쪽 비중이에요. 예를 들어 반도체 롱 70%면 반도체 3배 ETF에 오간 돈 10원 중 7원이 상승 쪽이었다는 뜻이에요. 늘 상승 쪽이 더 많아서 평소(최근 20거래일 평균, 막대의 세로 눈금)와 비교해요. 평소보다 8%p 넘게 높으면 롱 쏠림, 낮으면 숏 쏠림으로 표시해요. 단타 자금 심리가 어느 쪽으로 기울었는지 보는 참고 지표예요.</dd></dl></details></section>`;
     // 3) 섹터 + 특징 종목 (국장 '전일 미장'과 같은 줄)
     const fx = by("usdkrw")?.price;
     const amt = (m) => { if (!fx) return m >= 1000 ? `$${(m / 1000).toFixed(1)}B` : `$${m}M`; const eok = (m * 1e6 * fx) / 1e8; return eok >= 10000 ? `${(eok / 10000).toFixed(1)}조` : `${Math.round(eok).toLocaleString("en-US")}억`; };

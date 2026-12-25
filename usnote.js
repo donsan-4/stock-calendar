@@ -558,7 +558,7 @@
   });
 
   // ── 회사 소개 말풍선(12-10 사용자 "잡주는 티커도 뭔 기업인지도 모르니, 이름을 누르거나 갖다 대면 짧고 굵게 요약해서 말풍선") ──
-  //  자료: market-data us-desc.json (tools/usdesc.mjs, 나스닥 회사 정보 + Claude 한 줄 요약). 폰은 누르면, PC는 마우스를 올리면 뜸
+  //  자료: market-data us-desc.json (tools/usdesc.mjs, SEC 공시 + Claude 한 줄 요약). 폰은 누르면, PC는 마우스를 올리면 뜸
   let DESC = null, descAt = 0, pop = null, popFor = null, hoverT = 0;
   const canHover = matchMedia("(hover: hover) and (pointer: fine)").matches;
   function loadDesc() {
@@ -594,7 +594,7 @@
     const name = /[가-힣]/.test(nm || "") ? nm : d?.n || nm || tk;
     const body = d?.ko ? `<p class="usd-ko">${esc(d.ko)}</p>` : d?.en ? `<p class="usd-en" lang="en">${esc(d.en)}</p>` : `<p class="usd-en">${DESC ? "아직 소개를 못 모은 회사예요. 몇 분 뒤 다시 눌러 보세요." : "소개를 불러오는 중이에요."}</p>`;
     const meta = [d?.c, US_FIX[tk] || IND[tk] || d?.k, d?.mc ? `시총 ${mcap(d.mc)}` : ""].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
-    // 12-18 사용자 "PE랑 PBR PSR까지": stockanalysis 지난 12개월 기준, 값 없으면(적자 등) –
+    // 12-18 사용자 "PE랑 PBR PSR까지": SEC 공시 최근 12개월 기준, 값 없으면(적자, 해외 기업 등) –
     const vf = (x) => (x == null ? "–" : x >= 1000 ? Math.round(x).toLocaleString("en-US") : x.toFixed(1));
     const val = d && (d.pe != null || d.pb != null || d.ps != null) ? `<div class="usd-v"><span>PER <b>${vf(d.pe)}</b></span><span>PBR <b>${vf(d.pb)}</b></span><span>PSR <b>${vf(d.ps)}</b></span></div>` : "";
     return `<div class="usd-h"><b>${esc(name)}</b><small>${esc(tk)}</small><button type="button" class="usd-x" aria-label="닫기">×</button></div>${pxB}${body}${meta ? `<div class="usd-m">${meta}</div>` : ""}${val}<a class="usd-go" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-desc">야후 파이낸스에서 보기 ↗</a>`;

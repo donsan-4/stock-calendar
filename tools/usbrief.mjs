@@ -64,7 +64,9 @@ const sg = (v, n = 2) => `${v > 0 ? "+" : ""}${v.toFixed(n)}%`;
 function facts(mode, items, us, fng, filter, usnews, events) {
   const by = (id) => items.find((x) => x.id === id && x.price != null);
   const ix = {};
-  for (const id of ["ixic", "spx", "nqf", "esf", "usdkrw", "us10y", "vix", "sox"]) { const it = by(id); if (it) ix[id] = { p: it.price, pct: it.pct }; }
+  // 12-25: 지수와 선물 대신 QQQ, SPY(유료로 연 뒤에도 쓸 수 있는 값). 아직 자료가 없으면 예전처럼 지수
+  const E = by("qqq") && by("spy");
+  for (const id of [...(E ? ["qqq", "spy"] : ["ixic", "spx", "nqf", "esf", "sox"]), "usdkrw", "us10y", "vix"]) { const it = by(id); if (it) ix[id] = { p: it.price, pct: it.pct, ...(it.ext?.s === "pre" && mode === "pre" ? { pre: it.ext.pct } : {}) }; }
   const L = mode === "live" && us?.live?.at && Date.now() - us.live.at < 25 * 60e3 ? us.live : null;
   const V = L || us || {};
   const news = (usnews?.list || []).filter((x) => x.s != null && x.s >= 60).sort((a, b) => b.s - a.s).slice(0, 6).map((x) => ({ t: x.ko || x.t, k: x.k || "", tk: x.tk || "", s: x.s }));
@@ -73,8 +75,8 @@ function facts(mode, items, us, fng, filter, usnews, events) {
     mode, ix, live: !!L, d: us?.d || "",
     sec: (V.sec || []).map((x) => ({ n: x.n, pct: x.pct })), wk: (V.wk || []).map((x) => ({ n: x.n, pct: x.pct })),
     stk: (V.stk || []).slice(0, 5).map((x) => ({ s: x.s, n: x.n, k: x.k || "", pct: x.pct })),
-    fng: fng?.score ?? null, vol: us?.vol ? { ixic: us.vol.ixic?.r, spx: us.vol.spx?.r } : null,
-    filt: filter?.now ? { ixic: filter.now.ixic?.gap, spx: filter.now.spx?.gap } : null,
+    fng: fng?.score ?? null, vol: us?.vol ? (us.vol.qqq && us.vol.spy ? { qqq: us.vol.qqq.r, spy: us.vol.spy.r } : { ixic: us.vol.ixic?.r, spx: us.vol.spx?.r }) : null,
+    filt: filter?.now ? (filter.now.qqq && filter.now.spy ? { qqq: filter.now.qqq.gap, spy: filter.now.spy.gap } : { ixic: filter.now.ixic?.gap, spx: filter.now.spx?.gap }) : null,
     lev, events, news,
   };
 }
@@ -87,13 +89,15 @@ function ruleLines(F) {
   const ev = [...F.events].sort((a, b) => b.hot - a.hot);
   const evTxt = ev.slice(0, 2).map((x) => `${x.t}${x.when ? ` ${x.when}` : ""}`).join(", ");
   if (F.mode === "pre") {
-    if (ix.nqf) { const p = ix.nqf.pct, w = p <= -0.5 ? "약세" : p >= 0.5 ? "강세" : "보합"; L.push(`**나스닥 선물 ${sg(p)} ${w}**${ix.vix ? `, VIX ${ix.vix.p.toFixed(1)}${ix.vix.p >= 20 ? "로 불안 구간이에요" : "로 차분한 편이에요"}` : ""}`); }
+    const fu = ix.qqq?.pre != null ? ["QQQ 프리장", ix.qqq.pre] : ix.nqf ? ["나스닥 선물", ix.nqf.pct] : null;
+    if (fu) { const p = fu[1], w = p <= -0.5 ? "약세" : p >= 0.5 ? "강세" : "보합"; L.push(`**${fu[0]} ${sg(p)} ${w}**${ix.vix ? `, VIX ${ix.vix.p.toFixed(1)}${ix.vix.p >= 20 ? "로 불안 구간이에요" : "로 차분한 편이에요"}` : ""}`); }
     if (evTxt) L.push(`오늘 밤 일정은 ${evTxt}`);
     if (F.news[0]) L.push(`눈에 띄는 뉴스: ${F.news[0].t}`);
     else if (F.sec.length) L.push(`어젯밤 강했던 섹터는 ${secTxt(F.sec)}`);
   } else {
     const head = F.mode === "live" ? "지금" : "마감";
-    if (ix.ixic && ix.spx) L.push(`**${head} 나스닥 ${sg(ix.ixic.pct)}, S&P500 ${sg(ix.spx.pct)}**${ix.us10y ? `, 미국채 10년 ${ix.us10y.p.toFixed(2)}%` : ""}`);
+    if (ix.qqq && ix.spy) L.push(`**${head} QQQ ${sg(ix.qqq.pct)}, SPY ${sg(ix.spy.pct)}**${ix.us10y ? `, 미국채 10년 ${ix.us10y.p.toFixed(2)}%` : ""}`);
+    else if (ix.ixic && ix.spx) L.push(`**${head} 나스닥 ${sg(ix.ixic.pct)}, S&P500 ${sg(ix.spx.pct)}**${ix.us10y ? `, 미국채 10년 ${ix.us10y.p.toFixed(2)}%` : ""}`);
     if (F.sec.length) L.push(`${F.mode === "live" && !F.live ? "어젯밤 " : ""}${F.sec[0].pct < 0 ? "덜 빠진" : "돈이 몰린"} 섹터는 **${secTxt(F.sec)}**${stk ? `, 특징 종목은 ${stk.s}(${sg(stk.pct, 1)})` : ""}`);
     if (F.wk.length) L.push(`약한 쪽은 ${secTxt(F.wk)}${F.fng != null ? `, 공포탐욕 ${F.fng}` : ""}`);
     if (F.mode === "post" && evTxt && L.length < 3) L.push(`오늘 일정은 ${evTxt}`);
@@ -105,7 +109,8 @@ async function aiLines(F) {
   const sys = [
     "너는 한국 개인투자자용 미국 증시 앱 '돈산 미장노트'의 1분 시황을 쓰는 사람이다.",
     "주어진 JSON 사실만 써라. 없는 숫자, 원인, 전망을 지어내지 마라.",
-    "mode: pre = 미국 장 시작 전(한국 밤), '오늘 밤 돈이 어디를 볼까'를 남겨라. 선물, 오늘 일정(한국 시각), 중요 뉴스 위주.",
+    "ix의 qqq = 나스닥100 ETF, spy = S&P500 ETF, pct = 정규장 등락률, pre = 프리장 등락률. 이 숫자를 쓸 땐 나스닥, S&P500 지수나 선물이라고 하지 말고 QQQ, SPY라고 써라.",
+    "mode: pre = 미국 장 시작 전(한국 밤), '오늘 밤 돈이 어디를 볼까'를 남겨라. QQQ와 SPY 프리장, 오늘 일정(한국 시각), 중요 뉴스 위주.",
     "mode: live = 정규장 중, 지금 돈이 몰리는 섹터와 종목, 심리.",
     "mode: post = 마감 뒤(한국 아침), 어젯밤 결과와 돈의 방향 요약.",
     "events = 아직 안 지난 일정만(when에 한국 날짜·시각). released = 이미 발표된 지표 결과(actual 실제, forecast 예상, prev 이전). 이미 발표된 지표를 앞으로 나올 것처럼 쓰지 말고, 쓰려면 결과(예상과 비교)로 써라.",
