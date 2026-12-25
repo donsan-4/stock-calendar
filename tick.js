@@ -85,7 +85,7 @@
       b.append(tag(g.th, true), el("b", "", won(money(g))), el("span", "bn", [...g.st].sort((x, y) => y[1] - x[1]).map(([c]) => of(c)[0]).join(", ")));
       if (top) b.append(flow(isTh(g.th)));
       b.append(el("span", "sub", top && hot && !rp ? "지금" : clock(top ? g.last : g.at).slice(11, 16)));
-      if (rp) { b.type = "button"; b.onclick = () => { stop(); seek(Math.ceil(g.at / 1000)); $("rpAt").value = rp.t; scrollTo(0, 0); }; }
+      if (rp) { b.type = "button"; b.onclick = () => { stop(); seek(Math.ceil(g.at / 1000)); $("rpAt").value = pos(rp.t); scrollTo(0, 0); }; }
       const past = performance.now() - (g.seen ||= performance.now()); // 새로 뜬 줄은 2.4초 번쩍임(그 사이 다시 그려도 이어지게)
       if (hot && past < 2400) { b.classList.add("pop"); b.style.animationDelay = `${-past}ms`; }
       return b;
@@ -273,6 +273,11 @@
   }
 
   // ── 다시보기 ──
+  // 배속 숫자는 와닿지 않아서(12-25 사용자) 하루(08~20시, 43,200초)를 몇 분에 보는지로 고름
+  const SPS = [[720, "1분 다시보기"], [240, "3분 다시보기"], [72, "10분 다시보기"], [1, "실제 속도"]];
+  // 막대 자리(0~15): 11시까지는 30분이 한 칸, 그 뒤는 1시간이 한 칸(12-25 사용자, 돈이 몰리는 오전을 넓게)
+  const pos = (t) => { const h = t / 3600 - 8; return h <= 3 ? h * 2 : h + 3; };
+  const unpos = (x) => (x <= 6 ? x / 2 + 8 : x + 5) * 3600;
   const hm = (t) => `${String(Math.floor(t / 3600)).padStart(2, "0")}:${String(Math.floor(t / 60) % 60).padStart(2, "0")}`;
   const ask = async (path) => {
     const r = await fetch(`${RELAY}/v1/tick/${path}`, { headers: { Authorization: `Bearer ${key}` }, cache: "no-store", signal: AbortSignal.timeout(20000) });
@@ -301,7 +306,7 @@
       rp.ev = all.sort((a, b) => a[0] - b[0]); rp.hot?.sort((a, b) => (a[2] < b[2] ? -1 : 1));
       if (!all.length) throw new Error("empty");
       rp.from = Math.max(8 * 3600, Math.floor(all[0][0] / 60e3) * 60); rp.to = Math.ceil(all.at(-1)[0] / 1000);
-      $("rpAt").min = rp.from; $("rpAt").max = rp.to; rp.msg = "";
+      rp.msg = "";
       loadNews();
       seek(rp.from); state(); play();
     } catch { if (rp === me && day === d) { rp.msg = "하루 기록을 못 불러왔어요. 날짜를 다시 골라 주세요"; rp.bad = true; state(); } }
@@ -323,16 +328,17 @@
     draw();
   }
   let raf = 0;
-  function stop() { rp.play = false; cancelAnimationFrame(raf); $("rpPlay").textContent = "▶ 재생"; }
+  const playBtn = (t, l) => { $("rpPlay").textContent = t; $("rpPlay").setAttribute("aria-label", l); };
+  function stop() { rp.play = false; cancelAnimationFrame(raf); playBtn("▶", "재생"); }
   function play() {
     if (!rp.ev.length) return;
     if (rp.t >= rp.to) seek(rp.from);
-    rp.play = true; rp.h = 0; $("rpPlay").textContent = "■ 멈춤";
+    rp.play = true; rp.h = 0; playBtn("■", "멈춤");
     let last = 0, shown = 0, t = rp.t;
     const step = (ts) => {
       if (!rp || !rp.play) return;
       t = Math.min(rp.to, t + (last ? Math.min(ts - last, 250) / 1000 : 0) * rp.sp); last = ts;
-      $("rpAt").value = t; // 손잡이는 매 장면, 목록은 1초에 8번
+      $("rpAt").value = pos(t); // 손잡이는 매 장면, 목록은 1초에 8번
       if (ts - shown >= 125 || t >= rp.to) { shown = ts; seek(t); }
       if (t >= rp.to) { stop(); draw(); return; }
       raf = requestAnimationFrame(step);
@@ -341,7 +347,7 @@
   }
   async function enter() {
     clearTimeout(timer);
-    rp = { ev: [], i: 0, t: 0, h: 0, est: new Set(), names: {}, days: {}, sp: +get("sp", 300), msg: "불러오는 중" };
+    rp = { ev: [], i: 0, t: 0, h: 0, est: new Set(), names: {}, days: {}, sp: SPS.find(([v]) => v === +get("sp", 240))?.[0] || 240, msg: "불러오는 중" };
     const me = rp;
     $("rp").hidden = false; $("pause").hidden = true; $("replay").textContent = "실시간으로"; $("rpSp").value = rp.sp;
     state();
@@ -363,14 +369,20 @@
   $("burstOld").ontoggle = () => drawBursts();
   $("replay").onclick = () => (rp ? leave() : enter());
   $("rpPlay").onclick = () => { if (rp.play) { stop(); draw(); } else play(); };
-  $("rpAt").oninput = (e) => { if (!rp.ev.length) return; stop(); seek(+e.target.value); };
+  $("rpAt").oninput = (e) => { if (!rp.ev.length) return; stop(); seek(Math.min(rp.to, Math.max(rp.from, unpos(+e.target.value)))); };
+  for (let x = 0; x <= 15; x++) { // 눈금: 누르면 그 시각으로(손잡이 폭 16px만큼 안쪽)
+    const t = unpos(x), half = t % 3600 > 0, h = Math.floor(t / 3600), b = el("button", half ? "half" : "", half ? "30" : h > 12 ? h - 12 : h); if (!half) b.append(el("i", "", "시"));
+    b.type = "button"; b.setAttribute("aria-label", hm(t)); b.style.left = `calc(${(x / 15 * 100).toFixed(2)}% + ${(8 - 16 * x / 15).toFixed(1)}px)`;
+    b.onclick = () => { if (!rp.ev.length) return; const on = rp.play; stop(); seek(Math.min(rp.to, Math.max(rp.from, t))); $("rpAt").value = pos(rp.t); if (on) play(); else draw(); };
+    $("rpH").append(b);
+  }
   $("rpDay").onchange = (e) => openDay(e.target.value);
 
   const opts = (id, vals, cur) => vals.forEach(([v, t]) => { const o = el("option", "", t); o.value = v; o.selected = v === cur; $(id).append(o); });
   opts("amt", [[0, "전체"], [300, "300억"], [500, "500억"], [1000, "1,000억"], [1500, "1,500억"], [2000, "2,000억"]], f.amt);
   opts("up", [[0, "전체"], [5, "+5%"], [8, "+8%"], [15, "+15%"]], f.up);
   opts("won", WON.map((v) => [v, won(v)]), f.won);
-  opts("rpSp", [[30, "30배속"], [60, "60배속"], [300, "300배속"], [900, "900배속"]], 300);
+  opts("rpSp", SPS, 240);
   $("rpSp").onchange = (e) => { rp.sp = +e.target.value; set("sp", rp.sp); };
   $("buy").checked = f.buy;
   for (const id of ["amt", "up", "won"]) $(id).onchange = (e) => { f[id] = +e.target.value; set(id, f[id]); crit(); draw(); };
