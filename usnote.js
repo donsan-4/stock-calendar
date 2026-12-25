@@ -145,6 +145,13 @@
     const ok = c.filter((t) => t && t <= x.at && x.at - t < 36 * 36e5); // 기사 갱신으로 시각이 브리핑보다 늦어지면 안 씀
     return ok.length ? Math.min(...ok) : x.at;
   }
+  // 실적 속보 막대(12-25 사용자 "딱 한눈에 들어오게", "다른 서비스보다 더 나은걸"): 1년 전, 예상, 이번, 다음 전망을 같은 자로 견줌
+  function erChart(e) {
+    const mx = Math.max(...e.bars.map((b) => b[2]), 1);
+    const bars = e.bars.map(([n, t, v, k]) => `<div class="er-r er-${esc(k)}"><span>${esc(n)}</span><i><em style="width:${Math.max(2, (v / mx) * 100).toFixed(1)}%"></em></i><b>${esc(t)}</b></div>`).join("");
+    const etc = e.etc.map(([n, v, c]) => `<span>${esc(n)} <b>${esc(v)}</b>${c ? ` <small>${esc(c)}</small>` : ""}</span>`).join("");
+    return `<div class="er"><p class="er-c">${esc([e.p, e.k].filter(Boolean).join(" "))} <small>(달러)</small></p>${bars}${etc ? `<p class="er-e">${etc}</p>` : ""}${e.kr?.length ? `<p class="er-k">관련 국장 <b>${esc(e.kr.join(", "))}</b></p>` : ""}</div>`;
+  }
   function renderFlash(FL0, D) {
     const FL = FL0.map((x) => ({ ...x, tm: flTime(x, D) })).sort((a, b) => b.tm - a.tm);
     const now = Date.now(), ago = (t) => { const m = Math.max(1, Math.round((now - t) / 60e3)); return m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : `${Math.floor(m / 1440)}일 전`; };
@@ -158,13 +165,13 @@
       last = d;
       const open = flOpen.has(x.at);
       const src = open && x.src?.length ? `<div class="fl-src">${x.src.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-flash">${esc(s.ko)} <small>${esc(s.s || "")}</small></a>`).join("")}</div>` : "";
-      return `${sep}<article class="fl-it${open ? " open" : ""}" data-fl="${x.at}" role="button" tabindex="0" aria-expanded="${open}"><div class="fl-tm"><b>${hr(x)}</b></div><h4>${esc(x.t)}</h4><p class="fl-b">${md(x.body)}</p>${src}</article>`;
+      return `${sep}<article class="fl-it${open ? " open" : ""}" data-fl="${x.at}" role="button" tabindex="0" aria-expanded="${open}"><div class="fl-tm"><b>${hr(x)}</b></div><h4>${esc(x.t)}</h4>${x.er?.bars?.length ? erChart(x.er) : `<p class="fl-b">${md(x.body)}</p>`}${src}</article>`;
     }).join("");
   }
   function renderNews(D) {
     const FL = D.usnews?.src === "en" ? D.usflash?.list || [] : [];
     const sw = FL.length ? `<div class="usn-seg fl-sw" role="group" aria-label="보기">${[["brief", "브리핑"], ["list", "기사"]].map(([k, l]) => `<button type="button" data-nv="${k}" aria-pressed="${newsV === k}">${l}</button>`).join("")}</div>` : "";
-    if (FL.length && newsV === "brief") return `<section class="macro usn-box fl-box">${head("속보 브리핑", sw)}<div class="fl-list">${renderFlash(FL, D)}</div><p class="usn-note">해외 기사를 자동으로 요약한 브리핑이에요. 시각은 기사가 나온 한국 시각이고, 누르면 전체와 근거 기사가 보여요. 참고용이며 투자 권유가 아닙니다.</p></section>`;
+    if (FL.length && newsV === "brief") return `<section class="macro usn-box fl-box">${head("속보 브리핑", sw)}<div class="fl-list">${renderFlash(FL, D)}</div><p class="usn-note">해외 기사와 미국 기업의 실적 공시(SEC)를 자동으로 요약한 브리핑이에요. 시각은 기사나 공시가 나온 한국 시각이고, 누르면 전체와 원문이 보여요. 실적의 예상은 발표 전 기사에 나온 시장 예상치, 다음 전망은 회사가 직접 밝힌 매출 전망이에요. 참고용이며 투자 권유가 아닙니다.</p></section>`;
     return (sw ? `<div class="fl-swrow">${sw}</div>` : "") + renderNewsList(D);
   }
   function renderNewsList(D) {

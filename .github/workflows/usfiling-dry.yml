@@ -1,0 +1,30 @@
+# 미국 기업 실적 속보 시험(아무것도 안 올림): 관련 코드를 고친 PR에서 지난 실적 공시로 어떤 글이 나올지 로그에만 출력
+name: 실적 속보 시험
+on:
+  pull_request:
+    paths: ["tools/usfiling.mjs", "tools/usest.mjs", "tools/usfiling-eval.mjs", ".github/workflows/usfiling-dry.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: usfiling-dry
+  cancel-in-progress: true
+jobs:
+  dry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      AI_COST_FILE: /tmp/ai-cost.json
+      AI_DAILY_USD: "1"
+      USEST_DEBUG: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Claude SDK
+        run: |
+          npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1
+          node -e 'console.log("ANTHROPIC_SDK="+require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)' >> "$GITHUB_ENV"
+      - name: 지난 실적 다시 읽기
+        run: node tools/usfiling-eval.mjs "MU AMD XOM AAPL" "STZ"

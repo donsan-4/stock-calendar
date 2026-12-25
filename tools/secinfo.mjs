@@ -5,7 +5,7 @@ const UA = process.env.SEC_UA || "us-company-info-reader/1.0";
 const DAY = 864e5;
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 let last = 0;
-async function get(url, type = "json") {
+export async function get(url, type = "json") {
   const w = last + 150 - Date.now();
   if (w > 0) await wait(w);
   last = Date.now();
