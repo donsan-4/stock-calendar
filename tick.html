@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="referrer" content="no-referrer" />
-  <title>순간 돈쏠림</title>
+  <title>돈쏠림 추적</title>
   <meta name="theme-color" content="#f3f4f1" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="tick.css?v=20261225z2" />
+  <link rel="stylesheet" href="tick.css?v=20261225z3" />
 </head>
 <body>
   <header class="top">
-    <h1>순간 돈쏠림</h1>
+    <h1>돈쏠림 추적</h1>
     <span id="state" class="state" aria-live="polite"></span>
     <button id="replay" class="btn" type="button" hidden>▶ 다시보기</button>
     <button id="pause" class="btn" type="button" aria-pressed="false" hidden>멈춤</button>
@@ -33,7 +33,7 @@
     <p id="idx" class="idx" hidden></p>
     <div class="cols">
     <section class="bs">
-      <div class="hd"><h2>테마 단위 돈쏠림</h2><details id="burstOld" hidden><summary id="burstOldN"></summary><div id="burstL" class="burstL"></div></details><button id="sound" class="btn" type="button" aria-pressed="false"></button><button id="who" class="btn" type="button" aria-expanded="false" aria-controls="bursts">종목</button></div>
+      <div class="hd"><h2>테마 돈쏠림</h2><details id="burstOld" hidden><summary id="burstOldN"></summary><div id="burstL" class="burstL"></div></details><button id="sound" class="btn" type="button" aria-pressed="false"></button><button id="who" class="btn" type="button" aria-expanded="false" aria-controls="bursts">종목</button></div>
       <div id="bursts" class="burstL"></div>
     </section>
       <section class="ten">
@@ -41,7 +41,7 @@
         <ol id="ten" class="rank"></ol>
       </section>
       <section class="rk">
-        <div class="hd"><h2>순간 체결대금</h2><span id="listS" class="sub"></span></div>
+        <div class="hd"><h2>1초 돈쏠림</h2><span id="listS" class="sub"></span></div>
         <ol id="list" class="rank"></ol>
       </section>
       <section class="folds">
@@ -70,8 +70,8 @@
   <script src="data/themes-recent.js?v=20261208-1"></script>
   <script src="data/themes-long.js?v=20261212-1"></script>
   <script src="radar.js?v=20261225-with"></script>
-  <script src="theme-color.js?v=20261225z2"></script>
-  <script src="tick-theme.js?v=20261225z2"></script>
-  <script src="tick.js?v=20261225z2"></script>
+  <script src="theme-color.js?v=20261225z3"></script>
+  <script src="tick-theme.js?v=20261225z3"></script>
+  <script src="tick.js?v=20261225z3"></script>
 </body>
 </html>

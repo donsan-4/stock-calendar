@@ -119,7 +119,7 @@ describe("성적표", () => {
   });
 });
 
-describe("테마 단위 돈쏠림(tick-theme.js)", () => {
+describe("테마 돈쏠림(tick-theme.js)", () => {
   const TH = { a: "로봇", b: "로봇", c: "보안", d: null };
   let Bursts, T;
   before(async () => { globalThis.window = {}; await import("../tick-theme.js"); T = window.TickTheme; Bursts = T.Bursts; delete globalThis.window; });

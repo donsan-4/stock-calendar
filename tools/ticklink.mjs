@@ -1,4 +1,4 @@
-// 순간 돈쏠림(tick.html) 여는 링크를 사장님 개인 텔레그램으로 다시 보내기. 열쇠 식은 relay/src/tick.js linkKey 와 같음
+// 돈쏠림 추적(tick.html) 여는 링크를 사장님 개인 텔레그램으로 다시 보내기. 열쇠 식은 relay/src/tick.js linkKey 와 같음
 // 로그가 공개라 열쇠, 링크, 봇 주소는 절대 찍지 않음(오류 글에도 주소가 섞일 수 있어 종류만 찍음)
 import { createHmac } from "node:crypto";
 import { pathToFileURL } from "node:url";
@@ -20,7 +20,7 @@ async function main() {
   if (!c.ok || c.result.type !== "private") throw new Error("개인 채팅 확인 실패");
   const s = await tg("sendMessage", {
     chat_id: chat, disable_web_page_preview: true,
-    text: `순간 돈쏠림 화면 링크예요. 한 번 열면 그 브라우저에서는 계속 열려요.\n혼자만 보는 화면이라 다른 사람에게 주지 마세요.\n\nhttps://donsan.kr/tick.html#k=${key}`,
+    text: `돈쏠림 추적 화면 링크예요. 한 번 열면 그 브라우저에서는 계속 열려요.\n혼자만 보는 화면이라 다른 사람에게 주지 마세요.\n\nhttps://donsan.kr/tick.html#k=${key}`,
   });
   if (!s.ok) throw new Error(`텔레그램 보내기 실패 ${s.error_code}`);
   console.log("개인 텔레그램으로 보냄");
