@@ -220,12 +220,13 @@
     const secBox = `<section class="macro usn-box">${head("섹터 등락", when)}${bars ? `<div class="ub-list">${bars}</div>` : `<p class="usn-empty">섹터 자료를 모으는 중이에요.</p>`}<p class="usn-note">미국 섹터와 테마 ETF 25개 등락률 순서예요.</p></section>`;
     const fx = (D.items || []).find((x) => x.id === "usdkrw")?.price;
     const amt = (m) => { if (!fx) return m >= 1000 ? `$${(m / 1000).toFixed(1)}B` : `$${m}M`; const eok = (m * 1e6 * fx) / 1e8; return eok >= 10000 ? `${(eok / 10000).toFixed(1)}조` : `${Math.round(eok).toLocaleString("en-US")}억`; };
+    // 12-25 사용자 "유료전환 이후에도 유지 가능한 화면으로": 장중 전체 대금은 유료로 열면 못 보여 줘서 늘 마감 자료로
     const by = {};
-    for (const [s, n, k, pct, dv] of V.mv || []) (by[k] ||= { k, dv: 0, st: [] }).dv += dv, by[k].st.push({ s, n, pct, dv });
+    for (const [s, n, k, pct, dv] of U.mv || []) (by[k] ||= { k, dv: 0, st: [] }).dv += dv, by[k].st.push({ s, n, pct, dv });
     const grp = Object.values(by).sort((a, b) => b.dv - a.dv).slice(0, 8);
     // 12-10 사용자 "업종 3개만 보이고 접기"
     const cards = grp.filter((_, i) => mvOpen || i < 3).map((g, i) => `<div class="um-card"><div class="um-h"><b>${i + 1}. ${esc(g.k)}</b><span>${g.st.length}종목 <b>${amt(g.dv)}</b></span></div><div class="um-st">${g.st.slice(0, 5).map((x) => `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(x.s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-mv" data-usd="${esc(x.s)}" data-usn="${esc(x.n)}"><b>${esc(x.s)}</b> <i class="${cls(x.pct)}">${sg(x.pct)}</i></a>`).join("")}</div></div>`).join("");
-    const mvBox = `<section class="macro usn-box">${head("돈 몰린 업종", when)}${cards ? `<div class="um-list">${cards}</div>${grp.length > 3 ? moreBtn("mv", mvOpen, grp.length - 3) : ""}` : `<p class="usn-empty">미국 장 마감 뒤에 채워져요.</p>`}<p class="usn-note">+5% 이상 오른 종목(주가 $5 이상, 시총 $3억 이상)의 거래대금을 업종별로 더한 순서예요.</p></section>`;
+    const mvBox = `<section class="macro usn-box">${head("돈 몰린 업종", U.d ? `${dLb(U.d)} 마감 기준` : "")}${cards ? `<div class="um-list">${cards}</div>${grp.length > 3 ? moreBtn("mv", mvOpen, grp.length - 3) : ""}` : `<p class="usn-empty">미국 장 마감 뒤에 채워져요.</p>`}<p class="usn-note">+5% 이상 오른 종목(주가 $5 이상, 시총 $3억 이상)의 거래대금을 업종별로 더한 순서예요.</p></section>`;
     // 등락률 순위 (12-10 사용자 "미장에서도 단타"): 등락률 큰 순 20 (나스닥 공개 스크리너, 장중 10분마다)
     // 12-10 사용자 "한글 좀 넣어줄까, 옆에라도": 키움 usa20910(1분, 한글 이름) 우선, 15분 넘게 끊기면 나스닥 자료로
     const indOf = { ...(U.ind || {}), ...Object.fromEntries((V.gn || []).filter((g) => g[2]).map((g) => [g[0], g[2]])), ...US_FIX }; // 사람 정정 US_FIX가 등락률 순위에도 먹게 처음부터 덮음
