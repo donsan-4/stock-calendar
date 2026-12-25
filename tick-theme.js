@@ -78,7 +78,7 @@
       for (const x of this.file?.snaps || []) if (x.t > hm) break; else if (x.idx?.KOSPI && x.idx.KOSDAQ) v = [x.idx.KOSPI[1], x.idx.KOSDAQ[1]];
       return v;
     }
-    // 'HH:MM' 까지의 기록으로 본 테마들: { all: 종목 → 테마, no: 테마 → 몇 위 }
+    // 'HH:MM' 까지의 기록으로 본 테마들: { all: 종목 → 테마, no: 테마 → 몇 위, sum: 테마 → 하루 거래대금(억) }
     view(hm) {
       if (!this.file || !this.ts.length) return null;
       let k = this.ts[0];
@@ -87,7 +87,7 @@
         Object.assign(window, this.side);
         let R = null;
         try { R = window.Radar.build(this.file, window, this.news, k, this.memo); } catch {}
-        this.at.set(k, R && { all: R.all, no: new Map(R.themes.map((g, i) => [g.name, i + 1])), who: new Map(R.themes.map((g) => [g.name, (g.stocks || []).map((x) => x.name)])) });
+        this.at.set(k, R && { all: R.all, no: new Map(R.themes.map((g, i) => [g.name, i + 1])), sum: new Map(R.themes.map((g) => [g.name, g.sum])), who: new Map(R.themes.map((g) => [g.name, (g.stocks || []).map((x) => x.name)])) });
       }
       return this.at.get(k);
     }
@@ -105,6 +105,7 @@
     show(t) { return t && !/개별/.test(t) ? t : null; }
     themes(hm) { return [...(this.view(hm)?.no.keys() || [])].filter((t) => this.show(t)); } // 그 시각 주도테마 순위대로
     who(th, hm) { return this.view(hm)?.who.get(th) || []; } // 그 테마를 끌고 가는 종목 이름(실시간 주도테마 카드 순서)
+    sum(th, hm) { return this.view(hm)?.sum.get(th) || 0; } // 실시간 주도테마 카드에 적힌 금액 그대로(억)
     no(th, hm) { return this.view(hm)?.no.get(th) || 0; }
   }
   window.TickTheme = { Bursts, Names, SPAN, mix };
