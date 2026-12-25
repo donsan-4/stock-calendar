@@ -81,22 +81,52 @@
     return box;
   }
 
+  // 테마 칸의 종목은 옆으로 밀면 다음 세 개(12-25 사용자 "테마단위 종목명 스와이프되게"). 화면을 계속 다시 그리므로 몇 번째 장인지는 테마마다 기억하고, 미는 동안에는 이 칸을 안 그림
+  const page = {};
+  let drag = null, dragged = 0;
+  $("bursts").addEventListener("pointerdown", (e) => {
+    const b = e.target.closest(".bl");
+    drag = b && +b.dataset.n > 1 && $("bursts").classList.contains("open") ? { b, id: e.pointerId, x: e.clientX, dx: 0 } : null;
+  });
+  addEventListener("pointermove", (e) => {
+    if (drag?.id !== e.pointerId) return;
+    drag.dx = e.clientX - drag.x;
+    drag.b.querySelector(".bn").style.transform = `translateX(${Math.max(-60, Math.min(60, drag.dx))}px)`;
+  });
+  const drop = (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const { b, dx } = drag, k = +b.dataset.k + (dx < 0 ? 1 : -1);
+    drag = null;
+    b.querySelector(".bn").style.transform = "";
+    if (Math.abs(dx) < 8) return; // 그냥 누른 것
+    dragged = performance.now();
+    if (e.type === "pointerup" && Math.abs(dx) > 24 && k >= 0 && k < +b.dataset.n) { page[b.dataset.th] = k; drawBursts(); }
+  };
+  addEventListener("pointerup", drop);
+  addEventListener("pointercancel", drop);
+  $("bursts").addEventListener("click", (e) => { if (performance.now() - dragged < 300) e.stopPropagation(); }, true); // 밀고 난 손가락이 '그때로 가기'를 누르지 않게
+
   // 테마 단위 돈쏠림: 종목 목록을 거드는 칸이라 테마마다 한 줄(12-25 사용자 "최대한 짧고 컴팩트하게"). 다시보기에선 누르면 그때로 감
   function drawBursts() {
     const t0 = nowSec(), L = TickTheme.mix(bursts.all, hots().filter((r) => !(r[6] <= -0.05) && secs(r[2]) <= t0).map((r) => { const at = (Math.floor(now / 1000) - t0 + secs(r[2])) * 1000; /* 초로 맞춰야 다시 그려도 같은 줄로 봄 */ return { at, code: r[0], th: themeOf(r[0], at), man: r[4] * 1e4 }; }).filter((s) => s.th), ev, themeOf) // 밀리면서 터진 10초(파랑)는 산 돈이 아니라서 뺌
       .sort((a, b) => b.last - a.last), money = (g) => [...g.st.values()].reduce((a, b) => a + b, 0);
     const thOf = {}, isTh = (th) => (c) => (thOf[c] ??= themeOf(c) || "") === th;
+    // 그 테마의 나머지 종목: 하루 거래대금이 큰 순
+    const mates = (is) => Object.keys(st).filter((c) => fit(c) && is(c)).sort((a, b) => st[b][3] - st[a][3]).map((c) => st[c][0]);
     // 시각은 '2분 전' 말고 몇 시 몇 분으로(12-25 사용자 "몇시인지가안나오는데?")
     const line = (g, top) => {
       const age = now - g.last, hot = age <= TickTheme.SPAN, b = el(rp && g.st.size ? "button" : "div", hot || (top && rp?.play && age <= rp.sp * 1500) ? "bl hot" : "bl");
       // 종목: 지금 터진 것은 진하게, 그 뒤에 그 테마를 끌고 가는 종목(실시간 주도테마 카드 순서)
-      const on = [...g.st].sort((x, y) => y[1] - x[1]).map(([c]) => of(c)[0]), more = top ? names.who(g.th, nowHm()).filter((n) => !on.includes(n) && !OUTN.test(n)).slice(0, Math.max(0, 3 - on.length)) : [], bn = el("span", "bn");
+      const on = [...g.st].sort((x, y) => y[1] - x[1]).map(([c]) => of(c)[0]), all = top ? [...new Set([...on, ...(names?.who(g.th, nowHm()) || []), ...mates(isTh(g.th))])].filter((n) => !OUTN.test(n)).slice(0, 12) : [], bn = el("span", "bn");
       const when = el("span", "sub", top && hot && !rp ? "지금" : clock(top ? g.last : g.at).slice(11, 16));
       b.append(tag(g.th, true)); if (on.length) b.append(el("b", "", won(money(g))));
       if (top) { // 카드 한 칸: 테마, 금액과 시각, 종목 세 개, 1분씩 10칸
         if (on.length) b.append(when);
-        bn.append(...on.slice(0, 3).map((n) => el("em", "", n)), ...more.map((n) => el("span", "", n)));
-        b.append(bn, flow(isTh(g.th)));
+        const pages = Math.ceil(all.length / 3), k = Math.min(page[g.th] || 0, Math.max(0, pages - 1)), ds = el("span", "ds");
+        bn.append(...all.slice(k * 3, k * 3 + 3).map((n) => el(on.includes(n) ? "em" : "span", "", n)));
+        if (pages > 1) for (let i = 0; i < pages; i++) ds.append(el("i", i === k ? "on" : ""));
+        b.dataset.th = g.th; b.dataset.n = pages; b.dataset.k = k;
+        b.append(bn, ds, flow(isTh(g.th)));
       } else { bn.append(el("em", "", on.join(", "))); b.append(bn, when); }
       if (!on.length) return b;
       if (rp) { b.type = "button"; b.onclick = () => { stop(); seek(Math.ceil(g.at / 1000)); $("rpAt").value = pos(rp.t); scrollTo(0, 0); }; }
@@ -239,7 +269,8 @@
     const P = pins(), L = ev.filter(pass).reverse().filter((e, i) => i < LEFT || (i < SHOW && now - e[0] < KEEP));
     const lead = (names && now && names.themes(nowHm())) || []; // 색 자리를 실시간 주도테마 카드와 같은 순서로 받아야 같은 색이 됨
     ThemeColor.show({ card: lead.slice(0, 6), view: [...new Set([...bursts.all.slice(-12).reverse().map((g) => g.th), ...[...P.map((r) => r[0]), ...L.map((e) => e[2])].map((c) => themeOf(c)).filter(Boolean)])], more: lead });
-    drawBursts(); drawFirst(P);
+    if (!drag) drawBursts();
+    drawFirst(P);
     const ix = names && now ? names.index(nowHm()) : null; // 12-24 사용자: 돈 들어온 종목 + 시황 + 지수 좋을 때
     $("idx").hidden = !ix;
     if (ix) $("idx").replaceChildren(...["코스피", "코스닥"].flatMap((n, i) => [el("span", "", n), el("b", tone(ix[i]), signed(ix[i]))]));

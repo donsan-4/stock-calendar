@@ -243,3 +243,11 @@ button.bl { cursor: pointer; }
 #bursts:not(.open) .bl { grid-template-rows: auto auto; padding-bottom: 5px; }
 #bursts:not(.open) .bl:not(:has(b)) { align-content: center; }
 @media (max-width: 380px) { #burstOld { margin-left: 5px; } #burstOldN { gap: 2px; font-size: 11.5px; } #sound, #who { padding-left: 7px; padding-right: 7px; } #who { margin-left: 4px; } #who::after { margin-left: 4px; } .bs h2 { letter-spacing: -0.03em; } }
+/* 종목을 옆으로 밀어 넘기기: 점 = 몇 번째 장 */
+#bursts.open .bl { overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; grid-template-rows: auto auto 1fr auto auto; }
+#bursts .bl[data-n]:not([data-n="0"]):not([data-n="1"]) .bn { min-height: 4.05em; align-content: start; }
+#bursts .ds { grid-row: 4; grid-column: 1 / -1; display: flex; justify-content: center; gap: 3px; height: 4px; }
+#bursts .ds i { width: 4px; height: 4px; border-radius: 2px; background: var(--line); }
+#bursts .ds i.on { width: 10px; background: var(--sub); }
+#bursts .bars { grid-row: 5; }
+#bursts:not(.open) .ds { display: none; }
