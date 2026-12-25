@@ -459,8 +459,10 @@
   };
   // 되감기 안내(12-08 사용자 OK): 처음 한 번만, 한 번 만지면 다시 안 뜸
   // 실시간 점은 장중 오늘 자료를 끝(지금)에서 볼 때만. 오늘이 아닌 자료면 시각 앞에 날짜
-  const dotOn = () => atIdx < 0 && !DAY && live() && FILE?.date === kDay();
+  const krOff = (d) => !!d && !!window.KR_CAL?.off(d); // 국장 휴장일(app.js KR_OFF). 이날 파일은 직전 거래일 값이라 실시간 아님(12-25)
+  const dotOn = () => atIdx < 0 && !DAY && live() && FILE?.date === kDay() && !krOff(FILE.date);
   const ttl = (R) => {
+    if (krOff(FILE?.date)) return `${FILE.date === kDay() ? "<b>휴장</b>" : ""}${dLabel(window.KR_CAL.last(FILE.date))}`;
     if (FILE && FILE.date !== kDay() && !DAY) return `${dLabel(FILE.date)} ${(FILE.src === "after" && R.t > "15:30") || R.t < "09:00" ? "<b>NXT</b>" : ""}${R.t}`;
     if (FILE?.src === "pre" || R.t < "09:00") return `<b>NXT</b>${R.t}`;
     if (FILE?.src === "after" && R.t > "15:30") return `<b>NXT</b>${R.t}`;
