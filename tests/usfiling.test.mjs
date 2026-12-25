@@ -35,6 +35,10 @@ describe("정식 보고와 맞춰 보기", () => {
     assert.equal(x.rev.y, 13.64e9); assert.equal(x.ni.y, null);
   });
   test("지난 분기 숫자면 안 씀", () => assert.equal(crosscheck({ rev: { v: 41.456e9, y: 1 }, ni: { v: 28.243e9, y: 1 } }, facts([q("2026-02-27", "2026-05-28", 41.456e9)], [q("2026-02-27", "2026-05-28", 28.243e9)]), at), null));
+  test("발표문에 1년 전 값이 없으면 정식 보고로 채움, 다른 분기와는 안 맞춰 봄", () => {
+    assert.equal(crosscheck({ rev: { v: 9e9, y: null } }, facts([q("2025-08-29", "2025-11-27", 13.643e9)], []), at).rev.y, 13.643e9);
+    assert.equal(crosscheck({ rev: { v: 9e9, y: 6e9 } }, facts([q("2025-05-30", "2025-08-28", 5e9)], []), at).rev.y, 6e9);
+  });
   test("자료가 없으면 그대로", () => assert.equal(crosscheck(f, null, at), f));
 });
 describe("글", () => {
@@ -45,7 +49,13 @@ describe("글", () => {
     assert.equal(s.body, "마이크론(MU)이 2027 회계연도 1분기 실적을 발표했습니다. 매출은 636억 달러로 1년 전보다 366% 늘었습니다. 시장 예상치(약 620억 달러)보다 2.6% 많습니다. 조정 주당순이익은 39.93달러, 예상치는 38.3달러였습니다. 순이익은 472억 달러입니다. 지난 분기에 회사가 내놓은 매출 전망(600억~630억 달러)보다 높습니다. 회사가 밝힌 다음 분기 매출 전망은 665억~695억 달러입니다.");
   });
   test("예상치가 없으면 1년 전과 비교", () => assert.equal(story("MU", f, null, null).t, "마이크론 매출 636억 달러, 1년 전보다 +366%"));
-  test("매출이 없거나 달러가 아니면 안 씀", () => { assert.equal(story("X", { ...f, rev: null }), null); assert.equal(story("X", { ...f, cur: "EUR" }), null); });
+  test("둘 다 없거나 달러가 아니면 안 씀", () => { assert.equal(story("X", { ...f, rev: null, ni: null }), null); assert.equal(story("X", { ...f, cur: "EUR" }), null); });
+  test("매출이 없으면 순이익으로", () => {
+    const s = story("XOM", { ko: "엑슨모빌", period: "2026년 3분기", cur: "USD", rev: null, ni: { v: 15.413e9, y: 7.548e9 }, eps: null }, null, null);
+    assert.equal(s.t, "엑슨모빌 순이익 154억 달러, 1년 전 75.5억 달러");
+    assert.equal(s.body, "엑슨모빌(XOM)이 2026년 3분기 실적을 발표했습니다. 순이익은 154억 달러, 1년 전에는 75.5억 달러였습니다.");
+  });
+  test("단위를 잘못 읽은 전망은 안 씀", () => assert.ok(!/전망/.test(story("MU", { ...f, nq: null, fy: { lo: 450, hi: 455 } }, { lo: 60, hi: 63 }, null).body)));
   test("금액", () => { assert.equal(usd(-7.25e8), "-7.3억 달러"); assert.equal(usd(5e6), "500만 달러"); });
 });
 describe("언제, 어느 공시", () => {

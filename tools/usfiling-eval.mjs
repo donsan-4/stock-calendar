@@ -13,5 +13,6 @@ for (const s of past.split(/\s+/).filter(Boolean)) {
   } catch (e) { console.log(`## ${s} 실패 ${e.message}`); }
 }
 for (const s of next.split(/\s+/).filter(Boolean)) {
-  try { const { j } = await subs(s), g = guessNext(j.filings.recent); console.log(`## 예상치 ${s} 어림 ${new Date(g.next).toISOString().slice(0, 10)}`, JSON.stringify(await research(s, j.name, g.next))); } catch (e) { console.log(`## 예상치 ${s} 실패 ${e.message}`); }
+  try { const { j } = await subs(s), g = guessNext(j.filings.recent), old = Date.now() - g.last < 20 * 864e5; // 막 발표한 곳은 발표 직전 예상치를 찾아 봄
+    console.log(`## 예상치 ${s} ${old ? "발표" : "어림"} ${new Date(old ? g.last : g.next).toISOString().slice(0, 10)}`, JSON.stringify(await research(s, j.name, old ? g.last : g.next, Date.now(), old))); } catch (e) { console.log(`## 예상치 ${s} 실패 ${e.message}`); }
 }

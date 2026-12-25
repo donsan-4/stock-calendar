@@ -104,7 +104,7 @@ export function range(g, src) {
 export function clean(j, text) {
   if (!j) return null;
   const src = flat(text);
-  return { ko: String(j.ko || "").replace(/[·<>]/g, " ").trim().slice(0, 20), period: /^\d{4}(년| 회계연도) [1-4]분기$/.test(j.period || "") ? j.period : "", cur: j.cur, rev: val(j.rev, src), ni: val(j.ni, src), eps: j.eps && proven(j.eps.v, j.eps.q, src) && Math.abs(j.eps.v) < 1000 ? { v: j.eps.v, adj: j.eps.adj === true } : null, nq: range(j.nq, src), fy: range(j.fy, src) };
+  return { ko: String(j.ko || "").replace(/\s*\(.*$/, "").replace(/[·<>]/g, " ").trim().slice(0, 20), period: /^\d{4}(년| 회계연도) [1-4]분기$/.test(j.period || "") ? j.period : "", cur: j.cur, rev: val(j.rev, src), ni: val(j.ni, src), eps: j.eps && proven(j.eps.v, j.eps.q, src) && Math.abs(j.eps.v) < 1000 ? { v: j.eps.v, adj: j.eps.adj === true } : null, nq: range(j.nq, src), fy: range(j.fy, src) };
 }
 
 // ── 글 만들기 ──
@@ -114,20 +114,26 @@ export function usd(v) {
 }
 const span = (g) => (usd(g.lo) === usd(g.hi) ? usd(g.lo) : `${usd(g.lo).replace(/ 달러$/, "")}~${usd(g.hi)}`);
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 === 0 ? b : a; };
-// 매출이 확인 안 되면 null(글 안 씀)
+// 전망이 이번 분기 매출과 너무 다르면 단위나 대상을 잘못 읽은 것 → 안 씀
+export const sane = (g, v, a, b) => (g && g.lo > v * a && g.hi < v * b ? g : null);
+// 매출이 확인 안 되면 순이익만으로(정유사처럼 발표문 앞에 매출이 없는 곳). 둘 다 없으면 null
 export function story(sym, f, prev, est) {
-  if (!f?.rev || f.rev.v <= 0 || f.cur !== "USD") return null;
-  const n = /[가-힣]/.test(f.ko) ? f.ko : sym, { v, y } = f.rev, g = y > 0 ? Math.round((v / y - 1) * 100) : null, S = [];
-  S.push(`${n}(${sym})${/[가-힣]$/.test(n) ? josa(n, "이", "가") : "가"} ${f.period || "분기"} 실적을 발표했습니다.`);
+  if (!f || f.cur !== "USD") return null;
+  const n = /[가-힣]/.test(f.ko) ? f.ko : sym, head = `${n}(${sym})${/[가-힣]$/.test(n) ? josa(n, "이", "가") : "가"} ${f.period || "분기"} 실적을 발표했습니다.`;
+  const eps = f.eps ? `${f.eps.adj ? "조정 " : ""}주당순이익은 ${f.eps.v}달러${est?.eps != null && f.eps.adj ? `, 예상치는 ${est.eps}달러였습니다.` : "입니다."}` : "";
+  const ni = f.ni ? `${f.ni.v < 0 ? "순손실" : "순이익"}은 ${usd(Math.abs(f.ni.v))}${f.ni.y == null ? "입니다." : `, 1년 전에는 ${f.ni.y < 0 ? "순손실 " : f.ni.v < 0 ? "순이익 " : ""}${usd(Math.abs(f.ni.y))}였습니다.`}` : "";
+  if (!f.rev || f.rev.v <= 0) return f.ni ? { t: `${n} ${f.ni.v < 0 ? "순손실" : "순이익"} ${usd(Math.abs(f.ni.v))}${f.ni.y > 0 ? `, 1년 전 ${usd(f.ni.y)}` : ""}`.slice(0, 40), body: [head, ni, eps].filter(Boolean).join(" ") } : null;
+  const { v, y } = f.rev, nq = sane(f.nq, v, 0.5, 2), fy = sane(f.fy, v, 2, 7), g = y > 0 ? Math.round((v / y - 1) * 100) : null, S = [head];
+  prev = sane(prev, v, 0.5, 2);
   S.push(`매출은 ${usd(v)}${g == null ? "입니다." : g === 0 ? "로 1년 전과 비슷합니다." : `로 1년 전보다 ${Math.abs(g)}% ${g > 0 ? "늘었습니다" : "줄었습니다"}.`}`);
   // 시장 예상치 = 발표 전 기사 두 곳 이상이 비슷하게 전한 값(tools/usest.mjs)
   const er = est?.rev > 0 && v / est.rev > 0.5 && v / est.rev < 2 ? est.rev : null, d = er ? Math.round((v / er - 1) * 1000) / 10 : null;
   if (er) S.push(`시장 예상치(약 ${usd(er)})${Math.abs(d) < 0.3 ? "와 비슷합니다" : `보다 ${Math.abs(d)}% ${d > 0 ? "많습니다" : "적습니다"}`}.`);
-  if (f.eps) S.push(`${f.eps.adj ? "조정 " : ""}주당순이익은 ${f.eps.v}달러${est?.eps != null && f.eps.adj ? `, 예상치는 ${est.eps}달러였습니다.` : "입니다."}`);
-  if (f.ni) S.push(`${f.ni.v < 0 ? "순손실" : "순이익"}은 ${usd(Math.abs(f.ni.v))}${f.ni.y == null ? "입니다." : `, 1년 전에는 ${f.ni.y < 0 ? "순손실 " : f.ni.v < 0 ? "순이익 " : ""}${usd(Math.abs(f.ni.y))}였습니다.`}`);
+  if (eps) S.push(eps);
+  if (ni) S.push(ni);
   if (prev) S.push(`지난 분기에 회사가 내놓은 매출 전망(${span(prev)})${v > prev.hi ? "보다 높습니다" : v < prev.lo ? "보다 낮습니다" : " 안에 들었습니다"}.`);
-  if (f.nq) S.push(`회사가 밝힌 다음 분기 매출 전망은 ${span(f.nq)}입니다.`);
-  else if (f.fy) S.push(`회사가 밝힌 한 해 매출 전망은 ${span(f.fy)}입니다.`);
+  if (nq) S.push(`회사가 밝힌 다음 분기 매출 전망은 ${span(nq)}입니다.`);
+  else if (fy) S.push(`회사가 밝힌 한 해 매출 전망은 ${span(fy)}입니다.`);
   return { t: `${n} 매출 ${usd(v)}${er ? `, 예상 ${usd(er)}` : g ? `, 1년 전보다 ${g > 0 ? "+" : ""}${g}%` : ""}`.slice(0, 40), body: S.join(" ") };
 }
 
@@ -154,13 +160,15 @@ export function pastQuarters(facts, k, at) {
 const near = (a, b) => Math.abs(a - b) <= Math.abs(b) * 0.01; // 보도자료의 반올림만 봐줌
 // 지난 분기 숫자를 이번 것으로 잘못 뽑았으면 null, 1년 전 값이 정식 보고와 다르면 그 값만 뺌(자료가 없으면 그대로)
 export function crosscheck(f, facts, at) {
-  if (!f?.rev || !facts) return f;
+  if (!f || !facts) return f;
   const Q = { rev: pastQuarters(facts, "rev", at), ni: pastQuarters(facts, "ni", at) };
-  if (f.ni && Q.rev.some((x) => x.v === f.rev.v) && Q.ni.some((x) => x.v === f.ni.v)) return null;
+  if (f.ni && (!f.rev || Q.rev.some((x) => x.v === f.rev.v)) && Q.ni.some((x) => x.v === f.ni.v)) return null;
   const o = { ...f };
   for (const k of ["rev", "ni"]) {
-    const L = Q[k].filter((x) => at - x.end > 365 * 864e5 && at - x.end < 470 * 864e5);
-    if (o[k]?.y != null && L.length && !L.some((x) => near(o[k].y, x.v))) o[k] = { ...o[k], y: null };
+    const L = Q[k].filter((x) => at - x.end > 368 * 864e5 && at - x.end < 435 * 864e5); // 1년 전 같은 분기(발표 3~70일 전에 끝난 분기)
+    if (!o[k] || !L.length) continue;
+    if (o[k].y != null) { if (!L.some((x) => near(o[k].y, x.v))) o[k] = { ...o[k], y: null }; }
+    else if (L.every((x) => near(x.v, L[0].v))) o[k] = { ...o[k], y: L[0].v }; // 발표문에 없으면 정식 보고 값으로 채움
   }
   return o;
 }

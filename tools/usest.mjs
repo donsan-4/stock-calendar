@@ -37,14 +37,15 @@ export function agree(list, urls, tol) {
 export const SYS = [
   "미국 상장사의 다음 분기 실적 발표를 앞두고, 웹 검색으로 기사에 나온 시장 예상치(애널리스트 평균, consensus)를 찾아 JSON으로만 답한다.",
   "아직 발표하지 않은 바로 그 분기의 예상치만. 지난 분기 예상치, 회사가 직접 낸 전망(guidance), 한 증권사나 기사 필자 혼자의 추정은 넣지 않는다.",
+  "검색은 영어로 말을 바꿔 두세 번: '<회사> earnings preview analysts expect revenue EPS <발표 달>', '<회사> <분기> consensus estimate revenue'. 숫자가 보이는 매체를 셋 이상 모으려고 한다.",
   "rev: 분기 매출 예상(달러 단위 온전한 수, 예: $62.0 billion → 62000000000). eps: 조정(adjusted, non-GAAP) 희석 주당순이익 예상(달러).",
   "서로 다른 매체의 기사마다 한 줄씩, url은 검색 결과에 나온 주소 그대로. 짐작하거나 계산하지 말고 기사에 적힌 숫자만. 못 찾으면 빈 배열.",
   "date: 기사에 나온 발표 예정일(YYYY-MM-DD, 모르면 빈 글자). 이미 발표가 끝났으면 done을 true.",
   '형식: {"date":"","done":false,"rev":[{"v":0,"url":""}],"eps":[{"v":0,"url":""}]}',
 ].join("\n");
-export async function research(sym, name, next, now = Date.now()) {
+export async function research(sym, name, next, now = Date.now(), past = false) {
   const urls = [], day = (t) => new Date(t).toISOString().slice(0, 10);
-  const j = await askJson("미장 예상치", SYS, JSON.stringify({ ticker: sym, company: name, today: day(now), expectedReportAround: day(next) }), 4000, { search: 3, urls });
+  const j = await askJson("미장 예상치", past ? `${SYS}\n이번은 시험이다: 분기는 expectedReportAround 에 이미 발표됐다. 그 발표 직전의 예상치를 찾고 done은 false로 둔다.` : SYS, JSON.stringify({ ticker: sym, company: name, today: day(now), expectedReportAround: day(next) }), 4000, { search: 4, urls });
   if (!j) return null;
   if (process.env.USEST_DEBUG) console.log(JSON.stringify(j).slice(0, 900), urls.length);
   const rev = j.done ? null : agree(j.rev, urls, 0.02), eps = j.done ? null : agree(j.eps, urls, 0.04), date = /^\d{4}-\d\d-\d\d$/.test(j.date || "") ? Date.parse(`${j.date}T21:00:00Z`) : null;
