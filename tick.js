@@ -313,6 +313,7 @@
   }
   function reset() { ev = []; st = {}; now = 0; seq = 0; drawn = 0; bursts = newBursts(); }
   // 그 시각까지의 체결만으로 화면 값을 만듦(뒤로 가면 처음부터 다시 셈)
+  const rpClock = () => { $("rpT").textContent = hm(rp.t) + (rp.sp === 1 ? `:${String(Math.floor(rp.t % 60)).padStart(2, "0")}` : ""); }; // 실제 속도는 분만 보이면 멈춘 것 같아서(12-25 사용자) 초까지
   function seek(t) {
     if (t < rp.t || !rp.t) { reset(); rp.i = 0; }
     rp.t = t; now = seq = t * 1000;
@@ -324,7 +325,7 @@
     }
     const cut = ev.findIndex((e) => e[0] > now - KEEP);
     ev = cut < 0 ? [] : cut ? ev.slice(cut) : ev;
-    $("rpT").textContent = hm(t);
+    rpClock();
     draw();
   }
   let raf = 0;
@@ -383,7 +384,7 @@
   opts("up", [[0, "전체"], [5, "+5%"], [8, "+8%"], [15, "+15%"]], f.up);
   opts("won", WON.map((v) => [v, won(v)]), f.won);
   opts("rpSp", SPS, 240);
-  $("rpSp").onchange = (e) => { rp.sp = +e.target.value; set("sp", rp.sp); };
+  $("rpSp").onchange = (e) => { rp.sp = +e.target.value; set("sp", rp.sp); if (rp.t) rpClock(); };
   $("buy").checked = f.buy;
   for (const id of ["amt", "up", "won"]) $(id).onchange = (e) => { f[id] = +e.target.value; set(id, f[id]); crit(); draw(); };
   $("buy").onchange = (e) => { f.buy = e.target.checked; set("buy", f.buy ? "1" : "0"); crit(); draw(); };
