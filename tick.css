@@ -188,3 +188,5 @@ button.bl { cursor: pointer; }
 #list li.new { animation: new 1.6s ease-out; }
 @media (prefers-reduced-motion: reduce) { #list li.new { animation: none; } }
 .rk .hd { padding-right: 14px; }
+/* 10분이 지난 줄은 남겨 두되 흐리게(12-25) */
+.rank li.past { opacity: 0.55; }
