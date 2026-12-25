@@ -420,7 +420,7 @@
     if (daysOk) return;
     const L = [kDay()];
     try {
-      for (const name of await (window.dsList ? window.dsList("intraday") : fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data").then((r) => (r.ok ? r.json() : [])).then((a) => a.map((x) => x.name)))) { const m = name.match(/^(?:kis-)?(\d{4}-\d{2}-\d{2})\.json$/); if (m && !L.includes(m[1])) L.push(m[1]); }
+      for (const name of await (window.dsList ? window.dsList("intraday") : fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data").then((r) => (r.ok ? r.json() : [])).then((a) => a.map((x) => x.name)))) { const m = name.match(/^(?:kis-)?(\d{4}-\d{2}-\d{2})\.json$/); if (m && !L.includes(m[1]) && !krOff(m[1])) L.push(m[1]); }
     } catch (e) {}
     DAYS = L.sort().reverse(); daysOk = L.length > 1; // 목록을 못 받았으면 다음 갱신 때 다시(12-22)
   }
@@ -459,8 +459,10 @@
   };
   // 되감기 안내(12-08 사용자 OK): 처음 한 번만, 한 번 만지면 다시 안 뜸
   // 실시간 점은 장중 오늘 자료를 끝(지금)에서 볼 때만. 오늘이 아닌 자료면 시각 앞에 날짜
-  const dotOn = () => atIdx < 0 && !DAY && live() && FILE?.date === kDay();
+  const krOff = (d) => !!d && !!window.KR_CAL?.off(d); // 국장 휴장일(app.js KR_OFF). 이날 파일은 직전 거래일 값이라 실시간 아님(12-25)
+  const dotOn = () => atIdx < 0 && !DAY && live() && FILE?.date === kDay() && !krOff(FILE.date);
   const ttl = (R) => {
+    if (krOff(FILE?.date)) return `${FILE.date === kDay() ? "<b>휴장</b>" : ""}${dLabel(window.KR_CAL.last(FILE.date))}`;
     if (FILE && FILE.date !== kDay() && !DAY) return `${dLabel(FILE.date)} ${(FILE.src === "after" && R.t > "15:30") || R.t < "09:00" ? "<b>NXT</b>" : ""}${R.t}`;
     if (FILE?.src === "pre" || R.t < "09:00") return `<b>NXT</b>${R.t}`;
     if (FILE?.src === "after" && R.t > "15:30") return `<b>NXT</b>${R.t}`;

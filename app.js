@@ -68,6 +68,11 @@
   const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   const mondayOf = (d) => { const x = new Date(d); const w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return x; };
+  // 국장 휴장일(race-page.js·lesson.js 와 같은 목록, 시험이 같은지 확인). 12-25 사용자 "휴장이라 해줘":
+  //  휴장일에도 수집이 돌아 직전 거래일 시세가 '오늘' 날짜로 쌓임 → 장중으로 보이던 것을 '휴장'과 직전 거래일로 표시
+  const KR_OFF = new Set(["2026-12-25", "2026-12-31", "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-05", "2027-05-13", "2027-08-16", "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-04", "2027-10-11", "2027-12-27", "2027-12-31"]);
+  function krLast(d) { const x = new Date(d + "T00:00:00Z"); while (x.getUTCDay() % 6 === 0 || KR_OFF.has(x.toISOString().slice(0, 10))) x.setUTCDate(x.getUTCDate() - 1); return x.toISOString().slice(0, 10); }
+  window.KR_CAL = { off: (d) => KR_OFF.has(d), last: krLast }; // radar-live.js 도 씀
   const todayStr = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜(12-22: 해외에서 열면 기기 날짜라 하루 어긋남)
   const fmtLong = (s) => { const d = parse(s); return `${d.getMonth() + 1}.${d.getDate()}(${DOW[d.getDay()]})`; }; // 날짜 표기는 앱 전체 '12.4(금)' 하나로 (첫 방문 점검 2, 2026-12-06)
   const md = fmtLong;
@@ -1673,7 +1678,8 @@ function liftTitles(root) {
     // 12-07 사용자: 프리마켓 순위는 맨 위 거래대금 TOP10 줄과 겹침 → 순위는 TOP10 줄로 보내고, 여기선 직전 거래일 조건식 종목만 (renderPre 안 씀)
     const F = flowThemes(FLOW);
     if (!F) { box.hidden = true; return; }
-    const FLOW_AMT = flowAmtMin(F.t);
+    const off = KR_OFF.has(kDay), offFile = KR_OFF.has(FLOW.date), fDay = krLast(FLOW.date); // 휴장일 날짜로 쌓인 파일 = 직전 거래일 값
+    const FLOW_AMT = offFile ? 2000 : flowAmtMin(F.t);
     const ok = (amt, rate, high, min = FLOW_AMT) => amt >= min && (high ?? rate) >= FLOW_RATE;
     // 12:00~15:20: 12시(그 전 마지막 수집) 때 조건을 넘은 종목으로 고정, 대금·등락률만 갱신 (사용자 결정 2026-12-03)
     // 2026-12-03만 12:30 기준: 12:00 수집엔 고가가 아직 없어서 (사용자 요청)
@@ -1681,7 +1687,7 @@ function liftTitles(root) {
     const fixed = F.t >= FIX_T && FLOW_AMT < 2000 ? (FLOW.snaps || []).filter((x) => x.t <= FIX_T).pop() : null;
     const fixedSet = fixed ? new Set(fixed.s.filter((r) => ok(r[3], r[2], r[4])).map((r) => r[0])) : null;
     // 15:20 이후(종가 2,000억): 오전(12시 이전 1,500억+15%)에도 조건을 채운 종목은 초록 형광펜 (사용자 요청 2026-12-03)
-    const amSnap = FLOW_AMT >= 2000 ? (FLOW.snaps || []).filter((x) => x.t <= FIX_T).pop() : null;
+    const amSnap = FLOW_AMT >= 2000 && !offFile ? (FLOW.snaps || []).filter((x) => x.t <= FIX_T).pop() : null;
     const amSet = amSnap ? new Set(amSnap.s.filter((r) => ok(r[3], r[2], r[4], 1500)).map((r) => r[0])) : null;
     const pass = (st) => (fixedSet ? fixedSet.has(st.code) : ok(st.amt, st.rate, st.high));
     const groups = F.groups.map((g) => ({ name: g.name, stocks: g.stocks.filter(pass) })).filter((g) => g.stocks.length);
@@ -1692,11 +1698,11 @@ function liftTitles(root) {
     const n = groups.reduce((t, g) => t + g.stocks.length, 0);
     const money = (v) => v >= 10000 ? `${+(v / 10000).toFixed(1)}조` : `${Math.round(v).toLocaleString()}억`;
     const rt = (r) => `<span class="fl-r${r < 0 ? " neg" : ""}">${isUL(r) ? "상한가" : `${r > 0 ? "+" : ""}${r.toFixed(1)}%`}</span>`;
-    const closed = prev || +F.t.replace(":", "") >= 1530;
+    const closed = prev || off || +F.t.replace(":", "") >= 1530;
     // 데이터 끊김 표시 (첫 방문 점검 2026-12-05): 장중인데 15분 넘게 새 자료가 없으면 '멈춤', 평일 9:20 이후에도 오늘 자료가 없으면 '지연'
     const nowM = kst.getUTCHours() * 60 + kst.getUTCMinutes(), lastM = +F.t.slice(0, 2) * 60 + +F.t.slice(3, 5);
     const stale = !closed && Math.min(nowM, 930) - lastM >= 15;
-    const late = prev && kst.getUTCDay() % 6 !== 0 && nowM >= 560;
+    const late = prev && !off && kst.getUTCDay() % 6 !== 0 && nowM >= 560;
     const staleNote = stale ? `${F.t} 이후 새 자료가 안 들어오고 있어요. 지금 시세와 다를 수 있어요.` : late ? "오늘 장중 자료가 아직 안 들어왔어요. 휴장일이면 정상이에요." : "";
     const rows = groups.map((g) => `<li><span class="fl-tm${g.etc ? " etc" : ""}">${esc(g.name)}</span><span class="fl-ss">${g.stocks.map((x) => `<span class="fl-s${amSet?.has(x.code) ? " am" : ""}">${stockA(x, "fl-stk")}${rt(x.rate)}<span class="fl-h">${x.high != null && x.high - x.rate >= 1 ? `고가 ${isUL(x.high) ? "상한가" : `+${x.high.toFixed(1)}%`}` : ""}</span><span class="fl-a">${money(x.amt)}</span></span>`).join("")}</span></li>`).join("");
     const amN = amSet ? groups.reduce((t, g) => t + g.stocks.filter((x) => amSet.has(x.code)).length, 0) : 0;
@@ -1705,14 +1711,14 @@ function liftTitles(root) {
     const fo = flowOpen ?? true; // 펼친 채 시작(12-07 사용자)
     box.classList.toggle("live", !closed); // 장중엔 1분요약 탭 맨 위로
     box.innerHTML = `<button class="fl-head" data-ftoggle aria-expanded="${fo}"><svg class="fl-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg>`
-      + `<h2>1초 종목압축</h2><span class="fl-st${closed ? "" : " on"}">${closed ? "마감" : "장중"}</span>${closed || stale ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${prev ? `${+FLOW.date.slice(5, 7)}.${+FLOW.date.slice(8)}(${DOW[new Date(FLOW.date + "T00:00:00").getDay()]}) ` : ""}${F.t}</span>${stale || late ? `<span class="fl-stale" title="${staleNote}">${stale ? "멈춤" : "지연"}</span>` : ""}`
+      + `<h2>1초 종목압축</h2><span class="fl-st${closed ? "" : " on"}">${off ? "휴장" : closed ? "마감" : "장중"}</span>${closed || stale ? "" : `<span class="fl-live" title="장중 실시간 갱신 중"><i></i></span>`}<span class="fl-time">${fDay !== kDay ? `${+fDay.slice(5, 7)}.${+fDay.slice(8)}(${DOW[new Date(fDay + "T00:00:00").getDay()]}) ` : ""}${offFile ? "" : F.t}</span>${stale || late ? `<span class="fl-stale" title="${staleNote}">${stale ? "멈춤" : "지연"}</span>` : ""}`
       + `<span class="fl-peek">${peek}</span>`
       + `<svg class="fl-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<button class="fl-fold" data-ftoggle aria-expanded="${fo}"><span class="fl-fold-p">${peek}<small class="fl-fold-c">${FLOW_AMT >= 2000 ? "종가" : "12시 전"} ${FLOW_AMT.toLocaleString()}억↑ + 고가 ${FLOW_RATE}%↑ 종목</small></span><span class="fl-fold-k">펼쳐 보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
       + `<div class="fl-body${flowMore ? " fx" : ""}"><p class="fl-cond"><span class="amt-hl">${FLOW_AMT >= 2000 ? `종가<span class="fl-cw"> 기준</span>` : "12시 이전"}<span class="fl-cw"> 거래대금</span> ${FLOW_AMT.toLocaleString()}억↑ + 고가 +${FLOW_RATE}%↑</span>${flMoreBtn()}</p>`
       + (staleNote ? `<p class="fl-warn">${staleNote}</p>` : "")
       + (n ? `<ol class="fl-list">${rows}</ol>` : `<p class="fl-empty">아직 조건을 넘은 종목이 없어요.</p>`)
-      + `<p class="fl-note"><span>${prev && !late ? "9시 장 시작 후 오늘 종목으로 바뀝니다 · " : ""}5분마다 갱신 · 대금은 KRX+NXT 통합(장 끝난 뒤엔 NXT 애프터마켓 포함) · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p>${amN ? `<p class="fl-am-row"><span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span></p>` : ""}</div>`;
+      + `<p class="fl-note"><span>${off ? "오늘은 휴장이라 직전 거래일 종목이에요 · " : prev && !late ? "9시 장 시작 후 오늘 종목으로 바뀝니다 · " : ""}5분마다 갱신 · 대금은 KRX+NXT 통합(장 끝난 뒤엔 NXT 애프터마켓 포함) · 참고용이며 투자 권유가 아닙니다</span><span class="fl-motto">“잡주 매매하지 맙시다”</span></p>${amN ? `<p class="fl-am-row"><span class="fl-am-key"><i></i>12시 이전 1,500억+15% 종목</span></p>` : ""}</div>`;
     box.classList.toggle("open", fo);
     box.hidden = false;
     placeFlow();
@@ -1895,7 +1901,8 @@ function liftTitles(root) {
     const color = new Map(order.filter(([t]) => window.ThemeColor.has(t)).map(([t]) => [t, window.ThemeColor.soft(t)]));
     const none = rows.filter((x) => !x.th).length;
     const today = vDate === todayStr;
-    const live = today && (flowLive() || viewLive());
+    const offFile = KR_OFF.has(vDate), offDay = krLast(vDate); // 휴장일: 시각 대신 직전 거래일 날짜
+    const live = today && !offFile && (flowLive() || viewLive());
     const d = parse(vDate);
     if (vrPick && !color.has(vrPick)) vrPick = null;
     const rt = (r) => r == null ? `<span class="vr-r amt">–</span>` : `<span class="vr-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(1)}%</span>`;
@@ -1910,8 +1917,8 @@ function liftTitles(root) {
     const legend = order.filter(([t]) => color.has(t)).map(([t, n]) => `<button type="button" data-vrpick="${esc(t)}" aria-pressed="${vrPick === t}" style="--vc:${color.get(t)}"><i></i>${esc(t)} ${n}</button>`).join("");
     const bar = order.filter(([t]) => color.has(t)).map(([t, n]) => `<i style="flex:${n};background:${color.get(t)}"></i>`).join("") + (etcN ? `<i class="etc" style="flex:${etcN}"></i>` : "");
     // 시각 위 작은 글씨: 지난 날짜면 날짜, NXT 시간이면 'NXT' (12-23 버튼이 셋이라 날짜를 옆에 두면 폰에서 버튼이 잘림)
-    const tag = [today ? "" : `${d.getMonth() + 1}.${d.getDate()}`, (snap.t >= "08:00" && snap.t < "09:00") || (snap.t > "15:30" && snap.t <= "20:00") ? "NXT" : "", early && num === 2 && prevPx.size ? "전일종가" : ""].filter(Boolean).join(" ");
-    box.innerHTML = `<div class="vr-h"><h3>테마별 실시간 조회순위</h3><span class="vr-t">${tag ? `<b>${tag}</b>` : ""}${snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}`
+    const tag = offFile ? (today ? "휴장" : "") : [today ? "" : `${d.getMonth() + 1}.${d.getDate()}`, (snap.t >= "08:00" && snap.t < "09:00") || (snap.t > "15:30" && snap.t <= "20:00") ? "NXT" : "", early && num === 2 && prevPx.size ? "전일종가" : ""].filter(Boolean).join(" ");
+    box.innerHTML = `<div class="vr-h"><h3>테마별 실시간 조회순위</h3><span class="vr-t">${tag ? `<b>${tag}</b>` : ""}${offFile ? `${+offDay.slice(5, 7)}.${+offDay.slice(8)}` : snap.t}</span>${live ? `<span class="fl-live" title="1분마다 갱신"><i></i></span>` : ""}`
       + `<div class="ix-seg sm vr-seg" role="group" aria-label="숫자 선택">${[[0, "등락률", "등락률"], [2, "주가", "주가"], [1, "거래대금", "<i>거래</i>대금"]].map(([v, t, h]) => `<button type="button" data-vramt="${v}" aria-label="${t}" aria-pressed="${num === v}">${h}</button>`).join("")}</div></div>`
       + `<div class="card vr-c"><ol class="vr-list" style="--vr-rows:${Math.ceil(rows.length / 2)}">${rows.map(cell).join("")}</ol>`
       + `<div class="vr-foot"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div></div></div>`; // 12-07 사용자: 색 막대·범례는 목록 아래로, 범례는 잘리지 않게 줄바꿈 // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
@@ -2059,8 +2066,8 @@ function liftTitles(root) {
     const rows = (cur.s || []).filter((r) => r[1] && !TK_BAD.test(r[1])).sort((x, y) => y[3] - x[3]).slice(0, 10)
       .map(([code, name, rate, amt]) => ({ code, name, rate, amt }));
     if (!rows.length) return null;
-    const close = FLOW.date !== kDay || +cur.t.replace(":", "") >= 1530;
-    const d = `${+FLOW.date.slice(5, 7)}.${+FLOW.date.slice(8)}`;
+    const close = FLOW.date !== kDay || KR_OFF.has(FLOW.date) || +cur.t.replace(":", "") >= 1530;
+    const fDay = krLast(FLOW.date), d = `${+fDay.slice(5, 7)}.${+fDay.slice(8)}`;
     return { rows, when: close ? `${d} 종가 기준` : `${cur.t} 장중 기준` };
   }
   function renderTicker() {
