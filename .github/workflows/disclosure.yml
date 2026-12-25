@@ -70,6 +70,20 @@ jobs:
             echo "DART_API_KEY(Secrets)가 아직 없어 건너뜁니다."; echo "relay=no" >> "$GITHUB_OUTPUT"; exit 0
           fi
           echo "relay=yes" >> "$GITHUB_OUTPUT"
+          # 언론사 RSS 비교 기록(네이버 검색 축소 대비, tools/rssnews.mjs): 옆에서 따로 돌고 화면·텔방에는 안 씀. 실패하거나 늦어도 아래 루프는 그대로
+          mkdir -p /tmp/rss; git fetch -q origin rss-data 2>/dev/null && git show FETCH_HEAD:rss.json > /tmp/rss/rss.json 2>/dev/null || rm -f /tmp/rss/rss.json
+          rsspid=""; rsspush=$(date +%s)
+          rss_step() {
+            cp "$1" /tmp/rss/tg.json && timeout 50 node tools/rssnews.mjs /tmp/rss /tmp/rss/tg.json || { echo "RSS 비교 실패"; return 0; }
+            [ "$2" = 1 ] && rss_push || true
+          }
+          rss_push() (
+            [ -s /tmp/rss/rss.json ] || exit 0
+            rm -rf /tmp/rsspush && mkdir -p /tmp/rsspush && cp /tmp/rss/rss.json /tmp/rsspush/ && cd /tmp/rsspush || exit 0
+            git init -q -b rss-data && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
+              && git add rss.json && git commit -q -m "언론사 RSS 비교 $(date -u +%FT%TZ)" \
+              && timeout 60 git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" rss-data && echo "RSS 비교 올림" || echo "RSS 비교 올리기 실패"
+          )
           end=$(( $(date +%s) + 3000 )); i=0
           while [ "$(date +%s)" -lt "$end" ]; do
             h=$(TZ=Asia/Seoul date +%H); dow=$(TZ=Asia/Seoul date +%u)
@@ -81,6 +95,10 @@ jobs:
             # 실시간 뉴스 속보: 평일 07~20시는 1분마다, 밤·주말은 5분마다 '정말 큰 것만'(tools/tgnews.mjs 가 시간대로 판단)
             if true; then
               node tools/tgnews.mjs --live /tmp/out/tgnews.json /tmp/oldtg.json || cp /tmp/oldtg.json /tmp/out/tgnews.json
+            fi
+            if [ -z "$rsspid" ] || ! kill -0 "$rsspid" 2>/dev/null; then
+              up=0; [ $(( $(date +%s) - rsspush )) -ge 600 ] && { up=1; rsspush=$(date +%s); }
+              cp /tmp/out/tgnews.json /tmp/rss-tg.json; rss_step /tmp/rss-tg.json "$up" & rsspid=$!
             fi
             # 재료 판정 장부: 방금 모은 기사를 가격 보기 전에 판정해 ledger-data 브랜치에 덧붙임(고치지 않음, 해시 사슬).
             #   수집·전송과 따로 놂 — 실패하거나 늦어도 위 동작엔 영향 없음 (tools/ledger.mjs)
@@ -112,6 +130,8 @@ jobs:
             h=$(TZ=Asia/Seoul date +%H); dow=$(TZ=Asia/Seoul date +%u)
             if [ "$dow" -le 5 ] && [ "$h" -ge 7 ] && [ "$h" -lt 20 ]; then sleep 60; else sleep 300; fi
           done
+          [ -n "$rsspid" ] && wait "$rsspid" || true
+          rss_push || true   # 다음 실행이 이어받게 마지막 기록 올림
       - name: 다음 실행 걸기 (이어달리기)
         timeout-minutes: 3
         if: ${{ !cancelled() && steps.run.outputs.relay == 'yes' }}
