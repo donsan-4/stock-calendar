@@ -7,6 +7,7 @@
   const WON = [10000, 30000, 50000, 100000, 300000]; // 만원
   const RELAY = (window.DS_RELAY || "https://donsan-relay.donsan.workers.dev").replace(/\/$/, "");
   const KEEP = 600e3, SHOW = 10, PINS = 4; // 12-24 사용자 "이것도 압축이 중요하다고"
+  const OUT = new Set(["005930", "005935", "000660"]), fit = (c) => !OUT.has(c); // 늘 큰돈이 오가는 삼성전자(우선주까지)와 SK하이닉스는 세 칸 모두에서 뺌(12-25 사용자 "삼전 닉스는 빼고")
   const $ = (id) => document.getElementById(id);
   const get = (k, d) => { try { return localStorage.getItem("tick:" + k) ?? d; } catch { return d; } };
   const set = (k, v) => { try { localStorage.setItem("tick:" + k, v); } catch {} };
@@ -148,7 +149,7 @@
   }
   $("card").ontoggle = () => { drawCard(); if ($("card").open && !rp) loadCards(); };
   $("cardDay").onchange = (e) => { cardDay = e.target.value; drawCard(); };
-  async function loadCards() { try { cards = await (await ask("cards")).json(); } catch { cards ||= {}; return; } draw(); }
+  async function loadCards() { try { cards = Object.fromEntries(Object.entries(await (await ask("cards")).json()).map(([d, L]) => [d, L.filter((x) => fit(x[0]))])); } catch { cards ||= {}; return; } draw(); }
 
   // 일봉(12-25 사용자): 신고가인지 역배열이다 올라오는지 모양으로 봄. 자리마다 색을 칠하던 것은 뺌("그냥 일봉 표기만 하라한거아닌가?"). 양봉 빨강, 음봉 파랑("양봉음봉은 표기해야지"), 오늘 봉은 굵게. 점선은 1년 고점(그림 가까이 있을 때만)
   const NS = "http://www.w3.org/2000/svg";
@@ -222,7 +223,7 @@
     $("list").style.minHeight = rp?.play ? `${(rp.h = Math.max(rp.h, $("list").offsetHeight))}px` : ""; // 재생 중 아래 칸이 들썩이지 않게
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
-    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 최근 10분, 또 터지면 다시 맨 위로). 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 양봉은 빨강, 음봉은 파랑, 오늘 봉은 굵게 그려요. 점선은 1년 고점이에요.";
+    $("foot").textContent += " 삼성전자와 SK하이닉스는 늘 큰돈이 오가서 뺐어요. 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 최근 10분, 또 터지면 다시 맨 위로). 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 양봉은 빨강, 음봉은 파랑, 오늘 봉은 굵게 그려요. 점선은 1년 고점이에요.";
   }
 
   function state() {
@@ -247,10 +248,11 @@
       if (r.status === 401) { set("key", ""); lock("이 링크는 더 이상 안 열려요. 텔레그램으로 받은 가장 최근 링크로 열어 주세요."); return false; }
       if (!r.ok) throw new Error(r.status);
       const j = await r.json();
+      j.ev = j.ev.filter((e) => fit(e[2]));
       if (rp) return true; // 받는 사이 다시보기를 켬
       if (j.day !== day || j.seq < seq) { const again = seq > 0; ev = []; seq = 0; day = j.day; names = null; first = []; hot = null; bars = {}; bursts = newBursts(); if (again) return load(); } // 날이 바뀜
       ev = ev.concat(j.ev).filter((e) => e[0] > j.now - KEEP);
-      ({ st, info, now, end } = j); first = j.first || []; hot = j.hot || null; bars = j.days || {}; if (names) j.ev.forEach((e) => bursts.push(e)); seq = j.seq; got = Date.now(); fails = 0;
+      ({ st, info, now, end } = j); first = (j.first || []).filter((x) => fit(x[0])); hot = j.hot?.filter((x) => fit(x[0])) || null; bars = j.days || {}; if (names) j.ev.forEach((e) => bursts.push(e)); seq = j.seq; got = Date.now(); fails = 0;
       lag = (j.at - j.now) / 1000;
       draw();
     } catch { fails++; }
@@ -293,8 +295,8 @@
       const all = [];
       for (const p of parts) {
         Object.assign(rp.names, p.names); p.est.forEach((c) => rp.est.add(c));
-        if (p.hot) { rp.hot = [...(rp.hot || []), ...p.hot]; Object.assign(bars, p.days); }
-        for (const e of p.ev) all.push([((+e[0].slice(0, 2)) * 3600 + e[0].slice(2, 4) * 60 + +e[0].slice(4)) * 1000, ...e]);
+        if (p.hot) { rp.hot = [...(rp.hot || []), ...p.hot.filter((x) => fit(x[0]))]; Object.assign(bars, p.days); }
+        for (const e of p.ev) if (fit(e[1])) all.push([((+e[0].slice(0, 2)) * 3600 + e[0].slice(2, 4) * 60 + +e[0].slice(4)) * 1000, ...e]);
       }
       rp.ev = all.sort((a, b) => a[0] - b[0]); rp.hot?.sort((a, b) => (a[2] < b[2] ? -1 : 1));
       if (!all.length) throw new Error("empty");
