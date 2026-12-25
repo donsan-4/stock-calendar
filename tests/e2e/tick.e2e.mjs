@@ -72,7 +72,7 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
   assert.equal(await page.textContent("#crit"), "기준: 오늘 500억, +5%, 1초 3억 넘게 산 돈", "처음 값");
   assert.equal(await page.$$eval(".folds details[open]", (x) => x.length), 0, "처음엔 다 접힘"); assert.equal(await page.isVisible("#foot"), false);
   await page.click("#crit"); await page.selectOption("#won", "10000"); assert.deepEqual(await list(page), ["10:04:00 종목일 4억", "09:58:20 종목일 4억"], "잡주는 금액을 낮춰도 안 뜸");
-  await page.selectOption("#amt", "0"); await page.selectOption("#up", "0"); assert.deepEqual(await page.$$eval("#list li", (a) => a.map((x) => x.textContent)), ["10:04:20종목이-2.10%1.5억누적 92억로봇", "10:04:10종목이-2.00%1.2억누적 90억로봇", "10:04:00종목일+5.50%4억누적 812억로봇", "09:58:20종목일+5.00%4억누적 700억로봇"]);
+  await page.selectOption("#amt", "0"); await page.selectOption("#up", "0"); assert.deepEqual(await page.$$eval("#list li", (a) => a.map((x) => x.textContent)), ["10:04:20종목이-2.10%로봇1.5억누적 92억", "10:04:10종목이-2.00%로봇1.2억누적 90억", "10:04:00종목일+5.50%로봇4억누적 812억", "09:58:20종목일+5.00%로봇4억누적 700억"]);
   await page.uncheck("#buy"); assert.equal((await list(page))[0], "10:04:30 종목이 2억", "판 돈까지"); await page.waitForTimeout(1500);
   assert.ok(asked.some((q) => q.includes(`since=${ev.at(-1)[0]}`)), "두 번째부터는 새 것만");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
@@ -87,7 +87,7 @@ test("10초 순위, 첫 돈, 성적표", async () => {
   assert.deepEqual(await ten(page), ["종목일 34억", "종목이 20억"], "새 것부터, 조용하면 지난 것도 남음"); assert.deepEqual(await page.$$eval("main h2", (a) => a.map((x) => x.textContent)), ["테마 단위 돈쏠림", "10초 돈쏠림", "순간 체결대금"], "사용자가 정한 순서");
   assert.match(await page.textContent("#ten li"), /^종목일\+5\.50%34억로봇\d+초 전$/); assert.equal(await page.isVisible("#ten .hot.pop"), true); assert.equal(await page.title(), "종목일 10초 34억");
   assert.equal(await page.textContent("#cardN"), "오늘 10초 15억 넘은 종목 2개");
-  assert.match(await page.textContent("#bursts"), /^로봇34\.2억종목일/, "한 종목만 세게 터져도 테마가 뜸");
+  assert.match(await page.textContent("#bursts"), /^로봇34\.2억(지금|\d\d:\d\d)종목일/, "한 종목만 세게 터져도 테마가 뜸");
   await page.waitForTimeout(3500); assert.equal(await page.$$eval("#bursts .pop", (x) => x.length), 0, "새로 뜰 때만 번쩍임");
   await page.click("#card summary"); await page.waitForSelector("#cardL tr"); // 펼침 알림(toggle)은 누른 뒤 조금 늦게 옴
   const rows = () => page.$$eval("#cardL tr", (a) => a.map((x) => [...x.children].map((y) => y.textContent).join(" ")));
@@ -120,7 +120,7 @@ test("10초 돈쏠림 줄: 또 터지면 맨 위로, 그 10초 움직임, 일봉
   const past = (a, d) => Array.from({ length: 60 }, (_, i) => { const c = a + d * i; return [c - d, c + 20, c - 20, c]; });
   const hot = [["000660", "SK하이닉스", "100425", 5, 200, 9000, 1, 0, null], ["900001", "종목일", "095900", 4, 40, 700, 0.5, 1, [1500, 1600, 1490, 1590]], ["900002", "종목이", "100400", 9, 16, 400, -2.03, 2, [1000, 1200, 990, 1150]], ["900003", "종목삼", "100410", 5, 22, 300, 0.04, -1, null], ["900001", "종목일", "100420", 5.5, 16.1, 812, 1.55, 1, [1500, 1700, 1490, 1690], 3], ["900004", "종목사", "093000", 5, 99, 300, 1, 0, null]];
   const { ctx, page, errors } = await open({ first: FIRST, more: { hot, days: { 900001: [1560, past(1000, 10)], 900002: [4000, past(2000, -15)] } }, shape: { viewport: { width: 360, height: 740 } } });
-  assert.deepEqual(await ten(page), ["종목일 16억+1.6%", "종목삼 22억0.0%", "종목이 16억-2.0%", "종목사 99억+1.0%"], "종목마다 마지막 줄만, 새 것부터");
+  assert.deepEqual(await ten(page), ["종목일 16억+1.6%", "종목삼 22억0.0%", "종목이 16억-2.0%", "종목사 99억"], "종목마다 마지막 줄만, 새 것부터");
   assert.match(await page.textContent("#ten li"), /3번째 \d+초 전$/, "오늘 몇 번째 터졌나");
   assert.deepEqual(await page.$$eval("#ten li", (a) => a.map((x) => [x.classList.contains("sold"), x.querySelector(".cd")?.getAttribute("class")])), [[false, "cd"], [false, undefined], [true, "cd"], [false, undefined]]);
   assert.deepEqual(await page.$$eval("#ten .cd", (a) => a.map((x) => [x.querySelectorAll(".u:not(.now), .d:not(.now)").length, x.querySelectorAll(".now").length, x.querySelectorAll(".top").length])), [[60, 1, 1], [60, 1, 0]], "먼 고점은 점선을 안 그림");
@@ -164,13 +164,13 @@ test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌
   assert.match(await page.textContent("#foot"), /추정/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   // 테마 단위 돈쏠림: 500억, 5% 기준과 상관없이 같은 테마 두 종목이 같이 터진 때
-  await at(sec(10, 19)); assert.equal(await page.textContent("#bursts"), "로봇20.5억로봇가, 로봇나10:15", "테마마다 한 줄");
-  assert.equal(await page.$eval("#bursts .bl", (x) => { const [n, s] = [".bn", ".sub"].map((q) => x.querySelector(q).getBoundingClientRect()); return n.top >= s.bottom - 2 && x.querySelector(".bn").scrollWidth <= x.querySelector(".bn").clientWidth; }), true, "폰에서는 종목 이름이 아랫줄에 다 보임");
+  await at(sec(10, 19)); assert.equal(await page.textContent("#bursts"), "로봇20.5억10:15로봇가로봇나", "테마마다 한 칸"); assert.equal(await page.isVisible("#bursts .bn"), false, "종목은 접어 둠"); await page.click("#who"); assert.equal(await page.isVisible("#bursts .bn"), true);
+  assert.equal(await page.$eval("#bursts .bl", (x) => { const [n, s, w] = [".bn", ".sub", ".bn em"].map((q) => x.querySelector(q).getBoundingClientRect()); return n.top >= s.bottom - 2 && w.right <= x.getBoundingClientRect().right; }), true, "종목 이름이 금액 아래에 다 보임");
   await at(sec(10, 15, 11)); assert.match(await page.textContent("#bursts"), /아직 한 테마/);
   await at(sec(10, 15, 20)); assert.equal(await page.isVisible(".bl.hot"), true); assert.equal(await page.getAttribute("#bursts .bars", "title"), "10분 동안 20.5억"); assert.deepEqual(await page.$$eval("#bursts .bars i", (a) => a.map((x) => x.className)), [...Array(9).fill("zero"), ""], "1분씩 10칸, 마지막이 최근 1분");
   assert.equal(await page.textContent("#idx"), "코스피+1.20%코스닥-0.30%", "그 시각 지수"); assert.equal(await page.isVisible(".bl.pop"), true, "새로 뜨면 번쩍임");
-  await at(sec(11, 30)); assert.equal(await page.textContent("#bursts"), "로봇1위로봇가, 로봇나", "돈이 터진 지 오래돼도 1위 테마는 늘 맨 위"); assert.equal(await page.$$eval("#bursts .bl b, #bursts button", (a) => a.length), 0, "막 터진 게 없으면 금액 없이");
-  await page.click("#sound"); assert.equal(await page.textContent("#sound"), "소리 켜짐");
+  await at(sec(11, 30)); assert.equal(await page.textContent("#bursts"), "로봇1위로봇가로봇나", "돈이 터진 지 오래돼도 1위 테마는 늘 맨 위"); assert.equal(await page.$$eval("#bursts .bl b, #bursts button", (a) => a.length), 0, "막 터진 게 없으면 금액 없이");
+  await page.click("#sound"); assert.equal(await page.getAttribute("#sound", "aria-pressed"), "true"); assert.equal(await page.getAttribute("#sound", "title"), "소리 켜짐");
   await page.click("#replay"); await page.waitForTimeout(500);
   assert.equal(await page.textContent("#state"), "실시간");
   assert.deepEqual(await list(page), ["10:04:00 종목일 4억", "09:58:20 종목일 4억"]);
