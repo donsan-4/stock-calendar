@@ -500,6 +500,12 @@ function premarket() {
   try { vm.runInNewContext(fs.readFileSync(path.join(ROOT, "data/premarket.js"), "utf8"), ctx); } catch (e) { console.log(`장전 시황 읽기 실패: ${e.message}`); }
   return ctx.window.PREMARKET || {};
 }
+// 시황 구조화 결과 다듬기: 테마 이름 있는 것만, 칸마다 짧게, 여덟 개까지(12-25 사용자 "시황을 다각화해서 바라보고 분석하는 그 구조화능력을 바탕으로 종목을 테마로 분류해라")
+export function issuesOf(a) {
+  const cut = (x, n) => (typeof x === "string" ? x.replace(/·/g, ", ").trim().slice(0, n) : "");
+  return (Array.isArray(a) ? a : []).filter((x) => x && typeof x.theme === "string" && x.theme.trim()).slice(0, 8)
+    .map((x) => ({ theme: cut(x.theme, 20), chain: cut(x.chain, 90), ...Object.fromEntries(["geo", "macro", "us", "news", "carry"].map((k) => [k, cut(x[k], 70)]).filter(([, v]) => v)) }));
+}
 export function userExamples(W, day) {
   const out = USER_GROUPS.filter((x) => x.d < day);
   for (const d of Object.keys(W.SECTOR_TODAY || {}).filter((x) => x < day).sort()) {
@@ -578,7 +584,12 @@ async function groupJudge(day, now, src, cache, dry) {
 - 테마 이유는 정책·법안·지정학 사실(policy: 오늘 법안 통과, 규제 완화, 종전 기대 같은 기사 제목)을 먼저 확인해. 예: 美 바이오시밀러 규제완화 법안 상원 통과 → 바이오, 미-이란·러-우 종전 기대 → '전후 재건'(철강, 건설기계, 건설 종목을 한 테마로).
 - infostock(있으면): 증권정보 전문사 인포스탁의 오늘 오전장 특징주(stocks: 종목, 테마, 이유)와 오전 테마 강약(theme). 사람이 시장을 보고 쓴 정답에 가까우니 그 종목의 테마와 재료는 이것을 따르고, 같은 재료로 오른 다른 종목도 그 테마로 묶어.
 - w는 30자 안팎, 네 말로, 가운뎃점 쓰지 말 것.
-JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"groups":[{"name":"테마","w":"이유 한 줄","stocks":["종목",...]}]}`;
+- 답은 두 단계로 적어. 먼저 issues(오늘 시황을 구조화한 것), 그다음 groups(그 이슈로 같이 움직인 종목 묶음).
+  issues: 오늘 오른 테마 하나하나를 '현상'으로 놓고, 그 현상을 둘러싼 요인이 어떻게 작용했는지 큰 틀에서 적어. 요인 칸은 근거가 있는 것만 채우고 없으면 "":
+   geo(지정학, 통상, 정책), macro(금리, 국채금리, 환율, 유가), us(간밤 미장에서 돈이 몰리거나 빠진 섹터), news(국내 뉴스와 재료), carry(어제까지 이어져 온 흐름).
+   chain은 그 요인들이 이 테마 상승으로 이어진 사슬 한 줄(예: "美 대중국 AI칩 수출통제 법안 → 中 희토류 규제 맞대응 우려 → 대체 공급망주").
+  groups: 묶음마다 어느 이슈(issue = issues의 theme)로 묶었는지 적어. 이슈에 못 붙이는 묶음은 만들지 마. 같은 이슈로 같이 움직인 종목끼리 묶어.
+JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"issues":[{"theme":"테마","chain":"사슬 한 줄","geo":"","macro":"","us":"","news":"","carry":""}],"groups":[{"name":"테마","issue":"테마","w":"이유 한 줄","stocks":["종목",...]}]}`;
   // 12-14 하승훈 비교: '전후 재건'(종전 기대)·바이오(美 규제완화 법안) 같은 정책·지정학 재료를 못 봄 → 그날 정책·법안·종전 기사 제목도 같이 줌
   const from = new Date(Date.parse(day + "T00:00:00Z") - 8 * 3600e3).toISOString().slice(0, 16);
   const policy = [];
@@ -590,6 +601,7 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"grou
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   const names = new Set(stocks.map((x) => x.n)), used = new Set();
+  const issues = issuesOf(res?.issues);
   const groups = [];
   for (const g of res?.groups || []) {
     const name = typeof g.name === "string" ? g.name.trim().slice(0, 20) : "";
@@ -610,10 +622,10 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"grou
   for (const g of groups) g.stocks = g.stocks.filter((n) => !(n in out) || out[n] === g.name);
   for (const [n, to] of Object.entries(out)) { const g = to && groups.find((x) => x.name === to); if (g && !g.stocks.includes(n)) g.stocks.push(n); }
   const keep = groups.filter((g) => g.stocks.length >= 2);
-  if (GROUP) { console.log("GROUPJSON " + JSON.stringify({ day, tag: args.filter((a) => /^(own|hsh)$/.test(a)).join("+") || "new", groups: keep, out })); return; }
+  if (GROUP) { console.log("ISSUEJSON " + JSON.stringify({ day, issues })); console.log("WHYJSON " + JSON.stringify({ day, why: Object.fromEntries(keep.flatMap((g) => g.stocks).map((n) => [n, (cache[n]?.title || "").slice(0, 60)]).filter(([, v]) => v)) })); console.log("GROUPJSON " + JSON.stringify({ day, tag: args.filter((a) => /^(own|hsh)$/.test(a)).join("+") || "new", groups: keep, out })); return; }
   if (!keep.length && !Object.keys(out).length) return;
   // 자동 점검(audit) 고침은 묶음을 다시 만들어도 남김(12-15)
-  if (!dry) { const cur = (await ghRead(OUT)) || {}; await ghWrite(OUT, JSON.stringify({ t: now, groups: keep, ...(Object.keys(out).length ? { out } : {}), ...(cur.audit ? { audit: cur.audit } : {}), ...(cur.auditWarn ? { auditWarn: cur.auditWarn } : {}), ...(cur.auditW ? { auditW: cur.auditW } : {}) }), `레이더 재료 묶음 ${day} ${now}`); }
+  if (!dry) { const cur = (await ghRead(OUT)) || {}; await ghWrite(OUT, JSON.stringify({ t: now, groups: keep, ...(issues.length ? { issues } : {}), ...(Object.keys(out).length ? { out } : {}), ...(cur.audit ? { audit: cur.audit } : {}), ...(cur.auditWarn ? { auditWarn: cur.auditWarn } : {}), ...(cur.auditW ? { auditW: cur.auditW } : {}) }), `레이더 재료 묶음 ${day} ${now}`); }
 }
 
 // 묶음만 시험(12-25): node tools/radarnews.mjs group [own] 2026-12-22 2026-12-23 … — 저장해 둔 그날 자료로 묶음과 카드 검사만 돌려 로그에 찍음. 저장·네이버 검색 안 함

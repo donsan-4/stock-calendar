@@ -9,7 +9,7 @@ import { htmlText, parseRss, pickToday, parseRadar } from "../tools/infostock.mj
 import { toKst, findPublished } from "../tools/newsdates.mjs";
 import { parseList } from "../tools/newsrecall.mjs";
 process.env.RADAR_NO_MAIN = "1"; // import 때 수집이 돌지 않게
-const { hubTheme, pick, open, ownFeature, strippable, sure, pickAny, tidyGroups, storyOf, PRESS } = await import("../tools/radarnews.mjs");
+const { hubTheme, pick, open, ownFeature, strippable, sure, pickAny, tidyGroups, storyOf, issuesOf, PRESS } = await import("../tools/radarnews.mjs");
 
 const et = (s) => Date.parse(s); // ISO + 오프셋
 
@@ -319,4 +319,10 @@ test("묶기 전에 읽힐 이야기: 오늘 장전 시황, 앞선 이틀 시황
   assert.deepEqual(s.before.map((x) => x.d), ["2026-12-22"]); // 오늘 뒤 날짜는 안 봄
   assert.equal(s.recent[0].themes[0].stocks[0], "제이에스링크");
   assert.deepEqual(storyOf("2026-12-23", {}, []), { today: { mood: null, news: [] }, before: [], recent: [] });
+});
+
+test("시황 구조화 결과: 테마 없는 줄과 빈 칸은 빼고 짧게", () => {
+  const a = issuesOf([{ theme: "희토류/광물", chain: "美 AI칩 수출통제 법안 → 中 희토류 규제 우려 → 대체 공급망주", geo: "美 매치법", macro: "", us: "희토류주 강세", extra: 1 }, { chain: "테마 없음" }, null]);
+  assert.deepEqual(a, [{ theme: "희토류/광물", chain: "美 AI칩 수출통제 법안 → 中 희토류 규제 우려 → 대체 공급망주", geo: "美 매치법", us: "희토류주 강세" }]);
+  assert.deepEqual(issuesOf("x"), []);
 });
