@@ -140,16 +140,14 @@ button.bl { cursor: pointer; }
 .cols { gap: 14px; margin-top: 0; }
 .bs { margin-bottom: 0; }
 @media (min-width: 860px) { .cols { grid-template: "bs rk" auto "ten rk" auto "folds rk" 1fr / 1fr 1fr; gap: 14px 18px; } .bs { grid-area: bs; } .rk { grid-area: rk; } .ten { grid-area: ten; } .folds { grid-area: folds; } .rk .hd { min-height: 30px; margin-bottom: 5px; } }
-/* 10초 15억을 막 넘은 종목: 색 상자 대신 빨간 점 하나와 금액 색으로만(12-25 사용자 "뭔가 미감상 잘 모르겠어") */
+/* 10초 15억을 막 넘은 종목: 옅은 바탕과 금액 색으로만(12-25 사용자 "뭔가 미감상 잘 모르겠어") */
 #ten li { grid-template-columns: 1fr auto; }
 .rank .more { font-size: 12px; font-weight: 500; color: var(--sub); }
 .rank .more { grid-column: 2 / 4; }
 .rank .hot { background: color-mix(in srgb, var(--up) 4%, var(--card)); }
 .rank .hot .cnt { color: var(--up); }
-.rank .hot .nm::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--up); }
-.rank .pop .nm::before { animation: dot .6s var(--past) ease-in-out 4; }
-@keyframes dot { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--up) 22%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .rank .pop .nm::before { animation: none; } }
+.rank .pop { animation: pop .6s var(--past) ease-in-out 4; } /* 새로 뜬 줄은 잠깐 깜빡임. 점은 뺌(12-25 사용자 "빨간점은 왜붙는거?", "빼자 애매하다") */
+@media (prefers-reduced-motion: reduce) { .rank .pop { animation: none; } }
 .ten .hd { min-height: 26px; margin-bottom: 5px; }
 .rank .empty { padding: 11px 12px; font-size: 13px; }
 /* 라벨은 최소로(12-25 사용자 "라벨이 너무 많아서 좀 난잡한데"): 종목 줄에서 테마는 글씨 없이 이름에 칠한 색 */
@@ -159,7 +157,6 @@ button.bl { cursor: pointer; }
 .rank .cnt em { display: inline-block; margin-left: 5px; font-size: 13px; font-style: normal; font-weight: 600; letter-spacing: 0; }
 .rank .hot.sold { background: color-mix(in srgb, var(--dn) 5%, var(--card)); }
 .rank .hot.sold .cnt { color: var(--dn); }
-.rank .hot.sold .nm::before { background: var(--dn); }
 /* 10초 돈쏠림: 이름 | 일봉 | 금액과 시각 */
 #ten li:not(.empty) { grid-template-columns: minmax(0, 1fr) 72px 88px; gap: 0 6px; }
 #ten .cnt { grid-column: 3; grid-row: 1; }
@@ -252,7 +249,6 @@ button.bl { cursor: pointer; }
 @media (prefers-color-scheme: dark) { .rank .nm > a.hl, .th { --hl: 36%; } .rank .past .nm > a.hl { --hl: 60%; } }
 .th { border-color: transparent; }
 .th i { color: color-mix(in srgb, var(--tc) 40%, var(--ink)); }
-.rank .hot .nm > a { margin-left: 0; }
 #list .nm > a { margin-left: 0; }
 #list li:not(.empty) { column-gap: 4px; }
 #list .acc { margin-left: 3px; }
