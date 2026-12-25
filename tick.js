@@ -164,19 +164,21 @@
     return Object.values(by).filter((x) => x.buy + x.sell).sort((a, b) => b.amt - a.amt).slice(0, TOP);
   }
 
-  // 일봉 자리(12-25 사용자): 신고가면 과열에너지(주황), 역배열이다 올라오면 반등에너지(청록). 최근 한 달 봉은 회색, 오늘 봉만 색. 점선은 1년 고점(그림 가까이 있을 때만)
+  // 일봉 자리(12-25 사용자): 신고가면 과열에너지(주황), 역배열이다 올라오면 반등에너지(청록). 최근 석 달 봉은 회색, 오늘 봉만 색. 점선은 1년 고점(그림 가까이 있을 때만)
   const NS = "http://www.w3.org/2000/svg", KIND = { 1: ["hi", "신고가 자리"], 2: ["re", "반등 자리"], 0: ["mid", ""] };
   function candles([hi, past], today, kind) {
-    const W = 78, H = 34, L = [...past, today], step = (W - 2) / L.length, svg = document.createElementNS(NS, "svg");
+    const W = 72, H = 38, L = [...past, today], step = (W - 5) / past.length, svg = document.createElementNS(NS, "svg");
     let top = Math.max(...L.map((x) => x[1])); const low = Math.min(...L.map((x) => x[2])), line = hi <= top + (top - low) * 0.25;
     if (line) top = Math.max(top, hi);
     const y = (v) => (2 + ((top - v) / (top - low || 1)) * (H - 4)).toFixed(1);
     const path = (d, cls) => { const e = document.createElementNS(NS, "path"); e.setAttribute("d", d); e.setAttribute("class", cls); svg.append(e); };
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", `cd ${KIND[kind][0]}`); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", `최근 한 달 일봉 ${KIND[kind][1]}`.trim());
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", `cd ${KIND[kind][0]}`); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", `최근 석 달 일봉 ${KIND[kind][1]}`.trim());
     if (line) path(`M0 ${y(hi)}H${W}`, "top");
     L.forEach(([o, h, l, c], i) => {
-      const x = 1 + step * (i + 0.5), w = i === past.length ? 2.2 : 1.3, a = +y(Math.max(o, c)), b = Math.max(a + 1, +y(Math.min(o, c)));
-      path(`M${x - 0.4} ${y(h)}h.8V${y(l)}h-.8zM${(x - w).toFixed(1)} ${a}h${2 * w}V${b.toFixed(1)}h${-2 * w}z`, i === past.length ? "now" : c >= o ? "u" : "d");
+      const now = i === past.length, x = now ? W - 2.2 : step * (i + 0.5), w = now ? 2 : Math.min(2, step * 0.36), q = now ? 0.4 : Math.min(0.4, step * 0.14); // 오늘 봉은 색이 보이게 굵게
+      const a = +y(Math.max(o, c)), b = Math.max(a + (now ? 1.6 : 0.6), +y(Math.min(o, c)));
+      const n = (v) => +v.toFixed(2);
+      path(`M${n(x - q)} ${y(h)}h${n(2 * q)}V${y(l)}h${n(-2 * q)}zM${n(x - w)} ${a}h${n(2 * w)}V${b.toFixed(1)}h${n(-2 * w)}z`, now ? "now" : c >= o ? "u" : "d");
     });
     return svg;
   }
@@ -257,7 +259,7 @@
     $("recentN").textContent = L.length ? `방금 들어온 큰돈 ${L.length}번 (마지막 ${L[0][1].slice(0, 2)}:${L[0][1].slice(2, 4)}:${L[0][1].slice(4)})` : "방금 들어온 큰돈";
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
-    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 최근 10분, 또 터지면 다시 맨 위로). 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 한 달 일봉이고 오늘 봉만 색을 칠해요. 1년 고점에 5% 안으로 붙었거나 넘었으면 주황(신고가 자리), 얼마 전까지 역배열이다가 최근 20일 고점을 넘어서면 청록(반등 자리, 1년 고점은 20% 넘게 남은 종목), 나머지는 회색이에요. 점선은 1년 고점이에요.";
+    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 최근 10분, 또 터지면 다시 맨 위로). 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 오늘 봉만 색을 칠해요. 1년 고점에 5% 안으로 붙었거나 넘었으면 주황(신고가 자리), 얼마 전까지 역배열이다가 최근 20일 고점을 넘어서면 청록(반등 자리, 1년 고점은 20% 넘게 남은 종목), 나머지는 회색이에요. 점선은 1년 고점이에요.";
   }
 
   function state() {
