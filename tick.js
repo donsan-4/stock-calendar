@@ -164,7 +164,7 @@
     return Object.values(by).filter((x) => x.buy + x.sell).sort((a, b) => b.amt - a.amt).slice(0, TOP);
   }
 
-  // 일봉(12-25 사용자): 신고가인지 역배열이다 올라오는지 모양으로 봄. 자리마다 색을 칠하던 것은 뺌("그냥 일봉 표기만 하라한거아닌가?"). 최근 석 달 봉은 회색, 오늘 봉은 진하게. 점선은 1년 고점(그림 가까이 있을 때만)
+  // 일봉(12-25 사용자): 신고가인지 역배열이다 올라오는지 모양으로 봄. 자리마다 색을 칠하던 것은 뺌("그냥 일봉 표기만 하라한거아닌가?"). 양봉 빨강, 음봉 파랑("양봉음봉은 표기해야지"), 오늘 봉은 굵게. 점선은 1년 고점(그림 가까이 있을 때만)
   const NS = "http://www.w3.org/2000/svg";
   function candles([hi, past], today) {
     const W = 72, H = 38, L = [...past, today], step = (W - 5) / past.length, svg = document.createElementNS(NS, "svg");
@@ -178,7 +178,7 @@
       const now = i === past.length, x = now ? W - 2.2 : step * (i + 0.5), w = now ? 2 : Math.min(2, step * 0.36), q = now ? 0.4 : Math.min(0.4, step * 0.14); // 오늘 봉은 굵게
       const a = +y(Math.max(o, c)), b = Math.max(a + (now ? 1.6 : 0.6), +y(Math.min(o, c)));
       const n = (v) => +v.toFixed(2);
-      path(`M${n(x - q)} ${y(h)}h${n(2 * q)}V${y(l)}h${n(-2 * q)}zM${n(x - w)} ${a}h${n(2 * w)}V${b.toFixed(1)}h${n(-2 * w)}z`, now ? "now" : c >= o ? "u" : "d");
+      path(`M${n(x - q)} ${y(h)}h${n(2 * q)}V${y(l)}h${n(-2 * q)}zM${n(x - w)} ${a}h${n(2 * w)}V${b.toFixed(1)}h${n(-2 * w)}z`, `${c >= o ? "u" : "d"}${now ? " now" : ""}`);
     });
     return svg;
   }

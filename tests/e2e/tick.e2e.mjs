@@ -130,7 +130,7 @@ test("10초 돈쏠림 줄: 또 터지면 맨 위로, 그 10초 움직임, 일봉
   const { ctx, page, errors } = await open({ first: FIRST, more: { hot, days: { 900001: [1560, past(1000, 10)], 900002: [4000, past(2000, -15)] } }, shape: { viewport: { width: 360, height: 740 } } });
   assert.deepEqual(await ten(page), ["종목일 16억+1.6%", "종목삼 22억0.0%", "종목이 16억-2.0%"], "종목마다 마지막 줄만, 새 것부터, 10분 안");
   assert.deepEqual(await page.$$eval("#ten li", (a) => a.map((x) => [x.classList.contains("sold"), x.querySelector(".cd")?.getAttribute("class")])), [[false, "cd"], [false, undefined], [true, "cd"]]);
-  assert.deepEqual(await page.$$eval("#ten .cd", (a) => a.map((x) => [x.querySelectorAll(".u, .d").length, x.querySelectorAll(".now").length, x.querySelectorAll(".top").length])), [[60, 1, 1], [60, 1, 0]], "먼 고점은 점선을 안 그림");
+  assert.deepEqual(await page.$$eval("#ten .cd", (a) => a.map((x) => [x.querySelectorAll(".u:not(.now), .d:not(.now)").length, x.querySelectorAll(".now").length, x.querySelectorAll(".top").length])), [[60, 1, 1], [60, 1, 0]], "먼 고점은 점선을 안 그림");
   assert.equal(await page.isVisible("#cdH"), true); assert.equal(await page.title(), "종목일 10초 16억");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
   assert.deepEqual(errors, []);
