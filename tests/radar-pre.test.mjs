@@ -55,6 +55,35 @@ describe("테마 합계와 30분 돈 1위", () => {
     assert.deepEqual(T.map((x) => x.name), ["양자암호/보안", "로봇", "우주항공"]);
     assert.deepEqual(T.filter((x) => x.hot30).map((x) => x.name), ["우주항공"]);
   });
+  // 12-25 사용자 "현차 5% 밑으로 간다고 통째로 빼면 어떻게 하냐", "돈들어온건 팩튼데", "마이너스로 가는것만 아니면 내비둬"
+  test("한 번 테마에 센 종목은 5% 아래 대형주가 돼도, 1%대로 식어도 합계에 남음. 마이너스가 되면 빠짐", () => {
+    const first = at("14:00", { 큰차: { rate: 5.5 } });
+    assert.equal(sum(run([first], "14:00"), "로봇"), 12000);
+    const v = (o) => sum(run([first, at("14:30", o)], "14:30"), "로봇");
+    assert.equal(v({ 큰차: { rate: 3, add: 500 } }), 12500);
+    assert.equal(v({ 큰차: { rate: 0.2 }, 로봇나: { rate: 0.5 } }), 12000);
+    assert.equal(v({ 큰차: { rate: -0.3 } }), 5000);
+    assert.equal(v({ 큰차: { rate: 3 }, 로봇나: { rate: -1 } }), 10000);
+  });
+  test("한 번도 5%를 못 간 대형주는 앞 스냅샷이 있어도 안 셈", () => {
+    assert.equal(sum(run([at("14:00", { 큰차: { rate: 3 } }), at("14:30", { 큰차: { rate: 4 } })], "14:30"), "로봇"), 5000);
+  });
+  test("센 종목이 목록에서 사라지면 마지막 대금 그대로 남고, 하루 내내 합계가 줄지 않음", () => {
+    const b = at("14:30"); b.s = b.s.filter((r) => r[1] !== "로봇나");
+    assert.equal(sum(run([at("14:00"), b], "14:30"), "로봇"), 12000);
+    const day = [5.5, 4.4, 3, 5.2, 1, 4.6, 2].map((rate, i) => at(`1${i}:00`.replace("10:", "10:").slice(0, 5), { 큰차: { rate, add: i * 100 }, 로봇가: { add: i * 10 } }));
+    day.forEach((x, i) => { x.t = `${10 + i}:00`; });
+    const seq = day.map((x) => sum(run(day, x.t), "로봇"));
+    assert.deepEqual(seq, [...seq].sort((p, q) => p - q));
+    assert.equal(seq.at(-1), 12000 + 600 + 60);
+  });
+  test("섰던 카드는 대장이 4.5%까지 밀려도 남고, 처음부터 4.9%면 안 섬", () => {
+    const names = (snaps, t) => run(snaps, t).map((x) => x.name);
+    const cool = { 위성가: { rate: 4.9 }, 위성나: { rate: 4.6 } };
+    assert.equal(names([at("14:00"), at("14:30", cool)], "14:30").includes("우주항공"), true);
+    assert.equal(names([at("14:30", cool)], "14:30").includes("우주항공"), false);
+    assert.equal(names([at("14:00"), at("14:30", { 위성가: { rate: 4.2 }, 위성나: { rate: 4 } })], "14:30").includes("우주항공"), false);
+  });
   test("300억 미만이거나 장 마감 뒤엔 표시 없음", () => {
     assert.equal(run([at("13:30"), at("14:00", { 위성가: { add: 200 } })], "14:00").some((x) => x.hot30), false);
     assert.equal(run([at("15:20"), at("15:50", { 위성가: { add: 900 } })], "15:50").some((x) => x.hot30), false);
