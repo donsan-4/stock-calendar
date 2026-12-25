@@ -75,6 +75,7 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
   await page.selectOption("#up", "0");
   assert.deepEqual(await rank(page), ["종목일 4억", "종목이 2.7억"]);
   assert.match(await page.textContent("#rank li:nth-child(2)"), /종목이-2.10%.*로봇.*오늘 95억$/);
+  assert.match(await page.textContent("#rank .at"), /^\d\d:\d\d$/, "마지막으로 큰돈이 들어온 시각");
   assert.equal(await list(page), 4);
   await page.uncheck("#buy");
   assert.deepEqual(await rank(page), ["종목이 4.7억", "종목일 4억"]);
@@ -165,7 +166,7 @@ test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌
   assert.match(await page.textContent("#foot"), /추정/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   // 테마 단위 돈쏠림: 500억, 5% 기준과 상관없이 같은 테마 두 종목이 같이 터진 때
-  assert.equal(await page.textContent("#bursts"), "로봇20.5억로봇가, 로봇나14분 전", "테마마다 한 줄");
+  assert.equal(await page.textContent("#bursts"), "로봇20.5억로봇가, 로봇나10:15", "테마마다 한 줄");
   await at(sec(10, 15, 11)); assert.match(await page.textContent("#bursts"), /아직 한 테마/);
   await at(sec(10, 15, 20)); assert.equal(await page.isVisible(".bl.hot"), true); assert.equal(await page.getAttribute("#bursts .bars", "title"), "10분 동안 20.5억"); assert.deepEqual(await page.$$eval("#bursts .bars i", (a) => a.map((x) => x.className)), [...Array(9).fill("zero"), ""], "1분씩 10칸, 마지막이 최근 1분");
   assert.equal(await page.textContent("#idx"), "코스피+1.20%코스닥-0.30%", "그 시각 지수"); assert.equal(await page.isVisible(".bl.pop"), true, "새로 뜨면 번쩍임");

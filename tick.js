@@ -79,12 +79,12 @@
   function drawBursts() {
     const L = bursts.all.slice().sort((a, b) => b.last - a.last), money = (g) => [...g.st.values()].reduce((a, b) => a + b, 0);
     const thOf = {}, isTh = (th) => (c) => (thOf[c] ??= themeOf(c) || "") === th;
-    const ago = (ms) => (ms <= TickTheme.SPAN ? "지금" : ms < 60e3 ? `${Math.round(ms / 1000)}초 전` : ms < 3600e3 ? `${Math.floor(ms / 60e3)}분 전` : `${Math.floor(ms / 3600e3)}시간 전`);
+    // 시각은 '2분 전' 말고 몇 시 몇 분으로(12-25 사용자 "몇시인지가안나오는데?")
     const line = (g, top) => {
       const age = now - g.last, hot = age <= TickTheme.SPAN, b = el(rp ? "button" : "div", hot || (top && rp?.play && age <= rp.sp * 1500) ? "bl hot" : "bl");
       b.append(tag(g.th, true), el("b", "", won(money(g))), el("span", "bn", [...g.st].sort((x, y) => y[1] - x[1]).map(([c]) => of(c)[0]).join(", ")));
       if (top) b.append(flow(isTh(g.th)));
-      b.append(el("span", "sub", top ? ago(age) : clock(g.at).slice(11, 16)));
+      b.append(el("span", "sub", top && hot && !rp ? "지금" : clock(top ? g.last : g.at).slice(11, 16)));
       if (rp) { b.type = "button"; b.onclick = () => { stop(); seek(Math.ceil(g.at / 1000)); $("rpAt").value = rp.t; scrollTo(0, 0); }; }
       const past = performance.now() - (g.seen ||= performance.now()); // 새로 뜬 줄은 2.4초 번쩍임(그 사이 다시 그려도 이어지게)
       if (hot && past < 2400) { b.classList.add("pop"); b.style.animationDelay = `${-past}ms`; }
@@ -154,13 +154,13 @@
   // 들어온 돈 순(12-24 사용자 "제일 중요한 건 우린 돈을 쫓는다는 거야"). 최근 1분·5분: 받은 체결을 셈. 오늘: 서버가 금액 칸마다 세어 둔 것을 기준에 맞는 칸만 더함
   function ranks() {
     const by = {};
-    const add = (c, buy, sell, amt) => { const x = (by[c] ||= { c, buy: 0, sell: 0, amt: 0 }); x.buy += buy; x.sell += sell; x.amt += amt; };
+    const add = (c, buy, sell, amt) => { const x = (by[c] ||= { c, buy: 0, sell: 0, amt: 0 }); x.buy += buy; x.sell += sell; x.amt += amt; return x; };
     if (f.r === "day") {
       const w = WON.indexOf(f.won) + 1;
       for (const [c, v] of Object.entries(tally)) if (keep(c)) for (const [k, n] of Object.entries(v[4])) {
         if (+k >= w) add(c, n[0], f.buy ? 0 : n[1], n[2] + (f.buy ? 0 : n[3]));
       }
-    } else for (const e of ev) if (!e[6] && e[0] > now - f.r * 60e3 && pass(e)) add(e[2], +(e[4] > 0), +(e[4] < 0), e[5]);
+    } else for (const e of ev) if (!e[6] && e[0] > now - f.r * 60e3 && pass(e)) add(e[2], +(e[4] > 0), +(e[4] < 0), e[5]).at = e[1]; // 마지막으로 큰돈이 들어온 시각
     return Object.values(by).filter((x) => x.buy + x.sell).sort((a, b) => b.amt - a.amt).slice(0, TOP);
   }
 
@@ -203,6 +203,7 @@
     if (x.r && bars[x.c] && x.r[8] && x.r[7] >= 0) li.append(candles(bars[x.c], x.r[8]));
     const more = el("div", "more");
     more.append(th ? tag(th, true) : el("span"));
+    if (x.at) more.append(el("span", "at", at5(x.at)));
     if (!f.buy && !x.r) { const s = el("span"); s.append(el("span", "up", `매수 ${x.buy}`), " ", el("span", "dn", `매도 ${x.sell}`)); more.append(s); }
     more.append(el("span", "", !x.r ? `오늘 ${comma(amt)}억` : age >= 60 || rp ? at5(x.r[2]) : age < 5 ? "방금" : `${age}초 전`));
     li.append(more);
@@ -259,7 +260,7 @@
     $("recentN").textContent = L.length ? `방금 들어온 큰돈 ${L.length}번 (마지막 ${L[0][1].slice(0, 2)}:${L[0][1].slice(2, 4)}:${L[0][1].slice(4)})` : "방금 들어온 큰돈";
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
-    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 최근 10분, 또 터지면 다시 맨 위로). 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 오늘 봉만 색을 칠해요. 1년 고점에 5% 안으로 붙었거나 넘었으면 주황(신고가 자리), 얼마 전까지 역배열이다가 최근 20일 고점을 넘어서면 청록(반등 자리, 1년 고점은 20% 넘게 남은 종목), 나머지는 회색이에요. 점선은 1년 고점이에요.";
+    $("foot").textContent += " 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 최근 10분, 또 터지면 다시 맨 위로). 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 양봉은 빨강, 음봉은 파랑, 오늘 봉은 굵게 그려요. 점선은 1년 고점이에요.";
   }
 
   function state() {
@@ -411,7 +412,7 @@
   opts("amt", [[0, "전체"], [300, "300억"], [500, "500억"], [1000, "1,000억"], [1500, "1,500억"], [2000, "2,000억"]], f.amt);
   opts("up", [[0, "전체"], [5, "+5%"], [8, "+8%"], [15, "+15%"]], f.up);
   opts("won", WON.map((v) => [v, won(v)]), f.won);
-  opts("rpSp", [[30, "1초에 30초"], [60, "1초에 1분"], [300, "1초에 5분"], [900, "1초에 15분"]], 300);
+  opts("rpSp", [[30, "30배속"], [60, "60배속"], [300, "300배속"], [900, "900배속"]], 300);
   $("rpSp").onchange = (e) => { rp.sp = +e.target.value; set("sp", rp.sp); };
   $("buy").checked = f.buy;
   const seg = () => document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.r === f.r)));
