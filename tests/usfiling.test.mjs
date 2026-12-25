@@ -103,6 +103,13 @@ describe("예상치 모으기", () => {
     const t = ["https://finance.yahoo.com/quote/FDX/analysis/", "https://in.investing.com/pro/NYSE:JPM/earnings", "https://stocknear.com/stocks/STZ/forecast", "https://nexqual.com/FDX", "https://api.x.net/api/news/1"], a = "https://www.tradingkey.com/analysis/stocks/us-stocks/262345704-accenture";
     assert.deepEqual(gather({ rev: [...t, a].map((url) => ({ v: 1e9, url })) }, [...t, a]).map((x) => x.u), [a]);
   });
+  test("인도량, 비용 예고 같은 2.02 는 실적 발표로 안 봄", () => {
+    const L = [["10-Q", "2026-10-22"], ["8-K", "2026-10-21"], ["8-K", "2026-10-02"], ["10-Q", "2026-07-23"], ["8-K", "2026-07-22"], ["10-Q", "2026-04-23"], ["8-K", "2026-04-22"], ["10-K", "2026-01-29"], ["8-K", "2026-01-28"], ["8-K", "2026-01-02"]];
+    const mk = (A) => ({ form: A.map((x) => x[0]), items: A.map((x) => (x[0] === "8-K" ? "2.02,9.01" : "")), acceptanceDateTime: A.map((x) => `${x[1]}T21:00:00Z`) }), d = (t) => new Date(t).toISOString().slice(0, 10);
+    assert.deepEqual([d(guessNext(mk(L)).last), d(guessNext(mk(L)).next)], ["2026-10-21", "2027-01-27"]);
+    assert.equal(d(guessNext(mk([["8-K", "2027-01-02"], ...L])).next), "2027-01-27"); // 인도량이 새로 떠도 그대로
+    assert.equal(d(guessNext(mk([["8-K", "2027-01-27"], ["8-K", "2027-01-02"], ...L])).last), "2027-01-27"); // 연간 보고서가 아직 없어도 새 발표로
+  });
   test("1년 전 짝이 없으면 석 달 뒤로 어림", () => assert.equal(guessNext({ form: ["8-K"], items: ["2.02"], acceptanceDateTime: ["2026-10-20T20:00:00Z"] }).next, Date.parse("2027-01-19T20:00:00Z")));
   const u = ["https://www.a.com/1", "https://b.com/2", "https://c.com/3", "https://m.a.com/4"];
   test("검색 결과에 있던 주소만, 매체마다 한 줄, 앞서 모은 것과 합침", () => {
