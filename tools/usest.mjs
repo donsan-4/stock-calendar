@@ -18,15 +18,17 @@ export function guessNext(recent) {
   const T = (recent?.form || []).map((f, i) => (f === "8-K" && /2\.02/.test(recent.items?.[i] || "") ? Date.parse(recent.acceptanceDateTime[i]) : 0)).filter(Boolean).sort((a, b) => b - a);
   if (!T.length) return null;
   const c = T.map((t) => t + 364 * DAY).filter((t) => t > T[0] + 55 * DAY && t < T[0] + 130 * DAY).sort((a, b) => a - b);
-  return { last: T[0], next: c[0] || null };
+  return { last: T[0], next: c[0] || T[0] + 91 * DAY }; // 상장 첫해나 결산 달을 바꾼 회사는 1년 전 짝이 없어 석 달 뒤로 어림(기사에서 발표일이 나오면 고침)
 }
 export const due = (c, e, tr, now) => !!c?.next && now > c.next - 5 * DAY && now < c.next + 7 * DAY && !(e?.at > c.last && now - e.at < 20 * DAY && e.list?.length >= ENOUGH)
   && !(tr?.next === c.next && (tr.n >= 3 || now - tr.at < 20 * 36e5));
 
+// 기사만. 시세 사이트의 예상치 표 화면은 안 씀
+const TABLE = /\/\/api\.|\/quote\/|\/pro\/|\/stocks?\/[^/]+(\/(earnings|forecast|estimates|analysis))?\/?$|\/earnings\/reports\/|\/\/[^/]+\/[A-Z.]{1,6}\/?$/;
 // 답에서 검색 결과에 실제로 있던 주소의 값만, 매체마다 한 줄로 묶음. 앞서 모은 목록(old)과도 합침(새 값이 먼저)
 export function gather(j, urls, old = []) {
   const M = new Map(), put = (u, k, v) => { const h = host(u); if (!h) return; const x = M.get(h) || { u }; if (x[k] == null) x[k] = v; M.set(h, x); };
-  const ok = (x) => typeof x?.v === "number" && Number.isFinite(x.v) && urls.includes(x.url);
+  const ok = (x) => typeof x?.v === "number" && Number.isFinite(x.v) && urls.includes(x.url) && !TABLE.test(x.url.split(/[?#]/)[0]);
   for (const x of Array.isArray(j?.rev) ? j.rev : []) if (ok(x) && x.v > 1e6) put(x.url, "v", Math.round(x.v));
   for (const x of Array.isArray(j?.eps) ? j.eps : []) if (ok(x) && x.v !== 0 && Math.abs(x.v) < 1000) put(x.url, "e", Math.round(x.v * 100) / 100);
   for (const x of old) { const h = host(x.u); if (h && !M.has(h)) M.set(h, x); }
@@ -34,7 +36,7 @@ export function gather(j, urls, old = []) {
 }
 export const SYS = [
   "미국 상장사의 다음 분기 실적 발표를 앞두고, 웹 검색으로 기사에 나온 시장 예상치(애널리스트 평균, consensus)를 찾아 JSON으로만 답한다.",
-  "아직 발표하지 않은 바로 그 분기의 예상치만. 지난 분기 예상치, 회사가 직접 낸 전망(guidance), 한 증권사나 기사 필자 혼자의 추정은 넣지 않는다.",
+  "아직 발표하지 않은 바로 그 분기의 예상치만. 지난 분기 예상치, 회사가 직접 낸 전망(guidance), 한 증권사나 기사 필자 혼자의 추정은 넣지 않는다. 뉴스 기사만 쓰고, 시세 사이트의 종목별 예상치 표 화면은 쓰지 않는다.",
   "검색은 영어로 말을 바꿔 두세 번: '<회사> earnings preview analysts expect revenue EPS <발표 달>', '<회사> <분기> consensus estimate revenue'. 숫자가 보이는 매체를 되도록 많이(다섯 곳까지) 모은다. 서로 값이 조금 달라도 다 적는다.",
   "rev: 분기 매출 예상(달러 단위 온전한 수, 예: $62.0 billion → 62000000000). eps: 조정(adjusted, non-GAAP) 희석 주당순이익 예상(달러).",
   "서로 다른 매체의 기사마다 한 줄씩, url은 검색 결과에 나온 주소 그대로. 짐작하거나 계산하지 말고 기사에 적힌 숫자만. 못 찾으면 빈 배열.",
@@ -58,7 +60,7 @@ async function main(out, old, mcapF, viewF) {
   if (S.day?.d !== today) S.day = { d: today, n: 0 };
   // 발표일 어림: 한 번에 15곳씩, 회사마다 5일에 한 번
   for (const [cik, s] of [...U].filter(([, s]) => !(now - S.chk[s]?.at < 5 * DAY)).slice(0, CHECK)) {
-    try { const j = await get(`https://data.sec.gov/submissions/CIK${cik}.json`), g = guessNext(j.filings?.recent); S.chk[s] = { at: now, n: j.name, ...(g || {}) }; ch++; } catch (e) { console.warn(`[미장 예상치] ${s} ${e.message}`); if (/HTTP 4(03|29)/.test(e.message)) break; }
+    try { const j = await get(`https://data.sec.gov/submissions/CIK${cik}.json`), g = guessNext(j.filings?.recent); const p = S.chk[s]; S.chk[s] = { at: now, n: j.name, ...(g || {}), ...(p?.fx && p.last === g?.last ? { next: p.next, fx: 1 } : {}) }; ch++; } catch (e) { console.warn(`[미장 예상치] ${s} ${e.message}`); if (/HTTP 4(03|29)/.test(e.message)) break; }
   }
   const D = [...U.values()].filter((s) => due(S.chk[s], S.est[s], S.tr[s], now)).sort((a, b) => (mcap.mc?.[b] || 0) - (mcap.mc?.[a] || 0)).slice(0, Math.min(ASK, DAILY - S.day.n)); // 큰 회사부터
   for (const s of D) {
@@ -66,7 +68,7 @@ async function main(out, old, mcapF, viewF) {
     S.tr[s] = { ...t, n: t.n + 1, at: now }; S.day.n++; ch++;
     const old = S.est[s]?.at > c.last ? S.est[s].list || [] : [];
     if (r?.list.length) S.est[s] = { at: now, list: gather(null, [], [...r.list, ...old]) };
-    else if (r?.date && r.date > c.next + 5 * DAY && r.date < c.next + 40 * DAY) { S.chk[s] = { ...c, next: r.date }; } // 발표가 어림보다 늦으면 그 날짜로
+    else if (r?.date && r.date > c.next + 5 * DAY && r.date < c.next + 40 * DAY) { S.chk[s] = { ...c, next: r.date, fx: 1 }; } // 발표가 어림보다 늦으면 그 날짜로
     console.log(`[미장 예상치] ${s} ${S.est[s]?.list?.length ? S.est[s].list.map((x) => `${host(x.u)} ${x.v ? `${(x.v / 1e8).toFixed(1)}억` : ""} ${x.e ?? ""}`).join(", ") : "못 찾음"}`);
   }
   for (const k of Object.keys(S.est)) if (now - S.est[k].at > 40 * DAY) delete S.est[k];

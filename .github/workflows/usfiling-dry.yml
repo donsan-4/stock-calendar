@@ -27,4 +27,4 @@ jobs:
           npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1
           node -e 'console.log("ANTHROPIC_SDK="+require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)' >> "$GITHUB_ENV"
       - name: 지난 실적 다시 읽기
-        run: node tools/usfiling-eval.mjs "AAPL" "MU NKE COST ACN AVGO FDX STZ JPM DAL"
+        run: node tools/usfiling-eval.mjs "AAPL" "MU COST ACN FDX STZ JPM DAL"

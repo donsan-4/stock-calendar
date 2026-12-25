@@ -55,12 +55,12 @@ describe("글", () => {
     const e = story("MU", { ...f, ni: { v: 47.21e9, y: 5.24e9 } }, null, E).er;
     assert.deepEqual(e.bars.map((b) => [b[0], b[1]]), [["1년 전", "136억"], ["예상", "620억"], ["이번", "636억"], ["다음 전망", "665억~695억"]]);
     assert.deepEqual(e.etc, [["순이익", "472억", "1년 전 52.4억"], ["주당순이익", "39.93달러", "예상 38.30달러"]]);
-    assert.deepEqual(e.es, [["CNBC", "621억"], ["야후파이낸스", "619억"], ["b", "620억"]]);
+    assert.deepEqual(e.es, [["621억", "CNBC"], ["619억", "야후파이낸스"], ["620억", "b"]]);
     assert.deepEqual([e.p, e.d, e.kr], ["2027 회계연도 1분기", 2.6, ["SK하이닉스", "삼성전자"]]);
   });
   test("한 곳뿐이면 제목은 1년 전과 비교하고 매체를 밝힘", () => {
     const s = story("MU", f, null, estView({ list: [{ u: "https://www.cnbc.com/1", v: 62e9 }] }));
-    assert.match(s.t, /1년 전보다 \+366%$/); assert.match(s.body, /CNBC 기사에 나온 예상치\(620억 달러\)보다 2\.6% 많습니다/); assert.deepEqual(s.er.es, [["CNBC", "620억"]]);
+    assert.match(s.t, /1년 전보다 \+366%$/); assert.match(s.body, /CNBC 기사에 나온 예상치\(620억 달러\)보다 2\.6% 많습니다/); assert.deepEqual(s.er.es, [["620억", "CNBC"]]);
   });
   test("둘뿐인데 크게 다르면 안 씀", () => assert.equal(estView({ list: [{ u: "https://a.com/1", v: 62e9 }, { u: "https://b.com/1", v: 41e9 }] }), null));
   test("예상치가 없으면 1년 전과 비교", () => assert.equal(story("MU", f, null, null).t, "마이크론 매출 636억 달러, 1년 전보다 +366%"));
@@ -99,6 +99,11 @@ describe("언제, 어느 공시", () => {
   test("지난 분기 예상치는 안 씀", () => { assert.equal(fresh({ at: 0 }, 30 * 864e5), null); assert.ok(fresh({ at: 864e5 }, 5 * 864e5)); });
 });
 describe("예상치 모으기", () => {
+  test("시세 사이트의 표 화면은 안 씀", () => {
+    const t = ["https://finance.yahoo.com/quote/FDX/analysis/", "https://in.investing.com/pro/NYSE:JPM/earnings", "https://stocknear.com/stocks/STZ/forecast", "https://nexqual.com/FDX", "https://api.x.net/api/news/1"], a = "https://www.tradingkey.com/analysis/stocks/us-stocks/262345704-accenture";
+    assert.deepEqual(gather({ rev: [...t, a].map((url) => ({ v: 1e9, url })) }, [...t, a]).map((x) => x.u), [a]);
+  });
+  test("1년 전 짝이 없으면 석 달 뒤로 어림", () => assert.equal(guessNext({ form: ["8-K"], items: ["2.02"], acceptanceDateTime: ["2026-10-20T20:00:00Z"] }).next, Date.parse("2027-01-19T20:00:00Z")));
   const u = ["https://www.a.com/1", "https://b.com/2", "https://c.com/3", "https://m.a.com/4"];
   test("검색 결과에 있던 주소만, 매체마다 한 줄, 앞서 모은 것과 합침", () => {
     const j = { rev: [{ v: 62e9, url: u[0] }, { v: 61e9, url: u[3] }, { v: 62e9, url: "https://x.com/9" }, { v: 50, url: u[2] }], eps: [{ v: 38.3, url: u[0] }, { v: 38, url: u[1] }] };

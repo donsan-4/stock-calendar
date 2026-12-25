@@ -138,7 +138,7 @@ export const krOf = (sym) => KR.find(([l]) => l.includes(sym))?.[1] || [];
 const bare = (s) => s.replace(/ 달러$/, "");
 // 발표 전 예상치 목록(tools/usest.mjs) → 화면에 쓸 값. 가운데 값에서 크게 벗어난 것(다른 분기, 단위 틀림)은 뺌. 둘뿐인데 크게 다르면 어느 쪽인지 몰라 둘 다 뺌
 export const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, "").split(".").slice(-2).join("."); } catch { return ""; } };
-const OUT = { "reuters.com": "로이터", "cnbc.com": "CNBC", "bloomberg.com": "블룸버그", "marketwatch.com": "마켓워치", "barrons.com": "배런스", "wsj.com": "WSJ", "yahoo.com": "야후파이낸스", "investing.com": "인베스팅닷컴", "nasdaq.com": "나스닥닷컴", "zacks.com": "잭스", "seekingalpha.com": "시킹알파", "investors.com": "IBD", "fool.com": "모틀리풀", "benzinga.com": "벤징가", "tipranks.com": "팁랭크스", "kiplinger.com": "키플링어", "investopedia.com": "인베스토피디아", "marketbeat.com": "마켓비트", "forbes.com": "포브스", "cnn.com": "CNN", "thestreet.com": "더스트리트", "businesswire.com": "비즈니스와이어" };
+const OUT = { "reuters.com": "로이터", "cnbc.com": "CNBC", "bloomberg.com": "블룸버그", "marketwatch.com": "마켓워치", "barrons.com": "배런스", "wsj.com": "WSJ", "yahoo.com": "야후파이낸스", "investing.com": "인베스팅닷컴", "nasdaq.com": "나스닥닷컴", "zacks.com": "잭스", "seekingalpha.com": "시킹알파", "investors.com": "IBD", "fool.com": "모틀리풀", "benzinga.com": "벤징가", "tipranks.com": "팁랭크스", "kiplinger.com": "키플링어", "investopedia.com": "인베스토피디아", "marketbeat.com": "마켓비트", "tradingview.com": "트레이딩뷰", "alphastreet.com": "알파스트리트", "tradingkey.com": "트레이딩키", "forbes.com": "포브스", "cnn.com": "CNN", "thestreet.com": "더스트리트", "businesswire.com": "비즈니스와이어" };
 const outlet = (u) => OUT[host(u)] || host(u).split(".")[0];
 const mid = (a) => { const s = [...a].sort((x, y) => x - y), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 export function estView(e) {
@@ -157,8 +157,11 @@ export function chart(sym, f, { nq = null, fy = null, er = null, d = null, est =
   if (f.eps) etc.push(["주당순이익", `${f.eps.v.toFixed(2)}달러`, f.eps.adj && est?.eps != null ? `예상 ${est.eps.toFixed(2)}달러` : ""]);
   if (fy && !nq) etc.push(["한 해 매출 전망", bare(span(fy)), ""]);
   // 예상치를 매체마다 그대로(12-25 사용자 "다 리스트업"). 매출 예상이 없으면 주당순이익 예상으로
-  const es = er && byRev ? est.rl.map((x) => [x.o, m(x.v)]) : f.eps?.adj && est?.el?.length ? est.el.map((x) => [x.o, `${x.v.toFixed(2)}달러`]) : [];
-  return { ...(es.length ? { es: es.slice(0, 5) } : {}), p: f.period, k: byRev ? "매출" : "순이익", ...(d != null ? { d } : {}), bars, etc, kr: krOf(sym) };
+  // 같은 값은 묶음: [[값, "매체, 매체"]]
+  const V = new Map(), rows = er && byRev ? est.rl.map((x) => [m(x.v), x.o]) : f.eps?.adj && est?.el?.length ? est.el.map((x) => [`${x.v.toFixed(2)}달러`, x.o]) : [];
+  for (const [v, o] of rows.slice(0, 6)) V.set(v, [...(V.get(v) || []), o]);
+  const es = [...V].map(([v, o]) => [v, o.join(", ")]);
+  return { ...(es.length ? { es } : {}), p: f.period, k: byRev ? "매출" : "순이익", ...(d != null ? { d } : {}), bars, etc, kr: krOf(sym) };
 }
 export function story(sym, f, prev, est) {
   if (!f || f.cur !== "USD") return null;

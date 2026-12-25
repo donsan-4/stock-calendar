@@ -150,7 +150,7 @@
     const mx = Math.max(...e.bars.map((b) => b[2]), 1);
     const bars = e.bars.map(([n, t, v, k]) => `<div class="er-r er-${esc(k)}"><span>${esc(n)}</span><i><em style="width:${Math.max(2, (v / mx) * 100).toFixed(1)}%"></em></i><b>${esc(t)}</b></div>`).join("");
     const etc = e.etc.map(([n, v, c]) => `<span>${esc(n)} <b>${esc(v)}</b>${c ? ` <small>${esc(c)}</small>` : ""}</span>`).join("");
-    return `<div class="er"><p class="er-c">${esc([e.p, e.k].filter(Boolean).join(" "))} <small>(달러)</small></p>${bars}${e.es?.length ? `<p class="er-s">발표 전 예상 ${e.es.map(([n, v]) => `<span>${esc(n)} <b>${esc(v)}</b></span>`).join("")}</p>` : ""}${etc ? `<p class="er-e">${etc}</p>` : ""}${e.kr?.length ? `<p class="er-k">관련 국장 <b>${esc(e.kr.join(", "))}</b></p>` : ""}</div>`;
+    return `<div class="er"><p class="er-c">${esc([e.p, e.k].filter(Boolean).join(" "))} <small>(달러)</small></p>${bars}${e.es?.length ? `<p class="er-s">발표 전 예상 ${e.es.map(([v, n]) => `<span><b>${esc(v)}</b> ${esc(n)}</span>`).join("")}</p>` : ""}${etc ? `<p class="er-e">${etc}</p>` : ""}${e.kr?.length ? `<p class="er-k">관련 국장 <b>${esc(e.kr.join(", "))}</b></p>` : ""}</div>`;
   }
   function renderFlash(FL0, D) {
     const FL = FL0.map((x) => ({ ...x, tm: flTime(x, D) })).sort((a, b) => b.tm - a.tm);
