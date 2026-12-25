@@ -125,12 +125,12 @@ test("성적표는 두 번 뜬 종목을 한 번만 셈", async () => {
 });
 
 test("10초 돈쏠림 줄: 또 터지면 맨 위로, 그 10초 움직임, 일봉 자리", async () => {
-  const past = (a, d) => Array.from({ length: 22 }, (_, i) => { const c = a + d * i; return [c - d, c + 20, c - 20, c]; });
+  const past = (a, d) => Array.from({ length: 60 }, (_, i) => { const c = a + d * i; return [c - d, c + 20, c - 20, c]; });
   const hot = [["900001", "종목일", "095900", 4, 40, 700, 0.5, 1, [1500, 1600, 1490, 1590]], ["900002", "종목이", "100400", 9, 16, 400, -2.03, 2, [1000, 1200, 990, 1150]], ["900003", "종목삼", "100410", 5, 22, 300, 0.04, -1, null], ["900001", "종목일", "100420", 5.5, 16.1, 812, 1.55, 1, [1500, 1700, 1490, 1690]], ["900004", "종목사", "093000", 5, 99, 300, 1, 0, null]];
-  const { ctx, page, errors } = await open({ first: FIRST, more: { hot, days: { 900001: [1560, past(1000, 25)], 900002: [4000, past(2000, -45)] } }, shape: { viewport: { width: 360, height: 740 } } });
+  const { ctx, page, errors } = await open({ first: FIRST, more: { hot, days: { 900001: [1560, past(1000, 10)], 900002: [4000, past(2000, -15)] } }, shape: { viewport: { width: 360, height: 740 } } });
   assert.deepEqual(await ten(page), ["종목일 16억+1.6%", "종목삼 22억0.0%", "종목이 16억-2.0%"], "종목마다 마지막 줄만, 새 것부터, 10분 안");
   assert.deepEqual(await page.$$eval("#ten li", (a) => a.map((x) => [x.classList.contains("sold"), x.querySelector(".cd")?.getAttribute("class")])), [[false, "cd hi"], [false, undefined], [true, "cd re"]]);
-  assert.deepEqual(await page.$$eval("#ten .cd", (a) => a.map((x) => [x.querySelectorAll(".u, .d").length, x.querySelectorAll(".now").length, x.querySelectorAll(".top").length])), [[22, 1, 1], [22, 1, 0]], "먼 고점은 점선을 안 그림");
+  assert.deepEqual(await page.$$eval("#ten .cd", (a) => a.map((x) => [x.querySelectorAll(".u, .d").length, x.querySelectorAll(".now").length, x.querySelectorAll(".top").length])), [[60, 1, 1], [60, 1, 0]], "먼 고점은 점선을 안 그림");
   assert.equal(await page.isVisible("#cdH"), true); assert.equal(await page.title(), "종목일 10초 16억");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
   assert.deepEqual(errors, []);
