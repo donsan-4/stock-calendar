@@ -147,6 +147,7 @@ test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌
   assert.equal(await page.textContent("#state"), "12월 24일 다시보기");
   assert.equal(await page.textContent("#rpPlay"), "■", "열면 바로 재생");
   assert.equal(await page.$eval("#rpSp", (x) => x.selectedOptions[0].textContent), "3분 만에 보기");
+  assert.deepEqual(await page.$$eval("#rpSp option", (x) => x.map((o) => o.textContent)), ["1분 만에 보기", "3분 만에 보기", "5분 만에 보기", "10분 만에 보기", "실제 속도"]);
   await page.waitForTimeout(1500);
   assert.notEqual(await page.textContent("#rpT"), "09:10", "시각이 흐름");
   assert.deepEqual(await at(sec(9, 11)), [], "대금이 아직 300억");
