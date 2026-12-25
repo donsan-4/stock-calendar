@@ -7,7 +7,7 @@
   const WON = [10000, 30000, 50000, 100000, 300000]; // 만원
   const RELAY = (window.DS_RELAY || "https://donsan-relay.donsan.workers.dev").replace(/\/$/, "");
   const KEEP = 600e3, SHOW = 10, PINS = 4; // 12-24 사용자 "이것도 압축이 중요하다고"
-  const OUT = new Set(["005930", "005935", "000660"]), fit = (c) => !OUT.has(c); // 늘 큰돈이 오가는 삼성전자(우선주까지)와 SK하이닉스는 세 칸 모두에서 뺌(12-25 사용자 "삼전 닉스는 빼고")
+  const OUT = new Set(["005930", "005935", "000660"]), OUTN = /^(삼성전자우?|SK하이닉스)$/, fit = (c) => !OUT.has(c); // 늘 큰돈이 오가는 삼성전자(우선주까지)와 SK하이닉스는 세 칸 모두에서 뺌(12-25 사용자 "삼전 닉스는 빼고")
   const $ = (id) => document.getElementById(id);
   const get = (k, d) => { try { return localStorage.getItem("tick:" + k) ?? d; } catch { return d; } };
   const set = (k, v) => { try { localStorage.setItem("tick:" + k, v); } catch {} };
@@ -38,7 +38,7 @@
   const nowHm = () => clock(now).slice(11, 16);
   const themeOf = (c, at = now) => (names && now ? names.of(of(c)[0], clock(at).slice(11, 16)) : null);
   const newBursts = () => new TickTheme.Bursts((c, at) => themeOf(c, at), (e) => e[7] >= 2); // 빨리 눈치채려고 위 기준(500억, 5%)을 기다리지 않음. 2% = 주도테마에 끼는 하한
-  let bursts = newBursts();
+  let bursts = newBursts(), mark = {}; // mark = 새로 뜬 때와 소리 낸 것
   const rebursts = () => { if (rp) { if (rp.ev.length) { const t = rp.t; rp.t = 0; seek(t); } } else { bursts = newBursts(); ev.forEach((e) => bursts.push(e)); } };
   // 테마 이름표. 순위 = 그 시각 실시간 주도테마 순위(네 번째까지만)
   function tag(th, rank) {
@@ -77,25 +77,36 @@
 
   // 테마 단위 돈쏠림: 종목 목록을 거드는 칸이라 테마마다 한 줄(12-25 사용자 "최대한 짧고 컴팩트하게"). 다시보기에선 누르면 그때로 감
   function drawBursts() {
-    const L = bursts.all.slice().sort((a, b) => b.last - a.last), money = (g) => [...g.st.values()].reduce((a, b) => a + b, 0);
+    const t0 = nowSec(), L = TickTheme.mix(bursts.all, hots().filter((r) => !(r[6] <= -0.05) && secs(r[2]) <= t0).map((r) => { const at = (Math.floor(now / 1000) - t0 + secs(r[2])) * 1000; /* 초로 맞춰야 다시 그려도 같은 줄로 봄 */ return { at, code: r[0], th: themeOf(r[0], at), man: r[4] * 1e4 }; }).filter((s) => s.th), ev, themeOf) // 밀리면서 터진 10초(파랑)는 산 돈이 아니라서 뺌
+      .sort((a, b) => b.last - a.last), money = (g) => [...g.st.values()].reduce((a, b) => a + b, 0);
     const thOf = {}, isTh = (th) => (c) => (thOf[c] ??= themeOf(c) || "") === th;
     // 시각은 '2분 전' 말고 몇 시 몇 분으로(12-25 사용자 "몇시인지가안나오는데?")
     const line = (g, top) => {
-      const age = now - g.last, hot = age <= TickTheme.SPAN, b = el(rp ? "button" : "div", hot || (top && rp?.play && age <= rp.sp * 1500) ? "bl hot" : "bl");
-      b.append(tag(g.th, true), el("b", "", won(money(g))), el("span", "bn", [...g.st].sort((x, y) => y[1] - x[1]).map(([c]) => of(c)[0]).join(", ")));
+      const age = now - g.last, hot = age <= TickTheme.SPAN, b = el(rp && g.st.size ? "button" : "div", hot || (top && rp?.play && age <= rp.sp * 1500) ? "bl hot" : "bl");
+      // 종목: 지금 터진 것은 진하게, 그 뒤에 그 테마를 끌고 가는 종목(실시간 주도테마 카드 순서)
+      const on = [...g.st].sort((x, y) => y[1] - x[1]).map(([c]) => of(c)[0]), more = top ? names.who(g.th, nowHm()).filter((n) => !on.includes(n) && !OUTN.test(n)).slice(0, Math.max(0, 4 - on.length)) : [], bn = el("span", "bn");
+      if (on.length) bn.append(el("em", "", on.join(", ")));
+      if (more.length) bn.append(`${on.length ? ", " : ""}${more.join(", ")}`);
+      b.append(tag(g.th, true)); if (on.length) b.append(el("b", "", won(money(g))));
+      b.append(bn);
       if (top) b.append(flow(isTh(g.th)));
-      b.append(el("span", "sub", top && hot && !rp ? "지금" : clock(top ? g.last : g.at).slice(11, 16)));
+      b.append(el("span", "sub", !on.length ? "" : top && hot && !rp ? "지금" : clock(top ? g.last : g.at).slice(11, 16)));
+      if (!on.length) return b;
       if (rp) { b.type = "button"; b.onclick = () => { stop(); seek(Math.ceil(g.at / 1000)); $("rpAt").value = pos(rp.t); scrollTo(0, 0); }; }
-      const past = performance.now() - (g.seen ||= performance.now()); // 새로 뜬 줄은 2.4초 번쩍임(그 사이 다시 그려도 이어지게)
+      const past = performance.now() - (mark["s" + g.th + g.at] ||= performance.now()); // 새로 뜬 줄은 2.4초 번쩍임(그 사이 다시 그려도 이어지게)
       if (hot && past < 2400) { b.classList.add("pop"); b.style.animationDelay = `${-past}ms`; }
       return b;
     };
-    const top = L.filter((g, i) => L.findIndex((x) => x.th === g.th) === i && (!i || now - g.last <= KEEP)).slice(0, 3), old = L.filter((g) => !top.includes(g)); // 테마마다 가장 최근 것 하나씩, 최근 10분 안에서 세 줄까지
-    const no = (g) => names?.no(g.th, nowHm()) || 99;
-    top.sort((a, b) => no(a) - no(b)); // 주도 1위가 맨 위(12-25 사용자 "돈쏠림 1위면 맨위여야지"). 순위 밖은 아래에 최근 순
+    // 1위 테마는 돈이 막 터지지 않았어도 늘 맨 위에(12-25 사용자 "시황을 보고 테마가 로봇인걸 인지, 그다음 종목 … 로봇이 빠지면 어떡함"). 그 밑은 최근 10분 안에 터진 테마, 모두 세 줄까지
+    const no = (g) => names?.no(g.th, nowHm()) || 99, first1 = names && now ? names.themes(nowHm())[0] : null;
+    const top = L.filter((g, i) => (now - g.last <= KEEP || (!i && !first1)) && L.findIndex((x) => x.th === g.th) === i), lead = first1 && (top.find((g) => g.th === first1) || { th: first1, at: 0, last: 0, st: new Map() });
+    if (lead) { const i = top.indexOf(lead); if (i >= 0) top.splice(i, 1); top.unshift(lead); }
+    top.length = Math.min(top.length, 3);
+    const old = L.filter((g) => !top.includes(g));
+    top.sort((a, b) => no(a) - no(b)); // 주도테마 순위대로(12-25 사용자 "돈쏠림 1위면 맨위여야지"). 순위 밖은 아래에 최근 순
     const hotG = L.find((g) => now - g.last <= TickTheme.SPAN);
     document.title = hotG && !rp ? `${hotG.th} ${won(money(hotG))} 들어옴` : "순간 돈쏠림";
-    if (L.some((g) => !g.rung && (g.rung = true) && now - g.at <= TickTheme.SPAN) && (!rp || rp.play)) ding();
+    if (L.filter((g) => g.pair && !mark["r" + g.th + g.at] && (mark["r" + g.th + g.at] = 1)).some((g) => now - g.at <= TickTheme.SPAN) && (!rp || rp.play)) ding();
     $("bursts").replaceChildren(...(top.length ? top.map((g) => line(g, true)) : [el("p", "empty", names ? "아직 한 테마에 돈이 쏠린 때가 없어요" : "테마를 불러오는 중")]));
     $("burstOld").hidden = !old.length;
     $("burstOldN").textContent = `앞서 쏠린 ${old.length}번`;
@@ -110,8 +121,9 @@
   // 10초 돈쏠림 줄(서버 Bursts) = [코드, 이름, "HHMMSS", 등락률, 가장 셌던 10초 억, 하루 억, 그 10초 움직임 %p, 일봉 자리, 오늘 봉]. 이미 뜬 종목도 또 터지면 다시 맨 위로(12-25 사용자)
   // 이 줄이 없는 날(12-24)과 서버가 아직 옛것일 때는 처음 뜬 것(firsts)으로 대신함
   const old = (r) => [...r.slice(0, 4), rp && nowSec() - secs(r[2]) < 60 ? r[4] : r[9] ?? r[4], r[5], null, -1, null];
+  const hots = () => (rp ? rp.hot : hot) || firsts().map(old); // 다시보기에서 막 뜬 1분은 그 순간 값(앞일을 안 보이게)
   const pins = () => {
-    const t = nowSec(), L = (rp ? rp.hot : hot) || firsts().map(old) /* 다시보기에서 막 뜬 1분은 그 순간 값(앞일을 안 보이게) */, m = new Map();
+    const t = nowSec(), L = hots(), m = new Map();
     for (const r of L) if (secs(r[2]) <= t + 5 && t - secs(r[2]) < FRESH) { m.delete(r[0]); m.set(r[0], r); }
     return [...m.values()].slice(-PINS).reverse();
   };
@@ -223,7 +235,7 @@
     $("list").style.minHeight = rp?.play ? `${(rp.h = Math.max(rp.h, $("list").offsetHeight))}px` : ""; // 재생 중 아래 칸이 들썩이지 않게
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
-    $("foot").textContent += " 삼성전자와 SK하이닉스는 늘 큰돈이 오가서 뺐어요. 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때예요. 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 최근 10분, 또 터지면 다시 맨 위로). 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 양봉은 빨강, 음봉은 파랑, 오늘 봉은 굵게 그려요. 점선은 1년 고점이에요.";
+    $("foot").textContent += " 삼성전자와 SK하이닉스는 늘 큰돈이 오가서 뺐어요. 맨 윗줄은 지금 주도테마 1위이고 늘 떠 있어요. 진한 이름이 방금 돈이 터진 종목이에요. 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때, 또는 한 종목이라도 10초 돈쏠림에 뜬 때예요(그 10초에 오히려 밀렸으면 빼요). 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 최근 10분, 또 터지면 다시 맨 위로). 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 양봉은 빨강, 음봉은 파랑, 오늘 봉은 굵게 그려요. 점선은 1년 고점이에요.";
   }
 
   function state() {
@@ -274,7 +286,7 @@
 
   // ── 다시보기 ──
   // 배속 숫자는 와닿지 않아서(12-25 사용자) 하루(08~20시, 43,200초)를 몇 분에 보는지로 고름
-  const SPS = [[720, "1분 다시보기"], [240, "3분 다시보기"], [72, "10분 다시보기"], [1, "실제 속도"]];
+  const SPS = [[720, "1분 복기"], [240, "3분 복기"], [144, "5분 복기"], [72, "10분 복기"], [1, "실제 속도"]];
   // 막대 자리(0~15): 11시까지는 30분이 한 칸, 그 뒤는 1시간이 한 칸(12-25 사용자, 돈이 몰리는 오전을 넓게)
   const pos = (t) => { const h = t / 3600 - 8; return h <= 3 ? h * 2 : h + 3; };
   const unpos = (x) => (x <= 6 ? x / 2 + 8 : x + 5) * 3600;
@@ -311,7 +323,7 @@
       seek(rp.from); state(); play();
     } catch { if (rp === me && day === d) { rp.msg = "하루 기록을 못 불러왔어요. 날짜를 다시 골라 주세요"; rp.bad = true; state(); } }
   }
-  function reset() { ev = []; st = {}; now = 0; seq = 0; drawn = 0; bursts = newBursts(); }
+  function reset() { ev = []; st = {}; now = 0; seq = 0; drawn = 0; bursts = newBursts(); mark = {}; }
   // 그 시각까지의 체결만으로 화면 값을 만듦(뒤로 가면 처음부터 다시 셈)
   const rpClock = () => { $("rpT").textContent = hm(rp.t) + (rp.sp === 1 ? `:${String(Math.floor(rp.t % 60)).padStart(2, "0")}` : ""); }; // 실제 속도는 분만 보이면 멈춘 것 같아서(12-25 사용자) 초까지
   function seek(t) {
