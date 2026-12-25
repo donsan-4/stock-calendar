@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { read, extract, loadWin } from "./_helpers.mjs";
 
 const src = read("radar-live.js");
-const fillWhy = (t, a, NEWS, window = {}) => new Function("window", "FILE", "NEWS", `${extract(src, "fillWhy")}; return fillWhy;`)({ Radar: {}, ...window }, { date: "2099-01-01" }, NEWS)(t, a);
+const fillWhy = (t, a, NEWS, window = {}) => new Function("window", "FILE", "NEWS", `${extract(src, "mapDay")}; ${extract(src, "fillWhy")}; return fillWhy;`)({ Radar: {}, ...window }, { date: "2099-01-01" }, NEWS)(t, a);
 
 const MAX = { name: "위메이드맥스", rate: 5.8 }, BH = { name: "비에이치", rate: 10.4 };
 const PAR = { title: "[단독] 킹넷, 위메이드 인수 앞두고 中 '미르' PC판 권한 확보", link: "https://x.kr/1", via: "p", parent: "위메이드" };
