@@ -147,6 +147,9 @@
     let gp = D.group?.get(name) || D.group?.get(n);
     // 그날 묶음이라도 오늘 자기 기사가 없고 시장 기록에도 없는 테마면 안 받음(옛 곁가지 후보로 묶인 것) → 아래 원래 후보로
     if (gp && !nw?.[name]?.title && mk.size && !mk.has(canon(gp)) && !(D.fix[n] && canon(D.fix[n]) === canon(gp))) gp = null;
+    // 12-25 사용자 "삼성에스디에스는 보안 아니냐"(12-24 그날 묶음이 현대오토에버·현대차 얘기인 새만금 AI 데이터센터 기사로 삼성에스디에스를 AI·소프트웨어에 넣음,
+    //  자기 기사는 '보안 급부상'): 사람이 고정한 종목(SECTOR_FIX)은 오늘 자기 기사가 있을 때만 그날 묶음이 다른 테마로 옮길 수 있음
+    if (gp && D.fix[n] && canon(D.fix[n]) !== canon(gp) && !nw?.[name]?.title) gp = null;
     if (gp) return { lock: gp, list: [gp], grp: 1, fix: D.fix[n] && canon(D.fix[n]) === canon(gp) ? 1 : 0 };
     // 12-14 사용자 "에이디테크놀로지 뉴스 한번 봐봐"(사람 고정 '리벨리온'이 오늘 273억 반도체 계약을 덮음):
     //  오늘 자기 이름이 제목에 있는 기사를 Claude가 핵심 재료(fit 3)로 판정했으면 사람 고정표보다 오늘 재료가 먼저
@@ -422,8 +425,9 @@
       // 12-14 사용자 "자동차에 오리엔트정공 상한가 재료가 붙었는데": 공통 재료가 없을 때 종목 기사로 채우는 건 '관련주'로 부르는 묶음 기사(hub)나 Claude가 그 테마 핵심(fit 3)이라 본 것만. 개별 [특징주]는 종목 줄에만
       const why = (tw?.w ? { name: "", news: { title: tw.w, w: tw.w, link: tw.link } } : null) || (fit.length ? fit.reduce((a, b) => (whyScore(b) > whyScore(a) ? b : a)) : null);
       // 12-08 사용자 "개별이슈로 하나하나 말고 묶어": 5%↑ 없는 같은 테마 2종목↑은 '함께 오른 테마'(minor)로 — 주도 카드·알림·비교엔 안 씀
-      //  섰던 카드는 대장이 5% 바로 아래(4.5%)로 밀려도 유지(12-24 10:15 AI·소프트웨어가 4.92%로 밀리며 10분 사라졌다 돌아옴)
-      if (!xs.some((x) => x.rate >= HOT || (kept0.has(k) && x.rate >= HOT - 0.5))) { minor.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), stocks: xs, why: why ? { title: why.news.w || clean(why.news.title), link: why.news.link, from: why.name } : null }); continue; }
+      //  오늘 한 번 섰던 카드는 대장이 5% 아래로 밀려도 2%↑ 종목이 남아 있으면 유지(12-24 AI·소프트웨어 5,000억 카드가 대장이 5%를 오갈 때마다
+      //   3위에 나왔다 사라졌다 함. 12-25 사용자 "갑자기 대금이 빠지면서 순위가 바뀌거나하면 매수근거가 사라진거잖아")
+      if (!xs.some((x) => x.rate >= HOT || (kept0.has(k) && x.rate >= UP_MIN))) { minor.push({ name: k, sum: xs.reduce((t, x) => t + x.amt, 0), stocks: xs, why: why ? { title: why.news.w || clean(why.news.title), link: why.news.link, from: why.name } : null }); continue; }
       // 12-10 사용자 "삼성전자·하이닉스 둘 다 넣을 거면 둘 다 넣지": 5% 미만 대형주(대금 3,000억↑)도 자기 테마 카드가 서 있으면 그 카드에 넣음(대형주 칸엔 카드 없는 것만)
       const bg = all.filter((x) => x.big && !xs.includes(x));
       if (bg.length) { xs.push(...bg); for (const x of bg) bigs.splice(bigs.indexOf(x), 1); }
