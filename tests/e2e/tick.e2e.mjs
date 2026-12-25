@@ -76,6 +76,7 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
   assert.deepEqual(await rank(page), ["종목일 4억", "종목이 2.7억"]);
   assert.match(await page.textContent("#rank li:nth-child(2)"), /종목이-2.10%.*로봇.*오늘 95억$/);
   assert.match(await page.textContent("#rank .at"), /^\d\d:\d\d$/, "마지막으로 큰돈이 들어온 시각");
+  assert.equal(await page.textContent("#rankS"), "최근 5분 동안 1초에 1억 넘게 산 돈만 합친 금액");
   assert.equal(await list(page), 4);
   await page.uncheck("#buy");
   assert.deepEqual(await rank(page), ["종목이 4.7억", "종목일 4억"]);

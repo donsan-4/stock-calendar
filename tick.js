@@ -237,6 +237,7 @@
   const crit = () => {
     const who = [f.amt && `오늘 ${comma(f.amt)}억`, f.up && `+${f.up}%`, `1초 ${won(f.won)}`].filter(Boolean).join(", ");
     $("crit").textContent = `기준: ${who} 넘게 ${f.buy ? "산" : "사고판"} 돈`;
+    $("rankS").textContent = `${f.r === "day" ? "오늘 아침부터" : `최근 ${f.r}분 동안`} 1초에 ${won(f.won)} 넘게 ${f.buy ? "산" : "사고판"} 돈만 합친 금액`; // 12-25 사용자 "71억이면 몇분에 71억인거지"
     $("moneyH").textContent = f.buy ? "들어온 돈" : "사고판 돈";
   };
   function draw() {
@@ -418,7 +419,7 @@
   const seg = () => document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.r === f.r)));
   for (const id of ["amt", "up", "won"]) $(id).onchange = (e) => { f[id] = +e.target.value; set(id, f[id]); crit(); draw(); };
   $("buy").onchange = (e) => { f.buy = e.target.checked; set("buy", f.buy ? "1" : "0"); crit(); draw(); };
-  document.querySelectorAll(".seg button").forEach((b) => { b.onclick = () => { f.r = b.dataset.r; set("r", f.r); seg(); draw(); load(); }; });
+  document.querySelectorAll(".seg button").forEach((b) => { b.onclick = () => { f.r = b.dataset.r; set("r", f.r); seg(); crit(); draw(); load(); }; });
   $("pause").onclick = () => { paused = !paused; $("pause").setAttribute("aria-pressed", String(paused)); $("pause").textContent = paused ? "계속" : "멈춤"; draw(); state(); };
   seg(); crit(); state();
 
