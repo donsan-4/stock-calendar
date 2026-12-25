@@ -16,9 +16,11 @@ const ev = [
 ];
 const st = { 900001: ["종목일", 10100, 5.5, 812, 3.4], 900002: ["종목이", 2010, -2.1, 95, 21.3], 900003: ["종목삼", 50000, 0, 300, null] };
 const tally = { 900001: ["종목일", 10100, 5.5, 812, { 2: [9, 2, 360000, 80000] }], 900002: ["종목이", 2010, -2.1, 95, { 1: [2, 0, 27075, 0] }] };
+const pos = (t) => (t / 3600 <= 11 ? (t / 3600 - 8) * 2 : t / 3600 - 5); // 다시보기 막대 자리
 // 다시보기: 09:10 은 아직 300억이라 기준 밖, 10:00:30 부터 뜸
 const PARTS = {
   "0900": { names: { 900009: "옛종목", 900008: "둘째" }, est: ["900009"], ev: [["091000", "900009", 1000, 200000, 20000, 0, 6.1, 300]] },
+  1900: { names: {}, est: [], ev: [["195900", "900008", 5000, 1, 1, 0, 7, 900]] },
   1000: { names: { 900009: "옛종목", 900008: "둘째", 900006: "로봇가", 900007: "로봇나" }, est: ["900009"], ev: [["100020", "000660", 1000000, 1000, 100000, 0, 6, 9000], ["100030", "900009", 1100, 200000, 22000, 0, 9.5, 700], ["100100", "900008", 5000, 100000, 50000, 0, 7, 900], ["100200", "900009", 1100, -200000, 22000, 0, 9, 710], ["101500", "900006", 3000, 200000, 160000, 0, 3, 100], ["101512", "900007", 3000, 150000, 45000, 0, 2.5, 80], ["103000", "900009", 1200, 100000, 12000, 0, 15, 800]] },
 };
 // 첫 돈과 성적표: [코드, 이름, 뜬 시각, 뜰 때, 10초 억, 하루 억, 최고, 최고 시각, 마지막]
@@ -93,7 +95,7 @@ test("10초 순위, 첫 돈, 성적표", async () => {
   assert.deepEqual(await rows(), ["10:00 옛종목 +9.5% +12.3%10:40 -1.5%"]); assert.equal(await page.textContent("#cardE"), "마감");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   await page.click("#replay"); await page.waitForTimeout(800); // 다시보기
-  const at = async (t) => { await page.$eval("#rpAt", (x, v) => { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); }, t); return ten(page); };
+  const at = async (t) => { await page.$eval("#rpAt", (x, v) => { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); }, pos(t)); return ten(page); };
   assert.deepEqual(await at(36020), [], "뜨기 전에는 안 보임"); assert.equal(await page.isVisible("#card"), false, "앞일이 보이는 성적표를 숨김");
   assert.deepEqual(await at(36040), ["옛종목 16억"]); assert.equal(await page.isVisible("#ten .hot"), true);
   assert.deepEqual(await at(36180), ["옛종목 31억"], "1분이 지나도 같은 자리에"); assert.equal(await page.isVisible("#ten .hot"), false);
@@ -136,19 +138,21 @@ test("열쇠가 없거나 틀리면 아무것도 안 보임", async () => {
 
 test("다시보기: 그 시각까지의 체결만 보이고, 실시간으로 돌아오면 이어짐", async () => {
   const { ctx, page, errors } = await open();
-  const at = async (t) => { await page.$eval("#rpAt", (x, v) => { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); }, t); return list(page); };
+  const at = async (t) => { await page.$eval("#rpAt", (x, v) => { x.value = v; x.dispatchEvent(new Event("input", { bubbles: true })); }, pos(t)); return list(page); };
   const sec = (h, m, s = 0) => h * 3600 + m * 60 + s;
   await page.click("#crit"); await page.selectOption("#won", "10000");
   await page.click("#replay"); await page.waitForTimeout(800);
   assert.equal(await page.textContent("#state"), "12월 24일 다시보기");
-  assert.equal(await page.textContent("#rpPlay"), "■ 멈춤", "열면 바로 재생");
-  assert.equal(await page.$eval("#rpSp", (x) => x.selectedOptions[0].textContent), "하루를 3분에");
+  assert.equal(await page.textContent("#rpPlay"), "■", "열면 바로 재생");
+  assert.equal(await page.$eval("#rpSp", (x) => x.selectedOptions[0].textContent), "3분 다시보기");
   await page.waitForTimeout(1500);
   assert.notEqual(await page.textContent("#rpT"), "09:10", "시각이 흐름");
   assert.deepEqual(await at(sec(9, 11)), [], "대금이 아직 300억");
   assert.deepEqual(await at(sec(10, 3)), ["10:01:00 둘째 5억", "10:00:30 옛종목 2.2억"]);
   assert.deepEqual(await at(sec(10, 0, 40)), ["10:00:30 옛종목 2.2억"], "뒤로 감아도 맞음");
   assert.deepEqual(await at(sec(10, 30)), ["10:30:00 옛종목 1.2억"], "10분 지난 것은 내려감");
+  assert.equal(await page.textContent("#rpH"), "8시309시3010시3011시12시1시2시3시4시5시6시7시8시", "11시까지 30분, 그 뒤 1시간");
+  await page.click('#rpH [aria-label="10:30"]'); assert.equal(await page.textContent("#rpT"), "10:30", "눈금을 누르면 그 시각으로");
   assert.match(await page.textContent("#foot"), /추정/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   // 테마 단위 돈쏠림: 500억, 5% 기준과 상관없이 같은 테마 두 종목이 같이 터진 때
