@@ -181,7 +181,8 @@ button.bl { cursor: pointer; }
 /* 순간 체결대금: 시각 | 이름과 테마 | 금액 */
 #list li:not(.empty) { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 0 8px; align-items: center; padding: 7px 13px; }
 #list time { grid-row: 1 / 3; }
-#list .cnt { grid-column: 3; grid-row: 1 / 3; font-size: 16.5px; }
+#list .cnt { grid-column: 3; grid-row: 1; font-size: 16.5px; }
+#list .acc { grid-column: 3; grid-row: 2; justify-self: end; font-size: 11.5px; color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; }
 #list .nm > span { font-size: 12.5px; }
 #list li > :last-child { grid-column: 2; padding: 0; border: 0; background: none; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--tc, var(--sub)) 72%, var(--ink)); }
 #list li.new { animation: new 1.6s ease-out; }
