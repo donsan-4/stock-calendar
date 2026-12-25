@@ -62,8 +62,12 @@
       o.connect(g).connect(au.destination); o.start(t); o.stop(t + 0.24);
     });
   }
-  const soundBtn = () => { $("sound").textContent = sound ? "소리 켜짐" : "소리 꺼짐"; $("sound").setAttribute("aria-pressed", String(sound)); };
+  const soundBtn = () => { $("sound").textContent = "소리"; $("sound").title = sound ? "소리 켜짐" : "소리 꺼짐"; $("sound").setAttribute("aria-pressed", String(sound)); };
   $("sound").onclick = () => { sound = !sound; set("sound", sound ? "1" : "0"); soundBtn(); wake(); if (sound) au.resume().then(() => ding()); };
+  // 테마 칸은 접어 두고, 맨 오른쪽 버튼을 누르면 테마마다 종목이 펼쳐짐(12-25 사용자 "접기 버튼 맨우측에놓고 열면 종목이게해게도되고"). 이 기기에 기억
+  const whoBtn = (on) => { $("bursts").classList.toggle("open", on); $("who").setAttribute("aria-expanded", String(on)); };
+  $("who").onclick = () => { const on = $("who").getAttribute("aria-expanded") !== "true"; set("who", on ? "1" : "0"); whoBtn(on); };
+  whoBtn(get("who", "0") === "1");
   document.addEventListener("pointerdown", wake);
   soundBtn();
 
@@ -86,13 +90,14 @@
     const line = (g, top) => {
       const age = now - g.last, hot = age <= TickTheme.SPAN, b = el(rp && g.st.size ? "button" : "div", hot || (top && rp?.play && age <= rp.sp * 1500) ? "bl hot" : "bl");
       // 종목: 지금 터진 것은 진하게, 그 뒤에 그 테마를 끌고 가는 종목(실시간 주도테마 카드 순서)
-      const on = [...g.st].sort((x, y) => y[1] - x[1]).map(([c]) => of(c)[0]), more = top ? names.who(g.th, nowHm()).filter((n) => !on.includes(n) && !OUTN.test(n)).slice(0, Math.max(0, 4 - on.length)) : [], bn = el("span", "bn");
-      if (on.length) bn.append(el("em", "", on.join(", ")));
-      if (more.length) bn.append(`${on.length ? ", " : ""}${more.join(", ")}`);
+      const on = [...g.st].sort((x, y) => y[1] - x[1]).map(([c]) => of(c)[0]), more = top ? names.who(g.th, nowHm()).filter((n) => !on.includes(n) && !OUTN.test(n)).slice(0, Math.max(0, 3 - on.length)) : [], bn = el("span", "bn");
+      const when = el("span", "sub", top && hot && !rp ? "지금" : clock(top ? g.last : g.at).slice(11, 16));
       b.append(tag(g.th, true)); if (on.length) b.append(el("b", "", won(money(g))));
-      b.append(bn);
-      if (top) b.append(flow(isTh(g.th)));
-      b.append(el("span", "sub", !on.length ? "" : top && hot && !rp ? "지금" : clock(top ? g.last : g.at).slice(11, 16)));
+      if (top) { // 카드 한 칸: 테마, 금액과 시각, 종목 세 개, 1분씩 10칸
+        if (on.length) b.append(when);
+        bn.append(...on.slice(0, 3).map((n) => el("em", "", n)), ...more.map((n) => el("span", "", n)));
+        b.append(bn, flow(isTh(g.th)));
+      } else { bn.append(el("em", "", on.join(", "))); b.append(bn, when); }
       if (!on.length) return b;
       if (rp) { b.type = "button"; b.onclick = () => { stop(); seek(Math.ceil(g.at / 1000)); $("rpAt").value = pos(rp.t); scrollTo(0, 0); }; }
       const past = performance.now() - (mark["s" + g.th + g.at] ||= performance.now()); // 새로 뜬 줄은 2.4초 번쩍임(그 사이 다시 그려도 이어지게)
@@ -103,6 +108,8 @@
     const no = (g) => names?.no(g.th, nowHm()) || 99, first1 = names && now ? names.themes(nowHm())[0] : null;
     const top = L.filter((g, i) => (now - g.last <= KEEP || (!i && !first1)) && L.findIndex((x) => x.th === g.th) === i), lead = first1 && (top.find((g) => g.th === first1) || { th: first1, at: 0, last: 0, st: new Map() });
     if (lead) { const i = top.indexOf(lead); if (i >= 0) top.splice(i, 1); top.unshift(lead); }
+    // 실시간 주도테마 카드처럼 가로로 세 칸(12-25 사용자 "이런식어때 실시간테마카드처럼"). 터진 테마가 모자라면 다음 순위 테마로 채움
+    for (const th of (names && now && names.themes(nowHm())) || []) if (top.length < 3 && !top.some((g) => g.th === th)) top.push({ th, at: 0, last: 0, st: new Map() });
     top.length = Math.min(top.length, 3);
     const old = L.filter((g) => !top.includes(g));
     top.sort((a, b) => no(a) - no(b)); // 주도테마 순위대로(12-25 사용자 "돈쏠림 1위면 맨위여야지"). 순위 밖은 아래에 최근 순
@@ -242,7 +249,7 @@
     $("list").style.minHeight = rp?.play ? `${(rp.h = Math.max(rp.h, $("list").offsetHeight))}px` : ""; // 재생 중 아래 칸이 들썩이지 않게
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
-    $("foot").textContent += " 삼성전자와 SK하이닉스는 늘 큰돈이 오가서 뺐어요. 맨 윗줄은 지금 주도테마 1위이고 늘 떠 있어요. 진한 이름이 방금 돈이 터진 종목이에요. 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때, 또는 한 종목이라도 10초 돈쏠림에 뜬 때예요(그 10초에 오히려 밀렸으면 빼요). 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 또 터지면 다시 맨 위로). 10분이 지난 줄은 흐리게 남겨요. 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 양봉은 빨강, 음봉은 파랑, 오늘 봉은 굵게 그려요. 점선은 1년 고점이에요.";
+    $("foot").textContent += " 삼성전자와 SK하이닉스는 늘 큰돈이 오가서 뺐어요. 테마 칸의 맨 왼쪽은 지금 주도테마 1위이고 늘 떠 있어요. 금액이 없는 칸은 최근에 터진 돈이 없는 다음 순위 테마예요. 진한 이름이 방금 돈이 터진 종목이에요. 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때, 또는 한 종목이라도 10초 돈쏠림에 뜬 때예요(그 10초에 오히려 밀렸으면 빼요). 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 또 터지면 다시 맨 위로). 10분이 지난 줄은 흐리게 남겨요. 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 양봉은 빨강, 음봉은 파랑, 오늘 봉은 굵게 그려요. 점선은 1년 고점이에요.";
   }
 
   function state() {

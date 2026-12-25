@@ -221,3 +221,25 @@ button.bl { cursor: pointer; }
 #list li > .acc { grid-column: 4; grid-row: 1; font-size: 11.5px; font-weight: 500; color: var(--sub); }
 .acc i { font-style: normal; }
 @media (max-width: 380px) { .acc i { display: none; } #listS::after { content: ", 누적"; } #list li:not(.empty) { grid-template-columns: auto minmax(0, 1fr) auto minmax(40px, auto); gap: 0 6px; } }
+/* 테마 단위 돈쏠림: 실시간 주도테마 카드처럼 가로로 세 칸(12-25 사용자) */
+#bursts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#bursts .empty { grid-column: 1 / -1; }
+#bursts .bl { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr auto; gap: 2px 4px; align-items: baseline; align-content: start; min-height: 0; padding: 7px; }
+#bursts .bl + .bl { border-top: 0; border-left: 1px solid var(--line); }
+#bursts .th { grid-column: 1 / -1; justify-self: start; padding: 1px 5px; font-size: 11px; letter-spacing: -0.02em; }
+#bursts .th i { margin-left: 3px; }
+#bursts b { grid-row: 2; font-size: 14.5px; }
+#bursts .sub { grid-row: 2; grid-column: 2; min-width: 0; margin: 0; font-size: 11.5px; }
+#bursts .bn { grid-row: 3; grid-column: 1 / -1; align-self: start; display: grid; line-height: 1.35; }
+#bursts .bl:not(:has(b)) .bn { grid-row: 2 / 4; }
+#bursts .bars { grid-row: 4; grid-column: 1 / -1; grid-template-columns: repeat(10, 1fr); width: 100%; height: 12px; margin: 2px 0 0; }
+@media (max-width: 380px) { #bursts .bl { padding: 6px; } #bursts .th { padding: 1px 3px; font-size: 10.5px; } #bursts .bn { font-size: 12px; } }
+#bursts:not(.open) .bn, #bursts:not(.open) .bars { display: none; }
+#bursts .bn { white-space: nowrap; letter-spacing: -0.02em; }
+#who { margin-left: 6px; padding: 3px 9px; font-size: 12px; }
+#who::after { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 1px 3px 6px; border: solid currentColor; border-width: 0 1.4px 1.4px 0; transform: rotate(45deg); }
+#who[aria-expanded="true"]::after { margin-bottom: 0; transform: rotate(-135deg); }
+@media (max-width: 380px) { #bursts .bn { font-size: 11.5px; letter-spacing: -0.05em; } #burstOld { margin-left: 7px; } }
+#bursts:not(.open) .bl { grid-template-rows: auto auto; padding-bottom: 5px; }
+#bursts:not(.open) .bl:not(:has(b)) { align-content: center; }
+@media (max-width: 380px) { #burstOld { margin-left: 5px; } #burstOldN { gap: 2px; font-size: 11.5px; } #sound, #who { padding-left: 7px; padding-right: 7px; } #who { margin-left: 4px; } #who::after { margin-left: 4px; } .bs h2 { letter-spacing: -0.03em; } }
