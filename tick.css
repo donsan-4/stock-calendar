@@ -116,7 +116,6 @@ button.bl { cursor: pointer; }
 .rank .nm > a { font-size: 16px; }
 .rank .cnt { font-size: 18px; letter-spacing: -0.02em; }
 .rank .more { display: grid; grid-template-columns: 1fr auto minmax(84px, auto); align-items: center; margin-top: 4px; }
-.rank .more > .th { justify-self: start; color: var(--ink); }
 .rank .more > :last-child { text-align: right; }
 .list td:last-child { font-weight: 700; }
 /* 성적표 */
@@ -153,22 +152,19 @@ button.bl { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .rank .pop .nm::before { animation: none; } }
 .ten .hd { min-height: 26px; margin-bottom: 5px; }
 .rank .empty { padding: 11px 12px; font-size: 13px; }
-/* 라벨은 최소로(12-25 사용자 "라벨이 너무 많아서 좀 난잡한데"): 종목 줄에서 테마는 상자 없이 색 글자 */
+/* 라벨은 최소로(12-25 사용자 "라벨이 너무 많아서 좀 난잡한데"): 종목 줄에서 테마는 글씨 없이 이름에 칠한 색 */
 .rank li { padding: 8px 13px; }
 .rank .more { grid-template-columns: 1fr auto; margin-top: 1px; }
 .rank .more:has(> :nth-child(3)) { grid-template-columns: 1fr auto auto; }
-.rank .more > .th { padding: 0; border: 0; background: none; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--tc, var(--sub)) 72%, var(--ink)); }
-.rank .th i { margin-left: 4px; font-size: 1em; font-weight: 600; }
 .rank .cnt em { display: inline-block; margin-left: 5px; font-size: 13px; font-style: normal; font-weight: 600; letter-spacing: 0; }
 .rank .hot.sold { background: color-mix(in srgb, var(--dn) 5%, var(--card)); }
 .rank .hot.sold .cnt { color: var(--dn); }
 .rank .hot.sold .nm::before { background: var(--dn); }
-/* 10초 돈쏠림: 이름과 테마 | 일봉 | 금액과 시각 */
+/* 10초 돈쏠림: 이름 | 일봉 | 금액과 시각 */
 #ten li:not(.empty) { grid-template-columns: minmax(0, 1fr) 72px 88px; gap: 0 6px; }
 #ten .cnt { grid-column: 3; grid-row: 1; }
 #ten .cd { grid-column: 2; grid-row: 1 / 3; align-self: center; width: 100%; height: 38px; }
 #ten .more { display: contents; }
-#ten .more > :first-child { grid-column: 1; grid-row: 2; }
 #ten .more > :last-child { grid-column: 3; grid-row: 2; text-align: right; font-size: 12px; font-weight: 500; color: var(--sub); }
 #ten .nm { gap: 1px 5px; }
 #ten .nm > span { font-size: 12.5px; }
@@ -201,7 +197,6 @@ button.bl { cursor: pointer; }
 #ten li.slim .nm { align-items: baseline; }
 #ten li.slim .nm > a { font-size: 14px; }
 #ten li.slim .nm > span { font-size: 12px; }
-#ten li.slim .nm > .th { padding: 0; border: 0; background: none; font-weight: 600; color: color-mix(in srgb, var(--tc, var(--sub)) 72%, var(--ink)); }
 #ten li.slim .cnt { grid-column: 2; font-size: 14.5px; }
 #ten li.slim time { font-size: 12px; }
 .cols { gap: 10px; }
@@ -210,13 +205,12 @@ button.bl { cursor: pointer; }
 .top { padding-top: calc(7px + env(safe-area-inset-top)); padding-bottom: 7px; }
 .rp { top: calc(49px + env(safe-area-inset-top)); gap: 2px 8px; margin-bottom: 8px; padding: 6px 12px 3px; }
 .rp input { height: 22px; }
-/* 순간 체결대금은 한 줄: 시각 | 종목, 등락률, 테마 | 산 돈 | 누적 */
+/* 순간 체결대금은 한 줄: 시각 | 종목, 등락률 | 산 돈 | 누적 */
 #list li:not(.empty) { grid-template-columns: auto minmax(0, 1fr) auto minmax(56px, auto); gap: 0 7px; align-items: baseline; padding-top: 4px; padding-bottom: 4px; }
 #list time { grid-row: 1; font-size: 12px; }
 #list .nm { align-items: baseline; height: 20px; overflow: hidden; row-gap: 6px; }
 #list .nm > a { font-size: 14px; line-height: 20px; }
 #list .nm > span { font-size: 12px; }
-#list .nm > .th { padding: 0; border: 0; background: none; font-weight: 600; color: color-mix(in srgb, var(--tc, var(--sub)) 72%, var(--ink)); }
 #list .cnt { grid-row: 1; font-size: 14.5px; }
 #list li > .acc { grid-column: 4; grid-row: 1; font-size: 11.5px; font-weight: 500; color: var(--sub); }
 .acc i { font-style: normal; }
@@ -251,3 +245,17 @@ button.bl { cursor: pointer; }
 #bursts .ds i.on { width: 10px; background: var(--sub); }
 #bursts .bars { grid-row: 5; }
 #bursts:not(.open) .ds { display: none; }
+/* 테마는 종목 이름에 칠한 색으로, 위 테마 칸이 그 색의 이름표(12-25 사용자 "조회순위처럼 하이라이트") */
+.rank .nm > a { padding: 0 5px; margin-left: -5px; border-radius: 6px; }
+.rank .nm > a.hl, .th { --hl: 45%; background: color-mix(in srgb, var(--tc) var(--hl), transparent); }
+.rank .past .nm > a.hl { --hl: 75%; } /* 흐린 줄에서도 색이 보이게 */
+@media (prefers-color-scheme: dark) { .rank .nm > a.hl, .th { --hl: 36%; } .rank .past .nm > a.hl { --hl: 60%; } }
+.th { border-color: transparent; }
+.th i { color: color-mix(in srgb, var(--tc) 40%, var(--ink)); }
+.rank .hot .nm > a { margin-left: 0; }
+#list .nm > a { margin-left: 0; }
+#list li:not(.empty) { column-gap: 4px; }
+#list .acc { margin-left: 3px; }
+@media (max-width: 380px) { #list li:not(.empty) { padding-left: 9px; padding-right: 9px; column-gap: 3px; } #list .nm { column-gap: 4px; } #list .nm > a { padding: 0 3px; font-size: 13.5px; letter-spacing: -0.04em; } #list .nm > span { letter-spacing: -0.03em; } #list time { font-size: 11.5px; letter-spacing: -0.03em; } }
+#ten .nm { grid-row: 1 / 3; align-self: center; }
+#ten li.slim .nm { grid-row: 1; }
