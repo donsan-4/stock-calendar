@@ -48,7 +48,7 @@ async function open({ hash = `#k=${KEY}`, shape = {}, first = [], cards = {}, mo
     }
     if (u.pathname.includes("radar-news-2026-12-24")) return r.fulfill({ headers: h, json: { 옛종목: { title: "늦게 난 기사", link: "https://news.example/2", pub: "2026-12-24T10:20" } } });
     if (u.pathname.includes("/kis-2026-12-24.json")) return r.fulfill({ headers: h, json: { date: "2026-12-24", snaps: [{ t: "09:30", s: [["1", "아무개", 1, 1]], idx: { KOSPI: [5000, 1.2, 60], KOSDAQ: [700, -0.3, -2] } }, { t: "10:20", s: [["900006", "로봇가", 5, 900, 5], ["900007", "로봇나", 4, 500, 4], ["1", "아무개", 1, 1]], idx: { KOSPI: [5000, 0.5, 60], KOSDAQ: [700, 0.1, 1] } }] } });
-    if (u.pathname.includes("radar-group-")) return r.fulfill({ headers: h, json: { t: "15:00", groups: [{ name: "로봇", w: "", stocks: ["로봇가", "로봇나", "종목일"] }] } });
+    if (u.pathname.includes("radar-group-")) return r.fulfill({ headers: h, json: { t: "15:00", groups: [{ name: "로봇", w: "", stocks: ["로봇가", "로봇나", "종목일", "로봇다", "로봇라"] }] } });
     if (u.pathname.startsWith("/v1/tick/") && r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: h });
     if (u.pathname !== "/v1/tick/get") return r.fulfill({ status: 404, body: "" });
     if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: h });
@@ -126,6 +126,31 @@ test("10초 돈쏠림 줄: 또 터지면 맨 위로, 그 10초 움직임, 일봉
   assert.deepEqual(await page.$$eval("#ten .cd", (a) => a.map((x) => [x.querySelectorAll(".u:not(.now), .d:not(.now)").length, x.querySelectorAll(".now").length, x.querySelectorAll(".top").length])), [[60, 1, 1], [60, 1, 0]], "먼 고점은 점선을 안 그림");
   assert.equal(await page.isVisible("#cdH"), true); assert.equal(await page.title(), "종목일 10초 16억");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test("테마 칸의 종목을 옆으로 밀면 다음 세 개", async () => {
+  const more = { st: { ...st, 900011: ["로봇가", 1, 3, 900, null], 900012: ["로봇나", 1, 3, 800, null], 900013: ["로봇다", 1, 3, 700, null], 900014: ["로봇라", 1, 3, 600, null] } };
+  const { ctx, page, errors } = await open({ first: FIRST, more, shape: { viewport: { width: 412, height: 800 }, hasTouch: true, isMobile: true } });
+  const names = () => page.$$eval("#bursts .bl:first-child .bn > *", (a) => a.map((x) => x.textContent)), cdp = await ctx.newCDPSession(page);
+  await page.click("#who");
+  const box = await (await page.$("#bursts .bn")).boundingBox(), y = box.y + 20;
+  const swipe = async (from, to, hold = 0) => {
+    const touch = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x == null ? [] : [{ x, y }] });
+    await touch("touchStart", from);
+    for (let i = 1; i <= 5; i++) await touch("touchMove", from + ((to - from) * i) / 5);
+    if (hold) await page.waitForTimeout(hold);
+    await touch("touchEnd");
+  };
+  assert.deepEqual(await names(), ["종목일", "로봇가", "로봇나"], "터진 종목 먼저, 그다음 거래대금 순");
+  assert.equal(await page.$$eval("#bursts .bl:first-child .ds i", (a) => a.map((x) => x.className).join()), "on,");
+  await swipe(box.x + 90, box.x + 20, 1500); assert.deepEqual(await names(), ["로봇다", "로봇라", "종목이"], "누른 채 화면이 새로 와도 이어짐");
+  await page.waitForTimeout(1500); assert.deepEqual((await names())[0], "로봇다", "다시 그려도 그 장 그대로");
+  await swipe(box.x + 90, box.x + 20); assert.equal((await names())[0], "로봇다", "마지막 장");
+  await swipe(box.x + 20, box.x + 90); assert.equal((await names())[0], "종목일");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 412);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   assert.deepEqual(errors, []);
   await ctx.close();
 });
