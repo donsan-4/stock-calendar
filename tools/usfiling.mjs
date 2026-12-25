@@ -119,12 +119,40 @@ const span = (g) => (usd(g.lo) === usd(g.hi) ? usd(g.lo) : `${usd(g.lo).replace(
 // 전망이 이번 분기 매출과 너무 다르면 단위나 대상을 잘못 읽은 것 → 안 씀
 export const sane = (g, v, a, b) => (g && g.lo > v * a && g.hi < v * b ? g : null);
 // 매출이 확인 안 되면 순이익만으로(정유사처럼 발표문 앞에 매출이 없는 곳). 둘 다 없으면 null
+// 관련 국장 종목(12-25 사용자 "뭔가 달라야 사람들이 볼거아니야"): 같은 물건을 만들거나 그 회사에 납품하는 걸로 널리 알려진 곳만. 사람이 고친 고정 목록, 없으면 안 보임
+const KR = [
+  [["MU", "SNDK", "WDC", "STX"], ["SK하이닉스", "삼성전자"]],
+  [["NVDA", "AVGO", "AMD"], ["SK하이닉스", "삼성전자", "한미반도체"]],
+  [["AMAT", "LRCX", "KLAC", "ASML"], ["원익IPS", "주성엔지니어링", "한미반도체"]],
+  [["TSLA"], ["LG에너지솔루션", "삼성SDI", "엘앤에프"]],
+  [["AAPL"], ["LG이노텍", "비에이치"]],
+  [["GEV", "ETN", "VRT", "PWR", "HUBB"], ["HD현대일렉트릭", "효성중공업", "LS ELECTRIC"]],
+  [["LMT", "RTX", "NOC", "GD", "LHX"], ["한화에어로스페이스", "현대로템", "한국항공우주"]],
+  [["CEG", "VST", "CCJ", "BWXT", "OKLO", "SMR"], ["두산에너빌리티", "비에이치아이"]],
+  [["NKE"], ["화승엔터프라이즈", "영원무역"]],
+  [["FSLR", "ENPH"], ["한화솔루션", "OCI홀딩스"]],
+  [["ALB"], ["포스코퓨처엠", "에코프로비엠"]],
+];
+export const krOf = (sym) => KR.find(([l]) => l.includes(sym))?.[1] || [];
+// 화면 막대(12-25 사용자 "딱 한눈에 들어오게"): er = { p 분기, k 무엇, d 예상보다 %, bars: [[이름, 글자, 크기, 종류]], etc: [[이름, 값, 견줄 말]], kr }. 글(body)은 막대를 못 그리는 곳용
+const bare = (s) => s.replace(/ 달러$/, "");
+export function chart(sym, f, { nq = null, fy = null, er = null, d = null, est = null } = {}) {
+  const m = (v) => bare(usd(v)), byRev = f.rev?.v > 0, x = byRev ? f.rev : f.ni, bars = [], etc = [];
+  if (x.y > 0 && x.v > 0) bars.push(["1년 전", m(x.y), x.y, "y"]);
+  if (er) bars.push(["예상", m(er), er, "x"]);
+  if (x.v > 0 && bars.length + !!nq) bars.push(["이번", m(x.v), x.v, "v"]);
+  if (nq) bars.push(["다음 전망", bare(span(nq)), (nq.lo + nq.hi) / 2, "n"]);
+  if (byRev && f.ni) etc.push([f.ni.v < 0 ? "순손실" : "순이익", m(Math.abs(f.ni.v)), f.ni.y == null ? "" : `1년 전 ${f.ni.y < 0 ? (f.ni.v < 0 ? "" : "손실 ") : f.ni.v < 0 ? "이익 " : ""}${m(Math.abs(f.ni.y))}`]);
+  if (f.eps) etc.push(["주당순이익", `${f.eps.v.toFixed(2)}달러`, f.eps.adj && est?.eps != null ? `예상 ${est.eps.toFixed(2)}달러` : ""]);
+  if (fy && !nq) etc.push(["한 해 매출 전망", bare(span(fy)), ""]);
+  return { p: f.period, k: byRev ? "매출" : "순이익", ...(d != null ? { d } : {}), bars, etc, kr: krOf(sym) };
+}
 export function story(sym, f, prev, est) {
   if (!f || f.cur !== "USD") return null;
   const n = /[가-힣]/.test(f.ko) ? f.ko : sym, who = n === sym ? n : `${n}(${sym})`;
-  const eps = f.eps ? `${f.eps.adj ? "조정 " : ""}주당순이익은 ${f.eps.v}달러${est?.eps != null && f.eps.adj ? `, 예상치는 ${est.eps}달러였습니다.` : "입니다."}` : "";
+  const eps = f.eps ? `${f.eps.adj ? "조정 " : ""}주당순이익은 ${f.eps.v.toFixed(2)}달러${est?.eps != null && f.eps.adj ? `, 예상치는 ${est.eps.toFixed(2)}달러였습니다.` : "입니다."}` : "";
   const ni = f.ni ? `${f.ni.v < 0 ? "순손실" : "순이익"}은 ${usd(Math.abs(f.ni.v))}${f.ni.y == null ? "입니다." : `, 1년 전에는 ${f.ni.y < 0 ? "순손실 " : f.ni.v < 0 ? "순이익 " : ""}${usd(Math.abs(f.ni.y))}였습니다.`}` : "";
-  if (!f.rev || f.rev.v <= 0) return f.ni ? { t: `${n} ${f.ni.v < 0 ? "순손실" : "순이익"} ${usd(Math.abs(f.ni.v))}${f.ni.y > 0 ? `, 1년 전 ${usd(f.ni.y)}` : ""}`.slice(0, 40), body: `${who} ${f.period || "이번 분기"} ${[ni, eps].filter(Boolean).join(" ")}` } : null;
+  if (!f.rev || f.rev.v <= 0) return f.ni ? { t: `${n} ${f.ni.v < 0 ? "순손실" : "순이익"} ${usd(Math.abs(f.ni.v))}${f.ni.y > 0 ? `, 1년 전 ${usd(f.ni.y)}` : ""}`.slice(0, 40), body: `${who} ${f.period || "이번 분기"} ${[ni, eps].filter(Boolean).join(" ")}`, er: chart(sym, f) } : null;
   const { v, y } = f.rev, nq = sane(f.nq, v, 0.5, 2), fy = sane(f.fy, v, 2, 7), g = y > 0 ? Math.round((v / y - 1) * 100) : null, S = [];
   prev = sane(prev, v, 0.5, 2);
   S.push(`${who} ${f.period || "이번 분기"} 매출은 ${usd(v)}${g == null ? "입니다." : g === 0 ? "로 1년 전과 비슷합니다." : `로 1년 전보다 ${Math.abs(g)}% ${g > 0 ? "늘었습니다" : "줄었습니다"}.`}`);
@@ -136,7 +164,7 @@ export function story(sym, f, prev, est) {
   if (prev) S.push(`지난 분기에 회사가 내놓은 매출 전망(${span(prev)})${usd(prev.lo) === usd(prev.hi) && Math.abs(v / prev.hi - 1) < 0.01 ? "과 비슷합니다" : v > prev.hi ? "보다 높습니다" : v < prev.lo ? "보다 낮습니다" : " 안에 들었습니다"}.`);
   if (nq) S.push(`회사가 밝힌 다음 분기 매출 전망은 ${span(nq)}입니다.`);
   else if (fy) S.push(`회사가 밝힌 한 해 매출 전망은 ${span(fy)}입니다.`);
-  return { t: `${n} 매출 ${usd(v)}${er ? `, 예상 ${usd(er)}` : g ? `, 1년 전보다 ${g > 0 ? "+" : ""}${g}%` : ""}`.slice(0, 40), body: S.join(" ") };
+  return { t: `${n} 매출 ${usd(v)}${er ? (Math.abs(d) < 0.3 ? ", 예상과 비슷" : `, 예상보다 ${d > 0 ? "+" : ""}${d}%`) : g ? `, 1년 전보다 ${g > 0 ? "+" : ""}${g}%` : ""}`.slice(0, 40), body: S.join(" "), er: chart(sym, f, { nq, fy, er, d, est }) };
 }
 
 // 매출을 못 뽑으면 한 번 더 물음(구절을 고쳐 옮겨 확인에서 떨어지는 때가 있음)
