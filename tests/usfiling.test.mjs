@@ -1,7 +1,7 @@
 // 미국 기업 실적 속보(tools/usfiling.mjs)와 예상치(tools/usest.mjs): 원문에 없는 숫자가 글에 못 들어가는지
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { parseFeed, pickExhibit, textOf, proven, range, clean, story, usd, pace, prevEarn, fresh, crosscheck } from "../tools/usfiling.mjs";
+import { parseFeed, pickExhibit, textOf, proven, range, clean, story, usd, pace, prevEarn, fresh, crosscheck, flat } from "../tools/usfiling.mjs";
 import { guessNext, due, agree } from "../tools/usest.mjs";
 
 const DOC = textOf("<p>Revenue of $63.61&#160;billion versus $54.23 billion for the prior quarter and $13.64 billion for the same period last year</p><p>GAAP net income of $47.21 billion, or $41.19 per diluted share</p><p>Revenue $68.0 billion &#177; $1.5 billion</p><p>Non-GAAP net income of $45.90 billion, or $39.93 per diluted share</p><p>Revenue is expected to be $130.0 billion, plus or minus 3%.</p>");
@@ -12,7 +12,7 @@ const J = { ko: "마이크론", period: "2027 회계연도 1분기", cur: "USD",
   nq: { mid: 68e9, pm: 1.5e9, q: "Revenue $68.0 billion ± $1.5 billion" }, fy: null };
 
 describe("숫자 확인", () => {
-  const src = DOC.replace(/\s+/g, "").toLowerCase();
+  const src = flat(DOC);
   test("원문 구절과 숫자가 맞아야 씀", () => {
     assert.ok(proven(63.61e9, "Revenue of $63.61 billion", src));
     assert.ok(!proven(63.71e9, "Revenue of $63.61 billion", src));

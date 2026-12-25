@@ -85,7 +85,7 @@ export const SYS = [
   '형식: {"ko":"","period":"","cur":"USD","rev":{"v":0,"y":0,"q":"","yq":""},"ni":{"v":0,"y":0,"q":"","yq":""},"eps":{"v":0,"adj":true,"q":""},"nq":{"lo":null,"hi":null,"mid":null,"pm":null,"pct":null,"q":""},"fy":null}',
 ].join("\n");
 // 표의 점선(.....)과 달러 표시는 옮길 때 빠지기 쉬워 양쪽에서 똑같이 지우고 맞춰 봄
-const flat = (s) => textOf(s).replace(/\.{2,}|…|\$|\s+/g, "").toLowerCase();
+export const flat = (s) => textOf(s).replace(/\.{2,}|…|\$|\s+/g, "").toLowerCase();
 const nums = (q) => (String(q).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => +x.replace(/,/g, ""));
 // 그 구절이 원문에 있고, 값이 구절 속 숫자(그대로, 천, 백만, 십억 단위)와 맞는지
 export function proven(v, q, src) {
