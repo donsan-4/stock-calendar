@@ -54,7 +54,7 @@ async function koLines(items) {
   const list = items.map((x) => `[${x.s}] ${x.n}\n${x._full}`).join("\n\n");
   const j = await askJson("미장 소개", "미국 상장사 소개를 한국 개인 투자자용으로 아주 짧게 요약한다. 회사마다 한국어 한 줄(35자 안팎): 무엇을 만들거나 파는 회사인지 + 가장 눈에 띄는 특징. 투자 의견, 주가 전망, 과장 표현은 쓰지 않는다. 가운뎃점(·)을 쓰지 않는다. 결과는 JSON 객체 하나만: {\"티커\": \"한 줄\"}.", list, 4000);
   const out = {};
-  for (const x of items) { const t = typeof j?.[x.s] === "string" ? j[x.s].replace(/\s+/g, " ").trim() : ""; if (t) out[x.s] = t.slice(0, 80); }
+  for (const x of items) { const t = typeof j?.[x.s] === "string" ? j[x.s].replace(/\s*·\s*/g, ", ").replace(/\s+/g, " ").trim() : ""; if (t) out[x.s] = t.slice(0, 80); }
   return out;
 }
 
@@ -63,6 +63,7 @@ export async function usDesc(prev, want, now = Date.now()) {
   const t0 = Date.now(), late = () => Date.now() - t0 > BUDGET;
   const d = { ...(prev?.d || {}) };
   const need = [...new Set(want)].filter((s) => s && /^[A-Z][A-Z0-9.]{0,6}$/.test(s) && (!(d[s]?.src === "sec" || d[s]?.miss) || (d[s].miss && now - d[s].at > 7 * 864e5))).slice(0, MAX_NEW);
+  for (const [s, v] of Object.entries(d)) if (/·/.test(v?.ko || "")) d[s] = { ...v, ko: v.ko.replace(/\s*·\s*/g, ", ") }; // 가운뎃점은 화면에 안 씀(이미 쌓인 것도)
   const got = [];
   for (const s of need) {
     if (late()) break;

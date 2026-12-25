@@ -46,6 +46,7 @@ export async function research(sym, name, next, now = Date.now()) {
   const urls = [], day = (t) => new Date(t).toISOString().slice(0, 10);
   const j = await askJson("미장 예상치", SYS, JSON.stringify({ ticker: sym, company: name, today: day(now), expectedReportAround: day(next) }), 4000, { search: 3, urls });
   if (!j) return null;
+  if (process.env.USEST_DEBUG) console.log(JSON.stringify(j).slice(0, 900), urls.length);
   const rev = j.done ? null : agree(j.rev, urls, 0.02), eps = j.done ? null : agree(j.eps, urls, 0.04), date = /^\d{4}-\d\d-\d\d$/.test(j.date || "") ? Date.parse(`${j.date}T21:00:00Z`) : null;
   return { date, est: rev && rev.v > 1e6 ? { at: now, rev: Math.round(rev.v), ...(eps ? { eps: Math.round(eps.v * 100) / 100 } : {}), src: rev.src.slice(0, 3) } : null };
 }

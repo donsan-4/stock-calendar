@@ -131,13 +131,47 @@ export function story(sym, f, prev, est) {
   return { t: `${n} 매출 ${usd(v)}${er ? `, 예상 ${usd(er)}` : g ? `, 1년 전보다 ${g > 0 ? "+" : ""}${g}%` : ""}`.slice(0, 40), body: S.join(" ") };
 }
 
-const ask = async (text) => clean(await askJson("미장 실적", SYS, text.slice(0, 40000), 3000), text);
+// 매출을 못 뽑으면 한 번 더 물음(구절을 고쳐 옮겨 확인에서 떨어지는 때가 있음)
+async function ask(text) {
+  let f = null;
+  for (let k = 0; k < 2 && !f?.rev; k++) {
+    const j = await askJson("미장 실적", SYS, text.slice(0, 40000), 4000);
+    f = clean(j, text);
+    if (!f?.rev) console.warn(`[미장 실적] 매출 확인 안 됨: ${JSON.stringify(j?.rev || j).slice(0, 300)}`);
+  }
+  return f;
+}
+// SEC 재무 자료의 분기 값(끝난 날 → 값). 이미 정식 보고된 지난 분기 숫자로 이번 글을 다시 확인
+const TAGS = { rev: ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax", "RevenuesNetOfInterestExpense", "SalesRevenueNet"], ni: ["NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic", "ProfitLoss"] };
+export function pastQuarters(facts, k, at) {
+  const out = [];
+  for (const t of TAGS[k]) for (const x of facts?.facts?.["us-gaap"]?.[t]?.units?.USD || []) {
+    const d = (Date.parse(x.end) - Date.parse(x.start)) / 864e5;
+    if (d > 75 && d < 105 && at - Date.parse(x.end) > 95 * 864e5) out.push({ v: x.val, end: Date.parse(x.end) });
+  }
+  return out;
+}
+const near = (a, b) => Math.abs(a - b) <= Math.abs(b) * 0.01; // 보도자료의 반올림만 봐줌
+// 지난 분기 숫자를 이번 것으로 잘못 뽑았으면 null, 1년 전 값이 정식 보고와 다르면 그 값만 뺌(자료가 없으면 그대로)
+export function crosscheck(f, facts, at) {
+  if (!f?.rev || !facts) return f;
+  const Q = { rev: pastQuarters(facts, "rev", at), ni: pastQuarters(facts, "ni", at) };
+  if (f.ni && Q.rev.some((x) => x.v === f.rev.v) && Q.ni.some((x) => x.v === f.ni.v)) return null;
+  const o = { ...f };
+  for (const k of ["rev", "ni"]) {
+    const L = Q[k].filter((x) => at - x.end > 365 * 864e5 && at - x.end < 470 * 864e5);
+    if (o[k]?.y != null && L.length && !L.some((x) => near(o[k].y, x.v))) o[k] = { ...o[k], y: null };
+  }
+  return o;
+}
 export async function earnings(sym, cik, acc, at, { est = null, extract = ask } = {}) {
   const r = await release(cik, acc);
   if (!r) return null;
   const sub = await get(`https://data.sec.gov/submissions/CIK${cik}.json`), pa = prevEarn(sub.filings?.recent, acc, at);
   const old = pa ? await release(cik, pa).catch(() => null) : null;
-  const [f, p] = await Promise.all([extract(r.text), old ? extract(old.text) : null]);
+  const [f0, p, facts] = await Promise.all([extract(r.text), old ? extract(old.text) : null, get(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`).catch(() => null)]);
+  const f = crosscheck(f0, facts, at);
+  for (const k of ["rev", "ni"]) if (f0?.[k]?.y != null && f?.[k]?.y == null) console.warn(`[미장 실적] ${sym} ${k} 1년 전 값이 정식 보고와 달라 뺌: ${f0[k].y}`);
   const s = story(sym, f, p?.nq, est);
   return s && { ...s, src: [{ ko: `${f.ko || sym} 실적 발표 원문`, en: "", url: r.url, s: "SEC" }, ...(est?.src || []).slice(0, 2).map((x) => ({ ko: "발표 전 예상치 기사", en: "", url: x, s: new URL(x).hostname.replace(/^www\./, "") }))] };
 }

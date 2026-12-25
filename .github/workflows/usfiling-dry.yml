@@ -16,6 +16,7 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       AI_COST_FILE: /tmp/ai-cost.json
       AI_DAILY_USD: "1"
+      USEST_DEBUG: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,4 +27,4 @@ jobs:
           npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1
           node -e 'console.log("ANTHROPIC_SDK="+require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)' >> "$GITHUB_ENV"
       - name: 지난 실적 다시 읽기
-        run: node tools/usfiling-eval.mjs "MU NVDA AAPL NKE FDX JPM PLTR TSLA MSFT AMZN META GOOGL WMT XOM LLY" "JPM BAC NFLX"
+        run: node tools/usfiling-eval.mjs "MU NVDA GOOGL FDX XOM PLTR AVGO COST ORCL ADBE UNH KO INTC BA MSTR CRM" "JPM BAC NFLX"

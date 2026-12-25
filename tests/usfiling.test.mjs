@@ -1,7 +1,7 @@
 // 미국 기업 실적 속보(tools/usfiling.mjs)와 예상치(tools/usest.mjs): 원문에 없는 숫자가 글에 못 들어가는지
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { parseFeed, pickExhibit, textOf, proven, range, clean, story, usd, pace, prevEarn, fresh } from "../tools/usfiling.mjs";
+import { parseFeed, pickExhibit, textOf, proven, range, clean, story, usd, pace, prevEarn, fresh, crosscheck } from "../tools/usfiling.mjs";
 import { guessNext, due, agree } from "../tools/usest.mjs";
 
 const DOC = textOf("<p>Revenue of $63.61&#160;billion versus $54.23 billion for the prior quarter and $13.64 billion for the same period last year</p><p>GAAP net income of $47.21 billion, or $41.19 per diluted share</p><p>Revenue $68.0 billion &#177; $1.5 billion</p><p>Non-GAAP net income of $45.90 billion, or $39.93 per diluted share</p><p>Revenue is expected to be $130.0 billion, plus or minus 3%.</p>");
@@ -25,6 +25,17 @@ describe("숫자 확인", () => {
     assert.equal(range({ mid: 130e9, pct: 5, q: "Revenue is expected to be $130.0 billion, plus or minus 3%" }, src), null);
   });
   test("1년 전 값이 원문에 없으면 그 값만 뺌", () => { const f = clean(J, DOC); assert.equal(f.ni.y, null); assert.equal(f.rev.y, 13.64e9); });
+});
+describe("정식 보고와 맞춰 보기", () => {
+  const at = Date.parse("2026-12-17T21:02:00Z"), q = (start, end, val) => ({ start, end, val });
+  const facts = (r, n) => ({ facts: { "us-gaap": { Revenues: { units: { USD: r } }, NetIncomeLoss: { units: { USD: n } } } } });
+  const f = { rev: { v: 63.61e9, y: 13.64e9 }, ni: { v: 47.21e9, y: 5.24e9 } };
+  test("1년 전 값이 다르면 그 값만 뺌", () => {
+    const x = crosscheck(f, facts([q("2025-08-29", "2025-11-27", 13.643e9)], [q("2025-08-29", "2025-11-27", 3.2e9)]), at);
+    assert.equal(x.rev.y, 13.64e9); assert.equal(x.ni.y, null);
+  });
+  test("지난 분기 숫자면 안 씀", () => assert.equal(crosscheck({ rev: { v: 41.456e9, y: 1 }, ni: { v: 28.243e9, y: 1 } }, facts([q("2026-02-27", "2026-05-28", 41.456e9)], [q("2026-02-27", "2026-05-28", 28.243e9)]), at), null));
+  test("자료가 없으면 그대로", () => assert.equal(crosscheck(f, null, at), f));
 });
 describe("글", () => {
   const f = clean(J, DOC);
