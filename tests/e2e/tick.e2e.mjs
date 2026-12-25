@@ -72,7 +72,7 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
   assert.equal(await page.textContent("#crit"), "기준: 오늘 500억, +5%, 1초 3억 넘게 산 돈", "처음 값");
   assert.equal(await page.$$eval(".folds details[open]", (x) => x.length), 0, "처음엔 다 접힘"); assert.equal(await page.isVisible("#foot"), false);
   await page.click("#crit"); await page.selectOption("#won", "10000"); assert.deepEqual(await list(page), ["10:04:00 종목일 4억", "09:58:20 종목일 4억"], "잡주는 금액을 낮춰도 안 뜸");
-  await page.selectOption("#amt", "0"); await page.selectOption("#up", "0"); assert.deepEqual(await page.$$eval("#list li", (a) => a.map((x) => x.textContent)), ["10:04:20종목이-2.10%1.5억누적 92억로봇", "10:04:10종목이-2.00%1.2억누적 90억로봇", "10:04:00종목일+5.50%4억누적 812억로봇", "09:58:20종목일+5.00%4억누적 700억로봇"]);
+  await page.selectOption("#amt", "0"); await page.selectOption("#up", "0"); assert.deepEqual(await page.$$eval("#list li", (a) => a.map((x) => x.textContent)), ["10:04:20종목이-2.10%로봇1.5억누적 92억", "10:04:10종목이-2.00%로봇1.2억누적 90억", "10:04:00종목일+5.50%로봇4억누적 812억", "09:58:20종목일+5.00%로봇4억누적 700억"]);
   await page.uncheck("#buy"); assert.equal((await list(page))[0], "10:04:30 종목이 2억", "판 돈까지"); await page.waitForTimeout(1500);
   assert.ok(asked.some((q) => q.includes(`since=${ev.at(-1)[0]}`)), "두 번째부터는 새 것만");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
@@ -120,7 +120,7 @@ test("10초 돈쏠림 줄: 또 터지면 맨 위로, 그 10초 움직임, 일봉
   const past = (a, d) => Array.from({ length: 60 }, (_, i) => { const c = a + d * i; return [c - d, c + 20, c - 20, c]; });
   const hot = [["000660", "SK하이닉스", "100425", 5, 200, 9000, 1, 0, null], ["900001", "종목일", "095900", 4, 40, 700, 0.5, 1, [1500, 1600, 1490, 1590]], ["900002", "종목이", "100400", 9, 16, 400, -2.03, 2, [1000, 1200, 990, 1150]], ["900003", "종목삼", "100410", 5, 22, 300, 0.04, -1, null], ["900001", "종목일", "100420", 5.5, 16.1, 812, 1.55, 1, [1500, 1700, 1490, 1690], 3], ["900004", "종목사", "093000", 5, 99, 300, 1, 0, null]];
   const { ctx, page, errors } = await open({ first: FIRST, more: { hot, days: { 900001: [1560, past(1000, 10)], 900002: [4000, past(2000, -15)] } }, shape: { viewport: { width: 360, height: 740 } } });
-  assert.deepEqual(await ten(page), ["종목일 16억+1.6%", "종목삼 22억0.0%", "종목이 16억-2.0%", "종목사 99억+1.0%"], "종목마다 마지막 줄만, 새 것부터");
+  assert.deepEqual(await ten(page), ["종목일 16억+1.6%", "종목삼 22억0.0%", "종목이 16억-2.0%", "종목사 99억"], "종목마다 마지막 줄만, 새 것부터");
   assert.match(await page.textContent("#ten li"), /3번째 \d+초 전$/, "오늘 몇 번째 터졌나");
   assert.deepEqual(await page.$$eval("#ten li", (a) => a.map((x) => [x.classList.contains("sold"), x.querySelector(".cd")?.getAttribute("class")])), [[false, "cd"], [false, undefined], [true, "cd"], [false, undefined]]);
   assert.deepEqual(await page.$$eval("#ten .cd", (a) => a.map((x) => [x.querySelectorAll(".u:not(.now), .d:not(.now)").length, x.querySelectorAll(".now").length, x.querySelectorAll(".top").length])), [[60, 1, 1], [60, 1, 0]], "먼 고점은 점선을 안 그림");

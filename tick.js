@@ -6,7 +6,7 @@
 (() => {
   const WON = [10000, 30000, 50000, 100000, 300000]; // 만원
   const RELAY = (window.DS_RELAY || "https://donsan-relay.donsan.workers.dev").replace(/\/$/, "");
-  const KEEP = 600e3, SHOW = 10, PINS = 6, LEFT = 4; // LEFT = 조용할 때도 남겨 두는 줄. PINS = 바쁠 때 줄이 밀려 사라지지 않게 여섯 줄까지. // 12-24 사용자 "이것도 압축이 중요하다고"
+  const KEEP = 600e3, SHOW = 8, PINS = 6, LEFT = 4; // LEFT = 조용할 때도 남겨 두는 줄. PINS = 바쁠 때 줄이 밀려 사라지지 않게 여섯 줄까지. // 12-24 사용자 "이것도 압축이 중요하다고"
   const OUT = new Set(["005930", "005935", "000660"]), OUTN = /^(삼성전자우?|SK하이닉스)$/, fit = (c) => !OUT.has(c); // 늘 큰돈이 오가는 삼성전자(우선주까지)와 SK하이닉스는 세 칸 모두에서 뺌(12-25 사용자 "삼전 닉스는 빼고")
   const $ = (id) => document.getElementById(id);
   const get = (k, d) => { try { return localStorage.getItem("tick:" + k) ?? d; } catch { return d; } };
@@ -186,7 +186,7 @@
 
   // x.r = 10초 돈쏠림 줄. 한 줄이 이 순서로 읽히게(12-25 사용자): 어떤 자리에서(일봉) → 10초에 얼마가 → 얼마나 세게(그 10초 움직임) → 시황(테마 순위)
   // 라벨은 최소로(12-25 사용자 "라벨이 너무 많아서 좀 난잡한데"): 상자와 막대는 맨 위 테마 칸에만
-  function tenRow(r) {
+  function tenRow(r, i) {
     const c = r[0], [name, , rate] = st[c] || [r[1], 0, r[3]];
     const li = el("li"), age = nowSec() - secs(r[2]);
     if (age < (rp?.play ? Math.max(60, rp.sp * 1.5) : 60)) {
@@ -197,6 +197,8 @@
     if (age >= FRESH) li.classList.add("past");
     const nm = el("span", "nm"), th = themeOf(c);
     nm.append(naver(c, name), el("span", tone(rate), signed(rate)));
+    // 맨 위 세 줄 말고, 또 10분이 지난 줄은 한 줄로(12-25 사용자 "좀 컴팩트하게안되나 아래화면이안보여", "한화면에 들어와야 직관적으로 느끼지"). 이름이 길어 넘치면 테마만 아랫줄로
+    if (i > 2 || age >= FRESH) { li.classList.add("slim"); if (th) nm.append(tag(th, true)); li.append(nm, el("span", "cnt", `${Math.round(r[4])}억`), el("time", "sub", at5(r[2]))); return li; }
     const cnt = el("span", "cnt", `${Math.round(r[4])}억`), move = r[6];
     if (move != null) { cnt.append(el("em", tone(+move.toFixed(1)), `${move >= 0.05 ? "+" : ""}${move.toFixed(1).replace("-0.0", "0.0")}%`)); if (move <= -0.05) li.classList.add("sold"); } // 돈은 터졌는데 그 10초에 밀렸으면 파랑
     li.append(nm, cnt);
@@ -212,9 +214,10 @@
   // 순간 체결대금(12-25 사용자 "야 그냥 맨끝 체결대금을 보여주는게 낫겠다"): 키움 0148처럼 큰 체결 하나에 한 줄, 새 것이 위. 시각 | 종목, 등락률, 테마 | 그 1초의 체결대금
   function listRow(e) {
     const li = el("li", now - e[0] >= KEEP ? "past" : e[0] > drawn && drawn ? "new" : ""), nm = el("span", "nm"), th = themeOf(e[2]);
-    nm.append(naver(e[2], of(e[2])[0]), el("span", tone(e[7]), signed(e[7])));
-    li.append(el("time", "sub", `${at5(e[1])}:${e[1].slice(4)}`), nm, el("span", `cnt ${e[6] ? "" : e[4] > 0 ? "up" : "dn"}`, won(e[5])), el("span", "acc", e[8] ? `누적 ${e[8] < 1e4 ? `${comma(Math.round(e[8]))}억` : `${(e[8] / 1e4).toFixed(1)}조`}` : ""), th ? tag(th, true) : el("span")); // 누적 = 그 순간까지 하루 거래대금(12-25 사용자 "누적대금도 있으면좋을듯", "작게회색으로")
-    if (e[6]) li.lastChild.append(" 동시호가");
+    nm.append(naver(e[2], of(e[2])[0]), el("span", tone(e[7]), signed(e[7])), ...(th ? [tag(th, true)] : []), ...(e[6] ? [el("span", "", "동시호가")] : [])); // 한 줄에 다 안 들어가면 테마는 통째로 안 보임(글자가 잘리지는 않게)
+    // 누적 = 그 순간까지 하루 거래대금(12-25 사용자 "누적대금도 있으면좋을듯", "작게회색으로")
+    li.append(el("time", "sub", `${at5(e[1])}:${e[1].slice(4)}`), nm, el("span", `cnt ${e[6] ? "" : e[4] > 0 ? "up" : "dn"}`, won(e[5])), el("span", "acc", e[8] < 1e4 ? `${comma(Math.round(e[8]))}억` : `${(e[8] / 1e4).toFixed(1)}조`));
+    li.lastChild.prepend(el("i", "", "누적 "));
     return li;
   }
 
