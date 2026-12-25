@@ -461,10 +461,11 @@ const USER_GROUPS = [
 //  1) 사람이 정한 테마(SECTOR_FIX)로 오늘 돈이 들어오고 있는데 자기 기사도 없이 딴 테마로 묶인 종목
 //     (12-24 삼성에스디에스: 보안이 2위 테마인 날 남의 기사로 'AI 데이터센터'). 정한 테마가 오늘 죽어 있으면 그날 묶음을 따름(창투사가 조용한 날 우주로 묶인 미래에셋벤처투자)
 //     같은 갈래(반도체 소부장과 반도체)는 다른 테마로 안 봄
-//  2) 그 테마와 닿는 근거가 하나도 없는 종목: 정한 테마, 시장이 불러 온 후보, 오늘 기사 테마 어디에도 없고 자기 기사도 없음(AI 소프트웨어에 한국전력, 보안에 그린광학)
+//  2) 자기 기사가 있어도 그 기사 테마가 묶음과 다르면 근거로 안 침(12-23 제이에스링크: 희토류 기사인데 로봇에 묶임)
+//     (테마 이름만으로 '닿는 근거 없음'을 가려 빼는 규칙은 넣었다가 뺌: 원전의 한전기술, 바이오의 펩트론처럼 이름 갈래가 달라 멀쩡한 종목이 빠졌음)
 //  3) 공통 재료가 없다고 스스로 적은 묶음("업종 약세 속 개별 강세", "엇갈림 속 일부 강세"): 남은 종목을 쓸어 담은 것이라 지움. 지금 돈이 몰린 테마(flow)면 둠
 export const VAGUE_W = /개별\s*(종목\s*)?강세|일부\s*(종목\s*)?강세|엇갈|혼조|차별화/;
-export function tidyGroups(groups, { W, cache = {}, rows = new Map(), flow = [] } = {}) {
+export function tidyGroups(groups, { W, cache = {}, flow = [] } = {}) {
   const canon = W?.Radar?.canon || ((x) => x), cn = (x) => canon(x) || x;
   const rel = (a, b) => { a = cn(a); b = cn(b); return !!a && !!b && (a === b || a.includes(b) || b.includes(a)); };
   const alive = [...groups.map((g) => g.name), ...flow];
@@ -477,8 +478,6 @@ export function tidyGroups(groups, { W, cache = {}, rows = new Map(), flow = [] 
       const own = !!nw?.title && (!nw.th || rel(nw.th, g.name));
       if (own) return true;
       if (fx && !rel(fx, g.name) && alive.some((a) => rel(a, fx))) { cut.push(`${n}(정한 테마 ${fx}, 묶음 ${g.name})`); return false; }
-      const cs = [fx, ...(rows.get(n)?.cands || []), rows.get(n)?.card];
-      if (rows.size && !cs.some((c) => c && rel(c, g.name))) { cut.push(`${n}(${g.name}와 닿는 근거 없음)`); return false; }
       return true;
     });
     if (st.length >= 2) out.push({ ...g, stocks: st }); else if (st.length) cut.push(`${g.name}(한 종목만 남음: ${st[0]})`);
@@ -573,7 +572,7 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"grou
     if ([...names].some((n) => n.length >= 2 && w.includes(n.replace(/\d?우[B-C]?$/, ""))) || /상한가 후|약함|없음|\d[\d,]*억.{0,12}(계약|수주|공급)/.test(w)) w = "";
     groups.push({ name, w, stocks: st });
   }
-  { const t = tidyGroups(groups, { W, cache, rows: new Map(stocks.map((x) => [x.n, x])), flow: flow.map((f) => f.theme) }); if (t.cut.length) console.log(`묶음 다듬기: ${t.cut.join(" / ")}`); groups.splice(0, groups.length, ...t.groups); }
+  { const t = tidyGroups(groups, { W, cache, flow: flow.map((f) => f.theme) }); if (t.cut.length) console.log(`묶음 다듬기: ${t.cut.join(" / ")}`); groups.splice(0, groups.length, ...t.groups); }
   if (!groups.length) console.log("그날 재료 묶음: 결과 없음 — 엔진 결과 유지");
   else console.log(`그날 재료 묶음: ${groups.map((g) => `${g.name}(${g.stocks.length}) ${g.w}`).join(" / ")}`);
   // 묶음 다음 카드 검사(12-15): 묶음 결과로 화면 카드를 다시 만들고, 카드마다 종목의 오늘 재료가 카드 재료와 맞는지 Claude가 한 번 더 봄

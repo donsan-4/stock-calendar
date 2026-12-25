@@ -299,11 +299,9 @@ describe("기사 이름이 다른 종목, 사람이 정한 테마 지키기", ()
     assert.deepEqual(tidyGroups([{ name: "반도체", w: "", stocks: ["대덕전자", "심텍"] }], { W, flow: ["반도체 소부장"] }).groups[0].stocks, ["대덕전자", "심텍"]);
     assert.deepEqual(tidyGroups([{ name: "우주항공", w: "", stocks: ["미래에셋벤처투자", "아주IB투자"] }], { W, flow: ["로봇"] }).groups[0].stocks, ["미래에셋벤처투자", "아주IB투자"]);
   });
-  test("닿는 근거 없는 종목과 공통 재료 없는 묶음은 빠짐", () => {
-    const rows = new Map([["NAVER", { cands: ["AI·소프트웨어"] }], ["카카오", { cands: ["AI·소프트웨어"] }], ["한국전력", { cands: ["전선/전력설비"] }]]);
-    const g = [{ name: "AI·소프트웨어", w: "美 AI 강세", stocks: ["NAVER", "카카오", "한국전력"] }];
-    assert.deepEqual(tidyGroups(g, { W: {}, rows }).groups[0].stocks, ["NAVER", "카카오"]);
-    assert.deepEqual(tidyGroups(g, { W: {}, rows, cache: { 한국전력: { title: "[특징주] 한국전력, AI 데이터센터 전력 공급" } } }).groups[0].stocks.length, 3);
+  test("기사 테마가 다른 종목과 공통 재료 없는 묶음은 빠짐", () => {
+    const rows = undefined;
+    assert.deepEqual(tidyGroups([{ name: "원전", w: "", stocks: ["한전기술", "강원에너지"] }], { W: {}, cache: { 한전기술: { title: "x", th: "원자력" } } }).groups[0].stocks.length, 2);
     const js = { SECTOR_FIX: { 제이에스링크: "희토류/광물" } }, rb = [{ name: "로봇", w: "", stocks: ["기아", "제이에스링크", "삼현"] }, { name: "희토류/광물", w: "", stocks: ["고려아연", "유니온"] }];
     assert.deepEqual(tidyGroups(rb, { W: js, cache: { 제이에스링크: { title: "[특징주] 제이에스링크, 희토류 공급망 기대", th: "희토류/광물" } } }).groups[0].stocks, ["기아", "삼현"]);
     const v = [{ name: "AI·소프트웨어", w: "소프트웨어 업종 약세 속 개별 강세", stocks: ["NAVER", "카카오"] }];
