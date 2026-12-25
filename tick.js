@@ -209,7 +209,7 @@
   function listRow(e) {
     const li = el("li", e[0] > drawn && drawn ? "new" : ""), nm = el("span", "nm"), th = themeOf(e[2]);
     nm.append(naver(e[2], of(e[2])[0]), el("span", tone(e[7]), signed(e[7])));
-    li.append(el("time", "sub", `${at5(e[1])}:${e[1].slice(4)}`), nm, el("span", `cnt ${e[6] ? "" : e[4] > 0 ? "up" : "dn"}`, won(e[5])), th ? tag(th, true) : el("span"));
+    li.append(el("time", "sub", `${at5(e[1])}:${e[1].slice(4)}`), nm, el("span", `cnt ${e[6] ? "" : e[4] > 0 ? "up" : "dn"}`, won(e[5])), el("span", "acc", e[8] ? `누적 ${e[8] < 1e4 ? `${comma(Math.round(e[8]))}억` : `${(e[8] / 1e4).toFixed(1)}조`}` : ""), th ? tag(th, true) : el("span")); // 누적 = 그 순간까지 하루 거래대금(12-25 사용자 "누적대금도 있으면좋을듯", "작게회색으로")
     if (e[6]) li.lastChild.append(" 동시호가");
     return li;
   }
