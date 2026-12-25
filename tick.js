@@ -261,14 +261,13 @@
     nm.append(stock(e[2]), el("span", tone(e[7]), signed(e[7])), ...other(e[2]), ...(e[6] ? [el("span", "", "동시호가")] : []));
     // 누적 = 그 순간까지 하루 거래대금(12-25 사용자 "누적대금도 있으면좋을듯", "작게회색으로")
     li.append(el("time", "sub", `${at5(e[1])}:${e[1].slice(4)}`), nm, el("span", `cnt ${e[6] ? "" : e[4] > 0 ? "up" : "dn"}`, won(e[5])), el("span", "acc", eok(e[8])));
-    li.lastChild.prepend(el("i", "", "누적 "));
     return li;
   }
 
   // 고른 기준을 말로(12-24 사용자 "직관적이어야돼 누가봐도 알수있는")
   const crit = () => {
     const who = [f.amt && `오늘 ${comma(f.amt)}억`, f.up && `+${f.up}%`, `1초 ${won(f.won)}`].filter(Boolean).join(", ");
-    $("listS").textContent = `${f.buy ? "산" : "사고판"} 돈`; // 금액 바로 위 한마디(12-25 사용자 "바로딱보고 아! 해야돼")
+    $("listS").textContent = `${won(f.won)} 이상, 누적대금`; // 두 숫자 칸 바로 위에 기준과 뜻(12-25 사용자 "10초 돈쏠림 맨우측에 15억 이상, 1초 돈쏠림 맨우측에 3억이상, 누적대금")
     $("crit").textContent = `기준: ${who} 넘게 ${f.buy ? "산" : "사고판"} 돈`;
   };
   function draw() {
