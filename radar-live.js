@@ -420,7 +420,7 @@
     if (daysOk) return;
     const L = [kDay()];
     try {
-      for (const name of await (window.dsList ? window.dsList("intraday") : fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data").then((r) => (r.ok ? r.json() : [])).then((a) => a.map((x) => x.name)))) { const m = name.match(/^(?:kis-)?(\d{4}-\d{2}-\d{2})\.json$/); if (m && !L.includes(m[1])) L.push(m[1]); }
+      for (const name of await (window.dsList ? window.dsList("intraday") : fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data").then((r) => (r.ok ? r.json() : [])).then((a) => a.map((x) => x.name)))) { const m = name.match(/^(?:kis-)?(\d{4}-\d{2}-\d{2})\.json$/); if (m && !L.includes(m[1]) && !krOff(m[1])) L.push(m[1]); }
     } catch (e) {}
     DAYS = L.sort().reverse(); daysOk = L.length > 1; // 목록을 못 받았으면 다음 갱신 때 다시(12-22)
   }

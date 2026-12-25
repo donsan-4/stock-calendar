@@ -24,7 +24,7 @@
   const START = 480, END = 1200; // 08:00(NXT 프리) ~ 20:00(NXT 애프터 = 연장전). 프리 자료 없는 지난 날은 09:00부터(D.st)
   const ENTER_A = 500, ENTER_H = 8, OUT_H = 5, CF_A = 1500;
   // 12-24 사용자 "7시 55분쯤엔 새로운 화면으로, 그전엔 어제꺼 리마인드": 거래일 07:55부터 자료가 오기 전까지 오늘 빈 화면(대기)
-  //  휴장일: 아는 날은 여기, 빠진 날은 한투 수집기가 08:00쯤 kis-pre.json 에 적는 open:false 로 되돌림. 잘못 적혀 있어도 자료가 오면 오늘 경기가 뜸
+  //  휴장일: 아는 날은 여기, 빠진 날은 한투 수집기가 08:00쯤 kis-pre.json 에 적는 open:false 로 되돌림. 여기 적힌 날은 자료가 와도 경기로 안 침(12-25)
   const STANDBY = 475;
   const KR_OFF = new Set(["2026-12-25", "2026-12-31", "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-05", "2027-05-13", "2027-08-16", "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-04", "2027-10-11", "2027-12-27", "2027-12-31"]);
   const krxDay = (d) => { const w = new Date(d + "T00:00:00Z").getUTCDay(); return w > 0 && w < 6 && !KR_OFF.has(d); };
@@ -318,6 +318,7 @@
   // 오늘 자료가 아직 없을 때 빈 화면을 띄울 때인지. 중계가 끊겨 아무것도 못 받은 때(got 없음)는 '다시 받는 중' 안내로
   const standby = (d) => d === kDay() && isOpenDay(d) && CACHE.got && nowM() >= STANDBY && nowM() <= END;
   async function loadDay(d) {
+    if (KR_OFF.has(d)) return false; // 12-25: 휴장일에도 수집이 돌아 직전 거래일 값이 오늘 날짜로 쌓임 → 경기로 안 침(지난 경기를 보여 줌)
     const f = d === kDay() ? await loadToday() : (CACHE[d] ||= (await get(`intraday/${d}.json`)) || (await get(`intraday/kis-${d}.json`)));
     if (!f || f.date !== d) {
       if (!standby(d) || (D?.date === d && !D.wait)) return false; // 이미 오늘 경기를 보여 주던 중이면 그대로 둠
@@ -333,7 +334,7 @@
     if (CACHE.days) return CACHE.days.slice();
     const out = new Set([kDay()]);
     try {
-      for (const name of await (window.dsList ? window.dsList("intraday") : fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data").then((r) => (r.ok ? r.json() : [])).then((a) => a.map((x) => x.name)))) { const mm = name.match(/^(\d{4}-\d{2}-\d{2})\.json$/); if (mm) out.add(mm[1]); }
+      for (const name of await (window.dsList ? window.dsList("intraday") : fetch("https://api.github.com/repos/donsan-4/stock-calendar/contents/intraday?ref=movers-data").then((r) => (r.ok ? r.json() : [])).then((a) => a.map((x) => x.name)))) { const mm = name.match(/^(\d{4}-\d{2}-\d{2})\.json$/); if (mm && !KR_OFF.has(mm[1])) out.add(mm[1]); }
     } catch {}
     // 목록 API 한도(IP당 시간 60번)에 걸리면 최근 평일 15일로(없는 날은 열 때 '자료 없음')
     const guess = out.size < 2; // 목록을 못 받았으면 어림한 날짜는 기억하지 않음(다음에 다시 물음)

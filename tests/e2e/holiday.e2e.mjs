@@ -20,7 +20,7 @@ after(async () => { await browser?.close(); S?.close(); });
 
 async function look(now, date, ts) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: "block", locale: "ko-KR", timezoneId: "Asia/Seoul" });
-  const f = file(date, ts), md = { "intraday/latest.json": f, "intraday/kis-latest.json": f };
+  const f = file(date, ts), md = { "intraday/latest.json": f, "intraday/kis-latest.json": f, [`intraday/${date}.json`]: f, "intraday/2026-12-24.json": file("2026-12-24", ["09:20", "12:00", "15:30"]) };
   await ctx.addInitScript((m) => { window.__MD = m; }, md);
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", (e) => errors.push(String(e.message || e)));
@@ -37,17 +37,18 @@ async function look(now, date, ts) {
   Object.assign(out, await page.evaluate(() => ({ st: document.querySelector("#flow .fl-st").textContent, time: document.querySelector("#flow .fl-time").textContent.trim(), flowDot: !!document.querySelector("#flow .fl-live"), stale: !!document.querySelector("#flow .fl-stale") })));
   await at("leaders", "#viewRank .vr-t");
   await page.waitForSelector(".rl-tt", { timeout: 15000 });
-  Object.assign(out, await page.evaluate(() => ({ vr: document.querySelector("#viewRank .vr-t").textContent, vrDot: !!document.querySelector("#viewRank .fl-live"), rl: document.querySelector(".rl-tt").textContent, rlDot: !document.querySelector(".rl-dot").hidden })));
+  await page.waitForFunction(() => document.querySelector("#rcDate")?.value && document.getElementById("rcClk")?.textContent, null, { timeout: 15000 });
+  Object.assign(out, await page.evaluate(() => ({ vr: document.querySelector("#viewRank .vr-t").textContent, vrDot: !!document.querySelector("#viewRank .fl-live"), rl: document.querySelector(".rl-tt").textContent, rlDot: !document.querySelector(".rl-dot").hidden, race: document.getElementById("rcDate").value })));
   await ctx.close();
   assert.deepEqual(errors, []);
   return out;
 }
 test("휴장일 장중 시각: 오늘 날짜로 쌓인 파일이어도 '휴장'과 직전 거래일", async () => {
   const o = await look("2026-12-25T09:27", "2026-12-25", ["09:20", "09:27"]);
-  assert.deepEqual(o, { st: "휴장", time: "12.24(목)", flowDot: false, stale: false, vr: "휴장12.24", vrDot: false, rl: o.rl, rlDot: false });
+  assert.deepEqual(o, { st: "휴장", time: "12.24(목)", flowDot: false, stale: false, vr: "휴장12.24", vrDot: false, rl: o.rl, rlDot: false, race: "2026-12-24" });
   assert.match(o.rl, /^휴장12\.24/);
 });
 test("거래일 장중은 그대로 '장중'과 시각, 실시간 점", async () => {
   const o = await look("2026-12-28T09:27", "2026-12-28", ["09:20", "09:27"]);
-  assert.deepEqual(o, { st: "장중", time: "09:27", flowDot: true, stale: false, vr: "09:27", vrDot: true, rl: "09:27", rlDot: true });
+  assert.deepEqual(o, { st: "장중", time: "09:27", flowDot: true, stale: false, vr: "09:27", vrDot: true, rl: "09:27", rlDot: true, race: "2026-12-28" });
 });
