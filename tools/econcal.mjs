@@ -217,5 +217,5 @@ export function econFlash(flash, econ, now = Date.now()) {
   }
   if (!n) return flash;
   console.log(`[美 지표] 속보 브리핑 ${n}건 올림/고침`);
-  return { ...(flash || {}), list: list.sort((a, b) => b.at - a.at).slice(0, 30) };
+  return { ...(flash || {}), list: list.sort((a, b) => b.at - a.at).slice(0, 40) };
 }

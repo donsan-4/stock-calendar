@@ -1,0 +1,71 @@
+// 미국 기업 실적 속보(tools/usfiling.mjs)와 예상치(tools/usest.mjs): 원문에 없는 숫자가 글에 못 들어가는지
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { parseFeed, pickExhibit, textOf, proven, range, clean, story, usd, pace, prevEarn, fresh } from "../tools/usfiling.mjs";
+import { guessNext, due, agree } from "../tools/usest.mjs";
+
+const DOC = textOf("<p>Revenue of $63.61&#160;billion versus $54.23 billion for the prior quarter and $13.64 billion for the same period last year</p><p>GAAP net income of $47.21 billion, or $41.19 per diluted share</p><p>Revenue $68.0 billion &#177; $1.5 billion</p><p>Non-GAAP net income of $45.90 billion, or $39.93 per diluted share</p><p>Revenue is expected to be $130.0 billion, plus or minus 3%.</p>");
+const J = { ko: "마이크론", period: "2027 회계연도 1분기", cur: "USD",
+  rev: { v: 63.61e9, y: 13.64e9, q: "Revenue of $63.61 billion versus $54.23 billion for the prior quarter and $13.64 billion for the same period last year" },
+  ni: { v: 47.21e9, y: 5.2e9, q: "GAAP net income of $47.21 billion, or $41.19 per diluted share" },
+  eps: { v: 39.93, adj: true, q: "Non-GAAP net income of $45.90 billion, or $39.93 per diluted share" },
+  nq: { mid: 68e9, pm: 1.5e9, q: "Revenue $68.0 billion ± $1.5 billion" }, fy: null };
+
+describe("숫자 확인", () => {
+  const src = DOC.replace(/\s+/g, "").toLowerCase();
+  test("원문 구절과 숫자가 맞아야 씀", () => {
+    assert.ok(proven(63.61e9, "Revenue of $63.61 billion", src));
+    assert.ok(!proven(63.71e9, "Revenue of $63.61 billion", src));
+    assert.ok(!proven(63.61e9, "Total revenue of $63.61 billion", src));
+  });
+  test("± 금액과 %", () => {
+    assert.deepEqual(range(J.nq, src), { lo: 66.5e9, hi: 69.5e9 });
+    const r = range({ mid: 130e9, pct: 3, q: "Revenue is expected to be $130.0 billion, plus or minus 3%" }, src);
+    assert.equal(Math.round(r.lo / 1e8), 1261);
+    assert.equal(range({ mid: 130e9, pct: 5, q: "Revenue is expected to be $130.0 billion, plus or minus 3%" }, src), null);
+  });
+  test("1년 전 값이 원문에 없으면 그 값만 뺌", () => { const f = clean(J, DOC); assert.equal(f.ni.y, null); assert.equal(f.rev.y, 13.64e9); });
+});
+describe("글", () => {
+  const f = clean(J, DOC);
+  test("예상치와 회사 전망 비교", () => {
+    const s = story("MU", f, { lo: 60e9, hi: 63e9 }, { rev: 62e9, eps: 38.3 });
+    assert.equal(s.t, "마이크론 매출 636억 달러, 예상 620억 달러");
+    assert.equal(s.body, "마이크론(MU)이 2027 회계연도 1분기 실적을 발표했습니다. 매출은 636억 달러로 1년 전보다 366% 늘었습니다. 시장 예상치(약 620억 달러)보다 2.6% 많습니다. 조정 주당순이익은 39.93달러, 예상치는 38.3달러였습니다. 순이익은 472억 달러입니다. 지난 분기에 회사가 내놓은 매출 전망(600억~630억 달러)보다 높습니다. 회사가 밝힌 다음 분기 매출 전망은 665억~695억 달러입니다.");
+  });
+  test("예상치가 없으면 1년 전과 비교", () => assert.equal(story("MU", f, null, null).t, "마이크론 매출 636억 달러, 1년 전보다 +366%"));
+  test("매출이 없거나 달러가 아니면 안 씀", () => { assert.equal(story("X", { ...f, rev: null }), null); assert.equal(story("X", { ...f, cur: "EUR" }), null); });
+  test("금액", () => { assert.equal(usd(-7.25e8), "-7.3억 달러"); assert.equal(usd(5e6), "500만 달러"); });
+});
+describe("언제, 어느 공시", () => {
+  test("동부 시각 기준", () => {
+    assert.equal(pace(Date.parse("2026-12-17T21:02:00Z")), 5000);
+    assert.equal(pace(Date.parse("2026-12-17T17:00:00Z")), 20000);
+    assert.equal(pace(Date.parse("2026-12-17T08:00:00Z")), 0);
+    assert.equal(pace(Date.parse("2026-12-19T21:00:00Z")), 0);
+  });
+  test("목록 읽기", () => {
+    const x = parseFeed(`<feed><entry><title>8-K - MICRON (0000723125) (Filer)</title><summary>Item 2.02: Results</summary><updated>2026-12-17T16:02:00-05:00</updated><category term="8-K"/><id>urn:tag:sec.gov,2008:accession-number=0000723125-26-000042</id></entry></feed>`);
+    assert.deepEqual(x, [{ form: "8-K", cik: "0000723125", acc: "0000723125-26-000042", at: Date.parse("2026-12-17T21:02:00Z"), earn: true }]);
+  });
+  test("첨부 가운데 99.1", () => assert.equal(pickExhibit(`<tr><td><a href="/a/92.htm">x</a></td><td>EX-99.2</td></tr><tr><td><a href="/a/91.htm">x</a></td><td>EX-99.1</td></tr>`), "/a/91.htm"));
+  const T = ["2026-12-17", "2026-09-30", "2026-06-24", "2026-03-18", "2025-12-17"], R = { form: T.map(() => "8-K"), items: T.map(() => "2.02,9.01"), accessionNumber: T, acceptanceDateTime: T.map((d) => `${d}T21:00:00.000Z`) };
+  test("직전 분기와 다음 발표 어림", () => {
+    assert.equal(prevEarn(R, "2026-12-17", Date.parse("2026-12-17T21:00:00Z")), "2026-09-30");
+    assert.equal(new Date(guessNext(R).next).toISOString().slice(0, 10), "2027-03-17");
+  });
+  test("예상치는 발표 5일 전부터, 세 번까지", () => {
+    const c = guessNext(R), d = (s) => Date.parse(`${s}T12:00:00Z`);
+    assert.ok(!due(c, null, null, d("2027-03-01"))); assert.ok(due(c, null, null, d("2027-03-14")));
+    assert.ok(!due(c, { at: d("2027-03-13") }, null, d("2027-03-14"))); assert.ok(!due(c, null, { next: c.next, n: 3, at: 0 }, d("2027-03-14")));
+  });
+  test("지난 분기 예상치는 안 씀", () => { assert.equal(fresh({ at: 0 }, 30 * 864e5), null); assert.ok(fresh({ at: 864e5 }, 5 * 864e5)); });
+});
+describe("예상치 맞추기", () => {
+  const u = ["https://www.a.com/1", "https://b.com/2", "https://c.com/3", "https://m.a.com/4"];
+  test("두 매체가 비슷할 때만", () => {
+    assert.equal(agree([{ v: 62e9, url: u[0] }, { v: 61.8e9, url: u[1] }, { v: 50e9, url: u[2] }], u, 0.02).v, 61.9e9);
+    assert.equal(agree([{ v: 62e9, url: u[0] }, { v: 62e9, url: u[3] }], u, 0.02), null);
+    assert.equal(agree([{ v: 62e9, url: u[0] }, { v: 62e9, url: "https://x.com/9" }], u, 0.02), null);
+  });
+});

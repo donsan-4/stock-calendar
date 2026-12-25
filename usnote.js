@@ -164,7 +164,7 @@
   function renderNews(D) {
     const FL = D.usnews?.src === "en" ? D.usflash?.list || [] : [];
     const sw = FL.length ? `<div class="usn-seg fl-sw" role="group" aria-label="보기">${[["brief", "브리핑"], ["list", "기사"]].map(([k, l]) => `<button type="button" data-nv="${k}" aria-pressed="${newsV === k}">${l}</button>`).join("")}</div>` : "";
-    if (FL.length && newsV === "brief") return `<section class="macro usn-box fl-box">${head("속보 브리핑", sw)}<div class="fl-list">${renderFlash(FL, D)}</div><p class="usn-note">해외 기사를 자동으로 요약한 브리핑이에요. 시각은 기사가 나온 한국 시각이고, 누르면 전체와 근거 기사가 보여요. 참고용이며 투자 권유가 아닙니다.</p></section>`;
+    if (FL.length && newsV === "brief") return `<section class="macro usn-box fl-box">${head("속보 브리핑", sw)}<div class="fl-list">${renderFlash(FL, D)}</div><p class="usn-note">해외 기사와 미국 기업의 실적 공시(SEC)를 자동으로 요약한 브리핑이에요. 시각은 기사나 공시가 나온 한국 시각이고, 누르면 전체와 원문이 보여요. 참고용이며 투자 권유가 아닙니다.</p></section>`;
     return (sw ? `<div class="fl-swrow">${sw}</div>` : "") + renderNewsList(D);
   }
   function renderNewsList(D) {

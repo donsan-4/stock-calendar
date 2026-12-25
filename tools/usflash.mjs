@@ -298,5 +298,5 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
     if (outs.length >= 3) break;
   }
   if (!outs.length) { console.log(`[미장 브리핑] 새 사실 없음, 건너뜀(뉴스 ${news.length}건, 속보 ${must.length}건)`); return { ...prev, list, mq: markDone(), mqv: 2, tr: now }; }
-  return { ...(prev?.bf ? { bf: 1 } : {}), dd: 1, cf: 2, mq: markDone(), mqv: 2, list: [...outs, ...list].slice(0, 30) };
+  return { ...(prev?.bf ? { bf: 1 } : {}), dd: 1, cf: 2, mq: markDone(), mqv: 2, list: [...outs, ...list].slice(0, 40) };
 }
