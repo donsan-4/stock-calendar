@@ -77,12 +77,13 @@ describe("테마 합계와 30분 돈 1위", () => {
     assert.deepEqual(seq, [...seq].sort((p, q) => p - q));
     assert.equal(seq.at(-1), 12000 + 600 + 60);
   });
-  test("섰던 카드는 대장이 4.5%까지 밀려도 남고, 처음부터 4.9%면 안 섬", () => {
+  test("섰던 카드는 대장이 5% 아래로 밀려도 2% 넘는 종목이 있으면 남고, 처음부터 4.9%면 안 섬", () => {
     const names = (snaps, t) => run(snaps, t).map((x) => x.name);
     const cool = { 위성가: { rate: 4.9 }, 위성나: { rate: 4.6 } };
     assert.equal(names([at("14:00"), at("14:30", cool)], "14:30").includes("우주항공"), true);
     assert.equal(names([at("14:30", cool)], "14:30").includes("우주항공"), false);
-    assert.equal(names([at("14:00"), at("14:30", { 위성가: { rate: 4.2 }, 위성나: { rate: 4 } })], "14:30").includes("우주항공"), false);
+    assert.equal(names([at("14:00"), at("14:30", { 위성가: { rate: 3.2 }, 위성나: { rate: 2.1 } })], "14:30").includes("우주항공"), true);
+    assert.equal(names([at("14:00"), at("14:30", { 위성가: { rate: 1.8 }, 위성나: { rate: 1.2 } })], "14:30").includes("우주항공"), false);
   });
   test("300억 미만이거나 장 마감 뒤엔 표시 없음", () => {
     assert.equal(run([at("13:30"), at("14:00", { 위성가: { add: 200 } })], "14:00").some((x) => x.hot30), false);
