@@ -13,9 +13,21 @@ import { universe, host } from "./usfiling.mjs";
 const DAY = 864e5, read = (f) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return {}; } };
 const CHECK = 15, ASK = 2, DAILY = 15, ENOUGH = 4; // 검색 한 곳에 약 4센트 → 하루 15곳까지(다른 AI 일의 하루 상한을 안 잡아먹게)
 
-// 지난 실적 공시들 → { last 마지막 발표, next 다음 발표 어림 }. 1년 전 같은 차례의 날짜 + 52주
+// 진짜 분기 실적 발표 시각들(새것부터). 8-K 2.02 에는 테슬라 인도량, 제약사 비용 예고 같은 것도 섞여서, 분기(연간) 보고서 바로 앞의 것만.
+// 보고서가 아직 안 나온 최근 발표는 1년 전 발표와 날짜가 맞으면 넣음. 보고서와 짝이 하나도 없으면 전부
+export function realEarn(recent) {
+  const F = recent?.form || [], T = [], P = [];
+  F.forEach((f, i) => { if (f === "8-K" && /2\.02/.test(recent.items?.[i] || "")) T.push(Date.parse(recent.acceptanceDateTime[i])); else if (/^10-[QK]T?$/.test(f)) P.push(Date.parse(recent.acceptanceDateTime[i])); });
+  T.sort((a, b) => b - a);
+  const real = new Set();
+  for (const p of P) { const t = T.find((x) => x <= p + 12 * 36e5 && p - x < 50 * DAY); if (t) real.add(t); }
+  if (!real.size) return T;
+  for (const t of T) if (t > Math.max(...P) && [...real].some((x) => Math.abs(t - 364 * DAY - x) < 10 * DAY)) { real.add(t); break; }
+  return T.filter((t) => real.has(t));
+}
+// → { last 마지막 발표, next 다음 발표 어림 }. 1년 전 같은 차례의 날짜 + 52주
 export function guessNext(recent) {
-  const T = (recent?.form || []).map((f, i) => (f === "8-K" && /2\.02/.test(recent.items?.[i] || "") ? Date.parse(recent.acceptanceDateTime[i]) : 0)).filter(Boolean).sort((a, b) => b - a);
+  const T = realEarn(recent);
   if (!T.length) return null;
   const c = T.map((t) => t + 364 * DAY).filter((t) => t > T[0] + 55 * DAY && t < T[0] + 130 * DAY).sort((a, b) => a - b);
   return { last: T[0], next: c[0] || T[0] + 91 * DAY }; // 상장 첫해나 결산 달을 바꾼 회사는 1년 전 짝이 없어 석 달 뒤로 어림(기사에서 발표일이 나오면 고침)
@@ -59,8 +71,8 @@ async function main(out, old, mcapF, viewF) {
   const today = new Date(now).toISOString().slice(0, 10);
   if (S.day?.d !== today) S.day = { d: today, n: 0 };
   // 발표일 어림: 한 번에 15곳씩, 회사마다 5일에 한 번
-  for (const [cik, s] of [...U].filter(([, s]) => !(now - S.chk[s]?.at < 5 * DAY)).slice(0, CHECK)) {
-    try { const j = await get(`https://data.sec.gov/submissions/CIK${cik}.json`), g = guessNext(j.filings?.recent); const p = S.chk[s]; S.chk[s] = { at: now, n: j.name, ...(g || {}), ...(p?.fx && p.last === g?.last ? { next: p.next, fx: 1 } : {}) }; ch++; } catch (e) { console.warn(`[미장 예상치] ${s} ${e.message}`); if (/HTTP 4(03|29)/.test(e.message)) break; }
+  for (const [cik, s] of [...U].filter(([, s]) => !(S.chk[s]?.r === 1 && now - S.chk[s].at < 5 * DAY)).slice(0, CHECK)) {
+    try { const j = await get(`https://data.sec.gov/submissions/CIK${cik}.json`), g = guessNext(j.filings?.recent); const p = S.chk[s]; S.chk[s] = { at: now, r: 1, n: j.name, ...(g || {}), ...(p?.fx && p.last === g?.last ? { next: p.next, fx: 1 } : {}) }; ch++; } catch (e) { console.warn(`[미장 예상치] ${s} ${e.message}`); if (/HTTP 4(03|29)/.test(e.message)) break; }
   }
   const has = (s) => (S.est[s]?.at > S.chk[s]?.last && S.est[s].list?.length ? 1 : 0);
   const D = [...U.values()].filter((s) => due(S.chk[s], S.est[s], S.tr[s], now)).sort((a, b) => has(a) - has(b) || (mcap.mc?.[b] || 0) - (mcap.mc?.[a] || 0)).slice(0, Math.max(0, Math.min(ASK, DAILY - S.day.n))); // 아직 하나도 없는 곳, 그다음 큰 회사부터
