@@ -34,7 +34,7 @@
   var UST = { brief: "1분미장", index: "ETF투자", news: "주요뉴스", leaders: "주도섹터", events: "일정이슈" };
   var USCARD = [ // 미장노트 칸 제목 낱말 → 이름(seen-us-…)
     ["관전 포인트", "brief-card", "1분미장 · 시황 카드"], ["미장 흐름", "brief-card", "1분미장 · 시황 카드"], ["미장 마감", "brief-card", "1분미장 · 시황 카드"],
-    ["돈의 흐름", "brief-flow", "1분미장 · 돈의 흐름"], ["섹터, 종목", "brief-detail", "1분미장 · 섹터, 종목 자세히"],
+    ["돈의 흐름", "brief-flow", "1분미장 · 돈의 흐름"], ["섹터, 종목", "brief-detail", "1분미장 · 섹터, 종목 자세히"], ["섹터 자세히", "brief-detail", "1분미장 · 섹터, 종목 자세히"],
     ["미국 지수", "etf-ix", "ETF투자 · 미국 지수"], ["대표 ETF", "etf-list", "ETF투자 · 대표 ETF"],
     ["적립식", "etf-dca", "ETF투자 · 적립식 계산기"], ["배당", "etf-div", "ETF투자 · 배당 시뮬레이션"],
     ["속보 브리핑", "news-flash", "주요뉴스 · 속보 브리핑"],
