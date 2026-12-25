@@ -250,7 +250,8 @@
     if (bars[c] && r[8] && r[7] >= 0) li.append(candles(bars[c], r[8]));
     const more = el("div", "more");
     // 오늘 몇 번째 터진 것인지: 돈이 자꾸 다시 들어오는 종목이 눈에 띄게
-    more.append(el("span", "", (r[9] > 1 ? `${r[9]}번째 ` : "") + (age >= 60 || rp ? at5(r[2]) : age < 5 ? "방금" : `${age}초 전`)));
+    if (r[9] > 1) more.append(el("span", "nth", `${r[9]}번째`));
+    more.append(el("span", "", age >= 60 || rp ? at5(r[2]) : age < 5 ? "방금" : `${age}초 전`));
     li.append(more);
     return li;
   }

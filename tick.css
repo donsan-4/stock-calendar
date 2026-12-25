@@ -272,3 +272,14 @@ button.bl { cursor: pointer; }
 #list li:not(.empty) { grid-template-columns: auto minmax(0, 1fr) 50px 48px; }
 #list .cnt, #list li > .acc { text-align: right; justify-self: stretch; margin-left: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 380px) { #list li:not(.empty) { grid-template-columns: auto minmax(0, 1fr) 46px 44px; } }
+/* 12-26 사용자 "이거왜 오와열 안맞냐": 10초 칸은 큰 줄이든 한 줄이든 시각과 금액이 같은 세로줄. 큰 줄은 금액 밑에 그 10초 움직임, 시각 밑에 몇 번째 */
+#ten li:not(.empty) { grid-template-columns: minmax(0, 1fr) 72px 44px 54px; gap: 0 6px; }
+#ten li.slim { grid-template-columns: minmax(0, 1fr) 44px 54px; gap: 0 6px; }
+.ten .hd { grid-template-columns: minmax(0, 1fr) 72px 104px; }
+#ten li:not(.slim) .cnt { grid-column: 4; grid-row: 1 / 3; align-self: center; flex-direction: column; align-items: flex-end; gap: 0; }
+#ten li:not(.slim) .cnt em { order: 0; margin-left: 0; font-size: 12px; }
+#ten .more > :last-child { grid-column: 3; grid-row: 1 / 3; align-self: center; white-space: nowrap; }
+#ten .more > .nth + :last-child { grid-row: 1; align-self: end; }
+#ten .more > .nth { grid-column: 3; grid-row: 2; align-self: start; text-align: right; font-size: 11px; white-space: nowrap; }
+#ten li.slim time { text-align: right; }
+@media (max-width: 380px) { #ten li:not(.empty) { grid-template-columns: minmax(0, 1fr) 58px 42px 52px; gap: 0 5px; } #ten li.slim { grid-template-columns: minmax(0, 1fr) 42px 52px; gap: 0 5px; } .ten .hd { grid-template-columns: minmax(0, 1fr) 58px 99px; } }
