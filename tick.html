@@ -41,27 +41,13 @@
         <ol id="ten" class="rank"></ol>
       </section>
       <section class="rk">
-        <div class="hd">
-          <h2>돈쏠린 종목</h2>
-          <div class="seg" role="group" aria-label="세는 기간">
-            <button type="button" data-r="1">1분</button>
-            <button type="button" data-r="5">5분</button>
-            <button type="button" data-r="day">오늘</button>
-          </div>
-        </div>
-        <p id="rankS" class="sub rkS"></p>
-        <ol id="rank" class="rank"></ol>
+        <div class="hd"><h2>순간 체결대금</h2><span id="listS" class="sub"></span></div>
+        <ol id="list" class="rank"></ol>
       </section>
       <section class="folds">
         <details id="card" class="card" hidden><summary><span id="cardN"></span></summary>
           <div class="cardHd"><select id="cardDay" aria-label="성적표 날짜"></select><span id="cardS" class="sub"></span></div>
           <table class="list"><thead><tr><th>시각</th><th>종목</th><th>떴을 때</th><th>최고</th><th id="cardE">마감</th></tr></thead><tbody id="cardL"></tbody></table>
-        </details>
-        <details id="recent"><summary><span id="recentN"></span></summary>
-          <table class="list">
-            <thead><tr><th>시각</th><th>종목</th><th>현재가</th><th id="moneyH">들어온 돈</th></tr></thead>
-            <tbody id="list"></tbody>
-          </table>
         </details>
         <details id="critD"><summary><span id="crit"></span></summary>
           <div class="filters">

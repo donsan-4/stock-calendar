@@ -11,8 +11,8 @@ h1 { margin: 0; white-space: nowrap; font-size: 18px; letter-spacing: -0.02em; }
 h2 { margin: 0; font-size: 15px; }
 .state { flex: 1; min-width: 0; font-size: 12.5px; color: var(--sub); }
 .state.bad { color: var(--up); font-weight: 600; }
-.btn, .seg button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-.btn[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
+.btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--card); border-color: var(--ink); }
 .lock { max-width: 420px; margin: 18vh auto 0; padding: 0 24px; text-align: center; font-size: 15px; }
 main { max-width: 1120px; margin: 0 auto; padding: 12px 14px calc(32px + env(safe-area-inset-bottom)); }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--sub); }
@@ -26,8 +26,6 @@ main { max-width: 1120px; margin: 0 auto; padding: 12px 14px calc(32px + env(saf
 .cols > section { min-width: 0; }
 @media (min-width: 860px) { .cols { grid-template-columns: 1fr 1fr; align-items: start; } }
 .hd { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin-bottom: 6px; }
-.seg { display: flex; gap: 5px; }
-.seg button { padding: 5px 11px; }
 .sub, .foot { color: var(--sub); font-size: 12.5px; }
 
 .rank, .list { width: 100%; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
@@ -53,9 +51,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 12px 14px calc(32px + env(saf
 .list td:nth-child(2) { font-weight: 600; max-width: 30vw; overflow: hidden; text-overflow: ellipsis; }
 .list small { display: block; font-size: 11.5px; font-weight: 500; }
 .list td.empty { text-align: center; }
-.list tr.new td { animation: new 1.6s ease-out; }
 @keyframes new { from { background: var(--new); } }
-@media (prefers-reduced-motion: reduce) { .list tr.new td { animation: none; } }
 .up { color: var(--up); } .dn { color: var(--dn); }
 
 /* 실시간 주도테마 카드 머리와 같은 색, 같은 진하기 */
@@ -117,7 +113,6 @@ button.bl { cursor: pointer; }
 .card .list th:last-child, .card .list td:last-child { padding-right: 0; }
 .card .list a { color: inherit; text-decoration: none; }
 .cols .hd h2 { white-space: nowrap; }
-@media (max-width: 380px) { .seg { gap: 4px; } .seg button { padding: 5px 8px; font-size: 12.5px; } }
 /* 접는 줄 묶음: 한 상자에 한 줄씩 */
 .folds { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
 .folds details { padding: 8px 12px; }
@@ -130,7 +125,6 @@ button.bl { cursor: pointer; }
 .bs { margin-bottom: 0; }
 @media (min-width: 860px) { .cols { grid-template: "bs rk" auto "ten rk" auto "folds rk" 1fr / 1fr 1fr; gap: 14px 18px; } .bs { grid-area: bs; } .rk { grid-area: rk; } .ten { grid-area: ten; } .folds { grid-area: folds; } .rk .hd { min-height: 30px; margin-bottom: 5px; } }
 /* 10초 15억을 막 넘은 종목: 색 상자 대신 빨간 점 하나와 금액 색으로만(12-25 사용자 "뭔가 미감상 잘 모르겠어") */
-.rank .no { color: var(--sub); font-weight: 600; }
 #ten li { grid-template-columns: 1fr auto; }
 .rank .more { font-size: 12px; font-weight: 500; color: var(--sub); }
 .rank .more { grid-column: 2 / 4; }
@@ -167,4 +161,12 @@ button.bl { cursor: pointer; }
 .cd .d { fill: var(--dn); }
 .cd .top { stroke: var(--sub); stroke-width: .8; stroke-dasharray: 2 3; }
 @media (max-width: 380px) { #ten li:not(.empty), .ten .hd { grid-template-columns: minmax(0, 1fr) 58px 86px; gap: 0 5px; } }
-.rkS { margin: -2px 13px 4px; text-align: right; }
+/* 순간 체결대금: 시각 | 이름과 테마 | 금액 */
+#list li:not(.empty) { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 0 8px; align-items: center; padding: 7px 13px; }
+#list time { grid-row: 1 / 3; }
+#list .cnt { grid-column: 3; grid-row: 1 / 3; font-size: 16.5px; }
+#list .nm > span { font-size: 12.5px; }
+#list li > :last-child { grid-column: 2; padding: 0; border: 0; background: none; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--tc, var(--sub)) 72%, var(--ink)); }
+#list li.new { animation: new 1.6s ease-out; }
+@media (prefers-reduced-motion: reduce) { #list li.new { animation: none; } }
+.rk .hd { padding-right: 14px; }
