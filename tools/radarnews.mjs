@@ -448,15 +448,6 @@ export function userExamples(W, day) {
   }
   return out.slice(-14);
 }
-function hshExamples(W, day) {
-  const days = Object.keys(W.LEADERS || {}).filter((d) => d < day).sort().slice(-4);
-  const out = [];
-  for (const d of days) for (const t of W.LEADERS[d].themes || []) {
-    if (!t.reason || /개별/.test(t.name)) continue;
-    out.push({ d, name: t.name, reason: t.reason, stocks: (t.stocks || []).map((x) => x.name).slice(0, 5) });
-  }
-  return out.slice(-14);
-}
 async function groupJudge(day, now, src, cache, dry) {
   if (!process.env.ANTHROPIC_API_KEY) return;
   const OUT = `intraday/radar-group-${day}.json`;
@@ -511,7 +502,7 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"grou
     try { for (const it of await news(q)) if (it.pub.slice(0, 16) >= from && !policy.some((p) => p.link === it.link)) policy.push(it); } catch (e) { console.log(`정책 기사 실패(${q}): ${e.message}`); }
     await sleep(250);
   }
-  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, us, policy: policy.slice(0, 30).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), examples: args.includes("hsh") ? hshExamples(W, day) : userExamples(W, day), themeNews: Object.fromEntries(Object.entries((await ghRead(`intraday/radar-theme-${day}.json`)) || {}).filter(([, v]) => v.w).map(([k, v]) => [k, v.w])), infostock: IS_HINT, news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), stocks: stocks.sort((a, b) => b.amt - a.amt).slice(0, 70) }), 8000); // 12-14: 3,000토큰에서 JSON이 잘려 실패
+  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, us, policy: policy.slice(0, 30).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), examples: userExamples(W, day), themeNews: Object.fromEntries(Object.entries((await ghRead(`intraday/radar-theme-${day}.json`)) || {}).filter(([, v]) => v.w).map(([k, v]) => [k, v.w])), infostock: IS_HINT, news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), stocks: stocks.sort((a, b) => b.amt - a.amt).slice(0, 70) }), 8000); // 12-14: 3,000토큰에서 JSON이 잘려 실패
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   const names = new Set(stocks.map((x) => x.n)), used = new Set();
