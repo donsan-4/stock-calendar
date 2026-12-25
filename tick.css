@@ -94,6 +94,7 @@ details[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
 button.bl { cursor: pointer; }
 .bl + .bl { border-top: 1px solid var(--line); }
 .bl b { white-space: nowrap; }
+.bl .bn em { font-style: normal; font-weight: 600; color: var(--ink); }
 .bl .bn { flex: 1; min-width: 0; color: var(--sub); font-size: 12.5px; line-height: 1.4; word-break: keep-all; }
 .bl .sub { min-width: 44px; text-align: right; white-space: nowrap; font-size: 12px; }
 @media (max-width: 599px) { /* 폰은 종목 이름을 아랫줄에 다(12-25 사용자 "짤린다") */
