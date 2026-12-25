@@ -6,7 +6,7 @@
 (() => {
   const WON = [10000, 30000, 50000, 100000, 300000]; // 만원
   const RELAY = (window.DS_RELAY || "https://donsan-relay.donsan.workers.dev").replace(/\/$/, "");
-  const KEEP = 600e3, SHOW = 10, PINS = 4; // 12-24 사용자 "이것도 압축이 중요하다고"
+  const KEEP = 600e3, SHOW = 10, PINS = 6, LEFT = 4; // LEFT = 조용할 때도 남겨 두는 줄. PINS = 바쁠 때 줄이 밀려 사라지지 않게 여섯 줄까지. // 12-24 사용자 "이것도 압축이 중요하다고"
   const OUT = new Set(["005930", "005935", "000660"]), OUTN = /^(삼성전자우?|SK하이닉스)$/, fit = (c) => !OUT.has(c); // 늘 큰돈이 오가는 삼성전자(우선주까지)와 SK하이닉스는 세 칸 모두에서 뺌(12-25 사용자 "삼전 닉스는 빼고")
   const $ = (id) => document.getElementById(id);
   const get = (k, d) => { try { return localStorage.getItem("tick:" + k) ?? d; } catch { return d; } };
@@ -31,6 +31,8 @@
 
   const of = (c) => st[c] || [c, 0, 0, 0];
   const keep = (c) => { const s = of(c); return s[3] >= f.amt && (!f.up || s[2] >= f.up); };
+  // 10분 지난 체결은 버리되, 기준에 드는 마지막 몇 줄은 남겨 화면이 비지 않게
+  const trim = () => { const left = new Set(ev.filter((e) => pass(e) && e[8] >= f.amt && (!f.up || e[7] >= f.up)).slice(-LEFT)); ev = ev.filter((e) => e[0] > now - KEEP || left.has(e)); };
   const pass = (e) => keep(e[2]) && e[5] >= f.won && (!f.buy || e[4] > 0);
 
   // ── 테마 ──
@@ -124,8 +126,8 @@
   const hots = () => (rp ? rp.hot : hot) || firsts().map(old); // 다시보기에서 막 뜬 1분은 그 순간 값(앞일을 안 보이게)
   const pins = () => {
     const t = nowSec(), L = hots(), m = new Map();
-    for (const r of L) if (secs(r[2]) <= t + 5 && t - secs(r[2]) < FRESH) { m.delete(r[0]); m.set(r[0], r); }
-    return [...m.values()].slice(-PINS).reverse();
+    for (const r of L) if (secs(r[2]) <= t + 5) { m.delete(r[0]); m.set(r[0], r); }
+    return [...m.values()].sort((a, b) => (a[2] < b[2] ? 1 : a[2] > b[2] ? -1 : 0)).filter((r, i) => i < LEFT || (i < PINS && t - secs(r[2]) < FRESH));
   };
   function drawFirst(L) {
     const all = firsts(), t = nowSec();
@@ -192,6 +194,7 @@
       li.className = past < 2400 ? "hot pop" : "hot";
       li.style.setProperty("--past", `${-past}ms`);
     }
+    if (age >= FRESH) li.classList.add("past");
     const nm = el("span", "nm"), th = themeOf(c);
     nm.append(naver(c, name), el("span", tone(rate), signed(rate)));
     const cnt = el("span", "cnt", `${Math.round(r[4])}억`), move = r[6];
@@ -200,14 +203,15 @@
     if (bars[c] && r[8] && r[7] >= 0) li.append(candles(bars[c], r[8]));
     const more = el("div", "more");
     more.append(th ? tag(th, true) : el("span"));
-    more.append(el("span", "", age >= 60 || rp ? at5(r[2]) : age < 5 ? "방금" : `${age}초 전`));
+    // 오늘 몇 번째 터진 것인지: 돈이 자꾸 다시 들어오는 종목이 눈에 띄게
+    more.append(el("span", "", (r[9] > 1 ? `${r[9]}번째 ` : "") + (age >= 60 || rp ? at5(r[2]) : age < 5 ? "방금" : `${age}초 전`)));
     li.append(more);
     return li;
   }
 
   // 순간 체결대금(12-25 사용자 "야 그냥 맨끝 체결대금을 보여주는게 낫겠다"): 키움 0148처럼 큰 체결 하나에 한 줄, 새 것이 위. 시각 | 종목, 등락률, 테마 | 그 1초의 체결대금
   function listRow(e) {
-    const li = el("li", e[0] > drawn && drawn ? "new" : ""), nm = el("span", "nm"), th = themeOf(e[2]);
+    const li = el("li", now - e[0] >= KEEP ? "past" : e[0] > drawn && drawn ? "new" : ""), nm = el("span", "nm"), th = themeOf(e[2]);
     nm.append(naver(e[2], of(e[2])[0]), el("span", tone(e[7]), signed(e[7])));
     li.append(el("time", "sub", `${at5(e[1])}:${e[1].slice(4)}`), nm, el("span", `cnt ${e[6] ? "" : e[4] > 0 ? "up" : "dn"}`, won(e[5])), el("span", "acc", e[8] ? `누적 ${e[8] < 1e4 ? `${comma(Math.round(e[8]))}억` : `${(e[8] / 1e4).toFixed(1)}조`}` : ""), th ? tag(th, true) : el("span")); // 누적 = 그 순간까지 하루 거래대금(12-25 사용자 "누적대금도 있으면좋을듯", "작게회색으로")
     if (e[6]) li.lastChild.append(" 동시호가");
@@ -222,20 +226,20 @@
   };
   function draw() {
     if (paused && !rp) return;
-    const P = pins(), L = ev.filter(pass).slice(-SHOW).reverse();
+    const P = pins(), L = ev.filter(pass).reverse().filter((e, i) => i < LEFT || (i < SHOW && now - e[0] < KEEP));
     const lead = (names && now && names.themes(nowHm())) || []; // 색 자리를 실시간 주도테마 카드와 같은 순서로 받아야 같은 색이 됨
     ThemeColor.show({ card: lead.slice(0, 6), view: [...new Set([...bursts.all.slice(-12).reverse().map((g) => g.th), ...[...P.map((r) => r[0]), ...L.map((e) => e[2])].map((c) => themeOf(c)).filter(Boolean)])], more: lead });
     drawBursts(); drawFirst(P);
     const ix = names && now ? names.index(nowHm()) : null; // 12-24 사용자: 돈 들어온 종목 + 시황 + 지수 좋을 때
     $("idx").hidden = !ix;
     if (ix) $("idx").replaceChildren(...["코스피", "코스닥"].flatMap((n, i) => [el("span", "", n), el("b", tone(ix[i]), signed(ix[i]))]));
-    $("ten").replaceChildren(...(P.length ? P.map(tenRow) : [el("li", "empty", "최근 10분 동안 10초에 15억 넘게 몰린 종목이 없어요")]));
+    $("ten").replaceChildren(...(P.length ? P.map(tenRow) : [el("li", "empty", "아직 10초에 15억 넘게 몰린 종목이 없어요")]));
     $("cdH").hidden = !$("ten").querySelector(".cd");
-    $("list").replaceChildren(...(L.length ? L.map(listRow) : [el("li", "empty", "최근 10분 동안 큰 체결이 없어요")]));
+    $("list").replaceChildren(...(L.length ? L.map(listRow) : [el("li", "empty", "아직 큰 체결이 없어요")]));
     $("list").style.minHeight = rp?.play ? `${(rp.h = Math.max(rp.h, $("list").offsetHeight))}px` : ""; // 재생 중 아래 칸이 들썩이지 않게
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
-    $("foot").textContent += " 삼성전자와 SK하이닉스는 늘 큰돈이 오가서 뺐어요. 맨 윗줄은 지금 주도테마 1위이고 늘 떠 있어요. 진한 이름이 방금 돈이 터진 종목이에요. 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때, 또는 한 종목이라도 10초 돈쏠림에 뜬 때예요(그 10초에 오히려 밀렸으면 빼요). 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 최근 10분, 또 터지면 다시 맨 위로). 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 양봉은 빨강, 음봉은 파랑, 오늘 봉은 굵게 그려요. 점선은 1년 고점이에요.";
+    $("foot").textContent += " 삼성전자와 SK하이닉스는 늘 큰돈이 오가서 뺐어요. 맨 윗줄은 지금 주도테마 1위이고 늘 떠 있어요. 진한 이름이 방금 돈이 터진 종목이에요. 테마 단위 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때, 또는 한 종목이라도 10초 돈쏠림에 뜬 때예요(그 10초에 오히려 밀렸으면 빼요). 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 또 터지면 다시 맨 위로). 10분이 지난 줄은 흐리게 남겨요. 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 양봉은 빨강, 음봉은 파랑, 오늘 봉은 굵게 그려요. 점선은 1년 고점이에요.";
   }
 
   function state() {
@@ -262,9 +266,9 @@
       const j = await r.json();
       j.ev = j.ev.filter((e) => fit(e[2]));
       if (rp) return true; // 받는 사이 다시보기를 켬
-      if (j.day !== day || j.seq < seq) { const again = seq > 0; ev = []; seq = 0; day = j.day; names = null; first = []; hot = null; bars = {}; bursts = newBursts(); if (again) return load(); } // 날이 바뀜
-      ev = ev.concat(j.ev).filter((e) => e[0] > j.now - KEEP);
-      ({ st, info, now, end } = j); first = (j.first || []).filter((x) => fit(x[0])); hot = j.hot?.filter((x) => fit(x[0])) || null; bars = j.days || {}; if (names) j.ev.forEach((e) => bursts.push(e)); seq = j.seq; got = Date.now(); fails = 0;
+      if (j.day !== day || j.seq < seq) { const again = seq > 0; ev = []; st = {}; seq = 0; day = j.day; names = null; first = []; hot = null; bars = {}; bursts = newBursts(); if (again) return load(); } // 날이 바뀜
+      ev = ev.concat(j.ev); j.st = { ...st, ...j.st };
+      ({ st, info, now, end } = j); first = (j.first || []).filter((x) => fit(x[0])); hot = j.hot?.filter((x) => fit(x[0])) || null; bars = j.days || {}; if (names) j.ev.forEach((e) => bursts.push(e)); seq = j.seq; got = Date.now(); fails = 0; trim();
       lag = (j.at - j.now) / 1000;
       draw();
     } catch { fails++; }
@@ -332,11 +336,10 @@
     for (; rp.i < rp.ev.length && rp.ev[rp.i][0] <= now; rp.i++) {
       const e = rp.ev[rp.i], c = e[2];
       st[c] = [rp.names[c] || c, e[3], e[7], e[8], null];
-      if (e[0] > now - KEEP) ev.push(e);
+      ev.push(e);
       if (names) bursts.push(e);
     }
-    const cut = ev.findIndex((e) => e[0] > now - KEEP);
-    ev = cut < 0 ? [] : cut ? ev.slice(cut) : ev;
+    trim();
     rpClock();
     draw();
   }

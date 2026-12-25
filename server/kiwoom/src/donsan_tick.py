@@ -164,7 +164,7 @@ class First:
 class Bursts:
     """10초 돈쏠림 줄(12-25 사용자): 10초에 15억을 넘을 때마다 한 줄. 이미 떴던 종목도 또 터지면 다시 맨 위로 올라오게(First 는 성적표용이라 처음 것만).
     줄마다 그 10초 동안 등락률이 몇 %p 움직였나를 같이 남김: 같은 16억이라도 +1.6 이면 산 돈이 세고 -2.0 이면 판 돈이 셈"""
-    REST, SHOW = 60, 600                               # 초. 15억 밑으로 이만큼 식었다 다시 넘어야 새 줄, 화면에 두는 시간
+    REST, SHOW, LEFT = 60, 600, 8                      # 초. 15억 밑으로 이만큼 식었다 다시 넘어야 새 줄, 화면에 두는 시간. 조용할 때도 마지막 몇 종목은 남김
 
     def __init__(self):
         self.log = []                                  # [코드, "HHMMSS", 등락률, 가장 셌던 10초(억), 하루 대금(억), 그 10초 움직임 %p, 마지막으로 15억 위였던 초, 그때 오늘 봉 [시가, 고가, 저가, 현재가]]
@@ -192,7 +192,7 @@ class Bursts:
         eok, x = round(b[1] / 1e8, 1), self.last.get(code)
         fresh = not x or sec - x[6] > self.REST
         if fresh:
-            x = self.last[code] = [code, t, rate, 0, 0, 0, sec, bar]
+            x = self.last[code] = [code, t, rate, 0, 0, 0, sec, bar, x[8] + 1 if x else 1]   # 맨 끝 = 오늘 몇 번째 터진 것인지
             self.log.append(x)
         x[6] = sec
         if eok > x[3]:
@@ -201,7 +201,8 @@ class Bursts:
 
     def show(self, sec):
         """지금 화면에 둘 줄(종목마다 마지막 것), 뜬 순서대로"""
-        return sorted((x for x in self.last.values() if sec - secs(x[1]) < self.SHOW), key=lambda x: x[1])
+        L = sorted(self.last.values(), key=lambda x: x[1])
+        return [x for i, x in enumerate(L) if sec - secs(x[1]) < self.SHOW or i >= len(L) - self.LEFT]
 
 
 def daily(rows, day):
@@ -315,9 +316,9 @@ class Book:
     def hot(self, rows, live=False):
         """10초 돈쏠림 줄 → [[코드, 이름, 시각, 등락률, 억, 하루 억, 움직임 %p, 일봉 자리, 오늘 봉]], live 면 자리와 오늘 봉은 지금 값으로. 일봉을 아직 못 받았거나 새로 상장했으면 자리는 -1"""
         out = []
-        for c, t, rate, won, amt, move, _, bar in rows:
+        for c, t, rate, won, amt, move, _, bar, nth in rows:
             bar, d = (self.bar.get(c) or bar) if live else bar, self.daily.get(c)
-            out.append([c, self.names.get(c, c), t, rate, won, amt, move, energy(d, bar[3]) if d else -1, bar])
+            out.append([c, self.names.get(c, c), t, rate, won, amt, move, energy(d, bar[3]) if d else -1, bar, nth])
         return out
 
     def candles(self, codes):
@@ -367,7 +368,7 @@ class Tick:
             pass
         try:
             b = self.book.bursts
-            b.log = json.load(open(self.hot_path, encoding="utf-8"))
+            b.log = [x for x in json.load(open(self.hot_path, encoding="utf-8")) if len(x) == 9]
             b.last = {x[0]: x for x in b.log}
         except (OSError, ValueError):
             pass

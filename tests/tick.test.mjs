@@ -63,6 +63,15 @@ describe("이어 받기", () => {
     hub = newHub(); await new Promise((r) => setTimeout(r));
     assert.equal((await get()).seq, 999003);
   });
+  test("조용해도 기준에 드는 큰 매수 마지막 네 줄은 남음", async () => {
+    const at = 999002 + 1200e3, big = (n, c, won = 30000, qty = 10) => [n, "101000", c, 1000, qty, won, 0, 6, 700];
+    await push({ now: at, st: { B: ["나", 1, 6, 700] }, ev: [big(at - 9, "B"), big(at - 8, "005930"), big(at - 7, "B", 29000), big(at - 6, "B", 30000, -10), ...[5, 4, 3, 2].map((i) => big(at - i, "B"))] });
+    await push({ now: at + 700e3, st: {}, ev: [] });
+    const j = await get();
+    assert.deepEqual(j.ev.map((x) => x[0]), [5, 4, 3, 2].map((i) => at - i)); assert.equal(j.st.B[0], "나", "이름도 남음");
+    await push({ now: at + 1400e3, st: {}, ev: [] });
+    assert.equal((await get()).st.B[0], "나"); assert.equal((await get()).ev.length, 4);
+  });
   test("새 날이면 비움", async () => {
     await push({ day: "2026-12-29", now: 9e7, ev: [e(9e7)] });
     assert.deepEqual((await get()).ev.map((x) => x[0]), [9e7]);
