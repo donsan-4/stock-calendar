@@ -472,10 +472,12 @@ export function tidyGroups(groups, { W, cache = {}, rows = new Map(), flow = [] 
   for (const g of groups) {
     if (VAGUE_W.test(g.w || "") && !flow.some((f) => rel(f, g.name))) { cut.push(`${g.name}(공통 재료 없음: ${g.stocks.join(", ")})`); continue; }
     const st = g.stocks.filter((n) => {
-      const b = n.replace(/\d?우[B-C]?$/, ""), fx = W?.SECTOR_FIX?.[n] || W?.SECTOR_FIX?.[b], own = !!(cache[n]?.title || cache[b]?.title);
+      const b = n.replace(/\d?우[B-C]?$/, ""), fx = W?.SECTOR_FIX?.[n] || W?.SECTOR_FIX?.[b], nw = cache[n]?.title ? cache[n] : cache[b];
+      // 자기 기사가 있어도 그 기사 테마가 묶음과 다르면 근거로 안 침(12-23 제이에스링크: 희토류 기사인데 로봇에 묶임)
+      const own = !!nw?.title && (!nw.th || rel(nw.th, g.name));
       if (own) return true;
       if (fx && !rel(fx, g.name) && alive.some((a) => rel(a, fx))) { cut.push(`${n}(정한 테마 ${fx}, 묶음 ${g.name})`); return false; }
-      const cs = [fx, ...(rows.get(n)?.cands || []), cache[n]?.th, rows.get(n)?.card];
+      const cs = [fx, ...(rows.get(n)?.cands || []), rows.get(n)?.card];
       if (rows.size && !cs.some((c) => c && rel(c, g.name))) { cut.push(`${n}(${g.name}와 닿는 근거 없음)`); return false; }
       return true;
     });

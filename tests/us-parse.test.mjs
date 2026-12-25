@@ -304,6 +304,8 @@ describe("기사 이름이 다른 종목, 사람이 정한 테마 지키기", ()
     const g = [{ name: "AI·소프트웨어", w: "美 AI 강세", stocks: ["NAVER", "카카오", "한국전력"] }];
     assert.deepEqual(tidyGroups(g, { W: {}, rows }).groups[0].stocks, ["NAVER", "카카오"]);
     assert.deepEqual(tidyGroups(g, { W: {}, rows, cache: { 한국전력: { title: "[특징주] 한국전력, AI 데이터센터 전력 공급" } } }).groups[0].stocks.length, 3);
+    const js = { SECTOR_FIX: { 제이에스링크: "희토류/광물" } }, rb = [{ name: "로봇", w: "", stocks: ["기아", "제이에스링크", "삼현"] }, { name: "희토류/광물", w: "", stocks: ["고려아연", "유니온"] }];
+    assert.deepEqual(tidyGroups(rb, { W: js, cache: { 제이에스링크: { title: "[특징주] 제이에스링크, 희토류 공급망 기대", th: "희토류/광물" } } }).groups[0].stocks, ["기아", "삼현"]);
     const v = [{ name: "AI·소프트웨어", w: "소프트웨어 업종 약세 속 개별 강세", stocks: ["NAVER", "카카오"] }];
     assert.deepEqual(tidyGroups(v, { W: {}, rows }).groups, []);
     assert.equal(tidyGroups(v, { W: {}, rows, flow: ["AI·소프트웨어"] }).groups.length, 1);
