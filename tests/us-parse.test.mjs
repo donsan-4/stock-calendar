@@ -9,7 +9,7 @@ import { htmlText, parseRss, pickToday, parseRadar } from "../tools/infostock.mj
 import { toKst, findPublished } from "../tools/newsdates.mjs";
 import { parseList } from "../tools/newsrecall.mjs";
 process.env.RADAR_NO_MAIN = "1"; // import 때 수집이 돌지 않게
-const { hubTheme, pick, open, ownFeature, strippable, sure } = await import("../tools/radarnews.mjs");
+const { hubTheme, pick, open, ownFeature, strippable, sure, pickAny, tidyGroups, storyOf, issuesOf, PRESS } = await import("../tools/radarnews.mjs");
 
 const et = (s) => Date.parse(s); // ISO + 오프셋
 
@@ -271,4 +271,63 @@ describe("strength.js 신연확 점수(브라우저·서버 공용)", () => {
     const stale = SNP.score({ title: t, url: "b" }, { ...ctx, history: [{ day: "2026-12-20", title: t, url: "c" }] }).f;
     assert.ok(stale < fresh, `${stale} < ${fresh}`);
   });
+});
+
+// 12-25 사용자 "삼성에스디에스는 보안 아니냐", "종목이 아니라 시장을 봐라"
+describe("기사 이름이 다른 종목, 사람이 정한 테마 지키기", () => {
+  const D2 = "2026-12-24", it = (title, link) => ({ title, desc: "", link, pub: `${D2}T09:30:00.000Z` });
+  test("상장 이름으로 못 찾으면 기사 이름(삼성SDS, LG CNS)으로 찾음", () => {
+    const sds = it("[클릭 e종목] 삼성SDS, 보안 급부상에 매출성장 기대…목표가↑", "sds");
+    assert.equal(pick("삼성에스디에스", [sds], D2), null);
+    assert.equal(pickAny("삼성에스디에스", [sds], D2).link, "sds");
+    assert.equal(pickAny("LG씨엔에스", [it("[특징주] LG CNS, CES 앞두고 로봇 기대에 7% 급등", "cns")], D2).link, "cns");
+    assert.ok(ownFeature("LG씨엔에스", "[특징주] LG CNS, CES 앞두고 로봇 기대에 7% 급등"));
+    assert.equal(pickAny("삼성에스디에스", [it("삼성SDI, 전고체 배터리 공급 계약", "sdi")], D2), null);
+  });
+  test("기사 이름 표는 상장 이름과 겹치지 않음", async () => {
+    const fs = await import("node:fs");
+    const listed = new Set(JSON.parse(fs.readFileSync(new URL("../tools/bars-names.json", import.meta.url), "utf8")).map(([n]) => n));
+    for (const [n, a] of Object.entries(PRESS)) { assert.ok(listed.has(n), n); for (const x of a) assert.equal(listed.has(x) && x !== "LIG넥스원", false, x); }
+  });
+  test("정한 테마가 오늘 살아 있으면 자기 기사 없이 딴 묶음으로 못 감", () => {
+    const W = { SECTOR_FIX: { 삼성에스디에스: "양자암호/보안", LG씨엔에스: "양자암호/보안", 대덕전자: "반도체 소부장", 미래에셋벤처투자: "창투사" } };
+    const ai = { name: "AI 데이터센터", w: "", stocks: ["삼성에스디에스", "LG씨엔에스", "가", "나"] }, sec = { name: "양자암호/보안", w: "", stocks: ["지니언스", "안랩"] };
+    const t = tidyGroups([ai, sec], { W, cache: { LG씨엔에스: { title: "[특징주] LG CNS, AI 데이터센터 기대에 급등" } } });
+    assert.deepEqual(t.groups[0].stocks, ["LG씨엔에스", "가", "나"]);
+    assert.deepEqual(tidyGroups([ai], { W, flow: ["양자암호/보안"] }).groups[0].stocks, ["가", "나"]);
+    // 같은 갈래, 정한 테마가 오늘 조용한 날은 그날 묶음을 따름
+    assert.deepEqual(tidyGroups([{ name: "반도체", w: "", stocks: ["대덕전자", "심텍"] }], { W, flow: ["반도체 소부장"] }).groups[0].stocks, ["대덕전자", "심텍"]);
+    assert.deepEqual(tidyGroups([{ name: "우주항공", w: "", stocks: ["미래에셋벤처투자", "아주IB투자"] }], { W, flow: ["로봇"] }).groups[0].stocks, ["미래에셋벤처투자", "아주IB투자"]);
+  });
+  test("기사 테마가 다른 종목과 공통 재료 없는 묶음은 빠짐", () => {
+    const rows = undefined;
+    assert.deepEqual(tidyGroups([{ name: "원전", w: "", stocks: ["한전기술", "강원에너지"] }], { W: {}, cache: { 한전기술: { title: "x", th: "원자력" } } }).groups[0].stocks.length, 2);
+    const js = { SECTOR_FIX: { 제이에스링크: "희토류/광물" } }, rb = [{ name: "로봇", w: "", stocks: ["기아", "제이에스링크", "삼현"] }, { name: "희토류/광물", w: "", stocks: ["고려아연", "유니온"] }];
+    assert.deepEqual(tidyGroups(rb, { W: js, cache: { 제이에스링크: { title: "[특징주] 제이에스링크, 희토류 공급망 기대", th: "희토류/광물" } } }).groups[0].stocks, ["기아", "삼현"]);
+    // 수주 기사에 '휴머노이드'가 있어도 영구자석(희토류) 회사는 희토류 묶음으로 옮김. 테마 기대 기사(LG CNS 로봇 기대)는 그대로 근거
+    const t2 = tidyGroups(rb, { W: js, cache: { 제이에스링크: { title: "[특징주] 제이에스링크, 북미 휴머노이드 영구자석 100억 공급 소식에 17% 급등", th: "로봇" } } });
+    assert.deepEqual(t2.groups.map((g) => g.stocks), [["기아", "삼현"], ["고려아연", "유니온", "제이에스링크"]]);
+    const cns = { SECTOR_FIX: { LG씨엔에스: "양자암호/보안" } }, g3 = [{ name: "로봇", w: "", stocks: ["LG전자", "LG씨엔에스"] }, { name: "양자암호/보안", w: "", stocks: ["안랩", "지니언스"] }];
+    assert.deepEqual(tidyGroups(g3, { W: cns, cache: { LG씨엔에스: { title: "[특징주] LG씨엔에스, CES 앞두고 로봇·피지컬 AI 기대에 7% 급등", th: "로봇" } } }).groups[0].stocks, ["LG전자", "LG씨엔에스"]);
+    const v = [{ name: "AI·소프트웨어", w: "소프트웨어 업종 약세 속 개별 강세", stocks: ["NAVER", "카카오"] }];
+    assert.deepEqual(tidyGroups(v, { W: {}, rows }).groups, []);
+    assert.equal(tidyGroups(v, { W: {}, rows, flow: ["AI·소프트웨어"] }).groups.length, 1);
+  });
+});
+
+// 12-25 사용자 "이슈를 중심으로", "시황의 흐름에 맞춰서 종목들의 움직임을 트래킹해야"
+test("묶기 전에 읽힐 이야기: 오늘 장전 시황, 앞선 이틀 시황, 앞선 거래일 묶음", () => {
+  const PM = { "2026-12-22": { mood: "보안과 우주로 돈" }, "2026-12-23": { mood: "AI칩 수출통제 법안, 돈은 희토류로", news: [{ theme: "반도체", title: "美 매치법 통과" }] }, "2026-12-24": { mood: "내일 것" } };
+  const s = storyOf("2026-12-23", PM, [{ d: "2026-12-22", groups: [{ name: "희토류/광물", w: "中 규제 우려", stocks: ["제이에스링크", "유니온머티리얼즈"] }] }]);
+  assert.equal(s.today.mood, "AI칩 수출통제 법안, 돈은 희토류로");
+  assert.deepEqual(s.today.news, ["[반도체] 美 매치법 통과"]);
+  assert.deepEqual(s.before.map((x) => x.d), ["2026-12-22"]); // 오늘 뒤 날짜는 안 봄
+  assert.equal(s.recent[0].themes[0].stocks[0], "제이에스링크");
+  assert.deepEqual(storyOf("2026-12-23", {}, []), { today: { mood: null, news: [] }, before: [], recent: [] });
+});
+
+test("시황 구조화 결과: 테마 없는 줄과 빈 칸은 빼고 짧게", () => {
+  const a = issuesOf([{ theme: "희토류/광물", chain: "美 AI칩 수출통제 법안 → 中 희토류 규제 우려 → 대체 공급망주", geo: "美 매치법", macro: "", us: "희토류주 강세", extra: 1 }, { chain: "테마 없음" }, null]);
+  assert.deepEqual(a, [{ theme: "희토류/광물", chain: "美 AI칩 수출통제 법안 → 中 희토류 규제 우려 → 대체 공급망주", geo: "美 매치법", us: "희토류주 강세" }]);
+  assert.deepEqual(issuesOf("x"), []);
 });

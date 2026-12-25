@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="referrer" content="no-referrer" />
-  <title>순간 돈쏠림</title>
+  <title>돈쏠림 추적</title>
   <meta name="theme-color" content="#f3f4f1" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#121314" media="(prefers-color-scheme: dark)" />
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="tick.css?v=20261225r" />
+  <link rel="stylesheet" href="tick.css?v=20261225z9" />
 </head>
 <body>
   <header class="top">
-    <h1>순간 돈쏠림</h1>
+    <h1>돈쏠림 추적</h1>
     <span id="state" class="state" aria-live="polite"></span>
     <button id="replay" class="btn" type="button" hidden>▶ 다시보기</button>
     <button id="pause" class="btn" type="button" aria-pressed="false" hidden>멈춤</button>
@@ -24,43 +24,30 @@
 
   <main id="main" hidden>
     <div id="rp" class="rp" hidden>
-      <button id="rpPlay" class="btn" type="button">▶ 재생</button>
+      <button id="rpPlay" class="btn" type="button" aria-label="재생">▶</button>
       <b id="rpT">08:00</b>
-      <input id="rpAt" type="range" min="480" max="1200" step="any" aria-label="시각" />
       <select id="rpDay" aria-label="날짜"></select>
       <select id="rpSp" aria-label="빠르기"></select>
+      <div class="rpA"><input id="rpAt" type="range" min="0" max="15" step="any" aria-label="시각" /><div id="rpH"></div></div>
     </div>
     <p id="idx" class="idx" hidden></p>
     <div class="cols">
     <section class="bs">
-      <div class="hd"><h2>테마 단위 돈쏠림</h2><details id="burstOld" hidden><summary id="burstOldN"></summary><div id="burstL" class="burstL"></div></details><button id="sound" class="btn" type="button" aria-pressed="false"></button></div>
+      <div class="hd"><h2>테마 돈쏠림</h2><details id="burstOld" hidden><summary id="burstOldN"></summary><div id="burstL" class="burstL"></div></details><button id="sound" class="btn" type="button" aria-pressed="false"></button><button id="who" class="btn" type="button" aria-expanded="false" aria-controls="bursts">종목</button></div>
       <div id="bursts" class="burstL"></div>
     </section>
       <section class="ten">
-        <div class="hd"><h2>10초 돈쏠림</h2><span id="cdH" class="sub" hidden>일봉 3개월</span></div>
+        <div class="hd"><h2>10초 돈쏠림</h2><span id="cdH" class="sub" hidden>일봉 3개월</span><span id="tenS" class="sub">15억 이상</span></div>
         <ol id="ten" class="rank"></ol>
       </section>
       <section class="rk">
-        <div class="hd">
-          <h2>돈쏠린 종목</h2>
-          <div class="seg" role="group" aria-label="세는 기간">
-            <button type="button" data-r="1">1분</button>
-            <button type="button" data-r="5">5분</button>
-            <button type="button" data-r="day">오늘</button>
-          </div>
-        </div>
-        <ol id="rank" class="rank"></ol>
+        <div class="hd"><h2>1초 돈쏠림</h2><span id="listS" class="sub"></span></div>
+        <ol id="list" class="rank"></ol>
       </section>
       <section class="folds">
         <details id="card" class="card" hidden><summary><span id="cardN"></span></summary>
           <div class="cardHd"><select id="cardDay" aria-label="성적표 날짜"></select><span id="cardS" class="sub"></span></div>
           <table class="list"><thead><tr><th>시각</th><th>종목</th><th>떴을 때</th><th>최고</th><th id="cardE">마감</th></tr></thead><tbody id="cardL"></tbody></table>
-        </details>
-        <details id="recent"><summary><span id="recentN"></span></summary>
-          <table class="list">
-            <thead><tr><th>시각</th><th>종목</th><th>현재가</th><th id="moneyH">들어온 돈</th></tr></thead>
-            <tbody id="list"></tbody>
-          </table>
         </details>
         <details id="critD"><summary><span id="crit"></span></summary>
           <div class="filters">
@@ -77,14 +64,14 @@
 
   <script src="data/relay-config.js"></script>
   <script src="relay.js?v=20261223-pce"></script>
-  <script src="data/sectormap.js?v=20261225-with"></script>
+  <script src="data/sectormap.js?v=20261225-keep4"></script>
   <script src="data/leaders.js"></script>
   <script src="data/themes-hist.js?v=20261225-own1"></script>
   <script src="data/themes-recent.js?v=20261208-1"></script>
   <script src="data/themes-long.js?v=20261212-1"></script>
-  <script src="radar.js?v=20261225-with"></script>
-  <script src="theme-color.js?v=20261225r"></script>
-  <script src="tick-theme.js?v=20261225r"></script>
-  <script src="tick.js?v=20261225r"></script>
+  <script src="radar.js?v=20261225-keep4"></script>
+  <script src="theme-color.js?v=20261225z9"></script>
+  <script src="tick-theme.js?v=20261225z9"></script>
+  <script src="tick.js?v=20261225z9"></script>
 </body>
 </html>

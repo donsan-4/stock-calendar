@@ -63,6 +63,15 @@ describe("이어 받기", () => {
     hub = newHub(); await new Promise((r) => setTimeout(r));
     assert.equal((await get()).seq, 999003);
   });
+  test("조용해도 기준에 드는 큰 매수 마지막 네 줄은 남음", async () => {
+    const at = 999002 + 1200e3, big = (n, c, won = 30000, qty = 10) => [n, "101000", c, 1000, qty, won, 0, 6, 700];
+    await push({ now: at, st: { B: ["나", 1, 6, 700] }, ev: [big(at - 9, "B"), big(at - 8, "005930"), big(at - 7, "B", 29000), big(at - 6, "B", 30000, -10), ...[5, 4, 3, 2].map((i) => big(at - i, "B"))] });
+    await push({ now: at + 700e3, st: {}, ev: [] });
+    const j = await get();
+    assert.deepEqual(j.ev.map((x) => x[0]), [5, 4, 3, 2].map((i) => at - i)); assert.equal(j.st.B[0], "나", "이름도 남음");
+    await push({ now: at + 1400e3, st: {}, ev: [] });
+    assert.equal((await get()).st.B[0], "나"); assert.equal((await get()).ev.length, 4);
+  });
   test("새 날이면 비움", async () => {
     await push({ day: "2026-12-29", now: 9e7, ev: [e(9e7)] });
     assert.deepEqual((await get()).ev.map((x) => x[0]), [9e7]);
@@ -110,10 +119,10 @@ describe("성적표", () => {
   });
 });
 
-describe("테마 단위 돈쏠림(tick-theme.js)", () => {
+describe("테마 돈쏠림(tick-theme.js)", () => {
   const TH = { a: "로봇", b: "로봇", c: "보안", d: null };
-  let Bursts;
-  before(async () => { globalThis.window = {}; await import("../tick-theme.js"); Bursts = window.TickTheme.Bursts; delete globalThis.window; });
+  let Bursts, T;
+  before(async () => { globalThis.window = {}; await import("../tick-theme.js"); T = window.TickTheme; Bursts = T.Bursts; delete globalThis.window; });
   const run = (evs) => { const b = new Bursts((c) => TH[c], (e) => e[7] >= 2); for (const [s, c, eok, o = {}] of evs) b.push([s * 1000, "", c, 1, o.sell ? -1 : 1, eok * 10000, o.auc || 0, o.up ?? 6, 1]); return b.all.map((g) => [g.th, g.at / 1000, g.last / 1000, Object.fromEntries([...g.st].map(([k, v]) => [k, v / 1e4]))]); };
   test("30초 안에 두 종목 이상, 합쳐서 20억이 넘으면 한 묶음, 이어지는 돈도 더함", () => {
     assert.deepEqual(run([[1000, "a", 6], [1004, "a", 6], [1020, "b", 9], [1025, "a", 1]]), [["로봇", 1020, 1025, { a: 13, b: 9 }]]);
@@ -124,6 +133,14 @@ describe("테마 단위 돈쏠림(tick-theme.js)", () => {
   test("늘 돈이 도는 종목도 금액이 되면 뜸(평소 대비 배수는 안 봄)", () => {
     const usual = Array.from({ length: 120 }, (_, i) => [1000 + i * 5, "a", 4]);
     assert.equal(run([...usual, [1596, "b", 5]]).length, 1);
+  });
+  test("한 종목이 세게 터진 것도 테마 줄로, 그때 같이 산 종목도 적고, 1분 안에 이어지면 한 줄", () => {
+    const e = (s, c, eok, up = 6) => [s * 1000, "", c, 1, 1, eok * 1e4, 0, up, 1], solo = (s, code, eok) => ({ at: s * 1000, code, th: TH[code], man: eok * 1e4 });
+    const mix = (all, solos, ev = []) => T.mix(all, solos, ev, (c) => TH[c]).map((g) => [g.th, g.at / 1000, g.last / 1000, g.pair, Object.fromEntries([...g.st].map(([k, v]) => [k, v / 1e4]))]);
+    assert.deepEqual(mix([], [solo(1000, "a", 16)], [e(990, "b", 2), e(995, "b", 1, 1.5), e(996, "c", 5), e(1100, "b", 4)]), [["로봇", 1000, 1000, false, { a: 16, b: 2 }]]);
+    const g = { th: "로봇", at: 1030e3, last: 1040e3, st: new Map([["a", 12e4], ["b", 9e4]]) };
+    assert.deepEqual(mix([g], [solo(1000, "a", 16), solo(1200, "a", 20)]), [["로봇", 1000, 1040, true, { a: 16, b: 9 }], ["로봇", 1200, 1200, false, { a: 20 }]]);
+    assert.equal(g.st.get("a"), 12e4, "원래 묶음은 안 바뀜");
   });
   test("1분 넘게 쉬었다 다시 쏠리면 새 묶음", () => assert.equal(run([[1000, "a", 15], [1001, "b", 6], [1100, "a", 15], [1101, "b", 6]]).length, 2));
 });

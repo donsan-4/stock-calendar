@@ -36,6 +36,27 @@
     }
   }
 
+  /* 한 종목이 세게 터진 것(10초 돈쏠림)도 그 테마의 돈쏠림으로 침(12-25 사용자 "한놈이 많이터져도 써야지"). 같은 테마가 1분 안에 이어지면 한 줄.
+     all = Bursts.all, solos = [{ at, code, th, man(10초 금액, 만원) }], ev = 최근 큰 체결(그때 같이 산 같은 테마 종목을 옆에 적음), themeOf(코드, 번호)
+     → [{ th, at, last, st, pair: 여러 종목이 같이 터졌나 }] 시각 순 */
+  function mix(all, solos, ev, themeOf) {
+    const L = [...all.map((g) => ({ th: g.th, at: g.at, last: g.last, st: new Map(g.st), pair: true })), ...solos.map((s) => ({ th: s.th, at: s.at, last: s.at, st: new Map([[s.code, s.man]]), pair: false }))].sort((a, b) => a.at - b.at);
+    const out = [], open = new Map();
+    for (const g of L) {
+      const p = open.get(g.th);
+      if (!p || g.at - p.last > JOIN) { open.set(g.th, g); out.push(g); continue; }
+      p.last = Math.max(p.last, g.last); p.pair ||= g.pair;
+      for (const [c, v] of g.st) p.st.set(c, Math.max(v, p.st.get(c) || 0));
+    }
+    for (const g of out) {
+      if (g.pair) continue;
+      const by = new Map();
+      for (const [at, , c, , qty, man, auction, up] of ev) if (!auction && qty > 0 && up >= 2 && !g.st.has(c) && at > g.at - SPAN && at <= g.last + SPAN && themeOf(c, at) === g.th) by.set(c, (by.get(c) || 0) + man);
+      for (const [c, v] of by) g.st.set(c, v);
+    }
+    return out;
+  }
+
   class Names {
     constructor(day) { Object.assign(this, { day, file: null, news: {}, memo: {}, at: new Map(), old: new Map() }); }
     async load() {
@@ -57,7 +78,7 @@
       for (const x of this.file?.snaps || []) if (x.t > hm) break; else if (x.idx?.KOSPI && x.idx.KOSDAQ) v = [x.idx.KOSPI[1], x.idx.KOSDAQ[1]];
       return v;
     }
-    // 'HH:MM' 까지의 기록으로 본 테마들: { all: 종목 → 테마, no: 테마 → 몇 위 }
+    // 'HH:MM' 까지의 기록으로 본 테마들: { all: 종목 → 테마, no: 테마 → 몇 위, sum: 테마 → 하루 거래대금(억) }
     view(hm) {
       if (!this.file || !this.ts.length) return null;
       let k = this.ts[0];
@@ -66,7 +87,7 @@
         Object.assign(window, this.side);
         let R = null;
         try { R = window.Radar.build(this.file, window, this.news, k, this.memo); } catch {}
-        this.at.set(k, R && { all: R.all, no: new Map(R.themes.map((g, i) => [g.name, i + 1])) });
+        this.at.set(k, R && { all: R.all, no: new Map(R.themes.map((g, i) => [g.name, i + 1])), sum: new Map(R.themes.map((g) => [g.name, g.sum])), who: new Map(R.themes.map((g) => [g.name, (g.stocks || []).map((x) => x.name)])) });
       }
       return this.at.get(k);
     }
@@ -83,7 +104,9 @@
     }
     show(t) { return t && !/개별/.test(t) ? t : null; }
     themes(hm) { return [...(this.view(hm)?.no.keys() || [])].filter((t) => this.show(t)); } // 그 시각 주도테마 순위대로
+    who(th, hm) { return this.view(hm)?.who.get(th) || []; } // 그 테마를 끌고 가는 종목 이름(실시간 주도테마 카드 순서)
+    sum(th, hm) { return this.view(hm)?.sum.get(th) || 0; } // 실시간 주도테마 카드에 적힌 금액 그대로(억)
     no(th, hm) { return this.view(hm)?.no.get(th) || 0; }
   }
-  window.TickTheme = { Bursts, Names, SPAN };
+  window.TickTheme = { Bursts, Names, SPAN, mix };
 })();

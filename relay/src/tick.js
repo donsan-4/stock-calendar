@@ -64,6 +64,8 @@ export async function tickRoute(req, env, pathname) {
 
 const KEEP_MS = 600e3, KEEP_N = 10000, SAVE_MS = 60e3, PART_MAX = 1.9e6, KEEP_DAYS = 60, CARD_MAX = 20e3, CARD_DAYS = 90; // 성적표 90일 × 20KB 이하도 저장 칸 하나가 2MB 까지
 
+const BIG = new Set(["005930", "005935", "000660"]); // 화면(tick.js OUT)에서 빼는 종목
+
 export class TickHub extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -79,8 +81,10 @@ export class TickHub extends DurableObject {
     const old = b.now - KEEP_MS;
     let i = Math.max(0, s.ev.length - KEEP_N);
     while (i < s.ev.length && s.ev[i][0] < old) i++;
-    if (i) s.ev = s.ev.slice(i);
-    s.now = b.now; s.end = b.end; s.st = b.st; s.info = b.info; s.first = b.first || []; s.hot = b.hot || []; s.days = b.days || {};
+    // 조용할 때 연 화면도 비지 않게, 10분이 지난 것 가운데 화면 기준(500억, 5%, 1초 3억 매수)에 드는 마지막 네 줄은 남김
+    const left = s.ev.slice(0, i).filter((e) => !e[6] && e[4] > 0 && e[5] >= 3e4 && e[7] >= 5 && e[8] >= 500 && !BIG.has(e[2])).slice(-4);
+    if (i) s.ev = [...left, ...s.ev.slice(i)];
+    s.now = b.now; s.end = b.end; s.st = { ...Object.fromEntries(left.filter((e) => s.st[e[2]]).map((e) => [e[2], s.st[e[2]]])), ...b.st }; s.info = b.info; s.first = b.first || []; s.hot = b.hot || []; s.days = b.days || {};
     if (b.tally) s.tally = b.tally;
     // 밤·주말에도 마지막 화면이 보이게 가끔 저장(메모리는 몇 분 안 쓰면 비워짐)
     if (b.end || Date.now() - this.saved > SAVE_MS) { this.saved = Date.now(); await this.ctx.storage.put("s", s); }

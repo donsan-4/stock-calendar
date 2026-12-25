@@ -90,7 +90,11 @@ go(b, "095750", 16, 24); assert len(b.bursts.log) == 1, "1분이 안 지나면 �
 go(b, "095900", 1, 24); go(b, "095908", 15, 22)
 assert [x[1] for x in b.bursts.log] == ["095716", "095908"] and b.bursts.last["A"][5] == -2, "또 터지면 새 줄, 밀렸으면 마이너스"
 go(b, "100500", 16, 8, code="B"); go(b, "100800", 16, 8, code="C", cum=29_000)
-assert [x[0] for x in b.bursts.show(T.secs("100600"))] == ["A", "B"] and [x[0] for x in b.bursts.show(T.secs("100930"))] == ["B"], "종목마다 마지막 줄, 10분"
+assert [x[0] for x in b.bursts.show(T.secs("100600"))] == ["A", "B"] and [x[0] for x in b.bursts.show(T.secs("143000"))] == ["A", "B"], "종목마다 마지막 줄, 조용해도 남음"
+assert [x[8] for x in b.bursts.log] == [1, 2, 1], "오늘 몇 번째"
+for i in range(9):
+    go(b, "110000", 16, 8, code=f"N{i}")
+assert len(b.bursts.show(T.secs("110100"))) == 9 and len(b.bursts.show(T.secs("120000"))) == T.Bursts.LEFT, "10분 안은 모두, 그 뒤는 마지막 몇 종목"
 b = fb(); go(b, "100000", 1, 5); go(b, "110000", 16, 9)
 assert b.bursts.log[0][5] == 0, "한참 만의 체결은 앞 값과 견주지 않음"
 # 일봉 자리: 신고가 = 1, 역배열이다 올라옴 = 2
@@ -104,9 +108,9 @@ low = T.daily(bars(range(3000, 1200, -6)), "2026-12-28")
 assert low["rev"] and [T.energy(low, p) for p in (1300, 1320, 1330, 2300)] == [0, 0, 2, 0], "역배열이었어도 최근 20일 고점을 넘어야 반등"
 assert T.daily(bars(range(1000, 1019)), "2026-12-28") is None and T.daily(bars(range(1000, 1030)), "2026-12-24") is None, "새로 상장한 종목, 오늘 봉은 뺌"
 b = fb(); b.trade("A", {"20": "100000", "10": "-10000", "15": "160000", "12": "6", "14": "40000", "16": "-9900", "17": "+10100", "18": "-9800"}, ms)
-assert b.hot(b.bursts.log) == [["A", "A", "100000", 6, 16, 400, 0, -1, [9900, 10100, 9800, 10000]]], "일봉을 아직 못 받음"
+assert b.hot(b.bursts.log) == [["A", "A", "100000", 6, 16, 400, 0, -1, [9900, 10100, 9800, 10000], 1]], "일봉을 아직 못 받음"
 b.daily["A"] = {"b": [[1, 2, 1, 2]], "hi": 10_300, "rev": True}; b.trade("A", {"20": "100001", "10": "10200", "15": "1", "12": "8", "14": "40000"}, ms)
-assert b.hot(b.bursts.log, True)[0][7:] == [1, [10200, 10200, 10200, 10200]] and b.candles(["A", "B"]) == {"A": [10_300, [[1, 2, 1, 2]]]}
+assert b.hot(b.bursts.log, True)[0][7:] == [1, [10200, 10200, 10200, 10200], 1] and b.candles(["A", "B"]) == {"A": [10_300, [[1, 2, 1, 2]]]}
 # 볼 종목 바꾸기
 add, drop = T.plan({"a", "b", "c"}, ["d", "a"], {"a": 100, "b": 50, "c": 90}, 100, 3)
 assert add == ["d"] and drop == ["b"], "자리가 모자라면 빠진 지 오래된 것부터"
