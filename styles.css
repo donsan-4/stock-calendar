@@ -3518,6 +3518,8 @@ body[data-tab="leaders"] .usn-p[data-p="leaders"], body[data-tab="events"] .usn-
 .er-v em { background: var(--up); }
 .er-n em { background: none; border: 1px dashed var(--muted); }
 .er .er-e { display: flex; flex-wrap: wrap; gap: 3px 16px; margin-top: 9px; font-size: 13px; color: var(--text-2); }
+.er .er-s { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 7px; font-size: 12px; }
+.er-s b { color: var(--text-2); font-weight: 600; }
 .er-e b { color: var(--text); font-weight: 700; }
 .er-e small { font-size: 12px; color: var(--muted); }
 .er .er-k { margin-top: 6px; font-size: 13px; }
