@@ -1,0 +1,22 @@
+# 순간 돈쏠림(tick.html) 여는 링크를 사장님 개인 텔레그램으로 다시 보내기. 링크를 잃어버렸을 때 Run workflow
+# 로그가 공개라 열쇠와 링크는 찍지 않음(tools/ticklink.mjs)
+name: 돈쏠림 링크 보내기
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/ticklink.yml", "tools/ticklink.mjs"]
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/ticklink.mjs
+        env:
+          DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ALERT_CHAT: "5926081436"
