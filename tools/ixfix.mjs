@@ -22,6 +22,19 @@ export function freshQuote(r) {
   return { price: cl[i], prev: bizGap(a, b) === 1 ? m.regularMarketPrice : null, time: ts[i] * 1000 };
 }
 
+// QQQ, SPY 장외 값(12-25): 프리장과 애프터장까지 든 5분봉에서 정규장 값보다 늦은 마지막 봉. 등락률은 마지막 정규장 값 대비
+//  it = 정규장 값 { price, time(ms) }. s: 같은 날이면 post(애프터장), 다음 날이면 pre(프리장). 정규장 중이거나 장외 봉이 없으면 null
+export function etfExt(r, it) {
+  const ts = r?.timestamp || [], cl = r?.indicators?.quote?.[0]?.close || [], m = r?.meta || {}, off = m.gmtoffset || 0;
+  if (!it?.price || !it.time) return null;
+  let i = Math.min(ts.length, cl.length) - 1;
+  while (i >= 0 && cl[i] == null) i--;
+  if (i < 0) return null;
+  const t = ts[i] * 1000, min = Math.floor(((t + off * 1000) % DAY) / 60e3);
+  if (t <= it.time || (min >= 570 && min < 960)) return null; // 09:30~16:00 = 정규장
+  return { p: Math.round(cl[i] * 100) / 100, pct: Math.round((cl[i] / it.price - 1) * 1e4) / 100, t, s: dayNo(t, off) === dayNo(it.time, off) ? "post" : "pre" };
+}
+
 // 코스피·코스닥: 한투 값 대신 야후를 쓸지. 한투가 30분 넘게 멈췄을 때만 야후.
 //  단 한투가 15:30 뒤 값(= 그날 마감)이면 같은 날 야후 시각이 더 늦어도 한투가 맞음(야후는 마감 뒤 20:05로 찍힘, 12-22 코스닥 -1.97%가 -0.35%로 나옴)
 export function useYahoo(yahooMs, kisMs) {
