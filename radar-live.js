@@ -38,7 +38,7 @@
   let AUTO = null;
   async function deps() {
     css();
-    if (!window.THEME_HIST) await script("data/themes-hist.js?v=20261207-1");
+    if (!window.THEME_HIST) await script("data/themes-hist.js?v=20261225-own1");
     if (!window.THEME_RECENT) await script("data/themes-recent.js?v=20261208-1");
     if (!window.THEME_LONG) await script("data/themes-long.js?v=20261212-1"); // 긴 이력(후보 더하기용) — 못 받아도 레이더는 돎
     if (!window.Radar) await script(`radar.js?v=${V}`);
