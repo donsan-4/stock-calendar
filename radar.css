@@ -422,3 +422,31 @@ a.rd-why:hover { color: var(--text); }
   #rdLive.rl-playing .rd-card > .rd-bd { height: 148px; }
 }
 @media (max-width: 374px) { #rdLive .rd-why:not(.rd-why0) { letter-spacing: -0.055em; } } /* 좁은 폰에서 재료 줄이 네 줄로 넘쳐 넷째 카드가 밀리지 않게(글은 자르지 않음) */
+
+/* 좌우 여백 줄인 만큼 카드 글씨 키움(12-25 이용자 건의, 화면 여백은 styles.css 맨 아래). 폰은 네 번째 카드까지 한 화면을 지키려고 조금만, 막대 자리가 남는 태블릿은 더 크게. PC는 그대로 */
+@media (min-width: 401px) and (max-width: 720px) {
+  #rdLive .rd-grid { gap: 6px; }
+  #rdLive .rd-h b { font-size: 14px; }
+  #rdLive .rd-h .sum { font-size: 11.5px; }
+  #rdLive .rd-why { font-size: 12px; }
+  #rdLive .rd-ls li { font-size: 14px; }
+  #rdLive .rd-ls .r:not(.ul) { font-size: 13px; }
+  #rdLive .rd-ls .p, #rdLive .rd-ls .a { font-size: 12px; }
+  #rdLive.rl-playing .rd-card { height: 238px; } /* 재생 중 고정 높이도 커진 글씨만큼 */
+  #rdLive.rl-playing .rd-card > .rd-bd { height: 155px; }
+}
+@media (max-width: 400px) { #rdLive .rd-grid { gap: 6px; } }
+@media (min-width: 721px) and (max-width: 1100px), (min-width: 721px) and (pointer: coarse) {
+  #rdLive .rd-grid { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); } /* 넓어진 자리에 한 칸이 더 끼어 카드가 도로 작아지지 않게 */
+  #rdLive .rd-h b { font-size: 16.5px; }
+  #rdLive .rd-h .sum { font-size: 14.5px; line-height: 20px; }
+  #rdLive .rd-why { font-size: 14px; }
+  #rdLive .rd-ls li { font-size: 16px; }
+  #rdLive .rd-ls .r:not(.ul) { font-size: 15px; }
+  #rdLive .rd-ls .p, #rdLive .rd-ls .a { font-size: 13.5px; }
+  #rdLive .rd-ls .p em { font-size: 12px; }
+  #rdLive .rd-ls .a { min-width: 52px; }
+  #rdLive.rl-playing .rd-card { height: 279px; }
+  #rdLive.rl-playing .rd-card > .rd-why, #rdLive.rl-playing .rd-card.nowhy > .rd-why0 { height: 58px; }
+  #rdLive.rl-playing .rd-card > .rd-bd { height: 177px; }
+}
