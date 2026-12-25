@@ -99,7 +99,9 @@ def bars(closes):   # 옛날 → 최근
 up, down = T.daily(bars(range(1000, 1300)), "2026-12-28"), T.daily(bars(range(2000, 1700, -1)), "2026-12-28")
 assert (up["hi"], up["rev"], len(up["b"]), up["b"][-1]) == (1304, False, T.BARS, [1299, 1304, 1294, 1299])
 assert [T.energy(up, p) for p in (1400, 1240, 1238)] == [1, 1, 0]
-assert down["rev"] and down["hi"] == 1955 and [T.energy(down, p) for p in (1500, 1700, 1900)] == [2, 0, 1]
+assert down["rev"] and down["hi"] == 1955 and [T.energy(down, p) for p in (1500, 1700, 1900)] == [0, 0, 1]
+low = T.daily(bars(range(3000, 1200, -6)), "2026-12-28")
+assert low["rev"] and [T.energy(low, p) for p in (1300, 1320, 1330, 2300)] == [0, 0, 2, 0], "역배열이었어도 최근 20일 고점을 넘어야 반등"
 assert T.daily(bars(range(1000, 1019)), "2026-12-28") is None and T.daily(bars(range(1000, 1030)), "2026-12-24") is None, "새로 상장한 종목, 오늘 봉은 뺌"
 b = fb(); b.trade("A", {"20": "100000", "10": "-10000", "15": "160000", "12": "6", "14": "40000", "16": "-9900", "17": "+10100", "18": "-9800"}, ms)
 assert b.hot(b.bursts.log) == [["A", "A", "100000", 6, 16, 400, 0, -1, [9900, 10100, 9800, 10000]]], "일봉을 아직 못 받음"

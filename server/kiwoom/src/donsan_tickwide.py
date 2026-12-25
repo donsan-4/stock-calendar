@@ -93,7 +93,7 @@ def places(todo):
 
 
 def check_places():
-    mark = os.path.join(OUT, "places")
+    mark = os.path.join(OUT, "places2")  # 2 = 반등 기준을 좁힌 뒤(12-25) 다시 셈
     if os.path.exists(mark):
         return
     os.makedirs(OUT, exist_ok=True)

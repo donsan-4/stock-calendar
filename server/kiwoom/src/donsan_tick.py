@@ -219,8 +219,8 @@ def daily(rows, day):
 
 
 def energy(d, price):
-    """일봉 자리(12-25 사용자): 1 = 과열에너지(1년 고점 5% 안이거나 넘음), 2 = 반등에너지(얼마 전까지 역배열이었고 고점은 20% 넘게 남음), 0 = 어느 쪽도 아님"""
-    return 1 if price >= d["hi"] * .95 else 2 if d["rev"] and price <= d["hi"] * .8 else 0
+    """일봉 자리(12-25 사용자): 1 = 과열에너지(1년 고점 5% 안이거나 넘음), 2 = 반등에너지(얼마 전까지 역배열이었다가 최근 20일 고점을 넘어서는 중, 1년 고점은 20% 넘게 남음), 0 = 어느 쪽도 아님"""
+    return 1 if price >= d["hi"] * .95 else 2 if d["rev"] and max(x[1] for x in d["b"][-20:]) < price <= d["hi"] * .8 else 0
 
 
 class Book:
