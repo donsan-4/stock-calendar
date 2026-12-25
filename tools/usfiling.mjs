@@ -116,19 +116,18 @@ export function usd(v) {
   return `${v < 0 ? "-" : ""}${e >= 100 ? Math.round(e).toLocaleString("en-US") : e >= 1 ? +e.toFixed(1) : `${Math.round(e * 1e4).toLocaleString("en-US")}만`}${e >= 1 ? "억" : ""} 달러`;
 }
 const span = (g) => (usd(g.lo) === usd(g.hi) ? usd(g.lo) : `${usd(g.lo).replace(/ 달러$/, "")}~${usd(g.hi)}`);
-const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 === 0 ? b : a; };
 // 전망이 이번 분기 매출과 너무 다르면 단위나 대상을 잘못 읽은 것 → 안 씀
 export const sane = (g, v, a, b) => (g && g.lo > v * a && g.hi < v * b ? g : null);
 // 매출이 확인 안 되면 순이익만으로(정유사처럼 발표문 앞에 매출이 없는 곳). 둘 다 없으면 null
 export function story(sym, f, prev, est) {
   if (!f || f.cur !== "USD") return null;
-  const n = /[가-힣]/.test(f.ko) ? f.ko : sym, head = `${n}${n === sym ? "" : `(${sym})`}${/[가-힣]$/.test(n) ? josa(n, "이", "가") : "가"} ${f.period || "분기"} 실적을 발표했습니다.`;
+  const n = /[가-힣]/.test(f.ko) ? f.ko : sym, who = n === sym ? n : `${n}(${sym})`;
   const eps = f.eps ? `${f.eps.adj ? "조정 " : ""}주당순이익은 ${f.eps.v}달러${est?.eps != null && f.eps.adj ? `, 예상치는 ${est.eps}달러였습니다.` : "입니다."}` : "";
   const ni = f.ni ? `${f.ni.v < 0 ? "순손실" : "순이익"}은 ${usd(Math.abs(f.ni.v))}${f.ni.y == null ? "입니다." : `, 1년 전에는 ${f.ni.y < 0 ? "순손실 " : f.ni.v < 0 ? "순이익 " : ""}${usd(Math.abs(f.ni.y))}였습니다.`}` : "";
-  if (!f.rev || f.rev.v <= 0) return f.ni ? { t: `${n} ${f.ni.v < 0 ? "순손실" : "순이익"} ${usd(Math.abs(f.ni.v))}${f.ni.y > 0 ? `, 1년 전 ${usd(f.ni.y)}` : ""}`.slice(0, 40), body: [head, ni, eps].filter(Boolean).join(" ") } : null;
-  const { v, y } = f.rev, nq = sane(f.nq, v, 0.5, 2), fy = sane(f.fy, v, 2, 7), g = y > 0 ? Math.round((v / y - 1) * 100) : null, S = [head];
+  if (!f.rev || f.rev.v <= 0) return f.ni ? { t: `${n} ${f.ni.v < 0 ? "순손실" : "순이익"} ${usd(Math.abs(f.ni.v))}${f.ni.y > 0 ? `, 1년 전 ${usd(f.ni.y)}` : ""}`.slice(0, 40), body: `${who} ${f.period || "이번 분기"} ${[ni, eps].filter(Boolean).join(" ")}` } : null;
+  const { v, y } = f.rev, nq = sane(f.nq, v, 0.5, 2), fy = sane(f.fy, v, 2, 7), g = y > 0 ? Math.round((v / y - 1) * 100) : null, S = [];
   prev = sane(prev, v, 0.5, 2);
-  S.push(`매출은 ${usd(v)}${g == null ? "입니다." : g === 0 ? "로 1년 전과 비슷합니다." : `로 1년 전보다 ${Math.abs(g)}% ${g > 0 ? "늘었습니다" : "줄었습니다"}.`}`);
+  S.push(`${who} ${f.period || "이번 분기"} 매출은 ${usd(v)}${g == null ? "입니다." : g === 0 ? "로 1년 전과 비슷합니다." : `로 1년 전보다 ${Math.abs(g)}% ${g > 0 ? "늘었습니다" : "줄었습니다"}.`}`);
   // 시장 예상치 = 발표 전 기사 두 곳 이상이 비슷하게 전한 값(tools/usest.mjs)
   const er = est?.rev > 0 && v / est.rev > 0.5 && v / est.rev < 2 ? est.rev : null, d = er ? Math.round((v / er - 1) * 1000) / 10 : null;
   if (er) S.push(`시장 예상치(약 ${usd(er)})${Math.abs(d) < 0.3 ? "와 비슷합니다" : `보다 ${Math.abs(d)}% ${d > 0 ? "많습니다" : "적습니다"}`}.`);
