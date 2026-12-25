@@ -30,10 +30,10 @@
   let ev = [], st = {}, info = {}, day = "", now = 0, end = false, seq = 0, got = 0, fails = 0, paused = false, drawn = 0, names = null, rp = null, first = [], hot = null, bars = {}, cards = null, rung = null;
 
   const of = (c) => st[c] || [c, 0, 0, 0];
-  const keep = (c) => { const s = of(c); return s[3] >= f.amt && (!f.up || s[2] >= f.up); };
   // 10분 지난 체결은 버리되, 기준에 드는 마지막 몇 줄은 남겨 화면이 비지 않게
-  const trim = () => { const left = new Set(ev.filter((e) => pass(e) && e[8] >= f.amt && (!f.up || e[7] >= f.up)).slice(-LEFT)); ev = ev.filter((e) => e[0] > now - KEEP || left.has(e)); };
-  const pass = (e) => keep(e[2]) && e[5] >= f.won && (!f.buy || e[4] > 0);
+  const trim = () => { const left = new Set(ev.filter(pass).slice(-LEFT)); ev = ev.filter((e) => e[0] > now - KEEP || left.has(e)); };
+  // 기준은 그 체결이 난 순간의 값으로: 지금 값으로 거르면 종목이 잠깐 5% 밑으로 내려올 때 이미 뜬 줄이 통째로 사라짐(12-25 사용자 "에러냐")
+  const pass = (e) => e[8] >= f.amt && (!f.up || e[7] >= f.up) && e[5] >= f.won && (!f.buy || e[4] > 0);
 
   // ── 테마 ──
   const clock = (ms) => new Date(ms + (rp ? 0 : 9 * 3600e3)).toISOString(); // 번호 → 시각(실시간은 진짜 시각, 다시보기는 그날 0시부터)
@@ -280,7 +280,6 @@
     $("ten").replaceChildren(...(P.length ? P.map(tenRow) : [el("li", "empty", "아직 10초에 15억 넘게 몰린 종목이 없어요")]));
     $("cdH").hidden = !$("ten").querySelector(".cd");
     $("list").replaceChildren(...(L.length ? L.map(listRow) : [el("li", "empty", "아직 큰 체결이 없어요")]));
-    $("list").style.minHeight = rp?.play ? `${(rp.h = Math.max(rp.h, $("list").offsetHeight))}px` : ""; // 재생 중 아래 칸이 들썩이지 않게
     drawn = seq;
     $("foot").textContent = rp ? (rp.est.size ? "이날은 장이 끝난 뒤 되받은 기록이라 매수와 매도를 가격 움직임으로 추정했어요. 되받은 종목은 장중에 300억, 5%를 넘은 적이 있는 종목뿐이에요." : "그 시각까지 들어온 체결만으로 그린 화면이에요. 등락률과 누적 대금은 그 종목에 마지막으로 큰 체결이 나온 때의 값이에요.") : info.on ? `지금 ${info.on}종목의 체결을 보고 있어요(조회순위, 거래량 급증, 등락률·대금 상위, 기사 난 종목). 여기 없는 종목의 큰 체결은 안 잡혀요. 종목 대금은 오늘 KRX와 NXT를 합친 거래대금이고, 큰 주문도 잘게 쪼개져 체결되기 때문에, 같은 1초에 같은 방향으로 체결된 돈을 합쳐서 봐요.` : "";
     $("foot").textContent += " 삼성전자와 SK하이닉스는 늘 큰돈이 오가서 뺐어요. 테마 칸의 맨 왼쪽은 지금 주도테마 1위이고 늘 떠 있어요. 금액이 없는 칸은 최근에 터진 돈이 없는 다음 순위 테마예요. 진한 이름이 방금 돈이 터진 종목이에요. 아래 두 칸에서 종목 이름에 칠한 색은 위 세 테마의 색이고, 색이 없으면 그 셋에 안 드는 종목이에요. 테마 돈쏠림은 30초 동안 같은 테마 종목 두 개 이상에 큰 매수가 3억 넘게씩, 합쳐서 20억 넘게 들어온 때, 또는 한 종목이라도 10초 돈쏠림에 뜬 때예요(그 10초에 오히려 밀렸으면 빼요). 이 칸은 아래에서 고른 종목 기준과 상관없이 2% 넘게 오른 종목이면 다 봐요. 10초 돈쏠림은 10초 동안 15억 넘게 거래된 종목이에요(하루 대금 300억, 3% 넘게 오른 종목 가운데, 또 터지면 다시 맨 위로). 10분이 지난 줄은 흐리게 남겨요. 금액은 가장 셌던 10초, 옆의 작은 숫자는 그 10초 동안 등락률이 움직인 폭이에요. 밀렸으면 파랑이에요. 작은 그림은 최근 석 달 일봉이고 양봉은 빨강, 음봉은 파랑, 오늘 봉은 굵게 그려요. 점선은 1년 고점이에요.";
@@ -393,7 +392,7 @@
   function play() {
     if (!rp.ev.length) return;
     if (rp.t >= rp.to) seek(rp.from);
-    rp.play = true; rp.h = 0; playBtn("■", "멈춤");
+    rp.play = true; playBtn("■", "멈춤");
     let last = 0, shown = 0, t = rp.t;
     const step = (ts) => {
       if (!rp || !rp.play) return;
@@ -407,7 +406,7 @@
   }
   async function enter() {
     clearTimeout(timer);
-    rp = { ev: [], i: 0, t: 0, h: 0, est: new Set(), names: {}, days: {}, sp: SPS.find(([v]) => v === +get("sp", 240))?.[0] || 240, msg: "불러오는 중" };
+    rp = { ev: [], i: 0, t: 0, est: new Set(), names: {}, days: {}, sp: SPS.find(([v]) => v === +get("sp", 240))?.[0] || 240, msg: "불러오는 중" };
     const me = rp;
     $("rp").hidden = false; $("pause").hidden = true; $("replay").textContent = "실시간으로"; $("rpSp").value = rp.sp;
     state();
@@ -420,7 +419,7 @@
     else { me.msg = me.bad ? "기록 목록을 못 불러왔어요" : "아직 다시 볼 기록이 없어요"; reset(); draw(); state(); }
   }
   function leave() {
-    stop(); rp = null; reset(); day = ""; names = null; first = []; hot = null; bars = {}; $("list").style.minHeight = "";
+    stop(); rp = null; reset(); day = ""; names = null; first = []; hot = null; bars = {};
     $("rp").hidden = true; $("pause").hidden = false; $("replay").textContent = "▶ 다시보기";
     got = 0; state(); loop().then(loadNews);
   }
