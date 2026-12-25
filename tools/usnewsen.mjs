@@ -9,7 +9,7 @@ const BIG = ["NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "AVGO"];
 const BIG_KO = { NVDA: "엔비디아", AAPL: "애플", MSFT: "마이크로소프트", GOOGL: "알파벳", AMZN: "아마존", META: "메타", TSLA: "테슬라", AVGO: "브로드컴" };
 export const MKT = ["^GSPC", "^IXIC", "^DJI"]; // 시장 전체 기사(지수 RSS)
 export const SECT = [["SOXX", "반도체"], ["XLK", "기술"], ["XLE", "에너지"], ["XLV", "헬스케어"], ["XLF", "금융"], ["ITA", "방산·항공"], ["XLI", "산업재"]];
-const MAX_TK = 24, PER_TK = 4, MAX_LIST = 50; // 12-10 사용자 "기사 너무 많다, 어차피 다 안 봄" → 후보 50, 화면엔 점수 높은 20건만(usnote.js)
+const MAX_TK = 24, PER_TK = 4; // 12-10 사용자 "기사 너무 많다, 어차피 다 안 봄" → 후보 50, 화면엔 점수 높은 20건만(usnote.js)
 
 const dec = (s) => String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;|&#8217;/g, "'").replace(/&#8216;/g, "'").replace(/&#822[01];/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/\s+/g, " ").trim();
 const tag = (x, k) => dec((x.match(new RegExp(`<${k}[^>]*>([\\s\\S]*?)</${k}>`)) || [])[1]);
@@ -35,7 +35,25 @@ const srcRank = (s) => (TOP.test(s) ? 2 : JUNK.test(s) ? -1 : 1);
 const WIRE = [["https://www.cnbc.com/id/100003114/device/rss/rss.html", "CNBC"], ["https://www.cnbc.com/id/10000664/device/rss/rss.html", "CNBC"], ["https://www.cnbc.com/id/19854910/device/rss/rss.html", "CNBC"], ["https://feeds.content.dowjones.io/public/rss/mw_marketpulse", "MarketWatch"]];
 const words = (t) => new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3));
 function same(a, b) { const A = words(a), B = words(b); if (!A.size || !B.size) return false; let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.min(A.size, B.size) >= 0.7; }
-const NOISE = /\b(podcast|webinar|sponsored|press release:|ETF Daily|top \d+ stocks to buy|should you buy|is it time to buy|millionaire|retire)\b/i;
+const NOISE = /\b(podcast|webinar|sponsored|press release:|ETF Daily|top \d+ stocks to buy|should (you|i) (buy|invest|pay)|is it (time|too (early|late)) to buy|millionaire|retire)\b/i;
+// 12-25 사용자 "왜케뉴스가적지": 새 소식이 아닌 투자 권유, 자동 생성 글이 종목마다 4칸을 차지해 진짜 기사를 밀어냄 → 받을 때 뺌
+const FLUFF = /^BC-|^prediction:|make you rich|what you (should|need to) know|some facts (to consider|worth knowing)|laps the stock market|outpaces? stock market|\$[\d,]+ (invest|in \w+ (stock|became))|how many shares of|invested then|if you invest \$|(could|will|would) be worth (this much|by|in 20)|which (is the better buy|could be worth more|.* clearer path)|stocks? to (buy|short|consider)\b|(stock|today) a buy|finally a buy|now the time to buy|how (low|much further|much|long) (can|could|has) .*\?|(under|over)weight position|^own .*\?|dividend stocks?\b/i;
+
+export const noise = (t) => NOISE.test(t) || FLUFF.test(t);
+// 목록 고르기(12-25 사용자 "왜케뉴스가적지"): 새것 50건만 남기다 보니 밤사이 큰 기사(미중 휴전 연장, 칩 수출 법안)가 아침 잡기사에 밀려 사라짐
+//  → 이미 점수 40↑로 화면에 나간 기사는 24시간 그대로 두고(많아야 KEEP건, 점수 높은 순), 새 기사 자리(CAP)는 따로 셈
+const KEEP = 40, CAP = { stk: 28, sec: 10, mkt: 12 };
+export function pickList(raw, prev, since, wide = 1) {
+  const row = (x) => ({ t: x.t, en: x.title.slice(0, 200), url: x.url, src: x.src.slice(0, 40), g: x.g, ...(x.tk ? { tk: x.tk } : {}), ...(x.tn ? { tn: x.tn } : {}), ...(x.d && x.d.length > 30 && x.d !== x.title ? { d: x.d } : {}) }); // d: RSS 요약문, 브리핑 요약용으로만(market.json엔 안 씀)
+  const by = new Map(raw.map((x) => [x.url, x])), list = [], cnt = {};
+  for (const k of (prev || []).filter((x) => x.s >= 40 && x.ko && x.t >= since).sort((a, b) => b.s - a.s || b.t - a.t).slice(0, KEEP)) list.push(by.has(k.url) ? row(by.get(k.url)) : { ...k });
+  for (const x of [...raw].sort((a, b) => b.t - a.t)) {
+    if (list.some((y) => y.url === x.url || same(y.en, x.title))) continue; // 같은 기사가 여러 종목에 걸리면 먼저 온(종목) 것 하나만
+    if ((cnt[x.g] = (cnt[x.g] || 0) + 1) > CAP[x.g] * wide) continue;
+    list.push(row(x));
+  }
+  return list.sort((a, b) => b.t - a.t);
+}
 
 // Claude 판정(12-10 사용자 "신선·연속·확장 라벨링, 중요한 건 분류·라벨링·스코어링"): 기사마다 한글 제목 + 섹터 + 신연확 + 점수
 //  신선 = 기존에 없던 새 사실 / 연속 = 같은 회사·같은 소식이 최근 기사에 이어짐(테마가 자주 나온다는 이유로는 X) / 확장 = 다른 종목·테마로 번질 재료
@@ -76,30 +94,24 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
   for (const s of BIG) tks.set(s, BIG_KO[s]);
   for (const [s, n] of want) if (s && /^[A-Z][A-Z.]{0,5}$/.test(s) && !tks.has(s) && tks.size < MAX_TK) tks.set(s, n || "");
   const since = now - 24 * 3600e3, raw = [];
+  const wide = prev?.v === 2 ? 1 : 3; // 바뀐 뒤 첫 번은 넓게 받아 밀려난 밤사이 기사를 되찾음
   const end = Date.now() + 90e3; // 시장 지표 갱신이 늦어지지 않게 RSS는 최대 90초
   const take = async (sym, extra) => {
     if (Date.now() > end) return;
-    const a = (await feed(sym)).filter((x) => x.t >= since && x.t <= now + 600e3 && !NOISE.test(x.title) && srcRank(x.src) >= 0)
-      .sort((p, q) => srcRank(q.src) - srcRank(p.src) || q.t - p.t).slice(0, PER_TK);
+    const a = (await feed(sym)).filter((x) => x.t >= since && x.t <= now + 600e3 && !noise(x.title) && srcRank(x.src) >= 0)
+      .sort((p, q) => srcRank(q.src) - srcRank(p.src) || q.t - p.t).slice(0, PER_TK * (wide > 1 ? 5 : 1));
     for (const x of a) raw.push({ ...x, ...extra });
   };
   for (const [s, n] of tks) await take(s, { g: "stk", tk: s, ...(n ? { tn: n } : {}) });
   for (const [s, k] of SECT) await take(s, { g: "sec", tk: s, tn: k });
   for (const [u, nm] of WIRE) {
     if (Date.now() > end) break;
-    try { for (const x of (await rss(u)).filter((x) => x.t >= since && x.t <= now + 600e3 && !NOISE.test(x.title)).slice(0, 8)) raw.push({ ...x, src: nm, g: "mkt" }); }
+    try { for (const x of (await rss(u)).filter((x) => x.t >= since && x.t <= now + 600e3 && !noise(x.title)).slice(0, 8)) raw.push({ ...x, src: nm, g: "mkt" }); }
     catch (e) { console.warn(`[미장 해외뉴스] ${nm}: ${e.message}`); }
   }
   for (const s of MKT) await take(s, { g: "mkt" });
   if (!raw.length) return prev ? { ...prev, stale: true } : null;
-  raw.sort((a, b) => b.t - a.t);
-  const list = [], CAP = { stk: 28, sec: 10, mkt: 12 }, cnt = {};
-  for (const x of raw) {
-    if (list.some((y) => y.url === x.url || same(y.en, x.title))) continue;
-    if ((cnt[x.g] = (cnt[x.g] || 0) + 1) > CAP[x.g]) continue; // 같은 기사가 여러 종목에 걸리면 먼저 온(종목) 것 하나만
-    list.push({ t: x.t, en: x.title.slice(0, 200), url: x.url, src: x.src.slice(0, 40), g: x.g, ...(x.tk ? { tk: x.tk } : {}), ...(x.tn ? { tn: x.tn } : {}), ...(x.d && x.d.length > 30 && x.d !== x.title ? { d: x.d } : {}) }); // d: RSS 요약문, 브리핑 요약용으로만(market.json엔 안 씀)
-    if (list.length >= MAX_LIST) break;
-  }
+  const list = pickList(raw, prev?.list, since, wide);
   // 판정: 예전에 판정한 주소는 그대로, 새것만. 연속 판단용으로 최근 3일 제목 기록(hist) 같이 넘김
   const old = new Map((prev?.list || []).filter((x) => x.s != null || x.jt).map((x) => [x.url, x]));
   // 12-12 사고: CNBC가 같은 주소에서 제목을 갈아 끼워('스콧, 서머타임 철회' → '상원, 예산안 통과') 옛 번역이 새 원문 밑에 붙음
@@ -112,7 +124,7 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
     if (o.kt == null && o.s != null && !o.rk) { x.rk = 1; x.jt = 0; }
   }
   // fs = 우리가 처음 본 시각(12-11): 기사 시각(t)이 늦게 찍히거나 고쳐져서 브리핑 창(since)에서 빠지던 문제
-  for (const x of list) if (x.fs == null) x.fs = now;
+  for (const x of list) if (x.fs == null) x.fs = wide > 1 ? x.t : now; // 되찾은 밤사이 기사는 새 속보로 안 침
   const hist = [...(prev?.hist || []), ...(prev?.list || []).map((x) => [x.t, x.tk || "", x.en])].filter((h) => h[0] >= now - 72 * 3600e3);
   const hs = new Set(), hist2 = hist.filter((h) => !hs.has(h[2]) && hs.add(h[2])).slice(-300);
   const need = list.filter((x) => (x.jt || 0) < 2 && (x.s == null || (x.s >= 40 && !x.ko && !x.r2) || (x.rk && x.kt == null))); // 12-12 비용: 판정이 와도 빠진 기사는 2번까지만 다시 보냄 // 40~49점은 예전에 번역을 안 했으니 한 번만 다시 // 점수 매긴 건 다시 안 보냄(낮은 점수는 번역도 안 함)
@@ -123,7 +135,7 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
     for (const x of part) { if (x.s != null) x.r2 = 1; if (r[x.url]) { if (x.rk && !r[x.url].ko) delete x.ko; Object.assign(x, r[x.url]); } else if (got) x.jt = (x.jt || 0) + 1; }
   }
   console.log(`[미장 해외뉴스] RSS 요약문 있는 기사 ${list.filter((x) => x.d).length}/${list.length}건`);
-  return { at: now, src: "en", list, hist: hist2.map((h) => [h[0], h[1], String(h[2]).slice(0, 160)]) };
+  return { at: now, src: "en", v: 2, list, hist: hist2.map((h) => [h[0], h[1], String(h[2]).slice(0, 160)]) };
 }
 
 if (process.argv[2] === "--test") {
