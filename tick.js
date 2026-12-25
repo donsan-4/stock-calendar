@@ -273,6 +273,8 @@
   }
 
   // ── 다시보기 ──
+  // 배속 숫자는 와닿지 않아서(12-25 사용자) 하루(08~20시, 43,200초)를 몇 분에 보는지로 고름
+  const SPS = [[720, "하루를 1분에"], [240, "하루를 3분에"], [72, "하루를 10분에"], [1, "실제 속도"]];
   const hm = (t) => `${String(Math.floor(t / 3600)).padStart(2, "0")}:${String(Math.floor(t / 60) % 60).padStart(2, "0")}`;
   const ask = async (path) => {
     const r = await fetch(`${RELAY}/v1/tick/${path}`, { headers: { Authorization: `Bearer ${key}` }, cache: "no-store", signal: AbortSignal.timeout(20000) });
@@ -341,7 +343,7 @@
   }
   async function enter() {
     clearTimeout(timer);
-    rp = { ev: [], i: 0, t: 0, h: 0, est: new Set(), names: {}, days: {}, sp: +get("sp", 300), msg: "불러오는 중" };
+    rp = { ev: [], i: 0, t: 0, h: 0, est: new Set(), names: {}, days: {}, sp: SPS.find(([v]) => v === +get("sp", 240))?.[0] || 240, msg: "불러오는 중" };
     const me = rp;
     $("rp").hidden = false; $("pause").hidden = true; $("replay").textContent = "실시간으로"; $("rpSp").value = rp.sp;
     state();
@@ -370,7 +372,7 @@
   opts("amt", [[0, "전체"], [300, "300억"], [500, "500억"], [1000, "1,000억"], [1500, "1,500억"], [2000, "2,000억"]], f.amt);
   opts("up", [[0, "전체"], [5, "+5%"], [8, "+8%"], [15, "+15%"]], f.up);
   opts("won", WON.map((v) => [v, won(v)]), f.won);
-  opts("rpSp", [[30, "30배속"], [60, "60배속"], [300, "300배속"], [900, "900배속"]], 300);
+  opts("rpSp", SPS, 240);
   $("rpSp").onchange = (e) => { rp.sp = +e.target.value; set("sp", rp.sp); };
   $("buy").checked = f.buy;
   for (const id of ["amt", "up", "won"]) $(id).onchange = (e) => { f[id] = +e.target.value; set(id, f[id]); crit(); draw(); };
