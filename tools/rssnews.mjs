@@ -99,12 +99,13 @@ export function summary(st, day) {
 
 async function getFeed(url, meta) {
   const h = { "user-agent": "Mozilla/5.0 (compatible; donsan-rss)", ...(meta.etag ? { "if-none-match": meta.etag } : {}), ...(meta.lm ? { "if-modified-since": meta.lm } : {}) };
-  const r = await fetch(url, { headers: h, signal: AbortSignal.timeout(12000) });
+  const r = await fetch(url, { headers: h, signal: AbortSignal.timeout(8000) });
   if (r.status === 304) return [];
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const items = parseFeed(decode(Buffer.from(await r.arrayBuffer())));
+  if (!items.length) throw new Error("기사 0건");
   meta.etag = r.headers.get("etag") || undefined; meta.lm = r.headers.get("last-modified") || undefined;
-  if (items.length) { meta.n = items.length; meta.last = kst(Math.max(...items.map((x) => x.t))); }
+  meta.n = items.length; meta.last = kst(Math.max(...items.map((x) => x.t)));
   return items;
 }
 async function run(dir, tgFile) {
@@ -115,10 +116,14 @@ async function run(dir, tgFile) {
   listed(tg.listed); // 네이버 쪽과 똑같은 상장사 목록으로 판단
   st.feeds ||= {};
   for (const u of Object.keys(st.feeds)) if (!FEEDS.includes(u)) delete st.feeds[u];
-  const got = (await Promise.all(FEEDS.map(async (u) => {
-    const m = (st.feeds[u] ||= { ok: 0, fail: 0 });
-    try { const it = await getFeed(u, m); m.ok++; delete m.err; return it; } catch (e) { m.fail++; m.err = String(e.cause?.code || e.message).slice(0, 60); return []; }
-  }))).flat();
+  // 한꺼번에 78곳을 열면 연결이 밀려 여러 곳이 시간 초과(12-25 시험 33/78) → 12곳씩
+  const got = [], todo = [...FEEDS];
+  await Promise.all(Array.from({ length: 12 }, async () => {
+    for (let u; (u = todo.shift()); ) {
+      const m = (st.feeds[u] ||= { ok: 0, fail: 0 });
+      try { got.push(...await getFeed(u, m)); m.ok++; delete m.err; } catch (e) { m.fail++; m.err = String(e.cause?.code || e.message).slice(0, 60); }
+    }
+  }));
   const cands = got.filter((x) => now - x.t < 864e5).map((x) => toCand(x)).filter(Boolean).map((c) => ({ ...c, src: outletOf(c.url).name || c.src }));
   const nv = [...(tg.items || []), ...(tg.prev || []).slice(-300)].filter((x) => !x.rss).map((x) => ({ ...x, t: Date.parse(x.t + ":00+09:00") }));
   merge(st, cands, nv, now, [...(tg.sent || []), ...(tg.prevSent || [])].filter((x) => !x.dry));
