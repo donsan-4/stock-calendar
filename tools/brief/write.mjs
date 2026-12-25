@@ -34,6 +34,7 @@ const [market, mvKiwoom, mvKis, tg, kwIntra] = await Promise.all([
 // 장마감 거래대금: 한투(15:45쯤)·키움(16:10쯤) 중 날짜가 최신인 것, 같으면 한투(12-17: 키움 movers는 시장 합계가 틀리고
 // 16시 넘어 NXT 애프터 가격이 섞임 → 한투를 바탕(KRX 종가·시장 합계)으로 두고 종목 대금만 아래에서 키움 통합으로 덮음)
 const movers = [mvKiwoom, mvKis].filter((m) => m?.date).sort((a, b) => b.date.localeCompare(a.date) || (b.source === "kis") - (a.source === "kis"))[0];
+if (!movers) console.error("※ 국장 거래대금 자료를 못 받음(휴장일이라는 뜻이 아님) — tools/mdget.sh movers/kis-latest.json 으로 확인");
 const LEADERS = loadWin("leaders.js", "LEADERS") || {}, PRE = loadWin("premarket.js", "PREMARKET") || {}, EVENTS = loadWin("events.js", "EVENTS") || [];
 const lastLeaderDay = Object.keys(LEADERS).filter((d) => (mode === "post" ? d <= today : d < today)).sort().pop();
 const L = lastLeaderDay ? LEADERS[lastLeaderDay] : null;

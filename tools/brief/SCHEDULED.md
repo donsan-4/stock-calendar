@@ -23,7 +23,7 @@ git fetch -q origin main && git checkout -q origin/main
 node tools/brief/write.mjs <pre|post> - --dry > /tmp/brief-prompt.txt
 ```
 `=== SYSTEM ===` 은 작성 규칙과 사장님 말투 샘플, `=== USER ===` 는 오늘 자료와 출력 형식입니다. 둘 다 끝까지 읽고 그대로 따릅니다.
-- 장후: 자료의 "국장 거래대금 상위" 날짜가 오늘이 아니면 휴장일이니 쓰지 않고 끝냅니다.
+- 장후: 자료의 "국장 거래대금 상위" 날짜가 오늘이 아니면 휴장일이니 쓰지 않고 끝냅니다. 그 칸이 아예 없으면 휴장일이 아니라 자료를 못 받은 것이니, `bash tools/mdget.sh movers/kis-latest.json` 의 `date` 로 다시 확인합니다.
 - 장전: 웹 검색으로 밤사이 미국장 마감 이유와 한국 관련 뉴스를 확인합니다. 숫자는 market.json 값을 우선합니다.
 
 ### 1-1. 다른 시황 글 (사장님이 보내 준 것 + 텔방 자동 수집)

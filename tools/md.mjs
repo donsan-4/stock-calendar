@@ -2,7 +2,8 @@
 //  보관처 두 곳: 공개 저장소(donsan-4/stock-calendar, GH_TOKEN) · 비공개 저장소(md-config.json repo, DATA_TOKEN)
 //  · 쓰기: 기준(primary) 쪽 먼저(실패하면 오류 = 예전과 같음) → 다른 쪽은 되는 만큼(실패해도 로그만)
 //  · 읽기: 기준 쪽 → 없으면 다른 쪽
-//  DATA_TOKEN 이 없으면 예전과 똑같이 공개 저장소만 씀. 단계 바꾸기는 md-config.json 만 고치면 됨
+//  · DATA_TOKEN 이 없는 곳(예약 작업 Claude 세션)의 읽기: 공개 쪽을 끈 뒤(public=false)로는 중계 서버(/v1/md)로 받음(12-25, 공개 기록을 비운 뒤 1분 시황 자료에서 거래대금이 빠지던 것)
+//  DATA_TOKEN 이 없고 public=true 면 예전과 똑같이 공개 저장소만 씀. 단계 바꾸기는 md-config.json 만 고치면 됨
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +16,28 @@ const privOn = !!(CFG.private && PRIV.repo && PRIV.token);
 const pubOn = CFG.public !== false || !privOn; // 둘 다 꺼지는 일은 없게
 // 순서 = [기준, 다른 쪽]
 export const TARGETS = (CFG.primary === "private" && privOn ? [PRIV, pubOn && PUB] : [pubOn && PUB, privOn && PRIV]).filter(Boolean);
+
+// 토큰 없이 읽는 길(12-25): 공개 브랜치는 비어 있으니 묻지 않고 중계 서버만. 중계가 내주는 경로만 됨(relay/src/md.js ALLOW) — tools/mdget.sh 와 같은 길
+const viaRelay = CFG.public === false && !privOn;
+const RELAY = process.env.DS_RELAY || "https://donsan-relay.donsan.workers.dev", RH = { origin: "https://donsan.kr" };
+async function relayGet(make, p) {
+  let why = "";
+  for (let i = 0; i < 3; i++) {
+    if (i) await sleep(1000 * i);
+    try {
+      const h = await fetch(`${RELAY}/v1/head`, { headers: RH, signal: AbortSignal.timeout(15000) });
+      const sha = h.ok ? (await h.json())?.p?.["movers-data"] : null;
+      if (!sha) { why = `번호 없음(HTTP ${h.status})`; continue; }
+      const r = await fetch(`${RELAY}/v1/${make(sha)}`, { headers: RH, signal: AbortSignal.timeout(30000) });
+      if (r.ok) return r;
+      if (r.status === 404) return null;
+      why = `HTTP ${r.status}`;
+      if (r.status < 500) break; // 안 내주는 경로 등은 다시 물어도 같음
+    } catch (e) { why = e.message; }
+  }
+  console.warn(`(중계 서버 읽기 실패 ${p}: ${why})`);
+  return null;
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const H = (t, ua) => ({ ...(t.token ? { authorization: `Bearer ${t.token}` } : {}), "x-github-api-version": "2022-11-28", "user-agent": ua || "donsan-md" });
@@ -48,11 +71,13 @@ async function readOne(t, p, ua, buf = false) {
 }
 // 바이너리(암호화 파일 등, 없으면 null)
 export async function mdBuf(p, ua) {
+  if (viaRelay) { const r = await relayGet((s) => `md/${s}/${p}`, p); return r ? Buffer.from(await r.arrayBuffer()) : null; }
   for (const t of TARGETS) { const b = await readOne(t, p, ua, true); if (b != null) return b; }
   return null;
 }
 // 파일 글(없으면 null)
 export async function mdText(p, ua) {
+  if (viaRelay) { const r = await relayGet((s) => `md/${s}/${p}`, p); return r ? r.text() : null; }
   for (const t of TARGETS) { const s = await readOne(t, p, ua); if (s != null) return s; }
   return null;
 }
