@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261224-gray";
+  const V = "20261225-with";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -59,7 +59,7 @@
   // 펼친 칸의 테마도 누르면 테마사전으로(12-23 사용자 "아래거 누르면 테마사전으로 가야되는데")
   function thPop(x, th) {
     if (!window.Radar?.themesOf || !FILE) return "";
-    const L = window.Radar.themesOf(x.name, window, FILE.date, th && !/개별|신규상장|대형주/.test(th) ? th : x.th);
+    const L = window.Radar.themesOf(x.name, window, mapDay(FILE.date), th && !/개별|신규상장|대형주/.test(th) ? th : x.th);
     return `<div class="th-pop" role="group" aria-label="${esc(x.name)} 테마">${L.length ? L.map((t, i) => { const c = `tp-c${i === 0 ? " on" : ""}`, d = dictOf(t); return d ? `<a class="${c}" href="themes.html?q=${encodeURIComponent(d)}">${esc(t)}</a>` : `<span class="${c}">${esc(t)}</span>`; }).join("") : `<span class="tp-n">분류 기록이 아직 없어요</span>`}</div>`;
   }
   // 이름 길이(한글 1, 영문·숫자 0.75): 좁은 카드에서 긴 이름이 잘리지 않고 한 줄에 들어가게 글자를 그만큼만 줄임(12-23 사용자 "한줄로 나오게 해줘", radar.css .nm)
@@ -295,6 +295,7 @@
   }
   // 시간 되감기 막대(12-08 사용자 "개쩌는데? 앱에도 넣자"): radar.html과 같은 막대, 끝 = 실시간
   let FILE = null, NEWS = null, atIdx = -1, playing = false;
+  function mapDay(d) { return d && window.KR_CAL?.off(d) ? window.KR_CAL.last(d) : d; } // 휴장일 파일 = 직전 거래일 값 → 테마, 뉴스, 묶음, 수급도 그날 것(12-25)
   const PLAY_LB = ["▶ 다시보기", "■ 멈춤"];
   const times = () => (FILE?.snaps || []).filter((x) => x.s?.length).map((x) => x.t); // 막대는 NXT 프리 08:00부터(12-24 사용자 "8시부터 되게"), 프리 자료가 없는 지난 날은 09:00부터
   // 그날 NXT 프리(08:00~09:00): kis-pre.json 은 가장 최근 거래일 것, 지난 날은 날짜별 사본(kis-pre-날짜.json, 12-24부터). 하루치는 한 번만 받음
@@ -328,7 +329,7 @@
   // 12-21 사용자 "이런 카드들은 뭐라도 재료 못 붙이겠니": 조회순위로 채운 카드도 재료 줄 = 그날 사람이 정한 줄 > 점검 줄 > 종목 자기 기사(주가 급등·VI 같은 시세 기사 빼고)
   //  근거가 없으면 빈 줄(12-22·12-24 사용자: '조회순위 1종목 · 관심은 많은데 돈은 작은 테마'처럼 숫자만 풀어 쓴 문구 금지)
   function fillWhy(t, a) {
-    const h = (window.SECTOR_TODAY_W || {})[FILE?.date]?.[t];
+    const h = (window.SECTOR_TODAY_W || {})[mapDay(FILE?.date)]?.[t];
     if (h?.w) return { title: h.w, link: h.link || "" };
     const rt = (window.RADAR_THEME || {})[t]; // 엔진이 기사, 간밤 미장, 시장 맥락으로 쓴 테마 재료 줄(12-22 채움 카드도 판정)
     if (rt?.fix && rt.w) return { title: rt.w, link: rt.link || "" };
@@ -755,7 +756,8 @@
   }
   // 그날 뉴스·재료 줄·묶음·수급. 12-22: 한 번 못 받으면 카드 묶음이 1분 동안 뒤바뀌던 것 → 같은 날짜면 앞서 받은 값 유지
   let SIDE = { d: "" };
-  async function sideGet(d) {
+  async function sideGet(d0) {
+    const d = mapDay(d0);
     const [n, th, g] = await Promise.all([...["news", "theme", "group"].map((k) => get(`intraday/radar-${k}-${d}.json`)), invGet(d)]);
     const o = SIDE.d === d ? SIDE : {};
     SIDE = { d, n: n || o.n || null, th: th || o.th || {}, g: g || o.g || null };

@@ -122,3 +122,18 @@ describe("12-24 1%대 동반 종목 묶기", () => {
     assert.ok(!names.includes("LG화학") && !names.includes("삼성SDI"));
   });
 });
+
+// 12-24 사용자 "우주애들움직이면 우주로묶어" (data/sectormap.js SECTOR_WITH): 그날 하루가 아니라 늘. 종목과 수치는 규칙 확인용
+describe("SECTOR_WITH 우주가 움직이면 우주로", () => {
+  const vc = [["1", "아주IB투자", 15, 900, 16], ["2", "미래에셋벤처투자", 9, 500, 10]];
+  const space = [["3", "AP위성", 3.3, 100, 4.2], ["4", "쎄트렉아이", 2.4, 900, 3.4]];
+  const all = (date, s, w = {}) => W.Radar.build({ date, snaps: [{ t: "10:00", s }] }, { ...W, RADAR_GROUP: null, ...w }, {}).all;
+  test("우주 2종목이 움직이면 우주항공", () => { const a = all("2099-03-02", [...vc, ...space]); assert.equal(a["아주IB투자"], "우주항공"); assert.equal(a["미래에셋벤처투자"], "우주항공"); });
+  test("우주가 조용하면 창투사 그대로", () => assert.equal(all("2099-03-02", vc)["아주IB투자"], "창투사"));
+  test("창투사 친구가 더 많이 움직이면 창투사(12-14 리벨리온 날)", () => assert.equal(all("2099-03-02", [...vc, ...space, ["5", "SV인베스트먼트", 25, 600, 27], ["6", "캡스톤파트너스", 9, 300, 11], ["7", "창투가짜", 9, 300, 11]], { SECTOR_FIX: { ...W.SECTOR_FIX, 창투가짜: "창투사" } })["아주IB투자"], "창투사"));
+  test("휴장일 파일은 직전 거래일 지정으로(12-25 → 12-24)", () => {
+    const KR_CAL = { off: (d) => d === "2026-12-25", last: () => "2026-12-24" };
+    assert.equal(all("2026-12-25", vc, { KR_CAL })["아주IB투자"], "우주항공");
+    assert.equal(all("2026-12-25", vc)["아주IB투자"], "창투사");
+  });
+});

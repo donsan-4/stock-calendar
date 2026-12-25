@@ -207,6 +207,8 @@
   }
   // memo = 알림 계산(alertsGen)이 스냅샷마다 build를 부를 때만 넘기는 기억: 종목 후보(cd)와 앞 스냅샷의 카드 묶음(sp). 표(dict)가 바뀌면 비움(12-22 속도)
   function build(file, W, nw, at, memo) {
+    // 휴장일 날짜로 쌓인 파일은 직전 거래일 값(12-25 사용자 "아주가 왜 창투사로되있냐": 25일로 읽어 24일에 정한 우주항공이 안 걸림) → 그날 테마로
+    if (W.KR_CAL?.off(file?.date)) file = { ...file, date: W.KR_CAL.last(file.date) };
     let snaps = (file?.snaps || []).filter((x) => x.s?.length && (!at || x.t <= at));
     const cur = snaps[snaps.length - 1];
     if (!cur) return null;
@@ -282,6 +284,17 @@
       //   5% 턱에서 4.83%, 5.17%로 오가며 합계가 수천억씩 들락날락하던 것(삼성에스디에스, 17:05 우주항공이 튀어 올랐다 내려간 까닭)은 5%를 넘은 뒤 4.5%까지는 그대로 둠
       const big = !ipo && rate < 5 && amt >= bigMin && !((high ?? rate) >= 10 && rate >= UP_MIN) && !((high ?? rate) >= 5 && rate >= 4.5);
       stocks.push({ big, code, name, rate, amt, high: high ?? null, open: open ?? null, low: low ?? null, price: price || null, upT: upT.get(code) || null, am: am.has(code), e930: e930.has(code), inflow, aft, c, ipo, day1, th: c.lock || c.list[0] || null, news: (() => { const h = W.STOCK_TODAY_W?.[file.date]?.[name]; return h?.w ? { ...(nw?.[name] || {}), title: h.title || h.w, w: h.w, link: h.link || "", fix: true, via: undefined, hub: undefined } : nw?.[name]?.title ? nw[name] : null; })() });
+    }
+    // 다른 테마와 같이 움직이면 그쪽으로(data/sectormap.js SECTOR_WITH, 12-24 사용자 "우주애들움직이면 우주로묶어"):
+    //  그 테마 종목이 오늘 고가 3%↑ 찍은 게 2개↑이고 기본 테마(창투사) 친구보다 적지 않을 때만. 고가로 봐서 장중에 들락날락이 적음
+    //  (사용자가 정한 12-24 09:05 = AP위성 4.2, 하나에어로 3.4, 에이치브이엠 3.2).
+    //  그날 사람이 정했거나 오늘 자기 재료가 다른 테마면 그대로
+    for (const x of stocks) {
+      const to = W.SECTOR_WITH?.[x.name], own = canon(D.fix[x.name]);
+      if (!to || x.ipo || D.today[x.name] || x.th !== own) continue;
+      const hot = new Map([...cur.s, ...(cur.up || []), ...(cur.view || []), ...(cur.vw || [])].filter((r) => r[1] && r[2] <= 31 && (r[4] ?? r[2]) >= 3 && r[3] >= NEWS_MIN && !W.SECTOR_WITH[r[1]] && !ETF.test(r[1])).map((r) => [r[1], candsOf(r[1])]));
+      const cnt = (t) => [...hot.values()].filter((c) => (c.lock || c.list[0]) === t).length, n = cnt(to);
+      if (n >= 2 && n >= cnt(own)) { x.th = to; x.c = { lock: to, list: [to] }; }
     }
     // 반도체 대형주 카드(12-18): MEGA 종목 + 5% 미만 대형주(3,000억↑) 중 테마가 반도체인 것(삼성전기 등) → 테마 돈·카드·대형주 칸에서 빼고 따로
     const mega = [];

@@ -13,6 +13,8 @@
   const SHOW = 4;
   // 테마 색 = 앱 톤에 맞춘 진한 색(12-07 사용자: 파스텔은 밋밋, 네온 터미널은 앱과 동떨어짐 → 중간). 붉은 톤 X — 등락률 빨강과 안 겹치게
   const COLORS = ["#0EA5C6", "#5FA316", "#7C5CE0", "#E0A010", "#2F7FE0", "#C94FB0", "#13A383", "#E57A23"];
+  // 국장 휴장일(app.js, race-page.js, lesson.js 와 같은 목록, 시험이 같은지 확인): 이날 파일은 직전 거래일 값이라 날짜 목록에서 뺌(12-25)
+  const KR_OFF = new Set(["2026-12-25", "2026-12-31", "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-05", "2027-05-13", "2027-08-16", "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-04", "2027-10-11", "2027-12-27", "2027-12-31"]);
   let FILE = null, NEWS = null, R = null, atIdx = -1, sortBy = "sum";
   const open = new Set();
 
@@ -146,9 +148,9 @@
 
   (async () => {
     const q = new URLSearchParams(location.search).get("d");
-    const ds = await dates();
+    const ds = (await dates()).filter((d) => !KR_OFF.has(d));
     const today = kDay();
-    if (!ds.includes(today)) ds.unshift(today);
+    if (!ds.includes(today) && (!KR_OFF.has(today) || !ds.length)) ds.unshift(today);
     const d0 = q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : ds[0];
     if (!ds.includes(d0)) ds.push(d0);
     $("rdDate").innerHTML = ds.map((d) => `<option value="${d}"${d === d0 ? " selected" : ""}>${+d.slice(5, 7)}.${+d.slice(8)}</option>`).join("");

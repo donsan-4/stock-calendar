@@ -1616,7 +1616,7 @@ function liftTitles(root) {
   let AUTO_TH = {}, autoTxt = "";
   // 12-08 사용자 "조회순위는 계속 변하잖아, 라벨링은 머지 없이": 수집이 미분류를 매분 찾아 넣으니 화면도 조회순위 받을 때마다 다시 읽음(바뀐 때만 다시 그림)
   const loadAuto = () => window.dsMovers("themes-auto.json", true).then((t) => { if (!t || t === autoTxt) return; const j = JSON.parse(t); if (j && typeof j === "object") { autoTxt = t; AUTO_TH = j; window.AUTO_TH = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
-  const loadRdNews = () => window.dsMovers(`intraday/radar-news-${todayStr}.json`, true).then((t) => { if (!t || t === rdNewsTxt) return; const j = JSON.parse(t); if (j && typeof j === "object") { rdNewsTxt = t; RD_NEWS = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
+  const loadRdNews = () => window.dsMovers(`intraday/radar-news-${krLast(todayStr)}.json`, true).then((t) => { if (!t || t === rdNewsTxt) return; const j = JSON.parse(t); if (j && typeof j === "object") { rdNewsTxt = t; RD_NEWS = j; if (FLOW) renderFlow(); renderViewRank(); } }).catch(() => {});
   loadAuto(); loadRdNews();
   window.addEventListener("rd-th", () => renderViewRank()); // 레이더가 오늘 돈 흐름으로 굳힌 테마(radar-live.js)
   const nameTheme = (nm) => (NAME_THEME.find(([re]) => re.test(nm)) || [])[1] || null;
@@ -1628,10 +1628,10 @@ function liftTitles(root) {
     // 12-14 사용자 "시장 상황에 맞춰서": Claude가 오늘 돈·재료로 묶은 그날 테마(레이더 radar-group)가 맨 먼저 — 레이더와 같은 순서
     const grp = (window.RADAR_GROUP?.groups || []).find((g) => g.stocks?.includes(nm) || g.stocks?.includes(b));
     // 12-21 그날 사용자가 직접 정한 테마(data/sectormap.js SECTOR_TODAY)가 맨 먼저 — 레이더(radar.js cands0)와 같게(사용자 "인터엑스 신규주자나")
-    const kstDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), sdy = (window.SECTOR_TODAY || {})[kstDay] || {};
+    const kstDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), sdy = (window.SECTOR_TODAY || {})[krLast(kstDay)] || {}; // 휴장일, 주말엔 직전 거래일 지정
     // 12-23 엠디에스코리아가 상장 첫날 조회순위에 미분류로 뜸 → 일정(data/events.js)에 오늘 '종목명 신규 상장'이 있으면 신규상장
     const ipo = (window.EVENTS || []).some((e) => e.cat === "ipo" && e.date === kstDay && e.title.startsWith(`${nm} 신규 상장`)) && "신규상장";
-    let t = sdy[nm] || sdy[b] || ipo || (td?.is && td.th && !fx[nm] && !fx[b] && td.th) || grp?.name || (td?.ai && td.fit >= 3 && td.th && !td.via && !td.hub && (td.title || "").includes(b || nm) && !NEWS_NEG.test(td.title || "") && td.th) || fx[nm] || fx[b] || (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || window.RD_TH?.[nm] || newsTheme(nm) || newsTheme(b) || flowMap.get(nm) || flowMap.get(b) || AUTO_TH[nm]?.th || secMap.get(nm) || secMap.get(b) || nameTheme(nm);
+    let t = sdy[nm] || sdy[b] || ipo || (window.SECTOR_WITH?.[nm] && window.RD_TH?.[nm]) || (td?.is && td.th && !fx[nm] && !fx[b] && td.th) || grp?.name || (td?.ai && td.fit >= 3 && td.th && !td.via && !td.hub && (td.title || "").includes(b || nm) && !NEWS_NEG.test(td.title || "") && td.th) || fx[nm] || fx[b] || (AUTO_TH[nm]?.fix && AUTO_TH[nm].th) || window.RD_TH?.[nm] || newsTheme(nm) || newsTheme(b) || flowMap.get(nm) || flowMap.get(b) || AUTO_TH[nm]?.th || secMap.get(nm) || secMap.get(b) || nameTheme(nm);
     if (!t) return null;
     if (t === "신규상장") t = "신규상장주"; // 오늘 상장한 종목도 며칠 된 신규주와 한 묶음(12-23 사용자 "다 신규상장주로 묶어버려")
     t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();

@@ -71,6 +71,7 @@ test("다음 시황: 주말과 휴장일을 건너뛰고 다음 거래일로", (
   assert.equal(f("2026-12-28", 2, at("2026-12-28T18:00")), "12.29(화) 장 전");
   assert.deepEqual([...KR_OFF], [...pickFns("race-page.js", ["KR_OFF"]).KR_OFF]);
   assert.deepEqual([...KR_OFF], [...pickFns("app.js", ["KR_OFF"]).KR_OFF]);
+  assert.deepEqual([...KR_OFF], [...pickFns("radar-page.js", ["KR_OFF"]).KR_OFF]);
 });
 test("krLast: 휴장일과 주말이면 직전 거래일, 거래일이면 그대로", () => {
   const { krLast } = pickFns("app.js", ["KR_OFF", "krLast"]);
