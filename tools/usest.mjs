@@ -10,7 +10,7 @@ import { get } from "./secinfo.mjs";
 import { universe } from "./usfiling.mjs";
 
 const DAY = 864e5, read = (f) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return {}; } };
-const CHECK = 15, ASK = 2;
+const CHECK = 15, ASK = 2, DAILY = 15; // 검색 한 곳에 약 4센트 → 하루 15곳까지(다른 AI 일의 하루 상한을 안 잡아먹게)
 
 // 지난 실적 공시들 → { last 마지막 발표, next 다음 발표 어림 }. 1년 전 같은 차례의 날짜 + 52주
 export function guessNext(recent) {
@@ -56,14 +56,16 @@ async function main(out, old, mcapF, viewF) {
   if (!process.env.ANTHROPIC_API_KEY) return 1;
   const now = Date.now(), S = { chk: {}, est: {}, tr: {}, ...read(old) }, mcap = read(mcapF), U = await universe(mcap, read(viewF));
   let ch = 0;
+  const today = new Date(now).toISOString().slice(0, 10);
+  if (S.day?.d !== today) S.day = { d: today, n: 0 };
   // 발표일 어림: 한 번에 15곳씩, 회사마다 5일에 한 번
   for (const [cik, s] of [...U].filter(([, s]) => !(now - S.chk[s]?.at < 5 * DAY)).slice(0, CHECK)) {
     try { const j = await get(`https://data.sec.gov/submissions/CIK${cik}.json`), g = guessNext(j.filings?.recent); S.chk[s] = { at: now, n: j.name, ...(g || {}) }; ch++; } catch (e) { console.warn(`[미장 예상치] ${s} ${e.message}`); if (/HTTP 4(03|29)/.test(e.message)) break; }
   }
-  const D = [...U.values()].filter((s) => due(S.chk[s], S.est[s], S.tr[s], now)).sort((a, b) => S.chk[a].next - S.chk[b].next).slice(0, ASK);
+  const D = [...U.values()].filter((s) => due(S.chk[s], S.est[s], S.tr[s], now)).sort((a, b) => (mcap.mc?.[b] || 0) - (mcap.mc?.[a] || 0)).slice(0, Math.min(ASK, DAILY - S.day.n)); // 큰 회사부터
   for (const s of D) {
     const c = S.chk[s], r = await research(s, c.n, c.next, now), t = S.tr[s]?.next === c.next ? S.tr[s] : { next: c.next, n: 0 };
-    S.tr[s] = { ...t, n: t.n + 1, at: now }; ch++;
+    S.tr[s] = { ...t, n: t.n + 1, at: now }; S.day.n++; ch++;
     if (r?.est) S.est[s] = r.est;
     else if (r?.date && r.date > c.next + 5 * DAY && r.date < c.next + 40 * DAY) { S.chk[s] = { ...c, next: r.date }; } // 발표가 어림보다 늦으면 그 날짜로
     console.log(`[미장 예상치] ${s} ${r?.est ? `매출 ${(r.est.rev / 1e8).toFixed(1)}억 달러, 주당 ${r.est.eps ?? "없음"} (${r.est.src.length}곳)` : "두 곳 이상 맞는 값 없음"}`);

@@ -24,6 +24,8 @@ describe("숫자 확인", () => {
     assert.equal(Math.round(r.lo / 1e8), 1261);
     assert.equal(range({ mid: 130e9, pct: 5, q: "Revenue is expected to be $130.0 billion, plus or minus 3%" }, src), null);
   });
+  test("표 점선과 달러 표시가 빠져도 같은 구절로 봄", () => assert.ok(clean({ ...J, rev: { v: 112032e6, y: 111616e6, q: "Total revenues ... 112,032 111,616" } }, "Total revenues ............. $ 112,032 $ 111,616 223,753").rev));
+  test("조정이라면서 근거 말이 없으면 주당순이익을 안 씀", () => assert.equal(clean({ ...J, eps: { v: 41.19, adj: true, q: "GAAP net income of $47.21 billion, or $41.19 per diluted share".replace("GAAP ", "") } }, DOC).eps, null));
   test("1년 전 값이 원문에 없으면 그 값만 뺌", () => { const f = clean(J, DOC); assert.equal(f.ni.y, null); assert.equal(f.rev.y, 13.64e9); });
 });
 describe("정식 보고와 맞춰 보기", () => {
@@ -56,6 +58,7 @@ describe("글", () => {
     assert.equal(s.body, "엑슨모빌(XOM)이 2026년 3분기 실적을 발표했습니다. 순이익은 154억 달러, 1년 전에는 75.5억 달러였습니다.");
   });
   test("단위를 잘못 읽은 전망은 안 씀", () => assert.ok(!/전망/.test(story("MU", { ...f, nq: null, fy: { lo: 450, hi: 455 } }, { lo: 60, hi: 63 }, null).body)));
+  test("값 하나짜리 전망과 거의 같으면 비슷하다고", () => assert.match(story("MU", f, { lo: 63.5e9, hi: 63.5e9 }, null).body, /전망\(635억 달러\)과 비슷합니다/));
   test("금액", () => { assert.equal(usd(-7.25e8), "-7.3억 달러"); assert.equal(usd(5e6), "500만 달러"); });
 });
 describe("언제, 어느 공시", () => {

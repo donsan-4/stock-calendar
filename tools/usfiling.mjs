@@ -79,11 +79,13 @@ export const SYS = [
   "rev: 이번 분기 회사 전체 매출(GAAP, total revenue / net sales). v = 이번 분기, y = 1년 전 같은 분기. 1년 전 값이 다른 구절에 있으면 yq에 그 구절.",
   "ni: 이번 분기 순이익(GAAP, 손실이면 음수). v, y 같은 방식. 누적(6개월, 9개월, 1년) 숫자를 분기 숫자로 쓰지 않는다.",
   "eps: 이번 분기 희석 주당순이익. 회사가 조정(adjusted, non-GAAP) 값을 내면 그 값, 없으면 GAAP 값. v만 쓰고 adj에 조정 값이면 true.",
+  "eps의 q에는 그 값이 조정 값인지 알 수 있는 말(adjusted, non-GAAP 등)까지 들어가야 한다.",
   "nq: 회사가 직접 밝힌 바로 다음 한 분기의 회사 전체 매출 전망. 범위면 lo, hi. '중간값 ± 폭'이면 mid와 pm(폭이 금액) 또는 pct(폭이 %). 값 하나면 mid만. 증가율로만 말했거나 일부 사업 매출이면 null.",
   "fy: 같은 방식으로 회사가 밝힌 한 해 전체 매출 전망.",
   '형식: {"ko":"","period":"","cur":"USD","rev":{"v":0,"y":0,"q":"","yq":""},"ni":{"v":0,"y":0,"q":"","yq":""},"eps":{"v":0,"adj":true,"q":""},"nq":{"lo":null,"hi":null,"mid":null,"pm":null,"pct":null,"q":""},"fy":null}',
 ].join("\n");
-const flat = (s) => textOf(s).replace(/\s+/g, "").toLowerCase();
+// 표의 점선(.....)과 달러 표시는 옮길 때 빠지기 쉬워 양쪽에서 똑같이 지우고 맞춰 봄
+const flat = (s) => textOf(s).replace(/\.{2,}|…|\$|\s+/g, "").toLowerCase();
 const nums = (q) => (String(q).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => +x.replace(/,/g, ""));
 // 그 구절이 원문에 있고, 값이 구절 속 숫자(그대로, 천, 백만, 십억 단위)와 맞는지
 export function proven(v, q, src) {
@@ -104,7 +106,8 @@ export function range(g, src) {
 export function clean(j, text) {
   if (!j) return null;
   const src = flat(text);
-  return { ko: String(j.ko || "").replace(/\s*\(.*$/, "").replace(/[·<>]/g, " ").trim().slice(0, 20), period: /^\d{4}(년| 회계연도) [1-4]분기$/.test(j.period || "") ? j.period : "", cur: j.cur, rev: val(j.rev, src), ni: val(j.ni, src), eps: j.eps && proven(j.eps.v, j.eps.q, src) && Math.abs(j.eps.v) < 1000 ? { v: j.eps.v, adj: j.eps.adj === true } : null, nq: range(j.nq, src), fy: range(j.fy, src) };
+  const eps = j.eps && proven(j.eps.v, j.eps.q, src) && Math.abs(j.eps.v) < 1000 && (!j.eps.adj || /adjust|non-?\s*gaap|core|operating/i.test(j.eps.q)) ? { v: j.eps.v, adj: j.eps.adj === true } : null; // '조정'이라면서 구절에 그런 말이 없으면 안 씀
+  return { ko: String(j.ko || "").replace(/\s*\(.*$/, "").replace(/[·<>]/g, " ").trim().slice(0, 20), period: /^\d{4}(년| 회계연도) [1-4]분기$/.test(j.period || "") ? j.period : "", cur: j.cur, rev: val(j.rev, src), ni: val(j.ni, src), eps, nq: range(j.nq, src), fy: range(j.fy, src) };
 }
 
 // ── 글 만들기 ──
@@ -119,7 +122,7 @@ export const sane = (g, v, a, b) => (g && g.lo > v * a && g.hi < v * b ? g : nul
 // 매출이 확인 안 되면 순이익만으로(정유사처럼 발표문 앞에 매출이 없는 곳). 둘 다 없으면 null
 export function story(sym, f, prev, est) {
   if (!f || f.cur !== "USD") return null;
-  const n = /[가-힣]/.test(f.ko) ? f.ko : sym, head = `${n}(${sym})${/[가-힣]$/.test(n) ? josa(n, "이", "가") : "가"} ${f.period || "분기"} 실적을 발표했습니다.`;
+  const n = /[가-힣]/.test(f.ko) ? f.ko : sym, head = `${n}${n === sym ? "" : `(${sym})`}${/[가-힣]$/.test(n) ? josa(n, "이", "가") : "가"} ${f.period || "분기"} 실적을 발표했습니다.`;
   const eps = f.eps ? `${f.eps.adj ? "조정 " : ""}주당순이익은 ${f.eps.v}달러${est?.eps != null && f.eps.adj ? `, 예상치는 ${est.eps}달러였습니다.` : "입니다."}` : "";
   const ni = f.ni ? `${f.ni.v < 0 ? "순손실" : "순이익"}은 ${usd(Math.abs(f.ni.v))}${f.ni.y == null ? "입니다." : `, 1년 전에는 ${f.ni.y < 0 ? "순손실 " : f.ni.v < 0 ? "순이익 " : ""}${usd(Math.abs(f.ni.y))}였습니다.`}` : "";
   if (!f.rev || f.rev.v <= 0) return f.ni ? { t: `${n} ${f.ni.v < 0 ? "순손실" : "순이익"} ${usd(Math.abs(f.ni.v))}${f.ni.y > 0 ? `, 1년 전 ${usd(f.ni.y)}` : ""}`.slice(0, 40), body: [head, ni, eps].filter(Boolean).join(" ") } : null;
@@ -131,7 +134,7 @@ export function story(sym, f, prev, est) {
   if (er) S.push(`시장 예상치(약 ${usd(er)})${Math.abs(d) < 0.3 ? "와 비슷합니다" : `보다 ${Math.abs(d)}% ${d > 0 ? "많습니다" : "적습니다"}`}.`);
   if (eps) S.push(eps);
   if (ni) S.push(ni);
-  if (prev) S.push(`지난 분기에 회사가 내놓은 매출 전망(${span(prev)})${v > prev.hi ? "보다 높습니다" : v < prev.lo ? "보다 낮습니다" : " 안에 들었습니다"}.`);
+  if (prev) S.push(`지난 분기에 회사가 내놓은 매출 전망(${span(prev)})${usd(prev.lo) === usd(prev.hi) && Math.abs(v / prev.hi - 1) < 0.01 ? "과 비슷합니다" : v > prev.hi ? "보다 높습니다" : v < prev.lo ? "보다 낮습니다" : " 안에 들었습니다"}.`);
   if (nq) S.push(`회사가 밝힌 다음 분기 매출 전망은 ${span(nq)}입니다.`);
   else if (fy) S.push(`회사가 밝힌 한 해 매출 전망은 ${span(fy)}입니다.`);
   return { t: `${n} 매출 ${usd(v)}${er ? `, 예상 ${usd(er)}` : g ? `, 1년 전보다 ${g > 0 ? "+" : ""}${g}%` : ""}`.slice(0, 40), body: S.join(" ") };
@@ -153,7 +156,7 @@ export function pastQuarters(facts, k, at) {
   const out = [];
   for (const t of TAGS[k]) for (const x of facts?.facts?.["us-gaap"]?.[t]?.units?.USD || []) {
     const d = (Date.parse(x.end) - Date.parse(x.start)) / 864e5;
-    if (d > 75 && d < 105 && at - Date.parse(x.end) > 95 * 864e5) out.push({ v: x.val, end: Date.parse(x.end) });
+    if (d > 75 && d < 105 && at - Date.parse(x.end) > 95 * 864e5) out.push({ v: x.val, end: Date.parse(x.end), t });
   }
   return out;
 }
@@ -168,7 +171,7 @@ export function crosscheck(f, facts, at) {
     const L = Q[k].filter((x) => at - x.end > 368 * 864e5 && at - x.end < 435 * 864e5); // 1년 전 같은 분기(발표 3~70일 전에 끝난 분기)
     if (!o[k] || !L.length) continue;
     if (o[k].y != null) { if (!L.some((x) => near(o[k].y, x.v))) o[k] = { ...o[k], y: null }; }
-    else if (L.every((x) => near(x.v, L[0].v))) o[k] = { ...o[k], y: L[0].v }; // 발표문에 없으면 정식 보고 값으로 채움
+    else if (L.filter((x) => x.t === L[0].t).every((x) => near(x.v, L[0].v))) o[k] = { ...o[k], y: L[0].v }; // 발표문에 없으면 정식 보고 값으로 채움
   }
   return o;
 }
