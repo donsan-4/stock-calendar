@@ -9,7 +9,7 @@ import { htmlText, parseRss, pickToday, parseRadar } from "../tools/infostock.mj
 import { toKst, findPublished } from "../tools/newsdates.mjs";
 import { parseList } from "../tools/newsrecall.mjs";
 process.env.RADAR_NO_MAIN = "1"; // import 때 수집이 돌지 않게
-const { hubTheme, pick, open, ownFeature, strippable, sure } = await import("../tools/radarnews.mjs");
+const { hubTheme, pick, open, ownFeature, strippable, sure, pickAny, fixGuard, PRESS } = await import("../tools/radarnews.mjs");
 
 const et = (s) => Date.parse(s); // ISO + 오프셋
 
@@ -270,5 +270,30 @@ describe("strength.js 신연확 점수(브라우저·서버 공용)", () => {
     const fresh = SNP.score({ title: t, url: "a" }, ctx).f;
     const stale = SNP.score({ title: t, url: "b" }, { ...ctx, history: [{ day: "2026-12-20", title: t, url: "c" }] }).f;
     assert.ok(stale < fresh, `${stale} < ${fresh}`);
+  });
+});
+
+// 12-25 사용자 "삼성에스디에스는 보안 아니냐", "종목이 아니라 시장을 봐라"
+describe("기사 이름이 다른 종목, 사람이 정한 테마 지키기", () => {
+  const D2 = "2026-12-24", it = (title, link) => ({ title, desc: "", link, pub: `${D2}T09:30:00.000Z` });
+  test("상장 이름으로 못 찾으면 기사 이름(삼성SDS, LG CNS)으로 찾음", () => {
+    const sds = it("[클릭 e종목] 삼성SDS, 보안 급부상에 매출성장 기대…목표가↑", "sds");
+    assert.equal(pick("삼성에스디에스", [sds], D2), null);
+    assert.equal(pickAny("삼성에스디에스", [sds], D2).link, "sds");
+    assert.equal(pickAny("LG씨엔에스", [it("[특징주] LG CNS, CES 앞두고 로봇 기대에 7% 급등", "cns")], D2).link, "cns");
+    assert.ok(ownFeature("LG씨엔에스", "[특징주] LG CNS, CES 앞두고 로봇 기대에 7% 급등"));
+    assert.equal(pickAny("삼성에스디에스", [it("삼성SDI, 전고체 배터리 공급 계약", "sdi")], D2), null);
+  });
+  test("기사 이름 표는 상장 이름과 겹치지 않음", async () => {
+    const fs = await import("node:fs");
+    const listed = new Set(JSON.parse(fs.readFileSync(new URL("../tools/bars-names.json", import.meta.url), "utf8")).map(([n]) => n));
+    for (const [n, a] of Object.entries(PRESS)) { assert.ok(listed.has(n), n); for (const x of a) assert.equal(listed.has(x) && x !== "LIG넥스원", false, x); }
+  });
+  test("사람이 정한 종목은 자기 기사가 없으면 다른 테마 묶음에서 빠짐", () => {
+    const W = { SECTOR_FIX: { 삼성에스디에스: "양자암호/보안", LG씨엔에스: "양자암호/보안" } };
+    const g = [{ name: "AI 데이터센터", w: "", stocks: ["삼성에스디에스", "LG씨엔에스", "가", "나"] }, { name: "양자암호/보안", w: "", stocks: ["삼성에스디에스2", "지니언스"] }];
+    assert.deepEqual(fixGuard(g, W, { LG씨엔에스: { title: "[특징주] LG CNS, 데이터센터 수주" } })[0].stocks, ["LG씨엔에스", "가", "나"]);
+    assert.deepEqual(fixGuard([{ name: "AI 데이터센터", w: "", stocks: ["삼성에스디에스", "LG씨엔에스"] }], W, {}), []);
+    assert.deepEqual(fixGuard([{ name: "양자암호/보안", w: "", stocks: ["삼성에스디에스", "지니언스"] }], W, {})[0].stocks, ["삼성에스디에스", "지니언스"]);
   });
 });
