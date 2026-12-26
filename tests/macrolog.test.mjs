@@ -34,7 +34,7 @@ test("발표 직전 봉 대비 5분·30분 뒤", () => {
 });
 
 test("지수: 전일 종가 대비 시가와 종가", () => {
-  assert.deepEqual(level([["a", 99, 100], ["b", 101, 103]], "b"), { c: 103, pct: 3, open: 1 });
+  assert.deepEqual(level([["a", 99, 100], ["b", 101, 103]], "b"), { c: 103, chg: 3, pct: 3, open: 1 });
   assert.equal(level([["b", 101, 103]], "b"), null);
 });
 
@@ -42,7 +42,14 @@ test("테마 비중: 평소 평균 대비, 안 나온 날은 0, 대금 기준이
   const J = (date, themes) => ({ date, at: { "15:30": { snap: "15:30", total: 100, themes: Object.entries(themes).map(([name, share]) => ({ name, share, amt: share, amtUp: 0, n: 1, up: 1 })) } } });
   const m = themeMove(J("2026-12-24", { 원전: 20, 반도체: 40 }), [J("2026-12-17", { 원전: 90 }), J("2026-12-22", { 원전: 10, 반도체: 50 }), J("2026-12-23", { 반도체: 50 }), J("2026-12-28", { 원전: 90 })]);
   assert.equal(m.baseDays, 2);
-  assert.deepEqual(m.themes.map((t) => [t.name, t.avg, t.d]), [["원전", 5, 15], ["반도체", 50, -10]]);
+  assert.deepEqual(m.themes.map((t) => [t.name, t.avg, t.d]), [["반도체", 50, -10], ["원전", 5, 15]]);
   assert.equal(themeMove(J("2026-12-14", { 원전: 1 }), []).themes[0].avg, null);
   assert.equal(themeMove(null, []), null);
+});
+
+test("날마다 이름이 다른 같은 테마는 하나로 합쳐 비교", () => {
+  const J = (date, L) => ({ date, flow: { themes: { "보안주(정보)": [1, 2, 3], "양자암호/보안": [1, 1, 1] } }, at: { "15:30": { snap: "15:30", total: 100, themes: L.map(([name, share]) => ({ name, share, amt: share, amtUp: 0, n: 1, up: 1 })) } } });
+  const m = themeMove(J("2026-12-24", [["보안주(정보)", 10], ["양자암호/보안", 5], ["미분류", 3]]), [J("2026-12-23", [["정보보안/양자암호", 6]])]);
+  assert.deepEqual(m.themes.map((t) => [t.name, t.share, t.avg, t.n]), [["양자암호/보안", 15, 6, 2], ["미분류", 3, 0, 1]]);
+  assert.deepEqual(m.themes[0].flow, [2, 3, 4]);
 });

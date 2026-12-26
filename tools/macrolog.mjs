@@ -9,10 +9,17 @@
 //
 //  node tools/macrolog.mjs        → 기록 (GH_TOKEN·DATA_TOKEN 필요)
 //  node tools/macrolog.mjs dry    → 올리지 않고 요약만
+import fs from "node:fs";
+import vm from "node:vm";
 import { US_SECTORS } from "./usmarket.mjs";
 import { PAIRS, dayStat } from "./uskr.mjs";
 import { etMs } from "./econcal.mjs";
 import { logGet, logList, logPut } from "./logrepo.mjs";
+
+// 테마 이름: 날마다 달리 적힌 같은 테마('보안주(정보)' = '정보보안/양자암호')를 레이더 화면과 같은 규칙으로 하나로. 안 합치면 평소 비중이 0으로 나옴
+const RW = {};
+vm.runInNewContext(fs.readFileSync(new URL("../radar.js", import.meta.url), "utf8"), { window: RW });
+const canon = (t) => (t === "미분류" ? t : RW.Radar.canon(t) || t);
 
 const BRANCH = "ledger-data", REPO = process.env.GITHUB_REPOSITORY || "donsan-4/stock-calendar";
 export const FAM = [["CPI", /\bCPI\b/], ["PPI", /\bPPI\b/], ["고용", /^(Non-Farm Employment Change|Unemployment Rate|Average Hourly Earnings)/], ["PCE", /PCE Price Index/],
@@ -48,7 +55,7 @@ export function barsOf(r, day) {
 }
 export function level(rows, d) {
   const i = rows.findIndex((x) => x[0] === d);
-  return i < 1 ? null : { c: r2(rows[i][2]), pct: pct(rows[i][2], rows[i - 1][2]), open: pct(rows[i][1], rows[i - 1][2]) };
+  return i < 1 ? null : { c: r2(rows[i][2]), chg: r2(rows[i][2] - rows[i - 1][2]), pct: pct(rows[i][2], rows[i - 1][2]), open: pct(rows[i][1], rows[i - 1][2]) };
 }
 // 5분봉 → 발표 직전 봉 종가 대비 5분·30분 뒤 등락률. 봉이 비면 null
 export function fastMove(r, ts) {
@@ -57,17 +64,28 @@ export function fastMove(r, ts) {
   const o = { m5: pct(m.get(ts), b), m30: pct(m.get(ts + 25 * 60e3), b) };
   return o.m5 == null && o.m30 == null ? null : o;
 }
+// 일지 한 장의 15:30 테마를 같은 이름끼리 합침. flow = [개인, 외인, 기관] 억
+function merge(J) {
+  const map = new Map();
+  for (const t of J.at["15:30"].themes) {
+    const k = canon(t.name), o = map.get(k) || { name: k, amt: 0, share: 0, amtUp: 0, n: 0, up: 0, flow: null }, f = J.flow?.themes?.[t.name];
+    for (const x of ["amt", "share", "amtUp", "n", "up"]) o[x] += t[x] || 0;
+    if (f) o.flow = f.map((v, i) => (v || 0) + (o.flow?.[i] || 0));
+    map.set(k, o);
+  }
+  return map;
+}
 // 그날 테마 일지 + 앞선 일지들 → 테마별 대금·비중과 평소(직전 최대 20거래일) 비중
 export function themeMove(J, prev) {
   const at = J?.at?.["15:30"];
   if (!at) return null;
   const unified = J.date >= UNIFIED;
   const base = prev.filter((p) => p.date < J.date && p.date >= UNIFIED === unified && p.at?.["15:30"]).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
-  const shares = base.map((p) => new Map(p.at["15:30"].themes.map((t) => [t.name, t.share])));
-  const themes = at.themes.map((t) => {
+  const shares = base.map((p) => merge(p)).map((m) => new Map([...m].map(([k, t]) => [k, t.share])));
+  const themes = [...merge(J).values()].map((t) => {
     const avg = shares.length ? r1(shares.reduce((s, m) => s + (m.get(t.name) || 0), 0) / shares.length) : null; // 안 나온 날은 비중 0
-    return { name: t.name, amt: t.amt, share: t.share, avg, d: avg == null ? null : r1(t.share - avg), amtUp: t.amtUp, n: t.n, up: t.up, flow: J.flow?.themes?.[t.name] || null };
-  });
+    return { name: t.name, amt: r1(t.amt), share: r1(t.share), avg, d: avg == null ? null : r1(t.share - avg), amtUp: r1(t.amtUp), n: t.n, up: t.up, flow: t.flow?.map(r1) || null };
+  }).sort((a, b) => b.amt - a.amt);
   return { snap: at.snap, basis: unified ? "KRX+NXT" : "KRX", total: at.total, baseDays: base.length, themes };
 }
 
@@ -133,7 +151,7 @@ async function main(dry) {
       const a = p.s.map((s) => dayStat(D[s], u)).filter(Boolean);
       if (a.length < 3) return null;
       const m = a.reduce((x, y) => x + y.pct, 0) / a.length;
-      return { us: p.us, kr: p.t, n: a.length, pct: r2(m), over: r2(m - spy.pct), vol: r2(a.reduce((x, y) => x + y.dv, 0) / a.reduce((x, y) => x + y.avg, 0)) };
+      return { us: p.us, kr: canon(p.t), n: a.length, pct: r2(m), over: r2(m - spy.pct), vol: r2(a.reduce((x, y) => x + y.dv, 0) / a.reduce((x, y) => x + y.avg, 0)) };
     }).filter(Boolean);
     const fast = [...new Set(e.items.filter((x) => x.fam && x.t).map((x) => x.t))].map((t) => ({ t, fam: [...new Set(e.items.filter((x) => x.fam && x.t === t).map((x) => x.fam))],
       move: Object.fromEntries(FAST.map(([s, n]) => [n, fastMove(F[s], etMs(e.d, t))])) }));
