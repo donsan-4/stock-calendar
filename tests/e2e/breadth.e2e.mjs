@@ -1,4 +1,4 @@
-// 1분시황 '시장 폭'(20일선 위 종목 비율, 12-26): 자세히를 펼치면 시장 필터 바로 아래, 좁은 폰에서도 안 넘침, 자료가 없으면 줄도 없음
+// 1분시황 '20일선 위 종목'(비율과 수, 12-26): 자세히를 펼치면 시장 필터 바로 아래, 좁은 폰에서도 안 넘침, 자료가 없으면 줄도 없음
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -37,7 +37,7 @@ for (const w of [390, 360, 320]) test(`폭 ${w}: 시장 필터 아래에 뜨고 
     return { hit: lab > val + 0.5, t: el.innerText.replace(/\s+/g, " "), prev: el.previousElementSibling?.innerText || "", over: [...el.querySelectorAll("*")].some((e) => e.getBoundingClientRect().right > box.right + 0.5), neg: [...el.querySelectorAll(".neg")].map((e) => e.innerText) };
   });
   if (process.env.SHOT) await page.locator("#brief .mx").screenshot({ path: `${process.env.SHOT}/${w}.png` });
-  assert.match(r.t, /시장 폭.*20일선 위.*코스피 73%\s*▼4\s*568개.*코스닥 47%\s*▲6\s*786개/);
+  assert.match(r.t, /20일선 위 종목.*코스피 73%\s*▼4\s*568개.*코스닥 47%\s*▲6\s*786개/);
   assert.match(r.prev, /시장 필터/);
   assert.equal(r.over, false, "칸 밖으로 넘침");
   assert.equal(r.hit, false, "라벨과 값이 겹침");
