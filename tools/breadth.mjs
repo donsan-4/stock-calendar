@@ -1,7 +1,7 @@
 // 마켓 브레드스(12-26 사용자 "전체 종목이 20일선 위에 있는 게 몇 개인지, 코스피 코스닥 각각") — 1분시황 '시장 필터' 줄
 //  20일선 위 종목 비율 = 종가가 최근 20거래일 종가 평균보다 높은 종목 수 ÷ 센 종목 수. KRX 정규장 종가 기준
 //  대상: 보통주만(우선주·스팩·리츠·ETF 제외). 상장 20거래일이 안 된 종목과 20일 내내 값이 같은 종목(거래정지)은 뺌
-//  tools/kis.mjs breadth 가 장마감 뒤 하루 한 번 계산 → movers-data breadth/latest.json → market.mjs 가 최근 이틀만 market.json 에 넣음
+//  키움 서버(donsan_breadth.py)가 메인 → movers-data breadth/latest.json, tools/kis.mjs breadth 가 예비 → breadth/kis-latest.json. 하루 한 번 → market.mjs 가 최근 이틀만 market.json 에 넣음
 export const MA = 20, KEEP = 250;
 export const isCommon = (code) => /0$/.test(code);
 
@@ -38,6 +38,9 @@ export function breadthDays(list) {
 export const mergeDays = (old, fresh) => [...new Map([...(old || []), ...fresh].map((x) => [x.d, x])).values()].sort((a, b) => a.d.localeCompare(b.d)).slice(-KEEP);
 
 const pct = ([up, n]) => (n ? Math.round((up / n) * 1000) / 10 : null);
+// 키움이 메인. 키움이 그날 것을 못 냈을 때만(한투 날짜가 더 새로울 때) 한투
+export const pickSource = (kw, kis) => ((kis?.days?.at(-1)?.d || "") > (kw?.days?.at(-1)?.d || "") ? kis : kw)?.days || null;
+
 // 화면용: { d, kospi: { p, up, n, chg }, kosdaq: … } — chg = 전 거래일보다 몇 %p
 export function forScreen(days) {
   const t = days?.at(-1), y = days?.at(-2);

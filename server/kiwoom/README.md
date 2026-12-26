@@ -13,6 +13,7 @@
 | `src/donsan_tgread.py` | 남의 시황 텔방(시황맨·주덕) 공개 미리보기(t.me/s)를 5분마다 읽어 새 글이 있으면 `tgread_pub.pem`으로 암호화해 movers-data `tgread/<날짜>.enc`. 키움 안 씀. 푸는 건 `tools/tgread/pull.py`(개인키는 프로젝트 비공개 폴더) |
 | `src/donsan_tickcnt.py` | 관심순위 시험용 지난 날짜 1분 체결 횟수(ka10079 틱차트) 소급 받기. 밤·주말에만 한 번 돌고 비공개 저장소 `intraday/tickcnt-<날짜>-<번호>.json`. 화면에는 안 씀 |
 | `src/donsan_tick.py` | 순간체결 급증: 키움 웹소켓 0B(체결)를 1초·매수/매도별로 합쳐 1억 넘는 것만 중계 서버 `/v1/tick`(잠김)으로 보냄. 평일 07:50~20:00 계속 켜 둠. 화면은 `tick.html`(사장님 DM 링크로만 열림). 키움 자료라 공개 금지. 다시보기용 30분 조각도 같은 잠긴 칸에 올림 |
+| `src/donsan_breadth.py` | 1분시황 시장 폭: 전 종목 일봉으로 20일선 위 종목 비율(코스피·코스닥), 평일 16:45 |
 | `src/donsan_tickback.py` | 순간체결 다시보기: 수집 전이던 12-24 장중을 1틱봉(ka10079)으로 되받기, 밤·주말에 한 번만 |
 | `src/donsan_ticktest.py` | 10초 대금 기준값 12월 15거래일 시험(30틱봉), 밤·주말에 한 번만. 결과는 비공개 저장소에만 |
 | `src/donsan_tickwide.py` | 위 시험을 10월부터로 넓힘(일봉으로 종목 고름). ticktest 가 끝나면 이어서 돌고, 결과는 비공개 저장소에만 |

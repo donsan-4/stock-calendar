@@ -4,7 +4,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { mdJson } from "./md.mjs";
 import { stateOf, backtest } from "./riskfilter.mjs";
-import { forScreen } from "./breadth.mjs";
+import { forScreen, pickSource } from "./breadth.mjs";
 import { usMarket } from "./usmarket.mjs";
 import { usKr } from "./uskr.mjs";
 import { usNewsEn } from "./usnewsen.mjs";
@@ -334,10 +334,10 @@ try { filter = JSON.parse(await readFile(oldPath, "utf8")).filter || null; } cat
   if (Object.keys(now).length) filter = { at: fresh ? filter.at : Date.now(), base, now, bt };
 }
 
-// 마켓 브레드스(12-26 사용자): 20일선 위 종목 비율. kis.mjs breadth 가 장마감 뒤 하루 한 번 씀. 못 받으면 이전 값
+// 마켓 브레드스(12-26 사용자): 20일선 위 종목 비율. 키움 서버가 장마감 뒤 하루 한 번 씀, 한투는 예비. 못 받으면 이전 값
 let breadth = null;
 try { breadth = JSON.parse(await readFile(oldPath, "utf8")).breadth || null; } catch {}
-try { breadth = forScreen((await mdJson("breadth/latest.json", "donsan-market"))?.days) || breadth; } catch (e) { console.warn(`[실패] 브레드스: ${e.message}`); }
+try { breadth = forScreen(pickSource(...await Promise.all(["breadth/latest.json", "breadth/kis-latest.json"].map((p) => mdJson(p, "donsan-market").catch(() => null))))) || breadth; } catch (e) { console.warn(`[실패] 브레드스: ${e.message}`); }
 
 // 전일 미장: 강했던 섹터 3개 + 특징 종목 5개 (tools/usmarket.mjs, 미국 장 마감 뒤 30분마다 다시 계산)
 let us = null;

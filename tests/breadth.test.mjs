@@ -1,7 +1,8 @@
 // 시장 폭(20일선 위 종목 비율, tools/breadth.mjs)
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { breadthDays, forScreen, isCommon, mergeDays, withToday } from "../tools/breadth.mjs";
+import { execFileSync } from "node:child_process";
+import { breadthDays, forScreen, isCommon, mergeDays, pickSource, withToday } from "../tools/breadth.mjs";
 
 const D = (i) => String(20261201 + i);
 const bars = (vals) => vals.map((v, i) => [D(i), v]);
@@ -40,4 +41,24 @@ describe("화면 값·기록", () => {
   test("하루치뿐이면 전일 대비 없음, 없으면 null", () => { assert.equal("chg" in forScreen([a]).kospi, false); assert.equal(forScreen([]), null); assert.equal(forScreen(undefined), null); });
   test("같은 날은 새 값으로 덮고 날짜 순", () => assert.deepEqual(mergeDays([a, b], [{ ...a, kospi: [61, 80] }]).map((x) => [x.d, x.kospi[0]]), [["2026-12-23", 61], ["2026-12-24", 56]]));
   test("우선주 제외", () => { assert.equal(isCommon("005930"), true); assert.equal(isCommon("005935"), false); assert.equal(isCommon("0015G0"), true); });
+});
+
+describe("키움 메인, 한투 예비", () => {
+  const f = (d) => ({ days: [{ d }] });
+  test("같은 날이면 키움, 한투가 더 새로우면 한투", () => {
+    const k = f("2026-12-24"), h = f("2026-12-24");
+    assert.equal(pickSource(k, h), k.days); assert.deepEqual(pickSource(f("2026-12-23"), h), h.days);
+    assert.deepEqual(pickSource(null, h), h.days); assert.equal(pickSource(null, null), null);
+  });
+  test("키움 서버(파이썬) 셈법이 여기와 같음", () => {
+    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const list = Array.from({ length: 40 }, (_, i) => { let p = 1000; const n = 15 + i; return { market: i % 3 ? "KOSDAQ" : "KOSPI", bars: Array.from({ length: n }, (_, j) => [String(20260101 + 60 - n + j), i === 9 ? 500 : (p = Math.max(100, Math.round(p * (0.9 + rnd() * 0.2))))]) }; });
+    const code = "import sys, json; sys.path.insert(0, 'server/kiwoom/src'); import donsan_breadth as B; print(json.dumps(B.breadth_days([(x['market'], x['bars']) for x in json.load(sys.stdin)])))";
+    const py = JSON.parse(execFileSync("python3", ["-B", "-c", code], { input: JSON.stringify(list), cwd: new URL("..", import.meta.url).pathname, encoding: "utf8" }));
+    assert.ok(py.length > 10); assert.deepEqual(py, breadthDays(list));
+  });
+  test("파이썬 보통주 거르기", () => {
+    const code = "import sys; sys.path.insert(0, 'server/kiwoom/src'); from donsan_breadth import is_common as f; print([f(*x) for x in (('005930','삼성전자'),('005935','삼성전자우'),('069500','KODEX 200'),('0015G0','그린광학'),('483000','키움제11호스팩'),('001360','파워로직스'))])";
+    assert.equal(execFileSync("python3", ["-B", "-c", code], { cwd: new URL("..", import.meta.url).pathname, encoding: "utf8" }).trim(), "[True, False, False, True, False, True]");
+  });
 });

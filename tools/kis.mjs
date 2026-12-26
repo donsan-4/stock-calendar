@@ -1190,10 +1190,10 @@ async function warnbars() {
   console.log(`투경 후보용 종가 ${Object.keys(s).length}종목, 실패 ${fail}, 마지막 날 ${asOf}`);
   return { asOf, idx, s };
 }
-// ── 마켓 브레드스(12-26 사용자): 20일선 위 종목 비율, 코스피·코스닥 각각 → movers-data breadth/latest.json (계산은 tools/breadth.mjs) ──
+// ── 마켓 브레드스(12-26 사용자): 20일선 위 종목 비율, 코스피·코스닥 각각 → movers-data breadth/kis-latest.json (키움 서버 donsan_breadth.py 가 메인, 이건 예비. 계산은 tools/breadth.mjs) ──
 //   평소: 어제까지 종가(warn/bars.json, 19:45에 받아 둔 것) + 오늘 정규장 종가(15:45~16:00). 16시 뒤에 처음 돌면 시간외 값이 조금 섞이고, 다음 거래일에 바로잡힘
 //   'YYYYMMDD'(시작일)를 주면 일봉으로 그날부터 지난날 채우기(약 6분)
-const BREADTH = "breadth/latest.json";
+const BREADTH = "breadth/kis-latest.json";
 async function breadth(arg = "") {
   const day = kDay(), today = day.replace(/-/g, ""), fill = arg.trim();
   if (fill && !/^\d{8}$/.test(fill)) throw new Error("breadth: 시작일(YYYYMMDD) 필요");
@@ -1225,7 +1225,7 @@ async function breadth(arg = "") {
   const end = fresh.at(-1);
   if (!end || end.kospi[1] < 500 || end.kosdaq[1] < 1000) throw new Error(`센 종목이 너무 적음 ${JSON.stringify(end || null)} — 기록 안 함`);
   const old = await ghRead(BREADTH), days = mergeDays(old?.days, fresh);
-  await ghWrite(BREADTH, JSON.stringify({ made: kstNow().toISOString().slice(0, 19), note: "[20일선 위 종목 수, 센 종목 수] · KRX 정규장 종가 · 보통주", days }).replace(/\},\{/g, "},\n{"), `20일선 위 종목 비율 ${end.d}`);
+  await ghWrite(BREADTH, JSON.stringify({ made: kstNow().toISOString().slice(0, 19), source: "kis", note: "[20일선 위 종목 수, 센 종목 수] · KRX 정규장 종가 · 보통주", days }).replace(/\},\{/g, "},\n{"), `20일선 위 종목 비율 ${end.d}`);
   if (fill) for (const x of fresh) console.log(`${x.d} 코스피 ${x.kospi.join("/")} ${(x.kospi[0] / x.kospi[1] * 100).toFixed(1)}% · 코스닥 ${x.kosdaq.join("/")} ${(x.kosdaq[0] / x.kosdaq[1] * 100).toFixed(1)}%`);
   console.log(`브레드스: ${JSON.stringify(forScreen(days))}`);
 }
