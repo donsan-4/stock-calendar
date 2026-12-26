@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / after(장 끝난 뒤 NXT 애프터 레이더·조회순위 20시까지) / asnap(NXT 애프터 한 번) / themehist(과거 전체 종목→테마 표, names에 '시작 끝' 또는 'test 종목,종목') / radarnews(레이더 '왜 오르나' 뉴스, names에 날짜 또는 'dry') / closebet(종가베팅 백테스트 자료, names에 '시작일 종목수' 시험용) / hshbars(하승훈 특징테마 종목 일봉, names에 시작일) / nwstest([특징주] 훑은 종목 시세 시험, names에 날짜) / newsreact(뉴스→그날 테마·종목 반응 기록 + 재료 결과 장부, names 비우면 오늘, '시작일 끝일'이면 지난날 채우기) / outcome(재료 결과 장부만) / closebars(장마감 표용 전 종목 종가 채우기, names에 '시작일 끝일') / warnbars(투경 후보용 전 종목 종가) / warnpred(투경 후보, names에 live·final·'test 날짜')"
+        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / after(장 끝난 뒤 NXT 애프터 레이더·조회순위 20시까지) / asnap(NXT 애프터 한 번) / themehist(과거 전체 종목→테마 표, names에 '시작 끝' 또는 'test 종목,종목') / radarnews(레이더 '왜 오르나' 뉴스, names에 날짜 또는 'dry') / closebet(종가베팅 백테스트 자료, names에 '시작일 종목수' 시험용) / hshbars(하승훈 특징테마 종목 일봉, names에 시작일) / nwstest([특징주] 훑은 종목 시세 시험, names에 날짜) / newsreact(뉴스→그날 테마·종목 반응 기록 + 재료 결과 장부, names 비우면 오늘, '시작일 끝일'이면 지난날 채우기) / macrolog(매크로 발표 반응 기록, names에 'dry'면 요약만) / outcome(재료 결과 장부만) / closebars(장마감 표용 전 종목 종가 채우기, names에 '시작일 끝일') / warnbars(투경 후보용 전 종목 종가) / warnpred(투경 후보, names에 live·final·'test 날짜')"
         default: relay
       names:
         description: "autotheme 시험용 종목명(쉼표로) — 비우면 평소대로"
@@ -112,6 +112,7 @@ jobs:
           NAMES: ${{ inputs.names || '' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT: "@donsan4"
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}   # 매크로 발표 기록의 FOMC 금리(tools/macrolog.mjs)
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
           # themehist(과거 테마 표 대량 조회) 전용 별도 키 — 있으면 공용 한도를 안 건드림
@@ -120,6 +121,7 @@ jobs:
         run: |
           mkdir -p .kis
           if [ -z "$KIS_APP_KEY" ]; then echo "KIS_APP_KEY 시크릿이 아직 없어 건너뜀 (이어달리기도 멈춤)"; echo "nokey=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$MODE" = macrolog ]; then node tools/macrolog.mjs $NAMES; exit $?; fi   # 매크로 발표 반응 기록(names에 'dry'면 올리지 않고 요약만)
           if [ "$MODE" = themehist ]; then node tools/themehist.mjs $NAMES; exit 0; fi
           if [ "$MODE" = themedict ]; then node tools/themedict-news.mjs "$NAMES"; exit $?; fi   # 테마사전 빈 재료 칸 기사 후보(20시 이후에만, 한 번에 600회까지)
           if [ "$MODE" = radarnews ]; then node tools/radarnews.mjs $NAMES; exit 0; fi
@@ -186,6 +188,13 @@ jobs:
               if [ -f .kis/closed ] && [ "$(hm)" -ge 1600 ] && [ ! -f .kis/autolead ]; then node tools/autolead.mjs && touch .kis/autolead && { gh api -X POST "repos/${{ github.repository }}/actions/workflows/build.yml/dispatches" -f ref=main >/dev/null || echo "[$i] 미리보기 갱신 요청 실패"; } || echo "[$i] 주도 자동 채움 실패"; fi
               # 테마 일지(그날 분류로 고정한 테마별 대금·비중·수급) + 테마 정정 이력 → ledger-data (12-13 해자 점검). 수급 마감 잠정(19:00) 뒤 한 번
               if [ "$(hm)" -ge 1930 ] && [ ! -f .kis/themelog ]; then node tools/themelog.mjs && touch .kis/themelog || echo "[$i] 테마 일지 실패"; fi
+              # 매크로 발표(CPI·고용·FOMC 등) → 미장 섹터 → 다음 국장 테마 돈 기록(12-26, tools/macrolog.mjs). 테마 일지 뒤 한 번, 3번 실패하면 개인 텔레로 알리고 그날은 그만(다음 날 다시)
+              if [ -f .kis/themelog ] && [ ! -f .kis/macrolog ]; then
+                if node tools/macrolog.mjs; then touch .kis/macrolog; else
+                  echo x >> .kis/macrofail; echo "[$i] 매크로 기록 실패"
+                  if [ "$(wc -l < .kis/macrofail)" -ge 3 ]; then touch .kis/macrolog; curl -s -o /dev/null --max-time 10 "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" --data-urlencode "chat_id=${AI_ALERT_CHAT}" --data-urlencode "text=매크로 발표 기록이 3번 실패했어요. 내일 다시 시도합니다(자동 작업 한투 장중 수집 로그 확인)" || true; fi
+                fi
+              fi
               [ "$(hm)" -ge 2000 ] && break
               [ "$i" -lt 30 ] && sleep $(( 60 - $(date +%s) % 60 + 20 )) || true   # 1분마다(12-07 사용자), 분 경계 + 20초에 맞춤
             done
