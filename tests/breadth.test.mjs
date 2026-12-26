@@ -1,0 +1,43 @@
+// 시장 폭(20일선 위 종목 비율, tools/breadth.mjs)
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { breadthDays, forScreen, isCommon, mergeDays, withToday } from "../tools/breadth.mjs";
+
+const D = (i) => String(20261201 + i);
+const bars = (vals) => vals.map((v, i) => [D(i), v]);
+const up = bars(Array.from({ length: 20 }, (_, i) => 100 + i)), down = bars(Array.from({ length: 20 }, (_, i) => 100 - i));
+
+describe("breadthDays", () => {
+  test("코스피·코스닥 따로, 20일선 위만 셈", () => {
+    assert.deepEqual(breadthDays([{ market: "KOSPI", bars: up }, { market: "KOSPI", bars: down }, { market: "KOSDAQ", bars: up }]),
+      [{ d: "2026-12-20", kospi: [1, 2], kosdaq: [1, 1] }]);
+  });
+  test("상장 20거래일 미만과 거래정지(값이 그대로)는 전체 수에서도 빠짐", () => {
+    assert.deepEqual(breadthDays([{ market: "KOSPI", bars: up.slice(1) }, { market: "KOSPI", bars: bars(Array(20).fill(100)) }, { market: "KOSPI", bars: up }]),
+      [{ d: "2026-12-20", kospi: [1, 1], kosdaq: [0, 0] }]);
+  });
+  test("종가가 20일선과 똑같으면 위가 아님", () => {
+    const v = [...Array(9).fill(90), ...Array(9).fill(110), 100, 100];
+    assert.deepEqual(breadthDays([{ market: "KOSDAQ", bars: bars(v) }])[0].kosdaq, [0, 1]);
+  });
+});
+
+describe("withToday", () => {
+  test("어제 값(시간외)을 오늘 기준가로 바꾸고 오늘 종가를 붙임", () => {
+    assert.deepEqual(withToday([["20261222", 100], ["20261223", 110]], "20261224", 109, 107), [["20261222", 100], ["20261223", 107], ["20261224", 109]]);
+  });
+  test("오늘 날짜가 이미 있으면 겹치지 않게 바꿈", () => {
+    assert.deepEqual(withToday([["20261223", 100], ["20261224", 999]], "20261224", 101, 100), [["20261223", 100], ["20261224", 101]]);
+  });
+  test("5대1 분할이면 지난 값도 5분의 1", () => {
+    assert.deepEqual(withToday([["20261222", 500], ["20261223", 1000]], "20261224", 210, 200), [["20261222", 100], ["20261223", 200], ["20261224", 210]]);
+  });
+});
+
+describe("화면 값·기록", () => {
+  const a = { d: "2026-12-23", kospi: [60, 80], kosdaq: [90, 150] }, b = { d: "2026-12-24", kospi: [56, 80], kosdaq: [96, 150] };
+  test("퍼센트와 전일 대비", () => assert.deepEqual(forScreen([a, b]), { d: "2026-12-24", kospi: { p: 70, up: 56, n: 80, chg: -5 }, kosdaq: { p: 64, up: 96, n: 150, chg: 4 } }));
+  test("하루치뿐이면 전일 대비 없음, 없으면 null", () => { assert.equal("chg" in forScreen([a]).kospi, false); assert.equal(forScreen([]), null); assert.equal(forScreen(undefined), null); });
+  test("같은 날은 새 값으로 덮고 날짜 순", () => assert.deepEqual(mergeDays([a, b], [{ ...a, kospi: [61, 80] }]).map((x) => [x.d, x.kospi[0]]), [["2026-12-23", 61], ["2026-12-24", 56]]));
+  test("우선주 제외", () => { assert.equal(isCommon("005930"), true); assert.equal(isCommon("005935"), false); assert.equal(isCommon("0015G0"), true); });
+});

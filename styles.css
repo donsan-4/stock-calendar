@@ -3965,3 +3965,8 @@ html.ug-lock, html.ug-lock body { overflow: hidden; }
 /* 주도테마 탭 좌우 여백(12-25 이용자 건의 "좌우 여백을 줄이고 내용이 좀 더 크게"): 이 탭만 화면 가장자리까지 넓게 씀. 카드 글씨는 radar.css 맨 아래 */
 @media (max-width: 720px) { body[data-tab="leaders"] .wrap { padding-left: 8px; padding-right: 8px; } }
 @media (min-width: 721px) and (max-width: 1100px), (min-width: 721px) and (pointer: coarse) { body[data-tab="leaders"] .wrap { padding-left: 12px; padding-right: 12px; } }
+
+/* 시장 폭(12-26 마켓 브레드스): 시장 필터 바로 아래 줄, 같은 틀. 화살표 숫자와 기준일은 곁가지(4단계) */
+#brief .rk :is(.rk-d, .rk-dt) { font-size: var(--t4); font-weight: 500; letter-spacing: -.02em; color: var(--muted); }
+#brief .rk .rk-d { margin-left: 3px; font-variant-numeric: tabular-nums; }
+#brief .rk .rk-n { margin-left: 8px; }

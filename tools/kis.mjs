@@ -17,6 +17,7 @@ import { afterAmt } from "./kwalign.mjs";
 import { mdJson, mdWrite, mdList } from "./md.mjs";
 import { logText, logList } from "./logrepo.mjs";
 import { kwFresh, kwAlign } from "./kwalign.mjs";
+import { breadthDays, forScreen, isCommon, mergeDays, withToday } from "./breadth.mjs";
 import { closePath, encrypt, fixClose, keepClose, packClose, rowsFromBars } from "./closeall.mjs";
 
 const HOST = "https://openapi.koreainvestment.com:9443";
@@ -1189,6 +1190,45 @@ async function warnbars() {
   console.log(`투경 후보용 종가 ${Object.keys(s).length}종목, 실패 ${fail}, 마지막 날 ${asOf}`);
   return { asOf, idx, s };
 }
+// ── 마켓 브레드스(12-26 사용자): 20일선 위 종목 비율, 코스피·코스닥 각각 → movers-data breadth/latest.json (계산은 tools/breadth.mjs) ──
+//   평소: 어제까지 종가(warn/bars.json, 19:45에 받아 둔 것) + 오늘 정규장 종가(15:45~16:00). 16시 뒤에 처음 돌면 시간외 값이 조금 섞이고, 다음 거래일에 바로잡힘
+//   'YYYYMMDD'(시작일)를 주면 일봉으로 그날부터 지난날 채우기(약 6분)
+const BREADTH = "breadth/latest.json";
+async function breadth(arg = "") {
+  const day = kDay(), today = day.replace(/-/g, ""), fill = arg.trim();
+  if (fill && !/^\d{8}$/.test(fill)) throw new Error("breadth: 시작일(YYYYMMDD) 필요");
+  const bars = async (from, to) => { // 전 종목 일봉 → { 코드: [시장, [[날짜8, 종가]]] }
+    const all = (await masterCached()).filter((x) => isCommon(x.code)), out = {}; let fail = 0;
+    await pool(all, 8, async (x) => { try { const b = await dailyBars(x.code, from, to); if (b.length) out[x.code] = [x.market, b.map((r) => [r[0], r[4]])]; } catch { fail++; } });
+    if (fail > all.length * 0.1) throw new Error(`일봉 실패 ${fail}/${all.length} — 기록 안 함`);
+    return out;
+  };
+  const back = (d8, n) => ymd8(new Date(Date.parse(dash(d8) + "T00:00:00Z") - n * 864e5));
+  let list;
+  if (fill) {
+    // 오늘 일봉은 밤까지 시간외 값이라 어제까지만
+    list = Object.values(await bars(back(fill, 45), back(today, 1))).map(([market, b]) => ({ market, bars: b }));
+  } else {
+    if (!(await tradingToday())) { console.log(`${day} 휴장일 — 브레드스 안 함`); return; }
+    if (kHM() < "15:35") { console.log("장 마감 전 — 브레드스 안 함"); return; }
+    const last = (await dailyBars("005930", back(today, 20), today)).map((r) => r[0]).filter((d) => d < today).at(-1);
+    const W = await ghRead(WARN_BARS);
+    let past = W?.s && W.asOf >= last ? Object.fromEntries(Object.entries(W.s).filter(([c]) => isCommon(c)).map(([c, [, m, b]]) => [c, [m, b]])) : null;
+    if (!past) { console.log(`지난 종가가 ${W?.asOf || "없음"}까지라 일봉을 새로 받음`); past = await bars(back(today, 62), last); }
+    const now = await multiPrice(Object.entries(past).map(([code, [market]]) => ({ code, market })));
+    if (now.length < Object.keys(past).length * 0.9) throw new Error(`시세 ${now.length}/${Object.keys(past).length}종목만 받음 — 기록 안 함`);
+    // 어제 종가가 없는 종목(중간에 빠진 자료)은 20일이 안 맞아 뺌
+    list = now.filter((x) => x.close > 0 && x.ret != null && past[x.code][1].some((r) => r[0] === last))
+      .map((x) => ({ market: x.market, bars: withToday(past[x.code][1], today, x.close, x.close / (1 + x.ret / 100)) }));
+  }
+  const fresh = breadthDays(list).filter((x) => !fill || x.d >= dash(fill));
+  const end = fresh.at(-1);
+  if (!end || end.kospi[1] < 500 || end.kosdaq[1] < 1000) throw new Error(`센 종목이 너무 적음 ${JSON.stringify(end || null)} — 기록 안 함`);
+  const old = await ghRead(BREADTH), days = mergeDays(old?.days, fresh);
+  await ghWrite(BREADTH, JSON.stringify({ made: kstNow().toISOString().slice(0, 19), note: "[20일선 위 종목 수, 센 종목 수] · KRX 정규장 종가 · 보통주", days }).replace(/\},\{/g, "},\n{"), `20일선 위 종목 비율 ${end.d}`);
+  if (fill) for (const x of fresh) console.log(`${x.d} 코스피 ${x.kospi.join("/")} ${(x.kospi[0] / x.kospi[1] * 100).toFixed(1)}% · 코스닥 ${x.kosdaq.join("/")} ${(x.kosdaq[0] / x.kosdaq[1] * 100).toFixed(1)}%`);
+  console.log(`브레드스: ${JSON.stringify(forScreen(days))}`);
+}
 async function idxNow() {
   const out = {};
   for (const [mkt, iscd] of MKTS) {
@@ -1427,6 +1467,7 @@ try {
   else if (cmd === "outcome") await outcome(process.argv.slice(3).join(" "));
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "open930") await open930(process.argv.slice(3).join(" "));
+  else if (cmd === "breadth") await breadth(process.argv[3]);
   else if (cmd === "warnbars") await warnbars();
   else if (cmd === "warnstate") await warnstate();
   else if (cmd === "tgflow") await tgflow();
