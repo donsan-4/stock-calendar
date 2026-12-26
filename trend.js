@@ -7,6 +7,8 @@
   const HOT_RATIO = 1.5, HOT_MIN = 10;
   const PRE_RATIO = 1.5, PRE_MIN = 6, PRE_FLOOR = 3; // 장전 기사: 평소(최근 7거래일 장전 평균)의 1.5배·6건 이상이면 카드로. 평소가 3건 미만이면 3건으로 보고 나눔(12-23: 평소 0건인 테마가 기사 5건에 '5.0배')
   const DOD_MIN = 5; // 전날 24시간 기사가 이보다 적으면 전날 대비를 %가 아니라 건수 차이(+20건)로
+  // 국장 휴장일(app.js, race-page.js, lesson.js, radar-page.js 와 같은 목록, 시험이 같은지 확인): 수집은 평일이면 다 세므로 장전 카드와 7거래일 평균에서 뺌(12-26: 성탄절이 '12.25 장 시작 전'으로 나옴)
+  const KR_OFF = new Set(["2026-12-25", "2026-12-31", "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-01", "2027-05-05", "2027-05-13", "2027-08-16", "2027-09-14", "2027-09-15", "2027-09-16", "2027-10-04", "2027-10-11", "2027-12-27", "2027-12-31"]);
   const HOUR = 3600e3, DAY = 24 * HOUR, KST = 9 * HOUR;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -36,9 +38,9 @@
   const diffTxt = (n) => `${n > 0 ? "+" : ""}${n}건`;
   // 장전 기사(전날 16시~그날 9시): 지금 쌓이는 창이 있으면 그것, 아니면 가장 최근 창
   function preStats(k) {
-    const p = k.pre || {}, keys = Object.keys(p).sort();
+    const p = k.pre || {}, keys = Object.keys(p).filter((d) => !KR_OFF.has(d)).sort();
     if (!keys.length) return null;
-    const cur = k.preLive && p[k.preLive] != null ? k.preLive : keys[keys.length - 1];
+    const cur = keys.includes(k.preLive) ? k.preLive : keys[keys.length - 1];
     const past = keys.filter((d) => d < cur).slice(-7).map((d) => p[d]);
     const base = past.length >= 3 ? past.reduce((a, b) => a + b, 0) / past.length : null;
     return { date: cur, n: p[cur], live: cur === k.preLive, base, ratio: base != null ? p[cur] / Math.max(base, PRE_FLOOR) : null };
@@ -46,6 +48,10 @@
   const pctTxt = (v) => v == null ? "–" : `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`;
   const ratioTxt = (v) => v == null ? "–" : `${v.toFixed(1)}배`;
   const ratioCls = (v) => v == null ? "" : v >= HOT_RATIO ? "hot" : v >= 1.15 ? "up" : v <= 0.7 ? "low" : "";
+
+  // '평소 대비' 순서: 24시간 기사 HOT_MIN(10)건 이상이 먼저, 그보다 적으면 배수가 커도 그 아래, 배수가 없는 것은 맨 뒤 (12-26: 4건짜리 전고체가 122건 해킹·보안보다 위)
+  const ratioTier = (s) => s.ratio == null ? 2 : s.last24 >= HOT_MIN ? 0 : 1;
+  const byRatio = (a, b) => ratioTier(a) - ratioTier(b) || (b.ratio ?? -1) - (a.ratio ?? -1);
 
   // 30일 스파크라인(오늘은 진행 중이라 점선)
   function spark(s, W = 120, H = 30) {
@@ -155,7 +161,7 @@
     const sorted = [...all];
     const by = (f) => (a, b) => (f(b) ?? -1) - (f(a) ?? -1);
     if (sortBy === "count") sorted.sort(by((s) => s.last24));
-    else if (sortBy === "ratio") sorted.sort(by((s) => s.ratio));
+    else if (sortBy === "ratio") sorted.sort(byRatio);
     document.querySelectorAll("#trSort button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sort === sortBy)));
 
     let html = "", g = null;

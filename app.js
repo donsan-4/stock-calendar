@@ -1324,7 +1324,7 @@ function liftTitles(root) {
   const BRIEF_NEWS_MAX = 5;   // 오늘의 재료: 라벨 2개 이상 기사 최대 건수
   const BRIEF_REACT_MIN = 10; // 시장이 반응한 재료: 관련 종목 등락률(%) 이상
   const BRIEF_EVENT_DAYS = 3; // 다가오는 일정: 오늘부터 며칠 뒤까지
-  const briefDay = KR_OFF.has(latestNews) ? krLast(latestNews) : latestNews; // 휴장일에도 당일뉴스는 올라옴 → '시황 디테일'은 직전 거래일(12-26: 성탄절이 '지난 거래일'로 나오고 거래대금, 주도테마 칸이 비었음)
+  const briefDay = krLast(latestNews); // 휴장일, 주말에도 당일뉴스는 올라옴 → '시황 디테일'은 직전 거래일(12-26: 성탄절이 '지난 거래일'로 나오고 거래대금, 주도테마 칸이 비었음. 토요일 당일뉴스가 올라온 뒤엔 12.26(토) 로 또 비어서 주말도 같게)
   let briefMode = null; // null = 시간 기준 자동, "before" | "after" = 버튼으로 고른 쪽
   let briefOpen = true; // 1분요약 탭(2026-12-05 앱 구조)에서는 늘 펼친 채로
   // ── 1분 요약 맨 위: 시황 = 돈의 양 · 돈의 방향 · 돈의 심리 (2026-12-05 사용자와 정한 정의) ──
