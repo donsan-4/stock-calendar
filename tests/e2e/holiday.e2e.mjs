@@ -52,3 +52,28 @@ test("거래일 장중은 그대로 '장중'과 시각, 실시간 점", async ()
   const o = await look("2026-12-28T09:27", "2026-12-28", ["09:20", "09:27"]);
   assert.deepEqual(o, { st: "장중", time: "09:27", flowDot: true, stale: false, vr: "09:27", vrDot: true, rl: "09:27", rlDot: true, race: "2026-12-28" });
 });
+
+test("성탄절 다음 날(토): 시황 디테일은 12.24, 당일뉴스에서 주도테마로 가도 마지막 장마감이 보임", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "ko-KR", timezoneId: "Asia/Seoul" });
+  const page = await ctx.newPage(), errors = [], miss = [];
+  page.on("pageerror", (e) => errors.push(String(e.message || e)));
+  await page.clock.install({ time: new Date("2026-12-26T13:20:00+09:00").getTime() });
+  await page.route("**/*", (r) => {
+    const u = r.request().url();
+    if (/\/relay\.js(\?|$)/.test(u)) return r.fulfill({ status: 200, contentType: "text/javascript", body: STUB.replace("window.dsMovers = (p) => get(p);", "window.dsMovers = (p) => { (window.__ask ||= []).push(p); return get(p); };") });
+    return u.startsWith("http://127.0.0.1") ? r.continue() : r.fulfill({ status: 404, body: "" });
+  });
+  await page.goto(`${S.base}/?splash=0&note=kr`);
+  // 뒤에 새 당일뉴스가 쌓여도 '성탄절이 마지막 뉴스 날'인 그날 화면이 되게 12-26 이후 자료는 화면이 알아서 안 씀(todayStr)
+  await page.waitForSelector("#brief .br-date");
+  assert.match(await page.textContent("#brief .br-date"), /12\.24\(목\)/);
+  await page.click('#tabbar button[data-tab="news"]');
+  assert.match(await page.textContent("#detail .d-head"), /12\.25\(금\)\s*휴장일/);
+  await page.click('#tabbar button[data-tab="leaders"]');
+  await page.waitForTimeout(300);
+  const d = await page.textContent("#detail");
+  assert.match(d, /12\.24\(목\)/); assert.match(d, /아주IB투자/); assert.doesNotMatch(d, /leaders\.js|기록이 없는/);
+  assert.deepEqual((await page.evaluate(() => window.__ask || [])).filter((p) => /movers\/.*2026-12-25/.test(p)), []);
+  await ctx.close();
+  assert.deepEqual(errors, []);
+});
