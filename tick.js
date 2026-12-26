@@ -267,9 +267,9 @@
 
   // 고른 기준을 말로(12-24 사용자 "직관적이어야돼 누가봐도 알수있는")
   const crit = () => {
-    const who = [f.amt && `오늘 ${comma(f.amt)}억`, f.up && `+${f.up}%`, `1초 ${won(f.won)}`].filter(Boolean).join(", ");
+    const who = [f.amt && `거래대금 ${comma(f.amt)}억`, f.up && `${f.up}%`].filter(Boolean).join("+"); // 1초 금액은 칸 오른쪽 위에 있어 여기선 뺌(12-26 사용자 "1초에 3억 넘게 산돈 이거 빼라 우상단에 있으니까")
     $("listS").textContent = `${won(f.won)} 이상, 누적대금`; // 두 숫자 칸 바로 위에 기준과 뜻(12-25 사용자 "10초 돈쏠림 맨우측에 15억 이상, 1초 돈쏠림 맨우측에 3억이상, 누적대금")
-    $("crit").textContent = `기준: ${who} 넘게 ${f.buy ? "산" : "사고판"} 돈`;
+    $("crit").textContent = `필터기준 : ${who ? `${who} 이상` : "없음"}${f.buy ? "" : ", 판 돈 포함"}`;
   };
   function draw() {
     if (paused && !rp) return;
