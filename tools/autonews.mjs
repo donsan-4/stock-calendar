@@ -163,7 +163,7 @@ export function cluster(items, theme) {
   const mustRe = new RegExp(theme.must.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "i");
   const seen = new Set();
   const pool = items.filter((x) => {
-    if (!x.title || !x.url || seen.has(x.url) || NOISE.test(x.title) || !mustRe.test(x.title)) return false;
+    if (!x.title || !x.url || seen.has(x.url) || NOISE.test(x.title) || !mustRe.test(x.title.replace(/관세사/g, ""))) return false; // 관세사(자격증) 기사는 관세 아님(12-25 두 건)
     seen.add(x.url); return true;
   }).sort((a, b) => a.t - b.t); // 오래된 것부터 → 처음 나온 기사가 묶음의 기준
   const groups = [];

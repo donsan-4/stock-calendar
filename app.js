@@ -363,7 +363,7 @@
   const MOVERS = {}; // 날짜별 장마감 상위 종목 (movers-data 브랜치, 한투 우선·키움 백업, 장 마감 뒤 올라옴)
   const MOVERS_SRC = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/movers/";
   function loadMovers(ds) {
-    if (ds in MOVERS || ds > todayStr) return;
+    if (ds in MOVERS || ds > todayStr || KR_OFF.has(ds)) return; // 휴장일은 장마감 파일이 없음(12-26: 헛요청 404)
     MOVERS[ds] = null;
     // 한투(GitHub 서버, 전 종목 계산) kis-날짜.json 이 우선, 없으면 키움(노트북) 기록 (2026-12-05 사용자: 한투 우선·키움 백업)
     // 12-20: 시세 원자료 비공개 → 중계 서버(relay.js dsMovers) 먼저, 없으면 예전 공개 브랜치
@@ -800,7 +800,7 @@ function liftTitles(root) {
     const L = LEADERS[ds];
     // 주도테마 탭: 평일에 아직 오늘 장마감 기록이 없으면 날짜 줄은 오늘(실시간 조회순위가 오늘 것이라), 주도테마·주도주 제목 옆에 전일 날짜 (12-08 사용자 "거래일 날짜 최신으로")
     const ldToday = isLdToday(ds);
-    let html = `<div class="d-head"><div><span class="eyebrow">${{ leaders: "Daily Leaders", events: "Schedule", news: "Pre-market News" }[state.section]}</span><h2>${ldToday ? fmtLong(todayStr) : fmtLong(ds)}${!ldToday && state.section !== "events" && ds < todayStr && ds === (datesOf(state.section) || []).filter((d) => d <= todayStr).pop() ? `<span class="d-past">지난 거래일</span>` : ""} <span class="sub">${{ leaders: "주도섹터 · 주도주", events: "주요일정", news: "당일뉴스" }[state.section]}</span></h2></div><div class="d-tools"><button class="pill-btn cal-btn" data-calbtn aria-label="달력에서 날짜 고르기" aria-pressed="${state.section === "events" ? agFull : document.body.classList.contains("cal-open")}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
+    let html = `<div class="d-head"><div><span class="eyebrow">${{ leaders: "Daily Leaders", events: "Schedule", news: "Pre-market News" }[state.section]}</span><h2>${ldToday ? fmtLong(todayStr) : fmtLong(ds)}${!ldToday && state.section !== "events" && ds < todayStr && ds === (datesOf(state.section) || []).filter((d) => d <= todayStr).pop() ? `<span class="d-past">${KR_OFF.has(ds) ? "휴장일" : "지난 거래일"}</span>` : ""} <span class="sub">${{ leaders: "주도섹터 · 주도주", events: "주요일정", news: "당일뉴스" }[state.section]}</span></h2></div><div class="d-tools"><button class="pill-btn cal-btn" data-calbtn aria-label="달력에서 날짜 고르기" aria-pressed="${state.section === "events" ? agFull : document.body.classList.contains("cal-open")}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="pill-btn share-btn" data-share aria-label="이 날짜 링크 복사"><svg viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>링크 복사</button>${dayNav()}</div></div>`;
 
     if (state.section === "news") {
       html += PREMARKET[ds] ? newsDetail(ds)
@@ -816,7 +816,7 @@ function liftTitles(root) {
     }
 
     if (!L) {
-      html += `<div class="empty"><strong>아직 기록이 없는 날이에요</strong>data/leaders.js 에 이 날짜(${ds})를 추가하면 여기에 표시됩니다.</div>`;
+      html += `<div class="empty"><strong>${KR_OFF.has(ds) || parse(ds).getDay() % 6 === 0 ? "장이 쉬는 날이에요" : "아직 기록이 없는 날이에요"}</strong>${leaderDates.length ? `가장 최근 장마감 기록은 ${fmtLong(latestLeader)}입니다. <button class="pill-btn" data-latest>최근 기록 보기</button>` : ""}</div>`;
       el.detail.innerHTML = html; liftTitles(el.detail);
       return;
     }
@@ -1073,7 +1073,7 @@ function liftTitles(root) {
       if (t?.classList.contains("pm-x")) { const box = t.closest(".pm-groups"), b = box.querySelector("[data-pmthemes]"); if (b && !box.classList.contains("all")) { pmThemesOpen.add(b.dataset.pmthemes); box.classList.add("all"); b.setAttribute("aria-expanded", true); } }
       jumpTo(t); return;
     }
-    if (e.target.closest("[data-latest]")) { hashOn = true; selectDate(latestNews); return; }
+    if (e.target.closest("[data-latest]")) { hashOn = true; selectDate(latestOf(state.section)); return; }
     const sr = e.target.closest("[data-star]");
     if (sr) { state.star = +sr.dataset.star; store.set("star", state.star); renderDetail(); return; }
     if (e.target.closest("[data-agtoday]")) { selectDate(todayStr); return; }
@@ -1324,7 +1324,7 @@ function liftTitles(root) {
   const BRIEF_NEWS_MAX = 5;   // 오늘의 재료: 라벨 2개 이상 기사 최대 건수
   const BRIEF_REACT_MIN = 10; // 시장이 반응한 재료: 관련 종목 등락률(%) 이상
   const BRIEF_EVENT_DAYS = 3; // 다가오는 일정: 오늘부터 며칠 뒤까지
-  const briefDay = latestNews;
+  const briefDay = KR_OFF.has(latestNews) ? krLast(latestNews) : latestNews; // 휴장일에도 당일뉴스는 올라옴 → '시황 디테일'은 직전 거래일(12-26: 성탄절이 '지난 거래일'로 나오고 거래대금, 주도테마 칸이 비었음)
   let briefMode = null; // null = 시간 기준 자동, "before" | "after" = 버튼으로 고른 쪽
   let briefOpen = true; // 1분요약 탭(2026-12-05 앱 구조)에서는 늘 펼친 채로
   // ── 1분 요약 맨 위: 시황 = 돈의 양 · 돈의 방향 · 돈의 심리 (2026-12-05 사용자와 정한 정의) ──
@@ -2032,7 +2032,11 @@ function liftTitles(root) {
       if (t === "events" && !o.day && !hashOn && state.selected < todayStr) { state.selected = todayStr; goSection(t); }
       // 당일뉴스 탭은 늘 가장 최근 뉴스 날짜로 (주도테마 날짜(어제 장마감)가 남아 어제 뉴스가 뜨던 문제, 12-10)
       else if (t === "news" && !o.day && !hashOn && state.selected !== latestNews) { state.selected = latestNews; goSection(t); }
-      else if (state.section !== t || o.day) goSection(t);
+      else if (state.section !== t || o.day) {
+        // 당일뉴스만 있는 날(휴장일, 장 마감 전)에서 주도테마로 오면 그 전 마지막 장마감으로 (12-26: 성탄절 뉴스를 보다 오면 '기록이 없는 날'이 떴음)
+        if (t === "leaders" && !o.day && !LEADERS[state.selected]) state.selected = leaderDates.filter((d) => d <= state.selected).pop() || latestLeader;
+        goSection(t);
+      }
     }
     markTabSeen(t);
     window.dispatchEvent(new CustomEvent("tab-change", { detail: t }));

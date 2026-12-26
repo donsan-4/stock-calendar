@@ -8,7 +8,6 @@ window.AUTONEWS = {
     news: [
       {"theme":"전력·에너지","title":"LS일렉트릭·블룸에너지 'AI 전력 동맹'…5억불 수주 잭팟","url":"https://biz.sbs.co.kr/article_hub/20000354943?division=NAVER","src":"SBS Biz","date":"2026-12-24T15:30","outlets":2},
       {"theme":"반도체","title":"SK하이닉스, AI·반도체 펀드에 13조 출자","url":"http://mbnmoney.mbn.co.kr/news/view?news_no=MM1005991375","src":"MBN","date":"2026-12-24T15:48","outlets":14},
-      {"theme":"관세·통상","title":"[단독] 국가자격시험 ‘AI 부정 의심’ 8901명…관세사 수석도 수사의뢰","url":"https://www.mk.co.kr/article/12242389","src":"매일경제","date":"2026-12-24T17:16","outlets":10,"exclusive":true},
       {"theme":"바이오","title":"일동제약, 위식도역류질환 신약 '큐라잔' 품목허가 신청","url":"https://www.polinews.co.kr/news/articleView.html?idxno=751613","date":"2026-12-24T16:29","outlets":2},
       {"theme":"관세·통상","title":"美中 무역휴전 연장…반도체 뇌관은 여전","url":"https://www.mk.co.kr/article/12242556","src":"매일경제","date":"2026-12-24T17:47","outlets":30},
       {"theme":"반도체","title":"SK하이닉스, 강남에 신사옥 짓는다⋯옛 르메르디앙호텔 부지 매입","url":"http://www.inews24.com/view/9991906","src":"아이뉴스24","date":"2026-12-24T15:31","outlets":14},
@@ -16,7 +15,6 @@ window.AUTONEWS = {
       {"theme":"2차전지·전기차","title":"이녹스리튬, 국내 배터리 고객사 품질 승인…수산화리튬 양산 공급","url":"https://www.etnews.com/20261224000282","src":"전자신문","date":"2026-12-24T20:32","outlets":3},
       {"theme":"우주항공","title":"스페이스X, 내년 엔비디아 칩 구매액 334조원 전망","url":"http://mbnmoney.mbn.co.kr/news/view?news_no=MM1005991379","src":"MBN","date":"2026-12-24T15:48","outlets":3},
       {"theme":"반도체","title":"수출입은행, 인천 바이오·반도체 등 전략산업에 3조원 금융지원","url":"https://www.etoday.co.kr/news/view/2665263","src":"이투데이","date":"2026-12-24T16:36","outlets":6},
-      {"theme":"관세·통상","title":"경찰, ‘AI 부정행위’ 의혹 관세사 수석 합격자 수사","url":"https://www.chosun.com/national/national_general/2026/12/24/4RAU2PQRE5HF3OFIIKJ7ZYJVXY/?utm_source=naver&utm_medium=referral&utm_campaign=naver-news","src":"조선일보","date":"2026-12-24T19:48","outlets":24},
       {"theme":"조선·방산","title":"수은, 한화오션 공적자금 회수 시동… 1.3조 영구채 분할 요청","url":"https://www.sedaily.com/article/20130832?ref=naver","src":"서울경제","date":"2026-12-24T16:22","outlets":2},
       {"theme":"조선·방산","title":"HD현대중공업, 군산조선소 매각 내년 3월로 석달 연기","url":"https://www.sedaily.com/article/20130821?ref=naver","src":"서울경제","date":"2026-12-24T16:06","outlets":2},
       {"theme":"우주항공","title":"앤트로픽 상장후 최고가…스페이스X 시총 턱밑 추격","url":"https://www.yna.co.kr/view/AKR20261225005300009?input=1195m","src":"연합뉴스","date":"2026-12-25T05:19","outlets":2},

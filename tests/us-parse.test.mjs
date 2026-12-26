@@ -77,7 +77,7 @@ describe("etfStats ETF 1년 통계", () => {
   test("자료 30개 미만이면 null", () => assert.equal(etfStats(mk(29, () => 100)), null));
   test("1년 수익률·고점 대비·전일 대비", () => {
     const s = etfStats(mk(300, (i) => 100 + i));
-    assert.equal(s.p, 399); assert.equal(s.y1, 299); assert.equal(s.dd, 0); assert.equal(s.pct, 0.3);
+    assert.equal(s.p, 399); assert.equal(s.y1, 299); assert.equal(s.dd, 0); assert.equal(s.pct, 0.25); // 전일 대비는 소수 둘째 자리까지(12-26: QQQ +0.53%가 +0.50%로 보임)
   });
   test("고점에서 내려오면 dd 음수", () => { const s = etfStats(mk(100, (i) => (i < 50 ? 100 + i : 149 - (i - 50)))); assert.ok(s.dd < 0); });
   test("null 종가는 건너뜀", () => { const r = mk(40, () => 100); r.indicators.quote[0].close[39] = null; assert.equal(etfStats(r).p, 100); });

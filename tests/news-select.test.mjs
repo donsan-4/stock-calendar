@@ -241,3 +241,10 @@ describe("tgnews 텔방 재료 잡음 거르기(12-21 건설 수주 쏠림)", ()
     assert.notEqual(T.sectorOf("DL이앤씨, 부천 중동역서측 도심복합사업 수주…7595억 규모"), "지정학·유가");
   });
 });
+
+test("12-26 점검: 관세사(자격증) 기사는 관세·통상이 아님, 진짜 관세 기사는 그대로", () => {
+  const theme = THEMES.find((x) => x.name === "관세·통상"), at = (i, title) => ({ title, url: `https://www.mk.co.kr/${i}`, t: kst("2026-12-24T17:16") });
+  const titles = (l) => cluster(l, theme).length;
+  assert.equal(titles([at(1, "[단독] 국가자격시험 ‘AI 부정 의심’ 8901명…관세사 수석도 수사의뢰")]), 0);
+  assert.equal(titles([at(2, "[단독] 美 반도체 관세 25% 부과"), at(3, "[단독] 관세사회, 관세 인하 대응 설명회")]), 2);
+});

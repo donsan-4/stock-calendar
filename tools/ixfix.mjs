@@ -93,3 +93,15 @@ export function fillDaily(r, r5) {
   const col = (k) => rows.map((x) => x[k] ?? null);
   return { ...r, timestamp: col("t"), indicators: { ...r.indicators, quote: [{ ...q, open: col("o"), close: col("c"), volume: col("v"), high: undefined, low: undefined }], ...(ac ? { adjclose: [{ adjclose: col("a") }] } : {}) } };
 }
+
+// 휴장, 주말엔 야후가 1일 자료의 전일 종가를 현재가와 같게 줌 → 등락률이 0.00%로 보임(12-26: VIX 실제 -5.48%, 나스닥선물 +0.46%가 0%)
+//  현재가 = 전일 종가일 때만, 일봉에서 현재가 날짜 바로 앞 거래일 종가를 찾음. 못 찾거나 사이에 빠진 거래일이 있으면 null(그대로 둠)
+export const flat = (it) => it?.price != null && it.prev === it.price;
+export function prevFromDaily(r, curMs) {
+  const ts = r?.timestamp || [], cl = r?.indicators?.quote?.[0]?.close || [], off = r?.meta?.gmtoffset || 0;
+  if (!curMs) return null;
+  const cur = dayNo(curMs, off), days = ts.map((t, i) => [dayNo(t * 1000, off), cl[i]]).filter((x) => x[1] != null);
+  if (!days.some((x) => x[0] === cur)) return null;
+  const p = days.filter((x) => x[0] < cur).at(-1);
+  return p && bizGap(p[0], cur) === 1 ? p[1] : null;
+}
