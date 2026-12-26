@@ -56,6 +56,14 @@ const B = {
   vs: (a) => B.stats(a, true),
   rows: (a) => `<div class="list r2">${a.map(([k, v]) => { if (/^[+-]?\d/.test(String(v)) && /%$/.test(String(v))) { const t = nextT(), dn = isDn(v); return `<div class="row"><div class="nm">${esc(k)}</div><div class="pill ${dn ? "dn" : "up"}" data-b="pop" data-t="${t}"><i data-b="drop" data-dir="${dn ? "dn" : "up"}" data-t="${t}">${arrow(dn)}</i>${esc(abs(v))}</div></div>`; }
       const f = nextT(); return `<div class="row" data-b="focus" data-t="${f}"><div class="nm">${esc(k)}</div><div class="val sm">${md(v)}</div></div>`; }).join("")}</div>`,
+  // 주간판(12-26 "이번 주 돈의 흐름"): 테마 × 요일 돈 지도. heat: {days:["월",…], rows:[["보안",[29830,…,null]],…]} 단위 억, 칸이 진할수록 큰돈, 요일 칸 순서대로 나타남
+  heat: ({ days, rows }) => { const mx = Math.max(...rows.flatMap((r) => r[1].map((v) => v || 0))), t0 = nextT(), jo = (v) => (v >= 950 ? `${(v / 10000).toFixed(1)}조` : `${Math.round(v / 10) * 10}억`); beat += days.length;
+    const cell = (v, j) => { if (v == null) return `<div class="hc na">-</div>`; const a = .1 + .9 * Math.pow(v / mx, .8); return `<div class="hc${a > .55 ? " w" : ""}" style="background-color:rgba(200,16,46,${a.toFixed(2)})" data-b="pop" data-t="${(t0 + .6 * j).toFixed(2)}">${jo(v)}</div>`; };
+    return `<div class="heat" style="grid-template-columns:190px repeat(${days.length},1fr)"><div></div>${days.map((d) => `<div class="hd">${esc(d)}</div>`).join("")}${rows.map(([n, vs]) => `<div class="hn">${esc(n)}</div>${vs.map(cell).join("")}`).join("")}</div>`; },
+  // 요일별 주도주와 그다음 날: [요일, 종목, 대금, 그날 등락, 다음 날 등락|null]
+  leaders: (a) => `<div class="list ld"><div class="row lh"><span class="d"></span><span class="n">종목, 대금</span><span class="p">그날</span><span class="p">다음 날</span></div>${a.map(([d, n, amt, r, nx]) => { const t = nextT(), pl = (v, tt) => v == null ? `<span class="p nx">월요일</span>` : `<span class="p"><span class="pill ${isDn(v) ? "dn" : "up"}" data-b="pop" data-t="${tt.toFixed(2)}">${esc(v)}</span></span>`; return `<div class="row" data-b="focus" data-t="${t}"><span class="d">${esc(d)}</span><span class="n"><b>${esc(n)}</b><em>${esc(amt)}</em></span>${pl(r, t)}${pl(nx, t + .25)}</div>`; }).join("")}</div>`,
+  // 테마마다 오른 이유와 지금 상태: [테마, 이유, 상태, "up"|"dn"|""]
+  why: (a) => `<div class="list wy">${a.map(([n, w, st, c]) => { const t = nextT(); return `<div class="row" data-b="focus" data-t="${t}"><div class="wl"><b>${esc(n)}</b><span>${md(w)}</span></div><span class="ws ${c || ""}" data-b="pop" data-t="${(t + .2).toFixed(2)}">${esc(st)}</span></div>`; }).join("")}</div>`,
   schedule: (a) => `<div class="list">${a.map(([d, e]) => `<div class="row"><div class="day" data-b="pop" data-t="${nextT()}">${esc(d)}</div><div class="val ev">${md(e)}</div></div>`).join("")}</div>`,
 };
 const BLOCK_ORDER = Object.keys(B);
@@ -103,7 +111,7 @@ let t0 = 0; S.forEach((s) => { s.start = t0; t0 += s.len; }); const TOTAL = t0;
 
 // 세로판 자리: 카드(1080×1350)를 RS배로 줄여 가운데, 위 RY까지 훅 줄. 아래 ~480px은 릴스·틱톡 자막·버튼이 덮는 자리라 비움
 const RS = .88, RW = Math.round(1080 * RS), RH = Math.round(1350 * RS), RX = Math.round((1080 - RW) / 2), RY = 262;
-const HOOK = plain(SC.hook || SC.title || SC.scenes[0]?.title), REY = [plain(SC.scenes[0]?.kicker || SC.scenes[0]?.eyebrow) || "", "1분 시황"].filter(Boolean).join(" · ");
+const HOOK = plain(SC.hook || SC.title || SC.scenes[0]?.title), REY = [plain(SC.scenes[0]?.kicker || SC.scenes[0]?.eyebrow) || "", SC.series ?? "1분 시황"].filter(Boolean).join(" · ");
 const css = `${[["Regular", 400], ["Medium", 500], ["SemiBold", 600], ["Bold", 700], ["ExtraBold", 800]].map(([n, w]) => `@font-face{font-family:P;font-weight:${w};src:url(file://${FD}${n}.woff2)}`).join("")}
 *{margin:0;box-sizing:border-box}body{width:1080px;height:1350px;overflow:hidden;background:#fafaf8;margin:0}#stage{position:absolute;left:0;top:0;width:1080px;height:1350px;overflow:hidden;background:#fafaf8}body,#stage{font-family:P,"Noto Color Emoji";color:#111418;letter-spacing:-.025em;font-feature-settings:"tnum"}
 .top{position:absolute;left:84px;right:84px;top:64px;display:flex;align-items:center;gap:16px;font:600 26px P;color:#8a9099}.top img{width:40px;height:40px;border-radius:9px}.top .r{margin-left:auto}
@@ -132,6 +140,9 @@ h1{font:800 86px/1.18 P;letter-spacing:-.04em}.h1s{font-size:68px;margin-bottom:
 .note{margin-top:50px;background:#fff;border-radius:24px;padding:30px 36px;font:500 40px/1.45 P;color:#3a3f47;box-shadow:0 1px 0 #e9e9e4,0 18px 40px rgba(17,20,24,.06)}.note b{font-weight:800;color:#c8102e}
 .endw{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%;gap:40px}.lg2 img{width:170px;height:170px;border-radius:36px;box-shadow:0 18px 40px rgba(17,20,24,.1)}.h1e{font-size:80px}.brand{font:700 36px P;color:#c8102e}
 .list .row .val:not(.ev){margin-left:auto}
+.heat{display:grid;gap:8px;align-items:center}.hd{font:700 32px P;color:#8a9099;text-align:center;padding-bottom:4px}.hn{font:700 38px P}.hc{height:80px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:700 36px P;color:#111418}.hc.w{color:#fff}.hc.na{background:#f0f0ec;color:#b4b8be}
+.ld .row{height:100px;gap:14px}.ld .lh{height:52px;font:600 26px P;color:#8a9099}.ld .d{width:44px;font:700 34px P;color:#8a9099}.ld .n{flex:1;white-space:nowrap}.ld b{font:700 40px P}.ld em{font:500 30px P;color:#7b818a;margin-left:12px}.ld .p{width:196px;text-align:center;flex:none}.ld .pill{min-width:0;font-size:33px;padding:10px 0}.ld .nx{font:600 30px P;color:#8a9099}
+.wy .row{height:128px}.wl{flex:1}.wl b{display:block;font:700 40px P}.wl span{font:500 32px P;color:#5b616b}.ws{white-space:nowrap;font:700 32px P;border-radius:12px;padding:12px 20px;background:#ececE8;color:#5b616b}.ws.up{background:#ffe9ec;color:#e0243b}.ws.dn{background:#e9f1ff;color:#1b64da}
 /* 후킹 표지(첫 장, 12-15): 카드 전체를 덮는 어두운 바탕 + 빨간 빛, 흰 큰 제목, 큰 숫자. 형광펜은 글자색(노랑·하늘)+밑줄로 */
 .sc.hk{left:0;right:0;top:0;bottom:0;z-index:5;padding:64px 84px 76px;justify-content:space-between;color:#fff;background:radial-gradient(900px 620px at 92% 6%,rgba(200,16,46,.55),transparent 62%),radial-gradient(700px 500px at 0% 100%,rgba(200,16,46,.22),transparent 60%),#121417}
 .hk-top{display:flex;align-items:center;gap:16px;font:600 26px P;color:#a9afb8}.hk-top img{width:40px;height:40px;border-radius:9px}.hk-lb{margin-left:auto;font:700 26px P;color:#fff;background:#c8102e;border-radius:999px;padding:8px 20px}

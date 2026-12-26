@@ -1,0 +1,21 @@
+# 주간 "이번 주 돈의 흐름" 시황 캐스트 음성(12-26 시안). 이 작업 가지에서만 돌고 사이트엔 안 올림
+name: 주간 캐스트 음성 시안
+on:
+  push:
+    branches: [claude/project-thread-wbb3yv]
+    paths: ["tools/brief/weekly/audio.txt", ".github/workflows/weekly-audio.yml"]
+permissions:
+  contents: write
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q edge-tts
+          python3 tools/brief/tts.py tools/brief/weekly/audio.txt tools/brief/weekly/out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/brief/weekly/out && git commit -qm "주간 캐스트 음성 시안" && git push -q
