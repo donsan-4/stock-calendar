@@ -1,7 +1,7 @@
 // 매크로 발표 반응 기록(tools/macrolog.mjs): 발표 묶기 · 다음 국장 거래일 · 발표 직후 등락 · 평소 대비 테마 비중
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { releases, nextKr, fastMove, themeMove, level, num } from "../tools/macrolog.mjs";
+import { releases, nextKr, fastMove, themeMove, level, num, whyOf } from "../tools/macrolog.mjs";
 
 test("큰 발표가 있는 날만, 같은 날 다른 지표도 함께", () => {
   const L = [{ d: "2026-12-22", t: "10:00", n: "CB Consumer Confidence", i: "M", a: null, f: "101.6" },
@@ -52,4 +52,15 @@ test("날마다 이름이 다른 같은 테마는 하나로 합쳐 비교", () =
   const m = themeMove(J("2026-12-24", [["보안주(정보)", 10], ["양자암호/보안", 5], ["미분류", 3]]), [J("2026-12-23", [["정보보안/양자암호", 6]])]);
   assert.deepEqual(m.themes.map((t) => [t.name, t.share, t.avg, t.n]), [["양자암호/보안", 15, 6, 2], ["미분류", 3, 0, 1]]);
   assert.deepEqual(m.themes[0].flow, [2, 3, 4]);
+});
+
+test("명분: 발표부터 다음 날 09:00까지의 브리핑만, 그 전엔 안 남김", () => {
+  const T = (s) => Date.parse(s + "+09:00"), e = { d: "2026-12-23", fam: ["PCE"], items: [{ fam: "PCE", t: "08:30" }] };
+  const f = (s, t) => ({ at: T(s), t, body: t, src: [{ s: "A", url: "https://a" }] });
+  const M = { usflash: { list: [f("2026-12-24T10:00", "늦음"), f("2026-12-24T01:00", "밤"), f("2026-12-23T22:31", "직후"), f("2026-12-23T20:00", "전")] }, usbrief: { mode: "post", at: T("2026-12-24T07:00"), lines: ["마감"] } };
+  assert.equal(whyOf(e, M, T("2026-12-24T08:00")), null);
+  const o = whyOf(e, M, T("2026-12-24T19:30"));
+  assert.deepEqual([o.news.map((x) => x.t), o.part, o.close], [["직후", "밤"], false, ["마감"]]);
+  M.usbrief.at = T("2026-12-25T07:00"); M.usflash.list.length = 2; // 다음 날 마감 시황은 안 붙이고, 앞이 밀려났으면 표시
+  assert.deepEqual([whyOf(e, M, T("2026-12-25T19:30")).close, whyOf(e, M, T("2026-12-25T19:30")).part], [null, true]);
 });

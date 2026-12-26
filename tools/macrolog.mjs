@@ -4,10 +4,13 @@
 //   · fast  : 발표 직전 → 5분·30분 뒤 선물 등락률(발표 자체에 대한 반응). 하루 반응엔 다른 재료도 섞여서 따로 남김
 //   · us    : 발표일 미장 마감 — 지수·금리·달러·유가, 섹터 ETF(대금은 20거래일 평균 대비 배수), 돈냄새 테마 묶음
 //   · kr    : 미국 발표 다음 첫 국장 거래일 — 코스피·코스닥, 테마 일지(themes/날짜.json, 그날 분류로 고정)의 15:30 테마별 대금·비중과 직전 20거래일 평균 비중
+//  ledger-data macro/why/YYYY-MM-DD.json — 그날 뉴스가 붙인 명분(12-26 사용자 "해석한 뉴스들의 명분과 근거를 보고 해석"): 발표부터 다음 날 09:00(KST)까지 우리 속보 브리핑 글·출처 주소와 마감 시황.
+//     브리핑은 최근 40건만 남아 며칠 뒤엔 사라지므로 위 기록과 따로, 다음 날 아침 뒤 첫 실행에 바로 남김(주말은 kis.yml 장 밖 실행). part = 이미 앞부분이 밀려난 뒤 받음
 //  대상 = 실제 값을 받을 수 있는 큰 발표만(FAM). ISM·ADP처럼 실제 값을 못 받는 민간 조사는 뺌
 //  하루 한 번 테마 일지 뒤(kis.yml 19:30~). 빠진 날은 다음 실행이 채움(일정은 market.json 에 3주 남음)
 //
 //  node tools/macrolog.mjs        → 기록 (GH_TOKEN·DATA_TOKEN 필요)
+//  node tools/macrolog.mjs why    → 명분만
 //  node tools/macrolog.mjs dry    → 올리지 않고 요약만
 import fs from "node:fs";
 import vm from "node:vm";
@@ -27,7 +30,7 @@ export const FAM = [["CPI", /\bCPI\b/], ["PPI", /\bPPI\b/], ["고용", /^(Non-Fa
 const WAIT = 5;             // 실제 값이 비면 이만큼(일) 기다렸다가 빈 채로 기록
 const UNIFIED = "2026-12-18"; // 이날부터 장중 대금이 KRX+NXT 통합(PR 686). 앞뒤를 섞어 평균 내지 않음
 const LEVELS = [["^GSPC", "S&P500"], ["^IXIC", "나스닥"], ["^RUT", "러셀2000"], ["^VIX", "VIX"], ["^TNX", "미국채10년"], ["DX-Y.NYB", "달러인덱스"], ["CL=F", "WTI"]];
-const FAST = [["ES=F", "S&P선물"], ["NQ=F", "나스닥선물"], ["ZN=F", "미국채10년선물"], ["CL=F", "WTI"]];
+const FAST = [["ES=F", "S&P선물"], ["NQ=F", "나스닥선물"], ["ZN=F", "미국채10년선물"], ["CL=F", "WTI"], ["DX-Y.NYB", "달러인덱스"]];
 
 const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
 const pct = (a, b) => (a > 0 && b > 0 ? r2((a / b - 1) * 100) : null);
@@ -89,6 +92,19 @@ export function themeMove(J, prev) {
   return { snap: at.snap, basis: unified ? "KRX+NXT" : "KRX", total: at.total, baseDays: base.length, themes };
 }
 
+// 그날 명분: 아직 다음 날 09:00 전이면 null
+export function whyOf(e, M, now) {
+  const t = e.items.filter((x) => x.fam && x.t).map((x) => x.t).sort()[0];
+  if (!t) return null;
+  const from = etMs(e.d, t), to = Date.parse(`${e.d}T00:00:00Z`) + 864e5; // 다음 날 00:00 UTC = 09:00 KST
+  if (now < to) return null;
+  const all = M.usflash?.list || [], b = M.usbrief;
+  const news = all.filter((x) => x.at >= from && x.at < to).sort((x, y) => x.at - y.at)
+    .map((x) => ({ at: x.at, t: x.t, body: x.body, ...(x.mac ? { mac: 1 } : {}), src: (x.src || []).map((s) => [s.s, s.url]) }));
+  const close = b?.mode === "post" && b.at > to - 5 * 36e5 && b.at < to + 12 * 36e5 ? b.lines : null; // 그날 밤 마감 시황만(04:00~21:00 KST)
+  return { v: 1, d: e.d, fam: e.fam, from, to, part: !all.some((x) => x.at < from), news, close };
+}
+
 // ── 받기
 async function yahoo(sym, range, interval) {
   let why = "";
@@ -120,9 +136,21 @@ async function market() {
   return r.json();
 }
 
-async function main(dry) {
-  const today = krDay(Date.now()), evs = releases((await market()).econ?.list).filter((e) => e.d < today);
+async function why(evs, M, done, dry) {
+  for (const e of evs) {
+    const o = done.has(e.d) ? null : whyOf(e, M, Date.now());
+    if (!o || (!o.news.length && !o.close)) continue; // 이미 다 밀려난 지난 발표
+    console.log(`${e.d} ${e.fam.join("+")} 명분: 브리핑 ${o.news.length}건${o.part ? "(앞부분 빠짐)" : ""}, 마감 시황 ${o.close ? "있음" : "없음"}`);
+    if (!dry) await logPut(BRANCH, `macro/why/${e.d}.json`, JSON.stringify(o), `매크로 발표 명분 ${e.d}`);
+  }
+}
+
+async function main(mode) {
+  const dry = mode === "dry", M = await market();
+  const today = krDay(Date.now()), evs = releases(M.econ?.list).filter((e) => e.d < today);
   const names = async (dir) => (await logList(BRANCH, dir)).map((f) => f.name).filter((n) => /^\d{4}-\d\d-\d\d\.json$/.test(n)).map((n) => n.slice(0, 10)).sort();
+  await why(evs, M, new Set(await names("macro/why")), dry);
+  if (mode === "why") return;
   const done = new Set(await names("macro")), logs = await names("themes");
   const todo = evs.filter((e) => !done.has(e.d));
   if (!todo.length) return console.log(`매크로 기록: 새 발표 없음(지금까지 ${done.size}장)`);
@@ -170,4 +198,4 @@ async function main(dry) {
     console.log(`  올림 macro/${e.d}.json`);
   }
 }
-if (import.meta.url === `file://${process.argv[1]}`) await main(process.argv[2] === "dry");
+if (import.meta.url === `file://${process.argv[1]}`) await main(process.argv[2]);
