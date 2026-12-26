@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / after(장 끝난 뒤 NXT 애프터 레이더·조회순위 20시까지) / asnap(NXT 애프터 한 번) / themehist(과거 전체 종목→테마 표, names에 '시작 끝' 또는 'test 종목,종목') / radarnews(레이더 '왜 오르나' 뉴스, names에 날짜 또는 'dry') / closebet(종가베팅 백테스트 자료, names에 '시작일 종목수' 시험용) / hshbars(하승훈 특징테마 종목 일봉, names에 시작일) / nwstest([특징주] 훑은 종목 시세 시험, names에 날짜) / newsreact(뉴스→그날 테마·종목 반응 기록 + 재료 결과 장부, names 비우면 오늘, '시작일 끝일'이면 지난날 채우기) / macrolog(매크로 발표 반응 기록, names에 'dry'면 요약만, 'why'면 뉴스 명분만) / outcome(재료 결과 장부만) / closebars(장마감 표용 전 종목 종가 채우기, names에 '시작일 끝일') / warnbars(투경 후보용 전 종목 종가) / warnpred(투경 후보, names에 live·final·'test 날짜')"
+        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / after(장 끝난 뒤 NXT 애프터 레이더·조회순위 20시까지) / asnap(NXT 애프터 한 번) / themehist(과거 전체 종목→테마 표, names에 '시작 끝' 또는 'test 종목,종목') / radarnews(레이더 '왜 오르나' 뉴스, names에 날짜 또는 'dry') / closebet(종가베팅 백테스트 자료, names에 '시작일 종목수' 시험용) / hshbars(하승훈 특징테마 종목 일봉, names에 시작일) / nwstest([특징주] 훑은 종목 시세 시험, names에 날짜) / newsreact(뉴스→그날 테마·종목 반응 기록 + 재료 결과 장부, names 비우면 오늘, '시작일 끝일'이면 지난날 채우기) / macrolog(매크로 발표 반응 기록, names에 'dry'면 요약만, 'why'면 뉴스 명분만) / outcome(재료 결과 장부만) / closebars(장마감 표용 전 종목 종가 채우기, names에 '시작일 끝일') / warnbars(투경 후보용 전 종목 종가) / breadth(20일선 위 종목 비율, names에 시작일이면 지난날 채우기) / warnpred(투경 후보, names에 live·final·'test 날짜')"
         default: relay
       names:
         description: "autotheme 시험용 종목명(쉼표로) — 비우면 평소대로"
@@ -130,6 +130,7 @@ jobs:
           if [ "$MODE" = warnstate ]; then node tools/kis.mjs warnstate; exit $?; fi
           if [ "$MODE" = tgwarn ]; then node tools/kis.mjs tgwarn $NAMES; exit $?; fi   # 수동 시장경보 한 건: names에 '종목명 [투자경고|투자위험]'
           if [ "$MODE" = warnbars ]; then node tools/kis.mjs warnbars; exit $?; fi
+          if [ "$MODE" = breadth ]; then node tools/kis.mjs breadth $NAMES; exit $?; fi   # 20일선 위 종목 비율(names 비우면 오늘, 시작일이면 지난날 채우기)
           if [ "$MODE" = open930 ]; then node tools/kis.mjs open930 $NAMES; exit $?; fi   # 9:30 초반 돈 몰림 백테스트(names에 '시작일 종목수' 시험용)
           if [ "$MODE" = closebars ]; then node tools/kis.mjs closebars $NAMES; exit $?; fi   # 지난날 전 종목 종가 채우기(암호화, names에 '시작일 끝일')
           if [ "$MODE" = closebet ]; then node tools/kis.mjs closebet $NAMES; exit $?; fi
@@ -183,6 +184,8 @@ jobs:
               # 시간대별 투자자 수급표 → 텔방(12-10 사용자: 10·12·14·16·18·20시). 각 시각 15분 안, 보낸 기록은 movers-data tgflow/
               if [ "$(hm)" -ge 1000 ]; then node tools/kis.mjs tgflow || echo "[$i] 수급표 실패"; fi
               if [ "$(hm)" -ge 1545 ] && [ ! -f .kis/closed ]; then node tools/kis.mjs close && touch .kis/closed; fi
+              # 20일선 위 종목 비율(12-26 사용자 마켓 브레드스) → 1분시황 시장 필터. 3번 실패하면 그날은 그만
+              if [ -f .kis/closed ] && [ ! -f .kis/breadth ]; then node tools/kis.mjs breadth && touch .kis/breadth || { echo x >> .kis/breadthfail; echo "[$i] 브레드스 실패"; [ "$(wc -l < .kis/breadthfail)" -ge 3 ] && touch .kis/breadth; }; fi
               # (12-16) 채운 뒤 링크 미리보기(og.png·설명)도 다시 만듦: 봇 push는 build.yml을 안 깨워서 직접 요청
               # 장마감 주도테마·주도주 자동 채움(12-11 사용자 "전일 주도테마 업데이트 안 돼"): leaders.js에 그날이 없으면 data/leaders-auto.js(main)로. 16:00 뒤 실행마다 한 번(마감 목록 다시 받은 뒤, 바뀐 때만 올림)
               if [ -f .kis/closed ] && [ "$(hm)" -ge 1600 ] && [ ! -f .kis/autolead ]; then node tools/autolead.mjs && touch .kis/autolead && { gh api -X POST "repos/${{ github.repository }}/actions/workflows/build.yml/dispatches" -f ref=main >/dev/null || echo "[$i] 미리보기 갱신 요청 실패"; } || echo "[$i] 주도 자동 채움 실패"; fi
