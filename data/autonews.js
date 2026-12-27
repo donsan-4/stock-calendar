@@ -26,7 +26,7 @@ window.AUTONEWS = {
       {"theme":"조선·방산","title":"나토, 일본에 방산장비 공동조달 타진…日 수출 확대 기대","url":"https://www.edaily.co.kr/News/Read?newsId=01380886645682784&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article","src":"이데일리","date":"2026-12-27T11:19","lane":"시장","slot":"주도"},
       {"theme":"조선·방산","title":"한화에어로·현대로템·LIG D&A, 내수 기반 강화..1.2조원 양산물량 확보","url":"https://kpenews.com/View.aspx?No=4375287","src":"kpenews.com","date":"2026-12-27T10:04","lane":"재료","slot":"주도"},
       {"theme":"조선·방산","title":"LIG D&A, 연말 국내 방산 8928억원 수주···개발·양산에 수출까지 확장","url":"https://www.polinews.co.kr/news/articleView.html?idxno=751692","src":"polinews.co.kr","date":"2026-12-25T17:18","lane":"재료","slot":"주도"},
-      {"theme":"자동차","title":"아틀라스, 텀블링 안하고 작업한다…현대차 다시 'CES 랠리'[종목현미경...","url":"https://www.news1.kr/finance/general-stock/6398337","src":"뉴스1","date":"2026-12-26T06:00","lane":"재료","slot":"주도"},
+      {"theme":"로봇","title":"아틀라스, 텀블링 안하고 작업한다…현대차 다시 'CES 랠리'[종목현미경...","url":"https://www.news1.kr/finance/general-stock/6398337","src":"뉴스1","date":"2026-12-26T06:00","lane":"재료","slot":"주도"},
       {"theme":"로봇","title":"로봇 ‘손’ 다음은 ‘손맛’...현대차, 삼성도 촉각데이터 눈독","url":"https://www.sedaily.com/article/20131352?ref=naver","src":"서울경제","date":"2026-12-27T17:34","lane":"재료","slot":"주도"},
       {"theme":"양자·보안","title":"아이온큐 한 달 새 38% 급등…빅테크 암호체계 개편에 양자보안 시장 주...","url":"https://www.jemin.com/news/articleView.html?idxno=855241","src":"jemin.com","date":"2026-12-26T06:56","lane":"시장","slot":"빅테크"},
       {"theme":"양자·보안","title":"악성 AI 스킬 1만개 포착…SK쉴더스·안랩 등 사이버보안주 매수 기회되...","url":"https://www.pinpointnews.co.kr/news/articleView.html?idxno=518054","src":"핀포인트뉴스","date":"2026-12-27T08:48","lane":"재료","slot":"주도"},
