@@ -549,4 +549,12 @@ window.NEWS_LABELS = {
   "http://www.medisobizanews.com/news/articleView.html?idxno=145991": { f: 0, c: 0, p: 0, note: "12-28 장전 판단: 동아에스티, 플랫폼 참여라 재료 크기 확신 없음" },
   "https://www.edaily.co.kr/News/Read?newsId=01154566645682784&mediaCodeNo=257&utm_source=naver&utm_medium=referral&utm_campaign=news_syndication&utm_content=original_article": { f: 0, c: 0, p: 0, note: "12-28 장전 판단: 퓨쳐켐, 숫자 해석이 갈릴 수 있어 방향 확신 없음" },
   "https://www.press9.kr/news/articleView.html?idxno=91002": { f: 0, c: 0, p: 0, note: "12-28 장전 판단: 에이비온, 기술수출 해지라 나쁜 소식" },
+  "https://www.thelec.kr/news/articleView.html?idxno=67390": { f: 0, c: 3, p: 0, note: "12-28 장전 판단: 에스앤에스텍, 내년 2월 삼성전자 재평가까지 연속적으로 회자될 법함" },
+  "https://www.newspim.com/news/view/20261224000573": { f: 0, c: 0, p: 3, note: "12-28 장전 판단: 삼성전자 차세대 CXL 출하 착수는 CXL 장비주 여러 종목으로 확장될 법함" },
+  "https://www.joongangenews.com/news/articleView.html?idxno=573416": { f: 0, c: 0, p: 0, note: "12-28 장전 판단: 삼성전자와 SK하이닉스, 업황 기사" },
+  "https://www.datatooza.com/article/202612221625485228afd33d0cda_80": { f: 0, c: 3, p: 0, note: "12-28 장전 판단: 에스비비테크, 고객사 평가 통과 뒤 2차 개발로 이어져 연속적으로 회자될 법함" },
+  "https://www.etoday.co.kr/news/view/2664759": { f: 3, c: 0, p: 0, note: "12-28 장전 판단: HT로보틱스, 휴머노이드 부품이 실제 매출로 잡히기 시작한 건 신선함" },
+  "https://zdnet.co.kr/view/?no=20261224093821": { f: 3, c: 0, p: 0, note: "12-28 장전 판단: 지슨, 무선백도어 탐지 시스템의 조달청 계약으로 공공 판매 길이 열린 건 신선함" },
+  "https://www.hani.co.kr/arti/economy/economy_general/1293821.html": { f: 0, c: 0, p: 0, note: "12-28 장전 판단: 사건 기사" },
+  "https://biz.chosun.com/industry/business_info/2026/12/24/KRTCYSPXMZEQ3CGWZYJNBQ5D6U/?utm_source=naver&utm_medium=original&utm_campaign=biz": { f: 0, c: 0, p: 0, note: "12-28 장전 판단: 미코, 한 해 수주를 모은 숫자라 새 계약은 아님" },
 };
