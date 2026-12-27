@@ -45,10 +45,11 @@ describe("화면 값·기록", () => {
 
 describe("키움 메인, 한투 예비", () => {
   const f = (d) => ({ days: [{ d }] });
-  test("같은 날이면 키움, 한투가 더 새로우면 한투", () => {
+  test("하루 늦은 건 키움 그대로(한투는 정규장 기준), 이틀 넘게 늦으면 한투", () => {
     const k = f("2026-12-24"), h = f("2026-12-24");
-    assert.equal(pickSource(k, h), k.days); assert.deepEqual(pickSource(f("2026-12-23"), h), h.days);
-    assert.deepEqual(pickSource(null, h), h.days); assert.equal(pickSource(null, null), null);
+    const h2 = { days: [{ d: "2026-12-24" }, { d: "2026-12-28" }] };
+    assert.equal(pickSource(k, h), k); const y = f("2026-12-23"); assert.equal(pickSource(y, h), y); assert.equal(pickSource(f("2026-12-23"), h2), h2);
+    assert.equal(pickSource(null, h), h); assert.equal(pickSource(null, null), null);
   });
   test("키움 서버(파이썬) 셈법이 여기와 같음", () => {
     let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;

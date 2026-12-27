@@ -337,7 +337,7 @@ try { filter = JSON.parse(await readFile(oldPath, "utf8")).filter || null; } cat
 // 마켓 브레드스(12-26 사용자): 20일선 위 종목 비율. 키움 서버가 장마감 뒤 하루 한 번 씀, 한투는 예비. 못 받으면 이전 값
 let breadth = null;
 try { breadth = JSON.parse(await readFile(oldPath, "utf8")).breadth || null; } catch {}
-try { breadth = forScreen(pickSource(...await Promise.all(["breadth/latest.json", "breadth/kis-latest.json"].map((p) => mdJson(p, "donsan-market").catch(() => null))))) || breadth; } catch (e) { console.warn(`[실패] 브레드스: ${e.message}`); }
+try { const src = pickSource(...await Promise.all(["breadth/latest.json", "breadth/kis-latest.json"].map((p) => mdJson(p, "donsan-market").catch(() => null)))), b = forScreen(src?.days); if (b) breadth = { ...b, ...(src.source === "kiwoom" ? { nx: 1 } : {}) }; } catch (e) { console.warn(`[실패] 브레드스: ${e.message}`); }
 
 // 전일 미장: 강했던 섹터 3개 + 특징 종목 5개 (tools/usmarket.mjs, 미국 장 마감 뒤 30분마다 다시 계산)
 let us = null;
