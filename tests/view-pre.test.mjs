@@ -1,7 +1,7 @@
 // 장전 조회순위 등락률(app.js nxtTraded·fillPreRates): NXT에서 거래된 보합은 0.0%, NXT 미거래 종목은 '–'(null) 또는 KRX 예상체결
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { pickFns } from "./_helpers.mjs";
+import { pickFns, read } from "./_helpers.mjs";
 
 const { nxtTraded, fillPreRates, viewPx, viewAmts, openRates } = pickFns("app.js", ["nxtTraded", "fillPreRates", "viewPx", "viewAmts", "openRates"]);
 const run = (row, { snaps = [], all = snaps, ex = [] } = {}) => {
@@ -29,6 +29,13 @@ describe("장전 조회순위 등락률", () => {
     assert.equal(run({ rate: 0 }, { snaps, ex: [["A", 2.5]] }), 2.5);
     assert.equal(run({ rate: null }, { snaps, ex: [["A", 0]] }), 0);
   });
+  test("예상체결로 채운 값만 '예상' 표시가 붙음 (12-28 사용자 \"엔키 프리장 안되는데 왜 플러스1이냐\")", () => {
+    const go = (rate, snaps, ex) => { const rows = [{ code: "A", name: "가", rate }]; fillPreRates(rows, snaps, nxtTraded(snaps), new Map(ex)); return [rows[0].rate, !!rows[0].est]; };
+    assert.deepEqual(go(0, [kw("08:50", 0)], [["A", 1.09]]), [1.09, true]);
+    assert.deepEqual(go(1.5, [kw("08:50", 1.5)], [["A", 1.09]]), [1.5, false]);
+    assert.deepEqual(go(0, [kw("08:50", 0)], []), [null, false]);
+  });
+  test("예상 등락률은 테마 카드 자료(VR_NOW)로 안 넘어감", () => assert.match(read("app.js"), /VR_NOW = \{[^\n]*rate: x\.est \? null : x\.rate/));
   test("08:00 전(스냅샷 없음)은 0 → null", () => assert.equal(run({ rate: 0 }), null));
   test("등락률이 있으면 그대로", () => assert.equal(run({ rate: 4.7 }, { snaps: [kw("08:10", 1)] }), 4.7));
   test("채움 종목의 0은 최근 스냅샷 값으로", () => {

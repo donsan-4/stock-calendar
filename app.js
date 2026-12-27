@@ -1808,7 +1808,8 @@ function liftTitles(root) {
     })));
     for (const x of rows) {
       if (x.rate || (x.rate === 0 && !x.fill && traded.has(x.code))) continue; // 채움 종목(fill)의 0은 옛 순위 값일 수 있어 최근 값으로
-      x.rate = recent.get(x.code) ?? ex.get(x.code) ?? null;
+      x.rate = recent.get(x.code) ?? null;
+      if (x.rate == null && ex.has(x.code)) { x.rate = ex.get(x.code); x.est = 1; } // 예상 값: 아직 거래된 게 아니라 '예상'으로 따로 표시, 테마 카드엔 안 씀(12-28 사용자 "엔키 프리장 안되는데 왜 플러스1이냐")
     }
   }
   // 9시 직후 조회순위 등락률(12-24 09:01 사용자 "시세 왜빨리안되냐"): 키움 09:00 순위(9시 0~4초에 받음)는 NXT 미거래 종목이 아직 0.0이고, 9시 직후엔 키움이 1분씩 건너뛰기도 함
@@ -1912,12 +1913,13 @@ function liftTitles(root) {
     const live = today && !offFile && (flowLive() || viewLive());
     const d = parse(vDate);
     if (vrPick && !color.has(vrPick)) vrPick = null;
-    const rt = (r) => r == null ? `<span class="vr-r amt">–</span>` : `<span class="vr-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(1)}%</span>`;
+    const est = (t) => `<span class="vr-r amt est"><i>예상</i>${t}</span>`; // 9시 동시호가 예상체결: 회색 + '예상'
+    const rt = (r, e) => e ? est(`${r > 0 ? "+" : ""}${(+r).toFixed(1)}%`) : r == null ? `<span class="vr-r amt">–</span>` : `<span class="vr-r${r < 0 ? " neg" : ""}">${r > 0 ? "+" : ""}${(+r).toFixed(1)}%</span>`;
     const am = (a) => `<span class="vr-r amt">${a == null ? "–" : a >= 10000 ? `${(a / 10000).toFixed(1)}조` : `${Math.round(a).toLocaleString()}억`}</span>`;
-    const pr = (x) => x.px == null ? `<span class="vr-r amt">–</span>` : `<span class="vr-r px${early ? " amt" : x.rate < 0 ? " neg" : ""}">${x.px.toLocaleString()}</span>`;
+    const pr = (x) => x.est && x.px != null ? est(x.px.toLocaleString()) : x.px == null ? `<span class="vr-r amt">–</span>` : `<span class="vr-r px${early ? " amt" : x.rate < 0 ? " neg" : ""}">${x.px.toLocaleString()}</span>`;
     const cell = (x, i) => {
       const c = color.get(x.th);
-      return `<li class="${c ? "on" : ""}${vrPick && x.th !== vrPick ? " dim" : ""}${num === 2 && x.px >= 1e6 && x.name.length >= 7 ? " lp" : ""}"${c ? ` style="--vc:${c}"` : ""} title="${esc(x.th || "미분류")}"${x.name.length >= 6 ? ` data-long="${x.name.length >= 9 ? 3 : x.name.length >= 7 ? 2 : 1}"` : ""}><span class="vr-n">${i + 1}</span>${stockA(x, "vr-stk")}${num === 2 ? pr(x) : num === 1 ? am(x.amt) : rt(x.rate)}</li>`;
+      return `<li class="${c ? "on" : ""}${vrPick && x.th !== vrPick ? " dim" : ""}${num === 2 && ((x.px >= 1e6 && x.name.length >= 7) || (x.est && x.name.length >= 6)) ? " lp" : ""}"${c ? ` style="--vc:${c}"` : ""} title="${esc(x.th || "미분류")}"${x.name.length >= 6 ? ` data-long="${x.name.length >= 9 ? 3 : x.name.length >= 7 ? 2 : 1}"` : ""}><span class="vr-n">${i + 1}</span>${stockA(x, "vr-stk")}${num === 2 ? pr(x) : num === 1 ? am(x.amt) : rt(x.rate, x.est)}</li>`;
     };
     const etcN = rows.length - [...color.keys()].reduce((a, t) => a + cnt.get(t), 0);
     // 막대 아래 범례 = 테두리 없는 글자 한 줄(누르면 그 테마만 진하게)
@@ -1931,7 +1933,7 @@ function liftTitles(root) {
       + `<div class="vr-foot"><div class="vr-bar" aria-hidden="true">${bar}</div><div class="vr-lg">${legend}</div></div></div>`; // 12-07 사용자: 색 막대·범례는 목록 아래로, 범례는 잘리지 않게 줄바꿈 // 제목은 카드 밖(12-07 사용자 "카드 밖으로 제목 빼야지")
     box.hidden = false;
     // 실시간 주도테마의 '관심은 많은데 돈은 작은 테마' 줄이 같은 순위·테마를 씀(12-08 사용자 "조회순위엔 화장품 5개인데 레이더엔 없다")
-    window.VR_NOW = { date: vDate, t: snap.t, rows: rows.map((x) => ({ code: x.code, name: x.name, rate: x.rate, amt: x.amt, th: x.th })) };
+    window.VR_NOW = { date: vDate, t: snap.t, rows: rows.map((x) => ({ code: x.code, name: x.name, rate: x.est ? null : x.rate, amt: x.amt, th: x.th })) }; // 예상체결 등락률은 카드로 안 넘김(거래 없음 = null)
     window.dispatchEvent(new Event("vr-data"));
   }
   window.renderViewRank = renderViewRank;
