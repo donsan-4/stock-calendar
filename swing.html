@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>돈냄새 스윙 · 돈산 국장노트</title>
+  <!-- 12-27 사용자 "테마 단위로 갑자기 돈좀 들어온거 트래킹", "지금 있는 탭들에 붙이기보다 스윙하는 사람들을 위한 힌트": 따로 있는 화면. 검색 X, 메인 링크 X -->
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#f3f4f1" />
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="styles.css?v=20261210-c1" />
+  <link rel="stylesheet" href="swing.css?v=20261227b" />
+  <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body class="trend-page swing-page">
+  <header class="masthead">
+    <div class="mast-inner">
+      <div class="mast-top">
+        <a class="sub-back" href="./" aria-label="돈산 국장노트로 돌아가기" title="돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+        <a class="brand" href="./" title="돌아가기">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /><path class="won" d="M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8" /><path class="won" d="M40.8 43.4H50.8" /></svg>
+          </span>
+          <div class="brand-text">
+            <span class="eyebrow">Donsan · K-Market Note</span>
+            <h1><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><span class="bt-sub">국장노트</span></h1>
+          </div>
+        </a>
+        <div class="mast-tools">
+          <button class="theme-btn" id="themeBtn" aria-label="다크 모드 전환" title="라이트/다크 전환">
+            <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+            <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap sw-wrap">
+    <div class="sw-head"><h2>돈냄새 스윙</h2><span id="swDay" class="sw-sub"></span></div>
+    <p class="sw-lead">며칠째 돈이 모이는 테마와 앞일정이에요.</p>
+    <p class="sw-key"><i class="hit"></i>돈 들어오며 오른 날<i class="dn"></i>돈은 늘었는데 내린 날<i class="base"></i>평소</p>
+    <p id="swMsg" class="sw-msg">불러오는 중이에요.</p>
+    <div id="swHot" class="sw-list"></div>
+    <details id="swMore" class="sw-more" hidden><summary>나머지 테마 <span id="swMoreN"></span></summary><div id="swRest" class="sw-list"></div></details>
+    <p id="swRule" class="sw-note" hidden>평소 = 앞 20거래일 평균 거래대금(KRX+NXT). 1.5배 넘게 늘고, 시장 전체보다도 많이 늘고, 종목 셋 이상이 함께 늘면서 오른 날을 빨갛게 칠했어요. 테마 거래대금 1,000억 이상만 봐요. 돈이 들어왔다고 더 오른다는 뜻은 아니에요. 매매 권유가 아닌 참고용이에요.</p>
+  </main>
+  <script src="data/relay-config.js"></script>
+  <script src="relay.js?v=20261223-pce"></script>
+  <script src="data/theme-ahead.js?v=20261227b"></script>
+  <script src="swing.js?v=20261227b"></script>
+  <script src="version-watch.js?v=20261222-fix"></script>
+</body>
+</html>

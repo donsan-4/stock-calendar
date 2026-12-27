@@ -1,0 +1,30 @@
+/* 돈냄새 스윙(swing.html). 빨강은 돈 들어온 날에만 */
+.swing-page { font-variant-numeric: tabular-nums; }
+.sw-wrap { max-width: 560px; margin: 0 auto; padding: 14px 14px 40px; }
+.sw-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sw-head h2 { font-size: 24px; font-weight: 800; letter-spacing: -.8px; margin: 0; }
+.sw-sub { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.sw-lead { margin: 4px 0 0; font-size: 14px; color: var(--text-2); }
+.sw-key { display: flex; flex-wrap: wrap; align-items: center; margin: 12px 0 8px; font-size: 12px; color: var(--muted); }
+.sw-key i { width: 8px; height: 8px; border-radius: 2px; margin: 0 5px 0 12px; } .sw-key i:first-child { margin-left: 0; }
+.sw-key .hit, .sw-bars .hit { background: var(--up); } .sw-key .dn, .sw-bars .dn { background: var(--down); }
+.sw-key .base { width: 14px; height: 0; border-top: 1px dashed var(--muted); border-radius: 0; }
+.sw-msg { font-size: 14px; color: var(--muted); padding: 18px 0; margin: 0; }
+.sw-list { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow-sm); overflow: hidden; }
+.sw-row + .sw-row { border-top: 1px solid var(--line); }
+.sw-row summary { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 12px; align-items: center; padding: 11px 14px; cursor: pointer; list-style: none; }
+.sw-row summary::-webkit-details-marker { display: none; }
+.sw-nm { font-size: 16px; font-weight: 700; letter-spacing: -.3px; word-break: keep-all; }
+.sw-cnt { margin-left: 6px; font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.sw-x { font-size: 13.5px; color: var(--text-2); margin-top: 1px; } .sw-x b { font-weight: 700; } .sw-x .hot { color: var(--up); }
+.sw-bars { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 44px; }
+.sw-bars::after { content: ""; position: absolute; left: 0; right: 0; bottom: 25%; border-top: 1px dashed var(--muted); opacity: .6; } /* 평소 = 1배 = 4배의 25% */
+.sw-bars i { flex: 1; min-width: 0; background: var(--line-strong); border-radius: 1.5px 1.5px 0 0; }
+.sw-st { padding: 0 14px 12px; } .sw-st p { margin: 0 0 4px; }
+.sw-s { display: grid; grid-template-columns: minmax(0, 1fr) 56px 70px 58px; gap: 6px; padding: 6px 0; font-size: 14px; color: var(--text); text-decoration: none; border-top: 1px solid var(--line); }
+.sw-s span:not(.nm) { text-align: right; } .sw-s .x, .sw-s .am { color: var(--muted); } .sw-s .x.on { color: var(--text); font-weight: 700; }
+.sw-s .up { color: var(--up); } .sw-s .down { color: var(--down); }
+.sw-more { margin-top: 16px; } .sw-more > summary { padding: 8px 2px; font-size: 14px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.sw-note { margin: 16px 2px 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.sw-ah { display: block; font-size: 13px; line-height: 1.45; color: var(--text-2); word-break: keep-all; overflow-wrap: anywhere; } .sw-ah b { font-weight: 700; color: var(--text); }
+.sw-row summary .sw-ah { grid-column: 1 / -1; margin-top: -6px; } .sw-st .sw-ah { margin-bottom: 6px; } .sw-st a.sw-ah { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
