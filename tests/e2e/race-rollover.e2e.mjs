@@ -139,7 +139,7 @@ describe("실시간 주도주: 경기 전에 연 화면", () => {
   test("12-22: 시작 안내는 08:00, 첫 자료가 오면 입장 종목이 없어도 오늘 화면(지난 결과 숨김), 08:00 값부터 바로 기록", async () => {
     const { ctx, page, errors } = await open("race.html");
     const msg = () => page.evaluate(() => document.getElementById("rcEmpty").textContent);
-    assert.match(await msg(), /08:00\(NXT 프리\)에 시작/);
+    assert.match(await msg(), /08:00\(NXT 프리\)부터 나와요/);
     assert.equal(await page.evaluate(() => document.getElementById("rcEnd").hidden), false);
     const pre = (snaps) => page.evaluate((p) => { window.__MD["intraday/kis-pre.json"] = p; }, { date: DAY, unit: "억", snaps });
     await pre([{ t: "08:00", s: [row(8, 1, 900)] }]);
