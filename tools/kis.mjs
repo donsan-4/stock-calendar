@@ -838,12 +838,12 @@ async function probe() {
 //   2) 사건마다 그날 분봉(한투 주식일별분봉, 최대 1년 보관)으로 14:00까지 대금 → 14시 이후 대금
 //   3) 다음 날 시가·고가·저가·종가(사건일 종가 대비 %) + 지수(코스피·코스닥) 상태
 //   결과는 movers-data backtest/closebet.json (분석은 따로). 시세 조회만, 화면엔 통계만 씀
-async function dailyBars(code, from, to, mrkt = "J") { // J=KRX, NX=넥스트, UN=통합
+async function dailyBars(code, from, to) {
   const out = [];
   let end = to;
   for (let g = 0; g < 4; g++) {
     const j = await get("/uapi/domestic-stock/v1/quotations/inquire-daily-itemchartprice", "FHKST03010100", {
-      FID_COND_MRKT_DIV_CODE: mrkt, FID_INPUT_ISCD: code, FID_INPUT_DATE_1: from, FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: "D", FID_ORG_ADJ_PRC: "0",
+      FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code, FID_INPUT_DATE_1: from, FID_INPUT_DATE_2: end, FID_PERIOD_DIV_CODE: "D", FID_ORG_ADJ_PRC: "0",
     });
     const rows = (j.output2 || []).filter((r) => r.stck_bsop_date && num(r.stck_clpr) > 0);
     out.push(...rows.map((r) => [r.stck_bsop_date, num(r.stck_oprc), num(r.stck_hgpr), num(r.stck_lwpr), num(r.stck_clpr), r1(num(r.acml_tr_pbmn) / 1e8)]));
@@ -1190,34 +1190,11 @@ async function warnbars() {
   console.log(`투경 후보용 종가 ${Object.keys(s).length}종목, 실패 ${fail}, 마지막 날 ${asOf}`);
   return { asOf, idx, s };
 }
-// ── 마켓 브레드스(12-26 사용자): 20일선 위 종목 비율, 코스피·코스닥 각각 → movers-data breadth/kis-latest.json (이게 메인, 키움 서버 donsan_breadth.py 는 예비. 계산은 tools/breadth.mjs) ──
+// ── 마켓 브레드스(12-26 사용자): 20일선 위 종목 비율, 코스피·코스닥 각각 → movers-data breadth/kis-latest.json (키움 서버 donsan_breadth.py 가 메인, 이건 예비. 계산은 tools/breadth.mjs) ──
 //   평소: 어제까지 종가(warn/bars.json, 19:45에 받아 둔 것) + 오늘 정규장 종가(15:45~16:00). 16시 뒤에 처음 돌면 시간외 값이 조금 섞이고, 다음 거래일에 바로잡힘
 //   'YYYYMMDD'(시작일)를 주면 일봉으로 그날부터 지난날 채우기(약 6분)
 const BREADTH = "breadth/kis-latest.json";
-// 비교만(기록 안 함): 20일선 위 종목을 정규장 종가 / 통합 일봉 / 넥스트 마감가(넥스트에서 거래된 날만, 나머지는 정규장)로 각각 셈 — 12-27 사용자 "nxt장 기준으로 해야 되지 않나"
-async function breadthNxt(from) {
-  const today = kDay().replace(/-/g, ""), to = ymd8(new Date(Date.parse(dash(today) + "T00:00:00Z") - 864e5)), pre = ymd8(new Date(Date.parse(dash(from) + "T00:00:00Z") - 45 * 864e5));
-  const all = (await masterCached()).filter((x) => isCommon(x.code)), got = {};
-  for (const m of ["J", "NX", "UN"]) {
-    let todo = all; got[m] = {};
-    for (let t = 0; t < 4 && todo.length; t++) {
-      const miss = [];
-      await pool(todo, 8, async (x) => { try { got[m][x.code] = (await dailyBars(x.code, pre, to, m)).map((r) => [r[0], r[4], r[5]]); } catch { miss.push(x); } });
-      todo = miss;
-    }
-    console.log(`${m}: 받은 종목 ${Object.values(got[m]).filter((b) => b.length).length}, 실패 ${todo.length}`);
-  }
-  for (const c of ["005930", "000660", "034020", "247540"]) console.log(c, ["J", "NX", "UN"].map((m) => `${m} ${(got[m][c] || []).slice(-4).map((r) => `${r[0].slice(4)}:${r[1]}(${r[2]}억)`).join(" ")}`).join(" | "));
-  const mix = (c) => { const n = new Map((got.NX[c] || []).filter((r) => r[2] > 0).map((r) => [r[0], r[1]])); return (got.J[c] || []).map((r) => [r[0], n.get(r[0]) ?? r[1]]); };
-  const make = (f) => breadthDays(all.map((x) => ({ market: x.market, bars: f(x.code) || [] })));
-  const res = { 정규장: make((c) => got.J[c]?.map((r) => [r[0], r[1]])), 통합일봉: make((c) => got.UN[c]?.map((r) => [r[0], r[1]])), 넥스트마감: make(mix) };
-  const p = (x) => (x[0] / x[1] * 100).toFixed(1);
-  for (const { d } of res.정규장.filter((x) => x.d >= dash(from))) console.log(`${d} ` + Object.entries(res).map(([k, v]) => { const x = v.find((y) => y.d === d); return x ? `${k} ${p(x.kospi)}(${x.kospi.join("/")}) ${p(x.kosdaq)}(${x.kosdaq.join("/")})` : `${k} 없음`; }).join(" · "));
-  const last = res.정규장.at(-1).d.replace(/-/g, "");
-  console.log(`${last} 넥스트에서 거래된 종목 ${all.filter((x) => got.NX[x.code]?.some((r) => r[0] === last && r[2] > 0)).length}/${all.length}`);
-}
 async function breadth(arg = "") {
-  if (/^nxt\d{8}$/.test(arg.trim())) return breadthNxt(arg.trim().slice(3));
   const day = kDay(), today = day.replace(/-/g, ""), fill = arg.trim();
   if (fill && !/^\d{8}$/.test(fill)) throw new Error("breadth: 시작일(YYYYMMDD) 필요");
   const bars = async (from, to) => { // 전 종목 일봉 → { 코드: [시장, [[날짜8, 종가]]] }

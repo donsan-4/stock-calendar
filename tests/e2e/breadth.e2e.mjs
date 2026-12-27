@@ -9,7 +9,7 @@ let S, browser;
 before(async () => { S = serve(); browser = await chromium.launch(); });
 after(async () => { await browser?.close(); S?.close(); });
 
-const B = { d: "2026-12-24", kospi: { p: 72.6, up: 568, n: 782, chg: -3.7 }, kosdaq: { p: 46.5, up: 786, n: 1691, chg: 6.4 } };
+const B = { d: "2026-12-24", nx: 1, kospi: { p: 72.6, up: 568, n: 782, chg: -3.7 }, kosdaq: { p: 46.5, up: 786, n: 1691, chg: 6.4 } };
 async function open(width, breadth) {
   const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: "ko-KR", timezoneId: "Asia/Seoul", deviceScaleFactor: process.env.SHOT ? 2 : 1, colorScheme: process.env.DARK ? "dark" : "light" });
   const page = await ctx.newPage(), errors = [];
@@ -37,7 +37,7 @@ for (const w of [390, 360, 320]) test(`폭 ${w}: 시장 필터 아래에 뜨고 
     return { hit: lab > val + 0.5, t: el.innerText.replace(/\s+/g, " "), prev: el.previousElementSibling?.innerText || "", over: [...el.querySelectorAll("*")].some((e) => e.getBoundingClientRect().right > box.right + 0.5), neg: [...el.querySelectorAll(".neg")].map((e) => e.innerText) };
   });
   if (process.env.SHOT) await page.locator("#brief .mx").screenshot({ path: `${process.env.SHOT}/${w}.png` });
-  assert.match(r.t, /20일선 위 종목.*코스피 73%\s*▼4\s*568개.*코스닥 47%\s*▲6\s*786개/);
+  assert.match(r.t, /20일선 위 종목.*코스피 73%\s*▼4\s*568개.*코스닥 47%\s*▲6\s*786개.*넥장 종가/);
   assert.match(r.prev, /시장 필터/);
   assert.equal(r.over, false, "칸 밖으로 넘침");
   assert.equal(r.hit, false, "라벨과 값이 겹침");

@@ -1494,7 +1494,7 @@ function liftTitles(root) {
       const B = window.MARKET_DATA?.breadth;
       if (B?.kospi?.p == null || B?.kosdaq?.p == null) return "";
       const it = (k, nm) => { const b = B[k], c = Math.round(b.chg ?? 0); return `<span class="rk-i${b.p < 50 ? " neg" : ""}" title="${nm} 보통주 ${b.n.toLocaleString()}종목 중 ${b.up.toLocaleString()}종목이 20일선 위${b.chg != null ? ` · 전 거래일보다 ${b.chg > 0 ? "+" : ""}${b.chg}%p` : ""}">${nm} <b>${Math.round(b.p)}%</b>${c ? `<small class="rk-d">${c > 0 ? "▲" : "▼"}${Math.abs(c)}</small>` : ""}<small class="rk-d rk-n">${b.up.toLocaleString()}개</small></span>`; };
-      return `<span class="rk">${it("kospi", "코스피")}${it("kosdaq", "코스닥")}<small class="rk-dt">${fmtD(B.d)} 종가, 전일 대비</small></span>`;
+      return `<span class="rk">${it("kospi", "코스피")}${it("kosdaq", "코스닥")}<small class="rk-dt">${fmtD(B.d)} ${B.nx ? "넥장 " : ""}종가, 전일 대비</small></span>`;
     })();
     let money = "";
     if (mo || dir.length || mood || fng || risk || wide) {

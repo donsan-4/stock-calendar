@@ -1,7 +1,7 @@
 // 마켓 브레드스(12-26 사용자 "전체 종목이 20일선 위에 있는 게 몇 개인지, 코스피 코스닥 각각") — 1분시황 '시장 필터' 줄
-//  20일선 위 종목 비율 = 종가가 최근 20거래일 종가 평균보다 높은 종목 수 ÷ 센 종목 수. KRX 정규장 종가 기준
+//  20일선 위 종목 비율 = 종가가 최근 20거래일 종가 평균보다 높은 종목 수 ÷ 센 종목 수. 키움은 넥장까지 끝난 종가(오늘 값도 20일선도), 한투 예비는 정규장 종가
 //  대상: 보통주만(우선주·스팩·리츠·ETF 제외). 상장 20거래일이 안 된 종목과 20일 내내 값이 같은 종목(거래정지)은 뺌
-//  tools/kis.mjs breadth 가 메인 → movers-data breadth/kis-latest.json, 키움 서버(donsan_breadth.py)가 예비 → breadth/latest.json. 하루 한 번 → market.mjs 가 최근 이틀만 market.json 에 넣음
+//  키움 서버(donsan_breadth.py)가 메인 → movers-data breadth/latest.json, tools/kis.mjs breadth 가 예비 → breadth/kis-latest.json. 하루 한 번 → market.mjs 가 최근 이틀만 market.json 에 넣음
 export const MA = 20, KEEP = 250;
 export const isCommon = (code) => /0$/.test(code);
 
@@ -38,9 +38,9 @@ export function breadthDays(list) {
 export const mergeDays = (old, fresh) => [...new Map([...(old || []), ...fresh].map((x) => [x.d, x])).values()].sort((a, b) => a.d.localeCompare(b.d)).slice(-KEEP);
 
 const pct = ([up, n]) => (n ? Math.round((up / n) * 1000) / 10 : null);
-// 한투가 메인, 한투가 그날 것을 못 냈을 때만 키움. 여기만 거꾸로인 까닭(12-27 확인): 키움 일봉은 지난날 종가가 정규장 뒤 거래까지 들어간 값
-//  (12-23 삼성전자 정규장 180,800원, 키움 일봉 약 182,300원)이라 12-24 비율이 코스피 69.4%, 코스닥 54.5%로 낮게 나옴(정규장 종가로는 71.4%, 57.0%)
-export const pickSource = (kw, kis) => ((kw?.days?.at(-1)?.d || "") > (kis?.days?.at(-1)?.d || "") ? kw : kis)?.days || null;
+// 키움이 메인(넥장까지 끝난 20시 종가, 12-27 사용자 "nxt장 기준으로 해야 되지 않나"). 한투는 15:45에 정규장 종가로 셈이라 기준이 달라 같은 날 저녁엔 안 씀
+//  → 키움이 이틀 넘게 못 냈을 때만 한투
+export const pickSource = (kw, kis) => { const k = kw?.days?.at(-1)?.d || ""; return (!k || (kis?.days || []).filter((x) => x.d > k).length >= 2 ? kis : kw) || null; };
 
 // 화면용: { d, kospi: { p, up, n, chg }, kosdaq: … } — chg = 전 거래일보다 몇 %p
 export function forScreen(days) {
