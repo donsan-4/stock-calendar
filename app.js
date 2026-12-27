@@ -606,7 +606,7 @@
     "Trade Balance": "무역수지", "Federal Budget Balance": "재정수지", "Import Prices m/m": "수입물가", "Employment Cost Index q/q": "고용비용지수", "Prelim Nonfarm Productivity q/q": "노동생산성(예비)", "Prelim Unit Labor Costs q/q": "단위노동비용(예비)" };
   const EC_FAM = [["CPI", /\bCPI\b/, /CPI|소비자물가/, 1], ["PPI", /\bPPI\b/, /PPI|생산자물가/], ["고용보고서", /Non-Farm Employment Change|^Unemployment Rate|Average Hourly/, /고용보고서|비농업|실업률/, 1], ["PCE", /PCE|Personal (Income|Spending)/, /PCE|개인소득|개인소비/, 1],
     ["신규 실업수당 청구", /Unemployment Claims/, /실업수당/], ["소매판매", /Retail Sales/, /소매판매/], ["GDP", /GDP/, /GDP|국내총생산/], ["ISM 제조업", /ISM Manufacturing/, /ISM.*제조업/], ["ISM 서비스업", /ISM Services/, /ISM.*(서비스|비제조)/],
-    ["FOMC", /FOMC|Federal Funds Rate/, /FOMC|기준금리/, 1], ["JOLTS", /JOLTS/, /JOLTS|구인/], ["미시간대 소비자심리", /UoM/, /미시간/]];
+    ["FOMC", /FOMC|Federal Funds Rate/, /FOMC|^美.*기준금리/, 1], ["JOLTS", /JOLTS/, /JOLTS|구인/], ["미시간대 소비자심리", /UoM/, /미시간/]];
   const ecNum = (s) => { const m = String(s || "").replace(/,/g, "").match(/-?\d+(\.\d+)?/); if (!m) return null; let v = +m[0]; if (/K$/i.test(s)) v *= 1e3; else if (/M$/i.test(s)) v *= 1e6; else if (/B$/i.test(s)) v *= 1e9; return v; };
   // 12-11 사용자 "근원 CPI 전월비, CPI 전월비 중복, 깔끔하게": 표 한 개(머리 실제·예상·이전 한 번), 줄 이름에서 일정 제목에 있는 지표 이름(CPI 등)은 뺌
   // 12-15 사용자 "PPI 아래에 구성 항목을 넣어줘, 근원이랑 등등 사람들이 좀 공부할 수 있게 i 해가지고": 표 아래 ⓘ 누르면 펼쳐지는 짧은 공부 노트

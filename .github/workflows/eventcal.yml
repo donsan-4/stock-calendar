@@ -1,0 +1,19 @@
+# 주요일정 공식 달력 대조: 美 노동통계국, 경제분석국 달력을 받아 tools/eventcal/official.json 날짜와 다른 것을 로그에 남김(고치지는 않음)
+# PR(일정 도구 고칠 때)과 수동 실행에서만 돎. 비밀값 안 씀
+name: 주요일정 공식 달력 대조
+on:
+  pull_request:
+    paths: ["tools/eventcal.mjs", "tools/eventcal/**", ".github/workflows/eventcal.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/eventcal.mjs check
