@@ -254,7 +254,7 @@
     else tE.classList.remove("on");
     // 경기 기록
     const evs = SIM.events.slice().reverse(), n = showAllLog ? evs.length : 4;
-    $("rcLog").innerHTML = (evs.slice(0, n).map((e) => `<div class="ev"><span class="tm">${fmtT(e.m)}</span>${e.t}</div>`).join("") || `<div class="ev" style="color:var(--muted)">${fmtT(D.st < 540 ? START : D.go)} 경기 시작</div>`)
+    $("rcLog").innerHTML = (evs.slice(0, n).map((e) => `<div class="ev"><span class="tm">${fmtT(e.m)}</span>${e.t}</div>`).join("") || `<div class="ev" style="color:var(--muted)">${fmtT(D.st < 540 ? START : D.go)} 시작</div>`)
       + (evs.length > 4 && !playing ? `<button type="button" class="more" id="rcMore">${showAllLog ? "접기" : `전체 ${evs.length}개 보기`}</button>` : "");
     // 경기 결과: 지난 날짜거나 20:00 지난 오늘, 다시보기는 끝에 도착했을 때
     const lastM = S.length ? S[S.length - 1].m : START;
@@ -277,7 +277,7 @@
     const g = {}; live.filter((x) => x.r >= ENTER_H).forEach((x) => { const t = TH(x.c) || "개별"; g[t] = (g[t] || 0) + x.a; });
     const ar = Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 4), tot = ar.reduce((s, a) => s + a[1], 0) || 1;
     const nn = [...D.isNew].map((c) => esc(D.names[c]));
-    return `<h4>${dLabel(D.date)} 마감 (NXT 20:00 포함)</h4><div class="h">오늘의 경기 결과</div>`
+    return `<h4>${dLabel(D.date)} 마감 (NXT 20:00 포함)</h4><div class="h">오늘의 순위 결과</div>`
       + live.slice(0, 3).map((x, i) => `<div class="row" style="border-left:5px solid ${tcol(x.c)}"><div><div class="rk">${i + 1}등${TH(x.c) ? " · " + esc(TH(x.c)) : ""}</div><div class="n">${x.r >= 29.5 ? '<span class="up">상</span>' : ""}${esc(D.names[x.c])}</div><div style="margin-top:4px">${badge(x.c, x.a, SIM.m)}</div></div><div class="m"><em${x.r < 0 ? ' class="dn"' : ""}>${sg(x.r)}</em><br>${fmtA(x.a)}</div></div>`).join("")
       + (ar.length ? `<div class="tm">오늘 돈이 간 테마</div><div class="tb">${ar.map((a) => `<i style="width:${(a[1] / tot) * 100}%;background:${TC[a[0]] || "#c4c7cc"}"></i>`).join("")}</div><div class="tl">${ar.map((a) => `<span style="color:${TC[a[0]] || "#c4c7cc"}">■</span> <b>${esc(a[0])}</b> ${fmtA(a[1])}`).join("&nbsp;&nbsp;")}</div>` : "")
       + `<div class="note">20%+2,000억 돌파 순서: ${conf.map((c) => esc(D.names[c]) + " " + fmtT(st[c].cm)).join(", ") || "없음"}${nn.length ? "<br>" + nn.join(", ") + eunNeun(D.names[[...D.isNew].pop()]) + " 상장 첫날이라 순위에서 뺌" : ""}</div>`;
@@ -350,7 +350,7 @@
   function waitNote() {
     if (!D?.wait) return;
     $("rcEmpty").hidden = false;
-    $("rcEmpty").textContent = nowM() < START ? "오늘 경기는 08:00(NXT 프리)에 시작해요." : "오늘 시세를 기다리는 중이에요. 들어오면 바로 보여 드려요.";
+    $("rcEmpty").textContent = nowM() < START ? "오늘 순위는 08:00(NXT 프리)부터 나와요." : "오늘 시세를 기다리는 중이에요. 들어오면 바로 보여 드려요.";
   }
   async function open(d, keepM) {
     stop(); liveDay = d === kDay();
@@ -362,7 +362,7 @@
     bare(false);
     if (!ok) {
       // 오늘 07:55 전·휴장: 마지막 경기 결과를 보여 줌
-      if (d === kDay()) { let p = null; for (const x of DAYS.filter((y) => y < d).slice(0, 5)) if (await loadDay(x)) { p = x; break; } if (!trk.isConnected) return; if (p) { cur = p; sel.value = p; $("rcEmpty").hidden = false; $("rcEmpty").textContent = isOpenDay(d) ? "오늘 경기는 08:00(NXT 프리)에 시작해요. 아래는 지난 경기예요." : "오늘은 장이 쉬는 날이에요. 아래는 지난 경기예요."; } else { cur = null; bare(true); $("rcEmpty").textContent = "시세를 다시 받는 중이에요. 이어지면 바로 보여 드려요."; return; } }
+      if (d === kDay()) { let p = null; for (const x of DAYS.filter((y) => y < d).slice(0, 5)) if (await loadDay(x)) { p = x; break; } if (!trk.isConnected) return; if (p) { cur = p; sel.value = p; $("rcEmpty").hidden = false; $("rcEmpty").textContent = isOpenDay(d) ? "오늘 순위는 08:00(NXT 프리)부터 나와요. 아래는 지난 거래일 순위예요." : "오늘은 장이 쉬는 날이에요. 아래는 지난 거래일 순위예요."; } else { cur = null; bare(true); $("rcEmpty").textContent = "시세를 다시 받는 중이에요. 이어지면 바로 보여 드려요."; return; } }
       else { bare(true); $("rcEmpty").textContent = "이 날은 자료가 없어요."; return; }
     } else { cur = d; waitNote(); }
     resetLanes(); drawLines();

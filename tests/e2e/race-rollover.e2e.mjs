@@ -71,11 +71,11 @@ describe("실시간 주도주: 경기 전에 연 화면", () => {
     const tx = (id) => page.evaluate((i) => document.getElementById(i).innerText, id);
     await page.clock.runFor(3 * 60000); await page.waitForTimeout(500); // 07:53
     let s = await state(page);
-    assert.equal(s.d, PREV); assert.equal(s.clk, "10:00"); assert.match(await tx("rcEmpty"), /아래는 지난 경기/);
+    assert.equal(s.d, PREV); assert.equal(s.clk, "10:00"); assert.match(await tx("rcEmpty"), /아래는 지난 거래일 순위/);
     await page.clock.runFor(3 * 60000); await page.waitForTimeout(800); // 07:56
     s = await state(page);
     assert.equal(s.d, DAY, "07:55가 지났는데 지난 경기 그대로"); assert.match(s.clk, /^07:5[5-9]$/);
-    assert.match(await tx("rcEmpty"), /^오늘 경기는 08:00\(NXT 프리\)에 시작해요\.$/);
+    assert.match(await tx("rcEmpty"), /^오늘 순위는 08:00\(NXT 프리\)부터 나와요\.$/);
     assert.match(await tx("rcA"), /대기 중/); assert.match(await tx("rcB"), /대기 중/);
     assert.doesNotMatch(await page.evaluate(() => document.querySelector(".rc-wrap").innerText), /가짜종목/, "지난 경기 종목이 남아 있음");
     assert.equal(await page.evaluate(() => document.getElementById("rcEnd").hidden), true);
