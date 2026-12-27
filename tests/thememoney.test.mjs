@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 const cwd = new URL("..", import.meta.url).pathname;
 const py = (code, input) => JSON.parse(execFileSync("python3", ["-B", "-c", `import sys, json; sys.path.insert(0, 'server/kiwoom/src'); import donsan_thememoney as T; J = json.load(sys.stdin)\n${code}`], { input: JSON.stringify(input ?? null), cwd, encoding: "utf8" }));
 
@@ -38,4 +39,12 @@ test("테마사전을 읽음: 조선, 원전, 방산이 있고 점선 가지는 
   for (const n of ["조선", "원전", "방산"]) assert.ok(m.get(n).length > 15, n);
   assert.ok(m.get("조선").includes("HD현대중공업")); assert.ok(m.get("우주항공").includes("AP위성")); assert.ok(!m.get("우주항공").includes("한양디지텍"));
   assert.equal(codes["HD현대마린엔진"], "071970"); assert.ok(th.length >= 50);
+});
+test("앞일정(data/theme-ahead.js): 테마 이름이 사전에 있고 칸이 다 참", () => {
+  const load = (f) => { const window = {}; new Function("window", readFileSync(`${cwd}${f}`, "utf8"))(window); return window; };
+  const names = new Set(load("data/themedict.js").THEME_DICT.map((t) => t.n));
+  for (const [n, L] of Object.entries(load("data/theme-ahead.js").THEME_AHEAD)) {
+    assert.ok(names.has(n), n);
+    for (const a of L) { assert.ok(a.w && a.t, n); assert.match(a.end, /^20\d\d-\d\d-\d\d$/); assert.ok(!a.src || a.src.startsWith("https://")); assert.doesNotMatch(a.t, /수혜|기대|유망/); }
+  }
 });
