@@ -1198,9 +1198,14 @@ async function breadth(arg = "") {
   const day = kDay(), today = day.replace(/-/g, ""), fill = arg.trim();
   if (fill && !/^\d{8}$/.test(fill)) throw new Error("breadth: 시작일(YYYYMMDD) 필요");
   const bars = async (from, to) => { // 전 종목 일봉 → { 코드: [시장, [[날짜8, 종가]]] }
-    const all = (await masterCached()).filter((x) => isCommon(x.code)), out = {}; let fail = 0;
-    await pool(all, 8, async (x) => { try { const b = await dailyBars(x.code, from, to); if (b.length) out[x.code] = [x.market, b.map((r) => [r[0], r[4]])]; } catch { fail++; } });
-    if (fail > all.length * 0.1) throw new Error(`일봉 실패 ${fail}/${all.length} — 기록 안 함`);
+    const all = (await masterCached()).filter((x) => isCommon(x.code)), out = {}; let todo = all;
+    for (let t = 0; t < 3 && todo.length; t++) { // 가끔 몇십 종목이 실패함(12-27 코스닥 71종목 빠짐) → 못 받은 것만 두 번 더
+      const miss = [];
+      await pool(todo, 8, async (x) => { try { const b = await dailyBars(x.code, from, to); if (b.length) out[x.code] = [x.market, b.map((r) => [r[0], r[4]])]; } catch { miss.push(x); } });
+      if (miss.length) console.log(`일봉 못 받음 ${miss.length}종목(${t + 1}번째)`);
+      todo = miss;
+    }
+    if (todo.length > all.length * 0.02) throw new Error(`일봉 실패 ${todo.length}/${all.length} — 기록 안 함`);
     return out;
   };
   const back = (d8, n) => ymd8(new Date(Date.parse(dash(d8) + "T00:00:00Z") - n * 864e5));
