@@ -43,12 +43,12 @@ describe("화면 값·기록", () => {
   test("우선주 제외", () => { assert.equal(isCommon("005930"), true); assert.equal(isCommon("005935"), false); assert.equal(isCommon("0015G0"), true); });
 });
 
-describe("키움 메인, 한투 예비", () => {
+describe("한투 메인, 키움 예비", () => {
   const f = (d) => ({ days: [{ d }] });
-  test("같은 날이면 키움, 한투가 더 새로우면 한투", () => {
+  test("같은 날이면 한투, 키움이 더 새로우면 키움", () => {
     const k = f("2026-12-24"), h = f("2026-12-24");
-    assert.equal(pickSource(k, h), k.days); assert.deepEqual(pickSource(f("2026-12-23"), h), h.days);
-    assert.deepEqual(pickSource(null, h), h.days); assert.equal(pickSource(null, null), null);
+    assert.equal(pickSource(k, h), h.days); assert.equal(pickSource(f("2026-12-23"), h), h.days); assert.equal(pickSource(k, f("2026-12-23")), k.days);
+    assert.equal(pickSource(null, h), h.days); assert.equal(pickSource(k, null), k.days); assert.equal(pickSource(null, null), null);
   });
   test("키움 서버(파이썬) 셈법이 여기와 같음", () => {
     let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;

@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
-"""1분시황 '시장 폭': 20일선 위 종목 비율, 코스피·코스닥 각각 (12-26 사용자 "키움으로 되지 않냐", 시세는 키움 메인)
+"""1분시황 '시장 폭': 20일선 위 종목 비율, 코스피·코스닥 각각 (예비. 메인은 한투)
 
 하는 일
   1) 전 종목 목록(ka10099)에서 보통주만 고름 — ETF·ETN·스팩·리츠·우선주 뺌
   2) 종목마다 일봉(ka10081, 수정주가, KRX)을 새로 받아 날마다 '종가 > 최근 20거래일 종가 평균'인 종목을 셈 (약 2,500번, 15분쯤)
      날마다 통째로 다시 받으므로 분할·권리락과 지난날 종가가 저절로 바로잡힘
   3) 비공개 저장소 breadth/latest.json 으로 올림. 화면 값은 tools/market.mjs 가 market.json 에 넣음
-셈법은 tools/breadth.mjs 와 같아야 함(시험 tests/breadth.test.mjs 가 둘을 견줌). 키움이 멈춘 날은 한투(kis.mjs breadth → breadth/kis-latest.json)가 예비.
+셈법은 tools/breadth.mjs 와 같아야 함(시험 tests/breadth.test.mjs 가 둘을 견줌). 메인은 한투(kis.mjs breadth → breadth/kis-latest.json), 이건 한투가 그날 것을 못 냈을 때만 나감.
+키움 일봉의 지난날 종가엔 정규장 뒤 거래가 섞여 있어 정규장 종가 기준과 2~3%p 다름(12-27 확인).
 이미 마지막 거래일까지 했으면 한 번만 묻고 끝. 실행: run.sh breadth
 """
 import os, re, sys, json, datetime as dt

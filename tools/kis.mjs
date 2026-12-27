@@ -1190,7 +1190,7 @@ async function warnbars() {
   console.log(`투경 후보용 종가 ${Object.keys(s).length}종목, 실패 ${fail}, 마지막 날 ${asOf}`);
   return { asOf, idx, s };
 }
-// ── 마켓 브레드스(12-26 사용자): 20일선 위 종목 비율, 코스피·코스닥 각각 → movers-data breadth/kis-latest.json (키움 서버 donsan_breadth.py 가 메인, 이건 예비. 계산은 tools/breadth.mjs) ──
+// ── 마켓 브레드스(12-26 사용자): 20일선 위 종목 비율, 코스피·코스닥 각각 → movers-data breadth/kis-latest.json (이게 메인, 키움 서버 donsan_breadth.py 는 예비. 계산은 tools/breadth.mjs) ──
 //   평소: 어제까지 종가(warn/bars.json, 19:45에 받아 둔 것) + 오늘 정규장 종가(15:45~16:00). 16시 뒤에 처음 돌면 시간외 값이 조금 섞이고, 다음 거래일에 바로잡힘
 //   'YYYYMMDD'(시작일)를 주면 일봉으로 그날부터 지난날 채우기(약 6분)
 const BREADTH = "breadth/kis-latest.json";
