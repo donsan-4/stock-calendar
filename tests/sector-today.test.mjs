@@ -152,3 +152,10 @@ describe("SECTOR_WITH 우주가 움직이면 우주로", () => {
 
 // 12-28 사용자 "포스코엠텍 2차전지 아님?"
 test("포스코엠텍 기본 = 2차전지", () => assert.equal(lock("포스코엠텍", "2099-03-05"), "2차전지"));
+
+// 12-28 사용자 "강원에너지 2차전지 맞냐", "아깐원전이든데": 자동 점검이 2차전지로 옮겨도 원전
+test("강원에너지 = 원전(자동 점검이 2차전지로 옮겨도)", () => {
+  const old = W.RADAR_GROUP;
+  W.RADAR_GROUP = { groups: [], audit: { 강원에너지: { to: "2차전지", by: "h" } } };
+  try { for (const d of ["2026-12-28", "2099-03-05"]) assert.equal(lock("강원에너지", d), "원전"); } finally { W.RADAR_GROUP = old; }
+});
