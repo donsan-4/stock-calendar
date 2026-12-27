@@ -404,6 +404,13 @@
    "dir": "https://cdn.jsdelivr.net/gh/donsan-4/stock-calendar@5281dbd75f96dd6ef436c7ea2653b214f409df7e/content/2026-12-26-week/",
    "cards": 9,
    "announced": "2026-12-26T11:56:37.098Z"
+  },
+  "2026-12-28-pre": {
+   "date": "2026-12-28",
+   "mode": "pre",
+   "rev": 1,
+   "status": "draft",
+   "made": "2026-12-27T21:59:57.744Z"
   }
  },
  "candidates": [
