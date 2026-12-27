@@ -313,10 +313,17 @@ function liveWord(w) {
 }
 // 회사 이름으로 먼저 정함(2026-12-03 셀트리온→금융·기타, 지투지바이오→기타로 감)
 const BIO_CO = /바이오|제약|약품|셀트리온|메디|파마|팜$|젠$|지노믹스|진단|헬스케어|테라퓨틱스|사이언스|생명과학/;
+// 업종이 아니라 지금 시장이 사고파는 테마로(12-27 '아틀라스 … 현대차 다시 CES 랠리'가 자동차로 감, 사용자 "이건로봇기사지")
+//  1. 자동차로 간 기사 제목에 로봇 얘기가 있으면 로봇  2. 제목 주인공이 현대모비스, 현대오토에버, HL만도면 로봇(12-21, 12-24 사용자)
+//  현대차, 기아의 판매, 관세, 수소버스처럼 차 자체 얘기는 자동차 그대로
+const ROBOT_WORD = /로봇|휴머노이드|아틀라스|보스[턴톤] ?다이[나내]믹스|피지컬 ?AI|액추에이터/i;
+const ROBOT_CO = /^(\s*\[[^\]]*\]\s*)*["'“‘]?(현대모비스|현대오토에버|HL만도)/;
+export const marketTheme = (title, theme) =>
+  (theme === "자동차" && ROBOT_WORD.test(title)) || (/^(자동차|2차전지·전기차|기타|미분류)$/.test(theme) && ROBOT_CO.test(title)) ? "로봇" : theme;
 export const sectorOf = (title) => {
   const co = subjectOf(title) || companiesOf(title)[0];
   if (co && BIO_CO.test(co)) return "바이오";
-  return (sectorList().find(([, re]) => re.test(title)) || ["기타"])[0];
+  return marketTheme(title, (sectorList().find(([, re]) => re.test(title)) || ["기타"])[0]);
 };
 
 // 실시간 기사 점수(당일뉴스 자동 채우기 순위용): 장전 묶음 점수 + 기준 유형 가산

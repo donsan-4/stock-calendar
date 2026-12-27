@@ -248,3 +248,17 @@ test("12-26 점검: 관세사(자격증) 기사는 관세·통상이 아님, 진
   assert.equal(titles([at(1, "[단독] 국가자격시험 ‘AI 부정 의심’ 8901명…관세사 수석도 수사의뢰")]), 0);
   assert.equal(titles([at(2, "[단독] 美 반도체 관세 25% 부과"), at(3, "[단독] 관세사회, 관세 인하 대응 설명회")]), 2);
 });
+
+describe("marketTheme 업종이 아니라 시장의 테마(12-27 사용자 \"이건로봇기사지\")", () => {
+  const atlas = "아틀라스, 텀블링 안하고 작업한다…현대차 다시 'CES 랠리'[종목현미경...";
+  test("AI가 자동차라 해도 아틀라스 기사는 로봇", () => assert.equal(T.marketTheme(atlas, "자동차"), "로봇"));
+  test("규칙 분류(sectorOf)도 로봇", () => assert.equal(T.sectorOf(atlas), "로봇"));
+  test("현대모비스, HL만도가 주인공이면 로봇", () => {
+    assert.equal(T.marketTheme("[특징주] 현대모비스, 자사주 소각", "2차전지·전기차"), "로봇");
+    assert.equal(T.marketTheme("HL만도, 전기차 부품 수주", "자동차"), "로봇");
+  });
+  test("차 자체 얘기는 자동차 그대로", () => {
+    for (const t of ["현대차, 국내 첫 저상형 수소광역버스 출시", "기아 미국 11월 판매 역대 최다…현대차와 차별화", "테슬라 로보택시 등록 2295대…사이버캡 공급 확대"]) assert.equal(T.marketTheme(t, "자동차"), "자동차", t);
+  });
+  test("다른 테마는 안 건드림", () => assert.equal(T.marketTheme("오픈AI 브라우저 아틀라스 공개", "AI·데이터센터"), "AI·데이터센터"));
+});
