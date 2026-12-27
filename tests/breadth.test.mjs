@@ -1,4 +1,4 @@
-// 시장 폭(20일선 위 종목 비율, tools/breadth.mjs)
+// 시장 체력(20일선 위 종목 비율, tools/breadth.mjs)
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
