@@ -811,6 +811,8 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
     //  지금 카드에 동료가 둘 이상 같이 있으면, 자기 회사 기사(여러 종목을 묶어 부르는 'OO 관련주' 기사 말고)만으로는 다른 카드로 못 옮김(빼기는 위 규칙대로)
     if (to && hit.cur && !cache[o.n]?.hub && (cards.find((c) => c.th === hit.cur)?.stocks.filter((x) => x.n !== o.n).length || 0) >= 2) continue;
     const fx = W.SECTOR_FIX?.[o.n] || W.SECTOR_FIX?.[o.n.replace(/\d?우[B-C]?$/, "")];
+    // 12-28 사람이 그날 정한 테마(SECTOR_TODAY: 미래나노텍 희토류, 강원에너지 원전)를 점검이 2차전지로 옮긴다고 기록하던 일: 화면엔 사람 값이 먼저라 안 바뀌지만 기록이 헷갈림 → 아예 안 건드림
+    if (W.SECTOR_TODAY?.[day]?.[o.n] || W.SECTOR_TODAY?.[day]?.[o.n.replace(/\d?우[B-C]?$/, "")]) continue;
     if (fx && hit.cur && W.Radar.canon(fx) === W.Radar.canon(hit.cur)) continue; // 사람이 정한 테마 카드면 안 뺌
     if (fx && to && W.Radar.canon(fx) !== W.Radar.canon(to)) continue; // 사람이 정한 테마와 다른 카드로는 안 옮김(12-16 미래에셋벤처투자 창투사→AI 오류)
     // 12-18 한화오션 조선→보안(함정 수주 보안 기사 하나로): Haiku는 시장 기록 테마(mkt) 카드에 있는 종목을 mkt에 없는 카드로 못 옮김(빼기·mkt 안 옮기기만, 다른 카드로는 Sonnet만)
