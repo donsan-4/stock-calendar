@@ -158,8 +158,16 @@ k.book = fb()
 
 # 다시보기 조각: 체결에 그때 등락률·누적 대금을 붙여 30분씩, 끝난 조각만 비움
 k.unsaved, k.parts, k.info["ticks"], k.info["fields"], k.day = [], {}, 0, [], "2026-12-28"
+k.wake, k.marks = T.threading.Event(), 0
 k.message(json.dumps({"trnm": "REAL", "data": [{"type": "0B", "item": "A_AL", "values": {**row("093015", "10000", "+19000", 51_234), "12": "+7.25"}}]}))
-assert not k.unsaved
+assert not k.unsaved and not k.wake.is_set(), "아직 그 1초가 안 닫혀 보낼 줄이 없음"
+# 다음 초 체결이 오면 앞의 1초가 닫히고, 보내는 쪽을 바로 깨움(1초를 기다리지 않게)
+k2 = T.Tick.__new__(T.Tick)
+k2.lock, k2.book, k2.info, k2.unsaved, k2.parts = T.threading.Lock(), T.Book("2026-12-28"), {"ticks": 0, "fields": [1]}, [], {}
+k2.wake, k2.marks = T.threading.Event(), 0
+for t in ("093015", "093016"):
+    k2.message(json.dumps({"trnm": "REAL", "data": [{"type": "0B", "item": "A_AL", "values": {**row(t, "10000", "+19000", 51_234), "12": "+7.25"}}]}))
+assert len(k2.unsaved) == 1 and k2.wake.is_set(), "닫힌 1초가 생기면 깨움"
 k.keep(k.book.flush(5))
 assert k.unsaved[0][1:] == ["093015", "A", 10000, 19000, 19000, 0, 7.25, 512] and k.parts == {"0930": [k.unsaved[0][1:]]}
 sent = []

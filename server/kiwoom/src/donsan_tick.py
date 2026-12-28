@@ -341,6 +341,7 @@ class Tick:
         self.pend = collections.deque()             # 키움에 보낸 등록·해지(답을 순서대로 기다림)
         self.sent_at = 0
         self.ws, self.stop = None, False
+        self.wake, self.marks = threading.Event(), 0   # 새 줄이 생기면 보내는 쪽을 바로 깨움(12-28 지연 측정: 1초마다만 보내 평균 0.5초를 기다렸음)
         self.info = {"ws": "연결 전", "login": 0, "ticks": 0, "reject": "", "push": "", "fields": [], "last_tick": ""}
         self.unsaved, self.grids = [], []
         self.card_path, self.carded = os.path.join(WD, f"{self.day}-first.json"), 0
@@ -589,7 +590,12 @@ class Tick:
                     continue
                 v = x.get("values") or {}
                 with self.lock:
-                    self.keep(self.book.trade(stk_code(x.get("item")), v, ms))
+                    rows = self.book.trade(stk_code(x.get("item")), v, ms)
+                    self.keep(rows)
+                    marks = len(self.book.first.rows) + len(self.book.bursts.log)
+                if rows or marks != self.marks:
+                    self.marks = marks
+                    self.wake.set()
                 self.info["ticks"] += 1
                 self.info["last_tick"] = str(v.get("20") or "")
                 if not self.info["fields"]:
@@ -715,7 +721,9 @@ class Tick:
                 self.status()
             if end:
                 return
-            time.sleep(1)
+            if self.wake.wait(1):      # 새 줄이 없으면 예전처럼 1초마다 한 바퀴
+                time.sleep(0.05)       # 같은 묶음으로 온 체결을 한 번에 보내게 잠깐 모음
+            self.wake.clear()
 
     def status(self):
         """수집이 도는지 확인용(시세·종목 없음)"""
