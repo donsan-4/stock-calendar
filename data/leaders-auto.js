@@ -14,7 +14,7 @@
       "name": "안랩",
       "rate": 14.53,
       "high": 15.92,
-      "amount": 5032
+      "amount": 5034
      }
     ]
    },
@@ -26,13 +26,13 @@
       "name": "제논",
       "rate": 29.98,
       "high": 29.98,
-      "amount": 2365
+      "amount": 2370
      },
      {
       "name": "인터엑스",
       "rate": 9.17,
       "high": 18.98,
-      "amount": 1600
+      "amount": 1651
      }
     ]
    }
@@ -41,73 +41,73 @@
    {
     "name": "제논",
     "rate": 29.98,
-    "amount": 2365,
+    "amount": 2370,
     "reason": "제논"
    },
    {
     "name": "마크로젠",
     "rate": 27.44,
-    "amount": 613,
+    "amount": 623,
     "reason": "마크로젠, 美 모더나 암백신 상용화 기대감에 27% 급등"
    },
    {
     "name": "페스카로",
     "rate": 23.33,
-    "amount": 857
+    "amount": 881
    },
    {
     "name": "LS에코에너지",
     "rate": 21.78,
-    "amount": 1501,
+    "amount": 1526,
     "reason": "LS에코에너지, 미중 희토류 갈등 다시 부각에 17% 오름세…1월..."
    },
    {
     "name": "현대비앤지스틸",
     "rate": 19.7,
-    "amount": 434,
+    "amount": 444,
     "reason": "현대비앤지스틸, 미·중 반도체·희토류 갈등 우려 확산에 장..."
    },
    {
     "name": "큐리옥스바이오시스템즈",
     "rate": 18.69,
-    "amount": 324,
+    "amount": 327,
     "reason": "생명과학도구株, 美 암 조기진단 시장 기대.. '불기둥'"
    },
    {
     "name": "메쥬",
     "rate": 17.07,
-    "amount": 353
+    "amount": 362
    },
    {
     "name": "이글루",
     "rate": 15.63,
-    "amount": 496
+    "amount": 499
    },
    {
     "name": "KH바텍",
     "rate": 15.12,
-    "amount": 1715,
+    "amount": 1749,
     "reason": "KH바텍, CES 2027 휴머노이드 기대감 속 로봇주 강세에 16%대 급..."
    },
    {
     "name": "안랩",
     "rate": 14.53,
-    "amount": 5032
+    "amount": 5034
    },
    {
     "name": "프로티나",
     "rate": 13.21,
-    "amount": 706
+    "amount": 712
    },
    {
     "name": "나노신소재",
     "rate": 12.9,
-    "amount": 309
+    "amount": 314
    },
    {
     "name": "GC메디아이",
     "rate": 12.68,
-    "amount": 983
+    "amount": 998
    }
   ]
  }
