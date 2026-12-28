@@ -8,7 +8,7 @@ window.THEME_AHEAD = {
     { w: "1월 초중순", t: "12차 전력수급기본계획 정부안(신규 원전 규모)", end: "2027-01-31", src: "https://www.hankookilbo.com/news/article/A2026121716360002959?did=NA" },
   ],
   "방산": [
-    { w: "진행 중", t: "美 쿠바 군사행동 검토, 몇 주 안에 결정", end: "2027-01-15", src: "https://thedefensepost.com/2026/12/25/trump-says-us-will-decide-within-weeks-on-military-action-against-cuba/" },
+    { w: "진행 중", t: "美 쿠바 군사시설 공습(12.28)", end: "2027-01-15" },
     { w: "2월", t: "美 동맹국 방산 기술이전 규제 완화 시행", end: "2027-02-28", src: "https://biz.sbs.co.kr/amp/article/20000354496" },
   ],
   "조선": [
