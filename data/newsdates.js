@@ -425,6 +425,7 @@ window.NEWS_DATES = {
   "https://www.hankyung.com/article/2026122135571": "2026-12-21T17:54",
   "https://www.hankyung.com/article/2026122136981": "2026-12-21T17:51",
   "https://www.hankyung.com/article/2026122523891": "2026-12-25T17:59",
+  "https://www.hankyung.com/article/2026122865581": "2026-12-28T17:36",
   "https://www.hansbiz.co.kr/news/articleView.html?idxno=894205": "2026-12-15T11:45",
   "https://www.hinews.co.kr/view.php?ud=2026121717225271169284fa285d_48": "2026-12-17T17:27",
   "https://www.huffingtonpost.kr/article/262990": "2026-12-17T08:39",
