@@ -65,11 +65,13 @@ async function news(q) {
 
 // 종목 이름이 들어간 제목만 보고, [특징주] 제목은 2배. 설명(서두)은 0.5배. 2점 넘어야 채택
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-function pickTheme(name, items) {
+// 미국 등 해외 특징주 제목은 이름만 같은 외국 회사일 수 있어 뺌(12-28 코스닥 제논이 '[미국 특징주] 제논, 우울증 신약'으로 바이오가 됨)
+const FOREIGN = /(미국|미|美|해외|글로벌|뉴욕|나스닥|중국|中|일본|日|홍콩)\s*(증시\s*)?특징주/;
+export function pickTheme(name, items) {
   const score = new Map(), why = new Map();
   for (const it of items) {
     // 종목명이 다른 이름의 일부일 때(DL → DL이앤씨)는 빼고, 이름 바로 뒤가 글자·숫자가 아닐 때만
-    if (!new RegExp(`${esc(name)}(?![가-힣A-Za-z0-9])`).test(it.title)) continue;
+    if (!new RegExp(`${esc(name)}(?![가-힣A-Za-z0-9])`).test(it.title) || FOREIGN.test(it.title)) continue;
     // 여러 종목을 묶은 제목('[오늘의 특징주] A·B·C 강세')은 어느 종목의 테마인지 몰라 뺌
     const bundle = /오늘의 특징주|특징주 모음|마감 특징주/.test(it.title) || new RegExp(`[·,]\\s*${esc(name)}|${esc(name)}\\s*·`).test(it.title);
     const hit = new Set();
