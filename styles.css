@@ -1201,17 +1201,15 @@ td.nm .tag.lead { color: var(--amt-hl-fg); background: var(--amt-hl-bg); box-sha
 .trend-link {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 999px;
   font-size: 12.5px; font-weight: 700; text-decoration: none; white-space: nowrap;
-  color: #d81f2c; background: var(--surface); border: 1px solid rgba(216,31,44,.55);
+  color: var(--brand); background: var(--surface); border: 1.5px solid var(--brand); /* 세 버튼 모두 브랜드 빨강 하나로 (12-28 사용자 "빨간색이 다른듯") */
   transition: transform .15s, border-color .15s, background-color .15s;
 }
-.trend-link:hover { border-color: #d81f2c; background: rgba(216,31,44,.05); }
+.trend-link:hover { background: color-mix(in srgb, var(--brand) 5%, var(--surface)); }
 .trend-link:active { transform: scale(.97); }
 .trend-link svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .mast-links { display: inline-flex; align-items: center; gap: 8px; }
 /* 주요 공시·뉴스 관심도: 같은 모양·같은 폭 */
 .mast-links .trend-link:not(.tg) { min-width: 106px; }
-:root[data-theme="dark"] .trend-link:not(.tg) { color: #ff5a62; border-color: rgba(255,90,98,.5); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .trend-link:not(.tg) { color: #ff5a62; border-color: rgba(255,90,98,.5); } }
 /* 텔레그램 채널 버튼 (앱에서는 못 보는 실시간 알림으로 안내) */
 .trend-link.tg { color: #fff; background: linear-gradient(180deg, #33b5f0, #229ed9); border-color: #1d8fc6; box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 4px 12px -4px rgba(34,158,217,.55); }
 .trend-link.tg:hover { box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 6px 16px -4px rgba(34,158,217,.65); }
@@ -1221,7 +1219,7 @@ td.nm .tag.lead { color: var(--amt-hl-fg); background: var(--amt-hl-bg); box-sha
 @media (max-width: 720px) {
   .mast-links { grid-column: 2 / -1; grid-row: 2; justify-self: end; align-self: start; margin-top: 2px; gap: 6px; }
   .trend-link { height: 25px; padding: 0 9px; gap: 4px; font-size: 11px; font-weight: 600; }
-  .mast-links .trend-link:not(.tg) { min-width: 86px; border-color: rgba(216,31,44,.38); }
+  .mast-links .trend-link:not(.tg) { min-width: 86px; }
   .trend-link svg { width: 11.5px; height: 11.5px; }
   .mast-links .trend-link.tg { display: none; }
   .tg-mini { display: flex; }
