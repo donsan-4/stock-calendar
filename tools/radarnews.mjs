@@ -101,7 +101,10 @@ export function pick(name, items, day, strict = false) {
       && !/\(\+?\d+(\.\d+)?%\)/.test(it.desc.slice(Math.max(0, it.desc.search(own) - 2), it.desc.search(own) + name.length + 12))
       // 12-24: 전날 저녁에 나온 '전날 장 정리' 기사(제목이 '…주 강세', 'OO 상한가')는 오늘 오른 이유가 아님.
       //  HD현대일렉트릭·효성중공업·LS ELECTRIC에 12-23 19:01 '중국 희토류 수출 제한 우려에 전기장비주 강세…LS에코에너지 상한가' 요약이 붙음(오늘 실제 재료는 美 전력망 확충)
-      && !(it.pub.slice(0, 10) < day && /강세|약세|급등|급락|상한가|하한가|껑충|들썩|↑|↓/.test(it.title))); // 요약 속 'OO(+6.70%)' 같은 등락 나열은 '왜'가 아님
+      && !(it.pub.slice(0, 10) < day && /강세|약세|급등|급락|상한가|하한가|껑충|들썩|↑|↓/.test(it.title))
+      // 12-29: '미 반도체 수출통제 강화에 희토류주 급등 [애프터마켓 리뷰]'(07:51) 요약에 나온 알테오젠, 삼천당제약이 반도체로 감(사용자 "왜 반도체에 삼천당이 가있냐", "이딴실수 하지말랬지").
+      //  장 정리, 장전 브리핑 기사는 여러 종목을 훑을 뿐이라 날짜와 상관없이 요약만으로는 재료로 안 씀
+      && !/\[[^\]]*(리뷰|브리핑|체크|정리|요약|마감|프리뷰)[^\]]*\]|애프터마켓|프리마켓|장전|개장 ?전|출발|마감/.test(it.title)); // 요약 속 'OO(+6.70%)' 같은 등락 나열은 '왜'가 아님
     if (ok.length) via = "d";
   }
   if (!ok.length) return null;
@@ -730,6 +733,8 @@ out에는 빼거나 옮길 종목만 넣어(그대로 둘 종목은 적지 마).
     const row = cur?.stocks.find((x) => x.n === o.n);
     if (userSet(W, day, o.n, W.Radar.canon(cur?.th || ""), cur?.stocks)) continue; // 사용자가 정한 종목은 검사가 안 건드림
     if (!to && row && !row.why && row.mkt.includes(cur.th)) continue;
+    // 12-29 알테오젠, 삼천당제약: 요약에 이름만 나온 기사(via d) 하나로 시장 기록에 없는 카드로 옮기지 않음(바이오 → 반도체)
+    if (to && cache[o.n]?.via === "d" && !(row?.mkt || []).includes(to)) continue;
     out[o.n] = to;
   }
   console.log(`카드 검사: ${Object.keys(out).length ? Object.entries(out).map(([n, t]) => `${n}→${t || "개별"}`).join(", ") : "뺄 종목 없음"}`);
