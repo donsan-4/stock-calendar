@@ -189,6 +189,8 @@ jobs:
               # (12-16) 채운 뒤 링크 미리보기(og.png·설명)도 다시 만듦: 봇 push는 build.yml을 안 깨워서 직접 요청
               # 장마감 주도테마·주도주 자동 채움(12-11 사용자 "전일 주도테마 업데이트 안 돼"): leaders.js에 그날이 없으면 data/leaders-auto.js(main)로. 16:00 뒤 실행마다 한 번(마감 목록 다시 받은 뒤, 바뀐 때만 올림)
               if [ -f .kis/closed ] && [ "$(hm)" -ge 1600 ] && [ ! -f .kis/autolead ]; then node tools/autolead.mjs && touch .kis/autolead && { gh api -X POST "repos/${{ github.repository }}/actions/workflows/build.yml/dispatches" -f ref=main >/dev/null || echo "[$i] 미리보기 갱신 요청 실패"; } || echo "[$i] 주도 자동 채움 실패"; fi
+              # 우리 테마 기록(12-28, tools/ownlog.mjs): 남의 자료 없이 그날 종목을 다시 묶어 data/themes-own.js(main)에 쌓음 → 다음 날부터 테마 근거. 이미 있으면 바로 끝, 3번 실패하면 이번 실행에선 그만
+              if [ -f .kis/closed ] && [ "$(hm)" -ge 1600 ] && [ ! -f .kis/ownlog ]; then node tools/radarnews.mjs group own save && touch .kis/ownlog || { echo x >> .kis/ownfail; echo "[$i] 우리 테마 기록 실패"; [ "$(wc -l < .kis/ownfail)" -ge 3 ] && touch .kis/ownlog; }; fi
               # 테마 일지(그날 분류로 고정한 테마별 대금·비중·수급) + 테마 정정 이력 → ledger-data (12-13 해자 점검). 수급 마감 잠정(19:00) 뒤 한 번
               if [ "$(hm)" -ge 1930 ] && [ ! -f .kis/themelog ]; then node tools/themelog.mjs && touch .kis/themelog || echo "[$i] 테마 일지 실패"; fi
               # 매크로 발표(CPI·고용·FOMC 등) → 미장 섹터 → 다음 국장 테마 돈 기록(12-26, tools/macrolog.mjs). 테마 일지 뒤 한 번, 3번 실패하면 개인 텔레로 알리고 그날은 그만(다음 날 다시)
