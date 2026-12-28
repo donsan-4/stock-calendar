@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261229-hot";
+  const V = "20261229-view";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -19,7 +19,7 @@
   // 카드 머리 색 진하기(%): 돈이 많이 붙은 테마일수록 진하게, 가장 작은 카드도 색은 보이게 13부터. 반도체 대형주는 늘 대금이 커서 기준(max)에서 뺌
   const tint = (sum, max) => Math.round(13 + 15 * Math.sqrt(Math.min(1, Math.max(0, sum || 0) / (max || 1))));
   let maxSum = 0;
-  const CARDS = 4, ROWS = 3, MAXS = 6; // 12-08 사용자 "옆으로 스와이프" "6개까진" → 3개씩 두 장
+  const CARDS = 4, ROWS = 3, MAXS = 9; // 12-08 사용자 "옆으로 스와이프" "6개까진" → 3개씩 두 장. 12-29 사용자 "다 들어가야된다고 원래.. 그래야 시장을 제대로 반영하지" → 세 장(9개)까지
   // ?rdlive=1 이면 장 밖에도 마지막 장중 자료로 보여 줌(확인용)
   const force = /[?&]rdlive=1/.test(location.search);
   // 12-08 사용자 "다 넥장 nxt krx 다 돌아야돼": NXT 프리(08:00~09:00) · KRX 정규장 · NXT 애프터(~20:00) 모두 1분 갱신

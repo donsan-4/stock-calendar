@@ -178,3 +178,12 @@ test("그날 지정 종목은 카드 대금 하한 아래여도 같은 카드", 
   assert.ok(c, "바이오 카드");
   assert.equal(c.stocks.map((x) => x.name).sort().join(","), ["알테오젠", "뷰노", "루닛", "삼천당제약"].sort().join(","));
 });
+
+// 12-29 사용자 "실시간 조회순위에 있으면 대금 좀 적어도 카드에 반영하는거 로직에 넣어": 조회순위 종목은 카드 대금 하한 아래여도(30억↑) 자기 테마 카드에
+test("조회순위 종목은 카드 대금 하한 아래여도 테마 카드에", () => {
+  const s = [["1", "셀트리온", 3, 900], ["2", "삼성바이오로직스", 2.5, 700], ["3", "유한양행", 4, 40]];
+  const b = (vw) => W.Radar.build({ date: "2099-03-06", snaps: [{ t: "10:30", s, ...(vw ? { vw } : {}) }] }, { ...W, RADAR_GROUP: null }, {});
+  const names = (R) => ([...R.themes, ...R.minor].find((t) => t.stocks.some((x) => x.name === "셀트리온"))?.stocks || []).map((x) => x.name);
+  assert.ok(!names(b()).includes("유한양행"), "조회순위 아니면 하한에 걸림");
+  assert.ok(names(b([s[2]])).includes("유한양행"), "조회순위면 카드에");
+});
