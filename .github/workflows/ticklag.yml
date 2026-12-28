@@ -17,3 +17,8 @@ jobs:
       - run: node tools/ticklag.mjs
         env:
           DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
+      # 그날 주도주가 10초 돈쏠림에 처음 잡힌 시각(장 마감 뒤에만 뜻이 있음). 종목 이름 없이 몇 개 중 몇 개와 시각만
+      - run: node tools/ticklag.mjs first
+        continue-on-error: true
+        env:
+          DATA_TOKEN: ${{ secrets.DATA_TOKEN }}
