@@ -454,7 +454,7 @@
   crit(); state();
 
   let timer = 0;
-  const loop = async () => { clearTimeout(timer); if (document.hidden || rp) return; if (await load()) { clearTimeout(timer); if (!rp) timer = setTimeout(loop, end ? 60e3 : 1000); } };
+  const loop = async () => { clearTimeout(timer); if (document.hidden || rp) return; if (await load()) { clearTimeout(timer); if (!rp) timer = setTimeout(loop, end ? 60e3 : 500); /* 12-28 지연 측정: 1초마다 읽으면 평균 0.5초를 기다림 */ } };
   document.addEventListener("visibilitychange", loop);
   loop().then(loadNews);
   loadCards();
