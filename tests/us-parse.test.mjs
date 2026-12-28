@@ -196,6 +196,9 @@ describe("radarnews 뗀 기사 다음 기사로·자기 [특징주] 지키기", 
     const after = { title: "미 반도체 수출통제 강화에 희토류주 급등 [애프터마켓 리뷰]", desc: "알테오젠, 삼천당제약 등 바이오주도 올랐다", link: "after", pub: D + "T07:51" };
     assert.equal(pick("알테오젠", [after], D), null);
     assert.equal(pick("삼천당제약", [{ ...after, title: "[프리마켓 브리핑] 반도체 수출통제 발효" }], D), null);
+    // 12-24 삼천당제약 → 희토류, 12-28 디아이씨, 빅텍 → 양자암호/보안(같은 종류 장 정리 기사)
+    assert.equal(pick("삼천당제약", [{ ...after, title: "중국의 희토류 보복 우려, 국내 대체기업 급등 [애프터마켓 리뷰]", desc: "삼천당제약도 올랐다" }], D), null);
+    for (const n of ["디아이씨", "빅텍"]) assert.equal(pick(n, [{ title: "[주식마감] '양자내성암호 기반 신사업 기대' 제논 상한가… 한국첨단솔루션 급등", desc: `${n} 등도 강세`, link: "m", pub: D + "T19:40" }], D), null);
   });
   test("사람·인포스탁이 고정한 기사, 기사 없는 종목은 안 뗌", () => {
     assert.equal(strippable("인터엑스", { title: "아무 기사", fix: 1 }), false);
