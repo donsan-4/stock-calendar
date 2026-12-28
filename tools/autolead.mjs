@@ -2,7 +2,8 @@
 //  data/leaders.js(사람 기록)에 그날이 없으면 → 장마감 전 종목 목록(movers-data movers/kis-날짜.json, 없으면 키움 날짜.json)으로
 //  주도 규칙(거래대금 2,000억↑ + 고가 +15%↑, 12-09 사용자)에 맞는 종목을 테마별로 묶어 data/leaders-auto.js 에 씀.
 //  화면은 leaders-auto.js 가 LEADERS 에 '없는 날만' 채움 → 사람이 leaders.js 에 쓰면 그게 늘 우선.
-//  테마: 사람 정정(SECTOR_FIX) > 그날 [특징주] 뉴스 테마(radar-news) > 최근 30일 장마감 기록 > 과거 테마 표 > 뉴스 자동 > 업종 표 > 이름 단서
+//  대금은 장중 파일 마감 스냅샷의 KRX+NXT 통합 값(autolead-rows.mjs)
+//  테마: 그날 사람 지정(SECTOR_TODAY) > 사람 정정(SECTOR_FIX) > 그날 [특징주] 뉴스 테마(radar-news) > 최근 30일 장마감 기록 > 과거 테마 표 > 뉴스 자동 > 업종 표 > 이름 단서
 //
 //  node tools/autolead.mjs          → 계산해서 바뀌었으면 main 에 올림(GH_TOKEN 필요) + Pages 다시 배포
 //  node tools/autolead.mjs dry      → 올리지 않고 결과만 출력 (dry 날짜 → 그 날짜를 사람 기록이 있어도 계산해 봄)
@@ -12,6 +13,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { makeThemeOf } from "./themeof.mjs";
 import { mdJson } from "./md.mjs";
+import { closeRows, closeSnap, dayTheme, rankLeads } from "./autolead-rows.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = process.env.GITHUB_REPOSITORY || "donsan-4/stock-calendar";
@@ -55,16 +57,19 @@ async function build(d) {
   if (M?.date !== d) M = await json(`movers/${d}.json`);
   if (M?.date !== d) return null;
   const news = (await json(`intraday/radar-news-${d}.json`)) || {};
-  const seen = new Map();
-  for (const r of [...(M.top_amount || []), ...(M.top_rate || [])]) if (r?.name && !seen.has(r.name)) seen.set(r.name, r);
+  const snap = closeSnap(await json(`intraday/kis-${d}.json`), d);
+  if (!snap) console.error(`${d} 마감 스냅샷 없음 → KRX 대금으로 계산`);
+  const todayTh = W.SECTOR_TODAY?.[d], todayW = W.SECTOR_TODAY_W?.[d] || {};
   // 상장 첫날(±30% 넘음)·ETF류는 뺌
-  const rows = [...seen.values()].filter((r) => r.ret != null && Math.abs(r.ret) <= 30.5 && !/KODEX|TIGER|ACE|RISE|SOL|KBSTAR|HANARO|PLUS|ETN|스팩/.test(r.name))
-    .map((r) => ({ name: r.name, rate: r2(r.ret), high: r.high_ret != null ? r2(r.high_ret) : undefined, amount: Math.round(r.amt_eok), th: themeOf(r.name, news), nx: news[r.name] }));
+  const rows = closeRows(M, snap).filter((r) => r.ret != null && Math.abs(r.ret) <= 30.5 && !/KODEX|TIGER|ACE|RISE|SOL|KBSTAR|HANARO|PLUS|ETN|스팩/.test(r.name))
+    .map((r) => ({ name: r.name, rate: r2(r.ret), high: r.high_ret != null ? r2(r.high_ret) : undefined, amount: Math.round(r.amt_eok), th: dayTheme(todayTh, r.name, themeOf(r.name, news)), nx: news[r.name] }));
   const isLead = (x) => x.amount >= AMT_MIN && (x.high ?? x.rate) >= HIGH_MIN;
   const groups = new Map();
   for (const x of rows) if (x.th && x.rate > 0) { if (!groups.has(x.th)) groups.set(x.th, []); groups.get(x.th).push(x); }
   const reasonOf = (g) => {
-    const t = g.filter((x) => x.nx?.title && /특징주/.test(x.nx.title)).sort((a, b) => b.amount - a.amount)[0];
+    const w = todayW[g[0]?.th]?.w; // 그날 사람이 쓴 재료 줄
+    if (w) return w;
+    const t = g.filter((x) => x.nx?.title && /특징주/.test(x.nx.title) && cleanTitle(x.nx.title) !== x.name).sort((a, b) => b.amount - a.amount)[0];
     return t ? `${cleanTitle(t.nx.title)} (자동)` : "장마감 거래대금 기준 자동 정리";
   };
   const toStock = (x) => ({ name: x.name, rate: x.rate, ...(x.high != null ? { high: x.high } : {}), amount: x.amount });
@@ -79,8 +84,9 @@ async function build(d) {
     return { name, reason: reasonOf(s), stocks: s.slice(0, 4).map(toStock), _sum: s.reduce((a, x) => a + x.amount, 0) };
   }).filter((s) => s.stocks.length).sort((a, b) => b._sum - a._sum).slice(0, 2);
   secs.forEach((s) => delete s._sum);
+  rankLeads(secs, isLead);
   const features = rows.filter((x) => x.rate >= 10 && x.amount >= 300).sort((a, b) => b.rate - a.rate).slice(0, 15)
-    .map((x) => ({ name: x.name, rate: x.rate, amount: x.amount, ...(x.nx?.title && /특징주/.test(x.nx.title) ? { reason: cleanTitle(x.nx.title) } : {}) }));
+    .map((x) => ({ name: x.name, rate: x.rate, amount: x.amount, ...(x.nx?.title && /특징주/.test(x.nx.title) && cleanTitle(x.nx.title) !== x.name ? { reason: cleanTitle(x.nx.title) } : {}) }));
   return { auto: true, src: M.source || "", sectors: secs, ...(features.length ? { features } : {}) };
 }
 
