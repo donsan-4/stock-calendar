@@ -293,7 +293,12 @@
     const VW = new Set();
     const pName = new Set([...pool.values()].map((r) => r[1])); // 넣을 때마다 이름도 더함(12-22: 줄마다 새로 만들던 것)
     const putVw = (r) => { pool.set(r[0], r); pName.add(r[1]); VW.add(r[0]); };
-    for (const r of [...(cur.view || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && !pName.has(r[1]) && r[1] && r[2] >= UP_MIN && r[3] >= NEWS_MIN) putVw(r);
+    // 장전(NXT)은 대금이 정규장의 몇 분의 일이라 조회순위 대금 하한도 10억(12-29 08:29 제이에스링크 28억이 빠져 희토류가 주도 카드가 못 됨)
+    const VIEW_MIN = PRE ? 10 : NEWS_MIN;
+    for (const r of [...(cur.view || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && !pName.has(r[1]) && r[1] && r[2] >= UP_MIN && r[3] >= VIEW_MIN) putVw(r);
+    // 12-29 사용자 "실시간 조회순위에 있으면 대금 좀 적어도 카드에 반영하는거 로직에 넣어", "다 들어가야된다고 원래.. 그래야 시장을 제대로 반영하지":
+    //  조회순위 종목은 카드 대금 하한(cardMin) 아래여도 대금 30억↑이면 자기 테마 카드에(아래 xs). 이미 다른 줄로 들어온 종목도 조회순위면 표시
+    const VIEWC = new Set([...(cur.view || []), ...(cur.vw || [])].filter((r) => r[1] && r[2] >= UP_MIN && r[3] >= VIEW_MIN).map((r) => r[0]));
     // 작은 종목 묶음(12-10 하승훈 비교에서 우주항공·광통신 통째로 놓침 → 사용자 "셋 다 하자", "돈 작아도 같이 움직이는 게 힌트가 되기도 해"):
     //  등락률 상위(up·5~10% up2)·키움 상위(vw) 중 5%↑·대금 30억↑도 넣음. 같은 테마 2종목↑으로 묶일 때만 보이고 혼자면 안 띄움(300억↑은 개별이슈로)
     for (const r of [...(cur.up || []), ...(cur.up2 || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && !pName.has(r[1]) && r[1] && r[2] >= HOT && r[3] >= NEWS_MIN) putVw(r);
@@ -422,7 +427,7 @@
       const on = (x) => !!k && x.stay === k; // 앞에서 이 테마에 센 종목: 대형주가 되거나 카드 하한이 올라가도 그대로 셈
       // 12-29 사용자 "바이오로 루닛 뷰노 알테오젠 삼천당 다 묶여야 된다고": 그날 사용자가 직접 묶은 종목(SECTOR_TODAY)은 대금 하한과 상관없이 그 카드에
       const mine = (x) => !!k && canon(D.today?.[x.name] || "") === k;
-      let xs = all.filter((x) => on(x) || mine(x) || (!x.big && x.amt >= cardMin));
+      let xs = all.filter((x) => on(x) || mine(x) || (!x.big && (x.amt >= cardMin || VIEWC.has(x.code))));
       if (!xs.some((x) => !WEAK.has(x.code))) continue; // 1%대만 모인 테마는 안 띄움
       if (!k) xs = xs.filter((x) => !WEAK.has(x.code));
       // 소형주 동반 급등(12-16 사용자 동의, 자율주행 퓨런티어·스마트레이더·넥스트칩이 대금 하한 아래라 카드 없음):
@@ -521,7 +526,7 @@
     const megaWhy = () => {
       const h = D.todayW?.["반도체 대형주"] || D.todayW?.["반도체"];
       if (h?.w) return { title: h.w, link: h.link || "" };
-      const x = mega.find((y) => y.news?.title && !y.news.via && y.news.title.includes(base(y.name)) && !/VI|주가\s*\d|\d+%\s*(급등|상승|강세)/.test(y.news.title));
+      const x = mega.find((y) => y.news?.title && !y.news.via && y.news.title.includes(base(y.name)) && !/VI|주가\s*\d|\d+%대?\s*(급등|상승|강세)/.test(y.news.title));
       if (x) return { title: clean(x.news.title), link: x.news.link };
       // 12-24: 간밤 미장 반도체가 근거인 줄(엔진 u)은 대형주에도 그대로 맞음
       const rt = W.RADAR_THEME?.["반도체"];

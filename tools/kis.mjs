@@ -434,7 +434,18 @@ async function pre() {
   if (!s.length) { console.log("NXT 순위 비어 있음"); return; }
   const data = prev && prev.date === day && prev.snaps ? prev : { date: day, source: "kis volume-rank NXT", market: "NXT 프리마켓", unit: "억", fields: ["code", "name", "rate", "amt"], snaps: [] };
   data.open = true;
-  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s }]);
+  // 12-29 사용자 "실시간 조회순위에 있으면 대금 좀 적어도 카드에 반영하는거 로직에 넣어": 장전 레이더도 조회순위 종목을 보게
+  //  키움 장전 조회순위(kw-pre.json)에만 있는 종목을 NXT 멀티시세로 [코드, 이름, 등락률, 대금, 고가%] 줄(vw)에
+  let vw = [];
+  try {
+    const kp = await ghRead("intraday/kw-pre.json");
+    const kv = kp && kp.date === day ? ((kp.snaps || []).filter((x) => x.view?.length).pop()?.view || []) : [];
+    const have = new Set(s.map((r) => r[0])), miss = [...new Set(kv.map((r) => r[0]).filter((c) => c && !have.has(c)))].slice(0, 30);
+    // 순위(s)에 이미 있는 종목도 조회순위라는 표시가 필요해서 그 줄을 그대로 같이 담음
+    vw = s.filter((r) => kv.some((v) => v[0] === r[0]));
+    if (miss.length) vw = vw.concat((await multiPrice(miss.map((code) => ({ code })), "NX")).filter((x) => x.name && x.ret != null && x.amt_eok > 0).map((x) => [x.code, x.name, x.ret, x.amt_eok, ...(x.high_ret != null ? [x.high_ret] : [])]));
+  } catch (e) { console.log(`장전 조회순위 줄 실패: ${e.message}`); }
+  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, ...(vw.length ? { vw } : {}) }]);
   data.made = kstNow().toISOString().slice(0, 19);
   await ghWrite("intraday/kis-pre.json", JSON.stringify(data), `한투 NXT 프리마켓 ${day} ${hm}`);
   console.log(`${hm} NXT 프리마켓 ${s.length}종목 (1위 ${s[0][1]} ${Math.round(s[0][3]).toLocaleString()}억)`);
