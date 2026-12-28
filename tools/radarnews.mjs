@@ -515,7 +515,7 @@ export function userExamples(W, day) {
   const out = USER_GROUPS.filter((x) => x.d < day);
   for (const d of Object.keys(W.SECTOR_TODAY || {}).filter((x) => x < day).sort()) {
     const by = new Map();
-    for (const [n, t] of Object.entries(W.SECTOR_TODAY[d])) if (!/개별|신규상장/.test(t)) by.set(t, [...(by.get(t) || []), n]);
+    for (const [n, t] of Object.entries(W.SECTOR_TODAY[d])) if (!/개별|^신규/.test(t)) by.set(t, [...(by.get(t) || []), n]);
     for (const [name, stocks] of by) if (stocks.length >= 2) out.push({ d, name, reason: W.SECTOR_TODAY_W?.[d]?.[name]?.w || "", stocks: stocks.slice(0, 5) });
   }
   return out.slice(-14);

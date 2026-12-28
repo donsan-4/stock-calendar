@@ -84,10 +84,20 @@ describe("12-23 신규상장주 한 카드", () => {
   const R = W.Radar.build({ date: "2026-12-23", snaps: [snap] }, W, {});
   test("셋 다 같은 묶음(내린 종목도), 테마 카드로는 안 섬", () => {
     assert.deepEqual([...R.ipo].map((x) => x.name), ["엠디에스코리아", "인터엑스", "다비오"]);
-    assert.ok(R.ipo.every((x) => x.th === "신규상장주"));
+    assert.ok(R.ipo.every((x) => x.th === "신규주"));
     assert.equal(R.themes.length, 0);
   });
   test("신규상장 표시는 오늘 상장한 종목만", () => assert.deepEqual([...R.ipo].filter((x) => x.day1).map((x) => x.name), ["엠디에스코리아"]));
+});
+
+// 12-28 사용자 "데스틴파워 다비오 제논 신규주애들 같이 하나로 묶어", "상장을 바로한건아니니까 신규주 라고 하던지"
+describe("12-28 신규주 한 카드", () => {
+  const snap = { t: "10:20", s: [["0158J0", "제논", 27.1, 2152, 30], ["0012G0", "다비오", 18.4, 586, 20.4], ["273940", "데스틴파워", 7.2, 364, 9]] };
+  const R = W.Radar.build({ date: "2026-12-28", snaps: [snap] }, W, { 제논: { is: 1, th: "양자암호/보안" } });
+  test("셋 다 신규주(기사 판정보다 먼저), 오늘 상장 표시는 없음", () => {
+    assert.deepEqual([...R.ipo].map((x) => [x.name, x.th, !!x.day1]), [["제논", "신규주", false], ["다비오", "신규주", false], ["데스틴파워", "신규주", false]]);
+    assert.equal(R.themes.length, 0);
+  });
 });
 
 // 12-23 사용자 "유라테크 실시간 분류좀": 2차 공공기관 이전 계획(세종 27곳) 발표 → 세종시

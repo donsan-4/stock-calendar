@@ -204,7 +204,7 @@
   //  오늘 카드 테마(cur) → 사람 고정 → 30일 장마감 → 9개월 특징테마 → 5년 표 → 긴 이력 → 자동 분류 → 업종 표, 같은 이름은 한 번만
   function themesOf(name, W, d, cur) {
     const D = dict(W, d), n = D.fix[name] ? name : base(name), out = [];
-    const add = (t) => { const c = canon(t); if (c && !out.includes(c) && !/개별|신규상장|대형주/.test(c)) out.push(c); };
+    const add = (t) => { const c = canon(t); if (c && !out.includes(c) && !/개별|^신규|대형주/.test(c)) out.push(c); };
     add(cur); add(D.fix[n]);
     (D.lead.get(n) || []).forEach(add);
     (D.recent.get(n) || []).forEach(add);
@@ -268,8 +268,8 @@
     for (const r of cur.s) if (r[2] >= UP_MIN) pool.set(r[0], r); // 2% 미만은 '오르는 테마'라 보기 어려워 뺌
     // 12-18 사용자 "1번도 하고"(티마 '반도체대형주' 카드): 삼성전자·SK하이닉스 같은 반도체 대형주는 오르든 내리든 따로 한 카드로 → 테마 카드가 대형주 대금에 안 묻힘
     for (const r of cur.s) if (MEGA.has(r[1]) && !pool.has(r[0])) pool.set(r[0], r);
-    // 12-23 사용자 "다 신규상장주로 묶어버려": 그날 사람이 신규상장(주)로 적은 종목은 덜 오르거나 내려도 카드에서 안 빠지게
-    const NEWB = (n) => /^신규상장/.test(D.today?.[n] || "");
+    // 12-23 사용자 "다 신규상장주로 묶어버려": 그날 사람이 신규상장(오늘 상장)이나 신규주(며칠 된 종목, 12-28 이름 바꿈)로 적은 종목은 덜 오르거나 내려도 카드에서 안 빠지게
+    const NEWB = (n) => /^신규(상장|주)/.test(D.today?.[n] || "");
     for (const r of [...cur.s, ...(cur.view || [])]) if (NEWB(r[1]) && r[2] != null && r[3] > 0 && !pool.has(r[0])) pool.set(r[0], r);
     for (const r of cur.up || []) if (!pool.has(r[0]) && r[2] >= 5 && r[3] >= 300) pool.set(r[0], r);
     // 오늘 [특징주] 기사가 난 종목은 5%↑ + 대금 30억↑(상한가는 대금 상관없이, 코난테크 점상 2.5억처럼)면 넣음(12-08 사용자 "코난테크·솔트룩스·셀바스AI 얘넨 재료 이슈에도 있을텐데?")
@@ -353,7 +353,7 @@
     const ipo = [];
     for (const x of stocks) {
       // 12-11 사용자 "신규주가 주도주인데 아예 빠지는 게 맞나": 테마 돈엔 안 넣고 '신규상장' 칸으로 따로
-      if (x.ipo) { x.th = "신규상장주"; ipo.push(x); continue; }
+      if (x.ipo) { x.th = "신규주"; ipo.push(x); continue; }
       const k = x.th || "";
       if (!g.has(k)) g.set(k, []);
       g.get(k).push(x);
