@@ -8,7 +8,7 @@ import vm from "node:vm";
 
 export const OWN_FILE = "data/themes-own.js";
 const KEEP = 270; // 남겨 둘 날 수(달력 기준 약 9개월)
-const SKIP = /개별|신규상장|대형주/;
+const SKIP = /개별|신규상장|신규주|대형주/;
 const short = (d) => d.slice(2).replace(/-/g, "");
 
 // 그날 마감 화면(Radar.build 결과)에서 2종목 이상 묶인 카드 → { 종목: [테마, 근거 1|0] }

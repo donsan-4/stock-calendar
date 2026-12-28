@@ -53,7 +53,7 @@ describe("우리 기록(매일 우리가 묶은 테마)", () => {
   });
   test("앞선 거래일 묶음은 그날 이전 것만", () => assert.deepEqual(ownPrev({ A: [["261223", "로봇"], ["261224", "로봇"]], B: [["261223", "로봇"]] }, "2026-12-24"), [{ d: "2026-12-23", groups: [{ name: "로봇", stocks: ["A", "B"] }] }]));
   test("마감 화면에서 두 종목 이상 카드만, 자기 기사와 사용자 지정은 근거로", () => {
-    const R = { themes: [{ name: "로봇", stocks: [{ name: "가" }, { name: "나" }, { name: "다" }] }, { name: "신규상장주", stocks: [{ name: "라" }, { name: "마" }] }], minor: [{ name: "원전", stocks: [{ name: "바" }] }] };
+    const R = { themes: [{ name: "로봇", stocks: [{ name: "가" }, { name: "나" }, { name: "다" }] }, { name: "신규주", stocks: [{ name: "라" }, { name: "마" }] }], minor: [{ name: "원전", stocks: [{ name: "바" }] }] };
     assert.deepEqual(ownRows(R, { Radar: W.Radar, SECTOR_FIX: { 나: "로봇" } }, { 가: { title: "가, 로봇 공개", th: "로봇", ai: 1, fit: 3 }, 다: { title: "나 로봇 강세", th: "로봇" } }, "2026-12-24"), { 가: ["로봇", 1], 나: ["로봇", 1], 다: ["로봇", 0] });
   });
 });

@@ -317,6 +317,8 @@ async function snap() {
     const rowsAll = [s, up, up2, dn, view, vw, nws];
     const codes = [...new Set(rowsAll.flat().map((r) => r[0]).concat(vamt.map((r) => r[0])))];
     const nxa = new Map((await multiPrice(codes.map((code) => ({ code })), "NX")).filter((x) => x.amt_eok > 0).map((x) => [x.code, x.amt_eok]));
+    // 12-28 08:59 한 분 동안 대금이 키움의 딱 2배(삼성전자 8,974억 vs 4,487억): 정규장 전엔 순위 대금이 이미 NXT 프리 누적이라 NXT를 또 더함 → 09:00 전엔 안 더함
+    if (hm < "09:00") nxa.clear();
     for (const L of rowsAll) for (const r of L) if (nxa.has(r[0]) && r[3] != null) r[3] = r1(r[3] + nxa.get(r[0]));
     for (const r of vamt) if (nxa.has(r[0])) r[1] = r1(r[1] + nxa.get(r[0]));
     console.log(`NXT 대금 더함 ${nxa.size}/${codes.length}종목`);

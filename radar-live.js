@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261228-own2";
+  const V = "20261228-own3";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -60,7 +60,7 @@
   // 펼친 칸의 테마도 누르면 테마사전으로(12-23 사용자 "아래거 누르면 테마사전으로 가야되는데")
   function thPop(x, th) {
     if (!window.Radar?.themesOf || !FILE) return "";
-    const L = window.Radar.themesOf(x.name, window, mapDay(FILE.date), th && !/개별|신규상장|대형주/.test(th) ? th : x.th);
+    const L = window.Radar.themesOf(x.name, window, mapDay(FILE.date), th && !/개별|^신규|대형주/.test(th) ? th : x.th);
     return `<div class="th-pop" role="group" aria-label="${esc(x.name)} 테마">${L.length ? L.map((t, i) => { const c = `tp-c${i === 0 ? " on" : ""}`, d = dictOf(t); return d ? `<a class="${c}" href="themes.html?q=${encodeURIComponent(d)}">${esc(t)}</a>` : `<span class="${c}">${esc(t)}</span>`; }).join("") : `<span class="tp-n">분류 기록이 아직 없어요</span>`}</div>`;
   }
   // 이름 길이(한글 1, 영문·숫자 0.75): 좁은 카드에서 긴 이름이 잘리지 않고 한 줄에 들어가게 글자를 그만큼만 줄임(12-23 사용자 "한줄로 나오게 해줘", radar.css .nm)
@@ -80,7 +80,7 @@
     if (!was) { const th = li.closest(".rd-card")?.dataset.th || ""; const x = { name: n, th: (window.RD_TH_ALL || {})[n] || "" }; li.classList.add("tp-open"); b.setAttribute("aria-expanded", "true"); li.insertAdjacentHTML("beforeend", thPop(x, th)); }
     const box = document.getElementById("rdLive"); if (box) html = box.innerHTML;
   });
-  // 카드 테마 이름 → 테마사전(12-23 이용자 제안 "테마이름 누르면 테마사전으로"). 이름이 사전과 달라도(양자암호/보안, 증권·금융) 별칭으로 찾고, 없으면(신규상장주) 링크 없음
+  // 카드 테마 이름 → 테마사전(12-23 이용자 제안 "테마이름 누르면 테마사전으로"). 이름이 사전과 달라도(양자암호/보안, 증권·금융) 별칭으로 찾고, 없으면(신규주) 링크 없음
   const DICT_FIX = { "양자암호/보안": "정보보안", "시스템통합(SI)": "AI, 소프트웨어" }; // 양자암호/보안 카드는 보안주가 대부분
   let dictMap = null;
   function dictOf(name) {
@@ -319,7 +319,7 @@
   function withIpo(R) {
     const ip = (R.ipo || []).filter((x) => x.amt >= 300);
     if (!ip.length) return R.themes.slice(0, CARDS);
-    const c = { name: "신규상장주", ipo: true, sum: ip.reduce((s, x) => s + x.amt, 0), stocks: ip, why: null }; // 12-23 사용자 "상장 첫날 어쩌구 하는 멘트 없애고"
+    const c = { name: "신규주", ipo: true, sum: ip.reduce((s, x) => s + x.amt, 0), stocks: ip, why: null }; // 12-23 사용자 "상장 첫날 어쩌구 하는 멘트 없애고", 12-28 "상장을 바로한건아니니까 신규주"
     const L = [...R.themes, c].sort((a, b) => b.sum - a.sum);
     if (L[0] === c && L.length > 1) [L[0], L[1]] = [L[1], L[0]]; // 1위 카드는 테마 자리(신규상장은 대금이 커도 2번째부터)
     return L.slice(0, CARDS);
@@ -389,7 +389,7 @@
   function compact(cards, solo, more) {
     const many = cards.filter((t) => t.mega || t.stocks.length > 1), one = cards.filter((t) => !many.includes(t));
     const seen = new Set(many.flatMap((t) => t.stocks.map((x) => x.name))), etc = [];
-    const put = (x, tag) => { if (!seen.has(x.name)) { seen.add(x.name); etc.push({ ...x, tag: x.day1 || tag === x.name || /^(신규상장|개별)/.test(tag || "") ? "" : tag || "" }); } };
+    const put = (x, tag) => { if (!seen.has(x.name)) { seen.add(x.name); etc.push({ ...x, tag: x.day1 || tag === x.name || /^(신규상장|신규주|개별)/.test(tag || "") ? "" : tag || "" }); } };
     one.forEach((t) => t.stocks.forEach((x) => put(x, t.name)));
     solo.filter((x) => x.rate >= 5 && x.amt >= ETC_MIN).sort((a, b) => b.amt - a.amt).forEach((x) => put(x, x.th));
     // 12-24 사용자 "반도체 대형주는 4등에 계속 있는데 대충 참조만 하면 되니까 5번카드 개별이슈 옆에", "네번째 카드까지 한화면으로 봤을 때 시장을 전체를 조감":
