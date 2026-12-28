@@ -102,3 +102,21 @@ describe("그날 묶음과 사람 고정표", () => {
     assert.equal(build({ date: DAY, snaps }, Wg(), { 에스디에스: { title: "에스디에스, AI 데이터센터 수주", th: "AI·소프트웨어" } }, "10:00").all["에스디에스"], "AI·소프트웨어");
   });
 });
+
+// 12-28 사용자 "양자암호에 엔키가 왜 안보이냐 돈은 겁나 터졌는데": 카드 돈 1위가 5% 아래로 밀리자 맨 끝(7번째)으로 가 화면에서 사라지던 일
+describe("돈 큰 종목이 카드에서 안 사라짐", () => {
+  const names = ["큰손", "나", "다", "라", "마", "바", "사", "아"], Wb = { SECTOR_FIX: Object.fromEntries(names.map((n) => [n, "보안"])) };
+  const at = (t, big, amt = 1336) => ({ t, s: names.map((n, i) => (i ? [String(i), n, 6 + i, 100 + i * 10, 15] : ["0", n, big, amt, 6.1])) });
+  const order = (snaps, t) => build({ date: "2026-12-28", snaps }, Wb, null, t).themes[0].stocks.map((x) => x.name);
+  test("센 종목은 5% 아래로 밀려도 300억 미만 종목보다 앞(첫 쪽)", () => {
+    assert.equal(order([at("09:08", 5.55, 825), at("09:21", 4.26)], "09:21")[0], "큰손");
+  });
+  test("한 번도 테마에 안 센 대형주는 예전대로 맨 뒤", () => {
+    assert.equal(order([at("09:21", 3)], "09:21").at(-1), "큰손");
+  });
+  test("앞 종목이 많아도 대금 1위는 화면에 보이는 6번째 안", () => {
+    const hot = (t, big) => ({ t, s: at(t, big).s.map((r, i) => (i ? [r[0], r[1], r[2], 400 + i, 15] : r)) });
+    const L = order([hot("09:08", 5.55), hot("09:21", 4.26)], "09:21");
+    assert.equal(L.indexOf("큰손"), 5); assert.equal(L.length, 8); assert.equal(new Set(L).size, 8);
+  });
+});

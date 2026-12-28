@@ -64,7 +64,7 @@
   let KEEP_FILL = 0;
   const sigOf = (sp) => { let v = SIG_C.get(sp); if (v == null) { v = sp.s.length; for (const k of ["s", "up", "vw", "view", "nws"]) (sp[k] || []).forEach((r, i) => { v += (r[3] || 0) + (r[2] || 0) * (i + 1); }); SIG_C.set(sp, v); } return v; };
   function dict(W, d) {
-    const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.SECTOR_TODAY, W.SECTOR_TODAY_W, W.THEME_HIST, W.AUTO_TH, W.THEME_RECENT, W.THEME_LONG, W.RADAR_GROUP];
+    const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.SECTOR_TODAY, W.SECTOR_TODAY_W, W.THEME_HIST, W.AUTO_TH, W.THEME_RECENT, W.THEME_LONG, W.THEME_OWN, W.RADAR_GROUP];
     if (DICT_C && DICT_C.k.every((x, i) => x === k[i])) return DICT_C.v;
     const v = dict0(W, d);
     DICT_C = { k, v };
@@ -98,6 +98,15 @@
       for (const [x, t] of arr) { if (x >= dd) continue; const c = canon(t); if (c && !a.includes(c)) a.push(c); }
       if (a.length) long.set(n, a);
     }
+    // 우리 기록(data/themes-own.js, 12-28): 매일 장마감 뒤 남의 자료 없이 우리가 묶은 테마. 그날 이전 것만, 최근부터.
+    //  근거가 있던 날(셋째 칸 1)이 있거나 두 날 넘게 묶인 테마만 씀(하루 잘못 묶인 게 굳지 않게)
+    const own = new Map();
+    for (const [n, arr] of Object.entries(W.THEME_OWN || {})) {
+      const m = new Map();
+      for (const [x, t, k] of arr) { if (x >= dd) continue; const c = canon(t); if (c) { const v = m.get(c) || { n: 0, k: 0, x: "" }; v.n++; v.k += k ? 1 : 0; v.x = x; m.set(c, v); } }
+      const a = [...m].filter(([, v]) => v.k || v.n >= 2).sort((p, q) => q[1].x.localeCompare(p[1].x) || q[1].n - p[1].n).map(([c]) => c);
+      if (a.length) own.set(n, a);
+    }
     const sec = new Map();
     for (const [t, names] of Object.entries(W.SECTOR_MAP || {})) for (const n of names) if (!sec.has(n)) sec.set(n, canon(t));
     const group = new Map(), gw = new Map();
@@ -110,7 +119,7 @@
     const kick = new Map([...Object.entries(W.RADAR_GROUP?.out || {}), ...Object.entries(W.RADAR_GROUP?.audit || {}).filter(([n, v]) => !(v?.to && fixOf(n) && canon(v.to) !== canon(fixOf(n)))).map(([n, v]) => [n, v?.to || null])]);
     // 자동 점검이 고친 카드 재료 줄(12-16 사용자 "카드재료줄도 고치게해"): 테마 → 한 줄(빈 줄이면 공통 재료 없음)
     const aw = new Map(Object.entries(W.RADAR_GROUP?.auditW || {}).map(([k, v]) => [canon(k) || k, typeof v?.w === "string" ? v.w : ""]));
-    return { group, gw, aw, kick, today: W.SECTOR_TODAY?.[d] || {}, todayW: W.SECTOR_TODAY_W?.[d] || {}, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec, long };
+    return { group, gw, aw, kick, today: W.SECTOR_TODAY?.[d] || {}, todayW: W.SECTOR_TODAY_W?.[d] || {}, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, own, sec, long };
   }
 
   // 종목 하나의 테마 후보 [{th, w}] — w = 처음 기울기(같은 돈이면 어느 후보를 먼저 볼지)
@@ -124,6 +133,7 @@
     add(D.fix[n]); add(D.auto[name]?.th || D.auto[n]?.th);
     (D.lead.get(n) || []).forEach(add);
     (D.recent.get(n) || []).slice(0, 3).forEach(add);
+    (D.own?.get(n) || []).slice(0, 3).forEach(add);
     const h = D.hist[n]; add(Array.isArray(h) ? h[0] : h);
     if (nw?.[name]?.th && !/공격|피해|유출|침해|털고|악재|우려/.test(nw[name].title || "") && !FLOWT.test(nw[name].title || "") && !(canon(nw[name].th) === "바이오" && m.has("의료AI"))) add(nw[name].th);
     return m;
@@ -166,6 +176,8 @@
     (D.lead.get(n) || []).forEach((t, i) => add(t, 1.3 - i * 0.1));
     // 9개월 특징테마 기록: 30일 장마감 다음, 5년 표보다 앞(시장이 최근 그 종목을 산 테마)
     (D.recent.get(n) || []).slice(0, 3).forEach((t, i) => add(t, 1.22 - i * 0.06));
+    // 우리 기록: 9개월 기록 다음, 5년 표보다 앞
+    (D.own?.get(n) || []).slice(0, 3).forEach((t, i) => add(t, 1.2 - i * 0.06));
     const h = D.hist[n];
     // 5년 표의 뒤쪽 테마는 옛 기사로 붙은 게 많아 앞 2개만
     (Array.isArray(h) ? h : h ? [h] : []).slice(0, 2).forEach((t, i) => add(t, 1.15 - i * 0.1));
@@ -204,10 +216,11 @@
   //  오늘 카드 테마(cur) → 사람 고정 → 30일 장마감 → 9개월 특징테마 → 5년 표 → 긴 이력 → 자동 분류 → 업종 표, 같은 이름은 한 번만
   function themesOf(name, W, d, cur) {
     const D = dict(W, d), n = D.fix[name] ? name : base(name), out = [];
-    const add = (t) => { const c = canon(t); if (c && !out.includes(c) && !/개별|신규상장|대형주/.test(c)) out.push(c); };
+    const add = (t) => { const c = canon(t); if (c && !out.includes(c) && !/개별|^신규|대형주/.test(c)) out.push(c); };
     add(cur); add(D.fix[n]);
     (D.lead.get(n) || []).forEach(add);
     (D.recent.get(n) || []).forEach(add);
+    (D.own?.get(n) || []).forEach(add);
     const h = D.hist[n]; (Array.isArray(h) ? h : h ? [h] : []).forEach(add);
     (D.long?.get(n) || []).forEach(add);
     add(D.auto[name]?.th || D.auto[n]?.th);
@@ -268,8 +281,8 @@
     for (const r of cur.s) if (r[2] >= UP_MIN) pool.set(r[0], r); // 2% 미만은 '오르는 테마'라 보기 어려워 뺌
     // 12-18 사용자 "1번도 하고"(티마 '반도체대형주' 카드): 삼성전자·SK하이닉스 같은 반도체 대형주는 오르든 내리든 따로 한 카드로 → 테마 카드가 대형주 대금에 안 묻힘
     for (const r of cur.s) if (MEGA.has(r[1]) && !pool.has(r[0])) pool.set(r[0], r);
-    // 12-23 사용자 "다 신규상장주로 묶어버려": 그날 사람이 신규상장(주)로 적은 종목은 덜 오르거나 내려도 카드에서 안 빠지게
-    const NEWB = (n) => /^신규상장/.test(D.today?.[n] || "");
+    // 12-23 사용자 "다 신규상장주로 묶어버려": 그날 사람이 신규상장(오늘 상장)이나 신규주(며칠 된 종목, 12-28 이름 바꿈)로 적은 종목은 덜 오르거나 내려도 카드에서 안 빠지게
+    const NEWB = (n) => /^신규(상장|주)/.test(D.today?.[n] || "");
     for (const r of [...cur.s, ...(cur.view || [])]) if (NEWB(r[1]) && r[2] != null && r[3] > 0 && !pool.has(r[0])) pool.set(r[0], r);
     for (const r of cur.up || []) if (!pool.has(r[0]) && r[2] >= 5 && r[3] >= 300) pool.set(r[0], r);
     // 오늘 [특징주] 기사가 난 종목은 5%↑ + 대금 30억↑(상한가는 대금 상관없이, 코난테크 점상 2.5억처럼)면 넣음(12-08 사용자 "코난테크·솔트룩스·셀바스AI 얘넨 재료 이슈에도 있을텐데?")
@@ -353,20 +366,26 @@
     const ipo = [];
     for (const x of stocks) {
       // 12-11 사용자 "신규주가 주도주인데 아예 빠지는 게 맞나": 테마 돈엔 안 넣고 '신규상장' 칸으로 따로
-      if (x.ipo) { x.th = "신규상장주"; ipo.push(x); continue; }
+      if (x.ipo) { x.th = "신규주"; ipo.push(x); continue; }
       const k = x.th || "";
       if (!g.has(k)) g.set(k, []);
       g.get(k).push(x);
     }
+    const CARD_N = 6; // 앱 카드에 보이는 종목 수(radar-live.js MAXS와 같게)
     const rankSort = (xs) => {
       // 카드 안 순서(대장 순). 12-14 사용자 "테마 카드가 너무 잡주야": 등락률만으로 줄 세우니 휴네시온 191억·넥스아이 129억이 맨 앞 → 돈 먼저
       //  1층 대금 300억↑+5%↑(대금 순위+등락률 순위 합, 12-09 주도주 기준) → 2층 300억↑인데 5% 미만(셀트리온 +4% 같은 덜 오른 큰 종목) → 3층 300억 미만(상한가여도 잡주, 12-10 "잡주가 한 화면 차지") → 대형주
       // 12-14 티마처럼 상한가는 맨 위, 먼저 간 순(12-07 사용자 '상한가에 먼저 간 종목이 주도1')
-      const tier = (x) => (x.big ? 4 : x.rate >= LIMIT && x.amt >= MAIN_AMT ? 0 : x.amt < MAIN_AMT ? 3 : x.rate < HOT ? 2 : 1);
+      // 12-28 사용자 "양자암호에 엔키가 왜 안보이냐 돈은 겁나 터졌는데": 테마 합계에 센 종목(stay)은 5% 아래로 밀려 '대형주'가 돼도 맨 뒤로 안 보내고 2층에.
+      //  장 초반엔 대형주 기준이 1,000억이라 엔키화이트햇(+4.26%, 1,336억)이 카드 돈 1위인데 7번째로 밀려 화면(최대 CARD_N개)에서 사라졌음
+      const tier = (x) => (x.big && !x.stay ? 4 : x.rate >= LIMIT && x.amt >= MAIN_AMT ? 0 : x.amt < MAIN_AMT ? 3 : x.rate < HOT ? 2 : 1);
       const upk = (x) => (tier(x) === 0 ? x.upT || "99:99" : "");
       const ra = new Map([...xs].sort((a, b) => b.amt - a.amt).map((x, i) => [x, i]));
       const rr = new Map([...xs].sort((a, b) => b.rate - a.rate).map((x, i) => [x, i]));
       xs.sort((a, b) => tier(a) - tier(b) || upk(a).localeCompare(upk(b)) || (ra.get(a) + rr.get(a)) - (ra.get(b) + rr.get(b)) || b.amt - a.amt);
+      // 카드 대금 1, 2위(300억↑)가 화면에 보이는 개수 밖이면 보이는 마지막 줄로(12-24 현대차 7,663억, 12-21 안랩 1.1조가 합계엔 있는데 카드엔 안 보이던 일)
+      const hid = xs.slice(CARD_N).filter((x) => ra.get(x) < 2 && x.amt >= MAIN_AMT && !(x.big && !x.stay));
+      if (hid.length) { const rest = xs.filter((x) => !hid.includes(x)); xs.splice(0, xs.length, ...rest.slice(0, CARD_N - hid.length), ...hid, ...rest.slice(CARD_N - hid.length)); }
     };
     const order = (a, b) => (a.upT && b.upT ? a.upT.localeCompare(b.upT) : a.upT ? -1 : b.upT ? 1 : 0) || b.amt - a.amt;
     const themes = [], solo = [], minor = [], bigs = stocks.filter((x) => x.big);
