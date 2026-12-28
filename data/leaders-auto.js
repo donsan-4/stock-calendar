@@ -15,6 +15,12 @@
       "rate": 14.53,
       "high": 15.92,
       "amount": 5034
+     },
+     {
+      "name": "페스카로",
+      "rate": 23.33,
+      "high": 24.81,
+      "amount": 1027
      }
     ]
    },
@@ -32,7 +38,7 @@
       "name": "인터엑스",
       "rate": 9.17,
       "high": 18.98,
-      "amount": 1702
+      "amount": 1710
      }
     ]
    }
@@ -47,45 +53,45 @@
    {
     "name": "마크로젠",
     "rate": 27.44,
-    "amount": 631,
+    "amount": 635,
     "reason": "마크로젠, 美 모더나 암백신 상용화 기대감에 27% 급등"
    },
    {
     "name": "페스카로",
     "rate": 23.33,
-    "amount": 981
+    "amount": 1027
    },
    {
     "name": "LS에코에너지",
     "rate": 21.78,
-    "amount": 1562,
+    "amount": 1567,
     "reason": "LS에코에너지, 15%대↑... 희토류 관련주 강세"
    },
    {
     "name": "현대비앤지스틸",
     "rate": 19.7,
-    "amount": 454,
+    "amount": 456,
     "reason": "현대비앤지스틸, 미·중 반도체·희토류 갈등 우려 확산에 장..."
    },
    {
     "name": "큐리옥스바이오시스템즈",
     "rate": 18.69,
-    "amount": 331
+    "amount": 332
    },
    {
     "name": "메쥬",
     "rate": 17.07,
-    "amount": 370
+    "amount": 371
    },
    {
     "name": "이글루",
     "rate": 15.63,
-    "amount": 505
+    "amount": 511
    },
    {
     "name": "KH바텍",
     "rate": 15.12,
-    "amount": 1782,
+    "amount": 1788,
     "reason": "KH바텍, CES 2027 휴머노이드 기대감 속 로봇주 강세에 16%대 급..."
    },
    {
@@ -96,17 +102,17 @@
    {
     "name": "프로티나",
     "rate": 13.21,
-    "amount": 720
+    "amount": 722
    },
    {
     "name": "나노신소재",
     "rate": 12.9,
-    "amount": 317
+    "amount": 318
    },
    {
     "name": "GC메디아이",
     "rate": 12.68,
-    "amount": 1012
+    "amount": 1027
    }
   ]
  }
