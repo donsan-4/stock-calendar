@@ -423,6 +423,13 @@
    "rev": 3,
    "status": "expired",
    "made": "2026-12-28T08:53:58.155Z"
+  },
+  "2026-12-29-pre": {
+   "date": "2026-12-29",
+   "mode": "pre",
+   "rev": 1,
+   "status": "draft",
+   "made": "2026-12-28T21:58:36.996Z"
   }
  },
  "candidates": [
