@@ -169,3 +169,12 @@ test("강원에너지 = 원전(자동 점검이 2차전지로 옮겨도)", () =>
   W.RADAR_GROUP = { groups: [], audit: { 강원에너지: { to: "2차전지", by: "h" } } };
   try { for (const d of ["2026-12-28", "2099-03-05"]) assert.equal(lock("강원에너지", d), "원전"); } finally { W.RADAR_GROUP = old; }
 });
+
+// 12-29 사용자 "바이오로 루닛 뷰노 알테오젠 삼천당 다 묶여야 된다고": 그날 직접 묶은 종목은 대금 하한 아래여도 카드에
+test("그날 지정 종목은 카드 대금 하한 아래여도 같은 카드", () => {
+  const s = [["1", "알테오젠", 3, 120], ["2", "뷰노", 13.6, 61], ["3", "루닛", 1.3, 37], ["4", "삼천당제약", 4.5, 31]];
+  const R = W.Radar.build({ date: "2026-12-29", snaps: [{ t: "10:30", s }] }, { ...W, RADAR_GROUP: null }, {});
+  const c = R.themes.find((t) => t.name === "바이오");
+  assert.ok(c, "바이오 카드");
+  assert.equal(c.stocks.map((x) => x.name).sort().join(","), ["알테오젠", "뷰노", "루닛", "삼천당제약"].sort().join(","));
+});

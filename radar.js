@@ -309,6 +309,8 @@
     for (const r of [...(cur.nws || []), ...(cur.vw || []), ...(cur.view || []), ...(cur.up2 || []), ...(cur.up || []), ...cur.s]) if (r[0] && r[2] != null) rowOf.set(r[0], r);
     for (const c of stayOf.keys()) { const r = rowOf.get(c); if (r && r[1] && r[2] >= 0 && !pool.has(c) && !pName.has(r[1])) { pool.set(c, r); pName.add(r[1]); } }
     for (const r of cur.s) if (!pool.has(r[0]) && !pName.has(r[1]) && r[1] && !ETF.test(r[1]) && !MEGA.has(r[1]) && r[2] >= WEAK_MIN && r[2] < UP_MIN && r[3] >= cardMin && r[3] < bigMin) { pool.set(r[0], r); pName.add(r[1]); WEAK.add(r[0]); }
+    // 12-29 사용자 "바이오로 루닛 뷰노 알테오젠 삼천당 다 묶여야 된다고": 그날 사용자가 직접 묶은 종목은 오르고만 있으면(0%↑) 대금, 등락률 하한 없이 같이 셈(혼자서는 카드 안 만듦)
+    for (const r of rowOf.values()) if (r[1] && D.today?.[r[1]] && !pool.has(r[0]) && !pName.has(r[1]) && r[2] > 0 && r[2] <= 31 && !ETF.test(r[1])) { pool.set(r[0], r); pName.add(r[1]); WEAK.add(r[0]); }
     for (const [code, name, rate, amt, high, open, low, price] of pool.values()) {
       if (ETF.test(name)) continue;
       // 12-11 사용자 "조회순위랑 실시간 주도테마 로봇 괴리": 상장 첫날 종목(엔키화이트햇 +217%, 5,000억)은 공모가 대비라 가격제한 ±30%를 넘음
@@ -418,7 +420,9 @@
     }
     for (const [k, all] of g) {
       const on = (x) => !!k && x.stay === k; // 앞에서 이 테마에 센 종목: 대형주가 되거나 카드 하한이 올라가도 그대로 셈
-      let xs = all.filter((x) => on(x) || (!x.big && x.amt >= cardMin));
+      // 12-29 사용자 "바이오로 루닛 뷰노 알테오젠 삼천당 다 묶여야 된다고": 그날 사용자가 직접 묶은 종목(SECTOR_TODAY)은 대금 하한과 상관없이 그 카드에
+      const mine = (x) => !!k && canon(D.today?.[x.name] || "") === k;
+      let xs = all.filter((x) => on(x) || mine(x) || (!x.big && x.amt >= cardMin));
       if (!xs.some((x) => !WEAK.has(x.code))) continue; // 1%대만 모인 테마는 안 띄움
       if (!k) xs = xs.filter((x) => !WEAK.has(x.code));
       // 소형주 동반 급등(12-16 사용자 동의, 자율주행 퓨런티어·스마트레이더·넥스트칩이 대금 하한 아래라 카드 없음):

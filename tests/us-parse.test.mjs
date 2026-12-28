@@ -192,6 +192,11 @@ describe("radarnews 뗀 기사 다음 기사로·자기 [특징주] 지키기", 
     assert.equal(pick("효성중공업", [recap, grid], D), null); // 오늘 기사가 이름을 제목에 안 쓰고 재료 낱말도 없으면 빈 줄이 틀린 줄보다 나음
     assert.equal(pick("효성중공업", [{ ...recap, pub: D + "T10:00" }], D).link, "recap"); // 오늘 장중 기사는 그대로
   });
+  test("장 정리, 장전 브리핑 기사는 요약에만 이름이 나오면 오늘 재료로 안 씀(12-29 알테오젠, 삼천당제약 → 반도체)", () => {
+    const after = { title: "미 반도체 수출통제 강화에 희토류주 급등 [애프터마켓 리뷰]", desc: "알테오젠, 삼천당제약 등 바이오주도 올랐다", link: "after", pub: D + "T07:51" };
+    assert.equal(pick("알테오젠", [after], D), null);
+    assert.equal(pick("삼천당제약", [{ ...after, title: "[프리마켓 브리핑] 반도체 수출통제 발효" }], D), null);
+  });
   test("사람·인포스탁이 고정한 기사, 기사 없는 종목은 안 뗌", () => {
     assert.equal(strippable("인터엑스", { title: "아무 기사", fix: 1 }), false);
     assert.equal(strippable("인터엑스", {}), false);
