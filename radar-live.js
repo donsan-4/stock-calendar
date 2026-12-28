@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261229-view";
+  const V = "20261229-view2";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -342,7 +342,7 @@
       const n = NEWS?.[x.name];
       // 자회사 혼자인 카드는 모회사 기사도 그 종목 재료(12-24 위메이드맥스: 킹넷의 위메이드 인수). 여러 종목 카드엔 안 씀
       const own = n?.via === "p" && a.length === 1 ? n.parent : !n?.via && nm(x);
-      if (!n?.title || !own || !n.title.includes(own) || /VI|주가\s*\d|\d+%\s*(급등|상승|강세)/.test(n.title)) continue;
+      if (!n?.title || !own || !n.title.includes(own) || /VI|주가\s*\d|\d+%대?\s*(급등|상승|강세)/.test(n.title)) continue;
       return { title: window.Radar.clean ? window.Radar.clean(n.title) : n.title, link: n.link || "" };
     }
     return null;
