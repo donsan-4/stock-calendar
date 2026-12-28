@@ -27,7 +27,7 @@
       <div class="th">지금 돈이 가는 테마</div>
       <div id="rcThb"></div>
       
-      <p class="rc-ord">순위 : 15%+1,500억 먼저, 그다음 8% 이상 중 거래대금 순</p>
+      <p class="rc-ord">순위 : 당일 고가 15%+1,500억 먼저, 그다음 8% 이상 중 거래대금 순</p>
       <div class="track" id="rcTrk"><div class="toast" id="rcToast"></div></div>
     </div>
     <div class="rc-log card"><h4>순위 기록</h4><div id="rcLog"></div></div>
