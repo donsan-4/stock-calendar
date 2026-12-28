@@ -64,7 +64,7 @@
   let KEEP_FILL = 0;
   const sigOf = (sp) => { let v = SIG_C.get(sp); if (v == null) { v = sp.s.length; for (const k of ["s", "up", "vw", "view", "nws"]) (sp[k] || []).forEach((r, i) => { v += (r[3] || 0) + (r[2] || 0) * (i + 1); }); SIG_C.set(sp, v); } return v; };
   function dict(W, d) {
-    const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.SECTOR_TODAY, W.SECTOR_TODAY_W, W.THEME_HIST, W.AUTO_TH, W.THEME_RECENT, W.THEME_LONG, W.RADAR_GROUP];
+    const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.SECTOR_TODAY, W.SECTOR_TODAY_W, W.THEME_HIST, W.AUTO_TH, W.THEME_RECENT, W.THEME_LONG, W.THEME_OWN, W.RADAR_GROUP];
     if (DICT_C && DICT_C.k.every((x, i) => x === k[i])) return DICT_C.v;
     const v = dict0(W, d);
     DICT_C = { k, v };
@@ -98,6 +98,15 @@
       for (const [x, t] of arr) { if (x >= dd) continue; const c = canon(t); if (c && !a.includes(c)) a.push(c); }
       if (a.length) long.set(n, a);
     }
+    // 우리 기록(data/themes-own.js, 12-28): 매일 장마감 뒤 남의 자료 없이 우리가 묶은 테마. 그날 이전 것만, 최근부터.
+    //  근거가 있던 날(셋째 칸 1)이 있거나 두 날 넘게 묶인 테마만 씀(하루 잘못 묶인 게 굳지 않게)
+    const own = new Map();
+    for (const [n, arr] of Object.entries(W.THEME_OWN || {})) {
+      const m = new Map();
+      for (const [x, t, k] of arr) { if (x >= dd) continue; const c = canon(t); if (c) { const v = m.get(c) || { n: 0, k: 0, x: "" }; v.n++; v.k += k ? 1 : 0; v.x = x; m.set(c, v); } }
+      const a = [...m].filter(([, v]) => v.k || v.n >= 2).sort((p, q) => q[1].x.localeCompare(p[1].x) || q[1].n - p[1].n).map(([c]) => c);
+      if (a.length) own.set(n, a);
+    }
     const sec = new Map();
     for (const [t, names] of Object.entries(W.SECTOR_MAP || {})) for (const n of names) if (!sec.has(n)) sec.set(n, canon(t));
     const group = new Map(), gw = new Map();
@@ -110,7 +119,7 @@
     const kick = new Map([...Object.entries(W.RADAR_GROUP?.out || {}), ...Object.entries(W.RADAR_GROUP?.audit || {}).filter(([n, v]) => !(v?.to && fixOf(n) && canon(v.to) !== canon(fixOf(n)))).map(([n, v]) => [n, v?.to || null])]);
     // 자동 점검이 고친 카드 재료 줄(12-16 사용자 "카드재료줄도 고치게해"): 테마 → 한 줄(빈 줄이면 공통 재료 없음)
     const aw = new Map(Object.entries(W.RADAR_GROUP?.auditW || {}).map(([k, v]) => [canon(k) || k, typeof v?.w === "string" ? v.w : ""]));
-    return { group, gw, aw, kick, today: W.SECTOR_TODAY?.[d] || {}, todayW: W.SECTOR_TODAY_W?.[d] || {}, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, sec, long };
+    return { group, gw, aw, kick, today: W.SECTOR_TODAY?.[d] || {}, todayW: W.SECTOR_TODAY_W?.[d] || {}, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, own, sec, long };
   }
 
   // 종목 하나의 테마 후보 [{th, w}] — w = 처음 기울기(같은 돈이면 어느 후보를 먼저 볼지)
@@ -124,6 +133,7 @@
     add(D.fix[n]); add(D.auto[name]?.th || D.auto[n]?.th);
     (D.lead.get(n) || []).forEach(add);
     (D.recent.get(n) || []).slice(0, 3).forEach(add);
+    (D.own?.get(n) || []).slice(0, 3).forEach(add);
     const h = D.hist[n]; add(Array.isArray(h) ? h[0] : h);
     if (nw?.[name]?.th && !/공격|피해|유출|침해|털고|악재|우려/.test(nw[name].title || "") && !FLOWT.test(nw[name].title || "") && !(canon(nw[name].th) === "바이오" && m.has("의료AI"))) add(nw[name].th);
     return m;
@@ -166,6 +176,8 @@
     (D.lead.get(n) || []).forEach((t, i) => add(t, 1.3 - i * 0.1));
     // 9개월 특징테마 기록: 30일 장마감 다음, 5년 표보다 앞(시장이 최근 그 종목을 산 테마)
     (D.recent.get(n) || []).slice(0, 3).forEach((t, i) => add(t, 1.22 - i * 0.06));
+    // 우리 기록: 9개월 기록 다음, 5년 표보다 앞
+    (D.own?.get(n) || []).slice(0, 3).forEach((t, i) => add(t, 1.2 - i * 0.06));
     const h = D.hist[n];
     // 5년 표의 뒤쪽 테마는 옛 기사로 붙은 게 많아 앞 2개만
     (Array.isArray(h) ? h : h ? [h] : []).slice(0, 2).forEach((t, i) => add(t, 1.15 - i * 0.1));
@@ -208,6 +220,7 @@
     add(cur); add(D.fix[n]);
     (D.lead.get(n) || []).forEach(add);
     (D.recent.get(n) || []).forEach(add);
+    (D.own?.get(n) || []).forEach(add);
     const h = D.hist[n]; (Array.isArray(h) ? h : h ? [h] : []).forEach(add);
     (D.long?.get(n) || []).forEach(add);
     add(D.auto[name]?.th || D.auto[n]?.th);
