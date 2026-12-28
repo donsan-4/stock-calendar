@@ -358,15 +358,21 @@
       if (!g.has(k)) g.set(k, []);
       g.get(k).push(x);
     }
+    const CARD_N = 6; // 앱 카드에 보이는 종목 수(radar-live.js MAXS와 같게)
     const rankSort = (xs) => {
       // 카드 안 순서(대장 순). 12-14 사용자 "테마 카드가 너무 잡주야": 등락률만으로 줄 세우니 휴네시온 191억·넥스아이 129억이 맨 앞 → 돈 먼저
       //  1층 대금 300억↑+5%↑(대금 순위+등락률 순위 합, 12-09 주도주 기준) → 2층 300억↑인데 5% 미만(셀트리온 +4% 같은 덜 오른 큰 종목) → 3층 300억 미만(상한가여도 잡주, 12-10 "잡주가 한 화면 차지") → 대형주
       // 12-14 티마처럼 상한가는 맨 위, 먼저 간 순(12-07 사용자 '상한가에 먼저 간 종목이 주도1')
-      const tier = (x) => (x.big ? 4 : x.rate >= LIMIT && x.amt >= MAIN_AMT ? 0 : x.amt < MAIN_AMT ? 3 : x.rate < HOT ? 2 : 1);
+      // 12-28 사용자 "양자암호에 엔키가 왜 안보이냐 돈은 겁나 터졌는데": 테마 합계에 센 종목(stay)은 5% 아래로 밀려 '대형주'가 돼도 맨 뒤로 안 보내고 2층에.
+      //  장 초반엔 대형주 기준이 1,000억이라 엔키화이트햇(+4.26%, 1,336억)이 카드 돈 1위인데 7번째로 밀려 화면(최대 CARD_N개)에서 사라졌음
+      const tier = (x) => (x.big && !x.stay ? 4 : x.rate >= LIMIT && x.amt >= MAIN_AMT ? 0 : x.amt < MAIN_AMT ? 3 : x.rate < HOT ? 2 : 1);
       const upk = (x) => (tier(x) === 0 ? x.upT || "99:99" : "");
       const ra = new Map([...xs].sort((a, b) => b.amt - a.amt).map((x, i) => [x, i]));
       const rr = new Map([...xs].sort((a, b) => b.rate - a.rate).map((x, i) => [x, i]));
       xs.sort((a, b) => tier(a) - tier(b) || upk(a).localeCompare(upk(b)) || (ra.get(a) + rr.get(a)) - (ra.get(b) + rr.get(b)) || b.amt - a.amt);
+      // 카드 대금 1, 2위(300억↑)가 화면에 보이는 개수 밖이면 보이는 마지막 줄로(12-24 현대차 7,663억, 12-21 안랩 1.1조가 합계엔 있는데 카드엔 안 보이던 일)
+      const hid = xs.slice(CARD_N).filter((x) => ra.get(x) < 2 && x.amt >= MAIN_AMT && !(x.big && !x.stay));
+      if (hid.length) { const rest = xs.filter((x) => !hid.includes(x)); xs.splice(0, xs.length, ...rest.slice(0, CARD_N - hid.length), ...hid, ...rest.slice(CARD_N - hid.length)); }
     };
     const order = (a, b) => (a.upT && b.upT ? a.upT.localeCompare(b.upT) : a.upT ? -1 : b.upT ? 1 : 0) || b.amt - a.amt;
     const themes = [], solo = [], minor = [], bigs = stocks.filter((x) => x.big);
