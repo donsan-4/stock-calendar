@@ -558,8 +558,8 @@ window.NEWS_LABELS = {
   "https://www.hani.co.kr/arti/economy/economy_general/1293821.html": { f: 0, c: 0, p: 0, note: "12-28 장전 판단: 사건 기사" },
   "https://biz.chosun.com/industry/business_info/2026/12/24/KRTCYSPXMZEQ3CGWZYJNBQ5D6U/?utm_source=naver&utm_medium=original&utm_campaign=biz": { f: 0, c: 0, p: 0, note: "12-28 장전 판단: 미코, 한 해 수주를 모은 숫자라 새 계약은 아님" },
   "https://www.fnnews.com/news/202612290620419176": { f: 0, c: 0, p: 0, note: "12-29 장전 판단: 간밤 미장 마감, 시장 기사라 라벨 없음" },
-  "https://www.pinpointnews.co.kr/news/articleView.html?idxno=518546": { f: 0, c: 0, p: 0, note: "12-29 장전 판단: 메모리 경쟁 구도에 닿는 소식이지만 대형주 심리 기사, 라벨 없음" },
-  "https://www.news1.kr/world/usa-canada/6400984": { f: 0, c: 0, p: 0, note: "12-29 장전 판단: 지정학 기사, 라벨 없음" },
+  "https://www.news1.kr/world/international-economy/6400992": { f: 0, c: 0, p: 0, note: "12-29 장전 판단: 메모리 경쟁 구도에 닿는 소식이지만 대형주 심리 기사, 라벨 없음" },
+  "https://www.news1.kr/world/usa-canada/6400942": { f: 0, c: 0, p: 0, note: "12-29 장전 판단: 지정학 기사, 라벨 없음" },
   "https://www.yna.co.kr/view/AKR20261229009800072?input=1195m": { f: 0, c: 0, p: 0, note: "12-29 장전 판단: 유가 기사, 라벨 없음" },
   "https://www.newsis.com/view/NISX20261229_0003926738": { f: 0, c: 0, p: 0, note: "12-29 장전 판단: 어제 올린 협상 제안의 답, 지정학 기사라 라벨 없음" },
   "https://www.donga.com/news/Economy/article/all/20261229/135280428/2": { f: 0, c: 0, p: 0, note: "12-29 장전 판단: 환율 기사, 라벨 없음" },
@@ -598,5 +598,5 @@ window.NEWS_LABELS = {
   "https://zdnet.co.kr/view/?no=20261228165314": { f: 0, c: 0, p: 0, note: "12-29 장전 판단: 자율주행 실증 정책, 종목 특정 안 됨" },
   "https://www.datatooza.com/article/20261228180246194752ef3614eb_80": { f: 3, c: 0, p: 0, note: "12-29 장전 판단: 지아이이노베이션, 유한양행. 최대 5035억 기술이전, 신선한데? 다만 선급금은 25억" },
   "https://www.fnnews.com/news/202612280928383507": { f: 0, c: 0, p: 0, note: "12-29 장전 판단: 셀트리온. 대형주의 품목 추가, 라벨 없음" },
-  "https://www.biospectator.com/view/news_view.php?varAtcId=30838": { f: 0, c: 0, p: 0, note: "12-29 장전 판단: 삼성바이오로직스. 기존 계약 증액, 회사 크기에 비해 작음" },
+  "https://www.fnnews.com/news/202612281739054782": { f: 0, c: 0, p: 0, note: "12-29 장전 판단: 오늘 지급되는 배당금의 행방, 수급 기사라 라벨 없음" },
 };

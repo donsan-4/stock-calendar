@@ -24,8 +24,8 @@ window.PREMARKET = {
     autoFrom: "2026-12-29T07:05",
     news: [
       { theme: "증시·정책", title: "[뉴욕증시] 쿠바 공습·칩 수출통제법에 소폭 하락…'속슬' 2.2% 상승", url: "https://www.fnnews.com/news/202612290620419176", src: "파이낸셜뉴스" },
-      { theme: "반도체", title: "CXMT 규제 명단서 빠졌다…메모리 반도체 시장 판도 흔들리나", url: "https://www.pinpointnews.co.kr/news/articleView.html?idxno=518546", src: "핀포인트뉴스" },
-      { theme: "지정학·유가", title: "베네수엘라냐, 이란이냐…트럼프, 쿠바공습 다음 수 세 가지", url: "https://www.news1.kr/world/usa-canada/6400984", src: "뉴스1" },
+      { theme: "반도체", title: "美, 中 최대 D램 업체 CXMT 군사기업 명단서 제외…메모리 3사 위협", url: "https://www.news1.kr/world/international-economy/6400992", src: "뉴스1" },
+      { theme: "지정학·유가", title: "트럼프 \"쿠바전 끝까지 갈 수도\" 최후통첩…쿠바는 단교 선언(종합)", url: "https://www.news1.kr/world/usa-canada/6400942", src: "뉴스1" },
       { theme: "지정학·유가", title: "국제유가, 美 쿠바 공격에도 시선은 이란에…WTI 1.3%↓", url: "https://www.yna.co.kr/view/AKR20261229009800072?input=1195m", src: "연합뉴스" },
       { theme: "지정학·유가", title: "이란, 美 '직접 협상' 제안 거부…\"외교 진정성 안 보여\"", url: "https://www.newsis.com/view/NISX20261229_0003926738", src: "뉴시스" },
       { theme: "금리·환율", title: "쿠바 타격직후 원-달러 환율 1340원대로… 비트코인 3.2% 하락", url: "https://www.donga.com/news/Economy/article/all/20261229/135280428/2", src: "동아일보" },
@@ -64,7 +64,7 @@ window.PREMARKET = {
       { theme: "2차전지·전기차", title: "자율주행 실증 무대 전국 확산…새해 5개 도시에 실증차량 2000대 투입", url: "https://zdnet.co.kr/view/?no=20261228165314", src: "지디넷코리아" },
       { theme: "바이오", title: "지아이이노베이션, 유한양행에 알레르기 치료제 최대 5035억원 기술이전", url: "https://www.datatooza.com/article/20261228180246194752ef3614eb_80", src: "데이터투자" },
       { theme: "바이오", title: "일본 혈액암 환자에게 선택지 하나 더… 셀트리온 트룩시마 허가", url: "https://www.fnnews.com/news/202612280928383507", src: "파이낸셜뉴스" },
-      { theme: "바이오", title: "삼성바이오로직스, EU 제약사와 CMO계약 \"1억弗로 확대\"", url: "https://www.biospectator.com/view/news_view.php?varAtcId=30838", src: "바이오스펙테이터" },
+      { theme: "증시·정책", title: "'14조' SK하닉 배당금, 外人·SK스퀘어가 10조 받는다", url: "https://www.fnnews.com/news/202612281739054782", src: "파이낸셜뉴스" },
     ],
   },
   "2026-12-28": {
