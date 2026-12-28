@@ -13,7 +13,7 @@ const fresh = (store = {}) => {
 };
 const ORDER = [read("theme-color.js").match(/SOFT = (\[.*?\])/)[1], read("theme-color.js").match(/DEEP = (\[.*?\])/)[1]].map((x) => JSON.parse(x));
 const slot = (c, n) => [ORDER[0].indexOf(c.soft(n)), ORDER[1].indexOf(c.deep(n))];
-const VIEW = ["로봇", "정보보안/양자암호", "반도체", "신규상장주", "AI·소프트웨어", "우주항공", "창투사", "원전", "수소"];
+const VIEW = ["로봇", "정보보안/양자암호", "반도체", "신규주", "AI·소프트웨어", "우주항공", "창투사", "원전", "수소"];
 const CARD = ["로봇", "양자암호/보안", "AI·소프트웨어", "반도체 대형주", "우주항공", "수소"];
 
 test("위(조회순위)와 아래(카드)는 이름이 달라도 같은 계열 색", () => {
