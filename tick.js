@@ -45,7 +45,7 @@
   const rebursts = () => { if (rp) { if (rp.ev.length) { const t = rp.t; rp.t = 0; seek(t); } } else { bursts = newBursts(); ev.forEach((e) => bursts.push(e)); } };
   // 테마 이름표. 순위 = 그 시각 실시간 주도테마 순위(네 번째까지만)
   function tag(th, rank) {
-    const s = el("span", "th", TickTheme.label(th)), no = rank && names.no(th, nowHm());
+    const s = el("span", "th", TickTheme.label(th, names?.who(th, nowHm()))), no = rank && names.no(th, nowHm());
     s.style.setProperty("--tc", ThemeColor.soft(th)); // 아래 종목 이름에 칠한 색과 똑같게(12-25 사용자 "직관적이어야돼")
     if (no && no < 5) s.prepend(el("i", "", `${no}위`)); // 숫자가 앞에 나란히 서야 순위표로 읽힘(12-25 사용자 "1위 로봇, 로봇 1위 뭐가낫냐")
     return s;
@@ -57,7 +57,7 @@
     if (th && ThemeColor.has(th)) { a.title = th; a.className = "hl"; a.style.setProperty("--tc", ThemeColor.soft(th)); }
     return a;
   };
-  const other = (c) => { const th = themeOf(c); return th && !shown.has(th) ? [el("span", "tn", TickTheme.label(th))] : []; };
+  const other = (c) => { const th = themeOf(c); return th && !shown.has(th) ? [el("span", "tn", TickTheme.label(th, names?.who(th, nowHm())))] : []; };
   const naver = (c, text) => { const a = el("a", "", text); a.href = `https://m.stock.naver.com/domestic/stock/${c}/total`; a.target = "_blank"; a.rel = "noopener"; return a; };
 
   // 소리(12-24 사용자 "빠르게 눈치채는게 핵심이야"): 테마에 돈이 쏠리면 짧게 두 번, 첫 돈은 한 번. 브라우저는 화면을 한 번 눌러야 소리를 내줌
