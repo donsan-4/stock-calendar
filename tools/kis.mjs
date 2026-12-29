@@ -211,17 +211,20 @@ async function investors() {
 }
 
 // 선물 수급(12-07 사용자: "어디랑 커플링되는지가 중요") — 같은 FHPTJ04030000, 코스피200 선물 (K2I, F001) · 주식선물 전 종목 합산 (999, S001)
-// 개인·외국인·기관 [순매수 계약, 순매수 대금(억)]
-const FUT_CODE = { K200F: ["K2I", "F001"], STKF: ["999", "S001"] };
+// · 코스닥150 선물 (KQI, F002): 12-29 장중 시험으로 확인(대금÷계약 = 약 1,207만원, 1계약 = 지수 × 1만원). 코스닥 탭이 코스피200 값을 보여 주던 것 대체
+// 개인·외국인·기관 [순매수 계약, 순매수 대금(억)]. 셋을 같이 불러 수집 시간이 안 늘게 하고, 하나가 실패해도 나머지는 남김
+const FUT_CODE = { K200F: ["K2I", "F001"], STKF: ["999", "S001"], K150F: ["KQI", "F002"] };
 async function futInvestors() {
-  const res = {};
-  for (const [key, [m, sec]] of Object.entries(FUT_CODE)) {
-    const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market", "FHPTJ04030000", { FID_INPUT_ISCD: m, FID_INPUT_ISCD_2: sec });
-    const o = (Array.isArray(j.output) ? j.output[0] : j.output) || {};
-    const g = (k) => [Math.round(num(o[k + "_ntby_qty"])), Math.round(num(o[k + "_ntby_tr_pbmn"]) / INV_DIV)];
-    res[key] = { p: g("prsn"), f: g("frgn"), o: g("orgn") };
-  }
-  return res;
+  const got = await Promise.all(Object.entries(FUT_CODE).map(async ([key, [m, sec]]) => {
+    try {
+      const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market", "FHPTJ04030000", { FID_INPUT_ISCD: m, FID_INPUT_ISCD_2: sec });
+      const o = (Array.isArray(j.output) ? j.output[0] : j.output) || {};
+      const g = (k) => [Math.round(num(o[k + "_ntby_qty"])), Math.round(num(o[k + "_ntby_tr_pbmn"]) / INV_DIV)];
+      return [key, { p: g("prsn"), f: g("frgn"), o: g("orgn") }];
+    } catch (e) { console.log(`선물 수급 ${key} 실패: ${e.message}`); return null; }
+  }));
+  const res = Object.fromEntries(got.filter(Boolean));
+  return Object.keys(res).length ? res : null;
 }
 
 // 나스닥100 선물(NQ=F) 현재가·전일 대비 % — 코스피와 같은 % 축에 겹쳐 커플링을 봄 (Yahoo 공개 차트, market.mjs 와 같은 출처)
