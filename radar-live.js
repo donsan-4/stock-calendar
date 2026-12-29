@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261229-tk";
+  const V = "20261229-top";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -160,8 +160,18 @@
       + L.map((x) => `<div class="rf-r"><span class="th" style="--tc:${tc(x.t.name)}"><i></i>${esc(x.t.name)}</span>${cols.map((k) => cell(x.sum[k])).join("")}</div>`).join("")
       + `<p class="rf-ft">${at ? "되감기와 상관없이 지금 기준 · " : ""}카드에 든 종목(최대 6개) 순매수 합, 억 · ${I.kind === "close" ? "장 마감 잠정(저녁까지 조금 바뀔 수 있음)" : "장중 추정치(외인·기관만, 하루 5번, 마감과 차이 큼)"}</p></div>`;
   }
+  // 카드 9종목 안에 오늘 지정 종목, 조회순위 종목(오르는 것)을 먼저(12-29 사용자 "다 들어가야된다고 원래.. 그래야 시장을 제대로 반영하지", 뷰노가 바이오 10번째라 안 보임)
+  //  한도 9는 그대로, 넘치면 맨 뒤의 일반 종목과 바꾸고 순서는 원래 순서대로
+  function topN(st, N = MAXS) {
+    if (st.length <= N) return st;
+    const td = (window.SECTOR_TODAY || {})[mapDay(FILE?.date)] || {}, V = window.VR_NOW, vs = new Set(V && FILE && V.date === FILE.date ? V.rows.map((x) => x.name) : []);
+    const pri = (x) => x.rate > 0 && (!!td[x.name] || vs.has(x.name));
+    const keep = new Set(st.slice(0, N)), add = st.slice(N).filter(pri);
+    for (let i = N - 1; i >= 0 && add.length; i--) { const x = st[i]; if (!pri(x)) { keep.delete(x); keep.add(add.shift()); } }
+    return st.filter((x) => keep.has(x));
+  }
   function list(st, th) {
-    const xs = st.slice(0, MAXS), rw = (x) => row(x, th);
+    const xs = topN(st), rw = (x) => row(x, th);
     if (xs.length <= ROWS) return `<ol class="rd-ls">${xs.map(rw).join("")}</ol>`;
     const pg = [];
     for (let i = 0; i < xs.length; i += ROWS) pg.push(`<ol class="rd-ls">${xs.slice(i, i + ROWS).map(rw).join("")}</ol>`);

@@ -37,3 +37,12 @@ test("같은 이름 카드는 한 장만, 종목 많은 쪽으로(12-29 신규�
   const out = uniq([c("보안", 3), c("신규주", 3), c("바이오", 2), c("신규주", 4), { ...c("반도체 대형주", 2), mega: true }]);
   assert.deepEqual(out.map((t) => t.name + t.stocks.length), ["보안3", "신규주4", "바이오2", "반도체 대형주2"]);
 });
+
+test("카드 9종목 안에 오늘 지정, 조회순위 종목(오르는 것)을 먼저, 순서는 원래대로(12-29 뷰노)", () => {
+  const W = { SECTOR_TODAY: { "2026-12-29": { 뷰노: "바이오" } }, VR_NOW: { date: "2026-12-29", rows: [{ name: "씨어스" }, { name: "하락주" }] } };
+  const topN = new Function("window", "FILE", "MAXS", "mapDay", `${extract(read("radar-live.js"), "topN")}; return topN;`)(W, { date: "2026-12-29" }, 9, (d) => d);
+  const st = [...Array.from({ length: 9 }, (_, i) => ({ name: "가" + i, rate: 5 })), { name: "뷰노", rate: 12 }, { name: "하락주", rate: -1 }, { name: "씨어스", rate: 8 }];
+  const out = topN(st).map((x) => x.name);
+  assert.equal(out.length, 9);
+  assert.deepEqual(out, ["가0", "가1", "가2", "가3", "가4", "가5", "가6", "뷰노", "씨어스"]);
+});
