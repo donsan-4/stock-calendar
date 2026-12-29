@@ -195,11 +195,15 @@
     const nt = nw?.[name]?.title || "", neg = /공격|피해|유출|침해|털고|악재|우려/.test(nt), why = /특징주/.test(nt);
     //  12-08 사용자 "시장의 맥락을 봐야함"(에스피소프트 특징주 제목은 'AI'지만 오늘 돈은 보안에서 같이 움직임):
     //  [특징주] 뉴스 테마는 확정이 아니라 첫 후보(1.35)로만 — 5%↑ 종목은 아래 '오늘 테마별 돈'으로 다시 굳혀서, 원래 테마에 돈이 크게 몰려 있으면 그쪽으로 감
-    if (newsTh && !neg && !out.size) return { lock: newsTh, list: [newsTh] };
+    if (newsTh && !neg && !out.size && !(nw?.[name]?.ai && !(nw[name].fit >= 2))) return { lock: newsTh, list: [newsTh] };
     // 12-14 사용자 "급등 종목은 그날 뉴스를 찾아 재료와 테마를 바로 붙이는 거 진짜 중요": 기사 제목·요약이 'OO 관련주'라고 부르는 오늘 재료(hub, tools/radarnews.mjs)는
     //  옛 기록 테마보다 우선(확정) — 리벨리온 3000억 투자에 에이디테크가 반도체로, 아주IB가 바이오로 흩어지던 일
     //  Claude가 기사를 읽고 '오늘 이 종목이 오르는 이유 + 그 재료의 테마'로 판정한 것(ai, fit 2↑)도 확정
-    if (newsTh && !neg && (nw[name].hub || (nw[name].ai && nw[name].fit >= 2))) return { lock: newsTh, list: [newsTh] };
+    // 12-29 사용자 "스피어가 왜 의료ai냐 우주항공이지": '디지털 헬스케어' 동향 기사에 이름만 나온 것(hub, Claude 판정 fit 1)이 우주항공을 덮음
+    //  → Claude가 읽고 약하다(fit 1↓)고 본 기사는 hub여도 확정 못 함(후보로만)
+    const weak = !!nw?.[name]?.ai && !(nw[name].fit >= 2);
+    if (newsTh && !neg && !weak && (nw[name].hub || (nw[name].ai && nw[name].fit >= 2))) return { lock: newsTh, list: [newsTh] };
+    if (newsTh && !neg && weak) { const list = [...out.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t); return { lock: list.length === 1 ? list[0] : null, list, w: out }; } // 약한 기사 테마는 아예 안 씀(다른 기록 없으면 개별이슈)
     if (newsTh && !neg) out.set(newsTh, why ? 1.35 : Math.max(out.get(newsTh) || 0, (out.get(newsTh) || 0) >= 1.15 ? 1.35 : 1.0));
     const list = [...out.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
     return { lock: list.length === 1 ? list[0] : null, list, w: out };
