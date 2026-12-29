@@ -87,7 +87,12 @@
         Object.assign(window, this.side);
         let R = null;
         try { R = window.Radar.build(this.file, window, this.news, k, this.memo); } catch {}
-        this.at.set(k, R && { all: R.all, no: new Map(R.themes.map((g, i) => [g.name, i + 1])), sum: new Map(R.themes.map((g) => [g.name, g.sum])), who: new Map(R.themes.map((g) => [g.name, (g.stocks || []).map((x) => x.name)])) });
+        // 12-29 사용자 "이거왜 다르냐": 실시간 주도테마처럼 신규주(상장 며칠 된 종목, 엔진은 테마 돈에서 뺌)도 한 테마로 대금 순위에 넣음(radar-live.js withIpo와 같게)
+        let L = R ? [...R.themes] : [];
+        const ip = (R?.ipo || []).filter((x) => x.amt >= 300);
+        if (ip.length) { L.push({ name: "신규주", sum: ip.reduce((a, x) => a + x.amt, 0), stocks: [...ip].sort((a, b) => b.amt - a.amt) }); L.sort((a, b) => b.sum - a.sum); }
+        const all = R ? { ...R.all } : null; if (all) for (const x of ip) all[x.name] = "신규주";
+        this.at.set(k, R && { all, no: new Map(L.map((g, i) => [g.name, i + 1])), sum: new Map(L.map((g) => [g.name, g.sum])), who: new Map(L.map((g) => [g.name, (g.stocks || []).map((x) => x.name)])) });
       }
       return this.at.get(k);
     }
