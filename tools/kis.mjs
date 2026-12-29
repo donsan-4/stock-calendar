@@ -1455,7 +1455,17 @@ async function tgflow(test = false) {
 
 const cmd = process.argv[2] || "probe";
 try {
-  if (cmd === "amtprobe") { // 12-18 대금 정답 확인: 한 종목 대금을 API마다 찍어 봄(names에 코드)
+  if (cmd === "amtprobe" && process.argv[3] === "fut") { // 임시 시험: 코스닥150 선물 수급 코드 찾기(읽기만)
+    await token();
+    for (const [m, sec] of [["K2I", "F001"], ["KQI", "F002"], ["KQI", "F001"], ["K2I", "F002"], ["KQI", "F003"], ["MKI", "F004"], ["999", "S001"], ["KSQ", "1001"]]) {
+      try {
+        const o = await flowRaw(m, sec);
+        const v = (k) => [k + "_seln_vol", k + "_shnu_vol", k + "_ntby_qty", k + "_seln_tr_pbmn", k + "_shnu_tr_pbmn", k + "_ntby_tr_pbmn"].map((f) => o[f]).join("/");
+        console.log(`${kHM()} ${m},${sec} 개인 ${v("prsn")} | 외인 ${v("frgn")} | 기관 ${v("orgn")} | 기타법인 ${v("etc_corp")} | 계약당 백만원 ${(num(o.frgn_shnu_tr_pbmn) / num(o.frgn_shnu_vol)).toFixed(3)}`);
+      } catch (e) { console.log(`${m},${sec} 실패: ${e.message}`); }
+      await sleep(400);
+    }
+  } else if (cmd === "amtprobe") { // 12-18 대금 정답 확인: 한 종목 대금을 API마다 찍어 봄(names에 코드)
     await token();
     const code = process.argv[3] || "005930";
     for (const mk of ["J", "NX", "UN"]) {
