@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { read } from "./_helpers.mjs";
-import { accept, articles, attach, cluster, lines, noise, numbersOk, rank, run, system, winOf } from "../tools/issues.mjs";
+import { accept, articles, attach, cluster, lines, noise, numbersOk, rank, run, short, system, winOf } from "../tools/issues.mjs";
 
 const NOW = Date.parse("2026-12-29T09:00:00+09:00"), M = 6e4;
 const P = ["www.yna.co.kr", "www.hankyung.com", "www.mk.co.kr", "www.edaily.co.kr", "www.mt.co.kr", "www.fnnews.com", "www.sedaily.com", "www.asiae.co.kr"];
@@ -51,6 +51,11 @@ test("한 시간 전보다 오르내린 만큼 화살표", () => {
 test("숫자는 제목에 있는 것만, AI 에게도 못 박음", () => {
   assert.ok(numbersOk("1627억 달러 적자", "11월 무역적자 1,627억 달러")); assert.ok(!numbersOk("34.7조", "국민성장펀드 34조7천억"));
   assert.match(system(), /지어내지 않는다/);
+});
+test("짧은 제목은 낱말 중간에서 안 잘림", () => {
+  assert.equal(short("삼성, CES 2027에 C랩 스타트업 15곳 출격"), "삼성, CES 2027에 C랩"); assert.equal(short("앱클론 임상 2상 성공"), "앱클론 임상 2상 성공");
+  assert.equal(short("개미 코스피 손실 29조, 7764 돼야 본전이에요"), "개미 코스피 손실 29조");
+  assert.ok(noise("[오늘의 투자전략] 코스피 배당락에도 반등 전망"));
 });
 test("화면: 이름으로 가장 최근 등락률을 찾고 지난 날 값은 안 섞음", () => {
   const w = {}; vm.runInNewContext(read("issues.js"), { window: w, document: { getElementById: () => null } });
