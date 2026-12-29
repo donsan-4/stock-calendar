@@ -37,7 +37,7 @@
     $("isList").innerHTML = D.items.map((d, i) => `<article class="is-row"><span class="is-rk">${i + 1}</span><div><h3>${esc(d.t)}</h3>${d.w ? `<p class="is-w">${esc(d.w)}</p>` : ""}${d.th || d.s?.length ? `<div class="is-st">${d.th ? `<span class="is-tag" style="--t:${COLOR[d.th] || "#8b9490"}">${esc(d.th)}</span>` : ""}${(d.s || []).map(stock).join("")}</div>` : ""}
       <button class="is-ft" type="button" data-id="${esc(d.id)}" aria-expanded="${open.has(d.id)}" aria-controls="o-${esc(d.id)}"><span>언론사 ${+d.c}곳</span>${mv(d.m)}<u>기사 ${open.has(d.id) ? "접기" : "보기"}</u></button>
       <div class="is-op" id="o-${esc(d.id)}"${open.has(d.id) ? "" : " hidden"}>${(d.n || []).map((n) => `<a href="${esc(http(n[3]))}" target="_blank" rel="noopener">${esc(n[0])}<span>${esc(n[1])} ${hm(n[2])}</span></a>`).join("")}${d.q ? `<a class="is-dict" href="themes.html?q=${encodeURIComponent(d.th)}">테마사전에서 ${esc(d.th)} 관련주 보기</a>` : ""}</div></div></article>`).join("");
-    $("isNote").textContent = `최근 ${D.win}시간에 그 이슈를 다룬 언론사 수로 순위를 매기고, 화살표는 한 시간 전 순위와 비교한 거예요. 증권사 목표가와 시장과 상관없는 기사는 뺐어요.`;
+    $("isNote").textContent = `최근 ${D.win}시간에 그 이슈를 다룬 언론사 수로 순위를 매기되, 투자자들이 지금 많이 찾는 종목이 움직인 이슈는 더 위로 올려요. 화살표는 한 시간 전 순위와 비교한 거예요. 증권사 목표가와 시장과 상관없는 기사는 뺐어요.`;
     $("isAt").textContent = hm(D.t); $("isNone").hidden = true; $("isList").hidden = $("isNote").hidden = $("isLead").hidden = false;
   }
   $("isList").addEventListener("click", (e) => {
