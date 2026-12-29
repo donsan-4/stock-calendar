@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261229-six";
+  const V = "20261229-tk";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -519,11 +519,13 @@
   const TK = [["09:00", "09:00"], ["09:30", "09:30"], ["10:00", "10:00"], ["12:30", "12:30"], ["15:30", "마감"]];
   function tks(ts) {
     if (FILE?.src === "pre" || ts.length < 2) return "";
+    const sw = document.querySelector?.("#rdLive .rl-sw")?.clientWidth || (typeof innerWidth === "number" ? innerWidth * 0.55 : 0), fs = parseFloat(getComputedStyle?.(document.documentElement)?.fontSize) || 16;
+    const gap = Math.max(0.17, sw ? (52 * fs / 16) / sw : 0); // 눈금 글자(5자) 하나 폭 약 34px + 여유
     const last = ts.length - 1, out = [], used = new Set(), x = (i) => (hmM(ts[i]) - hmM(ts[0])) / (hmM(ts[last]) - hmM(ts[0])); // 막대는 시각 그대로(12-24: 자료 개수로 자리를 잡으니 재생 때 손잡이 빠르기가 들쭉날쭉, 눈금 글자도 겹침)
     for (const [cp, lb] of TK) {
       const i = ts.reduce((k, t, j) => (t <= cp ? j : k), -1);
       if (i < 0 || i >= last || (cp === "09:00" && i === 0) || used.has(i) || ts[last] <= cp) continue;
-      if (out.length && x(i) - x(out.at(-1)[0]) < 0.17) continue; // 글자 겹치면 앞 것만
+      if (out.length && x(i) - x(out.at(-1)[0]) < gap) continue; // 글자 겹치면 앞 것만(12-29 폰 "09:0009:3010:00" → 막대 실제 폭으로 간격 계산, 글자 키운 폰도)
       used.add(i); out.push([i, lb]);
     }
     if (!out.length) return "";
