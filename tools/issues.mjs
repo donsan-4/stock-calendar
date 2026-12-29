@@ -1,5 +1,5 @@
 // '지금 이슈' 순위(12-29 사용자 승인): 최근 기사에서 같은 사건을 묶고, 그 사건을 다룬 언론사 수로 순위를 매김
-//   node tools/issues.mjs <rss.json> <폴더>   → 폴더/issues.json(화면용), 폴더/state.json(다음 회차용). 바뀐 게 있으면 폴더/changed 파일을 만듦
+//   node tools/issues.mjs <rss.json> <폴더> [hot.json]   → 폴더/issues.json(화면용), 폴더/state.json(다음 회차용). 바뀐 게 있으면 폴더/changed 파일을 만듦
 //   node tools/issues.mjs --show <rss.json>   → AI 에게 줄 글만 찍어 봄(호출 안 함)
 //  묶기 1차 = 제목 비교(규칙), 2차 = Claude(새 묶음을 있던 이슈에 넣거나 새 이슈로, 제목과 설명). 세기와 순위, 한 시간 전 비교는 전부 코드가 함
 //  AI 에는 아직 안 묶인 새 묶음만 줌(12-29: 매번 전부 주니 생각하다 답이 잘려 한 시간 동안 못 묶음). 이슈가 아니라고 뺀 것도 기억해 다시 안 물음
@@ -30,8 +30,13 @@ const grams = (t) => { const c = core(t), s = new Set(); for (let i = 0; i < c.l
 // 후보 기사: 주소 겹침 빼고 시간 안쪽만. h = 언론사(주소 기준)
 //  wire = 거르기 전 전체 기사(rssnews.mjs). 후보 목록은 같은 소식을 하나만 남기고 제목 낱말로도 걸러서, 그것만 세면 실제로 다룬 언론사 수보다 훨씬 적음
 //   (12-29 사용자 "지금 태양광 뜨거운데?": 변전소 113곳 확충을 20곳 넘게 썼는데 6곳으로 세어 순위에서 밀림). raw 표시는 묶음을 AI 에 물을 때만 씀
+//  hot = 많이 찾는 종목의 오늘 재료 기사(issue-hot.mjs). 창보다 이른 기사도 남겨 이슈에 붙이되, 언론사 수는 똑같이 창 안의 것만 셈
 export function articles(rss, now, hours) {
   const m = new Map();
+  for (const x of (rss.hot || []).flatMap((g) => g.arts)) {
+    const title = clean(x.title), o = outletOf(x.url);
+    if (o.host && x.t <= now + 5 * MIN) m.set(x.url, { t: x.t, title, url: x.url, h: o.host, src: o.name || o.host, minor: !o.name, g: grams(title) });
+  }
   for (const x of [...(rss.nv || []), ...(rss.rss || []), ...(rss.wire || []).map((y) => ({ ...y, raw: 1 }))]) {
     if (!x?.url || !x.title || x.t > now + 5 * MIN || x.t <= now - hours * H || m.has(x.url)) continue;
     const title = clean(x.title);
@@ -70,11 +75,11 @@ export const askable = (c) => c.some((x) => !x.raw || /특징주|관련주|테�
 
 // AI 에 주는 줄: 아직 안 묶인 묶음마다 언론사 수와 서로 다른 제목 몇 개. 두 곳 이상 먼저, 한 곳짜리는 이름 있는 언론사만 새것부터
 export function lines(cs, max = 60) {
-  const two = cs.filter((c) => hosts(c) > 1), one = cs.filter((c) => hosts(c) === 1 && !c[0].minor).sort((a, b) => b.at(-1).t - a.at(-1).t);
-  return [...two, ...one.slice(0, 20)].slice(0, max).map((c, i) => {
+  const hot = cs.filter((c) => c.hot), two = cs.filter((c) => !c.hot && hosts(c) > 1), one = cs.filter((c) => !c.hot && hosts(c) === 1 && !c[0].minor).sort((a, b) => b.at(-1).t - a.at(-1).t);
+  return [...hot, ...two, ...one.slice(0, 20)].slice(0, max).map((c, i) => {
     const t = [];
     for (const x of [...c].sort((a, b) => a.minor - b.minor)) if (t.length < (hosts(c) >= 4 ? 4 : 2) && !t.some((y) => similar(y.g, x.g) > 0.85)) t.push(x);
-    return { c, text: `${i + 1}. (${hosts(c)}곳) ${t.map((x) => x.title).join(" / ")}` };
+    return { c, text: `${i + 1}. ${c.hot ? `★ ${c.hot.names.join(", ")}: ${c.hot.w || "재료 한 줄 없음"} ` : ""}(${hosts(c)}곳) ${t.map((x) => x.title).join(" / ")}` };
   });
 }
 export const prompt = (ls, issues) => `[있는 이슈]\n${issues.map((i) => `${i.id}: ${i.t}`).join("\n") || "없음"}\n\n[새 묶음]\n${ls.map((x) => x.text).join("\n")}`;
@@ -104,6 +109,7 @@ export const system = () => `너는 한국 주식 투자자에게 "지금 시장
 이슈로 남기는 것: 주가나 업종, 시장 전체를 움직일 만한 일. 정책과 규제, 지정학, 금리와 환율, 큰 수주와 계약, 실적, 임상과 허가, 인수합병, 기술 제재, 큰 사고, 시장이 주목하는 신기술.
 이슈가 아닌 것: 회사가 돌린 홍보 기사(서비스와 상품 출시, 가입 채널 확대, 작은 업무협약, 스타트업 소액 투자, 전시 참가, 기부와 사회공헌, 수상)는 여러 언론사가 실었어도 뺀다. 연예, 스포츠, 사건사고, 학교, 생활 정보, 지자체 행사, 증권사 목표가와 종목 의견, 자잘한 지분 공시, 매일 나오는 장 시작과 마감 시황과 전망(배당락, 반등 전망 등), 해마다 하는 행사와 대책(연말 통신망 관리 등)도 뺀다. 간밤 뉴욕증시 마감은 까닭이 되는 사건의 이슈에 넣는다.
 있는 이슈에 넣은 새 묶음 때문에 사건이 더 나아갔거나, 이 일로 움직이는 업종이나 종목이 드러났으면 upd 에 그 이슈의 글을 새로 쓴다(new 와 같은 칸, n 은 빼고). 달라진 게 없으면 쓰지 않는다.
+★ 묶음은 투자자들이 지금 많이 찾는 종목과, 그 종목이 오늘 움직인 재료 한 줄이다. 이 재료가 있는 이슈의 사건에서 나왔으면(예: 변전소를 늘린다는 이슈와, 그 덕에 오른 태양광 종목) add 에 넣고 upd 로 글에 그 업종과 종목을 드러낸다. 맞는 이슈가 없으면 언론사 수가 적어도 new 에 쓰고, 같은 재료인 ★ 묶음끼리는 합친다. 다만 재료가 주가 등락이나 반발 매수, 증권사 의견, 상장 뒤 매수세뿐이면 쓰지 않는다. ★ 줄의 종목 이름은 s 에 쓸 수 있다.
 있는 이슈 둘이 같은 사건이면 merge 에 이름표 둘을 쓴다.
 new 에 쓸 것
 - n: 묶음 번호들
@@ -129,7 +135,7 @@ export const related = (arts, ...texts) => texts.map(grams).some((g) => arts.som
 // AI 답을 그대로 믿지 않고 확인: 없는 번호, 겹친 번호, 딴 이야기, 제목에 없는 숫자와 종목은 버림. issues 를 고치고 새 이슈를 붙여 돌려줌
 export function accept(out, ls, issues = [], nextId = 1, now = 0, titleOf = new Map()) {
   const used = new Set(), themes = new Set([...dictNames(), ...EXTRA]), names = stockNames(), arr = (x) => (Array.isArray(x) ? x : []);
-  const nums = (x, text, more = []) => [...new Set(arr(x).map(Number))].filter((i) => ls[i - 1] && !used.has(i) && related(ls[i - 1].c, text, ...more));
+  const nums = (x, text, more = []) => [...new Set(arr(x).map(Number))].filter((i) => ls[i - 1] && !used.has(i) && related([...ls[i - 1].c, ...(ls[i - 1].c.hot ? [{ g: grams(ls[i - 1].c.hot.w) }] : [])], text, ...more));
   const by = new Map(issues.map((i) => [i.id, i]));
   for (const p of arr(out?.merge)) {
     const [a, b] = arr(p).map((x) => by.get(x));
@@ -141,19 +147,20 @@ export function accept(out, ls, issues = [], nextId = 1, now = 0, titleOf = new 
     for (const k of nums(n, `${i.r} ${i.t} ${i.w}`, i.urls.map((u) => titleOf.get(u)).filter(Boolean).slice(-12))) { used.add(k); i.urls.push(...ls[k - 1].c.map((x) => x.url)); }
   }
   // 제목과 설명 확인: 숫자와 종목은 묶인 기사 제목에 있는 것만
-  const write = (it, titles) => {
-    const src = titles.join(" "), g = grams(it.t), top = [...titles].sort((a, b) => similar(grams(b), g) - similar(grams(a), g))[0];
+  const hotNames = (urls) => ls.filter((x) => x.c.hot && x.c.some((y) => urls.includes(y.url))).flatMap((x) => x.c.hot.names); // 재료 엔진이 이 기사로 움직였다고 이미 가린 종목
+  const write = (it, titles, urls) => {
+    const more = hotNames(urls), src = titles.join(" "), g = grams(it.t), top = [...titles].sort((a, b) => similar(grams(b), g) - similar(grams(a), g))[0];
     let r = short(it.r), t = tidy(it.t, 44), w = plain(it.w).replace(/\s*[·ㆍ]\s*/g, ", ");
     if (!numbersOk(t, src)) t = tidy(top, 44);
     if (!numbersOk(r, src)) r = short(t);
     w = w.split(/(?<=[요다]\.)\s+/).filter((x) => x && numbersOk(x, src)).join(" ").slice(0, 170);
-    const s = [...new Set(arr(it.s).map(clean))].filter((x) => x.length > 1 && src.includes(x) && names.has(x)).slice(0, 3);
+    const s = [...new Set(arr(it.s).map(clean))].filter((x) => x.length > 1 && (more.includes(x) || (src.includes(x) && names.has(x)))).slice(0, 3);
     return { r, t, w, th: themes.has(it.th) ? it.th : "", s };
   };
   for (const [id, it] of Object.entries(out?.upd && typeof out.upd === "object" ? out.upd : {})) {
     const i = by.get(id), titles = i ? i.urls.map((u) => titleOf.get(u)).filter(Boolean) : [];
     if (!i || !it?.t || !it.r || !it.w || !titles.length || similar(grams(`${it.t} ${it.w}`), grams(`${i.t} ${i.w}`)) < 0.22) continue;
-    const x = write(it, titles);
+    const x = write(it, titles, i.urls);
     if (x.w) Object.assign(i, { ...x, th: x.th || i.th, s: x.s.length ? x.s : i.s });
   }
   for (const it of arr(out?.new)) {
@@ -162,10 +169,10 @@ export function accept(out, ls, issues = [], nextId = 1, now = 0, titleOf = new 
     if (!n.length) continue;
     const arts = n.flatMap((i) => ls[i - 1].c), id = `i${nextId++}`;
     n.forEach((i) => used.add(i));
-    by.set(id, { id, at: now, ...write(it, arts.map((x) => x.title)), urls: arts.map((x) => x.url) });
+    by.set(id, { id, at: now, ...write(it, arts.map((x) => x.title), arts.map((x) => x.url)), urls: arts.map((x) => x.url) });
   }
   // 이슈가 아니라고 본 묶음(두 곳 이상). 한 곳짜리는 나중에 커질 수 있어 기억 안 함
-  const no = ls.filter((x, k) => !used.has(k + 1) && hosts(x.c) > 1).map((x) => x.c.map((y) => y.url));
+  const no = ls.filter((x, k) => !used.has(k + 1) && (x.c.hot || hosts(x.c) > 1)).map((x) => x.c.map((y) => y.url));
   return { issues: [...by.values()], nextId, no };
 }
 
@@ -183,12 +190,14 @@ export function attach(issues, list) {
 }
 
 // 순위: 최근 win 시간에 다룬 언론사 수. 화살표는 같은 기사들로 한 시간 전 순위를 다시 세어 비교(new = 그때는 두 곳 미만)
-export function rank(issues, mem, now, win) {
+//  mix = 많이 찾는 종목 하나를 언론사 몇 곳으로 칠지(0 = 언론사 수만, 12-29 사용자가 정한 기준). 화면의 숫자는 늘 언론사 수 그대로
+export function rank(issues, mem, now, win, hot = [], mix = 0) {
   const cnt = (a, end) => hosts(a.filter((x) => x.t > end - win * H && x.t <= end));
-  const rows = issues.map((i, k) => ({ i, a: mem[k], c: cnt(mem[k], now), o: cnt(mem[k], now - H) }));
-  const show = rows.filter((x) => x.c >= MIN_OUT).sort((a, b) => b.c - a.c || b.o - a.o || b.a.at(-1).t - a.a.at(-1).t).slice(0, MAX);
+  const rows = issues.map((i, k) => ({ i, a: mem[k], c: cnt(mem[k], now), o: cnt(mem[k], now - H), v: mix ? viewCount(i, hot) : 0 }));
+  const pt = (x, k = x.c) => k + x.v * mix;
+  const show = rows.filter((x) => x.c >= MIN_OUT || (x.c && x.c + x.v >= MIN_OUT)).sort((a, b) => pt(b) - pt(a) || b.c - a.c || b.o - a.o || b.a.at(-1).t - a.a.at(-1).t).slice(0, MAX);
   // 지금 보이는 이슈 가운데 한 시간 전에도 있던 것끼리만 순서를 비교(빠진 이슈, 새 이슈 때문에 화살표가 흔들리지 않게)
-  const now2 = show.filter((x) => x.o >= 2), was = [...now2].sort((a, b) => b.o - a.o || now2.indexOf(a) - now2.indexOf(b));
+  const now2 = show.filter((x) => x.o >= 2), was = [...now2].sort((a, b) => pt(b, b.o) - pt(a, a.o) || now2.indexOf(a) - now2.indexOf(b));
   return show.map((x) => {
     const g = grams(x.i.t), sim = new Map(x.a.map((y) => [y, similar(y.g, g)])), news = []; // 이름 있는 언론사, 이슈 제목과 가까운 기사 먼저. 같은 곳과 거의 같은 제목은 한 번만
     for (const y of [...x.a].sort((p, q) => p.minor - q.minor || sim.get(q) - sim.get(p) || q.t - p.t)) if (news.length < 5 && !news.some((z) => z.h === y.h || similar(z.g, y.g) > 0.8)) news.push(y);
@@ -198,21 +207,38 @@ export function rank(issues, mem, now, win) {
 
 // 언제 다시 묶나: 낮 10분, 저녁 30분, 자정~07시 60분마다. 새 묶음이 없으면 안 부름. 아직 안 묶인 큰 소식(5곳↑)이 있으면 4분 뒤 바로(직전 호출이 실패했으면 기다림)
 export function due(st, now, cs) {
-  if (!cs.some((c) => hosts(c) > 1)) return false;
+  if (!cs.some((c) => c.hot || hosts(c) > 1)) return false;
   const gap = now - (st.tryAt || 0);
   if (gap >= (isDay(now) ? 10 : st.fail ? 15 : kst(now).getUTCHours() < 7 ? 60 : 30) * MIN) return true;
-  return gap >= 4 * MIN && !st.fail && hosts(cs[0]) >= 5;
+  return gap >= 4 * MIN && !st.fail && cs.some((c) => hosts(c) >= 5);
 }
 
-export async function run(rss, st = {}, now = Date.now(), ask = askJson) {
+// 많이 찾는 종목의 재료 묶음을 이슈에 잇기: 기사 하나라도 이미 이슈에 있으면 나머지도 그 이슈로, 처음이면 AI 에 물을 묶음으로(뺀 적 있으면 다시 안 물음)
+export function hotClusters(hot, issues, no, list) {
+  const by = new Map(list.map((x) => [x.url, x])), out = [];
+  for (const g of hot || []) {
+    const urls = g.arts.map((a) => a.url).filter((u) => by.has(u)), i = issues.find((x) => urls.some((u) => x.urls.includes(u)));
+    if (!urls.length) continue;
+    if (i) { i.urls.push(...urls.filter((u) => !issues.some((x) => x.urls.includes(u)))); continue; }
+    if (urls.every((u) => no.has(u))) continue;
+    out.push(Object.assign(urls.map((u) => by.get(u)), { hot: g }));
+  }
+  return out;
+}
+
+// 보이는 이슈에 묶인 많이 찾는 종목 수
+export const viewCount = (i, hot) => new Set((hot || []).filter((g) => g.arts.some((a) => i.urls.includes(a.url))).flatMap((g) => g.names)).size;
+
+export async function run(rss, st = {}, now = Date.now(), ask = askJson, mix = +process.env.ISSUE_MIX || 0) {
   const win = winOf(now), list = articles(rss, now, win + 1);
   if (st.v !== 2) st = {};
-  st = { v: 2, issues: [], no: [], nextId: 1, ...st };
+  st = { v: 2, issues: [], no: [], hno: [], nextId: 1, ...st };
   // 뺀 묶음도 이슈처럼 기사를 끌어당기게 해서 같은 홍보 기사가 다시 올라오지 않게 함
   const all = [...st.issues, ...st.no.map((urls) => ({ urls }))];
-  let { mem, left } = attach(all, list);
-  const cs = cluster(left).filter(askable);
-  if (st.at && !st.fail && !cs.some((c) => hosts(c) > 1)) st.at = now; // 새로 물을 게 없으면 지금 순위가 최신
+  const hc = hotClusters(rss.hot, st.issues, new Set(st.hno), list), hu = new Set(hc.flatMap((c) => c.map((x) => x.url)));
+  let { mem, left } = attach(all, list.filter((x) => !hu.has(x.url)));
+  const cs = [...hc, ...cluster(left).filter(askable)];
+  if (st.at && !st.fail && !cs.some((c) => c.hot || hosts(c) > 1)) st.at = now; // 새로 물을 게 없으면 지금 순위가 최신
   if (list.length >= 10 && due(st, now, cs)) {
     st.tryAt = now;
     const ls = lines(cs), got0 = await ask("지금 이슈", system(), prompt(ls, st.issues), 16000);
@@ -220,13 +246,15 @@ export async function run(rss, st = {}, now = Date.now(), ask = askJson) {
     if (got0) {
       const got = accept(got0, ls, st.issues, st.nextId, now, new Map(list.map((x) => [x.url, x.title])));
       st.issues = got.issues; st.nextId = got.nextId; st.no.push(...got.no); st.at = now;
+      const all = new Set(st.issues.flatMap((i) => i.urls)); st.no = st.no.map((u) => u.filter((x) => !all.has(x))); // 전에 뺐던 기사라도 이슈가 됐으면 뺀 목록에서 지움
+      st.hno.push(...[...hu].filter((u) => !all.has(u)));
       mem = attach(st.issues, list.filter((x) => !st.no.some((u) => u.includes(x.url)))).mem;
     } else console.warn("[지금 이슈] 이번에는 못 묶음, 직전 이슈로 다시 셈");
   }
   const here = new Set(list.map((x) => x.url)), keep = (u) => [...new Set(u)].filter((x) => here.has(x));
-  const items = rank(st.issues, mem, now, win);
+  const items = rank(st.issues, mem, now, win, rss.hot, mix);
   st.issues = st.issues.map((i) => ({ ...i, urls: keep(i.urls) })).filter((i) => i.urls.length);
-  st.no = st.no.map(keep).filter((u) => u.length);
+  st.no = st.no.map(keep).filter((u) => u.length); st.hno = keep(st.hno);
   return { st, out: { t: now, at: st.at || 0, win, items } };
 }
 
@@ -240,6 +268,7 @@ if (isMain) {
     const [, , rssF, dir] = process.argv, rss = read(rssF);
     if (!rss) { console.log("[지금 이슈] 기사 파일 없음"); process.exit(0); }
     rss.wire = read(path.join(path.dirname(rssF), "wire.json"))?.items || [];
+    rss.hot = read(process.argv[4] || "") || [];
     const old = read(`${dir}/issues.json`), { st, out } = await run(rss, read(`${dir}/state.json`) || {});
     const same = (x) => JSON.stringify([x?.at, x?.win, (x?.items || []).map((i) => [i.id, i.c, i.m])]);
     // 순위가 그대로여도 10분에 한 번은 시각을 새로 올림(멈춘 것과 구분)

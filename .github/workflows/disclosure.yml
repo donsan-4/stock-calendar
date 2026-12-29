@@ -84,7 +84,9 @@ jobs:
           mkdir -p /tmp/issue; git fetch -q origin issue-data 2>/dev/null && for f in issues.json state.json cost.json; do git show FETCH_HEAD:$f > /tmp/issue/$f 2>/dev/null || rm -f /tmp/issue/$f; done
           issue_step() (
             rm -f /tmp/issue/changed
-            AI_DAILY_USD=0.5 AI_COST_FILE=/tmp/issue/cost.json timeout 200 node tools/issues.mjs /tmp/rss/rss.json /tmp/issue || { echo "지금 이슈 실패"; exit 0; }
+            # 많이 찾는 종목의 오늘 재료도 이슈 후보로(12-29). 이것만 끄려면 ISSUE_HOT=0
+            ISSUE_HOT=1 timeout 60 node tools/issue-hot.mjs /tmp/issue-hot.json || rm -f /tmp/issue-hot.json
+            AI_DAILY_USD=0.5 AI_COST_FILE=/tmp/issue/cost.json timeout 200 node tools/issues.mjs /tmp/rss/rss.json /tmp/issue /tmp/issue-hot.json || { echo "지금 이슈 실패"; exit 0; }
             [ -f /tmp/issue/changed ] || exit 0
             rm -rf /tmp/issuepush && mkdir -p /tmp/issuepush && cp /tmp/issue/*.json /tmp/issuepush/ && cd /tmp/issuepush || exit 0
             git init -q -b issue-data && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
