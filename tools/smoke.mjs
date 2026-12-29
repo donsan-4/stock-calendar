@@ -17,7 +17,7 @@ const fail = (m) => { fails.push(m); console.log("✗ " + m); };
 const html = readFileSync(join(ROOT, "index.html"), "utf8");
 const srcs = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]).filter((s) => !/^(https?:)?\/\//.test(s)).map((s) => s.split("?")[0]);
 for (const s of srcs) if (!existsSync(join(ROOT, s))) fail(`index.html이 부르는 파일이 없음: ${s}`);
-const MUST = ["app.js", "market.js", "invest.js", "seen.js", "lesson.js", "strength.js", "data/leaders.js", "data/events.js", "data/premarket.js"];
+const MUST = ["app.js", "market.js", "invest.js", "seen.js", "hits.js", "lesson.js", "strength.js", "data/leaders.js", "data/events.js", "data/premarket.js"];
 for (const s of MUST) if (!srcs.includes(s)) fail(`index.html에서 <script src="${s}"> 줄이 빠짐`);
 
 // 2·3) 브라우저로 띄우기
