@@ -99,6 +99,12 @@ test("많이 찾는 종목의 재료: 재료 있는 종목만, 같은 재료는 
   // AI 가 이슈가 아니라고 본 재료는 다시 안 물음
   assert.equal(hotClusters(hot, [], new Set([news.한화솔루션.link]), articles({ hot }, NOW, 4)).length, 0);
 });
+test("이슈 아닌 것 지우기와 고쳐 쓰기는 정해진 때만", () => {
+  const u = (k) => [`https://www.yna.co.kr/d${k}`], base = [["i1", "대법원장 탄핵 심판", []], ["i2", "변전소 확충에 한화솔루션 강세", ["한화솔루션"]]].map(([id, t, s], k) => ({ id, r: t, t, w: t, th: "", s, urls: u(k) }));
+  const ls = lines(cluster(articles({ nv: [0, 1].map((k) => art("변전소 확충에 지자체 환영 입장 밝혀", k, 5)) }, NOW, 2)));
+  const g = accept({ drop: ["i1", "i2", "i9"], add: { i2: [1] }, upd: { i2: { r: "지자체 변전소 환영", t: "변전소 확충에 지자체 환영", w: "변전소 확충을 지자체가 환영했어요.", th: "", s: [] } } }, ls, base, 3, NOW, new Map([[u(1)[0], base[1].t]]));
+  assert.deepEqual(g.issues.map((i) => i.t), ["변전소 확충에 한화솔루션 강세"]); assert.ok(g.no.some((x) => x.includes(u(0)[0])));
+});
 test("화면: 이름으로 가장 최근 등락률을 찾고 지난 날 값은 안 섞음", () => {
   const w = {}; vm.runInNewContext(read("issues.js"), { window: w, document: { getElementById: () => null } });
   const f = [{ date: "2026-12-29", snaps: [{ t: "08:50", s: [["1", "가", 1.5]] }, { t: "09:10", s: [["1", "가", 2.5]] }] }, { date: "2026-12-28", snaps: [{ t: "20:00", s: [["2", "나", 9]] }] }, null];

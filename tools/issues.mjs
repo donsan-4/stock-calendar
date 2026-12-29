@@ -71,7 +71,8 @@ export function cluster(list) {
 }
 
 // 물어볼 만한 묶음: 우리 기준을 넘은 기사가 하나라도 있거나, 시장 반응 기사이거나, 다섯 곳 넘게 쓴 것(나머지 전체 기사는 있는 이슈에 붙이는 데만 씀)
-export const askable = (c) => c.some((x) => !x.raw || /특징주|관련주|테마주/.test(x.title)) || hosts(c) >= 5;
+const REACT = /특징주|관련주|테마주/;
+export const askable = (c) => c.some((x) => !x.raw || REACT.test(x.title)) || hosts(c) >= 5;
 
 // AI 에 주는 줄: 아직 안 묶인 묶음마다 언론사 수와 서로 다른 제목 몇 개. 두 곳 이상 먼저, 한 곳짜리는 이름 있는 언론사만 새것부터
 export function lines(cs, max = 60) {
@@ -108,7 +109,8 @@ export const system = () => `너는 한국 주식 투자자에게 "지금 시장
 다. 이슈가 아니면 아무 데도 쓰지 않는다. 대부분의 묶음은 여기에 해당한다.
 이슈로 남기는 것: 주가나 업종, 시장 전체를 움직일 만한 일. 정책과 규제, 지정학, 금리와 환율, 큰 수주와 계약, 실적, 임상과 허가, 인수합병, 기술 제재, 큰 사고, 시장이 주목하는 신기술.
 이슈가 아닌 것: 회사가 돌린 홍보 기사(서비스와 상품 출시, 가입 채널 확대, 작은 업무협약, 스타트업 소액 투자, 전시 참가, 기부와 사회공헌, 수상)는 여러 언론사가 실었어도 뺀다. 정치권 공방과 탄핵, 재판, 연예, 스포츠, 사건사고, 학교, 생활 정보, 지자체 행사, 증권사 목표가와 종목 의견, 자잘한 지분 공시, 매일 나오는 장 시작과 마감 시황과 전망(배당락, 반등 전망 등), 해마다 하는 행사와 대책(연말 통신망 관리 등)도 뺀다. 간밤 뉴욕증시 마감은 까닭이 되는 사건의 이슈에 넣는다.
-있는 이슈에 넣은 새 묶음 때문에 사건이 더 나아갔거나, 이 일로 움직이는 업종이나 종목이 드러났으면 upd 에 그 이슈의 글을 새로 쓴다(new 와 같은 칸, n 은 빼고). 달라진 게 없으면 쓰지 않는다.
+있는 이슈에 넣은 새 묶음으로 이 일에 움직이는 업종이나 종목이 드러났으면 upd 에 그 이슈의 글을 새로 쓴다(new 와 같은 칸, n 은 빼고). 제목은 처음 사건을 중심에 그대로 두고 움직인 업종이나 종목만 덧붙인다. 다른 나라의 입장이나 곁가지 소식으로 제목을 바꾸지 않는다. 드러난 게 없으면 쓰지 않는다.
+있는 이슈 가운데 아래 '이슈가 아닌 것'에 드는 게 있으면 drop 에 이름표를 쓴다.
 ★ 묶음은 투자자들이 지금 많이 찾는 종목과, 그 종목이 오늘 움직인 재료 한 줄이다. 이 재료가 있는 이슈의 사건에서 나왔으면(예: 변전소를 늘린다는 이슈와, 그 덕에 오른 태양광 종목) add 에 넣고 upd 로 글에 그 업종과 종목을 드러낸다. 맞는 이슈가 없으면 언론사 수가 적어도 new 에 쓰고, 같은 재료인 ★ 묶음끼리는 합친다. 다만 재료가 주가 등락이나 반발 매수, 증권사 의견, 상장 뒤 매수세뿐이면 쓰지 않는다. ★ 줄의 종목 이름은 s 에 쓸 수 있다.
 있는 이슈 둘이 같은 사건이면 merge 에 이름표 둘을 쓴다.
 new 에 쓸 것
@@ -118,12 +120,12 @@ new 에 쓸 것
 - w: 처음 보는 사람도 알 수 있는 설명 두 문장, 합쳐서 60~110자. "~했어요", "~예요"처럼 부드러운 말투
 - th: 테마. 다음 중 하나만: ${[...dictNames(), ...EXTRA].map((x) => `"${x}"`).join(" ")}
 - s: 제목에 이름이 나온 국내 상장사 중 이 이슈로 주가가 움직일 만한 곳, 최대 3개. 사고나 해킹을 당한 회사는 수혜주처럼 넣지 않는다. 없으면 []
-지킬 것: 제목들에 있는 사실만 쓴다. 숫자는 제목에 있는 그대로만 쓰고 새로 계산하지 않는다. 제목에 없는 이유, 심리, 영향, 전망을 지어내지 않는다. 특히 무엇이 오르내린 까닭은 제목에 적힌 대로만 쓴다(예: 유가가 확전 우려가 줄어 내렸다는 제목이 있으면 '위험 회피로 내렸다'고 쓰면 틀림). 모르면 설명을 짧게 쓴다. 가운뎃점, 화살표, 말줄임표를 쓰지 않는다. 매수나 매도를 권하지 않는다.
-JSON 객체 하나로만 답한다: {"add":{"i3":[2]},"merge":[["i3","i7"]],"upd":{"i3":{"r":"","t":"","w":"","th":"","s":[]}},"new":[{"n":[1,5],"r":"","t":"","w":"","th":"","s":[]}]}. 넣을 것이 없으면 빈 채로 둔다. 길게 고민하지 말고 바로 답한다`;
+지킬 것: 제목들에 있는 사실만 쓴다. 같은 회사의 다른 이름(CXMT 와 창신메모리)을 두 회사처럼 쓰지 않는다. 숫자는 제목에 있는 그대로만 쓰고 새로 계산하지 않는다. 제목에 없는 이유, 심리, 영향, 전망을 지어내지 않는다. 특히 무엇이 오르내린 까닭은 제목에 적힌 대로만 쓴다(예: 유가가 확전 우려가 줄어 내렸다는 제목이 있으면 '위험 회피로 내렸다'고 쓰면 틀림). 모르면 설명을 짧게 쓴다. 가운뎃점, 화살표, 말줄임표를 쓰지 않는다. 매수나 매도를 권하지 않는다.
+JSON 객체 하나로만 답한다: {"add":{"i3":[2]},"merge":[["i3","i7"]],"drop":["i9"],"upd":{"i3":{"r":"","t":"","w":"","th":"","s":[]}},"new":[{"n":[1,5],"r":"","t":"","w":"","th":"","s":[]}]}. 넣을 것이 없으면 빈 채로 둔다. 길게 고민하지 말고 바로 답한다`;
 
 const numsOf = (s) => (String(s).replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) || []);
 export const numbersOk = (s, src) => { const have = new Set(numsOf(src)); return numsOf(s).every((n) => have.has(n)); };
-const plain = (s) => clean(s).replace(/유[·ㆍ]무인/g, "유무인"); // 가운뎃점을 쉼표로 바꾸면 '유, 무인'이 됨
+const plain = (s) => clean(s).replace(/유\s*[,·ㆍ]\s*무인/g, "유무인"); // 가운뎃점을 쉼표로 바꾸면 '유, 무인'이 됨
 const tidy = (s, n) => { s = plain(s).replace(/\s*[·ㆍ]\s*/g, ", ").replace(/\s*(→|…|\.{3}|⋯)\s*/g, ", ").replace(/,\s*$/, ""); return s.length > n ? s.slice(0, n - 1).trim() + "…" : s; };
 
 // 짧은 제목이 길면 낱말 중간이 아니라 쉼표나 띄어쓰기에서 끊음(12-29 첫 결과에서 '삼성, CES 2027에 C랩 스타…'처럼 잘림)
@@ -142,9 +144,13 @@ export function accept(out, ls, issues = [], nextId = 1, now = 0, titleOf = new 
     if (!a || !b || a === b || similar(grams(`${a.t} ${a.w}`), grams(`${b.t} ${b.w}`)) < 0.22) continue;
     a.urls.push(...b.urls); by.delete(b.id);
   }
+  // 이슈가 아니라고 다시 본 것(12-29 '대법원장 탄핵 심판'이 순위에 오름). 종목이 붙은 이슈는 안 지움
+  const gone = arr(out?.drop).map((x) => by.get(x)).filter((i) => i && !i.s?.length).slice(0, 5);
+  gone.forEach((i) => by.delete(i.id));
+  const moved = new Set(); // 시장 반응 기사가 새로 붙은 이슈만 글을 고쳐 씀(12-29 쿠바 공습 제목이 곁가지인 '호주 총리 반대'로 바뀜)
   for (const [id, n] of Object.entries(out?.add && typeof out.add === "object" ? out.add : {})) {
     const i = by.get(id); if (!i) continue;
-    for (const k of nums(n, `${i.r} ${i.t} ${i.w}`, i.urls.map((u) => titleOf.get(u)).filter(Boolean).slice(-12))) { used.add(k); i.urls.push(...ls[k - 1].c.map((x) => x.url)); }
+    for (const k of nums(n, `${i.r} ${i.t} ${i.w}`, i.urls.map((u) => titleOf.get(u)).filter(Boolean).slice(-12))) { used.add(k); if (ls[k - 1].c.hot || ls[k - 1].c.some((x) => REACT.test(x.title))) moved.add(id); i.urls.push(...ls[k - 1].c.map((x) => x.url)); }
   }
   // 제목과 설명 확인: 숫자와 종목은 묶인 기사 제목에 있는 것만
   const hotNames = (urls) => ls.filter((x) => x.c.hot && x.c.some((y) => urls.includes(y.url))).flatMap((x) => x.c.hot.names); // 재료 엔진이 이 기사로 움직였다고 이미 가린 종목
@@ -159,7 +165,7 @@ export function accept(out, ls, issues = [], nextId = 1, now = 0, titleOf = new 
   };
   for (const [id, it] of Object.entries(out?.upd && typeof out.upd === "object" ? out.upd : {})) {
     const i = by.get(id), titles = i ? i.urls.map((u) => titleOf.get(u)).filter(Boolean) : [];
-    if (!i || !it?.t || !it.r || !it.w || !titles.length || similar(grams(`${it.t} ${it.w}`), grams(`${i.t} ${i.w}`)) < 0.22) continue;
+    if (!i || !moved.has(id) || !it?.t || !it.r || !it.w || !titles.length || similar(grams(`${it.t} ${it.w}`), grams(`${i.t} ${i.w}`)) < 0.22) continue;
     const x = write(it, titles, i.urls);
     if (x.w) Object.assign(i, { ...x, th: x.th || i.th, s: x.s.length ? x.s : i.s });
   }
@@ -172,7 +178,7 @@ export function accept(out, ls, issues = [], nextId = 1, now = 0, titleOf = new 
     by.set(id, { id, at: now, ...write(it, arts.map((x) => x.title), arts.map((x) => x.url)), urls: arts.map((x) => x.url) });
   }
   // 이슈가 아니라고 본 묶음(두 곳 이상). 한 곳짜리는 나중에 커질 수 있어 기억 안 함
-  const no = ls.filter((x, k) => !used.has(k + 1) && (x.c.hot || hosts(x.c) > 1)).map((x) => x.c.map((y) => y.url));
+  const no = ls.filter((x, k) => !used.has(k + 1) && (x.c.hot || hosts(x.c) > 1)).map((x) => x.c.map((y) => y.url)).concat(gone.map((i) => i.urls));
   return { issues: [...by.values()], nextId, no };
 }
 
