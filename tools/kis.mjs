@@ -87,10 +87,11 @@ async function tokenOnce() {
 }
 
 // ── 조회 (초당 20건 제한 → 호출 사이 0.1초) ──
+const GAP = Math.max(65, +process.env.KIS_GAP || 65);
 let nextAt = 0; // 동시에 불러도 전체가 초당 약 15건을 넘지 않게(호출 시작 간격 65ms)
 async function get(path, trId, params) {
   for (let i = 0; i < 4; i++) {
-    const w = Math.max(0, nextAt - Date.now()); nextAt = Math.max(Date.now(), nextAt) + 65;
+    const w = Math.max(0, nextAt - Date.now()); nextAt = Math.max(Date.now(), nextAt) + GAP;
     await sleep(w || 1);
     const r = await kisFetch(`${HOST}${path}?${new URLSearchParams(params)}`, {
       headers: { "content-type": "application/json; charset=utf-8", authorization: `Bearer ${await token()}`, appkey: KEY, appsecret: SECRET, tr_id: trId, custtype: "P" },
@@ -1453,6 +1454,21 @@ async function tgflow(test = false) {
   if (j.ok) await ghWrite(`tgflow/sent-${day}.json`, JSON.stringify({ ...state, [mark]: hm, [`v${mark}`]: cols.map((c) => [c.name, ...FLOW_ROWS.map(([, k]) => c.o[k + "_ntby_tr_pbmn"] ?? null)]) }), `수급표 텔방 ${day} ${mark}`);
 }
 
+// 전 종목 한 번 받기 시험(12-29 사용자 "근본적인 원인을 알아야 돼"): 순위 API 밖에 있어 카드에서 빠지는 종목이 몇 개인지, 받는 데 몇 초인지 재기.
+//  값은 비공개 자료(intraday/allprobe-날짜.json)에만 쓰고 로그엔 건수와 시간만. 장중 수집과 겹치지 않게 매분 42초에 시작(수집은 20~36초), KIS_GAP으로 천천히
+async function allProbe() {
+  const day = kDay(), list = await master(); await token();
+  await sleep(((102 - (Date.now() / 1000) % 60) % 60) * 1000);
+  const part = []; for (let i = 0; i < list.length; i += 30) part.push(list.slice(i, i + 30));
+  const out = new Map(), t = kHM(), t0 = Date.now(), took = {};
+  for (const mk of ["J", "NX"]) {
+    const a = Date.now(); let n = 0;
+    await pool(part, 8, async (p) => { for (const x of await multiPrice(p, mk)) { if (!(x.amt_eok > 0)) continue; n++; const r = out.get(x.code) || [x.code, x.name, 0, 0, null, 0]; if (mk === "J") { r[2] = x.ret; r[4] = x.high_ret; r[3] = x.amt_eok; } else r[5] = x.amt_eok; out.set(x.code, r); } });
+    took[mk] = Date.now() - a; console.log(`${mk}: ${n}/${list.length}종목 · ${part.length}번 호출 · ${took[mk]}ms`);
+  }
+  await ghWrite(`intraday/allprobe-${day}.json`, JSON.stringify({ date: day, t, took, total: Date.now() - t0, fields: ["code", "name", "rate", "krx", "high", "nxt"], rows: [...out.values()] }), `전 종목 시세 시험 ${day} ${t}`);
+}
+
 const cmd = process.argv[2] || "probe";
 try {
   if (cmd === "amtprobe") { // 12-18 대금 정답 확인: 한 종목 대금을 API마다 찍어 봄(names에 코드)
@@ -1465,7 +1481,8 @@ try {
     try { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-daily-price", "FHKST01010400", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code, FID_PERIOD_DIV_CODE: "D", FID_ORG_ADJ_PRC: "0" }); const d = (j.output || [])[0] || {}; console.log(`일별 J 오늘: ${JSON.stringify(d)}`); } catch (e) { console.log(`일별 실패: ${e.message}`); }
     try { const a = (await amountRank()).find((x) => x.code === code); console.log(`대금순위 행: ${JSON.stringify(a || null)}`); } catch (e) { console.log(`대금순위 실패: ${e.message}`); }
     try { const a = (await rateRank("0")).find((x) => x.code === code); console.log(`등락률순위 행: ${JSON.stringify(a || null)}`); } catch (e) { console.log(`등락률순위 실패: ${e.message}`); }
-  } else if (cmd === "snap") await snap();
+  } else if (cmd === "allprobe") await allProbe();
+  else if (cmd === "snap") await snap();
   else if (cmd === "pre") await pre();
   else if (cmd === "history") await history(process.argv[3]);
   else if (cmd === "close") await close();
