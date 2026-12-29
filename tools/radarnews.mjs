@@ -119,7 +119,9 @@ export function pick(name, items, day, strict = false) {
   // 12-14: 'OO도 관련주'처럼 그 종목 이름(+조사)이 'OO 관련주' 자리에 오면 테마 이름이 아님(아이씨티케이 → 테마 '아이씨티케이도'로 뜬 일)
   const self = new RegExp(`^${reEsc(name)}(?:은|는|이|가|도|의|와|과)?$`);
   const thOf0 = (text) => { const t = kwTheme(text); return t && self.test(t) ? (THEME_KW.find(([re]) => re.test(text)) || [])[1] || null : t; };
-  const thOf = (it) => (cut(it.title) && it.desc ? thOf0(it.title.replace(/(\.\.\.|…)\s*$/, "") + " " + it.desc) : thOf0(it.title)) || (it.desc ? thOf0(it.desc) : null);
+  // 12-29 'OCI홀딩스, 국내외 태양광 정책 훈풍...'이 요약의 '건설' 때문에 건설로 감 → 잘린 제목이라도 테마가 또렷하면 제목이 먼저(흔한 AI만 요약으로 다시 봄)
+  const own1 = (t) => { const x = thOf0(t); return x && x !== "AI·소프트웨어" ? x : null; };
+  const thOf = (it) => own1(it.title) || (cut(it.title) && it.desc ? thOf0(it.title.replace(/(\.\.\.|…)\s*$/, "") + " " + it.desc) : thOf0(it.title)) || (it.desc ? thOf0(it.desc) : null);
   for (const it of ok) { const t = thOf(it); if (t) vote.set(t, (vote.get(t) || 0) + score(it) + 1); }
   const top = [...vote.entries()].sort((a, b) => b[1] - a[1])[0];
   const th0 = thOf(best);

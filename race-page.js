@@ -76,7 +76,7 @@
 
   // 테마: 그날 레이더 묶음(radar-group) → 사람 표(SECTOR_FIX) → 업종 표(SECTOR_MAP). '양자암호/보안' 같은 건 보안으로
   let GROUP = null;
-  const canon = (n) => (/보안|양자/.test(n) ? "보안" : String(n).split("/")[0]);
+  const canon = (n) => (/보안|양자/.test(n) ? "보안" : /^(태양광|풍력|신재생)/.test(n) ? "태양광/신재생" : String(n).split("/")[0]);
   function themeMap(names, isNew, day) {
     const byName = {};
     for (const g of GROUP?.groups || []) for (const n of g.stocks || []) if (!byName[n]) byName[n] = canon(g.name);

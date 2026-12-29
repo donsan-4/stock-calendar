@@ -45,22 +45,23 @@ const SN = { s: [["000100", "큰종목", 0.5, 9000], ["000000", "가솔루션", 
 const CO = { 신재생에너지: ["000000*", "000001*", "000002"] };
 const card = (R, n) => [...(R.themes.find((t) => t.name === n)?.stocks || [])].map((x) => x.name).sort();
 
+// 카드 이름은 12-29부터 '태양광/신재생'(사전 갈래 이름은 신재생에너지 그대로)
 test("흩어진 종목이 한 카드로, 순위표 밖 작은 종목까지", () => {
   const w = { RADAR_GROUP: { groups: [{ name: "우주항공", stocks: ["나홀딩스"] }], out: { 가솔루션: null } } };
-  assert.deepEqual(card(build(SN, w), "신재생에너지"), []);
+  assert.deepEqual(card(build(SN, w), "태양광/신재생"), []);
   const R = build({ ...SN, co: CO }, w);
-  assert.deepEqual(card(R, "신재생에너지"), ["가솔루션", "나홀딩스", "다이엔지"]);
-  assert.equal(R.themes.find((t) => t.name === "신재생에너지").together, true);
+  assert.deepEqual(card(R, "태양광/신재생"), ["가솔루션", "나홀딩스", "다이엔지"]);
+  assert.equal(R.themes.find((t) => t.name === "태양광/신재생").together, true);
 });
 test("사용자가 정한 종목과 자기 재료가 다른 종목은 안 끌고 감", () => {
   const a = build({ ...SN, co: CO }, { SECTOR_TODAY: { [D]: { 나홀딩스: "우주항공" } } });
-  assert.deepEqual(card(a, "신재생에너지"), ["가솔루션", "다이엔지"]);
-  assert.deepEqual(card(build({ ...SN, co: CO }, { SECTOR_FIX: { 나홀딩스: "우주항공" } }), "신재생에너지"), ["가솔루션", "다이엔지"]);
-  assert.deepEqual(card(build({ ...SN, co: CO }, {}, { 나홀딩스: { title: "[특징주] 나홀딩스, 신약 승인", th: "바이오", ai: 1, fit: 3 } }), "신재생에너지"), ["가솔루션", "다이엔지"]);
+  assert.deepEqual(card(a, "태양광/신재생"), ["가솔루션", "다이엔지"]);
+  assert.deepEqual(card(build({ ...SN, co: CO }, { SECTOR_FIX: { 나홀딩스: "우주항공" } }), "태양광/신재생"), ["가솔루션", "다이엔지"]);
+  assert.deepEqual(card(build({ ...SN, co: CO }, {}, { 나홀딩스: { title: "[특징주] 나홀딩스, 신약 승인", th: "바이오", ai: 1, fit: 3 } }), "태양광/신재생"), ["가솔루션", "다이엔지"]);
 });
 test("순위표 밖 종목은 같이 오르지 않으면 혼자 안 띄움", () => assert.ok(!build(SN).solo.some((x) => x.name === "다이엔지")));
 test("앞에서 옮긴 종목이 다음 번에 옛 테마로 되돌아가지 않음", () => {
   const w = { Radar: W.Radar, SECTOR_MAP: { 원전: ["나홀딩스", "마"], 신재생에너지: ["나홀딩스"] } }, sn = (t) => ({ t, s: [["000100", "큰종목", 0.5, 9000], ["000004", "마", 9, 2500], ["000003", "라루", 9, 2500], ["000000", "가솔루션", 7.7, 434], ["000001", "나홀딩스", 6.5, 420]], w: SN.w, co: CO });
   const ts = ["11:20", "11:21", "11:22", "11:23"].map(sn);
-  for (let i = 1; i <= 4; i++) assert.ok(card(W.Radar.build({ date: D, snaps: ts.slice(0, i) }, w, {}), "신재생에너지").includes("나홀딩스"), ts[i - 1].t);
+  for (let i = 1; i <= 4; i++) assert.ok(card(W.Radar.build({ date: D, snaps: ts.slice(0, i) }, w, {}), "태양광/신재생").includes("나홀딩스"), ts[i - 1].t);
 });
