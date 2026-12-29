@@ -382,8 +382,8 @@ async function snap() {
     const inS = new Set(s.map((r) => r[0]));
     for (const r of [...all.values()].sort((a, b) => b[3] - a[3]).slice(0, 100)) if (!inS.has(r[0])) s.push(r.slice());
     s.sort((a, b) => b[3] - a[3]);
-    const m = coMove(all, readGroups(await masterCached()).groups, hm);
-    const pw = await ghRead("intraday/kis-latest.json"), was = new Set(pw?.date === day ? (pw.snaps || []).flatMap((x) => (x.w || []).map((r) => r[0])) : []);
+    const pw = await ghRead("intraday/kis-latest.json"), m = coMove(all, readGroups(await masterCached()).groups, hm, pw?.date === day ? pw.snaps?.filter((x) => x.t < hm && x.co).at(-1)?.co : null);
+    const was = new Set(pw?.date === day ? (pw.snaps || []).flatMap((x) => (x.w || []).map((r) => r[0])) : []);
     co = m.co; w = wideRows(all, new Set(L.flat().map((r) => r[0])), co, was);
     console.log(`전 종목 ${all.size} · 순위표 밖 ${w.length}종목 더함 · 같이 오르는 갈래 ${m.act.map((x) => `${x.th}(${x.b}) ${x.up}/${x.n}`).join(", ") || "없음"}`);
   } catch (e) { w = []; co = null; console.log(`같이 오르는 테마 실패: ${e.message}`); }

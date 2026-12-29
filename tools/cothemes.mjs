@@ -27,18 +27,21 @@ export const readGroups = (list) => dictGroups(fs.readFileSync(new URL("../data/
 
 // rows = Map(코드 → [코드, 이름, 등락률, 대금억, 고가%]) 거래된 전 종목.
 //  갈래가 '같이 오른다' = 거래된 종목 중 3종목↑이 2%↑ + 절반↑(장 전체가 오르는 날은 시장 평균보다 10%p↑ 많아야) + 하나는 5%↑ + 대금 합 200억↑(11시 전엔 시각에 맞춰 낮춤)
-export function coMove(rows, groups, hm = "11:00") {
+//  prev = 바로 앞 스냅샷의 co. 한 번 묶인 갈래와 종목은 턱을 낮춰 이어 감(5%, 2% 경계를 오갈 때마다 카드가 켜졌다 꺼지고 종목이 두 테마를 오가던 것,
+//   12-24 GS건설 원전↔건설, 12-28 OCI홀딩스 우주항공↔신재생에너지. 분봉으로 세 날을 다시 돌려 찾음)
+export function coMove(rows, groups, hm = "11:00", prev = null) {
   const live = [...rows.values()].filter((r) => r[3] >= SMALL && r[2] <= 31);
   const mk = live.length ? live.filter((r) => r[2] >= UP).length / live.length : 0;
   const need = Math.min(0.75, Math.max(0.5, mk + 0.1)), min = +hm.slice(0, 2) * 60 + +hm.slice(3, 5);
   const sumMin = 200 * Math.max(0.3, Math.min(1, (min - 540) / 120));
-  const act = [], best = new Map();
+  const act = [], best = new Map(), was = new Map(Object.entries(prev || {}).flatMap(([t, l]) => l.map((c) => [c.replace("*", ""), t])));
   for (const g of groups) {
-    const on = g.m.map((x) => ({ ...x, r: rows.get(x.code) })).filter((x) => x.r && x.r[3] >= SMALL && x.r[2] <= 31), up = on.filter((x) => x.r[2] >= UP);
-    if (up.length < 3 || up.length / on.length < need || !up.some((x) => x.r[2] >= 5) || up.reduce((t, x) => t + x.r[3], 0) < sumMin) continue;
+    const on = g.m.map((x) => ({ ...x, r: rows.get(x.code) })).filter((x) => x.r && x.r[3] >= SMALL && x.r[2] <= 31), mine = (x) => was.get(x.code) === g.th;
+    const kept = on.filter(mine).length >= 2, up = on.filter((x) => x.r[2] >= (mine(x) ? UP / 2 : UP));
+    if (up.length < (kept ? 2 : 3) || up.length / on.length < need - (kept ? 0.15 : 0) || !up.some((x) => x.r[2] >= (kept ? 3.5 : 5)) || up.reduce((t, x) => t + x.r[3], 0) < sumMin * (kept ? 0.7 : 1)) continue;
     act.push({ th: g.th, b: g.b, up: up.length, n: on.length });
-    // 여러 테마에 걸친 종목은 시장이 가장 자주 그 테마로 산 쪽(묶인 날 수) → 같으면 더 많이 같이 오른 쪽
-    for (const x of up) { const c = { th: g.th, star: x.star, days: x.days, sh: up.length / on.length }, b = best.get(x.code); if (!b || c.days > b.days || (c.days === b.days && c.sh > b.sh)) best.set(x.code, c); }
+    // 여러 테마에 걸친 종목은 앞에서 묶인 쪽 → 시장이 가장 자주 그 테마로 산 쪽(묶인 날 수) → 같으면 더 많이 같이 오른 쪽
+    for (const x of up) { const c = { th: g.th, star: x.star, days: x.days, sh: up.length / on.length, was: mine(x) }, b = best.get(x.code); if (!b || (c.was && !b.was) || c.was === b.was && (c.days > b.days || (c.days === b.days && c.sh > b.sh))) best.set(x.code, c); }
   }
   const co = {};
   for (const [code, x] of best) (co[x.th] ||= []).push(code + (x.star ? "*" : ""));

@@ -348,7 +348,8 @@
     // 같이 오르는 테마로 모으기: 사람이 정한 종목과 오늘 자기 재료가 다른 테마인 종목은 그대로.
     //  이미 다른 테마로 묶였거나 점검이 개별로 뺀 종목은 시장이 자주 그 테마로 산 종목(*)일 때만 옮김
     for (const x of stocks) {
-      const o = CO.get(x.code); if (!o || x.ipo || x.th === o.t) continue;
+      const o = CO.get(x.code); if (!o || x.ipo) continue;
+      if (x.th === o.t) { if (!x.c.lock) x.c = { lock: o.t, list: [o.t], co: 1 }; continue; } // 앞에서 옮긴 종목이 다음 번에 옛 테마로 되돌아가지 않게(12-24 GS건설이 원전과 건설을 매번 오감)
       const n = D.fix[x.name] ? x.name : base(x.name), nx = nw?.[x.name];
       if (D.today[x.name] || D.today[n] || (D.fix[n] && canon(D.fix[n]) !== o.t) || D.auto[x.name]?.fix || D.auto[n]?.fix || x.c.is) continue;
       if (nx?.title && nx.th && canon(nx.th) !== o.t && !nx.via && (!nx.ai || nx.fit >= 2) && !FLOWT.test(nx.title)) continue;
