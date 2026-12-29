@@ -3203,6 +3203,8 @@ html.ds-boot .doors-band, html.ds-boot #ix, html.ds-boot .topnav, html.ds-boot .
 .usn-k { display: block; width: 100%; font-size: 11px; color: var(--muted); }
 .usn-live { display: inline-block; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 800; color: var(--brand); border: 1px solid currentColor; margin-right: 2px; }
 .usn .usn-wk { margin-top: 14px; }
+/* 12-31 PC 화면 밀림(CLS 0.41): 자료가 오기 전 짧은 화면이라 푸터가 보였다가 밀리고 스크롤바가 생기며 옆으로도 움직였음 → 한 화면만큼 자리를 잡아 둠 */
+#usnBrief:has(> .usn-empty) { min-height: 100vh; }
 .usn-empty { color: var(--muted); font-size: 13px; text-align: center; padding: 24px 0; }
 .usn-foot { margin: 2px 4px 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .usn-back { align-self: center; padding: 9px 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font: inherit; font-size: 13px; font-weight: 700; color: var(--text-2); cursor: pointer; }

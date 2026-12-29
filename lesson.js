@@ -177,8 +177,14 @@
     else { AU.el.play().catch(() => {}); auCount("play"); AU.active = true; }
     auBarShow(); auSync();
   }
+  // 12-31 속도: 미장노트를 보는 동안엔 안 보이는 국장 카드 그림(10장 안팎, 약 500KB)을 안 받음 → 국장으로 바꿀 때 그림
+  let later = null;
+  const usOn = () => document.documentElement.dataset.note === "us";
+  window.addEventListener("note-change", () => { if (later && !usOn()) render(later); });
   if (past.length) render(past[0]);
   function render(C) {
+  if (usOn()) { later = C; return; }
+  later = null;
   if (ctrl) ctrl.abort();
   ctrl = new AbortController();
   const sig = { signal: ctrl.signal };

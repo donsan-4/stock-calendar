@@ -1984,7 +1984,9 @@ function liftTitles(root) {
   };
   const kisGet = tailGetter("kis-latest.json", "kis-tail.json");
   const kwGet = tailGetter("latest.json", "kw-tail.json");
+  const usOn = () => document.documentElement.dataset.note === "us"; // 12-31 속도: 미장노트를 보는 동안엔 안 보이는 국장 시세를 안 받음
   function loadFlow() {
+    if (usOn()) return;
     const pre0 = (() => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(); return m < 540; })(); // 09:00 전엔 장중 파일이 어제 것이라 raw로
     Promise.all([kwGet(!pre0), kisGet(!pre0)])
       .then(([k, h]) => { if (h) window.dispatchEvent(new CustomEvent("kis-data", { detail: h })); VR_SRC[0] = h; VR_SRC[1] = k; const j = mergeFlow(h, k); if (j) { const was = FLOW && big5k(FLOW.date); FLOW = j; if (big5k(j.date) !== was && moneyOf(j.date)) renderBrief(); renderFlow(); renderViewRank(); if (typeof renderTicker === "function") renderTicker(); } }); // 한투 파일이 앞(12-20부터 수집 때 키움 통합 값으로 맞춰 옴 = 키움 메인), 한투가 빈 시간대는 키움 파일 그대로
@@ -2011,12 +2013,20 @@ function liftTitles(root) {
   //   한투 kis-view.json(1분) · 키움 kw-view.json(노트북, 5분) — 장중 파일은 그대로 두고 조회순위만 따로 받음
   const viewLive = () => { const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes(), w = k.getUTCDay(); return w > 0 && w < 6 && ((m >= 445 && m <= 545) || (m >= 930 && m <= 1445)); }; // 장전 07:55~09:05(NXT 프리마켓, 12-08 사용자)도 // 키움 조회순위는 밤에도 바뀌어서 자정까지(12-07 밤 사용자)
   function loadView() {
+    if (usOn()) return;
     const k = new Date(Date.now() + 9 * 3600e3), m = k.getUTCHours() * 60 + k.getUTCMinutes();
     const main = m < 540 ? "kw-pre.json" : m >= 930 ? "kw-view.json" : ""; // 장전 = 키움 장전, 장후 = 키움 장후만 API(1분 최신)
     Promise.all(["kis-view.json", "kw-view.json", "kw-pre.json"].map((f) => flowGet(FLOW_API.replace("latest.json", f), FLOW_RAW.replace("latest.json", f), f === main)))
       .then(([h, k, p]) => { VR_SRC[2] = h || VR_SRC[2]; VR_SRC[3] = k || VR_SRC[3]; VR_SRC[5] = p || VR_SRC[5]; renderViewRank(); });
   }
   loadView();
+  // 국장으로 바꾸면 미뤄 둔 국장 자료를 바로 받고 실시간 칸을 그림
+  window.addEventListener("note-change", (e) => {
+    if (e.detail === "us") return;
+    loadFlow(); loadView();
+    window.renderRadarLive?.(); window.renderRaceLive?.();
+    if (state.section === "leaders" && document.getElementById("rdLive") && typeof window.setRadarDay === "function") rdDayP = window.setRadarDay(state.selected, isLdToday(state.selected)).catch(() => {});
+  });
   window.addEventListener("ds-back", () => { if (document.visibilityState !== "visible") return; loadFlow(); loadView(); loadAuto(); loadRdNews(); }); // 끊겼던 중계가 다시 이어짐(relay.js, 12-22)
   atSec(33, () => { if (document.visibilityState === "visible" && viewLive()) { loadView(); loadAuto(); loadRdNews(); } });
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && viewLive() && loadView());
