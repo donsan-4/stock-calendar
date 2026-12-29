@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261229-top";
+  const V = "20261229-fold";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -330,9 +330,10 @@
   //  아침 "실시간 조회순위에 있으면 … 카드에 반영", "그래야 시장을 제대로 반영하지"와 같은 결 → 조회순위에 2종목↑ 뜬 테마는 돈 4위 밖이어도 카드로
   const viewMore = (R) => {
     const V = window.VR_NOW;
-    if (!V || !FILE || V.date !== FILE.date) return [];
-    const on = new Set((V.rows || []).map((x) => x.name));
-    return R.themes.slice(CARDS).filter((t) => t.stocks.filter((x) => on.has(x.name)).length >= 2);
+    const on = new Set(V && FILE && V.date === FILE.date ? (V.rows || []).map((x) => x.name) : []);
+    const td = (window.SECTOR_TODAY || {})[mapDay(FILE?.date)] || {};
+    // 12-29 사용자 "한화솔루션 oci홀딩스는 태양광이지": 그날 사용자가 지정한 종목이 2개↑ 오르는 테마도 6위 밖이어도 카드로(태양광 9위 979억)
+    return R.themes.slice(CARDS).filter((t) => t.stocks.filter((x) => on.has(x.name)).length >= 2 || t.stocks.filter((x) => td[x.name] && x.rate > 0).length >= 2);
   };
   // 12-29 사용자 "제논 그냥 신규주로 묶던가": 그날 사용자가 한 묶음으로 정한 종목(신규주처럼 엔진이 테마 돈에 안 넣는 것)은 2종목↑이면 늘 카드로
   const userMore = (R) => {
@@ -433,6 +434,15 @@
     L.forEach((t, i) => { if (t.etc || t.mega) return; const b = best.get(t.name); if (!b || t.stocks.length > b.t.stocks.length) best.set(t.name, { t, i: b ? b.i : i }); });
     return L.flatMap((t, i) => (t.etc || t.mega ? [t] : best.get(t.name).i === i ? [best.get(t.name).t] : []));
   }
+  // 12-29 사용자 "테마카드 너무 길다 4개만 보여주고 나머지4개는 접기해": 앞 4장만, 나머지는 접힌 줄(안의 테마 이름이 보이게), 펼친 건 매분 다시 그려도 그대로
+  const SHOW = 4;
+  let moreOpen = false;
+  function moreHtml(L) {
+    if (!L.length) return "";
+    const nm = L.filter((t) => !t.etc).map((t) => t.name), lb = nm.slice(0, 3).join(", ") + (L.length > 3 ? " 외" : "");
+    return `<details class="rl-more"${moreOpen ? " open" : ""}><summary><span>${esc(lb || "개별이슈")}</span><em>${L.length}개 더 보기</em></summary><div class="rd-grid">${L.map(card).join("")}</div></details>`;
+  }
+  document.addEventListener("toggle", (e) => { if (e.target?.matches?.("#rdLive details.rl-more")) moreOpen = e.target.open; }, true);
   function body(R, at) {
     let cards; const base = withMega(R, at ? (at < "09:00" ? [...withIpo(R), ...(R.minor || [])].slice(0, CARDS) : withIpo(R)) : fillCards(R)), cards0 = compact(base, R.solo || [], at ? R.themes : fillCards(R, CARDS * 3));
     // 같은 이름 카드가 두 번 나오지 않게(12-29 신규주 카드가 그날 묶음과 빈칸 채움 양쪽에서 들어와 두 장)
@@ -440,7 +450,7 @@
     window.RD_TH_ALL = R.all || {};
     maxSum = Math.max(0, ...cards.filter((t) => !t.mega && !t.etc).map((t) => t.sum || 0));
     SHOWN = cards.map((t) => t.name); // 막대·범례·카드 색을 한 번에 정하게 mix보다 먼저
-    return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${cards.map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15% <span class="rd-e9-key">밑줄</span> 9:15 이전 800억+15%</p>`
+    return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${cards.slice(0, SHOW).map(card).join("")}</div>${moreHtml(cards.slice(SHOW))}<p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15% <span class="rd-e9-key">밑줄</span> 9:15 이전 800억+15%</p>`
  + (at ? "" : watch(R, [...base, ...cards])) + (playing ? "" : alertsHtml(FILE, NEWS, at));
   }
   // 지난 날짜 되감기(12-08 스레드 독자 "과거 날짜들 시간대별로 확인은 힘들까요?" → 사용자 "이것도 되냐"):

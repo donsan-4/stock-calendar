@@ -454,3 +454,13 @@ a.rd-why:hover { color: var(--text); }
   #rdLive.rl-playing .rd-card > .rd-why, #rdLive.rl-playing .rd-card.nowhy > .rd-why0 { height: 58px; }
   #rdLive.rl-playing .rd-card > .rd-bd { height: 177px; }
 }
+
+/* 12-29 테마 카드 5번째부터 접기 */
+#rdLive details.rl-more { margin-top: 10px; }
+#rdLive details.rl-more > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card, #fff); color: var(--text-2); font-size: 14px; font-weight: 600; cursor: pointer; }
+#rdLive details.rl-more > summary::-webkit-details-marker { display: none; }
+#rdLive details.rl-more > summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#rdLive details.rl-more > summary em { flex: none; font-style: normal; color: var(--muted); font-size: 13px; }
+#rdLive details.rl-more > summary em::after { content: " ▾"; }
+#rdLive details.rl-more[open] > summary em::after { content: " ▴"; }
+#rdLive details.rl-more[open] > summary { margin-bottom: 10px; }
