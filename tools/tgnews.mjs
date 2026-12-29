@@ -256,6 +256,11 @@ export async function rssCandidates(since) {
   }
   return out;
 }
+// '지금 이슈'가 언론사 수를 제대로 세게, 거르기 전 검색 결과 제목과 주소를 옆 파일에 덧붙임(WIRE_LOG 가 있을 때만, rssnews.mjs 가 가져감). 실패해도 속보는 그대로
+function wireLog(items) {
+  if (!process.env.WIRE_LOG || !items.length) return;
+  try { fs.appendFileSync(process.env.WIRE_LOG, items.filter((x) => Date.now() - x.t < 5 * 3600e3).map((x) => JSON.stringify({ t: x.t, title: x.title, url: x.url })).join("\n") + "\n"); } catch {}
+}
 export async function liveCandidates(since, queries = liveQ(), extra = []) {
   const out = [];
   for (const q of [...queries, ...extra.filter((x) => !queries.includes(x))]) {
@@ -270,6 +275,7 @@ export async function liveCandidates(since, queries = liveQ(), extra = []) {
       if (page.length < 100 || Math.min(...page.map((x) => x.t).filter(Number.isFinite)) < since) break;
       await new Promise((ok) => setTimeout(ok, 120));
     }
+    wireLog(items);
     for (const it of items) {
       if (!(it.t >= since) || out.some((o) => o.url === it.url)) continue;
       const c = toCand(it);

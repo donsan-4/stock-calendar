@@ -72,6 +72,8 @@ jobs:
           echo "relay=yes" >> "$GITHUB_OUTPUT"
           # 언론사 RSS 비교 기록(네이버 검색 축소 대비, tools/rssnews.mjs): 옆에서 따로 돌고 화면·텔방에는 안 씀. 실패하거나 늦어도 아래 루프는 그대로
           mkdir -p /tmp/rss; git fetch -q origin rss-data 2>/dev/null && git show FETCH_HEAD:rss.json > /tmp/rss/rss.json 2>/dev/null || rm -f /tmp/rss/rss.json
+          git show FETCH_HEAD:wire.json > /tmp/rss/wire.json 2>/dev/null || rm -f /tmp/rss/wire.json   # 거르기 전 전체 기사 8시간치('지금 이슈'가 언론사 수를 셀 때 씀)
+          export WIRE_LOG=/tmp/rss/nv.jsonl
           rsspid=""; rsspush=$(date +%s)
           rss_step() {
             cp "$1" /tmp/rss/tg.json && timeout 50 node tools/rssnews.mjs /tmp/rss /tmp/rss/tg.json || { echo "RSS 비교 실패"; return 0; }
@@ -82,7 +84,9 @@ jobs:
           mkdir -p /tmp/issue; git fetch -q origin issue-data 2>/dev/null && for f in issues.json state.json cost.json; do git show FETCH_HEAD:$f > /tmp/issue/$f 2>/dev/null || rm -f /tmp/issue/$f; done
           issue_step() (
             rm -f /tmp/issue/changed
-            AI_DAILY_USD=0.5 AI_COST_FILE=/tmp/issue/cost.json timeout 200 node tools/issues.mjs /tmp/rss/rss.json /tmp/issue || { echo "지금 이슈 실패"; exit 0; }
+            # 많이 찾는 종목의 오늘 재료도 이슈 후보로(12-29). 이것만 끄려면 ISSUE_HOT=0. ISSUE_MIX = 순위에서 그 종목 하나를 언론사 몇 곳으로 칠지(12-29 사용자 카드 '같이 반영하기', 0이면 언론사 수만)
+            ISSUE_HOT=1 timeout 60 node tools/issue-hot.mjs /tmp/issue-hot.json || rm -f /tmp/issue-hot.json
+            ISSUE_MIX=10 AI_DAILY_USD=0.5 AI_COST_FILE=/tmp/issue/cost.json timeout 200 node tools/issues.mjs /tmp/rss/rss.json /tmp/issue /tmp/issue-hot.json || { echo "지금 이슈 실패"; exit 0; }
             [ -f /tmp/issue/changed ] || exit 0
             rm -rf /tmp/issuepush && mkdir -p /tmp/issuepush && cp /tmp/issue/*.json /tmp/issuepush/ && cd /tmp/issuepush || exit 0
             git init -q -b issue-data && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
@@ -91,9 +95,9 @@ jobs:
           )
           rss_push() (
             [ -s /tmp/rss/rss.json ] || exit 0
-            rm -rf /tmp/rsspush && mkdir -p /tmp/rsspush && cp /tmp/rss/rss.json /tmp/rsspush/ && cd /tmp/rsspush || exit 0
+            rm -rf /tmp/rsspush && mkdir -p /tmp/rsspush && cp /tmp/rss/rss.json /tmp/rsspush/ && { cp /tmp/rss/wire.json /tmp/rsspush/ 2>/dev/null || true; } && cd /tmp/rsspush || exit 0
             git init -q -b rss-data && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
-              && git add rss.json && git commit -q -m "언론사 RSS 비교 $(date -u +%FT%TZ)" \
+              && git add -- *.json && git commit -q -m "언론사 RSS 비교 $(date -u +%FT%TZ)" \
               && timeout 60 git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" rss-data && echo "RSS 비교 올림" || echo "RSS 비교 올리기 실패"
           )
           end=$(( $(date +%s) + 3000 )); i=0

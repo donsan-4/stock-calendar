@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261229-co";
+  const V = "20261229-co2";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -92,8 +92,15 @@
     return "";
   }
   window.rdDictOf = dictOf; // 시험용
-  function thName(name) {
-    const d = dictOf(name);
+  // 12-29 사용자 "한화솔루션 oci홀딩스는 태양광이지": 엔진은 태양광을 '신재생에너지'로 합쳐 셈 → 그날 사용자가 지정한 이름(SECTOR_TODAY)이 2종목↑이면 화면엔 그 이름
+  function label(name) {
+    const td = (window.SECTOR_TODAY || {})[mapDay(FILE?.date)] || {}, c = new Map();
+    for (const v of Object.values(td)) { if (v === name) continue; let k = v; try { k = window.Radar.canon(v) || v; } catch (e) {} if (k === name) c.set(v, (c.get(v) || 0) + 1); }
+    const best = [...c.entries()].sort((a, b) => b[1] - a[1])[0];
+    return best && best[1] >= 2 ? best[0] : name;
+  }
+  function thName(name0) {
+    const name = label(name0), d = dictOf(name0);
     return d ? `<a class="rd-dl" href="themes.html?q=${encodeURIComponent(d)}" aria-label="${esc(name)}, 테마사전에서 관련 종목 보기"><b>${esc(name)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>` : `<b>${esc(name)}</b>`;
   }
   // 사전에 갔다가 뒤로 오면 누른 카드 자리로(12-23): 화면을 새로 그리는 동안 위 칸들이 늦게 차서 브라우저가 기억한 자리가 어긋남
@@ -232,7 +239,7 @@
     const solo = R.solo.reduce((a, x) => a + x.amt, 0), tot = R.themes.reduce((a, t) => a + t.sum, 0) + solo;
     if (!tot) return playing ? `<div class="rd-mix card"><div class="mx-bar"><i class="etc" style="flex:1"></i></div><div class="mx-lg"><span class="mx-none">아직 같이 오르는 테마가 없어요</span></div></div>` : ""; // 다시보기 첫 장면(08:00)엔 테마가 아직 없어도 자리는 둠
     return `<div class="rd-mix card"><div class="mx-bar">${R.themes.map((t, i) => `<i style="flex:${t.sum};--tc:${tc(t.name)}"></i>`).join("")}${solo ? `<i class="etc" style="flex:${solo}"></i>` : ""}</div>`
-      + `<div class="mx-lg">${R.themes.filter((t, i) => i < 5 || t.hot30).map((t) => `<span${t.hot30 ? " data-hot" : ""} style="--tc:${tc(t.name)}"><i></i>${esc(t.name)} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
+      + `<div class="mx-lg">${R.themes.filter((t, i) => i < 5 || t.hot30).map((t) => `<span${t.hot30 ? " data-hot" : ""} style="--tc:${tc(t.name)}"><i></i>${esc(label(t.name))} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
       + (tl && tlOpen ? tl : "")
       + (FILE ? `<div class="rl-btns">${tl ? `<button type="button" class="rl-fbtn rl-tbtn${tlOpen ? " on" : ""}" aria-expanded="${tlOpen}">거래대금 흐름<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>` : ""}<button type="button" class="rl-fbtn${flowOpen ? " on" : ""}" aria-expanded="${flowOpen}">수급<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button></div>` : "") + `</div>`;
   }
@@ -328,12 +335,13 @@
   // 12-11 사용자 "신규주가 주도주인데 빠지는 게 맞나": 상장 첫날 종목은 테마 돈엔 안 넣고 '신규상장' 카드로 대금 순서에 끼움
   // 12-29 사용자 "우주테마 왜 반영 안됨?"(10:45 조회순위에 AP위성, 스피어, 아주IB투자인데 우주항공은 돈 6위라 카드 밖):
   //  아침 "실시간 조회순위에 있으면 … 카드에 반영", "그래야 시장을 제대로 반영하지"와 같은 결 → 조회순위에 2종목↑ 뜬 테마는 돈 4위 밖이어도 카드로
-  const viewMore = (R) => {
+  const viewMore = (R, have = R.themes.slice(0, CARDS)) => {
     const V = window.VR_NOW;
     const on = new Set(V && FILE && V.date === FILE.date ? (V.rows || []).map((x) => x.name) : []);
     const td = (window.SECTOR_TODAY || {})[mapDay(FILE?.date)] || {};
     // 12-29 사용자 "한화솔루션 oci홀딩스는 태양광이지": 그날 사용자가 지정한 종목이 2개↑ 오르는 테마도 6위 밖이어도 카드로(태양광 9위 979억)
-    return R.themes.slice(CARDS).filter((t) => t.together || t.stocks.filter((x) => on.has(x.name)).length >= 2 || t.stocks.filter((x) => td[x.name] && x.rate > 0).length >= 2);
+    // 12-29 사용자 "이거 순위 왜 이러냐"(태양광이 '30분 돈 1위'인데 신규주 카드가 테마 자리 하나를 먹어 6위 태양광이 빠짐): 이미 든 카드 말고 나머지 전부에서 찾고, 30분 돈 1위는 늘 카드로
+    return R.themes.filter((t) => !have.includes(t)).filter((t) => t.together || t.hot30 || t.stocks.filter((x) => on.has(x.name)).length >= 2 || t.stocks.filter((x) => td[x.name] && x.rate > 0).length >= 2);
   };
   // 12-29 사용자 "제논 그냥 신규주로 묶던가": 그날 사용자가 한 묶음으로 정한 종목(신규주처럼 엔진이 테마 돈에 안 넣는 것)은 2종목↑이면 늘 카드로
   const userMore = (R) => {
@@ -345,10 +353,10 @@
     const ip = (R.ipo || []).filter((x) => x.amt >= 300);
     if (!ip.length) return [...R.themes.slice(0, CARDS), ...viewMore(R), ...userMore(R)];
     const c = { name: "신규주", ipo: true, sum: ip.reduce((s, x) => s + x.amt, 0), stocks: ip, why: null }; // 12-23 사용자 "상장 첫날 어쩌구 하는 멘트 없애고", 12-28 "상장을 바로한건아니니까 신규주"
-    const L = [...R.themes, c].sort((a, b) => b.sum - a.sum);
-    if (L[0] === c && L.length > 1) [L[0], L[1]] = [L[1], L[0]]; // 1위 카드는 테마 자리(신규상장은 대금이 커도 2번째부터)
-    const top = L.slice(0, CARDS);
-    return [...top, ...viewMore(R).filter((t) => !top.includes(t)), ...userMore(R)];
+    // 12-29 사용자 "이거 순위 왜 이러냐"(신규주 9,424억이 바이오 8,751억 뒤 2번째): 신규주 카드도 대금 순 그대로, 테마 자리(6장)는 따로 셈
+    const L = [...R.themes.slice(0, CARDS), c].sort((a, b) => b.sum - a.sum);
+    const top = L;
+    return [...top, ...viewMore(R, top), ...userMore(R)];
   }
   // 12-18 사용자 "왜 신규상장이 두번째여", "대금으로 보면 아니자니": 빈칸 채운 카드(조회순위 반도체 2.7조 등)가 신규상장(1,083억)보다 뒤에 붙던 것
   //  → 1위(레이더 테마 카드)는 그대로, 2번째부터는 채운 카드까지 모두 대금 순
@@ -439,8 +447,8 @@
   let moreOpen = false;
   function moreHtml(L) {
     if (!L.length) return "";
-    const nm = L.filter((t) => !t.etc).map((t) => t.name), lb = nm.slice(0, 3).join(", ") + (L.length > 3 ? " 외" : "");
-    return `<details class="rl-more"${moreOpen ? " open" : ""}><summary><span>${esc(lb || "개별이슈")}</span><em>${L.length}개 더 보기</em></summary><div class="rd-grid">${L.map(card).join("")}</div></details>`;
+    const nm = L.filter((t) => !t.etc).map((t) => label(t.name)), lb = nm.slice(0, 3).join(", ") + (L.length > 3 ? " 외" : "");
+    return `<details class="rl-more"${moreOpen ? " open" : ""}><summary><span>${esc(lb || "개별이슈")}</span><em>${L.length}개 더 보기</em></summary><div class="rd-grid">${L.map((t, i) => card(t, i + SHOW)).join("")}</div></details>`;
   }
   document.addEventListener("toggle", (e) => { if (e.target?.matches?.("#rdLive details.rl-more")) moreOpen = e.target.open; }, true);
   function body(R, at) {

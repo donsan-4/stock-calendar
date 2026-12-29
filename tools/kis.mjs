@@ -213,17 +213,20 @@ async function investors() {
 }
 
 // 선물 수급(12-07 사용자: "어디랑 커플링되는지가 중요") — 같은 FHPTJ04030000, 코스피200 선물 (K2I, F001) · 주식선물 전 종목 합산 (999, S001)
-// 개인·외국인·기관 [순매수 계약, 순매수 대금(억)]
-const FUT_CODE = { K200F: ["K2I", "F001"], STKF: ["999", "S001"] };
+// · 코스닥150 선물 (KQI, F002): 12-29 장중 시험으로 확인(대금÷계약 = 약 1,207만원, 1계약 = 지수 × 1만원). 코스닥 탭이 코스피200 값을 보여 주던 것 대체
+// 개인·외국인·기관 [순매수 계약, 순매수 대금(억)]. 셋을 같이 불러 수집 시간이 안 늘게 하고, 하나가 실패해도 나머지는 남김
+const FUT_CODE = { K200F: ["K2I", "F001"], STKF: ["999", "S001"], K150F: ["KQI", "F002"] };
 async function futInvestors() {
-  const res = {};
-  for (const [key, [m, sec]] of Object.entries(FUT_CODE)) {
-    const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market", "FHPTJ04030000", { FID_INPUT_ISCD: m, FID_INPUT_ISCD_2: sec });
-    const o = (Array.isArray(j.output) ? j.output[0] : j.output) || {};
-    const g = (k) => [Math.round(num(o[k + "_ntby_qty"])), Math.round(num(o[k + "_ntby_tr_pbmn"]) / INV_DIV)];
-    res[key] = { p: g("prsn"), f: g("frgn"), o: g("orgn") };
-  }
-  return res;
+  const got = await Promise.all(Object.entries(FUT_CODE).map(async ([key, [m, sec]]) => {
+    try {
+      const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market", "FHPTJ04030000", { FID_INPUT_ISCD: m, FID_INPUT_ISCD_2: sec });
+      const o = (Array.isArray(j.output) ? j.output[0] : j.output) || {};
+      const g = (k) => [Math.round(num(o[k + "_ntby_qty"])), Math.round(num(o[k + "_ntby_tr_pbmn"]) / INV_DIV)];
+      return [key, { p: g("prsn"), f: g("frgn"), o: g("orgn") }];
+    } catch (e) { console.log(`선물 수급 ${key} 실패: ${e.message}`); return null; }
+  }));
+  const res = Object.fromEntries(got.filter(Boolean));
+  return Object.keys(res).length ? res : null;
 }
 
 // 나스닥100 선물(NQ=F) 현재가·전일 대비 % — 코스피와 같은 % 축에 겹쳐 커플링을 봄 (Yahoo 공개 차트, market.mjs 와 같은 출처)
@@ -1502,6 +1505,33 @@ async function allProbe(n = 1, gap = 10) {
   }
 }
 
+// 시험: 지난 날 테마사전 종목의 10분 간격 등락률·통합 누적 대금(비공개 intraday/allmin-날짜.json). 카드 묶기 규칙을 여러 시각, 여러 날로 다시 돌려 볼 때 씀
+async function allMin(day = kDay()) {
+  await token(); const list = await masterCached(), d8 = day.replace(/-/g, ""), nm = new Map(list.map((x) => [x.code, x.name]));
+  const codes = [...new Set(readGroups(list).groups.flatMap((g) => g.m.map((x) => x.code)))], T = []; for (let m = 550; m <= 920; m += 10) T.push(`${String(Math.floor(m / 60)).padStart(2, "0")}${String(m % 60).padStart(2, "0")}`);
+  const out = {}, t0 = Date.now(); let bad = 0, nx = 0;
+  const one = async (code, mk) => {
+    const rows = new Map(); let base = 0;
+    for (const h of ["153000", "133000", "113000", "093000"]) {
+      const j = await get("/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice", "FHKST03010230", { FID_COND_MRKT_DIV_CODE: mk, FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: h, FID_INPUT_DATE_1: d8, FID_PW_DATA_INCU_YN: "N", FID_FAKE_TICK_INCU_YN: "" });
+      base ||= num(j.output1?.stck_prdy_clpr);
+      const o = (j.output2 || []).filter((r) => r.stck_bsop_date === d8); if (!o.length) break;
+      for (const r of o) rows.set(r.stck_cntg_hour.slice(0, 4), [num(r.stck_prpr), num(r.acml_tr_pbmn) / 1e8]);
+    }
+    const S = [...rows].sort((a, b) => a[0].localeCompare(b[0]));
+    return { base, v: T.map((t) => S.filter(([x]) => x <= t).at(-1)?.[1] || null) };
+  };
+  await pool(codes, 10, async (c) => {
+    try {
+      const k = await one(c, "J"); if (!k.base || !k.v.some(Boolean)) return;
+      let n = null; if ((k.v.at(-1)?.[1] || 0) >= 20) try { n = await one(c, "NX"); if (n.v.some(Boolean)) nx++; } catch {}
+      out[c] = [nm.get(c), k.v.map((x, i) => (x ? [r2((x[0] / k.base - 1) * 100), r1(x[1] + (n?.v[i]?.[1] || 0))] : null))];
+    } catch { bad++; }
+  });
+  console.log(`${day} 분봉 ${Object.keys(out).length}/${codes.length}종목 · NXT ${nx} · 실패 ${bad} · ${Math.round((Date.now() - t0) / 1000)}초`);
+  await ghWrite(`intraday/allmin-${day}.json`, JSON.stringify({ date: day, T, rows: out }), `테마사전 종목 10분 자료 시험 ${day}`);
+}
+
 const cmd = process.argv[2] || "probe";
 try {
   if (cmd === "amtprobe") { // 12-18 대금 정답 확인: 한 종목 대금을 API마다 찍어 봄(names에 코드)
@@ -1515,6 +1545,7 @@ try {
     try { const a = (await amountRank()).find((x) => x.code === code); console.log(`대금순위 행: ${JSON.stringify(a || null)}`); } catch (e) { console.log(`대금순위 실패: ${e.message}`); }
     try { const a = (await rateRank("0")).find((x) => x.code === code); console.log(`등락률순위 행: ${JSON.stringify(a || null)}`); } catch (e) { console.log(`등락률순위 실패: ${e.message}`); }
   } else if (cmd === "allprobe") await allProbe(+process.argv[3] || 1, +process.argv[4] || 10);
+  else if (cmd === "allmin") for (const d of process.argv.length > 3 ? process.argv.slice(3) : [kDay()]) await allMin(d);
   else if (cmd === "snap") await snap();
   else if (cmd === "pre") await pre();
   else if (cmd === "history") await history(process.argv[3]);
