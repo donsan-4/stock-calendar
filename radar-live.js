@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261229-sol";
+  const V = "20261229-top1";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -447,7 +447,7 @@
   function moreHtml(L) {
     if (!L.length) return "";
     const nm = L.filter((t) => !t.etc).map((t) => label(t.name)), lb = nm.slice(0, 3).join(", ") + (L.length > 3 ? " 외" : "");
-    return `<details class="rl-more"${moreOpen ? " open" : ""}><summary><span>${esc(lb || "개별이슈")}</span><em>${L.length}개 더 보기</em></summary><div class="rd-grid">${L.map(card).join("")}</div></details>`;
+    return `<details class="rl-more"${moreOpen ? " open" : ""}><summary><span>${esc(lb || "개별이슈")}</span><em>${L.length}개 더 보기</em></summary><div class="rd-grid">${L.map((t, i) => card(t, i + SHOW)).join("")}</div></details>`;
   }
   document.addEventListener("toggle", (e) => { if (e.target?.matches?.("#rdLive details.rl-more")) moreOpen = e.target.open; }, true);
   function body(R, at) {

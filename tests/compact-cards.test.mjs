@@ -46,3 +46,7 @@ test("카드 9종목 안에 오늘 지정, 조회순위 종목(오르는 것)을
   assert.equal(out.length, 9);
   assert.deepEqual(out, ["가0", "가1", "가2", "가3", "가4", "가5", "가6", "뷰노", "씨어스"]);
 });
+
+test("접힌 카드 묶음의 첫 카드에 '1위'가 붙지 않음(12-29 사용자 '1위 잘못표기된듯')", () => {
+  assert.match(read("radar-live.js"), /L\.map\(\(t, i\) => card\(t, i \+ SHOW\)\)/);
+});
