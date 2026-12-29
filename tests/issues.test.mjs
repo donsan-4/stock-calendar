@@ -20,8 +20,8 @@ test("같은 언론사가 여러 번 써도 한 곳, 목표가와 홍보성 기�
   for (const t of ["삼성전자 목표가 30만원으로 상향", "[브랜드평판] 로봇 상장기업 12월 1위", "카카오뱅크 OX 퀴즈, 12월 29일 정답은?"]) assert.ok(noise(t), t);
   assert.ok(!noise("앱클론, 혈액암 치료제 임상 2상 환자 67% 완전관해"));
 });
-test("평일 낮은 2시간, 밤과 주말은 6시간", () => {
-  assert.equal(winOf(NOW), 2); assert.equal(winOf(NOW + 13 * 36e5), 6); assert.equal(winOf(Date.parse("2026-12-26T10:00:00+09:00")), 6);
+test("평일 낮은 4시간, 밤과 주말은 6시간", () => {
+  assert.equal(winOf(NOW), 4); assert.equal(winOf(NOW + 13 * 36e5), 6); assert.equal(winOf(Date.parse("2026-12-26T10:00:00+09:00")), 6);
 });
 test("순위는 언론사 수, 한 시간 안에 처음 나온 이슈는 '새로'", async () => {
   const { out, st } = await run(feed, {}, NOW, ai);
@@ -42,7 +42,7 @@ test("AI 에는 안 묶인 묶음만 묻고, 이슈가 아니라고 뺀 것은 �
   let r = await run({ ...f, nv: [...f.nv, { ...pr(3, 0), t: later - M }] }, st, later, spy);
   assert.equal(calls, 0, "뺀 홍보 기사가 늘어도 안 부름"); assert.equal(r.out.at, later);
   r = await run({ ...f, nv: [...f.nv, add("확전 신호 없자 뉴욕유가 하락 마감", 5), add("확전 신호 없자 뉴욕유가 하락 마감", 6)] }, r.st, later + M, spy);
-  assert.equal(calls, 1); assert.equal(r.out.items.find((x) => x.id === "i1").c, 3);
+  assert.equal(calls, 1); assert.equal(r.out.items.find((x) => x.id === "i1").c, 7);
 });
 test("AI 가 번호를 잘못 써도 딴 이야기는 안 섞이고, 실패하면 직전 이슈와 시각을 그대로 둠", async () => {
   const ls = lines(cluster(articles({ nv: [chip(0, 1), chip(1, 1), ...[0, 1].map((k) => art("한국타이어 이웃사랑 성금 9억 기탁", k, 2))] }, NOW, 2)));
@@ -65,6 +65,17 @@ test("짧은 제목은 낱말 중간에서 안 잘림", () => {
   assert.equal(short("삼성, CES 2027에 C랩 스타트업 15곳 출격"), "삼성, CES 2027에 C랩"); assert.equal(short("앱클론 임상 2상 성공"), "앱클론 임상 2상 성공");
   assert.equal(short("개미 코스피 손실 29조, 7764 돼야 본전이에요"), "개미 코스피 손실 29조");
   assert.ok(noise("[오늘의 투자전략] 코스피 배당락에도 반등 전망"));
+});
+test("거르기 전 전체 기사도 언론사 수에 세지만, 전체 기사뿐인 작은 묶음은 AI 에 안 물음", async () => {
+  const f = { nv: [0, 1].map((k) => art("재생에너지 6.8GW 전력망 조기 접속, 변전소 113곳 확충", k, 30)), rss: feed.rss, wire: [...[2, 3, 4, 5].map((k) => art("재생에너지 6.8GW 접속 앞당기고 변전소 113개 더 짓는다", k, 20)), ...[0, 1].map((k) => art("동네 축구대회 결승 열려 주민 환호", k, 9)), art("[특징주] 변전소 확충에 태양광 강세, 한화솔루션 급등", 6, 3)] };
+  let asked = "";
+  const w = (t, x, s) => ({ r: t, t, w: x, th: "신재생에너지", s });
+  const r = await run(f, {}, NOW, async (a, b, u) => { asked = u; return { new: [{ n: no(u, /6\.8GW/), ...w("재생에너지 전력망 조기 접속", "변전소를 113곳 늘려요.", []) }] }; });
+  assert.ok(!/축구/.test(asked)); assert.match(asked, /특징주/); assert.equal(r.out.items.find((x) => /전력망/.test(x.t)).c, 6);
+  // 나중에 종목 반응이 붙으면 같은 이슈의 글을 고쳐 씀. 기사에 없는 숫자와 종목은 여기서도 빠짐
+  const ls = lines(cluster(articles({ wire: [f.wire[6]] }, NOW, 2))), titles = new Map([...f.nv, ...f.wire].map((x) => [x.url, x.title]));
+  const g = accept({ add: { i1: [1] }, upd: { i1: w("변전소 확충에 태양광 강세", "변전소를 113곳 늘린다는 소식에 태양광주가 올랐어요. 20조 원 규모예요.", ["한화솔루션", "삼성전자"]), i9: {} } }, ls, r.st.issues.map((x) => ({ ...x })), 5, NOW, titles).issues[0];
+  assert.deepEqual([g.id, g.t, g.w, g.s], ["i1", "변전소 확충에 태양광 강세", "변전소를 113곳 늘린다는 소식에 태양광주가 올랐어요.", ["한화솔루션"]]);
 });
 test("화면: 이름으로 가장 최근 등락률을 찾고 지난 날 값은 안 섞음", () => {
   const w = {}; vm.runInNewContext(read("issues.js"), { window: w, document: { getElementById: () => null } });
