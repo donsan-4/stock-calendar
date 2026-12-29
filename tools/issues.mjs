@@ -155,7 +155,7 @@ export function accept(out, ls, issues = [], nextId = 1, now = 0, titleOf = new 
   // 제목과 설명 확인: 숫자와 종목은 묶인 기사 제목에 있는 것만
   const hotNames = (urls) => ls.filter((x) => x.c.hot && x.c.some((y) => urls.includes(y.url))).flatMap((x) => x.c.hot.names); // 재료 엔진이 이 기사로 움직였다고 이미 가린 종목
   const write = (it, titles, urls) => {
-    const more = hotNames(urls), src = titles.join(" "), g = grams(it.t), top = [...titles].sort((a, b) => similar(grams(b), g) - similar(grams(a), g))[0];
+    const more = hotNames(urls), src = titles.join(" "), g = grams(it.t), top = [...titles].sort((a, b) => similar(grams(b), g) - similar(grams(a), g))[0].replace(/^\s*\[[^\]]*\]\s*|\s*\[[^\]]*\]\s*$/g, "").replace(/(…|\.{3}|⋯)\s*[^\s]*$/, ""); // 기사 제목을 그대로 쓸 때 [특징주] 같은 머리와 잘린 꼬리는 뗌(12-29 '[특징주] 서진시스템'이 순위 제목으로 나옴)
     let r = short(it.r), t = tidy(it.t, 44), w = plain(it.w).replace(/\s*[·ㆍ]\s*/g, ", ");
     if (!numbersOk(t, src)) t = tidy(top, 44);
     if (!numbersOk(r, src)) r = short(t);
