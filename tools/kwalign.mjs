@@ -62,3 +62,11 @@ export function kwAlign(lists, ks, opt = {}) {
   const missing = (ks.s || []).filter((r) => r[0] && !inS.has(r[0]) && r[3] > 0).map((r) => r.slice(0, 5));
   return { kt: ks.t, n, bad: bad.length, rfix, ex: bad.sort((a, b) => b[2] - a[2]).slice(0, 10), missing, codes };
 }
+
+// 장전 KRX 예상체결을 물어볼 종목: 등락률이 빈칸·0인 조회순위 종목. 키움 지금 순위 → 한투 순위 → 키움 5분 안에 있었던 종목(들락날락하는 종목) 순, 많아도 max개
+export function expNeed(kwSnaps, view, max = 25) {
+  const vs = (kwSnaps || []).filter((x) => x.view?.length).slice(-5).reverse().map((x) => x.view);
+  const none = (v) => (v || []).filter((r) => !r[2]).map((r) => r[0]);
+  const moved = new Set((vs[0] || []).filter((r) => r[2]).map((r) => r[0])); // 지금 등락률이 있으면 거래된 종목이라 안 물어봄
+  return [...new Set([...none(vs[0]), ...none(view), ...vs.slice(1).flatMap(none)])].filter((c) => c && !moved.has(c)).slice(0, max);
+}
