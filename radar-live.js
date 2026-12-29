@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261229-top1";
+  const V = "20261229-rank";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -335,12 +335,13 @@
   // 12-11 사용자 "신규주가 주도주인데 빠지는 게 맞나": 상장 첫날 종목은 테마 돈엔 안 넣고 '신규상장' 카드로 대금 순서에 끼움
   // 12-29 사용자 "우주테마 왜 반영 안됨?"(10:45 조회순위에 AP위성, 스피어, 아주IB투자인데 우주항공은 돈 6위라 카드 밖):
   //  아침 "실시간 조회순위에 있으면 … 카드에 반영", "그래야 시장을 제대로 반영하지"와 같은 결 → 조회순위에 2종목↑ 뜬 테마는 돈 4위 밖이어도 카드로
-  const viewMore = (R) => {
+  const viewMore = (R, have = R.themes.slice(0, CARDS)) => {
     const V = window.VR_NOW;
     const on = new Set(V && FILE && V.date === FILE.date ? (V.rows || []).map((x) => x.name) : []);
     const td = (window.SECTOR_TODAY || {})[mapDay(FILE?.date)] || {};
     // 12-29 사용자 "한화솔루션 oci홀딩스는 태양광이지": 그날 사용자가 지정한 종목이 2개↑ 오르는 테마도 6위 밖이어도 카드로(태양광 9위 979억)
-    return R.themes.slice(CARDS).filter((t) => t.stocks.filter((x) => on.has(x.name)).length >= 2 || t.stocks.filter((x) => td[x.name] && x.rate > 0).length >= 2);
+    // 12-29 사용자 "이거 순위 왜 이러냐"(태양광이 '30분 돈 1위'인데 신규주 카드가 테마 자리 하나를 먹어 6위 태양광이 빠짐): 이미 든 카드 말고 나머지 전부에서 찾고, 30분 돈 1위는 늘 카드로
+    return R.themes.filter((t) => !have.includes(t)).filter((t) => t.hot30 || t.stocks.filter((x) => on.has(x.name)).length >= 2 || t.stocks.filter((x) => td[x.name] && x.rate > 0).length >= 2);
   };
   // 12-29 사용자 "제논 그냥 신규주로 묶던가": 그날 사용자가 한 묶음으로 정한 종목(신규주처럼 엔진이 테마 돈에 안 넣는 것)은 2종목↑이면 늘 카드로
   const userMore = (R) => {
@@ -352,10 +353,10 @@
     const ip = (R.ipo || []).filter((x) => x.amt >= 300);
     if (!ip.length) return [...R.themes.slice(0, CARDS), ...viewMore(R), ...userMore(R)];
     const c = { name: "신규주", ipo: true, sum: ip.reduce((s, x) => s + x.amt, 0), stocks: ip, why: null }; // 12-23 사용자 "상장 첫날 어쩌구 하는 멘트 없애고", 12-28 "상장을 바로한건아니니까 신규주"
-    const L = [...R.themes, c].sort((a, b) => b.sum - a.sum);
-    if (L[0] === c && L.length > 1) [L[0], L[1]] = [L[1], L[0]]; // 1위 카드는 테마 자리(신규상장은 대금이 커도 2번째부터)
-    const top = L.slice(0, CARDS);
-    return [...top, ...viewMore(R).filter((t) => !top.includes(t)), ...userMore(R)];
+    // 12-29 사용자 "이거 순위 왜 이러냐"(신규주 9,424억이 바이오 8,751억 뒤 2번째): 신규주 카드도 대금 순 그대로, 테마 자리(6장)는 따로 셈
+    const L = [...R.themes.slice(0, CARDS), c].sort((a, b) => b.sum - a.sum);
+    const top = L;
+    return [...top, ...viewMore(R, top), ...userMore(R)];
   }
   // 12-18 사용자 "왜 신규상장이 두번째여", "대금으로 보면 아니자니": 빈칸 채운 카드(조회순위 반도체 2.7조 등)가 신규상장(1,083억)보다 뒤에 붙던 것
   //  → 1위(레이더 테마 카드)는 그대로, 2번째부터는 채운 카드까지 모두 대금 순
