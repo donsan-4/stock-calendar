@@ -2159,11 +2159,9 @@ function liftTitles(root) {
   }
   const hotTxt = (x) => `<span class="qk-kw"><span class="qk-kn"><span class="qk-tri">▲</span>${esc(x.k.name)}</span><b>${x.ratio.toFixed(1)}배</b></span>`;
   // '지금 이슈' 한 줄(테마사전 칩 바로 위 카드, 12-29 사용자 "카드있는게 낫네"): 이슈가 하나씩 넘어가고 누르면 전체 순위(issues.html)
-  //  공개 전이라 issues.html#me 로 한 번 연 기기에서만 보임. 공개할 때 할 일은 issues.js 맨 위
-  const ISSUE_ON = (() => { try { return localStorage.getItem("ds:issue") === "1"; } catch { return false; } })();
-  let issueD = null, issueI = 0, issueT = 0;
+  let issueD = null, issueI = 0, issueT = 0, issueAt = 0;
   function issueChip() {
-    if (!ISSUE_ON) return;
+    if (Date.now() - issueAt > 60e3) loadIssue();
     const td = el.detail.querySelector(":scope > .td-chip"), old = el.detail.querySelector(":scope > .is-chip");
     const its = issueD && Date.now() - issueD.at < 90 * 60e3 ? issueD.items.slice(0, 10) : [];
     clearInterval(issueT);
@@ -2178,8 +2176,12 @@ function liftTitles(root) {
       const l = a.querySelectorAll(".is-it"); l[issueI].classList.remove("on"); issueI = (issueI + 1) % l.length; l[issueI].classList.add("on");
     }, 3200);
   }
-  const loadIssue = () => window.dsFile?.("issue-data", "issues.json").then((j) => { if (j?.items && j.t !== issueD?.t) { issueD = j; issueChip(); } }).catch(() => {});
-  if (ISSUE_ON) { loadIssue(); setInterval(() => document.visibilityState === "visible" && loadIssue(), 60e3); }
+  function loadIssue() {
+    issueAt = Date.now();
+    window.dsFile?.("issue-data", "issues.json").then((j) => { if (j?.items && j.t !== issueD?.t) { issueD = j; issueChip(); } }).catch(() => {});
+  }
+  loadIssue(); // 탭을 열기 전에 미리 받아 두어 줄이 뒤늦게 끼어들며 화면이 밀리지 않게
+  setInterval(() => document.visibilityState === "visible" && state.section === "leaders" && loadIssue(), 60e3);
 
   const qkArrow = `<svg class="qk-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
   function renderQuick() {

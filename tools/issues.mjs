@@ -100,7 +100,8 @@ JSON 객체 하나로만 답한다: {"add":{"i3":[2]},"merge":[["i3","i7"]],"new
 
 const numsOf = (s) => (String(s).replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) || []);
 export const numbersOk = (s, src) => { const have = new Set(numsOf(src)); return numsOf(s).every((n) => have.has(n)); };
-const tidy = (s, n) => { s = clean(s).replace(/\s*[·ㆍ]\s*/g, ", ").replace(/\s*(→|…|\.{3}|⋯)\s*/g, ", ").replace(/,\s*$/, ""); return s.length > n ? s.slice(0, n - 1).trim() + "…" : s; };
+const plain = (s) => clean(s).replace(/유[·ㆍ]무인/g, "유무인"); // 가운뎃점을 쉼표로 바꾸면 '유, 무인'이 됨
+const tidy = (s, n) => { s = plain(s).replace(/\s*[·ㆍ]\s*/g, ", ").replace(/\s*(→|…|\.{3}|⋯)\s*/g, ", ").replace(/,\s*$/, ""); return s.length > n ? s.slice(0, n - 1).trim() + "…" : s; };
 
 // 짧은 제목이 길면 낱말 중간이 아니라 쉼표나 띄어쓰기에서 끊음(12-29 첫 결과에서 '삼성, CES 2027에 C랩 스타…'처럼 잘림)
 export const short = (s, n = 20) => { s = tidy(s, 99); if (s.length <= n) return s; const c = s.slice(0, n + 1), k = c.lastIndexOf(","), b = k >= 8 ? k : c.lastIndexOf(" "); return s.slice(0, b >= 6 ? b : n).replace(/[,\s]+$/, ""); };
@@ -128,7 +129,7 @@ export function accept(out, ls, issues = [], nextId = 1, now = 0) {
     if (!n.length) continue;
     const arts = n.flatMap((i) => ls[i - 1].c), src = arts.map((x) => x.title).join(" "), g = grams(it.t);
     const top = [...arts].sort((a, b) => similar(b.g, g) - similar(a.g, g))[0].title;
-    let r = short(it.r), t = tidy(it.t, 44), w = clean(it.w).replace(/\s*[·ㆍ]\s*/g, ", ");
+    let r = short(it.r), t = tidy(it.t, 44), w = plain(it.w).replace(/\s*[·ㆍ]\s*/g, ", ");
     if (!numbersOk(t, src)) t = tidy(top, 44);
     if (!numbersOk(r, src)) r = short(t);
     w = w.split(/(?<=[요다]\.)\s+/).filter((x) => x && numbersOk(x, src)).join(" ").slice(0, 170);
@@ -172,7 +173,7 @@ export function rank(issues, mem, now, win) {
 export function due(st, now, cs) {
   if (!cs.some((c) => hosts(c) > 1)) return false;
   const gap = now - (st.tryAt || 0);
-  if (gap >= (isDay(now) ? 10 : kst(now).getUTCHours() < 7 ? 60 : 30) * MIN) return true;
+  if (gap >= (isDay(now) ? 10 : st.fail ? 15 : kst(now).getUTCHours() < 7 ? 60 : 30) * MIN) return true;
   return gap >= 4 * MIN && !st.fail && hosts(cs[0]) >= 5;
 }
 
