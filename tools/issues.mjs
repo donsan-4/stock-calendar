@@ -20,7 +20,7 @@ export const isDay = (now) => { const k = kst(now), h = k.getUTCHours(), d = k.g
 export const winOf = (now) => (isDay(now) ? 2 : 6);
 
 export const clean = (s) => String(s || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
-const DROP = /브랜드 ?평판|퀴즈|정답은|운세|로또|날씨|부고|\[인사\]|\[포토|\[표\]|\[게시판\]|특가|할인 ?행사|팬미팅|컴백|재계약 ?\[공식\]|지분율? ?\d|보유율|전환사채 .*만기 전|급등락 ?주|상한가 ?종목|매매동향|순매수 ?상위/;
+const DROP = /브랜드 ?평판|퀴즈|정답은|운세|로또|날씨|부고|\[인사\]|\[포토|\[표\]|\[게시판\]|특가|할인 ?행사|팬미팅|컴백|재계약 ?\[공식\]|지분율? ?\d|보유율|전환사채 .*만기 전|급등락 ?주|상한가 ?종목|매매동향|투자전략|굿모닝 ?증시|주가 ?전망|반등 ?전망|순매수 ?상위/;
 export const noise = (t) => DROP.test(t) || ["목표가", "주택 도급"].includes(tgNoise(t)) || /["'”’][^"'”’]{0,12}(證|증권)$|-[가-힣A-Z]{2,6}(證|증권)?$/.test(t);
 
 const core = (t) => t.replace(/\[[^\]]{1,12}\]|\([^)]{0,8}\)|【[^】]*】/g, " ").replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase();
@@ -83,22 +83,25 @@ export function stockNames() {
 export const system = () => `너는 한국 주식 투자자에게 "지금 시장에서 가장 많이 다뤄지는 이슈"를 정리해 주는 편집자다.
 기사 제목 묶음 목록을 받는다. 괄호 안은 다룬 언론사 수다. 아래 순서로 정리해라.
 1. 같은 사건이면 묶음 번호를 합친다. 사건 하나가 이슈 하나다. 테마만 같고 사건이 다르면 합치지 않는다. 같은 사건의 시장 반응(유가, 관련주 등락)은 그 사건에 넣는다. 한 번호는 한 이슈에만 넣는다.
-2. 주식시장과 상관없는 것은 뺀다: 연예, 스포츠, 사건사고, 생활 정보, 판촉과 신제품 식품, 지자체 행사, 단순 홍보, 증권사 목표가와 종목 의견, 자잘한 지분 공시, 매일 나오는 시황 전망. 간밤 뉴욕증시 마감은 이유가 되는 사건이 있으면 그 사건에 넣는다.
+2. 주식시장과 상관없는 것은 뺀다: 연예, 스포츠, 사건사고, 생활 정보, 판촉과 신제품 식품, 지자체 행사, 단순 홍보, 증권사 목표가와 종목 의견, 자잘한 지분 공시, 매일 나오는 시황 전망(배당락, 반등 전망 등), 해마다 하는 연례행사와 대책(연말 통신망 관리, 새해 인사 등), 특정 회사 주가와 상관없는 작은 업무협약. 간밤 뉴욕증시 마감은 이유가 되는 사건이 있으면 그 사건에 넣는다.
 3. 남은 것 중 언론사 수를 합쳐 많은 순서로 최대 ${MAX}개를 고른다.
 이슈마다 쓸 것
 - n: 묶음 번호들
 - id: 묶음에 '기존 i12'처럼 이름표가 있고 같은 사건이면 그 이름표, 아니면 ""
-- r: 한 줄 제목, 15자 안쪽. 무슨 일인지와 결과가 보이게. 예) "中 CXMT 제재 풀려, D램 긴장"
-- t: 자세한 제목, 32자 안쪽. 주인공, 일어난 일, 시장에 준 영향까지
+- r: 아주 짧은 제목. 띄어쓰기까지 세어 15자를 절대 넘기지 않는다. 좁은 칸에 들어가 넘치면 잘린다. 예) "CXMT 제재 풀려 D램 긴장" "앱클론 임상 2상 성공" "삼성D AR 글라스 개발"
+- t: 자세한 제목, 32자 안쪽. 주인공, 일어난 일, 제목들에 나온 영향까지. "~해요"로 끝내지 말고 기사 제목처럼 짧게 끊는다
 - w: 처음 보는 사람도 알 수 있는 설명 두 문장, 합쳐서 60~110자. "~했어요", "~예요"처럼 부드러운 말투
 - th: 테마. 다음 중 하나만: ${[...dictNames(), ...EXTRA].map((x) => `"${x}"`).join(" ")}
 - s: 제목에 이름이 나온 국내 상장사 중 이 이슈로 주가가 움직일 만한 곳, 최대 3개. 사고나 해킹을 당한 회사는 수혜주처럼 넣지 않는다. 없으면 []
-지킬 것: 제목들에 있는 사실만 쓴다. 숫자는 제목에 있는 그대로만 쓰고 새로 계산하지 않는다. 제목에 없는 이유나 전망을 지어내지 않는다. 모르면 설명을 짧게 쓴다. 가운뎃점, 화살표, 말줄임표를 쓰지 않는다. 매수나 매도를 권하지 않는다.
+지킬 것: 제목들에 있는 사실만 쓴다. 숫자는 제목에 있는 그대로만 쓰고 새로 계산하지 않는다. 제목에 없는 이유, 심리, 영향, 전망을 지어내지 않는다. 특히 무엇이 오르내린 까닭은 제목에 적힌 대로만 쓴다(예: 유가가 확전 우려가 줄어 내렸다는 제목이 있으면 '위험 회피로 내렸다'고 쓰면 틀림). 모르면 설명을 짧게 쓴다. 가운뎃점, 화살표, 말줄임표를 쓰지 않는다. 매수나 매도를 권하지 않는다.
 JSON 객체 하나로만 답한다: {"issues":[{"n":[1,5],"id":"","r":"","t":"","w":"","th":"","s":[]}]}`;
 
 const numsOf = (s) => (String(s).replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) || []);
 export const numbersOk = (s, src) => { const have = new Set(numsOf(src)); return numsOf(s).every((n) => have.has(n)); };
 const tidy = (s, n) => { s = clean(s).replace(/\s*[·ㆍ]\s*/g, ", ").replace(/\s*(→|…|\.{3}|⋯)\s*/g, ", ").replace(/,\s*$/, ""); return s.length > n ? s.slice(0, n - 1).trim() + "…" : s; };
+
+// 짧은 제목이 길면 낱말 중간이 아니라 쉼표나 띄어쓰기에서 끊음(12-29 첫 결과에서 '삼성, CES 2027에 C랩 스타…'처럼 잘림)
+export const short = (s, n = 20) => { s = tidy(s, 99); if (s.length <= n) return s; const c = s.slice(0, n + 1), k = c.lastIndexOf(","), b = k >= 8 ? k : c.lastIndexOf(" "); return s.slice(0, b >= 6 ? b : n).replace(/[,\s]+$/, ""); };
 
 // AI 답을 그대로 믿지 않고 확인: 없는 번호, 겹친 번호, 제목에 없는 숫자와 종목은 버림
 export function accept(out, ls, prev = [], nextId = 1) {
@@ -108,9 +111,9 @@ export function accept(out, ls, prev = [], nextId = 1) {
     if (!n.length || !it.t || !it.r) continue;
     const arts = n.flatMap((i) => ls[i - 1].c), src = arts.map((x) => x.title).join(" ");
     const top = [...arts].sort((a, b) => a.minor - b.minor)[0].title;
-    let r = tidy(it.r, 20), t = tidy(it.t, 44), w = clean(it.w).replace(/\s*[·ㆍ]\s*/g, ", ");
+    let r = short(it.r), t = tidy(it.t, 44), w = clean(it.w).replace(/\s*[·ㆍ]\s*/g, ", ");
     if (!numbersOk(t, src)) t = tidy(top, 44);
-    if (!numbersOk(r, src)) r = tidy(t, 20);
+    if (!numbersOk(r, src)) r = short(t);
     w = w.split(/(?<=[요다]\.)\s+/).filter((x) => x && numbersOk(x, src)).join(" ").slice(0, 170);
     n.forEach((i) => used.add(i));
     let id = known.has(it.id) && !ids.has(it.id) && n.some((i) => ls[i - 1].id === it.id) ? it.id : "";
@@ -149,10 +152,10 @@ export function rank(issues, mem, now, win) {
   });
 }
 
-// 언제 다시 묶나: 낮 10분, 밤 30분마다. 아직 안 묶인 큰 소식(5곳↑)이 있으면 4분 뒤 바로
+// 언제 다시 묶나: 낮 12분, 저녁 30분, 자정~07시 60분마다(한 번에 약 0.004달러). 아직 안 묶인 큰 소식(5곳↑)이 있으면 4분 뒤 바로
 export function due(st, now, left) {
   const gap = now - (st.tryAt || 0);
-  if (gap >= (isDay(now) ? 10 : 30) * MIN) return true;
+  if (gap >= (isDay(now) ? 12 : kst(now).getUTCHours() < 7 ? 60 : 30) * MIN) return true;
   return gap >= 4 * MIN && hosts(cluster(left.filter((x) => x.t > now - H))[0] || []) >= 5;
 }
 
