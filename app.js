@@ -1214,7 +1214,8 @@ function liftTitles(root) {
     }
     return top;
   }
-  function themeReacts(L, scored, fix = {}) {
+  //  opt.today = 그날 사람이 정한 종목 테마(SECTOR_TODAY), opt.amt = 특징테마 표 종목의 마감 대금(LEADERS_AMT, KRX+NXT 통합)
+  function themeReacts(L, scored, fix = {}, opt = {}) {
     const skip = []; // 마지막 점검에서 뺀 것
     const core = (r) => String(r || "").replace(/\s*(에|으로|로)?\s*(상한가|강세|급등|상승)[^]*$/, "").trim();
     const pool = [...(L.features || []), ...(L.highs || [])];
@@ -1226,6 +1227,8 @@ function liftTitles(root) {
       if (x.amount > o.amount) o.amount = x.amount; // 표마다 대금이 다르면 큰 쪽 = KRX+NXT 통합 (12-17 안랩: 주도 기록 3,806억은 KRX만, 특징주 7,626억이 통합)
       info.set(x.name, o);
     }
+    // 특징테마 표엔 대금이 없어, 특징주에 안 든 종목은 0억으로 셌음(12-29 삼성SDI 6,385억이 빠져 2차전지가 돈의 방향에서 사라짐)
+    for (const x of info.values()) if (x.amount == null && opt.amt?.[x.name] > 0) x.amount = opt.amt[x.name];
     const leadRank = new Map(leadOrder(L).slice(0, 2).map((x, i) => [x.name, i + 1]));
     const groups = new Map();
     for (const t of [...(L.sectors || []), ...(L.themes || [])]) {
@@ -1233,6 +1236,13 @@ function liftTitles(root) {
       if (!g.reason && t.reason) g.reason = t.reason; // 주도섹터(직접 쓴 이유) 먼저, 없으면 특징테마 이유
       (t.stocks || []).forEach((x) => g.members.add(x.name));
       groups.set(t.name, g);
+    }
+    // 그날 사람이 정한 테마가 표에 따로 있으면 그쪽 종목으로만 셈(12-29 인터엑스: 특징테마 표는 로봇, 그날 지정은 신규주)
+    for (const x of info.values()) {
+      const own = groups.get(opt.today?.[x.name]);
+      if (!own) continue;
+      for (const g of groups.values()) if (g !== own && !rxFam(g.name).some((k) => rxFam(own.name).includes(k))) g.members.delete(x.name);
+      own.members.add(x.name);
     }
     // 상승 이유마다 주인 테마 하나: 그 이유로 오른 종목이 가장 많은 테마(같으면 그 종목들 대금이 큰 쪽)
     //  12-23: 현대건설(세종시/건설 표)의 이유가 '체코 원전'이라 두산에너빌리티 등 원전주가 건설로 딸려 와 건설 대금이 1조로 부풀었음
@@ -1311,11 +1321,12 @@ function liftTitles(root) {
     return top;
   }
   // 하루 한 번 실제 화면 시험(tools/perf/scenarios.mjs)이 부름: 마지막 장마감 날의 카드를 그대로 만들어 점검 결과를 돌려줌
+  const rxOpt = (d) => ({ today: window.SECTOR_TODAY?.[d], amt: window.LEADERS_AMT?.[d] });
   window.rxCheck = () => {
     const day = leaderDates.filter((d) => LEADERS[d]).pop();
     if (!day) return null;
     const S = snpOf(day), scored = (PREMARKET[day]?.news || []).map((n, i) => ({ n, s: S.get(n), i })).filter((x) => x.s && !x.s.market);
-    const top = themeReacts(LEADERS[day], scored, window.SECTOR_FIX);
+    const top = themeReacts(LEADERS[day], scored, window.SECTOR_FIX, rxOpt(day));
     return { day, skip: top.skip, themes: top.map((r) => ({ theme: r.theme, amt: r.amt, arts: [r.n, r.also].filter(Boolean).map((n) => n.title) })) };
   };
 
@@ -1397,7 +1408,7 @@ function liftTitles(root) {
     //    ① 그날 특징테마·주도섹터별로 반응 크기 = 돈(테마 종목 거래대금 합) 1순위, 주도1·2 포함·오른 종목 수는 보조 (등락률은 안 봄)
     //    ② 기사 제목에 그 테마에서 돈이 몰린 종목(거래대금 500억↑ 또는 주도1·2, 같은 상승 이유로 함께 오른 특징주 포함)이 나오면 그 테마의 재료로 연결
     //    ③ 테마별 대표 기사 1건씩, 영향력 큰 테마부터. 남는 자리는 제목 속 종목 단독 급등(+10%↑) 기사
-    const reacts = L ? themeReacts(L, scored, window.SECTOR_FIX) : [];
+    const reacts = L ? themeReacts(L, scored, window.SECTOR_FIX, rxOpt(ds)) : [];
     {
       const used = new Set(reacts.flatMap((r) => r.members));
       const seen = new Set(reacts.flatMap((r) => [r.n, r.also]).filter(Boolean));
@@ -1462,7 +1473,7 @@ function liftTitles(root) {
     const MD = after ? L : PL;
     if (mDay) loadMovers(mDay);
     const mo = mDay ? moneyOf(mDay) : null;
-    const dir = MD ? themeReacts(MD, [], window.SECTOR_FIX).filter((r) => r.theme) : [];
+    const dir = MD ? themeReacts(MD, [], window.SECTOR_FIX, rxOpt(mDay)).filter((r) => r.theme) : [];
     const hm = (after ? L?.mood : P?.mood);
     const mood = hm ? { text: hm } : autoMood(ds, after ? "24:00" : "09:00");
     const fng = window.MARKET_DATA?.fng;

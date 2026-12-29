@@ -13,7 +13,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { makeThemeOf } from "./themeof.mjs";
 import { mdJson } from "./md.mjs";
-import { closeRows, closeSnap, dayTheme, rankLeads } from "./autolead-rows.mjs";
+import { closeRows, closeSnap, dayTheme, rankLeads, themeAmts } from "./autolead-rows.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = process.env.GITHUB_REPOSITORY || "donsan-4/stock-calendar";
@@ -98,17 +98,31 @@ for (const d of days) {
 }
 if (FORCE_DAY && !out[FORCE_DAY]) { const e = await build(FORCE_DAY); if (e) out[FORCE_DAY] = e; }
 
+// 사람 표의 특징테마 종목 대금(LEADERS_AMT): 최근 날은 새로 계산, 그 전 날은 이미 쓴 값 유지. 못 받으면 옛 값 그대로
+const prevSrc = await ghRaw(OUT, "main");
+const AMTS = { ...(runJs(prevSrc).LEADERS_AMT || {}) };
+for (const d of days) {
+  if (!LEADERS[d]?.themes?.length) continue;
+  const M = await json(`movers/kis-${d}.json`), snap = closeSnap(await json(`intraday/kis-${d}.json`), d);
+  if (!snap) continue;
+  AMTS[d] = themeAmts(LEADERS[d], closeRows(M?.date === d ? M : null, snap));
+}
+const amtJs = Object.keys(AMTS).sort().reverse().map((d) => ` ${JSON.stringify(d)}: ${JSON.stringify(AMTS[d])}`).join(",\n");
+
 const body = `/* 자동 생성(tools/autolead.mjs) — 손으로 고치지 마세요. 사람 기록은 data/leaders.js (그날이 있으면 그게 우선)
  * 장마감 전 종목 목록(한투, 없으면 키움)에서 거래대금 ${AMT_MIN.toLocaleString()}억↑ + 고가 +${HIGH_MIN}%↑ 종목을 테마별로 묶은 것 */
 (function () {
   var A = ${JSON.stringify(out, null, 1)};
   var L = window.LEADERS || (window.LEADERS = {});
   for (var d in A) if (!L[d]) L[d] = A[d];
+  // 사람 표 특징테마 종목의 마감 대금(KRX+NXT 통합, 억) — 특징주 표에 없는 종목만
+  window.LEADERS_AMT = {
+${amtJs}
+  };
 })();
 `;
 if (DRY) { console.log(JSON.stringify(out, null, 1)); process.exit(0); }
-const prev = await ghRaw(OUT, "main");
-if (prev === body) { console.log("변동 없음", Object.keys(out).join(",") || "(자동 채울 날 없음)"); process.exit(0); }
+if (prevSrc === body) { console.log("변동 없음", Object.keys(out).join(",") || "(자동 채울 날 없음)"); process.exit(0); }
 if (!GH) { fs.writeFileSync(path.join(ROOT, OUT), body); console.log("파일만 씀(GH_TOKEN 없음)"); process.exit(0); }
 for (let i = 0; i < 4; i++) {
   const g = await fetch(`https://api.github.com/repos/${REPO}/contents/${OUT}?ref=main`, { headers: ghH() });

@@ -1,7 +1,7 @@
 // 장마감 자동 채움(tools/autolead-rows.mjs): 대금은 KRX+NXT 통합, 그날 사람 지정 테마 먼저, 주도 번호는 대금 순
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { closeRows, closeSnap, dayTheme, rankLeads } from "../tools/autolead-rows.mjs";
+import { closeRows, closeSnap, dayTheme, rankLeads, themeAmts } from "../tools/autolead-rows.mjs";
 
 const SNAP = { t: "15:49", s: [["1", "가", 21, 4222, 25], ["2", "나", 3, 9000, 16]], up: [["1", "가", 21, 4300, 25], ["3", "다", 12, 700, 14]] };
 
@@ -42,4 +42,11 @@ describe("dayTheme 그날 사람 지정", () => {
 test("rankLeads 앞 두 테마의 대장에만 번호", () => {
   const s = rankLeads([{ stocks: [{ name: "가", ok: 1 }] }, { stocks: [{ name: "나" }, { name: "다", ok: 1 }] }, { stocks: [{ name: "라", ok: 1 }] }], (x) => x.ok);
   assert.deepEqual(s.map((g) => g.stocks.map((x) => x.rank ?? 0)), [[1], [0, 2], [0]]);
+});
+
+test("themeAmts 특징테마 종목 중 대금이 어디에도 없는 것만", () => {
+  const L = { features: [{ name: "가", amount: 10 }], themes: [{ stocks: [{ name: "가" }, { name: "나" }, { name: "다" }] }] };
+  assert.deepEqual(themeAmts(L, [{ name: "가", amt_eok: 11 }, { name: "나", amt_eok: 6385.2 }]), { 나: 6385 });
+  assert.deepEqual(themeAmts({}, []), {});
+  assert.deepEqual(themeAmts({ themes: [{ stocks: [{ name: "삼성전자" }] }] }, [{ name: "삼성전자", amt_eok: 53571 }]), {}); // 반도체 대형주는 안 채움
 });
