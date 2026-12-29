@@ -170,15 +170,23 @@ jobs:
               bad=0
               # 종목별 수급(12-08 사용자): 장중 추정가집계는 하루 5번(09:30·10:00·11:20·13:20·14:30 무렵, 10분쯤 늦을 수 있음) → 그 뒤 몇 분에 받음, 마감 잠정은 15:50부터 30분마다 19:00까지
               if [ "$(hm)" -ge 0940 ] && [ "$(hm)" -lt 1535 ]; then node tools/kis.mjs inv est || echo "[$i] 수급 추정 실패"; elif [ "$(hm)" -ge 1550 ] && [ "$(hm)" -lt 1900 ]; then node tools/kis.mjs inv close || echo "[$i] 수급 마감 실패"; fi   # 매분 불러도 kis.mjs가 이미 받은 시각이면 바로 끝(12-09: 09:40이 이어달리기 틈에 빠졌던 것)
-              # 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 매분(12-08 사용자 "조회순위는 계속 변하잖아"), 새 미분류가 없으면 검색 안 함, 실패해도 수집은 계속
-              if [ "$(hm)" -ge 0800 ]; then node tools/autotheme.mjs || true; fi
-              # 레이더 '오늘 왜 오르나' 뉴스(radar.html) — 3분마다, 20:00까지(12-17: NXT 애프터 급등주도 재료, 사용자 원칙 "nxt krx 다 돌아야돼")
-              if [ "$(hm)" -ge 0800 ] && [ "$(hm)" -lt 2000 ] && [ $(( i % 3 )) -eq 1 ]; then node tools/radarnews.mjs || true; fi   # 12-17: 장전(08:00~)도 카드 재료 줄(사용자 "시장을 바라봐")
-              # 레이더 자동 점검(12-15 사용자 "니가 자체적으로 한번씩 점검하게 못하니", "장중 5분도 가능?"): 08:00~20:00 5분마다 Haiku,
-              #  정규장(09:00~15:30)은 30분마다 Sonnet 크로스체크도. 고침은 radar-group audit → 화면 바로 반영(tools/radarnews.mjs audit)
-              mm=$((10#$(TZ=Asia/Seoul date +%M)))
-              if [ "$(hm)" -ge 0800 ] && [ "$(hm)" -lt 2000 ] && [ $(( mm % 5 )) -eq 2 ]; then
-                if [ "$(hm)" -ge 0900 ] && [ "$(hm)" -lt 1531 ] && [ $(( mm % 30 )) -eq 12 ]; then node tools/radarnews.mjs audit sonnet || true; else node tools/radarnews.mjs audit || true; fi
+              # 뉴스·AI 일은 뒤에서 따로 돌림(12-29: 시세와 한 줄로 돌아 AI가 1분을 넘기면 그 분 시세가 통째로 빠졌음. 10:31, 10:36, 10:44 등). 앞 일이 아직 돌면 이번 분엔 새로 안 켜고, 밀린 것은 다음 분에
+              #  · autotheme: 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 매분(12-08 사용자 "조회순위는 계속 변하잖아"), 새 미분류가 없으면 검색 안 함
+              #  · radarnews: 레이더 '오늘 왜 오르나' 뉴스 — 3분마다, 20:00까지(12-17: NXT 애프터 급등주도 재료, 사용자 원칙 "nxt krx 다 돌아야돼")
+              #  · audit: 레이더 자동 점검(12-15 사용자 "니가 자체적으로 한번씩 점검하게 못하니", "장중 5분도 가능?") — 08:00~20:00 5분마다 Haiku,
+              #    정규장(09:00~15:30)은 30분마다 Sonnet 크로스체크도. 고침은 radar-group audit → 화면 바로 반영
+              if [ "$(hm)" -ge 0800 ] && [ "$(hm)" -lt 2000 ]; then
+                mm=$((10#$(TZ=Asia/Seoul date +%M)))
+                if [ $(( i % 3 )) -eq 1 ]; then news=1; fi
+                if [ $(( mm % 5 )) -eq 2 ]; then
+                  if [ "$(hm)" -ge 0900 ] && [ "$(hm)" -lt 1531 ] && [ $(( mm % 30 )) -eq 12 ]; then audit=sonnet; elif [ "${audit:-}" != sonnet ]; then audit=haiku; fi
+                fi
+                if [ "$i" -lt 30 ] && { [ -z "${aipid:-}" ] || ! kill -0 "$aipid" 2>/dev/null; }; then
+                  ( node tools/autotheme.mjs || true
+                    if [ "${news:-}" = 1 ]; then node tools/radarnews.mjs || true; fi
+                    if [ "${audit:-}" = sonnet ]; then node tools/radarnews.mjs audit sonnet || true; elif [ -n "${audit:-}" ]; then node tools/radarnews.mjs audit || true; fi ) &
+                  aipid=$!; news=""; audit=""
+                fi
               fi
               # 오늘부터 투자경고·위험 종목(한투 시장경고 코드) → 텔방(12-09 사용자: 아침 07:50, 기사 판단 X)
               if [ "$(hm)" -ge 0745 ] && [ "$(hm)" -lt 0830 ] && [ ! -f .kis/warnstate ]; then node tools/kis.mjs warnstate && touch .kis/warnstate; fi
@@ -207,6 +215,7 @@ jobs:
               [ "$(hm)" -ge 2000 ] && break
               [ "$i" -lt 30 ] && sleep $(( 60 - $(date +%s) % 60 + 20 )) || true   # 1분마다(12-07 사용자), 분 경계 + 20초에 맞춤
             done
+            if [ -n "${aipid:-}" ]; then wait "$aipid" || true; fi   # 뒤에서 돌던 AI 일이 저장까지 마치게
           else
             node tools/macrolog.mjs why || echo "매크로 명분 기록 실패(다음 실행에서 다시)"   # 속보 브리핑은 이틀쯤이면 밀려나 금요일 밤 발표는 주말에 받아 둠
             # 20시 수급표는 이어달리기가 20:00에 끝나 빠질 수 있어 장 밖 첫 실행에서 한 번 더 봄(이미 보냈으면 바로 끝)

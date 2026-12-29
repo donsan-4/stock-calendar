@@ -375,6 +375,10 @@ async function snap() {
     const L = [s, up, up2, dn, view, vw, nws], fr = kwFresh(await ghRead("intraday/latest.json"), day, hm);
     for (const l of [...L].reverse()) for (const r of l) if (r[2] != null && r[3] > 0) all.set(r[0], r.slice(0, 5)); // 이미 키움으로 맞춘 줄이 정답
     if (fr) kwAlign([[...all.values()]], fr, { rate: hm < "15:30" });
+    // 대금 상위(s)도 통합 대금 순위로: 한투 순위는 KRX 대금 순이라 NXT가 절반인 종목(에코프로 KRX 148억 + NXT 157억)이 밀려 빠졌음(12-29 사용자 "krx+nxt 종합으로 봐야지")
+    const inS = new Set(s.map((r) => r[0]));
+    for (const r of [...all.values()].sort((a, b) => b[3] - a[3]).slice(0, 100)) if (!inS.has(r[0])) s.push(r.slice());
+    s.sort((a, b) => b[3] - a[3]);
     const m = coMove(all, readGroups(await masterCached()).groups, hm);
     const pw = await ghRead("intraday/kis-latest.json"), was = new Set(pw?.date === day ? (pw.snaps || []).flatMap((x) => (x.w || []).map((r) => r[0])) : []);
     co = m.co; w = wideRows(all, new Set(L.flat().map((r) => r[0])), co, was);
@@ -655,7 +659,7 @@ async function asnap() {
   if (!base || base.date !== day || !base.snaps?.length) { console.log(`${day} 오늘 정규장 자료 없음 — 애프터 수집 안 함`); return; }
   const last = base.snaps.filter((x) => x.s?.length).pop();
   const krx = new Map();
-  for (const r of [...(last.up || []), ...last.s]) krx.set(r[0], r); // s 값이 우선(같은 종목이면 덮어씀)
+  for (const r of [...(last.w || []), ...(last.up || []), ...last.s]) krx.set(r[0], r); // s 값이 우선(같은 종목이면 덮어씀)
   let nx = [];
   try { nx = await nxtRank(); } catch (e) { console.log(`NXT 순위 실패: ${e.message}`); }
   const names = new Map([...krx.values()].map((r) => [r[0], r[1]]));
@@ -687,10 +691,11 @@ async function asnap() {
     } else console.log("키움 애프터 자료 없음·묵음 → 한투 값 그대로(예비)");
   } catch (e) { console.log(`키움 맞춤 실패(한투 그대로): ${e.message}`); }
   rows.sort((a, b) => b[3] - a[3]);
-  const s = rows.slice(0, 90);
+  const s = rows.slice(0, 100), co = last.co; // 같이 오른 테마는 정규장 마지막 것 그대로(내려간 종목은 화면 쪽에서 빠짐)
+  const w = co ? wideRows(new Map(rows.map((r) => [r[0], r.slice(0, 5)])), new Set(s.map((r) => r[0])), co) : [];
   const after = r1(rows.reduce((a, r) => a + Math.max(0, (nxp.get(r[0])?.amt_eok || 0) - (data.base0[r[0]] ?? 0)), 0));
   // 애프터 스냅샷은 최근 30분만 1분, 그 전은 5분 간격
-  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, after }]).filter((x) => toM(hm) - toM(x.t) <= 30 || toM(x.t) % 5 === 0);
+  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, after, ...(w.length ? { w } : {}), ...(co ? { co } : {}) }]).filter((x) => toM(hm) - toM(x.t) <= 30 || toM(x.t) % 5 === 0);
   data.made = kstNow().toISOString().slice(0, 19);
   await ghWrite("intraday/kis-after.json", JSON.stringify(data), `한투 NXT 애프터 ${day} ${hm}`);
   // 12-19 사용자 "넥장까지 다 나온 건데 왜 15:49?": 지난 날 화면에도 애프터를 붙이게 날짜별 사본(5분마다·19:5x)
@@ -715,7 +720,8 @@ async function vsnap() {
       if (kw && kw.date === day) kv.push(...((kw.snaps || []).filter((x) => x.view?.length).pop()?.view || []));
     }
     const miss = [...new Set(kv.map((r) => r[0]).filter((c) => c && !known.has(c)))].slice(0, 30);
-    if (miss.length) vamt = (await multiPrice(miss.map((code) => ({ code })), hm < "09:00" ? "NX" : "J")).filter((x) => x.amt_eok > 0).map((x) => [x.code, x.amt_eok]);
+    // 09:00부터는 KRX + NXT 통합(12-29: 여기만 KRX 대금만 받고 있었음)
+    if (miss.length) { const am = new Map(); for (const mk of hm < "09:00" ? ["NX"] : ["J", "NX"]) for (const x of await multiPrice(miss.map((code) => ({ code })), mk)) if (x.amt_eok > 0) am.set(x.code, r1((am.get(x.code) || 0) + x.amt_eok)); vamt = [...am]; }
   } catch (e) { console.log(`키움 조회순위 대금 실패: ${e.message}`); }
   // 08:30~09:00 KRX 동시호가: NXT에 없는 종목은 키움·NXT 등락률이 0/빈칸 → KRX 예상체결 등락률(12-08 사용자 "왜 0.0%", 한국정보인증·지니언스 등)
   let vexp = [];
@@ -1475,11 +1481,11 @@ async function wide(end) {
   const cut = (l) => { const a = []; for (let i = 0; i < l.length; i += 30) a.push(l.slice(i, i + 30)); return a; };
   let late = false, n = 0;
   await pool(cut(list), 8, async (p) => { if (late || (late = Date.now() > end)) return; for (const x of await multiPrice(p)) { n++; if (x.amt_eok > 0) out.set(x.code, [x.code, x.name, x.ret, x.amt_eok, x.high_ret]); } });
-  // NXT는 600종목쯤만 거래됨 → 순위표·카드에 쓸 만한 종목(KRX 3억↑, 오르거나 100억↑)만 물어봄
-  const nx = [...out.values()].filter((r) => r[3] >= 3 && (r[2] >= 1 || r[3] >= 100)).map((r) => ({ code: r[0] })); let k = 0;
+  // NXT는 600종목쯤만 거래됨 → 순위표·카드에 쓸 만한 종목(KRX 20억↑, 1%↑ 오르면 3억↑)만 물어봄
+  const nx = [...out.values()].filter((r) => r[3] >= 20 || (r[3] >= 3 && r[2] >= 1)).map((r) => ({ code: r[0] })); let k = 0;
   await pool(cut(nx), 8, async (p) => { if (late || (late = Date.now() > end)) return; for (const x of await multiPrice(p, "NX")) { const r = out.get(x.code); if (r && x.amt_eok > 0) { r[3] = r1(r[3] + x.amt_eok); k++; } } });
   console.log(`전 종목 시세 ${n}/${list.length} · 거래 ${out.size} · NXT ${k}/${nx.length} · ${Date.now() - t0}ms${late ? " · 늦어서 버림" : ""}`);
-  return late || n < list.length * 0.9 ? null : out;
+  return late || n < list.length * 0.9 || (nx.length > 50 && !k) ? null : out; // NXT를 하나도 못 받았으면 KRX만이라 안 씀
 }
 // 시험: 비공개 자료(intraday/allprobe-날짜.json)에 시각별로 쌓음(names에 '몇 번 몇 분 간격'). 매분 42초에 시작해 장중 수집과 안 겹치게
 async function allProbe(n = 1, gap = 10) {
