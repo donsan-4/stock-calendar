@@ -1,5 +1,5 @@
 {
- "offset": 116995214,
+ "offset": 116995215,
  "slots": {
   "2026-12-06-test": {
    "date": "2026-12-06",
@@ -440,7 +440,7 @@
    "date": "2026-12-29",
    "mode": "post",
    "rev": 2,
-   "status": "draft",
+   "status": "publishing",
    "made": "2026-12-29T07:38:43.373Z"
   }
  },
