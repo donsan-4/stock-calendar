@@ -1,8 +1,7 @@
 /* 지금 이슈 전체 순위(issues.html) — 자료는 issue-data 브랜치 issues.json(tools/issues.mjs), 등락률은 화면에서 movers-data 로 붙임
- * 12-29 공개 전: issues.html#me 로 한 번 연 기기에서만 보임(주도테마 탭의 한 줄도 같은 표시를 봄, app.js issueChip). 비밀 자료는 아니고 아직 안 내놓은 화면이라 가려 둔 것.
- *   공개할 때: 여기 ON 확인과 app.js 의 같은 확인, issues.html 의 noindex 를 지우고 relay/src/watch.js 에 화면과 자료 점검을 넣을 것 */
+ * 12-29 처음엔 우리만 보다가 같은 날 사용자 "그냥 바로 보이게하자"로 모두에게 공개 */
 (() => {
-  const KEY = "ds:issue", OLD = 90 * 60e3; // 마지막으로 묶은 지 90분이 넘으면 안 보여 줌
+  const OLD = 90 * 60e3; // 마지막으로 묶은 지 90분이 넘으면 안 보여 줌
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const http = (u) => (/^https?:\/\//.test(u) ? u : "#");
   const hm = (t) => new Date(t + 9 * 36e5).toISOString().slice(11, 16);
@@ -17,7 +16,7 @@
     return out;
   }
   const mv = (m) => (m === "new" ? `<span class="is-mv new">새로</span>` : m > 0 ? `<span class="is-mv up" aria-label="${m}계단 상승">▲${m}</span>` : m < 0 ? `<span class="is-mv dn" aria-label="${-m}계단 하락">▼${-m}</span>` : "");
-  window.DsIssue = { ratesOf, mv, KEY, OLD };
+  window.DsIssue = { ratesOf, mv, OLD };
   const $ = (id) => document.getElementById(id);
   if (!$("isList")) return;
 
@@ -26,13 +25,7 @@
     r.dataset.theme = dark ? "light" : "dark";
     try { localStorage.setItem("sc:theme", JSON.stringify(r.dataset.theme)); } catch {}
   });
-  try {
-    if (location.hash === "#me") { localStorage.setItem(KEY, "1"); history.replaceState(null, "", location.pathname); }
-    if (location.hash === "#off") { localStorage.removeItem(KEY); history.replaceState(null, "", location.pathname); }
-  } catch {}
-  let ON = false; try { ON = localStorage.getItem(KEY) === "1"; } catch {}
   const none = (t) => { $("isNone").textContent = t; $("isNone").hidden = false; $("isList").hidden = $("isNote").hidden = $("isLead").hidden = true; $("isAt").textContent = ""; };
-  if (!ON) return none("아직 준비하고 있는 화면이에요");
 
   const COLOR = { 정보보안: "#3f9f7f", 로봇: "#d9a520", 자동차: "#d9a520", 희토류: "#9a7f62", 바이오: "#2ba3a3", 의료AI: "#7a8fd0", 반도체: "#4a90d9", 디스플레이: "#4a90d9", "AI, 소프트웨어": "#e08a4a", 우주항공: "#8a6fc0", 원전: "#8a6fc0", "2차전지": "#a9bf3f", 에너지: "#b98a4a", 방산: "#7e8a2e" };
   const open = new Set();
