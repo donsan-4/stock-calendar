@@ -693,7 +693,7 @@ async function cardCheck(day, now, src, cache, W, groups, led, dry) {
   const tc = (await ghRead(`intraday/radar-theme-${day}.json`)) || {};
   const D = W.Radar.dict(W, day);
   const last = (src.snaps || []).filter((x) => x.s?.length).pop() || {}, rows = new Map();
-  for (const k of ["s", "up", "up2", "nws", "view", "vw"]) for (const r of last[k] || []) if (!rows.has(r[1])) rows.set(r[1], r);
+  for (const k of ["s", "up", "up2", "nws", "view", "vw", "w"]) for (const r of last[k] || []) if (!rows.has(r[1])) rows.set(r[1], r);
   const info = (n) => rows.get(n);
   // 카드에 뜨는 종목만이 아니라 엔진이 테마를 붙인 모든 종목(카드 대금 하한 아래 작은 종목 포함 = 앱 조회순위에 쓰이는 테마)을 테마별로 검사(12-15 사용자 "실시간조회순위에서는 분류가 돼야지")
   const bigs = new Set((R.bigs || []).map((x) => x.name)), by = new Map();
