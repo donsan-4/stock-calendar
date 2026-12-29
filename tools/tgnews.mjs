@@ -858,6 +858,7 @@ async function live(outFile, oldFile) {
       (m[today] ||= []).push({ t: st.sent.at(-1).t, lane, title: c.title, url: c.url });
       for (const d of Object.keys(m).sort().slice(0, -10)) delete m[d];
     }
+    if (sending) save();   // 보낸 즉시 적음 — 뒤에서 죽어도 같은 기사를 또 보내지 않게(12-29)
     n++; console.log("보냄", lane, c.why, c.title);
   }
   if (st.seen.length > 3000) st.seen = st.seen.slice(-3000);
