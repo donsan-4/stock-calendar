@@ -340,7 +340,7 @@
     //  그날 사람이 정했거나 오늘 자기 재료가 다른 테마면 그대로
     for (const x of stocks) {
       const to = W.SECTOR_WITH?.[x.name], own = canon(D.fix[x.name]);
-      if (!to || x.ipo || D.today[x.name] || x.th !== own) continue;
+      if (!to || x.ipo || D.today[x.name] || (x.th && x.th !== own)) continue; // 점검이 개별로 뺀 종목(테마 없음)도 우주가 움직이면 옮김(12-29 한화시스템)
       const hot = new Map([...cur.s, ...(cur.up || []), ...(cur.view || []), ...(cur.vw || [])].filter((r) => r[1] && r[2] <= 31 && (r[4] ?? r[2]) >= 3 && r[3] >= NEWS_MIN && !W.SECTOR_WITH[r[1]] && !ETF.test(r[1])).map((r) => [r[1], candsOf(r[1])]));
       const cnt = (t) => [...hot.values()].filter((c) => (c.lock || c.list[0]) === t).length, n = cnt(to);
       if (n >= 2 && n >= cnt(own)) { x.th = to; x.c = { lock: to, list: [to] }; }
