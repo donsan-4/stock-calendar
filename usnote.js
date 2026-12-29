@@ -216,6 +216,24 @@
 
   let gN = 10, mvOpen = false; // 12-18 사용자 "10개 보여주고 10개 더보기, 또 10개 더보기"
   const moreBtn = (k, open, n) => `<button type="button" class="usn-more" data-umore="${k}" aria-expanded="${open}">${open ? "접기" : `+${n}개 더보기`}</button>`;
+  // 순위 줄 대금(12-30 사용자 "일단 대금도 안나오고"): 장중 값이 아니라 마지막 마감 하루치만(us.dv, tools/usdv.mjs) → 유료로 열어도 그대로 남길 수 있음
+  const dvAmt = (m, D) => {
+    if (m == null) return "";
+    const fx = (D.items || []).find((x) => x.id === "usdkrw")?.price;
+    if (!fx) return m >= 1000 ? `$${(m / 1000).toFixed(1)}B` : `$${Math.round(m)}M`;
+    const eok = (m * 1e6 * fx) / 1e8;
+    return eok >= 9999.5 ? `${(eok / 10000).toFixed(1)}조` : eok >= 1 ? `${Math.round(eok).toLocaleString("en-US")}억` : "1억 미만";
+  };
+  const dvOf = (tk) => { const D = window.MARKET_DATA || {}; return dvAmt(D.us?.dv?.m?.[tk], D); };
+  // 그날 대금인지 전일 대금인지: 미국이 새 거래일(프리장 04:00~)에 들어갔으면 '전일'
+  const dvWhen = () => {
+    const d = window.MARKET_DATA?.us?.dv?.d;
+    if (!d) return "";
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+    const next = `${p.year}-${p.month}-${p.day}` > d && !/Sat|Sun/.test(p.weekday) && +p.hour % 24 >= 4;
+    return `<p class="us-dvw">${next ? "전일 대금" : "대금"} <b>${dLb(d)}</b> 하루치</p>`;
+  };
+
   // ── 주도섹터: 섹터 ETF 25개 등락 + 돈 몰린 업종(+5% 이상 종목 거래대금 합) ──
   function renderSector(D) {
     const U = D.us || {}, L = isLive(U), V = L || U;
@@ -263,15 +281,15 @@
     IND = indOf;
     const etcN = gn.length - order.filter(([k]) => SC.has(k)).reduce((a, [, n]) => a + n, 0);
     const gBar = order.length ? `<div class="vr-bar ug-bar" aria-hidden="true">${order.filter(([k]) => SC.has(k)).map(([k, n]) => `<i style="flex:${n};background:${SC.get(k)}"></i>`).join("")}${etcN ? `<i class="etc" style="flex:${etcN}"></i>` : ""}</div><div class="vr-lg ug-lg">${order.filter(([k]) => SC.has(k)).map(([k, n]) => `<button type="button" data-uspick="${esc(k)}" aria-pressed="${usPick === k}" style="--vc:${SC.get(k)}"><i></i>${esc(k)} ${n}</button>`).join("")}</div>` : "";
-    // 12-25 사용자 "미장 지금부터 대금 빼버릴까": 줄마다 있던 거래대금 숫자를 뺌(300억 거르기는 서버에서 그대로). 12-10 사용자 "너무 다 글씨가 잘려": 두 줄로. 윗줄 = 한글 이름(크게) + 티커, 아랫줄 = 섹터 알약, 가격. 한글 이름이 없으면(나스닥 자료) 티커가 크게
+    // 12-25 사용자 "미장 지금부터 대금 빼버릴까" → 장중 누적 대금을 뺐다가, 12-30 마감 하루치로 다시 넣음(dvOf, 300억 거르기는 서버에서 그대로). 12-10 사용자 "너무 다 글씨가 잘려": 두 줄로. 윗줄 = 한글 이름(크게) + 티커, 아랫줄 = 섹터 알약, 가격. 한글 이름이 없으면(나스닥 자료) 티커가 크게
     const hasKo = (t) => /[가-힣]/.test(t || "");
     // 12-10 사용자 "10등까지만 보이게 하고 접기" (섹터 범례로 고르면 다 보임)
     const gShow = usPick ? gn : gn.slice(0, gN);
-    const gRows = gShow.map(([s, n, k, pct, , p], i) => `<a class="ug-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-gain" data-usd="${esc(s)}" data-usn="${esc(n)}"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><span class="ug-l1">${hasKo(n) ? `<b>${esc(n)}</b><small>${esc(s)}</small>` : `<b>${esc(s)}</b><small>${esc(n)}</small>`}</span><span class="ug-l2">${k ? `<em class="us-ind"${SC.has(k) ? ` style="--vc:${SC.get(k)}"` : ""}>${esc(k)}</em>` : ""}<span>$${p}</span></span></span><span class="ug-r"><i class="${cls(pct)}">${sg(pct)}</i></span></a>`).join("");
+    const gRows = gShow.map(([s, n, k, pct, , p], i) => `<a class="ug-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-gain" data-usd="${esc(s)}" data-usn="${esc(n)}"><span class="uv-rk">${i + 1}</span><span class="ug-nm"><span class="ug-l1">${hasKo(n) ? `<b>${esc(n)}</b><small>${esc(s)}</small>` : `<b>${esc(s)}</b><small>${esc(n)}</small>`}</span><span class="ug-l2">${k ? `<em class="us-ind"${SC.has(k) ? ` style="--vc:${SC.get(k)}"` : ""}>${esc(k)}</em>` : ""}<span>$${p}</span></span></span><span class="ug-r"><i class="${cls(pct)}">${sg(pct)}</i><small>${dvOf(s)}</small></span></a>`).join("");
     const gWhen = KGlive ? `<span class="usn-live">실시간</span> ${kHm(KG.at)} 기준 <small class="usn-int">1분마다</small>` : KG ? `${dLb(kDay(KG.at))} ${kHm(KG.at)} 마지막 기준 <small class="usn-int">프리장 열리면 1분마다</small>` : when;
     // 12-18 사용자 "필터 기준 어디 하나 적어놔줘" → "위에 꼭 있어야 하나?" → 아래 안내문에만
-    const gNote = KG ? "키움증권 미국주식 전일대비 등락률 상위(1분)예요. 주가 $5 이상, 시총 4천억 이상, 거래대금 300억 이상만 등락률 순으로 보여 줘요. ETF는 빼고, 거래대금은 장중과 장후(애프터장)를 합친 당일 누적이에요. 시총은 나스닥 자료로 하루 두 번 확인해요." : "많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 미국 정규장(한국 23:30~06:00, 서머타임엔 22:30~05:00) 중 10분마다 바뀌고, 장 밖엔 전날 마감 기준이에요.";
-    const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", gWhen)}${usdHintSeen ? "" : `<p class="ug-hint">종목을 누르면 시총, PER 같은 요약 정보가 나와요<button type="button" class="ug-hint-x" aria-label="안내 닫기">×</button></p>`}<div class="ug-top"><div class="ug-tl">${gBar}</div></div><div class="ug-list">${gRows}</div>${gn.length > 10 && !usPick ? `<button type="button" class="usn-more" data-umore="gn" aria-expanded="${gN >= gn.length}">${gN >= gn.length ? "접기" : `+${Math.min(10, gn.length - gN)}개 더보기`}</button>` : ""}<p class="usn-note">${gNote} 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
+    const gNote = KG ? "키움증권 미국주식 전일대비 등락률 상위(1분)예요. 주가 $5 이상, 시총 4천억 이상, 거래대금 300억 이상만 등락률 순으로 보여 줘요. ETF는 빼고, 300억은 장중과 장후(애프터장)를 합친 당일 누적으로 걸러요. 줄에 적힌 대금은 마지막으로 마감한 날 하루치(종가 x 거래량)예요. 시총은 나스닥 자료로 하루 두 번 확인해요." : "많이 오른 순서예요(주가 $1 이상, 거래대금 $300만 이상). 미국 정규장(한국 23:30~06:00, 서머타임엔 22:30~05:00) 중 10분마다 바뀌고, 장 밖엔 전날 마감 기준이에요.";
+    const gnBox = gn.length ? `<section class="macro usn-box">${head("등락률 순위", gWhen)}${usdHintSeen ? "" : `<p class="ug-hint">종목을 누르면 시총, PER 같은 요약 정보가 나와요<button type="button" class="ug-hint-x" aria-label="안내 닫기">×</button></p>`}<div class="ug-top"><div class="ug-tl">${gBar}</div></div>${dvWhen()}<div class="ug-list">${gRows}</div>${gn.length > 10 && !usPick ? `<button type="button" class="usn-more" data-umore="gn" aria-expanded="${gN >= gn.length}">${gN >= gn.length ? "접기" : `+${Math.min(10, gn.length - gN)}개 더보기`}</button>` : ""}<p class="usn-note">${gNote} 작은 종목은 하루에도 크게 오르내려요. 참고용이며 매수 추천이 아닙니다.</p></section>` : "";
     return viewBox() + gnBox + mvBox + secBox;
   }
 
@@ -438,14 +456,14 @@
     const V = VIEW;
     if (!V) return "";
     const old = Date.now() - V.at > 30 * 60e3;
-    const rows = V.rows.slice(0, 20).map(([rk, tk, nm, , rate]) => { const k = IND[tk]; return `<a class="uv-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-view"${etfInd(tk, nm) ? "" : ` data-usd="${esc(tk)}" data-usn="${esc(nm)}"`}><span class="uv-rk">${rk}</span><span class="uv-nm"><b${SC.has(k) ? ` class="uv-hl" style="--vc:${SC.get(k)}"` : ""}${k ? ` title="${esc(k)}"` : ""}${short(nm || tk).length >= 6 ? ` data-long="${short(nm || tk).length >= 7 ? 2 : 1}"` : ""}>${esc(short(nm || tk))}</b><small>${esc(tk)}${k ? ` · ${esc(k)}` : ""}</small></span>${rate != null ? `<i class="${cls(rate)}">${sg(rate)}</i>` : ""}</a>`; }).join("");
+    const rows = V.rows.slice(0, 20).map(([rk, tk, nm, , rate]) => { const k = IND[tk]; return `<a class="uv-row${usPick && k !== usPick ? " dim" : ""}" href="https://finance.yahoo.com/quote/${encodeURIComponent(tk)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-view"${etfInd(tk, nm) ? "" : ` data-usd="${esc(tk)}" data-usn="${esc(nm)}"`}><span class="uv-rk">${rk}</span><span class="uv-nm"><b${SC.has(k) ? ` class="uv-hl" style="--vc:${SC.get(k)}"` : ""}${k ? ` title="${esc(k)}"` : ""}${short(nm || tk).length >= 6 ? ` data-long="${short(nm || tk).length >= 7 ? 2 : 1}"` : ""}>${esc(short(nm || tk))}</b><small>${esc(tk)}${k ? ` · ${esc(k)}` : ""}</small></span><span class="uv-r">${rate != null ? `<i class="${cls(rate)}">${sg(rate)}</i>` : ""}<small>${dvOf(tk)}</small></span></a>`; }).join("");
     // 12-10 사용자 "조회순위에 색만 칠해져 있고 분류 바가 없네": 등락률 순위와 같은 비율 막대 + 범례(같은 색, 누르면 그 섹터만)
     const vc = new Map();
     for (const r of V.rows.slice(0, 20)) { const k = IND[r[1]]; if (k) vc.set(k, (vc.get(k) || 0) + 1); }
     const vo = [...vc].filter(([k]) => SC.has(k)).sort((a, b) => b[1] - a[1]);
     const vEtc = Math.min(20, V.rows.length) - vo.reduce((a, [, n]) => a + n, 0);
     const vBar = vo.length ? `<div class="vr-bar ug-bar" aria-hidden="true">${vo.map(([k, n]) => `<i style="flex:${n};background:${SC.get(k)}"></i>`).join("")}${vEtc ? `<i class="etc" style="flex:${vEtc}"></i>` : ""}</div><div class="vr-lg ug-lg">${vo.map(([k, n]) => `<button type="button" data-uspick="${esc(k)}" aria-pressed="${usPick === k}" style="--vc:${SC.get(k)}"><i></i>${esc(k)} ${n}</button>`).join("")}</div>` : "";
-    return `<section class="macro usn-box">${head("실시간 조회순위", `${old ? "" : `<span class="usn-live">실시간</span> `}${kHm(V.at)} 기준`)}${vBar}<div class="uv-grid">${rows}</div><p class="usn-note">키움증권 미국주식 실시간 조회 순위(1분)예요. 많이 찾아본 종목 순서이며 매수 추천이 아닙니다.</p></section>`;
+    return `<section class="macro usn-box">${head("실시간 조회순위", `${old ? "" : `<span class="usn-live">실시간</span> `}${kHm(V.at)} 기준`)}${vBar}${dvWhen()}<div class="uv-grid">${rows}</div><p class="usn-note">키움증권 미국주식 실시간 조회 순위(1분)예요. 대금은 마지막으로 마감한 날 하루치(종가 x 거래량)예요. 많이 찾아본 종목 순서이며 매수 추천이 아닙니다.</p></section>`;
   }
 
   // ── 일정이슈: 美 일정만 (한국 시각) ──
