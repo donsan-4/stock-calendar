@@ -791,6 +791,7 @@ function liftTitles(root) {
       const td = document.createElement("a"); td.className = "qk td-chip"; td.href = "themes.html"; td.dataset.goatcounterClick = "leaders-themes";
       td.innerHTML = `<svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M8.8 9.4L3.5 5M15.2 9.4L20.5 5M8.8 14.6L3.5 19M15.2 14.6L20.5 19"/></svg><span class="qk-t">테마사전</span><span class="qk-n">52개 테마, 관련주를 한눈에</span><svg class="qk-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
       el.detail.prepend(td);
+      issueChip();
     }
     // 뉴스 급증 줄은 재료 성격(빨강) 아래로 — 맨 위에 두면 당일뉴스만 날짜·빨간 바가 한 줄 밀려 탭 넘길 때 덜컥 움직임 (12-07 밤 사용자)
     if (nh && state.section === "news") { const t = el.detail.querySelector(".pm-filter ~ h3.sx-h"); if (t) t.before(nh); }
@@ -2157,6 +2158,29 @@ function liftTitles(root) {
       .sort((a, b) => b.ratio - a.ratio).slice(0, 10);
   }
   const hotTxt = (x) => `<span class="qk-kw"><span class="qk-kn"><span class="qk-tri">▲</span>${esc(x.k.name)}</span><b>${x.ratio.toFixed(1)}배</b></span>`;
+  // '지금 이슈' 한 줄(테마사전 칩 바로 위 카드, 12-29 사용자 "카드있는게 낫네"): 이슈가 하나씩 넘어가고 누르면 전체 순위(issues.html)
+  //  공개 전이라 issues.html#me 로 한 번 연 기기에서만 보임. 공개할 때 할 일은 issues.js 맨 위
+  const ISSUE_ON = (() => { try { return localStorage.getItem("ds:issue") === "1"; } catch { return false; } })();
+  let issueD = null, issueI = 0, issueT = 0;
+  function issueChip() {
+    if (!ISSUE_ON) return;
+    const td = el.detail.querySelector(":scope > .td-chip"), old = el.detail.querySelector(":scope > .is-chip");
+    const its = issueD && Date.now() - issueD.at < 90 * 60e3 ? issueD.items.slice(0, 10) : [];
+    clearInterval(issueT);
+    if (!td || its.length < 3) { old?.remove(); return; }
+    const a = document.createElement("a"), mv = (m) => (m === "new" ? `<b class="new">새로</b>` : m > 0 ? `<b class="up">▲${+m}</b>` : m < 0 ? `<b class="dn">▼${-m}</b>` : "");
+    issueI %= its.length;
+    a.className = "qk is-chip"; a.href = "issues.html"; a.dataset.goatcounterClick = "leaders-issues"; a.setAttribute("aria-label", "지금 이슈 전체 순위 보기");
+    a.innerHTML = `<svg class="qk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></svg><span class="qk-t">지금 이슈</span><span class="is-roll">${its.map((x, i) => `<span class="is-it${i === issueI ? " on" : ""}"><i>${i + 1}</i><em>${esc(x.r)}</em>${mv(x.m)}</span>`).join("")}</span><svg class="qk-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+    if (old) old.replaceWith(a); else td.before(a);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) issueT = setInterval(() => {
+      if (document.visibilityState !== "visible" || !a.isConnected) return;
+      const l = a.querySelectorAll(".is-it"); l[issueI].classList.remove("on"); issueI = (issueI + 1) % l.length; l[issueI].classList.add("on");
+    }, 3200);
+  }
+  const loadIssue = () => window.dsFile?.("issue-data", "issues.json").then((j) => { if (j?.items && j.t !== issueD?.t) { issueD = j; issueChip(); } }).catch(() => {});
+  if (ISSUE_ON) { loadIssue(); setInterval(() => document.visibilityState === "visible" && loadIssue(), 60e3); }
+
   const qkArrow = `<svg class="qk-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
   function renderQuick() {
     const dc = quickDc(), hot = quickHot();

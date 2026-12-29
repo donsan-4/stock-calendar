@@ -3867,6 +3867,17 @@ html.ug-lock, html.ug-lock body { overflow: hidden; }
 #detail .td-chip .qk-n { font-size: 13px; font-weight: 400; color: var(--muted); }
 #detail .td-chip + .vr { margin-top: 0; }
 #detail .td-chip ~ .vr .vr-list li { height: clamp(31px, calc((100svh - 394px) / var(--vr-rows, 10)), 54px); }
+/* '지금 이슈' 한 줄(12-29): 테마사전 칩 바로 위 같은 모양 카드. 늘어난 한 줄(38+8px)만큼 조회순위 줄 높이에서 더 뺌 */
+#detail .is-chip { display: flex; height: 38px; margin: 6px 0 -14px; padding: 0 12px; gap: 7px; }
+#detail .is-chip .qk-t { font-size: 14px; font-weight: 700; color: var(--text); }
+#detail .is-chip ~ .vr .vr-list li { height: clamp(31px, calc((100svh - 440px) / var(--vr-rows, 10)), 54px); }
+.is-roll { position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden; font-size: 13.5px; }
+.is-it { position: absolute; inset: 0; display: flex; align-items: center; gap: 6px; opacity: 0; transform: translateY(10px); transition: opacity .35s, transform .35s; }
+.is-it.on { opacity: 1; transform: none; }
+.is-it i { flex: none; width: 15px; text-align: center; font-style: normal; font-weight: 700; color: var(--brand); }
+.is-it em { flex: 1; min-width: 0; font-style: normal; font-weight: 600; color: var(--text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.is-it b { flex: none; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; } .is-it b.up { color: var(--up); } .is-it b.dn { color: var(--down); } .is-it b.new { color: var(--text-2); }
+@media (prefers-reduced-motion: reduce) { .is-it { transition: none; } }
 @media (max-width: 720px) { #detail .td-chip .qk-n { justify-content: flex-end; } } /* 12-23 사용자 "오른쪽에 붙일까". PC는 줄이 길어 이름과 너무 벌어져서 그대로 */
 
 /* ── 1분시황 압축 + 글씨 한 단계 키우기 (12-23 이용자 "글씨가 작아서 눈에 안 들어와요", 사용자 "압축 자체가 중요") ──
