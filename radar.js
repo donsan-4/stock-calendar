@@ -62,7 +62,7 @@
      스냅샷마다 '그때까지 센 종목'(테마 → 코드 → [이름, 대금])을 적어 두고 다음 스냅샷이 이어받음. 열쇠 = 그 시각까지의 스냅샷 내용이라 같은 날 파일을 새로 받아도 다시 안 셈 */
   const KEEP_C = new WeakMap(), SIG_C = new WeakMap();
   let KEEP_FILL = 0;
-  const sigOf = (sp) => { let v = SIG_C.get(sp); if (v == null) { v = sp.s.length; for (const k of ["s", "up", "vw", "view", "nws"]) (sp[k] || []).forEach((r, i) => { v += (r[3] || 0) + (r[2] || 0) * (i + 1); }); SIG_C.set(sp, v); } return v; };
+  const sigOf = (sp) => { let v = SIG_C.get(sp); if (v == null) { v = sp.s.length; for (const k of ["s", "up", "vw", "view", "nws", "w"]) (sp[k] || []).forEach((r, i) => { v += (r[3] || 0) + (r[2] || 0) * (i + 1); }); SIG_C.set(sp, v); } return v; };
   function dict(W, d) {
     const k = [d, W.LEADERS, W.SECTOR_MAP, W.SECTOR_FIX, W.SECTOR_TODAY, W.SECTOR_TODAY_W, W.THEME_HIST, W.AUTO_TH, W.THEME_RECENT, W.THEME_LONG, W.THEME_OWN, W.RADAR_GROUP];
     if (DICT_C && DICT_C.k.every((x, i) => x === k[i])) return DICT_C.v;
@@ -212,7 +212,7 @@
   // file = 장중 파일 {date, snaps:[{t, s:[[code,name,rate,억,high]], up:[...]}]}, W = window(표들), nw = 그날 레이더 뉴스, at = 'HH:MM'(그 시각까지 다시 보기)
   // 12-08 최적화: 스냅샷마다 만드는 '종목→대금' 표·상한가 종목 목록을 스냅샷 하나당 한 번만(알림은 시각마다 build를 다시 부름)
   const AMT_C = new WeakMap(), LIM_C = new WeakMap();
-  const amtMap = (sn) => { let m = AMT_C.get(sn); if (!m) { m = new Map([...(sn.vw || []), ...(sn.view || []), ...(sn.s || []), ...(sn.up || []), ...(sn.nws || [])].map((r) => [r[0], r[3]])); AMT_C.set(sn, m); } return m; };
+  const amtMap = (sn) => { let m = AMT_C.get(sn); if (!m) { m = new Map([...(sn.w || []), ...(sn.vw || []), ...(sn.view || []), ...(sn.s || []), ...(sn.up || []), ...(sn.nws || [])].map((r) => [r[0], r[3]])); AMT_C.set(sn, m); } return m; };
   const limits = (sn) => { let a = LIM_C.get(sn); if (!a) { a = [...(sn.s || []), ...(sn.up || []), ...(sn.nws || []), ...(sn.view || []), ...(sn.vw || [])].filter((r) => r[2] >= LIMIT && r[2] <= 30.5).map((r) => r[0]); LIM_C.set(sn, a); } return a; };
   // 반도체 대형주(12-18): 늘 '반도체 대형주' 카드로 따로 묶는 종목
   const MEGA = new Set(["삼성전자", "삼성전자우", "SK하이닉스", "SK스퀘어"]);
@@ -306,6 +306,13 @@
     // 작은 종목 묶음(12-10 하승훈 비교에서 우주항공·광통신 통째로 놓침 → 사용자 "셋 다 하자", "돈 작아도 같이 움직이는 게 힌트가 되기도 해"):
     //  등락률 상위(up·5~10% up2)·키움 상위(vw) 중 5%↑·대금 30억↑도 넣음. 같은 테마 2종목↑으로 묶일 때만 보이고 혼자면 안 띄움(300억↑은 개별이슈로)
     for (const r of [...(cur.up || []), ...(cur.up2 || []), ...(cur.vw || [])]) if (!pool.has(r[0]) && !pName.has(r[1]) && r[1] && r[2] >= HOT && r[3] >= NEWS_MIN) putVw(r);
+    // 순위표 밖 종목(w, 12-29 전 종목 수집): 2%↑ 30억↑은 다른 작은 종목처럼(혼자면 안 띄움). 그 밖은 '같이 오르는 테마'(co)에 든 종목만
+    //  12-29 사용자 "근본적인 원인을 알아야 돼": 에코프로비엠·피노·신성이엔지는 순위표에 없어 자료에 아예 안 들어왔고, 한화솔루션·OCI홀딩스는 들어와도 하나씩 판단해 흩어졌음
+    //  co = 테마사전 갈래에서 절반 넘게 같이 오른 종목(tools/cothemes.mjs). 코드 뒤 * = 시장이 그 테마로 자주 산 종목
+    const CO = new Map();
+    for (const [t, l] of Object.entries(cur.co || {})) for (const c of l) CO.set(c.replace("*", ""), { t: canon(t), star: c.endsWith("*") });
+    for (const r of cur.w || []) if (!pool.has(r[0]) && !pName.has(r[1]) && r[1] && r[2] >= UP_MIN && (r[3] >= NEWS_MIN || CO.has(r[0]))) putVw(r);
+    for (const k of ["up", "up2", "nws"]) for (const r of cur[k] || []) if (CO.has(r[0]) && !pool.has(r[0]) && !pName.has(r[1]) && r[1] && r[2] >= UP_MIN) putVw(r);
     const stocks = [];
     const bigMin = Math.max(1000, Math.min(3000, 3000 * (toMin(cur.t) - 540) / 300));
     // 12-14 사용자 "대금 작은 잡주는 빼는 식으로?"(티마 화면 참고): 테마 카드엔 대금 CARD_MIN억↑만. 장 초반엔 대금이 덜 쌓였으니 09:00 30%에서 11:00 100%로
@@ -315,9 +322,9 @@
     const WEAK = new Set(), WEAK_MIN = PRE ? UP_MIN : 1;
     // 앞에서 테마에 센 종목은 0% 이상이면 덜 올라도 그대로 둠(마이너스면 뺌)
     const rowOf = new Map();
-    for (const r of [...(cur.nws || []), ...(cur.vw || []), ...(cur.view || []), ...(cur.up2 || []), ...(cur.up || []), ...cur.s]) if (r[0] && r[2] != null) rowOf.set(r[0], r);
+    for (const r of [...(cur.w || []), ...(cur.nws || []), ...(cur.vw || []), ...(cur.view || []), ...(cur.up2 || []), ...(cur.up || []), ...cur.s]) if (r[0] && r[2] != null) rowOf.set(r[0], r);
     for (const c of stayOf.keys()) { const r = rowOf.get(c); if (r && r[1] && r[2] >= 0 && !pool.has(c) && !pName.has(r[1])) { pool.set(c, r); pName.add(r[1]); } }
-    for (const r of cur.s) if (!pool.has(r[0]) && !pName.has(r[1]) && r[1] && !ETF.test(r[1]) && !MEGA.has(r[1]) && r[2] >= WEAK_MIN && r[2] < UP_MIN && r[3] >= cardMin && r[3] < bigMin) { pool.set(r[0], r); pName.add(r[1]); WEAK.add(r[0]); }
+    for (const r of [...cur.s, ...(cur.w || [])]) if (!pool.has(r[0]) && !pName.has(r[1]) && r[1] && !ETF.test(r[1]) && !MEGA.has(r[1]) && r[2] >= WEAK_MIN && r[2] < UP_MIN && r[3] >= cardMin && r[3] < bigMin) { pool.set(r[0], r); pName.add(r[1]); WEAK.add(r[0]); }
     // 12-29 사용자 "바이오로 루닛 뷰노 알테오젠 삼천당 다 묶여야 된다고": 그날 사용자가 직접 묶은 종목은 오르고만 있으면(0%↑) 대금, 등락률 하한 없이 같이 셈(혼자서는 카드 안 만듦)
     for (const r of rowOf.values()) if (r[1] && D.today?.[r[1]] && !pool.has(r[0]) && !pName.has(r[1]) && r[2] > 0 && r[2] <= 31 && !ETF.test(r[1])) { pool.set(r[0], r); pName.add(r[1]); WEAK.add(r[0]); }
     for (const [code, name, rate, amt, high, open, low, price] of pool.values()) {
@@ -337,6 +344,17 @@
       const big = !ipo && rate < 5 && amt >= bigMin && !((high ?? rate) >= 10 && rate >= UP_MIN) && !((high ?? rate) >= 5 && rate >= 4.5);
       const stay = !ipo && stayOf.has(code) && (!c.lock || c.lock === stayOf.get(code)) ? stayOf.get(code) : null;
       stocks.push({ big, stay, code, name, rate, amt, high: high ?? null, open: open ?? null, low: low ?? null, price: price || null, upT: upT.get(code) || null, am: am.has(code), e930: e930.has(code), inflow, aft, c, ipo, day1, th: c.lock || stay || c.list[0] || null, news: (() => { const h = W.STOCK_TODAY_W?.[file.date]?.[name]; return h?.w ? { ...(nw?.[name] || {}), title: h.title || h.w, w: h.w, link: h.link || "", fix: true, via: undefined, hub: undefined } : nw?.[name]?.title ? nw[name] : null; })() });
+    }
+    // 같이 오르는 테마로 모으기: 사람이 정한 종목과 오늘 자기 재료가 다른 테마인 종목은 그대로.
+    //  이미 다른 테마로 묶였거나 점검이 개별로 뺀 종목은 시장이 자주 그 테마로 산 종목(*)일 때만 옮김
+    for (const x of stocks) {
+      const o = CO.get(x.code); if (!o || x.ipo) continue;
+      if (x.th === o.t) { if (!x.c.lock) x.c = { lock: o.t, list: [o.t], co: 1 }; continue; } // 앞에서 옮긴 종목이 다음 번에 옛 테마로 되돌아가지 않게(12-24 GS건설이 원전과 건설을 매번 오감)
+      const n = D.fix[x.name] ? x.name : base(x.name), nx = nw?.[x.name];
+      if (D.today[x.name] || D.today[n] || (D.fix[n] && canon(D.fix[n]) !== o.t) || D.auto[x.name]?.fix || D.auto[n]?.fix || x.c.is) continue;
+      if (nx?.title && nx.th && canon(nx.th) !== o.t && !nx.via && (!nx.ai || nx.fit >= 2) && !FLOWT.test(nx.title)) continue;
+      if (!o.star && (x.th || x.c.kick)) continue;
+      x.th = o.t; x.c = { lock: o.t, list: [o.t], co: 1 }; if (x.stay && x.stay !== o.t) x.stay = null;
     }
     // 다른 테마와 같이 움직이면 그쪽으로(data/sectormap.js SECTOR_WITH, 12-24 사용자 "우주애들움직이면 우주로묶어"):
     //  그 테마 종목이 오늘 고가 3%↑ 찍은 게 2개↑이고 기본 테마(창투사) 친구보다 적지 않을 때만. 고가로 봐서 장중에 들락날락이 적음
@@ -431,7 +449,7 @@
       const on = (x) => !!k && x.stay === k; // 앞에서 이 테마에 센 종목: 대형주가 되거나 카드 하한이 올라가도 그대로 셈
       // 12-29 사용자 "바이오로 루닛 뷰노 알테오젠 삼천당 다 묶여야 된다고": 그날 사용자가 직접 묶은 종목(SECTOR_TODAY)은 대금 하한과 상관없이 그 카드에
       const mine = (x) => !!k && canon(D.today?.[x.name] || "") === k;
-      let xs = all.filter((x) => on(x) || mine(x) || (!x.big && (x.amt >= cardMin || VIEWC.has(x.code))));
+      let xs = all.filter((x) => on(x) || mine(x) || (!x.big && (x.amt >= cardMin || VIEWC.has(x.code) || CO.get(x.code)?.t === k)));
       if (!xs.some((x) => !WEAK.has(x.code))) continue; // 1%대만 모인 테마는 안 띄움
       if (!k) xs = xs.filter((x) => !WEAK.has(x.code));
       // 소형주 동반 급등(12-16 사용자 동의, 자율주행 퓨런티어·스마트레이더·넥스트칩이 대금 하한 아래라 카드 없음):
@@ -466,7 +484,10 @@
       // 카드 안 순서 = 대장 순(12-10 사용자 "대금 기준이라 한라캐스트 +18.7%가 밀리고 현대모비스 +2%가 잡힘", "누가 1등인지 되게 중요"):
       //  12-14부터 위 rankSort(300억↑+5%↑ 먼저, 그 안은 대금+등락률 순위 합). 대형주(5% 미만 3,000억↑)는 맨 뒤
       rankSort(xs);
-      themes.push({ name: k, sum: xs.reduce((t, x) => t + (x.big && !on(x) ? 0 : x.amt), 0), // 순위·합계는 대형주 빼고(앞에서 센 종목은 대형주가 돼도 남김)(12-10: 작은 반도체 묶음이 서자 삼성전자·하이닉스 대금으로 반도체가 10조 1위가 됨)
+      // 같이 세게 오르는 테마 표시(together): 같이 오른 종목 3개↑, 그 대금 합 500억↑, 대금으로 무게 둔 평균 5%↑ → 돈 순위 밖이어도 앱이 카드로 보여 줌(12-29 태양광: 돈은 11위인데 네 종목이 다 오름)
+      const tg = xs.filter((x) => CO.get(x.code)?.t === k), tgA = tg.reduce((t, x) => t + x.amt, 0);
+      const together = tg.length >= 3 && tgA >= 500 && tg.reduce((t, x) => t + x.amt * x.rate, 0) / tgA >= HOT;
+      themes.push({ name: k, together, sum: xs.reduce((t, x) => t + (x.big && !on(x) ? 0 : x.amt), 0), // 순위·합계는 대형주 빼고(앞에서 센 종목은 대형주가 돼도 남김)(12-10: 작은 반도체 묶음이 서자 삼성전자·하이닉스 대금으로 반도체가 10조 1위가 됨)
          inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: why.news.w || clean(why.news.title), link: why.news.link, from: why.name } : null });
     }
     // 이번에 센 종목 적어 두기. 앞에서 센 종목 중 이번에 어느 카드에도 안 들어간 것:
