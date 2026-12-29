@@ -147,3 +147,28 @@ describe("컨트롤타워 '주도테마 묶음·기사 점검' 칸", () => {
     assert.equal(themeCheck(P({ ok: false, checks: [{ name: "점검이 돎", ok: false }] })).lv, "bad");
   });
 });
+
+describe("빠진 대금과 그날 지정 (12-29 삼성SDI, 인터엑스)", () => {
+  const L = () => ({
+    sectors: [{ name: "신규주", reason: "상장 뒤 이틀 연속 상한가", stocks: [{ name: "제논", rate: 29, high: 29, amount: 5918, rank: 1 }] }],
+    themes: [
+      { name: "2차전지/ESS 등", reason: "中 배터리 생산능력 조절 방침", stocks: [{ name: "서진시스템", rate: 29 }, { name: "삼성SDI", rate: 11 }] },
+      { name: "로봇 관련주", reason: "CES 로봇 기대감", stocks: [{ name: "인터엑스", rate: 26 }, { name: "KH바텍", rate: 10 }] },
+    ],
+    features: [{ name: "서진시스템", rate: 29, amount: 2345, reason: "실적 전망" }, { name: "인터엑스", rate: 26, amount: 2779, reason: "산업용 플랫폼" }, { name: "KH바텍", rate: 10, amount: 2552, reason: "로봇 기대감" }],
+  });
+  test("표에 대금이 없는 종목은 마감 대금으로 채움", () => {
+    assert.equal(by(themeReacts(L(), [], {}, { amt: { 삼성SDI: 6385 } }), "2차전지/ESS 등").amt, 2345 + 6385);
+  });
+  test("표에 적힌 대금은 안 바꿈", () => assert.equal(by(themeReacts(L(), [], {}, { amt: { 서진시스템: 9999 } }), "신규주").amt, 5918));
+  test("그날 지정한 테마가 표에 있으면 그쪽으로만 셈", () => {
+    const out = themeReacts(L(), [], {}, { today: { 인터엑스: "신규주" }, amt: { 삼성SDI: 100 } });
+    assert.equal(by(out, "신규주").amt, 5918 + 2779);
+    assert.equal(by(out, "신규주").rep.name, "제논");
+    assert.equal(by(out, "로봇 관련주").amt, 2552);
+  });
+  test("지정 테마가 표에 없거나 같은 계열이면 그대로", () => {
+    assert.equal(by(themeReacts(L(), [], {}, { today: { 인터엑스: "우주항공" } }), "로봇 관련주").amt, 2779 + 2552);
+  });
+  test("옛 날처럼 채울 값이 없어도 됨", () => assert.equal(themeReacts(L(), []).length, 2));
+});

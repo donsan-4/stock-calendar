@@ -24,6 +24,16 @@ export function closeRows(M, snap) {
   return [...seen.values()];
 }
 
+// 사람 표(leaders.js)의 특징테마 종목 중 표 어디에도 대금이 없는 것 → { 종목: 억 }. 1분시황 테마 대금이 이 값으로 빈 곳을 채움
+//  반도체 대형주는 안 채움(radar.js MEGA와 같음, 12-10: 작은 반도체 묶음이 삼성전자 대금으로 늘 1위가 되는 것 막음)
+const MEGA = new Set(["삼성전자", "삼성전자우", "SK하이닉스", "SK스퀘어"]);
+export function themeAmts(L, rows) {
+  const has = new Set([...(L?.features || []), ...(L?.highs || []), ...(L?.sectors || []).flatMap((s) => s.stocks || [])].filter((x) => x.amount != null).map((x) => x.name));
+  const amt = new Map(rows.map((r) => [r.name, r.amt_eok])), out = {};
+  for (const x of (L?.themes || []).flatMap((t) => t.stocks || [])) if (x.amount == null && !MEGA.has(x.name) && !has.has(x.name) && amt.get(x.name) > 0) out[x.name] = Math.round(amt.get(x.name));
+  return out;
+}
+
 // 그날 사람이 직접 정한 테마(sectormap.js SECTOR_TODAY)가 맨 먼저. '개별이슈'는 묶을 테마가 아니라 null
 export function dayTheme(today, name, fallback) {
   const t = today?.[name] || today?.[name.replace(/\d?우[B-C]?$/, "")];
