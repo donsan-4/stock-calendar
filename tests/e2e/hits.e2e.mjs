@@ -51,7 +51,6 @@ test("테마사전: 고른 이름만 세고 친 글자는 안 보냄", async () 
 test("지금 이슈: 펼친 이슈 제목을 셈(접을 때는 아님)", async () => {
   const T = Date.parse("2026-12-29T10:00:00+09:00"), it = (i) => ({ id: `i${i}`, r: `짧은 ${i}`, t: `이슈 제목 ${i}`, w: "설명", th: "로봇", s: ["가나다"], c: 9, m: 0, n: [["기사", "연합뉴스", T, "https://www.yna.co.kr/1"]] });
   const { page, errs, ctx, gc } = await open("issues.html", T, async (p) => {
-    await p.addInitScript(() => localStorage.setItem("ds:issue", "1"));
     await p.route(/issue-data/, (r) => r.fulfill({ json: { t: T, at: T, win: 2, items: [1, 2, 3].map(it) } }));
   });
   await page.waitForSelector(".is-row");
