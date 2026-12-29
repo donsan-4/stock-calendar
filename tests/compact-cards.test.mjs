@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { read, extract } from "./_helpers.mjs";
 
-const compact = new Function("ETC", "ETC_MIN", "MAXS", `${extract(read("radar-live.js"), "compact")}; return compact;`)("개별이슈", 200, 6);
+const compact = new Function("ETC", "ETC_MIN", "MAXS", "CARDS", `${extract(read("radar-live.js"), "compact")}; return compact;`)("개별이슈", 200, 6, 6);
 const c = (name, n, o = {}) => ({ name, sum: 300 * n, stocks: Array.from({ length: n }, (_, i) => ({ name: name + i, rate: 7, amt: 300, ...o })) });
 const show = (L, solo = [], more = []) => compact(L, solo, more).map((t) => (t.etc ? `개별이슈(${t.stocks.map((x) => x.name + (x.day1 ? ":신규상장" : x.tag ? `:${x.tag}` : "")).join(",")})` : t.name));
 
@@ -24,10 +24,16 @@ test("카드는 여섯 종목까지, 가로로 늘리는 카드는 없음", () =
   assert.ok(!/rd-card\.(wide|one)/.test(read("radar.css")));
 });
 
-test("반도체 대형주는 테마 네 장 뒤 개별이슈 옆, 앞 네 자리가 비면 다음 테마로 채움(12-24 사용자)", () => {
+test("반도체 대형주는 테마 카드 뒤 개별이슈 옆, 앞 자리(12-29부터 여섯)가 비면 다음 테마로 채움(12-24 사용자)", () => {
   const M = { ...c("반도체 대형주", 4), mega: true };
   const T = ["로봇", "보안", "AI", "우주", "수소", "조선"].map((n) => c(n, 2));
-  assert.deepEqual(show([...T.slice(0, 3), c("제논", 1), M], [], T), ["로봇", "보안", "AI", "우주", "반도체 대형주", "개별이슈(제논0:제논)"]);
-  assert.deepEqual(show([...T.slice(0, 4), M], [], T), ["로봇", "보안", "AI", "우주", "수소", "반도체 대형주"]);
+  assert.deepEqual(show([...T.slice(0, 3), c("제논", 1), M], [], T), ["로봇", "보안", "AI", "우주", "수소", "조선", "반도체 대형주", "개별이슈(제논0:제논)"]);
+  assert.deepEqual(show([...T.slice(0, 4), M], [], T), ["로봇", "보안", "AI", "우주", "수소", "조선", "반도체 대형주"]);
   assert.deepEqual(show([...T.slice(0, 2), c("제논", 1), M], [], T.slice(0, 2)), ["로봇", "보안", "반도체 대형주", "개별이슈(제논0:제논)"]);
+});
+
+test("같은 이름 카드는 한 장만, 종목 많은 쪽으로(12-29 신규주 두 장)", () => {
+  const uniq = new Function(`${extract(read("radar-live.js"), "uniqCards")}; return uniqCards;`)();
+  const out = uniq([c("보안", 3), c("신규주", 3), c("바이오", 2), c("신규주", 4), { ...c("반도체 대형주", 2), mega: true }]);
+  assert.deepEqual(out.map((t) => t.name + t.stocks.length), ["보안3", "신규주4", "바이오2", "반도체 대형주2"]);
 });
