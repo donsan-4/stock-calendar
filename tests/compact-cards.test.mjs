@@ -31,3 +31,9 @@ test("반도체 대형주는 테마 카드 뒤 개별이슈 옆, 앞 자리(12-2
   assert.deepEqual(show([...T.slice(0, 4), M], [], T), ["로봇", "보안", "AI", "우주", "수소", "조선", "반도체 대형주"]);
   assert.deepEqual(show([...T.slice(0, 2), c("제논", 1), M], [], T.slice(0, 2)), ["로봇", "보안", "반도체 대형주", "개별이슈(제논0:제논)"]);
 });
+
+test("같은 이름 카드는 한 장만, 종목 많은 쪽으로(12-29 신규주 두 장)", () => {
+  const uniq = new Function(`${extract(read("radar-live.js"), "uniqCards")}; return uniqCards;`)();
+  const out = uniq([c("보안", 3), c("신규주", 3), c("바이오", 2), c("신규주", 4), { ...c("반도체 대형주", 2), mega: true }]);
+  assert.deepEqual(out.map((t) => t.name + t.stocks.length), ["보안3", "신규주4", "바이오2", "반도체 대형주2"]);
+});

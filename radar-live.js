@@ -417,10 +417,16 @@
     if (L.length) out.push({ name: ETC, etc: true, sum: L.reduce((a, x) => a + (x.amt || 0), 0), stocks: L, why: L.length === 1 && one.length ? one[0].why : null });
     return out;
   }
+  // 같은 이름 카드는 한 장만, 종목 많은 쪽 자리에(12-29 사용자 "신규주두개네 에러")
+  function uniqCards(L) {
+    const best = new Map();
+    L.forEach((t, i) => { if (t.etc || t.mega) return; const b = best.get(t.name); if (!b || t.stocks.length > b.t.stocks.length) best.set(t.name, { t, i: b ? b.i : i }); });
+    return L.flatMap((t, i) => (t.etc || t.mega ? [t] : best.get(t.name).i === i ? [best.get(t.name).t] : []));
+  }
   function body(R, at) {
     let cards; const base = withMega(R, at ? (at < "09:00" ? [...withIpo(R), ...(R.minor || [])].slice(0, CARDS) : withIpo(R)) : fillCards(R)), cards0 = compact(base, R.solo || [], at ? R.themes : fillCards(R, CARDS * 3));
     // 같은 이름 카드가 두 번 나오지 않게(12-29 신규주 카드가 그날 묶음과 빈칸 채움 양쪽에서 들어와 두 장)
-    { const seen = new Set(); cards = cards0.filter((t) => t.etc || t.mega || (seen.has(t.name) ? false : (seen.add(t.name), true))); }
+    cards = uniqCards(cards0);
     window.RD_TH_ALL = R.all || {};
     maxSum = Math.max(0, ...cards.filter((t) => !t.mega && !t.etc).map((t) => t.sum || 0));
     SHOWN = cards.map((t) => t.name); // 막대·범례·카드 색을 한 번에 정하게 mix보다 먼저

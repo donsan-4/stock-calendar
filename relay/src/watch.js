@@ -205,6 +205,7 @@ export const TREE = [
       { id: "disc", name: "주요 공시", run: page("/disclosure.html") },
       { id: "trend", name: "뉴스 관심도", run: page("/trend.html") },
       { id: "themes", name: "테마사전", run: page("/themes.html") },
+      { id: "issues", name: "지금 이슈", run: page("/issues.html") },
     ] },
     { id: "users", name: "접속", items: [
       { id: "live", name: "지금 접속(최근 2분 안 기기)", run: async (c) => {
@@ -386,6 +387,10 @@ export const TREE = [
       { id: "d-market", name: "시장 지표(지수·환율·미장)", run: fresh({ branch: "market-data", ok: 15, warn: 40, fix: "자동 작업 › 시장 지표 갱신 확인", u: `${ACT}/market.yml` }) },
       { id: "d-disc", name: "주요 공시", run: fresh({ branch: "disclosure-data", ok: 15, warn: 40, fix: "자동 작업 › 공시 확인", u: `${ACT}/disclosure.yml` }) },
       { id: "d-trend", name: "뉴스 관심도", run: fresh({ branch: "trend-data", ok: 75, warn: 150, fix: "자동 작업 › 뉴스 관심도 확인", u: `${ACT}/trend.yml` }) },
+      { id: "d-issue", name: "지금 이슈 순위", run: async (c) => { // 파일은 자주 바뀌어도 묶기가 멈출 수 있어(12-29) 마지막으로 묶은 시각(at)을 봄. 90분 넘으면 화면에서 숨음
+        const t = await c.raw("issue-data", "issues.json"), at = t ? JSON.parse(t).at || 0 : 0, age = (c.now - at) / 60e3, v = at ? `마지막으로 묶은 때 ${ago(at, c.now)}` : "기록 없음";
+        return age <= 70 ? { lv: "ok", v } : { lv: age <= 90 ? "warn" : "bad", v: `${v} (기준 70분)`, fix: "자동 작업 › 공시 확인(이슈 묶기는 공시 작업이 씀), AI 하루 상한 확인", u: `${ACT}/disclosure.yml` };
+      } },
       { id: "d-news", name: "오늘 당일뉴스(07:00·07:40)", run: daily({ branch: "news-log", after: "07:50", late: "08:15", days: async (c) => c.k.dow !== 6, fix: "자동 작업 › 당일뉴스 자동 초안 확인", u: `${ACT}/autonews.yml` }) },
       { id: "d-brief", name: "오늘 1분시황 게시", run: async (c) => {
         const t = await c.raw("brief-data", "content.json");
