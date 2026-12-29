@@ -174,6 +174,9 @@
     if (FL.length && newsV === "brief") return `<section class="macro usn-box fl-box">${head("속보 브리핑", sw)}<div class="fl-list">${renderFlash(FL, D)}</div><p class="usn-note">해외 기사와 미국 기업의 실적 공시(SEC)를 자동으로 요약한 브리핑이에요. 시각은 기사나 공시가 나온 한국 시각이고, 누르면 전체와 원문이 보여요. 실적의 예상은 발표 전 기사에 나온 시장 예상치, 다음 전망은 회사가 직접 밝힌 매출 전망이에요. 참고용이며 투자 권유가 아닙니다.</p></section>`;
     return (sw ? `<div class="fl-swrow">${sw}</div>` : "") + renderNewsList(D);
   }
+  // 12-30 사용자 카드 '시간 지나면 내리기': 중요순 = 점수에서 1시간에 2점씩 깎은 값. 시각은 처음 나온 시각(t0, 없으면 처음 본 시각 fs와 기사 시각 중 이른 것)
+  const newsT = (x) => x.t0 ?? Math.min(x.t, x.fs ?? x.t);
+  const newsRank = (x, now) => (x.s ?? 0) - (2 * (now - newsT(x))) / 36e5;
   function renderNewsList(D) {
     const N = D.usnews, EN = N?.src === "en", L = N?.list || [];
     // 12-10 사용자 "해외 개별주, 섹터 뉴스로, 아예 번역본으로": 야후 파이낸스 영어 기사 제목 + 한글 번역(제목·출처·링크만)
@@ -181,9 +184,9 @@
     if (!G.some(([k]) => k === newsG)) newsG = "all";
     // 12-10 사용자 "시장에 핏한, 지금 내러티브·센티에 영향 주는 중요한 것만" + 카드 '라벨만, 점수는 정렬에': 점수 40 아래는 숨기고, 기본은 중요순(점수 높은 순)
     const judged = EN && L.some((x) => x.s != null);
-    const imp = judged && newsSort === "imp";
+    const imp = judged && newsSort === "imp", now = Date.now();
     // 12-10 사용자 "기사 너무 많다, 어차피 다 안 봄" → 판정된 날엔 점수 높은 20건만(번역된 기사만)
-    const VL = judged ? L.filter((x) => x.s != null && x.s >= 40 && x.ko).sort((a, b) => b.s - a.s).slice(0, 30) : L; // 12-10 "10개 정도 더" → 30건
+    const VL = judged ? L.filter((x) => x.s != null && x.s >= 40 && x.ko && now - newsT(x) <= 24 * 36e5).sort((a, b) => newsRank(b, now) - newsRank(a, now)).slice(0, 30) : L; // 12-10 "10개 정도 더" → 30건
     const chips = `<div class="usn-chips">${G.map(([k, l]) => `<button type="button" data-ng="${k}" aria-pressed="${newsG === k}">${l}${k !== "all" ? ` <small>${VL.filter((x) => x.g === k).length}</small>` : ""}</button>`).join("")}</div>`;
     // 12-10 사용자 "섹터별 산업별 분류도 되냐": 기사마다 붙은 섹터(k) 칩, 많은 순. 누르면 그 섹터만, 다시 누르면 해제
     const kc = new Map();
@@ -191,19 +194,19 @@
     if (newsK && !kc.has(newsK)) newsK = null;
     const kChips = kc.size > 1 ? `<div class="usn-chips ue-chips un-kc">${[...kc].sort((a, b) => b[1] - a[1]).map(([k, n]) => `<button type="button" data-nk="${esc(k)}" aria-pressed="${newsK === k}">${esc(k)} <small>${n}</small></button>`).join("")}</div>` : "";
     // 12-10 사용자 "SAVE 속보처럼": 3시간 안 속보(b)는 전체 보기에서 맨 위 고정, 빨간 '속보'
-    const BRK = newsG === "all" && !newsK ? VL.filter((x) => x.b && Date.now() - x.t < 3 * 36e5).sort((a, b) => b.t - a.t) : [];
+    const BRK = newsG === "all" && !newsK ? VL.filter((x) => x.b && now - newsT(x) < 3 * 36e5).sort((a, b) => newsT(b) - newsT(a)) : [];
     const rows = VL.filter((x) => !BRK.includes(x) && (newsG === "all" || x.g === newsG) && (!newsK || x.k === newsK))
-      .sort((a, b) => (imp ? (b.s ?? 0) - (a.s ?? 0) : 0) || b.t - a.t);
+      .sort((a, b) => (imp ? newsRank(b, now) - newsRank(a, now) : 0) || newsT(b) - newsT(a));
     // 안전장치(12-12): 번역이 본 원문 제목(kt)이 지금 원문과 다르면 한글 제목을 안 쓰고 원문만 보임
     const koOf = (x) => (x.ko && (x.kt == null || x.kt === x.en) ? x.ko : "");
     let lastDay = "";
     const list = [...BRK, ...rows].map((x) => {
-      const d = kDay(x.t), sep = !imp && d !== lastDay ? `<div class="un-day">${dLb(d)}</div>` : "";
+      const d = kDay(newsT(x)), sep = !imp && d !== lastDay ? `<div class="un-day">${dLb(d)}</div>` : "";
       lastDay = d;
       if (!EN) return `${sep}<a class="un-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kAp(x.t)}</span><span class="un-h">${esc(x.title)}<small>${esc(x.src)}${x.k > 1 ? ` <b class="un-k">기사 ${x.k}건</b>` : ""}</small></span></a>`;
       const tag = x.tk || x.tn || x.k ? `<b class="un-tk">${esc(x.tn || x.tk || x.k)}${x.tn && x.tk && x.g === "stk" ? ` <i>${esc(x.tk)}</i>` : ""}</b>` : "";
       const lb = ""; // 12-11 사용자 "미장 뉴스란은 신선·연속·확장 쓰지 말자, 국장에만 해당"
-      return `${BRK.includes(x) ? "" : sep}<a class="un-row${BRK.includes(x) ? " un-brk" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kAp(x.t)}</span><span class="un-h">${BRK.includes(x) ? `<b class="un-bk">속보</b>` : ""}${esc(koOf(x) || x.en)}${koOf(x) ? `<span class="un-en" lang="en">${esc(x.en)}</span>` : ""}<small>${lb}${tag}${esc(x.src)}</small></span></a>`;
+      return `${BRK.includes(x) ? "" : sep}<a class="un-row${BRK.includes(x) ? " un-brk" : ""}" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-goatcounter-click="out-usn-news"><span class="un-t">${kAp(newsT(x))}</span><span class="un-h">${BRK.includes(x) ? `<b class="un-bk">속보</b>` : ""}${esc(koOf(x) || x.en)}${koOf(x) ? `<span class="un-en" lang="en">${esc(x.en)}</span>` : ""}<small>${lb}${tag}${esc(x.src)}</small></span></a>`;
     }).join("");
     const note = EN ? `로이터, 블룸버그, CNBC, 마켓워치 등 주요 외신 먼저, 홍보성 매체는 빼고 미국 기사 제목을 한글로 옮겼어요(최근 24시간, 5분마다${N?.at ? `, ${kHm(N.at)} 기준` : ""}). 지금 시장 이야기와 심리에 영향이 큰 기사 30건만 남겼어요. 자동 판정이라 참고용이며 매수 추천이 아닙니다.` : "최근 20시간, 같은 소식은 하나로 묶었어요.";
     const seg = judged ? `<span class="usn-seg" role="group" aria-label="기사 순서">${[["imp", "중요순"], ["new", "최신순"]].map(([k, l]) => `<button type="button" data-ns="${k}" aria-pressed="${newsSort === k}">${l}</button>`).join("")}</span>` : N?.at ? `${kHm(N.at)} 기준` : "";
