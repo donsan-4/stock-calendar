@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261229-sp";
+  const V = "20261229-six";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -19,7 +19,7 @@
   // 카드 머리 색 진하기(%): 돈이 많이 붙은 테마일수록 진하게, 가장 작은 카드도 색은 보이게 13부터. 반도체 대형주는 늘 대금이 커서 기준(max)에서 뺌
   const tint = (sum, max) => Math.round(13 + 15 * Math.sqrt(Math.min(1, Math.max(0, sum || 0) / (max || 1))));
   let maxSum = 0;
-  const CARDS = 4, ROWS = 3, MAXS = 9; // 12-08 사용자 "옆으로 스와이프" "6개까진" → 3개씩 두 장. 12-29 사용자 "다 들어가야된다고 원래.. 그래야 시장을 제대로 반영하지" → 세 장(9개)까지
+  const CARDS = 6, ROWS = 3, MAXS = 9; // 테마 카드 4 → 6(12-29 사용자 "테마카드가 딱 6개가 끝인가?" → 6개로 "ㅇㅇ"). // 12-08 사용자 "옆으로 스와이프" "6개까진" → 3개씩 두 장. 12-29 사용자 "다 들어가야된다고 원래.. 그래야 시장을 제대로 반영하지" → 세 장(9개)까지
   // ?rdlive=1 이면 장 밖에도 마지막 장중 자료로 보여 줌(확인용)
   const force = /[?&]rdlive=1/.test(location.search);
   // 12-08 사용자 "다 넥장 nxt krx 다 돌아야돼": NXT 프리(08:00~09:00) · KRX 정규장 · NXT 애프터(~20:00) 모두 1분 갱신
@@ -411,14 +411,16 @@
     //  앞 네 자리는 테마로 채우고(more에서 2종목↑ 다음 테마), 반도체 대형주는 그 뒤 개별이슈 바로 앞
     const L = etc.slice(0, MAXS), out = many.filter((t) => !t.mega), mega = many.filter((t) => t.mega);
     const fill = () => { const t = more.find((t) => t.stocks.length > 1 && !out.some((m) => m.name === t.name) && !t.stocks.some((x) => seen.has(x.name))); if (t) { out.push(t); t.stocks.forEach((x) => seen.add(x.name)); } return t; };
-    if (mega.length) while (out.length < 4 && fill());
+    if (mega.length) while (out.length < CARDS && fill());
     if ((out.length + mega.length + (L.length ? 1 : 0)) % 2) fill();
     out.push(...mega);
     if (L.length) out.push({ name: ETC, etc: true, sum: L.reduce((a, x) => a + (x.amt || 0), 0), stocks: L, why: L.length === 1 && one.length ? one[0].why : null });
     return out;
   }
   function body(R, at) {
-    const base = withMega(R, at ? (at < "09:00" ? [...withIpo(R), ...(R.minor || [])].slice(0, CARDS) : withIpo(R)) : fillCards(R)), cards = compact(base, R.solo || [], at ? R.themes : fillCards(R, CARDS * 3));
+    let cards; const base = withMega(R, at ? (at < "09:00" ? [...withIpo(R), ...(R.minor || [])].slice(0, CARDS) : withIpo(R)) : fillCards(R)), cards0 = compact(base, R.solo || [], at ? R.themes : fillCards(R, CARDS * 3));
+    // 같은 이름 카드가 두 번 나오지 않게(12-29 신규주 카드가 그날 묶음과 빈칸 채움 양쪽에서 들어와 두 장)
+    { const seen = new Set(); cards = cards0.filter((t) => t.etc || t.mega || (seen.has(t.name) ? false : (seen.add(t.name), true))); }
     window.RD_TH_ALL = R.all || {};
     maxSum = Math.max(0, ...cards.filter((t) => !t.mega && !t.etc).map((t) => t.sum || 0));
     SHOWN = cards.map((t) => t.name); // 막대·범례·카드 색을 한 번에 정하게 mix보다 먼저
