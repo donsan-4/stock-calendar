@@ -4,6 +4,7 @@
 // 숫자는 진짜 사람 기준: dau = 홈('/') 방문(이벤트 제외). 이벤트(seen-·stay-·visit-)는 따로 칸으로.
 import fs from "node:fs";
 import path from "node:path";
+import { topOf } from "./statstop.mjs";
 
 const SITE = process.env.GOATCOUNTER_SITE || "https://donsan.goatcounter.com";
 const TOKEN = process.env.GOATCOUNTER_TOKEN;
@@ -50,7 +51,9 @@ async function day(d) {
   const hits = [];
   let excl = [];
   for (let i = 0; i < 10; i++) {
-    const j = await api("/stats/hits", excl.length ? { ...q, exclude_paths: excl.join(",") } : q);
+    let j;
+    try { j = await api("/stats/hits", excl.length ? { ...q, exclude_paths: excl.join(",") } : q); }
+    catch (e) { if (i < 3) throw e; console.log(`${d} ${i + 1}쪽부터 못 받음(많이 센 순서라 뒤쪽 적은 것만 빠짐):`, String(e.message).slice(-120)); break; } // 12-29 종목·테마 이름이 늘어 주소가 너무 길어질 때 전체가 실패하지 않게
     hits.push(...j.hits);
     if (!j.more || !j.hits.length) break;
     excl = hits.map((h) => h.path_id);
@@ -86,8 +89,10 @@ async function day(d) {
     // 시황 캐스트(12-17~): 누른 사람, 25%·50%·75%·끝까지 들은 사람(회차당 1번)
     cast_play: c("audio-play"), cast_q1: c("audio-q1"), cast_half: c("audio-half"), cast_q3: c("audio-q3"), cast_end: c("audio-end"),
   });
+  TOP = topOf(hits, d);
   return row;
 }
+let TOP = null; // 마지막으로 받은 날의 많이 본 곳·누른 것(12-29). statsmsg.mjs 가 텔레에 붙임
 
 const kstToday = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const yest = new Date(Date.parse(kstToday) - 864e5).toISOString().slice(0, 10);
@@ -107,4 +112,5 @@ for (const d of want) {
 }
 rows.sort((a, b) => a.date.localeCompare(b.date));
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
+if (TOP) fs.writeFileSync(path.join(path.dirname(OUT), "top.json"), JSON.stringify(TOP));
 fs.writeFileSync(OUT, [COLS.join(","), ...rows.map((r) => COLS.map((k) => r[k] ?? "").join(","))].join("\n") + "\n");
