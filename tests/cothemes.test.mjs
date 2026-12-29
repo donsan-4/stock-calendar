@@ -42,7 +42,9 @@ const card = (R, n) => [...(R.themes.find((t) => t.name === n)?.stocks || [])].m
 test("흩어진 종목이 한 카드로, 순위표 밖 작은 종목까지", () => {
   const w = { RADAR_GROUP: { groups: [{ name: "우주항공", stocks: ["나홀딩스"] }], out: { 가솔루션: null } } };
   assert.deepEqual(card(build(SN, w), "신재생에너지"), []);
-  assert.deepEqual(card(build({ ...SN, co: CO }, w), "신재생에너지"), ["가솔루션", "나홀딩스", "다이엔지"]);
+  const R = build({ ...SN, co: CO }, w);
+  assert.deepEqual(card(R, "신재생에너지"), ["가솔루션", "나홀딩스", "다이엔지"]);
+  assert.equal(R.themes.find((t) => t.name === "신재생에너지").together, true);
 });
 test("사용자가 정한 종목과 자기 재료가 다른 종목은 안 끌고 감", () => {
   const a = build({ ...SN, co: CO }, { SECTOR_TODAY: { [D]: { 나홀딩스: "우주항공" } } });

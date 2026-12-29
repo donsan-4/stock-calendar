@@ -479,7 +479,10 @@
       // 카드 안 순서 = 대장 순(12-10 사용자 "대금 기준이라 한라캐스트 +18.7%가 밀리고 현대모비스 +2%가 잡힘", "누가 1등인지 되게 중요"):
       //  12-14부터 위 rankSort(300억↑+5%↑ 먼저, 그 안은 대금+등락률 순위 합). 대형주(5% 미만 3,000억↑)는 맨 뒤
       rankSort(xs);
-      themes.push({ name: k, sum: xs.reduce((t, x) => t + (x.big && !on(x) ? 0 : x.amt), 0), // 순위·합계는 대형주 빼고(앞에서 센 종목은 대형주가 돼도 남김)(12-10: 작은 반도체 묶음이 서자 삼성전자·하이닉스 대금으로 반도체가 10조 1위가 됨)
+      // 같이 세게 오르는 테마 표시(together): 같이 오른 종목 3개↑, 그 대금 합 500억↑, 대금으로 무게 둔 평균 5%↑ → 돈 순위 밖이어도 앱이 카드로 보여 줌(12-29 태양광: 돈은 11위인데 네 종목이 다 오름)
+      const tg = xs.filter((x) => CO.get(x.code)?.t === k), tgA = tg.reduce((t, x) => t + x.amt, 0);
+      const together = tg.length >= 3 && tgA >= 500 && tg.reduce((t, x) => t + x.amt * x.rate, 0) / tgA >= HOT;
+      themes.push({ name: k, together, sum: xs.reduce((t, x) => t + (x.big && !on(x) ? 0 : x.amt), 0), // 순위·합계는 대형주 빼고(앞에서 센 종목은 대형주가 돼도 남김)(12-10: 작은 반도체 묶음이 서자 삼성전자·하이닉스 대금으로 반도체가 10조 1위가 됨)
          inflow: pm ? xs.reduce((t, x) => t + (x.inflow || 0), 0) : null, aft: isPm ? xs.reduce((t, x) => t + (x.aft || 0), 0) : null, stocks: xs, why: why ? { title: why.news.w || clean(why.news.title), link: why.news.link, from: why.name } : null });
     }
     // 이번에 센 종목 적어 두기. 앞에서 센 종목 중 이번에 어느 카드에도 안 들어간 것:

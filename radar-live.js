@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261229-fold";
+  const V = "20261229-co";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -333,7 +333,7 @@
     const on = new Set(V && FILE && V.date === FILE.date ? (V.rows || []).map((x) => x.name) : []);
     const td = (window.SECTOR_TODAY || {})[mapDay(FILE?.date)] || {};
     // 12-29 사용자 "한화솔루션 oci홀딩스는 태양광이지": 그날 사용자가 지정한 종목이 2개↑ 오르는 테마도 6위 밖이어도 카드로(태양광 9위 979억)
-    return R.themes.slice(CARDS).filter((t) => t.stocks.filter((x) => on.has(x.name)).length >= 2 || t.stocks.filter((x) => td[x.name] && x.rate > 0).length >= 2);
+    return R.themes.slice(CARDS).filter((t) => t.together || t.stocks.filter((x) => on.has(x.name)).length >= 2 || t.stocks.filter((x) => td[x.name] && x.rate > 0).length >= 2);
   };
   // 12-29 사용자 "제논 그냥 신규주로 묶던가": 그날 사용자가 한 묶음으로 정한 종목(신규주처럼 엔진이 테마 돈에 안 넣는 것)은 2종목↑이면 늘 카드로
   const userMore = (R) => {
