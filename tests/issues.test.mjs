@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { read } from "./_helpers.mjs";
-import { accept, articles, attach, cluster, lines, noise, numbersOk, rank, run, short, system, winOf } from "../tools/issues.mjs";
+import { accept, articles, attach, cluster, lines, noise, numbersOk, rank, run, short, system, winOf, hotClusters } from "../tools/issues.mjs";
+import { viewed, hotOf } from "../tools/issue-hot.mjs";
 
 const NOW = Date.parse("2026-12-29T09:00:00+09:00"), M = 6e4;
 const P = ["www.yna.co.kr", "www.hankyung.com", "www.mk.co.kr", "www.edaily.co.kr", "www.mt.co.kr", "www.fnnews.com", "www.sedaily.com", "www.asiae.co.kr"];
@@ -76,6 +77,27 @@ test("거르기 전 전체 기사도 언론사 수에 세지만, 전체 기사�
   const ls = lines(cluster(articles({ wire: [f.wire[6]] }, NOW, 2))), titles = new Map([...f.nv, ...f.wire].map((x) => [x.url, x.title]));
   const g = accept({ add: { i1: [1] }, upd: { i1: w("변전소 확충에 태양광 강세", "변전소를 113곳 늘린다는 소식에 태양광주가 올랐어요. 20조 원 규모예요.", ["한화솔루션", "삼성전자"]), i9: {} } }, ls, r.st.issues.map((x) => ({ ...x })), 5, NOW, titles).issues[0];
   assert.deepEqual([g.id, g.t, g.w, g.s], ["i1", "변전소 확충에 태양광 강세", "변전소를 113곳 늘린다는 소식에 태양광주가 올랐어요.", ["한화솔루션"]]);
+});
+test("많이 찾는 종목의 재료: 재료 있는 종목만, 같은 재료는 하나로, 이슈에 이어 붙이고 섞기는 켤 때만", async () => {
+  const day = new Date(NOW + 9 * 36e5).toISOString().slice(0, 10), hm = (m) => new Date(NOW + 9 * 36e5 - m * 6e4).toISOString().slice(11, 16);
+  const news = { 한화솔루션: { title: "[특징주] 변전소 확대에 태양광 기대, 관련주 강세", link: "https://www.yna.co.kr/s1", fit: 2, pub: `${day}T${hm(20)}`, w: "변전소 확대에 태양광 기대" }, 안랩: { title: "안랩 옛 기사 제목입니다", link: "https://www.yna.co.kr/s2", fit: 1, pub: `${day}T${hm(20)}` }, KH바텍: { t: "09:00" } };
+  news.OCI홀딩스 = news.한화솔루션;
+  const view = (t, l) => ({ t, view: l.map((n) => ["0", n, 1, 0]) });
+  const files = [{ date: day, snaps: [view(hm(30), ["안랩"]), view(hm(2), ["한화솔루션", "안랩", "KH바텍", "OCI홀딩스"])] }, { date: "2020-01-01", snaps: [view("23:59", ["딴날"])] }, null];
+  const names = viewed(files, day, NOW), hot = hotOf(names, news, { groups: [] }, day);
+  assert.deepEqual(names, ["한화솔루션", "안랩", "KH바텍", "OCI홀딩스"]); assert.deepEqual(viewed(files, day, NOW + 2 * 36e5), []);
+  assert.deepEqual(hot.map((g) => g.names), [["한화솔루션", "OCI홀딩스"]]);
+  assert.deepEqual(hotOf(names, news, { groups: [{ name: "신재생에너지", w: "태양광 기대", stocks: ["OCI홀딩스", "한화솔루션", "없는종목"] }] }, day).map((g) => [g.w, g.names]), [["태양광 기대", ["한화솔루션", "OCI홀딩스"]]]);
+  let asked = "", calls = 0;
+  const f = { nv: [0, 1, 2].map((k) => art("재생에너지 접속 앞당기고 변전소 113곳 확충", k, 30)), rss: [], hot }, big = [0, 1, 2, 3, 4].map((k) => art("미 국방부 CXMT 군사기업 명단서 제외", k, 30));
+  const st = { v: 2, at: NOW - 6e5, tryAt: 0, nextId: 3, no: [], issues: [{ id: "i1", at: 1, r: "변전소 확충", t: "변전소 113곳 확충", w: "변전소를 늘려요.", th: "", s: [], urls: f.nv.map((x) => x.url) }, { id: "i2", at: 1, r: "CXMT 제외", t: "CXMT 명단 제외", w: "빠졌어요.", th: "", s: [], urls: big.map((x) => x.url) }] };
+  const ask = async (a, b, u) => { calls++; asked = u; return { add: { i1: [1] }, upd: { i1: { r: "변전소 확충에 태양광 강세", t: "변전소 113곳 확충에 태양광주 강세", w: "변전소를 늘린다는 소식에 태양광주가 올랐어요.", th: "신재생에너지", s: ["OCI홀딩스", "안랩"] } } }; };
+  const one = await run({ ...f, nv: [...f.nv, ...big, ...feed.nv] }, structuredClone(st), NOW, ask, 0), two = await run({ ...f, nv: [...f.nv, ...big, ...feed.nv] }, structuredClone(st), NOW, ask, 10);
+  assert.match(asked, /1\. ★ 한화솔루션, OCI홀딩스: 변전소 확대에 태양광 기대/); assert.equal(calls, 2);
+  assert.deepEqual(one.out.items.map((x) => x.id), ["i2", "i1"]); assert.deepEqual(two.out.items.map((x) => [x.id, x.c]), [["i1", 3], ["i2", 5]]);
+  assert.deepEqual(two.out.items[0].s, ["OCI홀딩스"]); assert.ok(!/KH바텍|조회/.test(JSON.stringify(two)));
+  // AI 가 이슈가 아니라고 본 재료는 다시 안 물음
+  assert.equal(hotClusters(hot, [], new Set([news.한화솔루션.link]), articles({ hot }, NOW, 4)).length, 0);
 });
 test("화면: 이름으로 가장 최근 등락률을 찾고 지난 날 값은 안 섞음", () => {
   const w = {}; vm.runInNewContext(read("issues.js"), { window: w, document: { getElementById: () => null } });
