@@ -1645,7 +1645,10 @@ function liftTitles(root) {
     const b = nm.replace(/\d?우[B-C]?$/, ""), fx = window.SECTOR_FIX || {};
     const td = RD_NEWS[nm]; // 12-15: 인포스탁 오전장 특징주(is:1) 테마가 사람 고정표 종목 빼고 맨 먼저. 12-14: 오늘 자기 기사가 핵심 재료(Claude fit 3)면 사람 고정표보다 먼저(레이더 radar.js cands와 같은 규칙)
     // 12-14 사용자 "시장 상황에 맞춰서": Claude가 오늘 돈·재료로 묶은 그날 테마(레이더 radar-group)가 맨 먼저 — 레이더와 같은 순서
-    const grp = (window.RADAR_GROUP?.groups || []).find((g) => g.stocks?.includes(nm) || g.stocks?.includes(b));
+    let grp = (window.RADAR_GROUP?.groups || []).find((g) => g.stocks?.includes(nm) || g.stocks?.includes(b));
+    // 12-29 제논 보안, SK이터닉스 전력: 사람 고정표가 있으면 자기 기사 테마가 그날 묶음과 같을 때만 묶음을 따름(radar.js cands0와 같은 규칙)
+    const fx0 = fx[nm] || fx[b], cn = (x) => (x && window.Radar?.canon(x)) || x || "", own = td?.title ? cn(td.th) : "";
+    if (grp && fx0) { const f = cn(fx0), g = cn(grp.name); if (own !== g && !f.includes(g) && !g.includes(f) && (own || window.RADAR_GROUP.groups.some((x) => cn(x.name) === f))) grp = null; }
     // 12-21 그날 사용자가 직접 정한 테마(data/sectormap.js SECTOR_TODAY)가 맨 먼저 — 레이더(radar.js cands0)와 같게(사용자 "인터엑스 신규주자나")
     const kstDay = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10), sdy = (window.SECTOR_TODAY || {})[krLast(kstDay)] || {}; // 휴장일, 주말엔 직전 거래일 지정
     // 12-23 엠디에스코리아가 상장 첫날 조회순위에 미분류로 뜸 → 일정(data/events.js)에 오늘 '종목명 신규 상장'이 있으면 신규상장
@@ -1654,6 +1657,7 @@ function liftTitles(root) {
     if (!t) return null;
     if (/^신규상장/.test(t)) t = "신규주"; // 이름은 12-28 사용자 "상장을 바로한건아니니까 신규주". 오늘 상장한 종목도 며칠 된 신규주와 한 묶음(12-23 사용자 "다 신규상장주로 묶어버려")
     t = t.replace(/\s*(관련주|테마|관련)$/, "").trim();
+    if (/^(태양광|풍력|신재생)/.test(t)) return "태양광/신재생"; // 12-29 사용자 "태양광/신재생 으로 다 묶어"
     const i = THEME_SAME.findIndex((re) => re.test(t));
     return i >= 0 && themeCanon.has(i) ? themeCanon.get(i) : t;
   };

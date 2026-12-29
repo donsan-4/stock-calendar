@@ -119,7 +119,9 @@ export function pick(name, items, day, strict = false) {
   // 12-14: 'OO도 관련주'처럼 그 종목 이름(+조사)이 'OO 관련주' 자리에 오면 테마 이름이 아님(아이씨티케이 → 테마 '아이씨티케이도'로 뜬 일)
   const self = new RegExp(`^${reEsc(name)}(?:은|는|이|가|도|의|와|과)?$`);
   const thOf0 = (text) => { const t = kwTheme(text); return t && self.test(t) ? (THEME_KW.find(([re]) => re.test(text)) || [])[1] || null : t; };
-  const thOf = (it) => (cut(it.title) && it.desc ? thOf0(it.title.replace(/(\.\.\.|…)\s*$/, "") + " " + it.desc) : thOf0(it.title)) || (it.desc ? thOf0(it.desc) : null);
+  // 12-29 'OCI홀딩스, 국내외 태양광 정책 훈풍...'이 요약의 '건설' 때문에 건설로 감 → 잘린 제목이라도 테마가 또렷하면 제목이 먼저(흔한 AI만 요약으로 다시 봄)
+  const own1 = (t) => { const x = thOf0(t); return x && x !== "AI·소프트웨어" ? x : null; };
+  const thOf = (it) => own1(it.title) || (cut(it.title) && it.desc ? thOf0(it.title.replace(/(\.\.\.|…)\s*$/, "") + " " + it.desc) : thOf0(it.title)) || (it.desc ? thOf0(it.desc) : null);
   for (const it of ok) { const t = thOf(it); if (t) vote.set(t, (vote.get(t) || 0) + score(it) + 1); }
   const top = [...vote.entries()].sort((a, b) => b[1] - a[1])[0];
   const th0 = thOf(best);
@@ -691,7 +693,7 @@ async function cardCheck(day, now, src, cache, W, groups, led, dry) {
   const tc = (await ghRead(`intraday/radar-theme-${day}.json`)) || {};
   const D = W.Radar.dict(W, day);
   const last = (src.snaps || []).filter((x) => x.s?.length).pop() || {}, rows = new Map();
-  for (const k of ["s", "up", "up2", "nws", "view", "vw"]) for (const r of last[k] || []) if (!rows.has(r[1])) rows.set(r[1], r);
+  for (const k of ["s", "up", "up2", "nws", "view", "vw", "w"]) for (const r of last[k] || []) if (!rows.has(r[1])) rows.set(r[1], r);
   const info = (n) => rows.get(n);
   // 카드에 뜨는 종목만이 아니라 엔진이 테마를 붙인 모든 종목(카드 대금 하한 아래 작은 종목 포함 = 앱 조회순위에 쓰이는 테마)을 테마별로 검사(12-15 사용자 "실시간조회순위에서는 분류가 돼야지")
   const bigs = new Set((R.bigs || []).map((x) => x.name)), by = new Map();

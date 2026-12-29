@@ -135,6 +135,8 @@ export const short = (s, n = 20) => { s = tidy(s, 99); if (s.length <= n) return
 export const related = (arts, ...texts) => texts.map(grams).some((g) => arts.some((x) => similar(x.g, g) >= 0.07));
 
 // AI 답을 그대로 믿지 않고 확인: 없는 번호, 겹친 번호, 딴 이야기, 제목에 없는 숫자와 종목은 버림. issues 를 고치고 새 이슈를 붙여 돌려줌
+// 제목 머리의 [특징주] 같은 표시 떼기(12-29 '[특징주] 서진시스템')
+export const bare = (s) => String(s || "").replace(/^\s*(\[[^\]]*\]\s*)+/, "");
 export function accept(out, ls, issues = [], nextId = 1, now = 0, titleOf = new Map()) {
   const used = new Set(), themes = new Set([...dictNames(), ...EXTRA]), names = stockNames(), arr = (x) => (Array.isArray(x) ? x : []);
   const nums = (x, text, more = []) => [...new Set(arr(x).map(Number))].filter((i) => ls[i - 1] && !used.has(i) && related([...ls[i - 1].c, ...(ls[i - 1].c.hot ? [{ g: grams(ls[i - 1].c.hot.w) }] : [])], text, ...more));
@@ -156,7 +158,7 @@ export function accept(out, ls, issues = [], nextId = 1, now = 0, titleOf = new 
   const hotNames = (urls) => ls.filter((x) => x.c.hot && x.c.some((y) => urls.includes(y.url))).flatMap((x) => x.c.hot.names); // 재료 엔진이 이 기사로 움직였다고 이미 가린 종목
   const write = (it, titles, urls) => {
     const more = hotNames(urls), src = titles.join(" "), g = grams(it.t), top = [...titles].sort((a, b) => similar(grams(b), g) - similar(grams(a), g))[0].replace(/^\s*\[[^\]]*\]\s*|\s*\[[^\]]*\]\s*$/g, "").replace(/(…|\.{3}|⋯)\s*[^\s]*$/, ""); // 기사 제목을 그대로 쓸 때 [특징주] 같은 머리와 잘린 꼬리는 뗌(12-29 '[특징주] 서진시스템'이 순위 제목으로 나옴)
-    let r = short(it.r), t = tidy(it.t, 44), w = plain(it.w).replace(/\s*[·ㆍ]\s*/g, ", ");
+    let r = short(bare(it.r)), t = tidy(bare(it.t), 44), w = plain(it.w).replace(/\s*[·ㆍ]\s*/g, ", ");
     if (!numbersOk(t, src)) t = tidy(top, 44);
     if (!numbersOk(r, src)) r = short(t);
     w = w.split(/(?<=[요다]\.)\s+/).filter((x) => x && numbersOk(x, src)).join(" ").slice(0, 170);
@@ -239,6 +241,7 @@ export async function run(rss, st = {}, now = Date.now(), ask = askJson, mix = +
   const win = winOf(now), list = articles(rss, now, win + 1);
   if (st.v !== 2) st = {};
   st = { v: 2, issues: [], no: [], hno: [], nextId: 1, ...st };
+  st.issues = st.issues.map((i) => ({ ...i, r: bare(i.r) || i.r, t: bare(i.t) || i.t })); // 전에 만들어 둔 이슈도
   // 뺀 묶음도 이슈처럼 기사를 끌어당기게 해서 같은 홍보 기사가 다시 올라오지 않게 함
   const all = [...st.issues, ...st.no.map((urls) => ({ urls }))];
   const hc = hotClusters(rss.hot, st.issues, new Set(st.hno), list), hu = new Set(hc.flatMap((c) => c.map((x) => x.url)));

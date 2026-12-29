@@ -35,7 +35,7 @@ window.LEADERS = {
         ],
       },
       {
-        name: "태양광",
+        name: "태양광/신재생",
         reason: "정부 2030년까지 변전소 113곳 구축 발표에 中 태양광 생산능력 조절 방침까지, 한화솔루션에 2,900억 몰리며 장중 +20.93%",
         stocks: [
           { name: "한화솔루션", rate: 19.82, high: 20.93, amount: 2917, rank: 2 },
@@ -59,7 +59,7 @@ window.LEADERS = {
     themes: [
       { name: "2차전지/ESS 등", reason: "中 정부의 배터리 생산능력 조절 방침에 공급과잉 완화 기대로 상승",
         stocks: [{ name: "서진시스템", rate: 29.94, lead: true }, { name: "더블유씨피", rate: 17.02 }, { name: "에코프로머티", rate: 13.49 }, { name: "삼성SDI", rate: 11.89 }, { name: "엘앤에프", rate: 10.31 }] },
-      { name: "신재생에너지", reason: "재생에너지 계약시장 내년 도입 앞두고 입찰 상한가격 논의 시작, 변전소 113곳 구축 발표",
+      { name: "태양광/신재생", reason: "재생에너지 계약시장 내년 도입 앞두고 입찰 상한가격 논의 시작, 변전소 113곳 구축 발표",
         stocks: [{ name: "HD현대에너지솔루션", rate: 26.98 }, { name: "한화솔루션", rate: 19.82, lead: true }, { name: "OCI홀딩스", rate: 17.82 }, { name: "SK이터닉스", rate: 13.20 }, { name: "씨에스윈드", rate: 9.94 }] },
       { name: "우주항공", reason: "스페이스X가 엔비디아 칩을 우대 조건으로 대량 구매한다는 소식 속 상승",
         stocks: [{ name: "알멕", rate: 22.64 }, { name: "스피어", rate: 22.07 }, { name: "에이치브이엠", rate: 17.87 }, { name: "나라스페이스테크놀로지", rate: 16.87 }, { name: "한양디지텍", rate: 9.56 }] },
