@@ -93,17 +93,14 @@
   }
   window.rdDictOf = dictOf; // 시험용
   // 12-29 사용자 "한화솔루션 oci홀딩스는 태양광이지": 엔진은 태양광을 '신재생에너지'로 합쳐 셈 → 그날 사용자가 지정한 이름(SECTOR_TODAY)이 2종목↑이면 화면엔 그 이름
-  //  12-29: 다음 날엔 지정이 없어 다시 '신재생에너지'로 뜸 → 카드 종목 절반 넘게 기본값이 태양광이면 태양광
-  function label(name, stocks) {
-    const F = window.SECTOR_FIX || {}, sun = (stocks || []).filter((x) => F[x.name] === "태양광").length;
-    if (name === "신재생에너지" && sun >= 2 && sun * 2 > stocks.length) return "태양광";
+  function label(name) {
     const td = (window.SECTOR_TODAY || {})[mapDay(FILE?.date)] || {}, c = new Map();
     for (const v of Object.values(td)) { if (v === name) continue; let k = v; try { k = window.Radar.canon(v) || v; } catch (e) {} if (k === name) c.set(v, (c.get(v) || 0) + 1); }
     const best = [...c.entries()].sort((a, b) => b[1] - a[1])[0];
     return best && best[1] >= 2 ? best[0] : name;
   }
-  function thName(name0, stocks) {
-    const name = label(name0, stocks), d = dictOf(name0);
+  function thName(name0) {
+    const name = label(name0), d = dictOf(name0);
     return d ? `<a class="rd-dl" href="themes.html?q=${encodeURIComponent(d)}" aria-label="${esc(name)}, 테마사전에서 관련 종목 보기"><b>${esc(name)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>` : `<b>${esc(name)}</b>`;
   }
   // 사전에 갔다가 뒤로 오면 누른 카드 자리로(12-23): 화면을 새로 그리는 동안 위 칸들이 늦게 차서 브라우저가 기억한 자리가 어긋남
@@ -130,7 +127,7 @@
   // 카드는 늘 세 칸(머리·재료·종목): 나란히 놓인 두 카드의 칸 높이를 맞춤(12-09 사용자 "두 칸 높이 맞춰라", radar.css subgrid)
   function card(t, i) {
     const why = t.why ? (t.why.link === "" ? `<span class="rd-why">${esc(t.why.title)}</span>` : `<a class="rd-why" href="${/^https?:\/\//i.test(t.why.link || "") ? esc(t.why.link) : "radar.html"}" target="_blank" rel="noopener">${esc(t.why.title)}</a>`) : `<span class="rd-why rd-why0"></span>`;
-    return `<article class="rd-card${i === 0 ? " top" : ""}${t.mega ? " mega" : ""}${t.etc ? " etc" : ""}${t.etc && !t.why ? " nowhy" : ""}${t.hot30 ? " hot30" : ""}" data-th="${esc(t.name)}" style="--tc:${tc(t.name)};--tk:${tint(t.sum, maxSum)}%"><div class="rd-h">${thName(t.name, t.stocks)}<span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks, t.name)}</div></article>`;
+    return `<article class="rd-card${i === 0 ? " top" : ""}${t.mega ? " mega" : ""}${t.etc ? " etc" : ""}${t.etc && !t.why ? " nowhy" : ""}${t.hot30 ? " hot30" : ""}" data-th="${esc(t.name)}" style="--tc:${tc(t.name)};--tk:${tint(t.sum, maxSum)}%"><div class="rd-h">${thName(t.name)}<span class="sum">${t.sum > 0 ? money(t.sum) : ""}</span></div>${why}<div class="rd-bd">${list(t.stocks, t.name)}</div></article>`;
   }
   // 테마 수급(12-08 사용자 "카드 밑 바, 순매수 빨강 순매도 파랑" → "한 화면(카드 안)에 하지 말고"): 카드 아래 따로 한 칸
   //  window.RD_INV = { t, kind: est|close, note, hasP, by: { 종목코드: [개인, 외인, 기관] } } — 테마 카드 종목들 순매수 합(억)
@@ -242,7 +239,7 @@
     const solo = R.solo.reduce((a, x) => a + x.amt, 0), tot = R.themes.reduce((a, t) => a + t.sum, 0) + solo;
     if (!tot) return playing ? `<div class="rd-mix card"><div class="mx-bar"><i class="etc" style="flex:1"></i></div><div class="mx-lg"><span class="mx-none">아직 같이 오르는 테마가 없어요</span></div></div>` : ""; // 다시보기 첫 장면(08:00)엔 테마가 아직 없어도 자리는 둠
     return `<div class="rd-mix card"><div class="mx-bar">${R.themes.map((t, i) => `<i style="flex:${t.sum};--tc:${tc(t.name)}"></i>`).join("")}${solo ? `<i class="etc" style="flex:${solo}"></i>` : ""}</div>`
-      + `<div class="mx-lg">${R.themes.filter((t, i) => i < 5 || t.hot30).map((t) => `<span${t.hot30 ? " data-hot" : ""} style="--tc:${tc(t.name)}"><i></i>${esc(label(t.name, t.stocks))} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
+      + `<div class="mx-lg">${R.themes.filter((t, i) => i < 5 || t.hot30).map((t) => `<span${t.hot30 ? " data-hot" : ""} style="--tc:${tc(t.name)}"><i></i>${esc(label(t.name))} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
       + (tl && tlOpen ? tl : "")
       + (FILE ? `<div class="rl-btns">${tl ? `<button type="button" class="rl-fbtn rl-tbtn${tlOpen ? " on" : ""}" aria-expanded="${tlOpen}">거래대금 흐름<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>` : ""}<button type="button" class="rl-fbtn${flowOpen ? " on" : ""}" aria-expanded="${flowOpen}">수급<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button></div>` : "") + `</div>`;
   }
@@ -450,7 +447,7 @@
   let moreOpen = false;
   function moreHtml(L) {
     if (!L.length) return "";
-    const nm = L.filter((t) => !t.etc).map((t) => label(t.name, t.stocks)), lb = nm.slice(0, 3).join(", ") + (L.length > 3 ? " 외" : "");
+    const nm = L.filter((t) => !t.etc).map((t) => label(t.name)), lb = nm.slice(0, 3).join(", ") + (L.length > 3 ? " 외" : "");
     return `<details class="rl-more"${moreOpen ? " open" : ""}><summary><span>${esc(lb || "개별이슈")}</span><em>${L.length}개 더 보기</em></summary><div class="rd-grid">${L.map((t, i) => card(t, i + SHOW)).join("")}</div></details>`;
   }
   document.addEventListener("toggle", (e) => { if (e.target?.matches?.("#rdLive details.rl-more")) moreOpen = e.target.open; }, true);

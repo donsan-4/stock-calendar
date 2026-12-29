@@ -115,10 +115,8 @@
   }
   // 12-29 사용자 "한화솔루션 oci홀딩스는 태양광이지": 엔진은 태양광을 '신재생에너지'로 합쳐 셈 → 그날 사람이 지정한 이름이 2종목↑이면 화면엔 그 이름(주도테마 카드와 같음)
   const kday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-  function label(th, who) { // who = 그 테마 카드 종목 이름: 절반 넘게 기본값이 태양광이면 태양광(주도테마 카드와 같음)
+  function label(th) {
     if (!th) return th;
-    const F = window.SECTOR_FIX || {}, sun = (who || []).filter((n) => F[n] === "태양광").length;
-    if (th === "신재생에너지" && sun >= 2 && sun * 2 > who.length) return "태양광";
     const td = (window.SECTOR_TODAY || {})[kday()] || {}, c = new Map();
     for (const v of Object.values(td)) { if (v === th) continue; let k = v; try { k = window.Radar.canon(v) || v; } catch {} if (k === th) c.set(v, (c.get(v) || 0) + 1); }
     const b = [...c.entries()].sort((x, y) => y[1] - x[1])[0];
