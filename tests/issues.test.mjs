@@ -10,11 +10,9 @@ const P = ["www.yna.co.kr", "www.hankyung.com", "www.mk.co.kr", "www.edaily.co.k
 const art = (title, k, ago, n = 0) => ({ t: NOW - ago * M, title, url: `https://${P[k]}/a/${encodeURIComponent(title)}${k}${n}` });
 const chip = (k, ago) => art("앱클론 혈액암 치료제 임상 2상 환자 67% 완전관해", k, ago), oil = (k, ago) => art("美 쿠바 공습에도 국제유가 하락 WTI 79달러", k, ago);
 const feed = { nv: [0, 1, 2, 3, 4].map((k) => chip(k, 10 + k)), rss: [...[0, 1, 2, 3].map((k) => oil(k, 100)), oil(4, 5), ...Array.from({ length: 6 }, (_, k) => art(`서로 다른 작은 소식 ${"가나다라마바"[k].repeat(6)}`, k, 20))] };
-const ai = async (tag, sys, user) => {
-  const no = (re) => user.split("\n").map((l, i) => (re.test(l) ? i + 1 : 0)).filter(Boolean);
-  return { issues: [{ n: no(/쿠바/), r: "美 쿠바 공습", t: "美 쿠바 공습에도 유가 하락", w: "유가가 79달러로 내렸어요.", th: "지정학", s: [] },
-    { n: no(/앱클론/), r: "앱클론 임상 성공", t: "앱클론 치료제 임상 2상 67% 완전관해", w: "환자 67%가 완전관해예요. 시장은 9조 원이에요.", th: "바이오", s: ["앱클론", "셀트리온"] }] };
-};
+const no = (user, re) => user.split("\n").map((l) => (re.test(l) && /^(\d+)\. /.test(l) ? parseInt(l) : 0)).filter(Boolean);
+const ai = async (tag, sys, user) => ({ new: [{ n: no(user, /쿠바/), r: "美 쿠바 공습", t: "美 쿠바 공습에도 유가 하락", w: "유가가 79달러로 내렸어요.", th: "지정학", s: [] },
+  { n: no(user, /앱클론/), r: "앱클론 임상 성공", t: "앱클론 치료제 임상 2상 67% 완전관해", w: "환자 67%가 완전관해예요. 시장은 9조 원이에요.", th: "바이오", s: ["앱클론", "셀트리온"] }] });
 
 test("같은 언론사가 여러 번 써도 한 곳, 목표가와 홍보성 기사는 뺌", () => {
   const a = articles({ nv: [chip(0, 5), { ...chip(0, 6), url: "https://www.yna.co.kr/z" }, chip(1, 5)], rss: [chip(1, 5)] }, NOW, 2);
@@ -32,16 +30,27 @@ test("순위는 언론사 수, 한 시간 안에 처음 나온 이슈는 '새로
   assert.equal(out.items[1].w, "환자 67%가 완전관해예요.", "제목에 없는 숫자가 든 문장은 빠짐");
   assert.equal(out.at, NOW);
   // AI 가 멈춰도 직전 이슈에 새 기사를 붙여 다시 셈. at 은 그대로라 오래되면 화면이 숨김
-  const r = await run({ ...feed, nv: [...feed.nv, { ...chip(5, 0), t: NOW + 11 * M }] }, JSON.parse(JSON.stringify(st)), NOW + 12 * M, async () => null);
+  const r = await run({ ...feed, nv: [...feed.nv, { ...chip(5, 0), t: NOW + 11 * M }, ...[0, 1].map((k) => ({ ...art("정부 반도체 수출 지원책 새로 발표", k, 0), t: NOW + 11 * M }))] }, JSON.parse(JSON.stringify(st)), NOW + 12 * M, async () => null);
   assert.deepEqual(r.out.items.map((x) => [x.t.slice(0, 3), x.c]), [["앱클론", 6], ["美 쿠", 5]]);
   assert.equal(r.out.at, NOW);
 });
-test("이름표가 같은 사건이면 이어지고, 번호를 두 번 쓰거나 없는 번호면 버림", async () => {
-  const { st } = await run(feed, {}, NOW, ai), ls = lines(cluster(articles(feed, NOW, 2)), st.issues), k = ls.findIndex((x) => /앱클론/.test(x.text)) + 1;
-  assert.match(ls[k - 1].text, /기존 i2/);
-  const g = accept({ issues: [{ n: [k], id: "i2", r: "가", t: "나" }, { n: [k, 999], id: "i2", r: "다", t: "라" }, { n: "x" }] }, ls, st.issues, 9);
-  assert.deepEqual(g.issues.map((x) => x.id), ["i2"]);
+test("AI 에는 안 묶인 묶음만 묻고, 이슈가 아니라고 뺀 것은 다시 안 물음", async () => {
+  const pr = (k, ago) => art("가나보험 펫보험 온라인 가입 채널 확대", k, ago), f = { ...feed, nv: [...feed.nv, pr(0, 9), pr(1, 9)] };
+  let { st } = await run(f, {}, NOW, ai); assert.ok(st.no.some((u) => /펫보험/.test(decodeURIComponent(u[0]))));
+  let calls = 0; const spy = async (t, s, u) => { calls++; assert.ok(!/펫보험/.test(u)); assert.match(u, /i1: 美 쿠바/); return { add: { i1: no(u, /확전/), i99: [1] }, new: [] }; };
+  const later = NOW + 20 * M, add = (title, k) => ({ ...art(title, k, 0), t: later - M });
+  let r = await run({ ...f, nv: [...f.nv, { ...pr(3, 0), t: later - M }] }, st, later, spy);
+  assert.equal(calls, 0, "뺀 홍보 기사가 늘어도 안 부름"); assert.equal(r.out.at, later);
+  r = await run({ ...f, nv: [...f.nv, add("확전 신호 없자 뉴욕유가 하락 마감", 5), add("확전 신호 없자 뉴욕유가 하락 마감", 6)] }, r.st, later + M, spy);
+  assert.equal(calls, 1); assert.equal(r.out.items.find((x) => x.id === "i1").c, 3);
+});
+test("AI 가 번호를 잘못 써도 딴 이야기는 안 섞이고, 실패하면 직전 이슈와 시각을 그대로 둠", async () => {
+  const ls = lines(cluster(articles({ nv: [chip(0, 1), chip(1, 1), ...[0, 1].map((k) => art("한국타이어 이웃사랑 성금 9억 기탁", k, 2))] }, NOW, 2)));
+  const g = accept({ new: [{ n: [1, 2, 999], r: "앱클론 임상 성공", t: "앱클론 혈액암 치료제 임상 성공", w: "" }, { n: "x" }], merge: [["i1", "i9"], 3], add: null }, ls, [], 9);
+  assert.equal(g.issues.length, 1); assert.equal(g.issues[0].urls.length, 2); assert.equal(g.no.length, 1);
   assert.deepEqual(accept(null, ls).issues, []);
+  const two = [{ id: "i1", t: "美 쿠바 공습에 증시 하락", w: "", urls: ["a"] }, { id: "i2", t: "쿠바 공습에 뉴욕증시 하락", w: "", urls: ["b"] }, { id: "i3", t: "로봇 안전기준 마련", w: "", urls: ["c"] }];
+  assert.deepEqual(accept({ merge: [["i1", "i2"], ["i1", "i3"]] }, [], two).issues.map((x) => [x.id, x.urls.join("")]), [["i1", "ab"], ["i3", "c"]]);
 });
 test("한 시간 전보다 오르내린 만큼 화살표", () => {
   const A = articles({ nv: [...[0, 1, 2, 3].map((k) => oil(k, 90)), ...[0, 1].map((k) => chip(k, 80)), ...[2, 3, 4].map((k) => chip(k, 5))] }, NOW, 3);
