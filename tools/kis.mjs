@@ -16,7 +16,7 @@ import { createHash, createCipheriv, createDecipheriv, randomBytes } from "node:
 import { afterAmt } from "./kwalign.mjs";
 import { mdJson, mdWrite, mdList } from "./md.mjs";
 import { logText, logList } from "./logrepo.mjs";
-import { kwFresh, kwAlign } from "./kwalign.mjs";
+import { kwFresh, kwAlign, expNeed } from "./kwalign.mjs";
 import { breadthDays, forScreen, isCommon, mergeDays, withToday } from "./breadth.mjs";
 import { closePath, encrypt, fixClose, keepClose, packClose, rowsFromBars } from "./closeall.mjs";
 
@@ -707,8 +707,7 @@ async function vsnap() {
   if (hm >= "08:30" && hm < "09:00") {
     try {
       const pre = await ghRead("intraday/kw-pre.json").catch(() => null);
-      const kvr = pre && pre.date === day ? (pre.snaps || []).filter((x) => x.view?.length).pop()?.view || [] : [];
-      const need = [...new Set([...kvr.filter((r) => !r[2]).map((r) => r[0]), ...view.filter((r) => r[2] == null || r[2] === 0).map((r) => r[0])])].slice(0, 25);
+      const need = expNeed(pre?.date === day ? pre.snaps : [], view);
       for (const code of need) {
         const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code }).catch(() => null);
         const o = j?.output2 || {};

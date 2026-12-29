@@ -155,6 +155,9 @@ jobs:
               net=0
               if [ "$(hm)" -lt 0800 ]; then kis vsnap || echo "[$i] 장전 조회순위 실패"   # 07:30~08:00 조회순위만(12-08 사용자 "장전에도 많이 봄")
               elif [ "$(hm)" -lt 0855 ]; then kis pre || echo "[$i] 프리마켓 실패"; kis vsnap || echo "[$i] 장전 조회순위 실패"   # 08:00부터 조회순위도(12-08 사용자 "왜 안 도나")
+              # 08:55~08:59: 조회순위 예상체결도 9시 직전까지(12-29 사용자 "아주ib투자는 왜 안나와있지": 08:55에 순위에 들어와 예상값을 못 받음). 08:59엔 조회순위만 받아 09:00 첫 스냅샷이 안 밀리게
+              elif [ "$(hm)" -lt 0859 ]; then kis vsnap || echo "[$i] 장전 조회순위 실패"; kis snap || echo "[$i] 스냅샷 실패"
+              elif [ "$(hm)" -lt 0900 ]; then kis vsnap || echo "[$i] 장전 조회순위 실패"
               elif [ "$(hm)" -lt 1535 ]; then kis snap || echo "[$i] 스냅샷 실패"
               elif [ "$(hm)" -lt 1550 ]; then kis snap || echo "[$i] 스냅샷 실패"; kis asnap || echo "[$i] NXT 애프터 실패"   # 15:35부터 NXT 애프터 레이더(12-08 사용자 "넥장도")
               else kis asnap || echo "[$i] NXT 애프터 실패"; kis vsnap || echo "[$i] 애프터마켓 조회순위 실패"; fi   # 15:50~20:00 NXT 애프터 레이더 + 조회순위
