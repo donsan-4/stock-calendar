@@ -722,7 +722,7 @@ async function cardCheck(day, now, src, cache, W, groups, led, dry) {
 out에는 빼거나 옮길 종목만 넣어(그대로 둘 종목은 적지 마). 설명 없이 JSON만: {"out":[{"n":"종목","to":"카드 이름"|null}]}`;
   // 12-15 첫 실행: 1,500토큰에서 JSON이 잘려 '뺄 종목 없음'으로 끝남 → 여유 있게
   if (process.env.RADAR_DEBUG) console.log(JSON.stringify(cards, null, 0));
-  const res = await askJson("레이더 카드 검사", sys, JSON.stringify({ day, now, cards: cards.filter((c) => c.stocks.length), news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`) }), 12000); // 12-30: 4,000에서 답이 잘려 12-29, 30처럼 종목 많은 날엔 검사가 통째로 버려지고 "뺄 종목 없음"이 됨
+  const res = await askJson("레이더 카드 검사", sys, JSON.stringify({ day, now, cards: cards.filter((c) => c.stocks.length), news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`) }), 4000); // 12-30: 종목 많은 날엔 답이 잘려 버려짐(이날 37번 중 11번). 늘려서 사흘 치를 다시 돌리니 맞는 수가 늘지 않아(에코프로를 반도체로 옮기는 등) 그대로 둠
   led.calls++;
   if (!dry) await ghWrite(`intraday/radar-ai-${day}.json`, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   const names = new Set(cards.flatMap((c) => c.stocks.map((x) => x.n))), ths = new Set(cards.filter((c) => c.stocks.length >= 2).map((c) => c.th)), out = {};
