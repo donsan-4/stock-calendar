@@ -283,7 +283,9 @@
     // 12-10: 색은 조회순위 20 + 등락률 순위를 합쳐 많은 섹터부터(조회순위에만 있는 섹터도 색·범례가 생기게)
     const vcn = new Map();
     for (const r of (VIEW?.rows || []).slice(0, 20)) { const k = indOf[r[1]]; if (k) vcn.set(k, (vcn.get(k) || 0) + 1); }
-    const keys = [...new Set([...vcn.keys(), ...cnt.keys()])].sort((a, b) => (vcn.get(b) || 0) - (vcn.get(a) || 0) || (cnt.get(b) || 0) - (cnt.get(a) || 0)); // 조회순위에 많은 섹터 먼저, 그다음 등락률
+    // 12-31: 조회순위에 하나뿐인 섹터가 색을 다 가져가 등락률 순위 9종목(클라우드)이 막대에서 빠지던 것 → 어느 쪽이든 3종목 이상이면 먼저
+    const big = (k) => +(Math.max(vcn.get(k) || 0, cnt.get(k) || 0) >= 3);
+    const keys = [...new Set([...vcn.keys(), ...cnt.keys()])].sort((a, b) => big(b) - big(a) || (vcn.get(b) || 0) - (vcn.get(a) || 0) || (cnt.get(b) || 0) - (cnt.get(a) || 0)); // 조회순위에 많은 섹터 먼저, 그다음 등락률
     SC = new Map(keys.slice(0, US_COLORS.length).map((k, i) => [k, US_COLORS[i]]));
     IND = indOf;
     const etcN = gn.length - order.filter(([k]) => SC.has(k)).reduce((a, [, n]) => a + n, 0);
