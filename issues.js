@@ -8,8 +8,10 @@
   // 스냅샷 여러 파일 → 종목 이름별 가장 최근 등락률과 코드. 장전 08시대는 NXT, 낮은 통합, 저녁은 애프터 값이 자연히 맨 앞에 옴
   function ratesOf(files, names) {
     const all = files.filter((f) => f?.date && f.snaps).flatMap((f) => f.snaps.map((s) => [`${f.date} ${s.t}`, s])).sort((a, b) => (a[0] < b[0] ? 1 : -1)), day = all[0]?.[0].slice(0, 10), out = {};
+    // 상위 목록에서 빠진 종목은 옛 값만 남음(12-30 기아: 09:20 의 0.00% 가 오후까지 뜸) → 최신보다 15분 넘게 묵은 값은 안 씀. 15:20 뒤 값은 그날 종가라 저녁에도 씀
+    const mn = (k) => +k.slice(11, 13) * 60 + +k.slice(14, 16), last = all[0] ? mn(all[0][0]) : 0;
     for (const [k, s] of all) {
-      if (k.slice(0, 10) !== day) break;
+      if (k.slice(0, 10) !== day || (last - mn(k) > 15 && mn(k) < 920)) break;
       for (const part of ["s", "up", "dn", "vw"]) for (const r of s[part] || []) if (names.has(r[1]) && !out[r[1]] && Number.isFinite(r[2])) out[r[1]] = { code: r[0], rate: r[2] };
       if (Object.keys(out).length === names.size) break;
     }
@@ -52,7 +54,7 @@
     const names = new Set((D?.items || []).flatMap((x) => x.s || []));
     if (!names.size) return;
     const files = await Promise.all(["kis-latest", "latest", "kis-pre", "kis-after"].map((f) => window.dsMovers(`intraday/${f}.json`).catch(() => null)));
-    RATE = { ...RATE, ...ratesOf(files, names) }; draw();
+    if (files.some((f) => f?.snaps)) RATE = ratesOf(files, names); draw();
   }
   load();
   setInterval(() => document.visibilityState === "visible" && load(), 60e3);

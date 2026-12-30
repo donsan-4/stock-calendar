@@ -115,3 +115,10 @@ test("화면: 이름으로 가장 최근 등락률을 찾고 지난 날 값은 �
   const f = [{ date: "2026-12-29", snaps: [{ t: "08:50", s: [["1", "가", 1.5]] }, { t: "09:10", s: [["1", "가", 2.5]] }] }, { date: "2026-12-28", snaps: [{ t: "20:00", s: [["2", "나", 9]] }] }, null];
   assert.equal(JSON.stringify(w.DsIssue.ratesOf(f, new Set(["가", "나"]))), JSON.stringify({ 가: { code: "1", rate: 2.5 } }));
 });
+test("화면: 상위 목록에서 빠져 묵은 등락률은 안 붙임, 종가는 저녁에도 붙임", () => {
+  const w = {}; vm.runInNewContext(read("issues.js"), { window: w, document: { getElementById: () => null } });
+  const f = (...s) => [{ date: "2026-12-30", snaps: s.map(([t, ...r]) => ({ t, s: r })) }], r = (x) => Object.keys(w.DsIssue.ratesOf(x, new Set(["가", "나"]))).join();
+  assert.equal(r(f(["09:20", ["1", "가", 0]], ["13:20", ["2", "나", 1]])), "나");
+  assert.equal(r(f(["13:10", ["1", "가", 0]], ["13:20", ["2", "나", 1]])), "나,가");
+  assert.equal(r(f(["15:30", ["1", "가", 0]], ["19:50", ["2", "나", 1]])), "나,가");
+});
