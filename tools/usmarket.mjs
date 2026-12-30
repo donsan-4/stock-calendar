@@ -66,7 +66,7 @@ const SEC_KO = { technology: "기술", telecommunications: "통신", "health car
 export const US_FIX = Object.fromEntries(Object.entries({
   보안: "LAES S OKTA CRWD ZS PANW FTNT CHKP TENB QLYS RPD SAIL NTSK RBRK VRNS GEN AKAM CYCU RDWR TLS OSPN",
   클라우드: "NET FSLY DDOG DT SNOW MDB ESTC AVPT CVLT NTNX DOCN CRWV NBIS APLD BRUN SHAZ",
-  양자: "IONQ RGTI QBTS QUBT QNT QXL",
+  양자: "IONQ RGTI QBTS QUBT QNT QXL ARQQ",
   우주항공: "SPCX RKLB ASTS",
   AI소프트웨어: "ANT",
   반도체: "SNDK QCOM KLAC TER CAMT",
