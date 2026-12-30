@@ -17,7 +17,7 @@ import { afterAmt } from "./kwalign.mjs";
 import { mdJson, mdWrite, mdList } from "./md.mjs";
 import { logText, logList } from "./logrepo.mjs";
 import { kwFresh, kwAlign, expNeed } from "./kwalign.mjs";
-import { coMove, readGroups, wideRows } from "./cothemes.mjs";
+import { coMove, readGroups, readOwnGroups, wideRows } from "./cothemes.mjs";
 import { breadthDays, forScreen, isCommon, mergeDays, withToday } from "./breadth.mjs";
 import { closePath, encrypt, fixClose, keepClose, packClose, rowsFromBars } from "./closeall.mjs";
 
@@ -372,7 +372,7 @@ async function snap() {
   }
   s.sort((a, b) => b[3] - a[3]);
   // 순위표에 없던 종목(w)과 같이 오르는 테마(co)
-  let w = [], co = null;
+  let w = [], co = null, co2 = null; // co2 = 남의 자료 없이 센 것(독립 준비, 화면은 안 씀)
   const all = await wideJob;
   if (all) try {
     const L = [s, up, up2, dn, view, vw, nws], fr = kwFresh(await ghRead("intraday/latest.json"), day, hm);
@@ -384,7 +384,9 @@ async function snap() {
     s.sort((a, b) => b[3] - a[3]);
     const pw = await ghRead("intraday/kis-latest.json"), m = coMove(all, readGroups(await masterCached()).groups, hm, pw?.date === day ? pw.snaps?.filter((x) => x.t < hm && x.co).at(-1)?.co : null);
     const was = new Set(pw?.date === day ? (pw.snaps || []).flatMap((x) => (x.w || []).map((r) => r[0])) : []);
-    co = m.co; w = wideRows(all, new Set(L.flat().map((r) => r[0])), co, was);
+    co = m.co;
+    try { co2 = coMove(all, readOwnGroups(await masterCached(), day), hm, pw?.date === day ? pw.snaps?.filter((x) => x.t < hm && x.co2).at(-1)?.co2 : null).co; } catch (e) { console.log(`우리 근거로 센 테마 실패: ${e.message}`); }
+    w = wideRows(all, new Set(L.flat().map((r) => r[0])), { ...co, _: Object.values(co2 || {}).flat() }, was);
     console.log(`전 종목 ${all.size} · 순위표 밖 ${w.length}종목 더함 · 같이 오르는 갈래 ${m.act.map((x) => `${x.th}(${x.b}) ${x.up}/${x.n}`).join(", ") || "없음"}`);
   } catch (e) { w = []; co = null; console.log(`같이 오르는 테마 실패: ${e.message}`); }
   let mkt = null, inv = null;
@@ -397,7 +399,7 @@ async function snap() {
 
   const prev = await ghRead("intraday/kis-latest.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], snaps: [] };
-  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(vpx.length ? { vpx } : {}), ...(up2.length ? { up2 } : {}), ...(vamt.length ? { vamt } : {}), ...(vw.length ? { vw } : {}), ...(nws.length ? { nws } : {}), ...(w.length ? { w } : {}), ...(co ? { co } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}), ...(amtchk ? { amtchk } : {}) }]), hm);
+  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(vpx.length ? { vpx } : {}), ...(up2.length ? { up2 } : {}), ...(vamt.length ? { vamt } : {}), ...(vw.length ? { vw } : {}), ...(nws.length ? { nws } : {}), ...(w.length ? { w } : {}), ...(co ? { co } : {}), ...(co2 ? { co2 } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}), ...(amtchk ? { amtchk } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
   await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);

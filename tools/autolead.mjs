@@ -13,7 +13,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { makeThemeOf } from "./themeof.mjs";
 import { mdJson } from "./md.mjs";
-import { closeRows, closeSnap, dayTheme, rankLeads, themeAmts } from "./autolead-rows.mjs";
+import { closeRows, closeSnap, dayTheme, rankLeads, reasonPick, themeAmts } from "./autolead-rows.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = process.env.GITHUB_REPOSITORY || "donsan-4/stock-calendar";
@@ -69,7 +69,7 @@ async function build(d) {
   const reasonOf = (g) => {
     const w = todayW[g[0]?.th]?.w; // 그날 사람이 쓴 재료 줄
     if (w) return w;
-    const t = g.filter((x) => x.nx?.title && /특징주/.test(x.nx.title) && cleanTitle(x.nx.title) !== x.name).sort((a, b) => b.amount - a.amount)[0];
+    const t = reasonPick(g, g[0]?.th, cleanTitle);
     return t ? `${cleanTitle(t.nx.title)} (자동)` : "장마감 거래대금 기준 자동 정리";
   };
   const toStock = (x) => ({ name: x.name, rate: x.rate, ...(x.high != null ? { high: x.high } : {}), amount: x.amount });
