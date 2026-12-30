@@ -13,6 +13,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { mdJson, mdWrite } from "./md.mjs";
 import { OWN_FILE, ownRows, addDay, ownPrev, saveDay, hasDay } from "./ownlog.mjs";
+import { badLine, readEvents } from "./cardline.mjs";
+let EVS = null;
+const lineBad = (w, day, src) => { try { return badLine(w, day, (EVS ||= readEvents()), src); } catch (e) { console.log(`재료 줄 거르기 실패: ${e.message}`); return ""; } };
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const REPO = process.env.REPO || "donsan-4/stock-calendar", BRANCH = "movers-data", GH = process.env.GH_TOKEN;
@@ -439,6 +442,7 @@ async function themeJudge(day, now, src, cache, dry) {
   예: 반도체가 주도고 美 데이터센터·전력장비주(GE버노바 등)가 올랐으면 전력설비 카드는 "반도체 강세에 AI 인프라 전력설비 동반 상승"(사용자 문구: "~라" 말고 "~에"). 연결 근거(us·lead)가 없으면 쓰지 마.
 - 시장 맥락(arts에도 us에도 공통 재료가 없을 때만): idx(지수 등락률)와 peers(같은 테마인데 카드 밖 대금 상위 종목의 등락률)를 보고 오늘 시장 속 이 카드의 위치를 사실로만 한 줄 써(k=true, a=-1, u=false).
   예: 하이닉스·삼성전자가 빠지는데 카드 종목만 오르면 "반도체 대형주 조정 속 일부 반도체주 강세", 코스피가 2% 넘게 빠지면 "코스피 급락 속 OO 역행 강세". 오른 이유를 지어내지 마(가격 사실만). 쓸 게 없으면 w="".
+- day가 오늘 날짜다. 아직 안 열린 행사는 "앞두고"로 쓰고 "이후"라고 쓰지 마. 행사 뒤를 내다보는 전망 기사(예: "CES 이후 대형주 주목")는 오늘 오른 이유가 아니니 고르지 마.
 - w: 재료 한 줄, 20자 안팎, 네 말로(기사 문장 복사 금지), 가운뎃점 쓰지 말 것.
 JSON만: {"r":[{"th":"테마","a":번호또는-1,"u":true또는false,"k":true또는false,"w":"한 줄"}]}`;
   const res = await askJson("레이더 테마 공통 재료", sys, JSON.stringify({ day, us, idx, lead: (R?.themes || []).slice(0, 2).map((t) => ({ th: t.name, w: tc[t.name]?.w || t.why || "" })), cards: pack.map(({ _arts, ...x }) => x) }), 1500);
@@ -449,6 +453,7 @@ JSON만: {"r":[{"th":"테마","a":번호또는-1,"u":true또는false,"k":true또
     const it = r && Number.isInteger(r.a) && r.a >= 0 ? p._arts[r.a] : null;
     let w = typeof r?.w === "string" ? r.w.replace(/·/g, ", ").trim().slice(0, 40) : "";
     if (/약함|없음|뚜렷하지|불분명|확인 안|모름/.test(w) || /\d[\d,]*억.{0,12}(계약|수주|공급)/.test(w)) w = ""; // 종목 하나 계약은 테마 재료 아님 // '공통 재료 약함' 같은 말은 재료가 아님
+    { const lb = lineBad(w, day, [it?.title]); if (lb) { console.log(`${p.th} 공통 재료 버림(${lb}): ${w}`); w = ""; } }
     tc[p.th] = it && w ? { t: now, w, title: it.title.slice(0, 140), link: it.link, pub: it.pub.slice(0, 16), ...(r.u === true ? { u: 1 } : {}) }
       : r?.u === true && w ? { t: now, w, link: "", u: 1 } : r?.k === true && w ? { t: now, w, link: "", k: 1 } : { t: now }; // k = 뉴스 없을 때 시장 맥락 한 줄 // 간밤 미장이 근거면 기사 링크 없이 한 줄만
   }
@@ -640,6 +645,7 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"issu
     groups.push({ name, w, stocks: st });
   }
   { const t = tidyGroups(groups, { W, cache, flow: flow.map((f) => f.theme) }); if (t.cut.length) console.log(`묶음 다듬기: ${t.cut.join(" / ")}`); groups.splice(0, groups.length, ...t.groups); }
+  for (const g of groups) { const lb = lineBad(g.w, day); if (lb) { console.log(`${g.name} 묶음 이유 버림(${lb}): ${g.w}`); g.w = ""; } }
   if (!groups.length) console.log("그날 재료 묶음: 결과 없음 — 엔진 결과 유지");
   else console.log(`그날 재료 묶음: ${groups.map((g) => `${g.name}(${g.stocks.length}) ${g.w}`).join(" / ")}`);
   // 묶음 다음 카드 검사(12-15): 묶음 결과로 화면 카드를 다시 만들고, 카드마다 종목의 오늘 재료가 카드 재료와 맞는지 Claude가 한 번 더 봄
@@ -802,9 +808,10 @@ async function audit() {
 - 다른 카드로 옮기는 건 확신이 있을 때만. 하지만 카드 재료와 이어지는 근거(why, mkt, 오늘 기사)가 약한 종목은 망설이지 말고 개별이슈로 빼(to=null). 모든 종목을 카드에 넣을 필요 없다(12-15 사용자 "모든 걸 다 반영할 수는 없어. 개별이슈로 뺄 거는 빼. 니가 시장 보고").
 to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목과 같은 재료로 오른 종목이 둘 이상 보이면 시장이 부르는 짧은 테마 이름. r은 고친 이유 15자 안팎(네 말로, 가운뎃점 금지).
 4. why가 그 종목 이야기가 아닌 남의 기사(다른 회사 공시나 기사, 여러 종목 시황 모음, ETF 동향 기사 등)면 bad에 그 종목 이름(예: 레인보우로보틱스 why가 "에스피지 현금배당 결정" 기사). 같은 재료로 같이 움직인 걸 분명히 말하는 다른 종목 [특징주]는 남의 기사가 아님.
-5. 카드 재료 줄(w)이 지금 그 카드 대장들(대금 크고 많이 오른 종목)의 why와 다른 재료를 말하거나 비어 있으면 cardw에 고친 줄. 대장들 why와 news에서 확인되는 공통 재료로 30자 안팎, 네 말로, 종목 이름·종목 하나의 계약 금액 쓰지 말 것, 가운뎃점 금지. 근거가 없으면 w는 ""(빈 줄이 틀린 줄보다 낫다). 지금 줄이 맞으면 적지 마.
+5. 카드 재료 줄(w)이 지금 그 카드 대장들(대금 크고 많이 오른 종목)의 why와 다른 재료를 말하거나 비어 있으면 cardw에 고친 줄. 대장들 why와 news에서 확인되는 공통 재료로 30자 안팎, 네 말로, 종목 이름·종목 하나의 계약 금액 쓰지 말 것, 가운뎃점 금지. 근거가 없으면 w는 ""(빈 줄이 틀린 줄보다 낫다). 지금 줄이 맞으면 적지 마. day가 오늘 날짜다. 아직 안 열린 행사는 "앞두고"로 쓰고 "이후"라고 쓰지 마. 전망, 관측, 예상 기사는 "전망"을 빼고 일어난 일처럼 쓰지 마(12-30 "CES 이후 로봇 자금 대형주 이동" 오류).
 고칠 종목만, 최대 ${AUDIT_MAX}개. warn은 네가 고칠 수 없는 것만, 최대 3개(카드 재료 줄은 cardw로 직접 고쳐). 같은 재료로 오른 종목이 둘 이상 카드 없이 흩어져 있으면 warn 말고 fix로 그 종목들을 같은 새 테마 이름(to)으로 묶어 카드를 만들어(예: 자율주행 종목 여럿 → to "자율주행"). 종목 하나가 카드와 안 맞는 건 warn 말고 개별이슈로 빼.
 맞는 카드가 없어 solo(개별이슈)에 남은 종목은 정상이다(12-15 사용자 "개별이슈라고 해서 넣어버려"). 대금이 커도 같은 재료 카드가 없으면 개별이슈가 맞으니 warn에 쓰지 마.
+news에만 있고 cards, solo에 없는 종목은 덜 올랐거나 대금이 작아서 빠진 것이다. 시세 자료가 없다고 warn에 쓰지 마.
 같은 테마 종목이 같이 오르면 재료 기사가 없어도 그 카드에 둬(12-24 사용자 "무조건 재료 있을 필요 없으니까 테마나 잘 묶어"). 혼자 움직이고 재료가 애매한 종목은 억지로 카드에 넣지 말고 개별이슈(to=null)로(12-24 사용자 "재료 애매하거나 개별이슈는 개별이슈로").
 같이 움직이는 카드에 있는 종목을 그 회사 기사 하나(공장 선정, 인사, 신사업 협력 등)로 다른 카드로 옮기지 마. 여러 종목을 같은 재료로 묶어 부르는 기사가 있을 때만 옮겨(12-24 HL만도, 현대오토에버, 대우건설).
 우주주가 같이 오르는 날 우주항공 카드에 있는 아주IB투자, 미래에셋벤처투자는 그대로 둬(12-24 사용자 "우주애들 움직이면 우주로 묶어").
@@ -879,9 +886,12 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
     if (!c || typeof o.w !== "string") continue;
     let w = o.w.replace(/·/g, ", ").trim().slice(0, 50);
     if (allN.some((n) => w.includes(n)) || /\d[\d,]*억.{0,12}(계약|수주|공급)|약함|없음|불분명/.test(w)) w = "";
+    // 12-30: 틀린 줄이면 버림. 지금 떠 있는 줄도 틀렸으면 빈 줄로
+    const lb = lineBad(w, day, [tc[c.th]?.w, tc[c.th]?.title, ...c.stocks.map((x) => x.why)]);
+    if (lb) { console.log(`${c.th} 재료 줄 버림(${lb}): ${w}`); w = lineBad(c.w, day) ? "" : c.w; }
     if (w === c.w || (!w && !c.w)) continue;
     if (!sonnet && G.auditW?.[c.th]?.by === "s") continue; // Sonnet 고침은 Haiku가 못 뒤집음
-    cw[c.th] = { w, t: now, by: sonnet ? "s" : "h" };
+    cw[c.th] = { w, t: now, by: sonnet ? "s" : "h", m: c.stocks.slice(0, 3).map((x) => x.n) }; // m = 이 줄을 쓸 때 대장들(다른 카드로 옮겨 가면 radar.js가 이 줄을 안 씀)
     done.push(`${c.th} 재료 줄: ${c.w || "(빈 줄)"} → ${w || "(빈 줄)"}`);
   }
   const warn = (Array.isArray(res?.warn) ? res.warn : []).filter((x) => typeof x === "string" && x.trim()).slice(0, 3).map((x) => x.replace(/·/g, ", ").trim().slice(0, 80));
