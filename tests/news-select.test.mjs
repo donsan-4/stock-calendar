@@ -157,6 +157,13 @@ describe("tgnews.liveMarket 🚨 시장 알림", () => {
   test("해외 지수는 2%부터", () => assert.equal(T.liveMarket("나스닥 2.1% 급락", day), true));
   test("코인 5%↑", () => { assert.equal(T.liveMarket("비트코인 11% 급락", night), true); assert.equal(T.liveMarket("비트코인 4% 하락", night), false); });
   test("지수 선 붕괴·탈환은 장중에만", () => { assert.equal(T.liveMarket("코스피 4000선 붕괴", day), true); assert.equal(T.liveMarket("코스피 4000선 붕괴", night), false); });
+  test("국내 지수 소식은 밤, 새벽에 안 보냄(12-30 05:21 어제 장마감 기사)", () => {
+    const at = (s) => Date.parse(`${s}:00+09:00`), a = "코스피 5,200선 회복 마감…코스닥 3%대 급등";
+    for (const s of ["2026-12-30T05:21", "2026-12-29T22:00", "2026-12-30T08:30", "2027-01-02T11:00"]) assert.equal(T.liveMarket(a, at(s)), false);
+    assert.equal(T.liveMarket(a, at("2026-12-29T15:40")), true);
+    assert.equal(T.liveMarket("코스피200 야간선물 3.4% 급락", at("2026-12-30T05:21")), true);
+    assert.equal(T.liveMarket("나스닥 3.1% 급락", at("2026-12-30T05:21")), true);
+  });
   test("환율 급등", () => assert.equal(T.liveMarket("원·달러 환율 1,500원 돌파", night), true));
   for (const t of ["코스피 3% 급락 이유는?", "[마감시황] 코스피 3.5% 급락", "코스피 3% 급락 전망", "공모주 상장 첫날 30% 급등"]) test(`거름: ${t}`, () => assert.equal(T.liveMarket(t, day), false));
 });
