@@ -158,7 +158,7 @@
     // 시각은 하나만(12-11 사용자 "7시인지 19분 전인지 헷갈린다"): 쓴 시각을 분까지, 지난 시간대를 채운 글(bf)은 다룬 시간대 'N시대'
     // 12-12 사용자 "오전 오후 모르겠다, 그냥 17시 이런 식으로" → 브리핑 시각도 24시간제
     const hr = (x) => { const d = new Date((x.bf ? x.at - 36e5 : x.tm) + 9 * 36e5), h = d.getUTCHours(); return x.bf ? `${h}시대` : `${String(h).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
-    const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*\*/g, "");
     let last = "";
     return FL.map((x) => {
       const d = kDay(x.tm), sep = d !== last ? `<div class="fl-day">${d === kDay(now) ? "오늘 " : ""}${dLb(d)}</div>` : "";
@@ -212,7 +212,7 @@
     const seg = judged ? `<span class="usn-seg" role="group" aria-label="기사 순서">${[["imp", "중요순"], ["new", "최신순"]].map(([k, l]) => `<button type="button" data-ns="${k}" aria-pressed="${newsSort === k}">${l}</button>`).join("")}</span>` : N?.at ? `${kHm(N.at)} 기준` : "";
     // 12-10 사용자 "번역 위에 돈산's Summary로 요약 보라고, 사람들 시간 아끼게": market.json usnsum(Claude가 점수 높은 기사 제목만 보고 3줄)
     const SM = null; // 12-11 사용자 "돈산's Summary 빼자"(시간대별 브리핑과 겹침)
-    const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*\*/g, "");
     const sum = SM ? `<section class="usn-box usb un-sum">${head("돈산's Summary", `${kHm(SM.at)} 정리`)}<ol class="usb-l">${SM.lines.map((x) => `<li>${md(x)}</li>`).join("")}</ol><p class="usn-note usn-after">중요 기사 ${SM.n}개 제목을 자동으로 묶은 요약이에요. 참고용이며 투자 권유가 아닙니다.</p></section>` : "";
     return `${sum}<section class="macro usn-box">${head(EN ? "해외 주요뉴스" : "밤사이 미장 뉴스", seg)}${chips}${kChips}<div class="un-list">${list || `<p class="usn-empty">${L.length ? "이 칸엔 기사가 없어요." : "해외 기사를 모으는 중이에요. 5분마다 채워져요."}</p>`}</div><p class="usn-note">${note}</p></section>`;
   }

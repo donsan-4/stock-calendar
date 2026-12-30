@@ -283,8 +283,9 @@ export const TREE = [
         return h < 30 ? { lv: "ok", v: `${ago(j.at, c.now)} 실행` } : { lv: "warn", v: `${ago(j.at, c.now)} 실행(하루 넘음)`, fix: "Actions → 통합·성능 테스트 Run workflow", u: `${ACT}/perf.yml` };
       } },
       { id: "t-integ", name: "화면 시나리오 다 통과하는지", run: async (c) => {
-        const p = (await perfData(c))?.perf;
-        if (!p) return { lv: "off", v: "결과 없음" };
+        const d = await perfData(c), p = d?.perf;
+        // 시험이 중간에 멈추면 perf 가 비어 올라옴. 전엔 '꺼짐'으로만 떠서 사흘(12-28~30) 모름
+        if (!p) return d ? { lv: "bad", v: "시험이 중간에 멈춤(화면이 안 눌리거나 안 뜸)", fix: "실행 기록에서 멈춘 곳 확인", u: d.run ? `https://github.com/${REPO}/actions/runs/${d.run}` : `${ACT}/perf.yml` } : { lv: "off", v: "결과 없음" };
         const bad = (p.results || []).filter((r) => !r.ok);
         const u = (await perfData(c)).run ? `https://github.com/${REPO}/actions/runs/${(await perfData(c)).run}` : `${ACT}/perf.yml`;
         return !bad.length ? { lv: "ok", v: `${(p.results || []).length}개 시나리오 통과` } : { lv: "bad", v: `실패: ${bad.map((r) => r.name + (r.checks || []).filter((x) => !x.ok).map((x) => `(${x.name})`).join("")).join(", ").slice(0, 160)}`, fix: "실행 기록에서 실패한 시나리오 확인", u };
