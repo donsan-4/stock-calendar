@@ -492,6 +492,7 @@ export function tidyGroups(groups, { W, cache = {}, flow = [] } = {}) {
       //  (12-23 제이에스링크 "북미 휴머노이드 로봇용 영구자석 100억 공급" → 로봇에 묶임. 사용자 "영구자석이 뭔데 임마": 영구자석은 희토류, 그날 이슈도 희토류였음)
       const own = !!nw?.title && (!nw.th || rel(nw.th, g.name)) && !DEAL_T.test(nw.title);
       if (own) return true;
+      if (W?.SECTOR_WITH?.[n] && rel(W.SECTOR_WITH[n], g.name)) return true; // 우주가 움직이면 우주로 가는 종목(아주IB투자 등)은 정한 테마(창투사)로 되돌리지 않음(12-30 다시 묶다가 찾음)
       if (fx && !rel(fx, g.name) && alive.some((a) => rel(a, fx))) { cut.push(`${n}(정한 테마 ${fx}, 묶음 ${g.name})`); move.push([n, fx]); return false; }
       return true;
     });
