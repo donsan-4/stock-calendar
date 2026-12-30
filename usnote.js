@@ -254,7 +254,7 @@
     const amt = (m) => { if (!fx) return m >= 1000 ? `$${(m / 1000).toFixed(1)}B` : `$${m}M`; const eok = (m * 1e6 * fx) / 1e8; return eok >= 10000 ? `${(eok / 10000).toFixed(1)}조` : `${Math.round(eok).toLocaleString("en-US")}억`; };
     // 12-25 사용자 "유료전환 이후에도 유지 가능한 화면으로": 장중 전체 대금은 유료로 열면 못 보여 줘서 늘 마감 자료로
     const by = {};
-    for (const [s, n, k, pct, dv] of U.mv || []) (by[k] ||= { k, dv: 0, st: [] }).dv += dv, by[k].st.push({ s, n, pct, dv });
+    for (const [s, n, k0, pct, dv] of U.mv || []) { const k = US_FIX[s] || k0; (by[k] ||= { k, dv: 0, st: [] }).dv += dv, by[k].st.push({ s, n, pct, dv }); }
     const grp = Object.values(by).sort((a, b) => b.dv - a.dv).slice(0, 8);
     // 12-10 사용자 "업종 3개만 보이고 접기"
     const cards = grp.filter((_, i) => mvOpen || i < 3).map((g, i) => `<div class="um-card"><div class="um-h"><b>${i + 1}. ${esc(g.k)}</b><span>${g.st.length}종목 <b>${amt(g.dv)}</b></span></div><div class="um-st">${g.st.slice(0, 5).map((x) => `<a href="https://finance.yahoo.com/quote/${encodeURIComponent(x.s)}" target="_blank" rel="noopener" data-goatcounter-click="out-usn-mv" data-usd="${esc(x.s)}" data-usn="${esc(x.n)}"><b>${esc(x.s)}</b> <i class="${cls(x.pct)}">${sg(x.pct)}</i></a>`).join("")}</div></div>`).join("");
@@ -283,7 +283,9 @@
     // 12-10: 색은 조회순위 20 + 등락률 순위를 합쳐 많은 섹터부터(조회순위에만 있는 섹터도 색·범례가 생기게)
     const vcn = new Map();
     for (const r of (VIEW?.rows || []).slice(0, 20)) { const k = indOf[r[1]]; if (k) vcn.set(k, (vcn.get(k) || 0) + 1); }
-    const keys = [...new Set([...vcn.keys(), ...cnt.keys()])].sort((a, b) => (vcn.get(b) || 0) - (vcn.get(a) || 0) || (cnt.get(b) || 0) - (cnt.get(a) || 0)); // 조회순위에 많은 섹터 먼저, 그다음 등락률
+    // 12-31: 조회순위에 하나뿐인 섹터가 색을 다 가져가 등락률 순위 9종목(클라우드)이 막대에서 빠지던 것 → 어느 쪽이든 3종목 이상이면 먼저
+    const big = (k) => +(Math.max(vcn.get(k) || 0, cnt.get(k) || 0) >= 3);
+    const keys = [...new Set([...vcn.keys(), ...cnt.keys()])].sort((a, b) => big(b) - big(a) || (vcn.get(b) || 0) - (vcn.get(a) || 0) || (cnt.get(b) || 0) - (cnt.get(a) || 0)); // 조회순위에 많은 섹터 먼저, 그다음 등락률
     SC = new Map(keys.slice(0, US_COLORS.length).map((k, i) => [k, US_COLORS[i]]));
     IND = indOf;
     const etcN = gn.length - order.filter(([k]) => SC.has(k)).reduce((a, [, n]) => a + n, 0);
@@ -447,7 +449,28 @@
   let etfG = "ix", etfMore = false;
   const ETF_KO = { SPY: "S&P500", VOO: "S&P500", QQQ: "나스닥100", QQQM: "나스닥100", SCHD: "미국 배당", SOXX: "반도체", TQQQ: "나스닥100 3배", JEPI: "월배당 커버드콜", TLT: "미국채 20년+" }; // 옛 자료는 n이 숫자(적립 횟수)로 덮여 있음
   // 미장 테마 정정(국장 SECTOR_FIX와 같은 자리): 티커 → 섹터. 업종 표보다 먼저
-  const US_FIX = { LAES: "보안", IONQ: "양자", RGTI: "양자", QBTS: "양자", QUBT: "양자", SPCX: "우주항공", RKLB: "우주항공", ASTS: "우주항공", ANT: "AI소프트웨어", SNDK: "반도체" };
+  // 12-31 사용자 "다 소프트인게 이상한데", "이정돈좀 심하자나": 나스닥 업종은 보안, 클라우드, 양자, 네트워크 장비를 전부 소프트웨어로 묶고 팔로알토는 하드웨어로 둠
+  //  → 회사 본업으로 나눔. tools/usmarket.mjs US_FIX와 똑같이 유지(tests/us-parse.test.mjs가 비교)
+  const US_FIX = Object.fromEntries(Object.entries({
+    보안: "LAES S OKTA CRWD ZS PANW FTNT CHKP TENB QLYS RPD SAIL NTSK RBRK VRNS GEN AKAM CYCU RDWR TLS OSPN",
+    클라우드: "NET FSLY DDOG DT SNOW MDB ESTC AVPT CVLT NTNX DOCN CRWV NBIS APLD BRUN SHAZ",
+    양자: "IONQ RGTI QBTS QUBT QNT QXL",
+    우주항공: "SPCX RKLB ASTS",
+    AI소프트웨어: "ANT",
+    반도체: "SNDK QCOM KLAC TER CAMT",
+    "컴퓨터·하드웨어": "HPE NTAP P STX WDC QMCO",
+    통신장비: "CSCO ANET EXTR FFIV ATEN COHR",
+    통신: "VZ T TMUS LUMN",
+    "인터넷 플랫폼": "GOOG GOOGL META SNAP RDDT PINS MTCH BILI",
+    "미디어·엔터": "NFLX",
+    항공사: "UAL DAL AAL LUV ALK JBLU",
+    "항공우주·방산": "GE",
+    "전력·유틸리티": "GEV",
+    의료기기: "ABT",
+    금융서비스: "V MA PYPL FISV FIS FOUR",
+    "유통·패션": "AMZN BABA PDD MELI GME BBY",
+    코인: "MSTR",
+  }).flatMap(([k, v]) => v.split(" ").map((s) => [s, k])));
   const ETF_IND = [[/반도체|SOX|SMH/i, "반도체"], [/QQQ|나스닥|S&P|SPX|다우|러셀|NDX|500/i, "지수"], [/비트코인|이더리움|BTC|ETH|코인|가상/i, "코인"], [/채권|국채|TLT|TMF/i, "채권"], [/골드|실버|금 |원유|천연가스/, "원자재"], [/바이오|헬스/, "바이오"], [/금융|은행|FAS/, "금융"], [/에너지|ERX/, "에너지"]];
   const ETF_TK = { SOXL: "반도체", SOXS: "반도체", SOXX: "반도체", SMH: "반도체", USD: "반도체", SSG: "반도체", QQQ: "지수", QQQM: "지수", TQQQ: "지수", SQQQ: "지수", SPY: "지수", VOO: "지수", IVV: "지수", UPRO: "지수", SPXL: "지수", SPXS: "지수", SPXU: "지수", SDS: "지수", SSO: "지수", QLD: "지수", PSQ: "지수", DIA: "지수", IWM: "지수", TNA: "지수", TZA: "지수", TLT: "채권", TMF: "채권", GLD: "원자재", SLV: "원자재", USO: "원자재" };
   const etfInd = (tk, nm) => { if (ETF_TK[tk]) return ETF_TK[tk]; if (!/ETF|ETN/i.test(nm || "")) return ""; const t = String(nm).replace(/\s*(디렉시온|프로셰어즈|인베스코|SPDR|아이셰어즈|뱅가드)\s*/g, " "); for (const [re, k] of ETF_IND) if (re.test(t)) return k; return "ETF"; };
