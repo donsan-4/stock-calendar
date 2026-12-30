@@ -665,6 +665,7 @@ async function groupTest() {
     const src = await ghRead(`intraday/kis-${d}.json`), cache = (await ghRead(`intraday/radar-news-${d}.json`)) || {};
     if (!src) { console.log(`${d} 자료 없음`); if (save) process.exitCode = 1; continue; }
     if (OWN) for (const [n, v] of Object.entries(cache)) if (v.is || strayParent(n, v)) delete cache[n]; // 인포스탁도 남의 자료
+    if (OWN) for (const sn of src.snaps || []) delete sn.co; // 같이 오르는 테마(co)는 테마사전에서 나오고, 사전의 갈래와 날 수가 하승훈, 레드니케 기록 바탕이라 뺌(12-30). 전 종목 시세(w)는 그대로 씀
     const res = await groupJudge(d, "15:30", src, cache, true);
     if (!res) { if (save) process.exitCode = 1; continue; } // AI 답이 없으면 기록하지 않음(다음 회차에 다시)
     if (!OWN) continue;
