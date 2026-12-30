@@ -1,8 +1,8 @@
 // 미장노트 규칙(usmarket·usbrief·usflash) · 파서(infostock·newsdates·newsrecall) · 레이더 뉴스(radarnews) · 신연확 점수(strength.js)
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { loadWin } from "./_helpers.mjs";
-import { inUsSession, indKo, pickStocks, pickMovers, pickGainers, levShare, etfStats, PICK } from "../tools/usmarket.mjs";
+import { loadWin, pickFns } from "./_helpers.mjs";
+import { inUsSession, indKo, US_FIX, pickStocks, pickMovers, pickGainers, levShare, etfStats, PICK } from "../tools/usmarket.mjs";
 import { usMode, TITLE } from "../tools/usbrief.mjs";
 import { isMacro, simTitle, coveredBy, dedupeList } from "../tools/usflash.mjs";
 import { htmlText, parseRss, pickToday, parseRadar } from "../tools/infostock.mjs";
@@ -35,6 +35,15 @@ describe("미국 정규장 시간(서머타임 자동)", () => {
 describe("indKo 업종 한글", () => {
   test("industry 우선", () => { assert.equal(indKo("X", "Semiconductors", "Technology"), "반도체"); assert.equal(indKo("X", "Biotechnology: Biological Products", ""), "바이오"); });
   test("industry 모르면 sector", () => assert.equal(indKo("X", "Something odd", "Energy"), "에너지"));
+  // 12-31 사용자 "다 소프트인게 이상한데"
+  test("사람 정정이 나스닥 업종보다 먼저, 화면(usnote.js)과 같은 표", () => {
+    const SW = "Computer Software: Prepackaged Software";
+    for (const s of ["S", "OKTA", "CRWD"]) assert.equal(indKo(s, SW, "Technology"), "보안");
+    assert.equal(indKo("PANW", "Computer peripheral equipment", "Technology"), "보안");
+    assert.equal(indKo("NOW", SW, "Technology"), "소프트웨어");
+    assert.equal(indKo("X", "Computer Communications Equipment", "Technology"), "통신장비");
+    assert.deepEqual(pickFns("usnote.js", ["US_FIX"]).US_FIX, US_FIX);
+  });
   test("둘 다 모르면 빈 문자열", () => { assert.equal(indKo("X", "", ""), ""); assert.equal(indKo("X"), ""); });
 });
 
