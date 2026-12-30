@@ -100,6 +100,8 @@ window.SECTOR_TODAY = {
 // 그날 사용자가 정한 카드 재료 줄(날짜 → 테마 → {w, link}) — 자동 점검·공통 재료보다 먼저, 종목 이름이 들어가도 그대로
 window.SECTOR_TODAY_W = {
   // 12-29 08:29 희토류 카드에 전날 애프터 기사(전선주 LS에코에너지 20%대 강세 홀로…, 06:10)가 붙음 → 오늘 재료로
+  // 12-30: 자동 점검이 "CES 뒤 돈이 대형주로 갈 전망"이라는 기사를 "CES 이후 이동"으로 줄여 적음(CES 2027은 1월, 아직 안 열림)
+  "2026-12-30": { 로봇: { w: "내년 1월 CES 앞둔 휴머노이드 공개 기대", link: "https://www.etoday.co.kr/news/view/2666671" } },
   "2026-12-29": { "태양광/신재생": { w: "정부 재생에너지 6.8GW 조기 접속, 변전소 113곳 구축 발표에 中 공급과잉 억제 기대까지 태양광주 강세", link: "https://www.ajunews.com/view/20261229120144349" }, "2차전지": { w: "中 배터리 생산능력 조절 기대감에 2차전지주 강세", link: "https://news.google.com/rss/articles/CBMic0FVX3lxTE55OWJ3a1h4Ql83eFRUYzlkS054NFZaTllYeHRNTDZjSkJkeEdxR0ZUS0ZGVzNSVFRqR3FnTjEzVHN0ZDFRek8tbXNBbDI5YmxjWjZxU2VmNEJtLWRSS0VvNy1SdnJFc2JGM2dvaXc3WDVGcHc?oc=5" }, "희토류/광물": { w: "美 대중 반도체 수출통제 발효에 中 희토류 보복 우려, 희토류주 강세", link: "https://biz.sbs.co.kr/article_hub/20000355478?division=NAVER" } },
   // 12-28 사용자 "트럼프 발언이슈자나": 새벽 트럼프 발언(서명 안 하고 발효는 허용). 中 희토류 보복은 아직 발표 전이라 우려로만 씀(기사 본문 확인)
   //  12-28 10:19 사용자 "데스틴파워 다비오 제논 이 신규주애들이 강세니까 그거 같이 하나로 묶어", "상장을 바로한건아니니까 신규주 라고 하던지": 셋을 신규주 한 카드로(제논은 위 AI·소프트웨어 지정보다 이게 나중)
