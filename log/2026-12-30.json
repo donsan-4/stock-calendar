@@ -1579,7 +1579,7 @@
      },
      "label": null,
      "reaction": null,
-     "manual": true
+     "manual": false
     },
     {
      "rank": 2,
@@ -3805,7 +3805,7 @@
      },
      "label": null,
      "reaction": null,
-     "manual": true
+     "manual": false
     },
     {
      "rank": 2,
@@ -70635,13 +70635,13 @@
   }
  ],
  "manual": {
-  "count": 42,
-  "matchedCandidates": 8,
+  "count": 49,
+  "matchedCandidates": 6,
   "candidates": 90,
-  "inLive": 42,
-  "inShown": 10,
+  "inLive": 46,
+  "inShown": 11,
   "inShownEvent": 15,
-  "checkedAt": "2026-12-29T22:56:23.121Z"
+  "checkedAt": "2026-12-30T22:14:20.005Z"
  },
  "tgSent": "2026-12-30T07:56",
  "tgPicked": [
