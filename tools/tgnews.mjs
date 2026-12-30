@@ -704,6 +704,9 @@ const MKT_COIN = /(비트코인|이더리움|가상자산|암호화폐)[^…]{0,
 const MKT_POLICY = /(증안펀드|증시안정).{0,12}(투입|가동|집행|출동)|공매도 (전면 )?(금지|재개)|거래 ?중단|매매 ?정지/;
 export function liveMarket(t, now = Date.now()) {
   if (JUNK.test(t) || /\?|칼럼|기고|사설|인터뷰|ETF|펀드 수익|입성|상장 ?첫 ?날|상장 ?첫 ?거래|공모가|새내기|공모주|\[마감시황\]|\[[^\]]*식후\]/.test(t)) return false;
+  // 국내 지수 소식은 평일 09:00~16:00(마감 직후까지)만: 12-30 05:21 어제 장마감 기사 '코스피 5,200선 회복 마감…코스닥 3%대 급등'이 나감(사용자 "쓸데없이나간거라 좀 그래"). 야간선물은 밤에도 새 소식
+  const k = new Date(now + 9 * 3600e3), hm = k.getUTCHours() * 100 + k.getUTCMinutes(), dow = k.getUTCDay();
+  if (/코스피|코스닥/.test(t) && !/야간/.test(t) && (hm < 900 || hm > 1600 || dow === 0 || dow === 6) && !MKT_FX.test(t) && !MKT_POLICY.test(t) && !MKT_COIN.test(t)) return false;
   // 사이드카·서킷은 '발동' 낱말이 없어도('코스피·코스닥 시장 매도 사이드카…') 잡음 — 2026-12-04 15:02 놓침
   if (MKT_HALT.test(t) && /발동|해제|\[속보\]|매도 ?사이드카|매수 ?사이드카|서킷 ?브레이커/.test(t)) return true;
   if (IMP_SPEC.test(t) || /전망|분석|진단|왜|이유|랠리|까지|에도|미지수|분수령|신중론|함구령|약정|모은|시도|\[[^\]]*\]/.test(t)) return false;
@@ -713,7 +716,6 @@ export function liveMarket(t, now = Date.now()) {
   const cm = t.match(MKT_COIN);
   if (cm && +cm[2] >= 5) return true;
   // 지수 '선 탈환·붕괴'는 장중(09~15:30)에만 — 장 끝난 뒤 기사는 지난 소식(2026-12-04 00:12 '코스피 5500선 탈환')
-  const k = new Date(now + 9 * 3600e3), hm = k.getUTCHours() * 100 + k.getUTCMinutes();
   return (MKT_LVL.test(t) && hm >= 900 && hm <= 1530) || MKT_FX.test(t) || MKT_POLICY.test(t);
 }
 // 같은 사건은 시간이 아니라 '새 사실'로 거름(2026-12-04 사용자: '하나만 내면 되지' + '시간으로 락을 걸면 속보가 반영이 안 되잖아')
