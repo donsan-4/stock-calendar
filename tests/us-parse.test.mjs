@@ -306,6 +306,7 @@ describe("기사 이름이 다른 종목, 사람이 정한 테마 지키기", ()
     // 같은 갈래, 정한 테마가 오늘 조용한 날은 그날 묶음을 따름
     assert.deepEqual(tidyGroups([{ name: "반도체", w: "", stocks: ["대덕전자", "심텍"] }], { W, flow: ["반도체 소부장"] }).groups[0].stocks, ["대덕전자", "심텍"]);
     assert.deepEqual(tidyGroups([{ name: "우주항공", w: "", stocks: ["미래에셋벤처투자", "아주IB투자"] }], { W, flow: ["로봇"] }).groups[0].stocks, ["미래에셋벤처투자", "아주IB투자"]);
+    assert.deepEqual(tidyGroups([{ name: "우주항공", w: "", stocks: ["미래에셋벤처투자", "아주IB투자"] }], { W: { ...W, SECTOR_FIX: { 아주IB투자: "창투사", 미래에셋벤처투자: "창투사" }, SECTOR_WITH: { 아주IB투자: "우주항공", 미래에셋벤처투자: "우주항공" } }, flow: ["창투사"] }).groups[0].stocks, ["미래에셋벤처투자", "아주IB투자"]); // 창투사도 살아 있는 날(12-30)
   });
   test("기사 테마가 다른 종목과 공통 재료 없는 묶음은 빠짐", () => {
     const rows = undefined;

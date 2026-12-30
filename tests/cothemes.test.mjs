@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadWin, read } from "./_helpers.mjs";
-import { coMove, dictGroups, wideRows } from "../tools/cothemes.mjs";
+import { coMove, dictGroups, ownGroups, wideRows } from "../tools/cothemes.mjs";
 
 const SRC = `window.THEME_DICT=[{n:"신재생에너지",b:[["태양광",["가솔루션*","나홀딩스*=폴리실리콘","다이엔지","라루"]]]},{n:"우주항공",b:[["공급",["나홀딩스=공급","마","바","사","아"]]]}];window.THEME_DAYS={"신재생에너지":{"나홀딩스":[12,"2026-12-01"]}};`;
 const list = ["가솔루션", "나홀딩스", "다이엔지", "라루", "마", "바", "사", "아", "자", "차"].map((name, i) => ({ code: String(i).padStart(6, "0"), name }));
@@ -64,4 +64,11 @@ test("앞에서 옮긴 종목이 다음 번에 옛 테마로 되돌아가지 않
   const w = { Radar: W.Radar, SECTOR_MAP: { 원전: ["나홀딩스", "마"], 신재생에너지: ["나홀딩스"] } }, sn = (t) => ({ t, s: [["000100", "큰종목", 0.5, 9000], ["000004", "마", 9, 2500], ["000003", "라루", 9, 2500], ["000000", "가솔루션", 7.7, 434], ["000001", "나홀딩스", 6.5, 420]], w: SN.w, co: CO });
   const ts = ["11:20", "11:21", "11:22", "11:23"].map(sn);
   for (let i = 1; i <= 4; i++) assert.ok(card(W.Radar.build({ date: D, snaps: ts.slice(0, i) }, w, {}), "태양광/신재생").includes("나홀딩스"), ts[i - 1].t);
+});
+
+test("남의 자료 없이 셀 때는 우리 근거가 있는 종목만, *는 우리 기록 두 날이나 사용자 지정", () => {
+  const W = { Radar: loadWin("radar.js").Radar, THEME_HIST: { 가솔루션: ["태양광"], 다이엔지: "신재생에너지" }, SECTOR_MAP: {}, SECTOR_FIX: { 라루: "태양광/신재생" }, THEME_OWN: { 가솔루션: [["261228", "태양광/신재생"], ["261229", "태양광/신재생"], ["261230", "태양광/신재생"]], 나홀딩스: [["261230", "태양광/신재생", 1]] } };
+  const g = ownGroups(G, list, W, "2026-12-30");
+  assert.deepEqual(g.map((x) => x.th), ["신재생에너지"]);
+  assert.deepEqual(g[0].m.map((x) => [x.code, x.star, x.days]), [["000000", true, 2], ["000002", false, 0], ["000003", true, 0]]);
 });

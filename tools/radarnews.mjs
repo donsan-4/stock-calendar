@@ -497,6 +497,7 @@ export function tidyGroups(groups, { W, cache = {}, flow = [] } = {}) {
       //  (12-23 제이에스링크 "북미 휴머노이드 로봇용 영구자석 100억 공급" → 로봇에 묶임. 사용자 "영구자석이 뭔데 임마": 영구자석은 희토류, 그날 이슈도 희토류였음)
       const own = !!nw?.title && (!nw.th || rel(nw.th, g.name)) && !DEAL_T.test(nw.title);
       if (own) return true;
+      if (W?.SECTOR_WITH?.[n] && rel(W.SECTOR_WITH[n], g.name)) return true; // 우주가 움직이면 우주로 가는 종목(아주IB투자 등)은 정한 테마(창투사)로 되돌리지 않음(12-30 다시 묶다가 찾음)
       if (fx && !rel(fx, g.name) && alive.some((a) => rel(a, fx))) { cut.push(`${n}(정한 테마 ${fx}, 묶음 ${g.name})`); move.push([n, fx]); return false; }
       return true;
     });
@@ -626,7 +627,7 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"issu
     try { for (const it of await news(q)) if (it.pub.slice(0, 16) >= from && !policy.some((p) => p.link === it.link)) policy.push(it); } catch (e) { console.log(`정책 기사 실패(${q}): ${e.message}`); }
     await sleep(250);
   }
-  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, story, flow, us, policy: policy.slice(0, 30).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), examples: userExamples(W, day), themeNews: Object.fromEntries(Object.entries((await ghRead(`intraday/radar-theme-${day}.json`)) || {}).filter(([, v]) => v.w).map(([k, v]) => [k, v.w])), infostock: IS_HINT, news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), stocks: stocks.sort((a, b) => b.amt - a.amt).slice(0, 70) }), 8000); // 12-14: 3,000토큰에서 JSON이 잘려 실패
+  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, story, flow, us, policy: policy.slice(0, 30).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), examples: userExamples(W, day), themeNews: Object.fromEntries(Object.entries((await ghRead(`intraday/radar-theme-${day}.json`)) || {}).filter(([, v]) => v.w).map(([k, v]) => [k, v.w])), infostock: IS_HINT, news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), stocks: stocks.sort((a, b) => b.amt - a.amt).slice(0, 70) }), 16000); // 12-14: 3,000토큰에서 JSON이 잘려 실패 12-30: 8,000에서도 잘린 날이 있어 늘림
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   if (GROUP && !res) return; // 답이 없으면 시험, 기록 모두 건너뜀
@@ -671,6 +672,7 @@ async function groupTest() {
     const src = await ghRead(`intraday/kis-${d}.json`), cache = (await ghRead(`intraday/radar-news-${d}.json`)) || {};
     if (!src) { console.log(`${d} 자료 없음`); if (save) process.exitCode = 1; continue; }
     if (OWN) for (const [n, v] of Object.entries(cache)) if (v.is || strayParent(n, v)) delete cache[n]; // 인포스탁도 남의 자료
+    if (OWN) for (const sn of src.snaps || []) { if (sn.co2) sn.co = sn.co2; else delete sn.co; } // 우리 근거로 센 것(co2)이 있으면 그걸로. 같이 오르는 테마(co)는 테마사전에서 나오고, 사전의 갈래와 날 수가 하승훈, 레드니케 기록 바탕이라 뺌(12-30). 전 종목 시세(w)는 그대로 씀
     const res = await groupJudge(d, "15:30", src, cache, true);
     if (!res) { if (save) process.exitCode = 1; continue; } // AI 답이 없으면 기록하지 않음(다음 회차에 다시)
     if (!OWN) continue;
@@ -726,7 +728,7 @@ async function cardCheck(day, now, src, cache, W, groups, led, dry) {
 out에는 빼거나 옮길 종목만 넣어(그대로 둘 종목은 적지 마). 설명 없이 JSON만: {"out":[{"n":"종목","to":"카드 이름"|null}]}`;
   // 12-15 첫 실행: 1,500토큰에서 JSON이 잘려 '뺄 종목 없음'으로 끝남 → 여유 있게
   if (process.env.RADAR_DEBUG) console.log(JSON.stringify(cards, null, 0));
-  const res = await askJson("레이더 카드 검사", sys, JSON.stringify({ day, now, cards: cards.filter((c) => c.stocks.length), news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`) }), 4000);
+  const res = await askJson("레이더 카드 검사", sys, JSON.stringify({ day, now, cards: cards.filter((c) => c.stocks.length), news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`) }), 4000); // 12-30: 종목 많은 날엔 답이 잘려 버려짐(이날 37번 중 11번). 늘려서 사흘 치를 다시 돌리니 맞는 수가 늘지 않아(에코프로를 반도체로 옮기는 등) 그대로 둠
   led.calls++;
   if (!dry) await ghWrite(`intraday/radar-ai-${day}.json`, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   const names = new Set(cards.flatMap((c) => c.stocks.map((x) => x.n))), ths = new Set(cards.filter((c) => c.stocks.length >= 2).map((c) => c.th)), out = {};
