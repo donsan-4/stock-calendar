@@ -21,15 +21,18 @@ async function getWeek(w) {
   return j;
 }
 
-function pick(rows) {
+// 01-01 사용자 "이거중요한데 왜우린없었지"(주간 신규 실업수당): 원본 중요도가 낮게 와도 꼭 넣고 중요(H)로 다룸
+const MUST = /^Unemployment Claims$/;
+export function pick(rows) {
   const out = [];
   for (const x of rows) {
-    if (x?.country !== "USD" || !/^(High|Medium)$/i.test(x.impact || "")) continue;
+    const must = MUST.test(String(x?.title || "").trim());
+    if (x?.country !== "USD" || !(must || /^(High|Medium)$/i.test(x.impact || ""))) continue;
     if (/Speaks|Holiday|Testifies/i.test(x.title || "")) continue; // 연설·휴장은 events.js가 맡음
     const t = Date.parse(x.date);
     if (!Number.isFinite(t)) continue;
     const e = etParts(t), allDay = /T00:00:00/.test(x.date) && !/Claims/.test(x.title);
-    out.push({ d: e.d, t: allDay ? null : e.hm, n: String(x.title).trim(), i: /High/i.test(x.impact) ? "H" : "M", a: clean(x.actual), f: clean(x.forecast), p: clean(x.previous) });
+    out.push({ d: e.d, t: allDay ? null : e.hm, n: String(x.title).trim(), i: must || /High/i.test(x.impact) ? "H" : "M", a: clean(x.actual), f: clean(x.forecast), p: clean(x.previous) });
   }
   return out;
 }
@@ -45,7 +48,10 @@ const FR = [["CPI m/m", "CPIAUCSL", "mm"], ["CPI y/y", "CPIAUCNS", "yy"], ["Core
   // 12-16 사용자 "앞으로도 잘 채워지게 해 주라": 일정에 자주 들어오는 중요 지표를 미리 넣어 둠(근원 PPI, 근원 소매판매처럼 빠지는 일 막기)
   ["Durable Goods Orders m/m", "DGORDER", "mm"], ["Core Durable Goods Orders m/m", "ADXTNO", "mm"], ["Industrial Production m/m", "INDPRO", "mm"], ["Import Prices m/m", "IR", "mm"],
   ["Housing Starts", "HOUST", "m"], ["Building Permits", "PERMIT", "m"], ["New Home Sales", "HSN1F", "kk"], ["Employment Cost Index q/q", "ECIALLCIV", "mm"],
-  ["Advance GDP q/q", "A191RL1Q225SBEA", "lv"], ["Prelim GDP q/q", "A191RL1Q225SBEA", "lv", "rev"], ["Final GDP q/q", "A191RL1Q225SBEA", "lv", "rev"]];
+  ["Advance GDP q/q", "A191RL1Q225SBEA", "lv"], ["Prelim GDP q/q", "A191RL1Q225SBEA", "lv", "rev"], ["Final GDP q/q", "A191RL1Q225SBEA", "lv", "rev"],
+  // 01-01 빈칸 점검: GDP 물가와 지역 연은 제조업(지수 그대로)
+  ["Advance GDP Price Index q/q", "A191RV1Q225SBEA", "lv"], ["Prelim GDP Price Index q/q", "A191RV1Q225SBEA", "lv", "rev"], ["Final GDP Price Index q/q", "A191RV1Q225SBEA", "lv", "rev"],
+  ["Philly Fed Manufacturing Index", "GACDFSA066MSFRBPHI", "ix"], ["Empire State Manufacturing Index", "GACDISA066MSFRBNY", "ix"]];
 async function asOf(id, d, key) {
   const u = `https://api.stlouisfed.org/fred/series/observations?series_id=${id}&api_key=${key}&file_type=json&realtime_start=${d}&realtime_end=${d}&sort_order=desc&limit=14`;
   const r = await fetch(u, { signal: AbortSignal.timeout(20000) });
@@ -101,7 +107,7 @@ export async function beaActual(d) {
   if (!r.ok) throw new Error(`BEA ${r.status}`);
   return parseBea(await r.text(), d);
 }
-async function fredActual(x, key) {
+export async function fredActual(x, key, at = Date.now()) {
   if (isBea(x.n)) try { const v = (await beaActual(x.d))?.[x.n]; if (v) { x.as = "bea"; return v; } } catch (e) { console.warn(`[美 지표] ${e.message}`); }
   const f = FR.find((r) => r[0] === x.n);
   if (!f) return null;
@@ -109,11 +115,21 @@ async function fredActual(x, key) {
   let now = null;
   if (BLS[f[1]]) try { const b = await blsObs(BLS[f[1]]); if (b.length && b[0][0] > (before[0]?.[0] || "")) { now = b; x.as = "bls"; } } catch (e) { console.warn(`[美 지표] ${e.message}`); }
   if (!now) now = await asOf(f[1], x.d, key);
-  if (!now.length || (now[0][0] === before[0]?.[0] && !(f[3] === "rev" && now[0][1] !== before[0]?.[1]))) return null; // 그날 새 값 아직 없음(잠정치, 확정치는 같은 분기 값이 바뀌면 새 값)
+  if (!now.length) return null;
+  if (now[0][0] === before[0]?.[0]) { // 같은 달·분기 값: 잠정치, 확정치만 새 값일 수 있음
+    if (f[3] !== "rev") return null;
+    // 값이 그대로면 '안 바뀜'인지 '아직 안 올라옴'인지 모름 → 발표 30분 뒤, 같은 보도자료의 명목 GDP(늘 조금씩 고쳐짐)가 바뀌어 있으면 그대로가 맞음(12-23 확정 GDP 4.3%가 빈칸이던 까닭)
+    if (now[0][1] === before[0][1]) {
+      if (at - etMs(x.d, x.t || "08:30") < 30 * 60e3) return null;
+      const g0 = await asOf("GDP", dayBefore(x.d), key), g1 = await asOf("GDP", x.d, key);
+      if (!g1.length || !g0.length || (g1[0][0] === g0[0][0] && g1[0][1] === g0[0][1])) return null;
+    }
+  }
   const v = now[0][1], dec = /PAYEMS|ICSA|JTSJOL/.test(f[1]) ? 0 : 1;
   if (f[2] === "mm") return now[1] ? `${((v / now[1][1] - 1) * 100).toFixed(1)}%` : null;
   if (f[2] === "yy") { const y = now.find((o) => o[0].slice(0, 4) === String(+now[0][0].slice(0, 4) - 1) && o[0].slice(5) === now[0][0].slice(5)); return y ? `${((v / y[1] - 1) * 100).toFixed(1)}%` : null; }
   if (f[2] === "lv") return `${v.toFixed(dec)}%`;
+  if (f[2] === "ix") return v.toFixed(1);
   if (f[2] === "dk") return now[1] ? `${Math.round(v - now[1][1])}K` : null;
   if (f[2] === "k") return `${Math.round(v / 1000)}K`;
   if (f[2] === "kk") return `${Math.round(v)}K`;
@@ -122,7 +138,7 @@ async function fredActual(x, key) {
 }
 // 재발 방지(12-16): 중요(H) 지표가 발표 뒤에도 실제 값이 비면 개인 텔레(AI 비용 알림 방)로 한 번 알림
 //  계산 목록(FR)에 없는 지표는 발표 30분 뒤, 목록에 있는데 못 받은 지표는 1시간 뒤. 항목에 al 표시해 다시 안 보냄
-const NO_ACT = /FOMC|Federal Funds|Speaks|Auction|UoM|ISM|ADP|PMI|Claims/; // FRED로 실제 값을 못 내는 지표(FOMC, 민간 조사)는 알림 X
+const NO_ACT = /FOMC|Federal Funds|Speaks|Auction|UoM|ISM|ADP|PMI/; // FRED로 실제 값을 못 내는 지표(FOMC, 민간 조사)는 알림 X
 async function tgAlert(text) {
   console.warn(`[美 지표] ${text}`);
   const tok = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.AI_ALERT_CHAT;
@@ -140,24 +156,33 @@ async function watchMissing(list, now) {
   }
   return n;
 }
-async function fillActual(list, now, key) {
+// 노동통계국(하루 25번 한도) 지표만 3일, 나머지는 보관하는 동안(3주) 빈칸을 계속 채움. noBls = 노동통계국 지표는 건너뜀(자주 볼 때)
+const isBls = (n) => !!BLS[FR.find((r) => r[0] === n)?.[1]];
+async function fillActual(list, now, key, noBls = false) {
   if (!key) return 0;
   const t = etParts(now), cut = dayBefore(dayBefore(dayBefore(t.d)));
   let n = 0;
   for (const x of list) {
-    if (x.a || !FR.some((r) => r[0] === x.n) || x.d < cut || x.d > t.d || (x.d === t.d && (!x.t || x.t > t.hm))) continue;
-    try { const a = await fredActual(x, key); if (a) { x.a = a; x.as ||= "fred"; n++; } else delete x.as; } catch (e) { console.warn(`[美 지표] ${x.n}: ${e.message}`); }
+    if (x.a || !FR.some((r) => r[0] === x.n) || (isBls(x.n) && (noBls || x.d < cut)) || x.d > t.d || (x.d === t.d && (!x.t || x.t > t.hm))) continue;
+    try { const a = await fredActual(x, key, now); if (a) { x.a = a; x.as ||= "fred"; n++; } else delete x.as; } catch (e) { console.warn(`[美 지표] ${x.n}: ${e.message}`); }
   }
   return n;
 }
 
+export const soon = (x, now) => { if (x.a || !x.t || isBls(x.n) || !FR.some((r) => r[0] === x.n)) return false; const late = now - etMs(x.d, x.t); return late >= 0 && late < 3600e3; };
 export async function econCal(prev, now = Date.now()) {
   const list = prev?.list || [];
   const today = etParts(now).d;
   const gap = 2 * 3600e3; // 예상·이전은 자주 안 바뀜
   // 실제 값 채우기는 10분마다 따로(발표 뒤 3일 안, 실제 값 빈 것만)
   if (prev?.at && now - prev.at < gap) {
-    if (prev.fa && now - prev.fa < 10 * 60e3) return prev;
+    if (prev.fa && now - prev.fa < 10 * 60e3) {
+      // 발표 뒤 1시간은 받을 때마다(5분) 봄: 실업수당은 연은 자료에 5분쯤 뒤 올라옴(12-31 확인)
+      if (!prev.list.some((x) => soon(x, now))) return prev;
+      const L = prev.list.map((x) => ({ ...x })), n = await fillActual(L, now, process.env.FRED_API_KEY, true);
+      if (n) console.log(`[美 지표] 실제 값 ${n}건 바로 채움(FRED)`);
+      return n ? { ...prev, list: L } : prev;
+    }
     const L = prev.list.map((x) => ({ ...x })), n = await fillActual(L, now, process.env.FRED_API_KEY), w = await watchMissing(L, now);
     if (n) console.log(`[美 지표] 실제 값 ${n}건 채움(BLS/FRED)`);
     return { ...prev, fa: now, list: n || w ? L : prev.list };
@@ -181,11 +206,11 @@ export async function econCal(prev, now = Date.now()) {
 // 지표 발표를 속보 브리핑에 바로(12-15 사용자 "PPI 리얼 중요한데 어디에도 없네"): 해외 기사 RSS엔 PPI 발표 헤드라인이 안 잡혀 브리핑에서 빠짐
 //  → 실제 값이 채워진 중요(H) 지표는 Claude 없이 숫자 그대로 브리핑 맨 위에 한 건(실제·예상·이전만, 해석 X). 같은 묶음 값이 나중에 더 채워지면 그 글을 고쳐 씀
 const EF_FAM = [["CPI", /\bCPI\b/, "소비자물가지수(CPI)"], ["PPI", /\bPPI\b/, "생산자물가지수(PPI)"], ["고용", /Non-Farm Employment Change|^Unemployment Rate|Average Hourly/, "고용보고서"],
-  ["PCE", /PCE Price|Personal (Income|Spending)/, "개인소비지출(PCE) 물가"], ["소매판매", /Retail Sales/, "소매판매"], ["실업수당", /Unemployment Claims/, "신규 실업수당 청구"],
+  ["PCE", /PCE Price|Personal (Income|Spending)/, "개인소비지출(PCE) 물가"], ["소매판매", /Retail Sales/, "소매판매"], ["실업수당", /Unemployment Claims/, "신규 실업수당"],
   ["GDP", /GDP/, "GDP"], ["ISM 제조업", /ISM Manufacturing/, "ISM 제조업 지수"], ["ISM 서비스업", /ISM Services/, "ISM 서비스업 지수"], ["JOLTS", /JOLTS/, "JOLTS 구인건수"], ["ADP", /^ADP/, "ADP 민간고용"]];
 const EF_KO = { "CPI m/m": "전월비", "CPI y/y": "전년비", "Core CPI m/m": "근원 전월비", "Core CPI y/y": "근원 전년비", "PPI m/m": "전월비", "PPI y/y": "전년비", "Core PPI m/m": "근원 전월비", "Core PPI y/y": "근원 전년비",
   "Non-Farm Employment Change": "비농업 고용", "Unemployment Rate": "실업률", "Average Hourly Earnings m/m": "시간당 임금 전월비", "PCE Price Index m/m": "전월비", "PCE Price Index y/y": "전년비", "Core PCE Price Index m/m": "근원 전월비", "Core PCE Price Index y/y": "근원 전년비",
-  "Personal Income m/m": "개인소득", "Personal Spending m/m": "개인소비", "Retail Sales m/m": "전월비", "Core Retail Sales m/m": "근원 전월비", "Unemployment Claims": "청구 건수" };
+  "Personal Income m/m": "개인소득", "Personal Spending m/m": "개인소비", "Retail Sales m/m": "전월비", "Core Retail Sales m/m": "근원 전월비", "Unemployment Claims": "청구" };
 const efNum = (s) => { const m = String(s || "").replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
 export const etMs = (d, hm) => { for (const off of [4, 5]) { const t = Date.parse(`${d}T${hm}:00-0${off}:00`); const e = etParts(t); if (e.d === d && e.hm === hm) return t; } return Date.parse(`${d}T${hm}:00-05:00`); };
 export function econFlash(flash, econ, now = Date.now()) {
