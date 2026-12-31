@@ -120,7 +120,8 @@
     const kick = new Map([...Object.entries(W.RADAR_GROUP?.out || {}), ...Object.entries(W.RADAR_GROUP?.audit || {}).filter(([n, v]) => !(v?.to && fixOf(n) && canon(v.to) !== canon(fixOf(n)))).map(([n, v]) => [n, v?.to || null])]);
     // 자동 점검이 고친 카드 재료 줄(12-16 사용자 "카드재료줄도 고치게해"): 테마 → 한 줄(빈 줄이면 공통 재료 없음)
     const aw = new Map(Object.entries(W.RADAR_GROUP?.auditW || {}).map(([k, v]) => [canon(k) || k, typeof v?.w === "string" ? v.w : ""]));
-    return { group, gw, aw, kick, today: W.SECTOR_TODAY?.[d] || {}, todayW: W.SECTOR_TODAY_W?.[d] || {}, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, own, sec, long };
+    const awm = new Map(Object.entries(W.RADAR_GROUP?.auditW || {}).map(([k, v]) => [canon(k) || k, v || {}]));
+    return { group, gw, aw, awm, kick, today: W.SECTOR_TODAY?.[d] || {}, todayW: W.SECTOR_TODAY_W?.[d] || {}, fix: W.SECTOR_FIX || {}, hist: W.THEME_HIST || {}, auto: W.AUTO_TH || {}, lead, recent, own, sec, long };
   }
 
   // 종목 하나의 테마 후보 [{th, w}] — w = 처음 기울기(같은 돈이면 어느 후보를 먼저 볼지)
@@ -169,7 +170,9 @@
     // 12-14 사용자 "에이디테크놀로지 뉴스 한번 봐봐"(사람 고정 '리벨리온'이 오늘 273억 반도체 계약을 덮음):
     //  오늘 자기 이름이 제목에 있는 기사를 Claude가 핵심 재료(fit 3)로 판정했으면 사람 고정표보다 오늘 재료가 먼저
     const tn = nw?.[name];
-    if (tn?.ai && tn.fit >= 3 && tn.th && !tn.via && !tn.hub && (tn.title || "").includes(n) && !/공격|피해|유출|침해|털고|악재|우려/.test(tn.title || "")) { const c = canon(tn.th); return { lock: c, list: [c] }; }
+    // 12-30 사용자 "안랩이왜 로봇이고"('안랩, 로봇 전용 보안 솔루션 출시' fit 3 기사가 보안 기본값을 덮음): 제목이 기본값 테마 낱말(보안 등)도 말하면 기본값 그대로
+    const fxW = D.fix[n] ? String(D.fix[n]).split(/[\/·,\s]+/).filter((w) => w.length >= 2) : [];
+    if (tn?.ai && tn.fit >= 3 && tn.th && !tn.via && !tn.hub && (tn.title || "").includes(n) && !/공격|피해|유출|침해|털고|악재|우려/.test(tn.title || "") && !fxW.some((w) => (tn.title || "").includes(w))) { const c = canon(tn.th); return { lock: c, list: [c] }; }
     if (D.fix[n]) return { lock: canon(D.fix[n]), list: [canon(D.fix[n])], fix: 1 };
     const af = D.auto[name]?.fix ? D.auto[name] : D.auto[n]?.fix ? D.auto[n] : null; // 머지 없이 넣은 사람 확인분(themes-auto fix:true)
     if (af?.th) return { lock: canon(af.th), list: [canon(af.th)] };
@@ -491,7 +494,11 @@
       const fit = xs.filter((x) => x.news && x.news.hub && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(x.news.w || x.news.title || "")); // 사람이 테마를 고정한 종목은 그 종목 오늘 기사가 곧 카드 재료(창투사 ← 리벨리온 3000억 투자)
       // 12-14 사용자 "로봇은 다들 튀어오르니까 CES 기대감이 낫지 않냐": 여러 종목이 같이 오르는 카드는 Claude가 고른 테마 공통 재료(radar-theme 파일)가 먼저
       const gwk = D.gw.get(k) && !xs.some((x) => D.gw.get(k).includes(base(x.name))) && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(D.gw.get(k)) ? D.gw.get(k) : ""; // 그날 재료 묶음 이유가 있으면 그게 카드 재료 줄(종목 이름이 든 이유는 개별 재료라 안 씀)
-      const tw0 = (W.RADAR_THEME || {})[k]?.fix ? W.RADAR_THEME[k] : D.aw?.has(k) ? (D.aw.get(k) ? { w: D.aw.get(k), link: "" } : null) : gwk ? { w: gwk, link: "" } : (W.RADAR_THEME || {})[k]; // 사람이 고정한 줄(fix, 12-17 사용자 "카드재료에 4대은행 해킹 써줘") > 점검이 고친 줄
+      // 12-30 로봇: 09:17 점검 줄("CES 이후")이 두 시간 넘게 남아 10:46에 새로 찾은 기사 재료("CES 앞둔")를 가림 → 점검 줄보다 30분 넘게 새로운 기사 재료가 있으면 그걸 씀.
+      //  점검이 줄을 쓸 때의 대장이 다른 카드로 옮겨 갔으면(안랩) 그 줄은 안 씀
+      const am = D.awm?.get(k), nt = (W.RADAR_THEME || {})[k], m2 = (t) => (/^\d\d:\d\d/.test(t || "") ? toMin(t) : null);
+      const old = !!am && ((nt?.w && nt.link && m2(am.t) != null && m2(nt.t) - m2(am.t) >= 30) || (am.m || []).some((n) => stocks.some((x) => x.name === n && x.th && x.th !== k)));
+      const tw0 = old && nt?.w && nt.link ? nt : (W.RADAR_THEME || {})[k]?.fix ? W.RADAR_THEME[k] : D.aw?.has(k) && !old ? (D.aw.get(k) ? { w: D.aw.get(k), link: "" } : null) : gwk ? { w: gwk, link: "" } : (W.RADAR_THEME || {})[k]; // 사람이 고정한 줄(fix, 12-17 사용자 "카드재료에 4대은행 해킹 써줘") > 점검이 고친 줄
       const twH = D.todayW?.[k]?.w ? D.todayW[k] : null; // 그날 사람이 정한 재료 줄(SECTOR_TODAY_W)이 맨 먼저
       const tw = twH || (tw0?.w && !/약함|없음|뚜렷하지|불분명/.test(tw0.w) && !/\d[\d,]*억.{0,12}(계약|수주|공급)/.test(tw0.w) && !xs.some((x) => tw0.w.includes(base(x.name))) ? tw0 : null); // 종목 하나 계약·종목 이름 든 줄은 개별 재료 // '공통 재료 약함' 같은 말은 안 보임
       // 12-14 사용자 "자동차에 오리엔트정공 상한가 재료가 붙었는데": 공통 재료가 없을 때 종목 기사로 채우는 건 '관련주'로 부르는 묶음 기사(hub)나 Claude가 그 테마 핵심(fit 3)이라 본 것만. 개별 [특징주]는 종목 줄에만

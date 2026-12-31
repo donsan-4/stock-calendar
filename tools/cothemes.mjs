@@ -25,6 +25,27 @@ export function dictGroups(src, list) {
 }
 export const readGroups = (list) => dictGroups(fs.readFileSync(new URL("../data/themedict.js", import.meta.url), "utf8"), list);
 
+// 우리 근거만으로 본 갈래(12-30, 남의 자료 없이 독립하기): 사전의 갈래와 날 수(*)는 하승훈, 레드니케 기록이 섞여 있음.
+//  갈래마다 뉴스 표(themes-hist), 업종 표와 사용자 지정(sectormap), 우리 기록(themes-own, 그날 이전)에 같은 테마가 있는 종목만 남기고, 날 수와 *(두 날↑ 또는 사용자 지정)도 거기서 셈
+//  12-29, 30 10분 자료로 견줘 보니 사전 그대로일 때와 거의 같은 테마가 잡힘. 결과는 스냅샷 co2로 실려 '남의 자료 없이' 묶을 때만 씀(화면은 co 그대로)
+export function ownGroups(groups, list, W, day) {
+  const cn = W.Radar.canon, d8 = day.slice(2).replace(/-/g, ""), nm = new Map(list.map((x) => [x.code, x.name])), sup = new Map(), fix = new Map(), days = new Map();
+  const add = (n, t) => { const c = cn(t); if (c) { const k = key(n); if (!sup.has(k)) sup.set(k, new Set()); sup.get(k).add(c); } return c; };
+  for (const [n, h] of Object.entries(W.THEME_HIST || {})) for (const t of [].concat(h)) add(n, t);
+  for (const [t, l] of Object.entries(W.SECTOR_MAP || {})) for (const n of l) add(n, t);
+  for (const [n, t] of Object.entries(W.SECTOR_FIX || {})) fix.set(key(n), add(n, t));
+  for (const [n, a] of Object.entries(W.THEME_OWN || {})) for (const [d, t] of a) if (d < d8) { const k = key(n) + "|" + add(n, t); days.set(k, (days.get(k) || 0) + 1); }
+  return groups.map((g) => {
+    const t = cn(g.th);
+    return { ...g, m: g.m.filter((x) => sup.get(key(nm.get(x.code)))?.has(t)).map((x) => { const k = key(nm.get(x.code)), n = days.get(`${k}|${t}`) || 0; return { ...x, days: n, star: n >= 2 || fix.get(k) === t }; }) };
+  }).filter((g) => g.m.length);
+}
+export function readOwnGroups(list, day) {
+  const w = {}, c = { window: w, self: w, console };
+  for (const f of ["data/sectormap.js", "data/themes-hist.js", "data/themes-own.js", "radar.js"]) vm.runInNewContext(fs.readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), c);
+  return ownGroups(readGroups(list).groups, list, w, day);
+}
+
 // rows = Map(코드 → [코드, 이름, 등락률, 대금억, 고가%]) 거래된 전 종목.
 //  갈래가 '같이 오른다' = 거래된 종목 중 3종목↑이 2%↑ + 절반↑(장 전체가 오르는 날은 시장 평균보다 10%p↑ 많아야) + 하나는 5%↑ + 대금 합 200억↑(11시 전엔 시각에 맞춰 낮춤)
 //  prev = 바로 앞 스냅샷의 co. 한 번 묶인 갈래와 종목은 턱을 낮춰 이어 감(5%, 2% 경계를 오갈 때마다 카드가 켜졌다 꺼지고 종목이 두 테마를 오가던 것,

@@ -10,7 +10,7 @@ before(async () => { S = serve(); browser = await chromium.launch(); });
 after(async () => { await browser?.close(); S?.close(); });
 
 const B = { d: "2026-12-24", nx: 1, kospi: { p: 72.6, up: 568, n: 782, chg: -3.7 }, kosdaq: { p: 46.5, up: 786, n: 1691, chg: 6.4 } };
-async function open(width, breadth) {
+async function open(width, breadth, down = false) {
   const ctx = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: "ko-KR", timezoneId: "Asia/Seoul", deviceScaleFactor: process.env.SHOT ? 2 : 1, colorScheme: process.env.DARK ? "dark" : "light" });
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", (e) => errors.push(String(e.message || e)));
@@ -20,7 +20,7 @@ async function open(width, breadth) {
     const k = Object.keys(IX.files).find((x) => /\/market\.json/.test(x));
     const { readFileSync } = await import("node:fs");
     const j = JSON.parse(readFileSync(new URL(`./fixtures/${IX.files[k].file}`, import.meta.url), "utf8"));
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...j, ...(breadth ? { breadth } : {}) }) });
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...j, ...(breadth ? { breadth } : {}), ...(down ? { filter: { ...j.filter, now: Object.fromEntries(Object.entries(j.filter.now).map(([k, v]) => [k, { ...v, gap: -11.3, state: "down" }])) } } : {}) }) });
   });
   await page.goto(`${S.base}/?splash=0&note=kr`);
   await page.waitForSelector("#brief .mx-rows", { timeout: 15000 });
@@ -49,5 +49,19 @@ test("자료가 없으면 줄이 안 생김", async () => {
   const { ctx, page, errors } = await open(390, null);
   assert.equal(await page.locator("#brief .mx-wd").count(), 0);
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+// 12-30 전체점검: 코스피 20일선 이탈 줄이 뜬 날 '돈산 원칙' 글이 칸을 밀어 폰 화면이 461px 로 넓어지고 아래 탭이 화면 밖으로 나감
+for (const w of [430, 390, 360, 320]) test(`폭 ${w}: 20일선 이탈 줄이 떠도 화면이 옆으로 안 넘침`, async () => {
+  const { ctx, page } = await open(w, B, true);
+  const chk = () => page.evaluate(() => ({ iw: innerWidth, sw: document.documentElement.scrollWidth, tab: Math.round(document.querySelector('#tabbar [data-tab="events"]').getBoundingClientRect().right) }));
+  await page.waitForSelector("#brief .rk-p", { state: "attached" });
+  if (process.env.SHOT) await page.locator("#brief .mx").screenshot({ path: `${process.env.SHOT}/down-${w}.png` });
+  for (const step of ["접힘", "펼침"]) {
+    const r = await chk();
+    assert.ok(r.iw <= w && r.sw <= w && r.tab <= w, `${step} ${JSON.stringify(r)}`);
+    if (step === "접힘") await page.click('#brief [data-fold="mx"]');
+  }
+  if (process.env.SHOT) await page.locator("#brief .mx").screenshot({ path: `${process.env.SHOT}/down-${w}-open.png` });
   await ctx.close();
 });

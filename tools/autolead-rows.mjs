@@ -40,8 +40,18 @@ export function dayTheme(today, name, fallback) {
   return t ? (/개별/.test(t) ? null : t) : fallback;
 }
 
-// 주도1, 2 번호를 대금 순서로 박음(rank). 안 박으면 화면마다 순서가 갈림: 카드 순서는 대금, 1분시황은 등락률 15% 넘은 종목 먼저(12-28 안랩, 제논)
+// 주도1, 2 번호를 대장주 대금 순서로 박음(rank). 안 박으면 화면마다 순서가 갈림: 카드 순서는 대금, 1분시황은 등락률 15% 넘은 종목 먼저(12-28 안랩, 제논)
+//  12-30: 주도 종목 '합'으로 줄 세워 인터엑스(2,893억)가 주도1, 지니언스(4,781억)가 주도2로 나옴 → 대장주 한 종목의 대금으로
 export function rankLeads(secs, isLead) {
+  const top = (s) => Math.max(0, ...s.stocks.filter(isLead).map((x) => x.amount));
+  secs.sort((a, b) => top(b) - top(a)); // 주도 종목이 없으면 모두 0이라 순서 그대로
   secs.slice(0, 2).forEach((s, i) => { const x = s.stocks.find(isLead); if (x) x.rank = i + 1; });
   return secs;
+}
+
+// 테마 이유 줄로 쓸 [특징주] 기사: 대금 큰 종목 것부터. 신규주는 '새로 상장해서' 오른 것이라 그 말이 있는 기사만(12-30 신규주 이유에 '소프트웨어株' 기사가 붙음)
+export function reasonPick(g, theme, clean = (s) => s || "") {
+  return g.filter((x) => x.nx?.title && /특징주/.test(x.nx.title) && clean(x.nx.title) !== x.name
+    && (!/^신규/.test(theme || "") || /새내기|신규\s?상장|신규주|공모주|상장\s?(첫날|이후|후)/.test(x.nx.title)))
+    .sort((a, b) => b.amount - a.amount)[0] || null;
 }

@@ -30,7 +30,8 @@ const IND_KO = [
   [/medical\/dental|medical specialities|medical electronics|surgical|ophthalmic/i, "의료기기"],
   [/hospital|medical\/nursing|health/i, "의료서비스"],
   [/semiconductor/i, "반도체"],
-  [/software|EDP services|computer communications/i, "소프트웨어"],
+  [/computer communications/i, "통신장비"], // 시스코, 아리스타, 익스트림(12-31 전엔 소프트웨어로 잘못 붙음)
+  [/software|EDP services/i, "소프트웨어"],
   [/computer manufacturing|computer peripheral|office equipment/i, "컴퓨터·하드웨어"],
   [/electronic components|electrical products|electronics distribution|electronic|electric(al)? equip/i, "전자부품"],
   [/radio and television|telecommunications equipment/i, "통신장비"],
@@ -61,7 +62,29 @@ const IND_KO = [
   [/business services|commercial services|professional services|consulting/i, "비즈니스 서비스"],
 ];
 const SEC_KO = { technology: "기술", telecommunications: "통신", "health care": "헬스케어", finance: "금융", "real estate": "부동산", "consumer discretionary": "경기소비재", "consumer staples": "필수소비재", industrials: "산업재", "basic materials": "소재", energy: "에너지", utilities: "유틸리티" };
+// 사람 정정: 티커 → 섹터, 나스닥 업종보다 먼저. usnote.js US_FIX와 똑같이 유지(시험이 비교)
+export const US_FIX = Object.fromEntries(Object.entries({
+  보안: "LAES S OKTA CRWD ZS PANW FTNT CHKP TENB QLYS RPD SAIL NTSK RBRK VRNS GEN AKAM CYCU RDWR TLS OSPN",
+  클라우드: "NET FSLY DDOG DT SNOW MDB ESTC AVPT CVLT NTNX DOCN CRWV NBIS APLD BRUN SHAZ",
+  양자: "IONQ RGTI QBTS QUBT QNT QXL ARQQ",
+  우주항공: "SPCX RKLB ASTS",
+  AI소프트웨어: "ANT",
+  반도체: "SNDK QCOM KLAC TER CAMT",
+  "컴퓨터·하드웨어": "HPE NTAP P STX WDC QMCO",
+  통신장비: "CSCO ANET EXTR FFIV ATEN COHR",
+  통신: "VZ T TMUS LUMN",
+  "인터넷 플랫폼": "GOOG GOOGL META SNAP RDDT PINS MTCH BILI",
+  "미디어·엔터": "NFLX",
+  항공사: "UAL DAL AAL LUV ALK JBLU",
+  "항공우주·방산": "GE",
+  "전력·유틸리티": "GEV",
+  의료기기: "ABT",
+  금융서비스: "V MA PYPL FISV FIS FOUR",
+  "유통·패션": "AMZN BABA PDD MELI GME BBY",
+  코인: "MSTR",
+}).flatMap(([k, v]) => v.split(" ").map((s) => [s, k])));
 export function indKo(sym, industry, sector) {
+  if (Object.hasOwn(US_FIX, sym)) return US_FIX[sym];
   const s = String(industry || "");
   for (const [re, ko] of IND_KO) if (s && re.test(s)) return ko;
   return SEC_KO[String(sector || "").toLowerCase()] || "";
