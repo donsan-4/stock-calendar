@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261230-line";
+  const V = "20261231-spd";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -502,6 +502,7 @@
   // 12-12 사용자 "주도테마 탭 날짜를 눌러도 안 바뀜": 아래 날짜(달력·‹ ›)를 고르면 실시간 주도테마도 그날 장중 흐름으로 따라감.
   //  그날 장중 파일이 없거나 '오늘 화면'(today=true)이면 최신(실시간) 화면
   window.setRadarDay = async (ds, today) => {
+    if (document.documentElement.dataset.note === "us") return;
     while (busy) await new Promise((r) => setTimeout(r, 100)); // 처음 그리는 중이면 끝난 뒤에(덮어쓰기 방지)
     await deps(); await loadDays();
     const latest = DAYS.find((d) => d !== kDay());
@@ -745,8 +746,19 @@
     if (d) goPg(d.parentElement.previousElementSibling?.querySelector(".rl-pg"), [...d.parentElement.children].indexOf(d));
   });
   document.addEventListener("scroll", (e) => { if (e.target.classList?.contains("rl-pg")) dots(e.target); }, true);
+  // 12-31 속도: 하루치 앞 계산을 20ms씩 나눠 먼저(radar.js prime). 결과는 같고 화면만 안 멈춤
+  async function primeRun() {
+    let it = null;
+    try { it = window.Radar?.prime?.(FILE, window, NEWS, atIdx < 0 ? null : times()[atIdx]); } catch (e) {}
+    for (let end = !it; !end;) {
+      const t0 = performance.now();
+      try { while (!end && performance.now() - t0 < 20) end = it.next().done; } catch (e) { return; } // 실패하면 build가 예전처럼 한 번에
+      if (!end) await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+  const usOn = () => document.documentElement.dataset.note === "us"; // 미장노트를 보는 동안엔 안 보이는 국장 칸이라 받지도 계산하지도 않음(국장으로 바꾸면 app.js가 다시 부름)
   async function render() {
-    if (!document.getElementById("rdLive")) return;
+    if (!document.getElementById("rdLive") || usOn()) return;
     if (busy) { again = true; paint(); return; }
     if ((atIdx >= 0 || DAY) && html) { paint(); return; }
     // 장 밖(장후·밤·주말)엔 자료가 거의 안 바뀜 → 10분에 한 번만 새로 받음(12-08 최적화: 800KB 파일을 매분 받던 것)
@@ -775,7 +787,7 @@
       // 12-22: 잠깐 끊겨 못 받았거나 앞 시각 자료가 오면 보고 있던 오늘 화면 유지(어제 화면으로 튀지 않게)
       if (FILE?.date === kDay() && (!f || f.date + lastT(f) < FILE.date + lastT(FILE))) f = FILE;
       f = await withPre(f);
-      if (window.Radar && f) { FILE = f; await sideGet(f.date); }
+      if (window.Radar && f) { FILE = f; await sideGet(f.date); await primeRun(); }
       else FILE = NEWS = null;
       html = compose();
       // 12-11: 정규장 막 열려 오늘 KRX 자료로 카드가 없으면 → 어제 말고 오늘 NXT 프리마켓 마지막 화면
@@ -788,7 +800,7 @@
         const d = (DAYS || []).find((x) => x < kDay());
         const p = d && (await withAfter((await get(`intraday/kis-${d}.json`)) || (await get(`intraday/${d}.json`))));
         // 12-08 사용자 "장 끝나도 수급 버튼 상시로": 마지막 거래일 화면에서도 그날 수급(inv-날짜)을 불러 버튼을 둠
-        if (d && p?.date === d) { FILE = await withPre(p); await sideGet(d); html = compose(); }
+        if (d && p?.date === d) { FILE = await withPre(p); await sideGet(d); await primeRun(); html = compose(); }
       }
     } catch (e) { html = ""; } finally { busy = false; }
     paint();

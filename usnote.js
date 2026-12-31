@@ -705,7 +705,9 @@
   addEventListener("keydown", (e) => e.key === "Escape" && hidePop());
   window.addEventListener("note-change", hidePop);
   window.addEventListener("tab-change", hidePop);
-  if (root.dataset.note === "us") loadDesc();
+  // 회사 소개(약 190KB)는 첫 화면에 안 쓰임 → 화면을 처음 만질 때 받음(12-31 속도). 말풍선을 바로 눌러도 showPop이 받아 채움
+  const descSoon = () => { if (root.dataset.note !== "us") return; ["pointermove", "pointerdown", "scroll"].forEach((n) => removeEventListener(n, descSoon, true)); loadDesc(); };
+  ["pointermove", "pointerdown", "scroll"].forEach((n) => addEventListener(n, descSoon, { passive: true, capture: true }));
 
   render();
   loadView();

@@ -239,6 +239,23 @@
     add(D.sec.get(n));
     return out.slice(0, 10);
   }
+  const keysOf = (file, snaps) => { const keys = []; let h = 0; for (const sp of snaps) { h = (h * 33 + sigOf(sp)) % 1e15; keys.push(`${file.date}|${sp.t}|${h}`); } return keys; };
+  // 12-31 속도: 화면을 처음 열면 아래 build가 하루치 앞 스냅샷을 한 번에 다시 세느라 느린 폰에서 약 2초 멈췄음(12-25 '한 번 센 종목은 남김'부터).
+  //  → 앱(radar-live.js)이 build 전에 이걸 조각내 먼저 돌려 둠. build가 하던 것과 같은 순서로 같은 계산이라 결과는 똑같고, 안 돌려도 build가 알아서 채움
+  function* prime(file, W, nw, at) {
+    if (W.KR_CAL?.off(file?.date)) file = { ...file, date: W.KR_CAL.last(file.date) };
+    let snaps = (file?.snaps || []).filter((x) => x.s?.length && (!at || x.t <= at));
+    const cur = snaps[snaps.length - 1];
+    if (!cur) return;
+    if (cur.t >= "09:00") snaps = snaps.filter((x) => x.t >= "09:00");
+    const keys = keysOf(file, snaps), KK = W.SECTOR_FIX || W.SECTOR_MAP || dict(W, file.date), memo = {};
+    let j = snaps.length - 2;
+    while (j >= 0 && !KEEP_C.get(KK)?.has(keys[j])) j--;
+    for (let i = j + 1; i < snaps.length - 1; i++) {
+      KEEP_FILL++; try { build(file, W, nw, snaps[i].t, memo); } finally { KEEP_FILL--; }
+      yield;
+    }
+  }
   // memo = 알림 계산(alertsGen)이 스냅샷마다 build를 부를 때만 넘기는 기억: 종목 후보(cd)와 앞 스냅샷의 카드 묶음(sp). 표(dict)가 바뀌면 비움(12-22 속도)
   function build(file, W, nw, at, memo) {
     // 휴장일 날짜로 쌓인 파일은 직전 거래일 값(12-25 사용자 "아주가 왜 창투사로되있냐": 25일로 읽어 24일에 정한 우주항공이 안 걸림) → 그날 테마로
@@ -256,7 +273,7 @@
     const KK = W.SECTOR_FIX || W.SECTOR_MAP || D;
     let KD = KEEP_C.get(KK); if (!KD) KEEP_C.set(KK, (KD = new Map()));
     if (KD.size > 4000) KD.clear();
-    const keys = []; { let h = 0; for (const sp of snaps) { h = (h * 33 + sigOf(sp)) % 1e15; keys.push(`${file.date}|${sp.t}|${h}`); } }
+    const keys = keysOf(file, snaps);
     let kept0 = new Map();
     if (snaps.length > 1) {
       let j = snaps.length - 2;
@@ -673,5 +690,5 @@
     return { ...f, snaps: [...P, ...(f.snaps || []).filter((x) => x.t >= "09:00")] };
   }
 
-  G.Radar = { withPre, build, compare, canon, alerts, alertsGen, dict, cands, clean, themesOf, MEGA };
+  G.Radar = { withPre, build, prime, compare, canon, alerts, alertsGen, dict, cands, clean, themesOf, MEGA };
 })(typeof window !== "undefined" ? window : globalThis);
