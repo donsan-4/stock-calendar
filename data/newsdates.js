@@ -237,6 +237,7 @@ window.NEWS_DATES = {
   "https://www.asiatoday.co.kr/kn/view.php?key=20261223010009709": "2026-12-23T15:55",
   "https://www.autodaily.co.kr/news/articleView.html?idxno=603135": "2026-12-18T14:23",
   "https://www.biospectator.com/view/news_view.php?varAtcId=30838": "2026-12-28T17:21",
+  "https://www.bloomberg.com/news/articles/2026-11-30/spacex-to-use-bloom-energy-systems-at-massive-texas-data-center": "2026-12-01T05:52",
   "https://www.bloter.net/news/articleView.html?idxno=679969": "2026-11-30T10:43",
   "https://www.bloter.net/news/articleView.html?idxno=680040": "2026-11-30T16:37",
   "https://www.bloter.net/news/articleView.html?idxno=680080": "2026-12-01T11:10",
