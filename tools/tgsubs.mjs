@@ -1,7 +1,7 @@
-// 텔방 구독자 수 매일 쌓기(01-02, 사용자 "구독자 매일 체크해"): 공개 채널 쪽(t.me/donsan4)에 적힌 구독자 수를 읽어 날짜별 한 줄로.
+// 텔방 구독자 수 매일 쌓기(01-02, 사용자 "구독자 매일 체크해"): 우리 채널(@donsan4) 구독자 수를 읽어 날짜별 한 줄로.
 //   지원사업 면접 때 '텔방이 이만큼 컸다' 그래프에 쓸 자료. 지나간 날 숫자는 다시 못 구해서 매일 남김.
 //   node tools/tgsubs.mjs      OUT=경로(기본 stats/tgsubs.csv), TG_CHANNEL(기본 donsan4)
-//   쪽에서 못 읽으면 봇(TELEGRAM_BOT_TOKEN)의 getChatMemberCount 로 한 번 더. 둘 다 안 되면 그날은 비우고 끝(방문 통계는 그대로 감)
+//   봇(TELEGRAM_BOT_TOKEN)의 getChatMemberCount 가 먼저, 안 되면 공개 채널 쪽. 둘 다 안 되면 그날은 비우고 끝(방문 통계는 그대로 감)
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -42,20 +42,22 @@ export function subsLine(rows) {
   return `텔방 구독자 ${n(last.subs)}명` + (parts.length ? ` (${parts.join(", ")})` : "");
 }
 
+// 우리 채널이라 봇(관리자)의 공식 API 가 먼저, 안 되면 공개 채널 쪽
 async function fetchSubs(ch) {
+  const BOT = process.env.TELEGRAM_BOT_TOKEN;
+  if (BOT) {
+    try {
+      const j = await (await fetch(`https://api.telegram.org/bot${BOT}/getChatMemberCount?chat_id=@${ch}`)).json();
+      if (j.ok && j.result > 0) return j.result;
+      console.log("봇으로 못 읽음", j.description || "");
+    } catch (e) { console.log("봇 읽기 실패", String(e.message).slice(0, 80)); }
+  }
   try {
     const r = await fetch(`https://t.me/${ch}`, { headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "en" } });
     const n = parseSubs(await r.text());
     if (n) return n;
     console.log("채널 쪽에서 구독자 수를 못 찾음", r.status);
   } catch (e) { console.log("채널 쪽 읽기 실패", String(e.message).slice(0, 80)); }
-  const BOT = process.env.TELEGRAM_BOT_TOKEN;
-  if (!BOT) return null;
-  try {
-    const j = await (await fetch(`https://api.telegram.org/bot${BOT}/getChatMemberCount?chat_id=@${ch}`)).json();
-    if (j.ok && j.result > 0) return j.result;
-    console.log("봇으로도 못 읽음", j.description || "");
-  } catch (e) { console.log("봇 읽기 실패", String(e.message).slice(0, 80)); }
   return null;
 }
 
