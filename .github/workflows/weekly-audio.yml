@@ -20,4 +20,5 @@ jobs:
           python3 tools/brief/tts.py tools/brief/weekly/audio.txt tools/brief/weekly/out
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f tools/brief/weekly/out && git commit -qm "주간 캐스트 음성" && git push -q
+          git add -f tools/brief/weekly/out && git commit -qm "주간 캐스트 음성"
+          git pull -q --rebase && git push -q
