@@ -68,3 +68,39 @@ test("선물 마감(15:45) 값까지: 큰 숫자·그래프 끝·말풍선이 �
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test("코스닥 탭은 코스닥150 선물: 코스피200 값이 안 보이고, 빠진 분·없는 날에도 안 깨짐", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 900 }, serviceWorkers: "block", locale: "ko-KR", timezoneId: "Asia/Seoul" });
+  const page = await ctx.newPage(), errors = [];
+  page.on("pageerror", (e) => errors.push(String(e.message || e)));
+  await page.clock.install({ time: new Date(`${DAY}T13:00:40+09:00`).getTime() });
+  await page.route("**/*", (r) => (r.request().url().startsWith("http://127.0.0.1") ? r.continue() : r.fulfill({ status: 404, body: "" })));
+  await page.goto(`${S.base}/?splash=0&note=kr`);
+  await page.click('#tabbar button[data-tab="index"]');
+  const load = (snaps) => page.evaluate((d) => { window.dsMovers = () => Promise.resolve(null); window.dispatchEvent(new CustomEvent("kis-data", { detail: d })); }, { date: DAY, snaps });
+  const K150F = { p: [7, 78], f: [8, 1052], o: [-9, -1106] };
+  const card = page.locator("#ix .ix-card", { has: page.locator('.ix-plot[data-k="fut"]') });
+  const nums = () => card.locator(".ix-r.net b").allTextContents();
+  const btns = () => page.locator("#ix [data-ixf]").allTextContents();
+  // 12:00 한 번은 코스닥150만 못 받은 분
+  await load(["09:00", "11:00", "12:00", "13:00"].map((t) => ({ ...snap(t), fut: t === "12:00" ? FUT : { ...FUT, K150F } })));
+  assert.deepEqual(await nums(), ["+455", "+1,927", "−2,140"]);
+  await page.click('#ix [data-ixm="KOSDAQ"]');
+  assert.deepEqual(await btns(), ["코스닥150 선물", "주식선물 전체"]);
+  assert.deepEqual(await nums(), ["+78", "+1,052", "−1,106"]);
+  await card.locator(".ix-plot").hover();
+  assert.ok((await card.locator(".ix-tip").textContent()).includes("+1,052"));
+  // 고른 선물 종류는 시장을 바꿔도 이어짐
+  await page.click('#ix [data-ixf="STKF"]');
+  assert.deepEqual(await nums(), ["+60", "+70", "−130"]);
+  await page.click('#ix [data-ixm="KOSPI"]');
+  assert.deepEqual(await nums(), ["+60", "+70", "−130"]);
+  await page.click('#ix [data-ixf="K200F"]');
+  // 코스닥150이 아예 없는 옛 자료: 코스피200으로 대신하지 않고 주식선물만
+  await page.click('#ix [data-ixm="KOSDAQ"]');
+  await load(["09:00", "13:00"].map(snap));
+  assert.deepEqual(await btns(), ["주식선물 전체"]);
+  assert.deepEqual(await nums(), ["+60", "+70", "−130"]);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

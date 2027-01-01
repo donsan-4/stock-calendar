@@ -2,7 +2,8 @@
 //  한투 줄은 키움 서버(KRX+NXT 통합) 값으로 덮고, 키움에만 있는 대금 상위는 더하고, 키움이 묵으면 한투 그대로(예비)
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { afterAmt, kwFresh, kwAlign } from "../tools/kwalign.mjs";
+import { read } from "./_helpers.mjs";
+import { afterAmt, kwFresh, kwAlign, expNeed } from "../tools/kwalign.mjs";
 
 const KW = { date: "2026-12-18", snaps: [
   { t: "10:00", s: [["000660", "SK하이닉스", -1.3, 12000, 1.2]] },
@@ -95,4 +96,23 @@ describe("afterAmt 장후 통합 대금(NXT 두 번 더하지 않기)", () => {
   test("NXT에 없는 종목은 KRX 그대로", () => assert.equal(afterAmt({ last: 437.6, krx: 437.6 }), 437.6));
   test("둘 다 못 받아도 마감 대금보다 줄지 않음", () => { assert.equal(afterAmt({ last: 535 }), 535); assert.equal(afterAmt({ last: 535, krx: 130 }), 535); });
   test("장중 목록에 없던 종목", () => assert.equal(afterAmt({ krx: 200, nxt: 80 }), 280));
+});
+
+describe("장전 예상체결 물어볼 종목 (12-29 사용자 \"아주ib투자는 왜 안나와있지\")", () => {
+  const v = (t, ...rows) => ({ t, view: rows.map(([c, r]) => [c, c, r, 0]) });
+  test("막 순위에 들어온 0% 종목 포함, 등락률 있는 종목은 뺌", () => {
+    assert.deepEqual(expNeed([v("08:54", ["A", 0], ["B", 1.2]), v("08:55", ["A", 0], ["B", 1.2], ["NEW", 0])], [["H", "H", null, 0], ["A", "A", null, 0], ["B", "B", null, 0]]), ["A", "NEW", "H"]);
+  });
+  test("5분 안에 순위에서 잠깐 빠진 종목도 뒤에 이어 물어봄, 그보다 오래된 건 뺌", () => {
+    const S = ["08:50", "08:51", "08:52", "08:53", "08:54"].map((t) => v(t, ["A", 0]));
+    assert.deepEqual(expNeed([v("08:49", ["OLD", 0]), v("08:50", ["GONE", 0]), ...S.slice(1)], []), ["A", "GONE"]);
+  });
+  test("많으면 지금 순위 먼저 max개, 자료가 없어도 안 깨짐", () => {
+    assert.deepEqual(expNeed([v("08:54", ["X", 0]), v("08:55", ["A", 0], ["B", 0])], [], 2), ["A", "B"]);
+    assert.deepEqual(expNeed(null, null), []);
+  });
+  test("수집 순서: 08:55~08:59에도 조회순위(vsnap)를 받음", () => {
+    const y = read(".github/workflows/kis.yml");
+    for (const t of ["0859", "0900"]) assert.match(y, new RegExp(`-lt ${t} \\]; then kis vsnap`));
+  });
 });

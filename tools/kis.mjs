@@ -16,7 +16,9 @@ import { createHash, createCipheriv, createDecipheriv, randomBytes } from "node:
 import { afterAmt } from "./kwalign.mjs";
 import { mdJson, mdWrite, mdList } from "./md.mjs";
 import { logText, logList } from "./logrepo.mjs";
-import { kwFresh, kwAlign } from "./kwalign.mjs";
+import { kwFresh, kwAlign, expNeed } from "./kwalign.mjs";
+import { coMove, readGroups, readOwnGroups, wideRows } from "./cothemes.mjs";
+import { breadthDays, forScreen, isCommon, mergeDays, withToday } from "./breadth.mjs";
 import { closePath, encrypt, fixClose, keepClose, packClose, rowsFromBars } from "./closeall.mjs";
 
 const HOST = "https://openapi.koreainvestment.com:9443";
@@ -86,10 +88,11 @@ async function tokenOnce() {
 }
 
 // ── 조회 (초당 20건 제한 → 호출 사이 0.1초) ──
+const GAP = Math.max(65, +process.env.KIS_GAP || 65);
 let nextAt = 0; // 동시에 불러도 전체가 초당 약 15건을 넘지 않게(호출 시작 간격 65ms)
 async function get(path, trId, params) {
   for (let i = 0; i < 4; i++) {
-    const w = Math.max(0, nextAt - Date.now()); nextAt = Math.max(Date.now(), nextAt) + 65;
+    const w = Math.max(0, nextAt - Date.now()); nextAt = Math.max(Date.now(), nextAt) + GAP;
     await sleep(w || 1);
     const r = await kisFetch(`${HOST}${path}?${new URLSearchParams(params)}`, {
       headers: { "content-type": "application/json; charset=utf-8", authorization: `Bearer ${await token()}`, appkey: KEY, appsecret: SECRET, tr_id: trId, custtype: "P" },
@@ -210,17 +213,20 @@ async function investors() {
 }
 
 // 선물 수급(12-07 사용자: "어디랑 커플링되는지가 중요") — 같은 FHPTJ04030000, 코스피200 선물 (K2I, F001) · 주식선물 전 종목 합산 (999, S001)
-// 개인·외국인·기관 [순매수 계약, 순매수 대금(억)]
-const FUT_CODE = { K200F: ["K2I", "F001"], STKF: ["999", "S001"] };
+// · 코스닥150 선물 (KQI, F002): 12-29 장중 시험으로 확인(대금÷계약 = 약 1,207만원, 1계약 = 지수 × 1만원). 코스닥 탭이 코스피200 값을 보여 주던 것 대체
+// 개인·외국인·기관 [순매수 계약, 순매수 대금(억)]. 셋을 같이 불러 수집 시간이 안 늘게 하고, 하나가 실패해도 나머지는 남김
+const FUT_CODE = { K200F: ["K2I", "F001"], STKF: ["999", "S001"], K150F: ["KQI", "F002"] };
 async function futInvestors() {
-  const res = {};
-  for (const [key, [m, sec]] of Object.entries(FUT_CODE)) {
-    const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market", "FHPTJ04030000", { FID_INPUT_ISCD: m, FID_INPUT_ISCD_2: sec });
-    const o = (Array.isArray(j.output) ? j.output[0] : j.output) || {};
-    const g = (k) => [Math.round(num(o[k + "_ntby_qty"])), Math.round(num(o[k + "_ntby_tr_pbmn"]) / INV_DIV)];
-    res[key] = { p: g("prsn"), f: g("frgn"), o: g("orgn") };
-  }
-  return res;
+  const got = await Promise.all(Object.entries(FUT_CODE).map(async ([key, [m, sec]]) => {
+    try {
+      const j = await get("/uapi/domestic-stock/v1/quotations/inquire-investor-time-by-market", "FHPTJ04030000", { FID_INPUT_ISCD: m, FID_INPUT_ISCD_2: sec });
+      const o = (Array.isArray(j.output) ? j.output[0] : j.output) || {};
+      const g = (k) => [Math.round(num(o[k + "_ntby_qty"])), Math.round(num(o[k + "_ntby_tr_pbmn"]) / INV_DIV)];
+      return [key, { p: g("prsn"), f: g("frgn"), o: g("orgn") }];
+    } catch (e) { console.log(`선물 수급 ${key} 실패: ${e.message}`); return null; }
+  }));
+  const res = Object.fromEntries(got.filter(Boolean));
+  return Object.keys(res).length ? res : null;
 }
 
 // 나스닥100 선물(NQ=F) 현재가·전일 대비 % — 코스피와 같은 % 축에 겹쳐 커플링을 봄 (Yahoo 공개 차트, market.mjs 와 같은 출처)
@@ -257,6 +263,7 @@ async function tradingToday() {
 async function snap() {
   const day = kDay(), hm = kHM();
   if (!(await tradingToday())) { console.log(`${day} 휴장일 — 수집 안 함`); return; }
+  const wideJob = hm >= "09:00" ? wide(Date.now() + 25000).catch((e) => { console.log(`전 종목 실패(순위표만): ${e.message}`); return null; }) : null; // 순위표 수집과 같이 돌고, 늦거나 실패하면 순위표만으로 그대로 올림
   const rank = (await amountRank()).slice(0, TOP_N);
   if (!rank.length) throw new Error("거래대금 순위가 비어 있음");
   // 행 = [코드, 이름, 등락률, 대금억, 고가%, 시가%, 저가%, 현재가] — 시가·저가·현재가는 레이더 가로 일봉 막대용(12-08 사용자)
@@ -316,6 +323,8 @@ async function snap() {
     const rowsAll = [s, up, up2, dn, view, vw, nws];
     const codes = [...new Set(rowsAll.flat().map((r) => r[0]).concat(vamt.map((r) => r[0])))];
     const nxa = new Map((await multiPrice(codes.map((code) => ({ code })), "NX")).filter((x) => x.amt_eok > 0).map((x) => [x.code, x.amt_eok]));
+    // 12-28 08:59 한 분 동안 대금이 키움의 딱 2배(삼성전자 8,974억 vs 4,487억): 정규장 전엔 순위 대금이 이미 NXT 프리 누적이라 NXT를 또 더함 → 09:00 전엔 안 더함
+    if (hm < "09:00") nxa.clear();
     for (const L of rowsAll) for (const r of L) if (nxa.has(r[0]) && r[3] != null) r[3] = r1(r[3] + nxa.get(r[0]));
     for (const r of vamt) if (nxa.has(r[0])) r[1] = r1(r[1] + nxa.get(r[0]));
     console.log(`NXT 대금 더함 ${nxa.size}/${codes.length}종목`);
@@ -362,6 +371,24 @@ async function snap() {
     for (const r of vamt) if (mx.has(r[0])) r[1] = mx.get(r[0]);
   }
   s.sort((a, b) => b[3] - a[3]);
+  // 순위표에 없던 종목(w)과 같이 오르는 테마(co)
+  let w = [], co = null, co2 = null; // co2 = 남의 자료 없이 센 것(독립 준비, 화면은 안 씀)
+  const all = await wideJob;
+  if (all) try {
+    const L = [s, up, up2, dn, view, vw, nws], fr = kwFresh(await ghRead("intraday/latest.json"), day, hm);
+    for (const l of [...L].reverse()) for (const r of l) if (r[2] != null && r[3] > 0) all.set(r[0], r.slice(0, 5)); // 이미 키움으로 맞춘 줄이 정답
+    if (fr) kwAlign([[...all.values()]], fr, { rate: hm < "15:30" });
+    // 대금 상위(s)도 통합 대금 순위로: 한투 순위는 KRX 대금 순이라 NXT가 절반인 종목(에코프로 KRX 148억 + NXT 157억)이 밀려 빠졌음(12-29 사용자 "krx+nxt 종합으로 봐야지")
+    const inS = new Set(s.map((r) => r[0]));
+    for (const r of [...all.values()].sort((a, b) => b[3] - a[3]).slice(0, 100)) if (!inS.has(r[0])) s.push(r.slice());
+    s.sort((a, b) => b[3] - a[3]);
+    const pw = await ghRead("intraday/kis-latest.json"), m = coMove(all, readGroups(await masterCached()).groups, hm, pw?.date === day ? pw.snaps?.filter((x) => x.t < hm && x.co).at(-1)?.co : null);
+    const was = new Set(pw?.date === day ? (pw.snaps || []).flatMap((x) => (x.w || []).map((r) => r[0])) : []);
+    co = m.co;
+    try { co2 = coMove(all, readOwnGroups(await masterCached(), day), hm, pw?.date === day ? pw.snaps?.filter((x) => x.t < hm && x.co2).at(-1)?.co2 : null).co; } catch (e) { console.log(`우리 근거로 센 테마 실패: ${e.message}`); }
+    w = wideRows(all, new Set(L.flat().map((r) => r[0])), { ...co, _: Object.values(co2 || {}).flat() }, was);
+    console.log(`전 종목 ${all.size} · 순위표 밖 ${w.length}종목 더함 · 같이 오르는 갈래 ${m.act.map((x) => `${x.th}(${x.b}) ${x.up}/${x.n}`).join(", ") || "없음"}`);
+  } catch (e) { w = []; co = null; console.log(`같이 오르는 테마 실패: ${e.message}`); }
   let mkt = null, inv = null;
   try { mkt = await marketAmt(); } catch (e) { console.log(`시장 거래대금 실패: ${e.message}`); }
   try { inv = await investors(); } catch (e) { console.log(`투자자 수급 실패: ${e.message}`); }
@@ -372,7 +399,7 @@ async function snap() {
 
   const prev = await ghRead("intraday/kis-latest.json");
   const data = prev && prev.date === day ? prev : { date: day, source: "kis volume-rank", unit: "억", fields: ["code", "name", "rate", "amt", "high_rate", "open_rate", "low_rate", "price"], snaps: [] };
-  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(vpx.length ? { vpx } : {}), ...(up2.length ? { up2 } : {}), ...(vamt.length ? { vamt } : {}), ...(vw.length ? { vw } : {}), ...(nws.length ? { nws } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}), ...(amtchk ? { amtchk } : {}) }]), hm);
+  data.snaps = thin(data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, up, dn, view, ...(vpx.length ? { vpx } : {}), ...(up2.length ? { up2 } : {}), ...(vamt.length ? { vamt } : {}), ...(vw.length ? { vw } : {}), ...(nws.length ? { nws } : {}), ...(w.length ? { w } : {}), ...(co ? { co } : {}), ...(co2 ? { co2 } : {}), ...(mkt ? { mkt } : {}), ...(idx ? { idx } : {}), ...(inv ? { inv } : {}), ...(fut ? { fut } : {}), ...(nq ? { nq } : {}), ...(amtchk ? { amtchk } : {}) }]), hm);
   data.made = kstNow().toISOString().slice(0, 19);
   const text = JSON.stringify(data);
   await ghWrite("intraday/kis-latest.json", text, `한투 장중 ${day} ${hm}`);
@@ -431,7 +458,18 @@ async function pre() {
   if (!s.length) { console.log("NXT 순위 비어 있음"); return; }
   const data = prev && prev.date === day && prev.snaps ? prev : { date: day, source: "kis volume-rank NXT", market: "NXT 프리마켓", unit: "억", fields: ["code", "name", "rate", "amt"], snaps: [] };
   data.open = true;
-  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s }]);
+  // 12-29 사용자 "실시간 조회순위에 있으면 대금 좀 적어도 카드에 반영하는거 로직에 넣어": 장전 레이더도 조회순위 종목을 보게
+  //  키움 장전 조회순위(kw-pre.json)에만 있는 종목을 NXT 멀티시세로 [코드, 이름, 등락률, 대금, 고가%] 줄(vw)에
+  let vw = [];
+  try {
+    const kp = await ghRead("intraday/kw-pre.json");
+    const kv = kp && kp.date === day ? ((kp.snaps || []).filter((x) => x.view?.length).pop()?.view || []) : [];
+    const have = new Set(s.map((r) => r[0])), miss = [...new Set(kv.map((r) => r[0]).filter((c) => c && !have.has(c)))].slice(0, 30);
+    // 순위(s)에 이미 있는 종목도 조회순위라는 표시가 필요해서 그 줄을 그대로 같이 담음
+    vw = s.filter((r) => kv.some((v) => v[0] === r[0]));
+    if (miss.length) vw = vw.concat((await multiPrice(miss.map((code) => ({ code })), "NX")).filter((x) => x.name && x.ret != null && x.amt_eok > 0).map((x) => [x.code, x.name, x.ret, x.amt_eok, ...(x.high_ret != null ? [x.high_ret] : [])]));
+  } catch (e) { console.log(`장전 조회순위 줄 실패: ${e.message}`); }
+  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, ...(vw.length ? { vw } : {}) }]);
   data.made = kstNow().toISOString().slice(0, 19);
   await ghWrite("intraday/kis-pre.json", JSON.stringify(data), `한투 NXT 프리마켓 ${day} ${hm}`);
   console.log(`${hm} NXT 프리마켓 ${s.length}종목 (1위 ${s[0][1]} ${Math.round(s[0][3]).toLocaleString()}억)`);
@@ -626,7 +664,7 @@ async function asnap() {
   if (!base || base.date !== day || !base.snaps?.length) { console.log(`${day} 오늘 정규장 자료 없음 — 애프터 수집 안 함`); return; }
   const last = base.snaps.filter((x) => x.s?.length).pop();
   const krx = new Map();
-  for (const r of [...(last.up || []), ...last.s]) krx.set(r[0], r); // s 값이 우선(같은 종목이면 덮어씀)
+  for (const r of [...(last.w || []), ...(last.up || []), ...last.s]) krx.set(r[0], r); // s 값이 우선(같은 종목이면 덮어씀)
   let nx = [];
   try { nx = await nxtRank(); } catch (e) { console.log(`NXT 순위 실패: ${e.message}`); }
   const names = new Map([...krx.values()].map((r) => [r[0], r[1]]));
@@ -658,10 +696,11 @@ async function asnap() {
     } else console.log("키움 애프터 자료 없음·묵음 → 한투 값 그대로(예비)");
   } catch (e) { console.log(`키움 맞춤 실패(한투 그대로): ${e.message}`); }
   rows.sort((a, b) => b[3] - a[3]);
-  const s = rows.slice(0, 90);
+  const s = rows.slice(0, 100), co = last.co; // 같이 오른 테마는 정규장 마지막 것 그대로(내려간 종목은 화면 쪽에서 빠짐)
+  const w = co ? wideRows(new Map(rows.map((r) => [r[0], r.slice(0, 5)])), new Set(s.map((r) => r[0])), co) : [];
   const after = r1(rows.reduce((a, r) => a + Math.max(0, (nxp.get(r[0])?.amt_eok || 0) - (data.base0[r[0]] ?? 0)), 0));
   // 애프터 스냅샷은 최근 30분만 1분, 그 전은 5분 간격
-  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, after }]).filter((x) => toM(hm) - toM(x.t) <= 30 || toM(x.t) % 5 === 0);
+  data.snaps = data.snaps.filter((x) => x.t !== hm).concat([{ t: hm, s, after, ...(w.length ? { w } : {}), ...(co ? { co } : {}) }]).filter((x) => toM(hm) - toM(x.t) <= 30 || toM(x.t) % 5 === 0);
   data.made = kstNow().toISOString().slice(0, 19);
   await ghWrite("intraday/kis-after.json", JSON.stringify(data), `한투 NXT 애프터 ${day} ${hm}`);
   // 12-19 사용자 "넥장까지 다 나온 건데 왜 15:49?": 지난 날 화면에도 애프터를 붙이게 날짜별 사본(5분마다·19:5x)
@@ -686,15 +725,15 @@ async function vsnap() {
       if (kw && kw.date === day) kv.push(...((kw.snaps || []).filter((x) => x.view?.length).pop()?.view || []));
     }
     const miss = [...new Set(kv.map((r) => r[0]).filter((c) => c && !known.has(c)))].slice(0, 30);
-    if (miss.length) vamt = (await multiPrice(miss.map((code) => ({ code })), hm < "09:00" ? "NX" : "J")).filter((x) => x.amt_eok > 0).map((x) => [x.code, x.amt_eok]);
+    // 09:00부터는 KRX + NXT 통합(12-29: 여기만 KRX 대금만 받고 있었음)
+    if (miss.length) { const am = new Map(); for (const mk of hm < "09:00" ? ["NX"] : ["J", "NX"]) for (const x of await multiPrice(miss.map((code) => ({ code })), mk)) if (x.amt_eok > 0) am.set(x.code, r1((am.get(x.code) || 0) + x.amt_eok)); vamt = [...am]; }
   } catch (e) { console.log(`키움 조회순위 대금 실패: ${e.message}`); }
   // 08:30~09:00 KRX 동시호가: NXT에 없는 종목은 키움·NXT 등락률이 0/빈칸 → KRX 예상체결 등락률(12-08 사용자 "왜 0.0%", 한국정보인증·지니언스 등)
   let vexp = [];
   if (hm >= "08:30" && hm < "09:00") {
     try {
       const pre = await ghRead("intraday/kw-pre.json").catch(() => null);
-      const kvr = pre && pre.date === day ? (pre.snaps || []).filter((x) => x.view?.length).pop()?.view || [] : [];
-      const need = [...new Set([...kvr.filter((r) => !r[2]).map((r) => r[0]), ...view.filter((r) => r[2] == null || r[2] === 0).map((r) => r[0])])].slice(0, 25);
+      const need = expNeed(pre?.date === day ? pre.snaps : [], view);
       for (const code of need) {
         const j = await get("/uapi/domestic-stock/v1/quotations/inquire-asking-price-exp-ccn", "FHKST01010200", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code }).catch(() => null);
         const o = j?.output2 || {};
@@ -1189,6 +1228,50 @@ async function warnbars() {
   console.log(`투경 후보용 종가 ${Object.keys(s).length}종목, 실패 ${fail}, 마지막 날 ${asOf}`);
   return { asOf, idx, s };
 }
+// ── 마켓 브레드스(12-26 사용자): 20일선 위 종목 비율, 코스피·코스닥 각각 → movers-data breadth/kis-latest.json (키움 서버 donsan_breadth.py 가 메인, 이건 예비. 계산은 tools/breadth.mjs) ──
+//   평소: 어제까지 종가(warn/bars.json, 19:45에 받아 둔 것) + 오늘 정규장 종가(15:45~16:00). 16시 뒤에 처음 돌면 시간외 값이 조금 섞이고, 다음 거래일에 바로잡힘
+//   'YYYYMMDD'(시작일)를 주면 일봉으로 그날부터 지난날 채우기(약 6분)
+const BREADTH = "breadth/kis-latest.json";
+async function breadth(arg = "") {
+  const day = kDay(), today = day.replace(/-/g, ""), fill = arg.trim();
+  if (fill && !/^\d{8}$/.test(fill)) throw new Error("breadth: 시작일(YYYYMMDD) 필요");
+  const bars = async (from, to) => { // 전 종목 일봉 → { 코드: [시장, [[날짜8, 종가]]] }
+    const all = (await masterCached()).filter((x) => isCommon(x.code)), out = {}; let todo = all;
+    for (let t = 0; t < 3 && todo.length; t++) { // 가끔 몇십 종목이 실패함(12-27 코스닥 71종목 빠짐) → 못 받은 것만 두 번 더
+      const miss = [];
+      await pool(todo, 8, async (x) => { try { const b = await dailyBars(x.code, from, to); if (b.length) out[x.code] = [x.market, b.map((r) => [r[0], r[4]])]; } catch { miss.push(x); } });
+      if (miss.length) console.log(`일봉 못 받음 ${miss.length}종목(${t + 1}번째)`);
+      todo = miss;
+    }
+    if (todo.length > all.length * 0.02) throw new Error(`일봉 실패 ${todo.length}/${all.length} — 기록 안 함`);
+    return out;
+  };
+  const back = (d8, n) => ymd8(new Date(Date.parse(dash(d8) + "T00:00:00Z") - n * 864e5));
+  let list;
+  if (fill) {
+    // 오늘 일봉은 밤까지 시간외 값이라 어제까지만
+    list = Object.values(await bars(back(fill, 45), back(today, 1))).map(([market, b]) => ({ market, bars: b }));
+  } else {
+    if (!(await tradingToday())) { console.log(`${day} 휴장일 — 브레드스 안 함`); return; }
+    if (kHM() < "15:35") { console.log("장 마감 전 — 브레드스 안 함"); return; }
+    const last = (await dailyBars("005930", back(today, 20), today)).map((r) => r[0]).filter((d) => d < today).at(-1);
+    const W = await ghRead(WARN_BARS);
+    let past = W?.s && W.asOf >= last ? Object.fromEntries(Object.entries(W.s).filter(([c]) => isCommon(c)).map(([c, [, m, b]]) => [c, [m, b]])) : null;
+    if (!past) { console.log(`지난 종가가 ${W?.asOf || "없음"}까지라 일봉을 새로 받음`); past = await bars(back(today, 62), last); }
+    const now = await multiPrice(Object.entries(past).map(([code, [market]]) => ({ code, market })));
+    if (now.length < Object.keys(past).length * 0.9) throw new Error(`시세 ${now.length}/${Object.keys(past).length}종목만 받음 — 기록 안 함`);
+    // 어제 종가가 없는 종목(중간에 빠진 자료)은 20일이 안 맞아 뺌
+    list = now.filter((x) => x.close > 0 && x.ret != null && past[x.code][1].some((r) => r[0] === last))
+      .map((x) => ({ market: x.market, bars: withToday(past[x.code][1], today, x.close, x.close / (1 + x.ret / 100)) }));
+  }
+  const fresh = breadthDays(list).filter((x) => !fill || x.d >= dash(fill));
+  const end = fresh.at(-1);
+  if (!end || end.kospi[1] < 500 || end.kosdaq[1] < 1000) throw new Error(`센 종목이 너무 적음 ${JSON.stringify(end || null)} — 기록 안 함`);
+  const old = await ghRead(BREADTH), days = mergeDays(old?.days, fresh);
+  await ghWrite(BREADTH, JSON.stringify({ made: kstNow().toISOString().slice(0, 19), source: "kis", note: "[20일선 위 종목 수, 센 종목 수] · KRX 정규장 종가 · 보통주", days }).replace(/\},\{/g, "},\n{"), `20일선 위 종목 비율 ${end.d}`);
+  if (fill) for (const x of fresh) console.log(`${x.d} 코스피 ${x.kospi.join("/")} ${(x.kospi[0] / x.kospi[1] * 100).toFixed(1)}% · 코스닥 ${x.kosdaq.join("/")} ${(x.kosdaq[0] / x.kosdaq[1] * 100).toFixed(1)}%`);
+  console.log(`브레드스: ${JSON.stringify(forScreen(days))}`);
+}
 async function idxNow() {
   const out = {};
   for (const [mkt, iscd] of MKTS) {
@@ -1396,6 +1479,61 @@ async function tgflow(test = false) {
   if (j.ok) await ghWrite(`tgflow/sent-${day}.json`, JSON.stringify({ ...state, [mark]: hm, [`v${mark}`]: cols.map((c) => [c.name, ...FLOW_ROWS.map(([, k]) => c.o[k + "_ntby_tr_pbmn"] ?? null)]) }), `수급표 텔방 ${day} ${mark}`);
 }
 
+// 전 종목 시세(KRX 등락률 + KRX+NXT 통합 대금) → Map(코드 → [코드, 이름, 등락률, 대금억, 고가%]). 12-29 실측: 약 2,660종목, 호출 89번씩, 키움 대금 상위 60과 대조해 어긋남 0
+//  end(그 시각)까지 다 못 받으면 null = 반쪽 자료로 '같이 오른다'를 판단하지 않게
+async function wide(end) {
+  const list = await masterCached(), out = new Map(), t0 = Date.now();
+  const cut = (l) => { const a = []; for (let i = 0; i < l.length; i += 30) a.push(l.slice(i, i + 30)); return a; };
+  let late = false, n = 0;
+  await pool(cut(list), 8, async (p) => { if (late || (late = Date.now() > end)) return; for (const x of await multiPrice(p)) { n++; if (x.amt_eok > 0) out.set(x.code, [x.code, x.name, x.ret, x.amt_eok, x.high_ret]); } });
+  // NXT는 600종목쯤만 거래됨 → 순위표·카드에 쓸 만한 종목(KRX 20억↑, 1%↑ 오르면 3억↑)만 물어봄
+  const nx = [...out.values()].filter((r) => r[3] >= 20 || (r[3] >= 3 && r[2] >= 1)).map((r) => ({ code: r[0] })); let k = 0;
+  await pool(cut(nx), 8, async (p) => { if (late || (late = Date.now() > end)) return; for (const x of await multiPrice(p, "NX")) { const r = out.get(x.code); if (r && x.amt_eok > 0) { r[3] = r1(r[3] + x.amt_eok); k++; } } });
+  console.log(`전 종목 시세 ${n}/${list.length} · 거래 ${out.size} · NXT ${k}/${nx.length} · ${Date.now() - t0}ms${late ? " · 늦어서 버림" : ""}`);
+  return late || n < list.length * 0.9 || (nx.length > 50 && !k) ? null : out; // NXT를 하나도 못 받았으면 KRX만이라 안 씀
+}
+// 시험: 비공개 자료(intraday/allprobe-날짜.json)에 시각별로 쌓음(names에 '몇 번 몇 분 간격'). 매분 42초에 시작해 장중 수집과 안 겹치게
+async function allProbe(n = 1, gap = 10) {
+  const day = kDay(), p = `intraday/allprobe-${day}.json`; await token(); const list = await masterCached();
+  for (let i = 0; i < n; i++) {
+    await sleep(((102 - (Date.now() / 1000) % 60) % 60) * 1000);
+    const t = kHM(), m = await wide(Date.now() + 60000);
+    if (m) {
+      const g = readGroups(list), c = coMove(m, g.groups, t), f = (await ghRead(p)) || {};
+      console.log(`${t} ${m.size}종목 · 사전에 코드 없음 ${g.miss.length}: ${g.miss.join(",")} · 갈래 ${c.act.map((x) => `${x.th}(${x.b}) ${x.up}/${x.n}`).join(", ")}`);
+      await ghWrite(p, JSON.stringify({ date: day, at: { ...(f.at || {}), [t]: [...m.values()].filter((r) => r[2] >= 0.5 || r[3] >= 30) }, co: { ...(f.co || {}), [t]: c.co } }), `전 종목 시세 시험 ${day} ${t}`);
+    }
+    if (i < n - 1) await sleep(Math.max(0, gap * 60000 - 30000));
+  }
+}
+
+// 시험: 지난 날 테마사전 종목의 10분 간격 등락률·통합 누적 대금(비공개 intraday/allmin-날짜.json). 카드 묶기 규칙을 여러 시각, 여러 날로 다시 돌려 볼 때 씀
+async function allMin(day = kDay()) {
+  await token(); const list = await masterCached(), d8 = day.replace(/-/g, ""), nm = new Map(list.map((x) => [x.code, x.name]));
+  const codes = [...new Set(readGroups(list).groups.flatMap((g) => g.m.map((x) => x.code)))], T = []; for (let m = 550; m <= 920; m += 10) T.push(`${String(Math.floor(m / 60)).padStart(2, "0")}${String(m % 60).padStart(2, "0")}`);
+  const out = {}, t0 = Date.now(); let bad = 0, nx = 0;
+  const one = async (code, mk) => {
+    const rows = new Map(); let base = 0;
+    for (const h of ["153000", "133000", "113000", "093000"]) {
+      const j = await get("/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice", "FHKST03010230", { FID_COND_MRKT_DIV_CODE: mk, FID_INPUT_ISCD: code, FID_INPUT_HOUR_1: h, FID_INPUT_DATE_1: d8, FID_PW_DATA_INCU_YN: "N", FID_FAKE_TICK_INCU_YN: "" });
+      base ||= num(j.output1?.stck_prdy_clpr);
+      const o = (j.output2 || []).filter((r) => r.stck_bsop_date === d8); if (!o.length) break;
+      for (const r of o) rows.set(r.stck_cntg_hour.slice(0, 4), [num(r.stck_prpr), num(r.acml_tr_pbmn) / 1e8]);
+    }
+    const S = [...rows].sort((a, b) => a[0].localeCompare(b[0]));
+    return { base, v: T.map((t) => S.filter(([x]) => x <= t).at(-1)?.[1] || null) };
+  };
+  await pool(codes, 10, async (c) => {
+    try {
+      const k = await one(c, "J"); if (!k.base || !k.v.some(Boolean)) return;
+      let n = null; if ((k.v.at(-1)?.[1] || 0) >= 20) try { n = await one(c, "NX"); if (n.v.some(Boolean)) nx++; } catch {}
+      out[c] = [nm.get(c), k.v.map((x, i) => (x ? [r2((x[0] / k.base - 1) * 100), r1(x[1] + (n?.v[i]?.[1] || 0))] : null))];
+    } catch { bad++; }
+  });
+  console.log(`${day} 분봉 ${Object.keys(out).length}/${codes.length}종목 · NXT ${nx} · 실패 ${bad} · ${Math.round((Date.now() - t0) / 1000)}초`);
+  await ghWrite(`intraday/allmin-${day}.json`, JSON.stringify({ date: day, T, rows: out }), `테마사전 종목 10분 자료 시험 ${day}`);
+}
+
 const cmd = process.argv[2] || "probe";
 try {
   if (cmd === "amtprobe") { // 12-18 대금 정답 확인: 한 종목 대금을 API마다 찍어 봄(names에 코드)
@@ -1408,7 +1546,9 @@ try {
     try { const j = await get("/uapi/domestic-stock/v1/quotations/inquire-daily-price", "FHKST01010400", { FID_COND_MRKT_DIV_CODE: "J", FID_INPUT_ISCD: code, FID_PERIOD_DIV_CODE: "D", FID_ORG_ADJ_PRC: "0" }); const d = (j.output || [])[0] || {}; console.log(`일별 J 오늘: ${JSON.stringify(d)}`); } catch (e) { console.log(`일별 실패: ${e.message}`); }
     try { const a = (await amountRank()).find((x) => x.code === code); console.log(`대금순위 행: ${JSON.stringify(a || null)}`); } catch (e) { console.log(`대금순위 실패: ${e.message}`); }
     try { const a = (await rateRank("0")).find((x) => x.code === code); console.log(`등락률순위 행: ${JSON.stringify(a || null)}`); } catch (e) { console.log(`등락률순위 실패: ${e.message}`); }
-  } else if (cmd === "snap") await snap();
+  } else if (cmd === "allprobe") await allProbe(+process.argv[3] || 1, +process.argv[4] || 10);
+  else if (cmd === "allmin") for (const d of process.argv.length > 3 ? process.argv.slice(3) : [kDay()]) await allMin(d);
+  else if (cmd === "snap") await snap();
   else if (cmd === "pre") await pre();
   else if (cmd === "history") await history(process.argv[3]);
   else if (cmd === "close") await close();
@@ -1427,6 +1567,7 @@ try {
   else if (cmd === "outcome") await outcome(process.argv.slice(3).join(" "));
   else if (cmd === "closebet") await closebet(process.argv.slice(3).join(" "));
   else if (cmd === "open930") await open930(process.argv.slice(3).join(" "));
+  else if (cmd === "breadth") await breadth(process.argv[3]);
   else if (cmd === "warnbars") await warnbars();
   else if (cmd === "warnstate") await warnstate();
   else if (cmd === "tgflow") await tgflow();

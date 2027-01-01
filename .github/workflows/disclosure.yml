@@ -72,30 +72,53 @@ jobs:
           echo "relay=yes" >> "$GITHUB_OUTPUT"
           # 언론사 RSS 비교 기록(네이버 검색 축소 대비, tools/rssnews.mjs): 옆에서 따로 돌고 화면·텔방에는 안 씀. 실패하거나 늦어도 아래 루프는 그대로
           mkdir -p /tmp/rss; git fetch -q origin rss-data 2>/dev/null && git show FETCH_HEAD:rss.json > /tmp/rss/rss.json 2>/dev/null || rm -f /tmp/rss/rss.json
+          git show FETCH_HEAD:wire.json > /tmp/rss/wire.json 2>/dev/null || rm -f /tmp/rss/wire.json   # 거르기 전 전체 기사 8시간치('지금 이슈'가 언론사 수를 셀 때 씀)
+          export WIRE_LOG=/tmp/rss/nv.jsonl
           rsspid=""; rsspush=$(date +%s)
           rss_step() {
             cp "$1" /tmp/rss/tg.json && timeout 50 node tools/rssnews.mjs /tmp/rss /tmp/rss/tg.json || { echo "RSS 비교 실패"; return 0; }
             [ "$2" = 1 ] && rss_push || true
+            issue_step || true
           }
+          # '지금 이슈' 순위(tools/issues.mjs): 방금 모은 기사로 같은 사건을 묶어 issue-data 브랜치에 올림. AI 비용은 텔방 속보와 따로 하루 0.5달러까지
+          mkdir -p /tmp/issue; git fetch -q origin issue-data 2>/dev/null && for f in issues.json state.json cost.json; do git show FETCH_HEAD:$f > /tmp/issue/$f 2>/dev/null || rm -f /tmp/issue/$f; done
+          issue_step() (
+            rm -f /tmp/issue/changed
+            # 많이 찾는 종목의 오늘 재료도 이슈 후보로(12-29). 이것만 끄려면 ISSUE_HOT=0. ISSUE_MIX = 순위에서 그 종목 하나를 언론사 몇 곳으로 칠지(12-29 사용자 카드 '같이 반영하기', 0이면 언론사 수만)
+            ISSUE_HOT=1 timeout 60 node tools/issue-hot.mjs /tmp/issue-hot.json || rm -f /tmp/issue-hot.json
+            ISSUE_MIX=10 AI_DAILY_USD=0.5 AI_COST_FILE=/tmp/issue/cost.json timeout 200 node tools/issues.mjs /tmp/rss/rss.json /tmp/issue /tmp/issue-hot.json || { echo "지금 이슈 실패"; exit 0; }
+            [ -f /tmp/issue/changed ] || exit 0
+            rm -rf /tmp/issuepush && mkdir -p /tmp/issuepush && cp /tmp/issue/*.json /tmp/issuepush/ && cd /tmp/issuepush || exit 0
+            git init -q -b issue-data && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
+              && git add -- *.json && git commit -q -m "지금 이슈 $(date -u +%FT%TZ)" \
+              && timeout 60 git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" issue-data && echo "지금 이슈 올림" || echo "지금 이슈 올리기 실패"
+          )
           rss_push() (
             [ -s /tmp/rss/rss.json ] || exit 0
-            rm -rf /tmp/rsspush && mkdir -p /tmp/rsspush && cp /tmp/rss/rss.json /tmp/rsspush/ && cd /tmp/rsspush || exit 0
+            rm -rf /tmp/rsspush && mkdir -p /tmp/rsspush && cp /tmp/rss/rss.json /tmp/rsspush/ && { cp /tmp/rss/wire.json /tmp/rsspush/ 2>/dev/null || true; } && cd /tmp/rsspush || exit 0
             git init -q -b rss-data && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" \
-              && git add rss.json && git commit -q -m "언론사 RSS 비교 $(date -u +%FT%TZ)" \
+              && git add -- *.json && git commit -q -m "언론사 RSS 비교 $(date -u +%FT%TZ)" \
               && timeout 60 git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" rss-data && echo "RSS 비교 올림" || echo "RSS 비교 올리기 실패"
           )
+          # 이 실행이 마지막으로 쓴 기록(텔방, 공시). 올리기가 실패해도 다음 바퀴가 이걸 이어받음(없으면 브랜치에서 받음). pend=1 은 아직 못 올린 기록이 있다는 뜻
+          rm -rf /tmp/keep && mkdir -p /tmp/keep; pend=0; dfail=0
           end=$(( $(date +%s) + 3000 )); i=0
           while [ "$(date +%s)" -lt "$end" ]; do
             h=$(TZ=Asia/Seoul date +%H); dow=$(TZ=Asia/Seoul date +%u)
             git fetch -q origin disclosure-data 2>/dev/null && git show FETCH_HEAD:disclosure.json > /tmp/old.json || echo '{}' > /tmp/old.json
             git show FETCH_HEAD:tgnews.json > /tmp/oldtg.json 2>/dev/null || echo '{}' > /tmp/oldtg.json
             git show FETCH_HEAD:disclosure-seen.json > /tmp/old-seen.json 2>/dev/null || rm -f /tmp/old-seen.json
+            [ -s /tmp/keep/tgnews.json ] && cp /tmp/keep/tgnews.json /tmp/oldtg.json
+            [ -s /tmp/keep/disclosure.json ] && cp /tmp/keep/disclosure.json /tmp/old.json
+            [ -s /tmp/keep/disclosure-seen.json ] && cp /tmp/keep/disclosure-seen.json /tmp/old-seen.json
             rm -rf /tmp/out && mkdir -p /tmp/out
             cp /tmp/oldtg.json /tmp/out/tgnews.json
             # 실시간 뉴스 속보: 평일 07~20시는 1분마다, 밤·주말은 5분마다 '정말 큰 것만'(tools/tgnews.mjs 가 시간대로 판단)
             if true; then
-              node tools/tgnews.mjs --live /tmp/out/tgnews.json /tmp/oldtg.json || cp /tmp/oldtg.json /tmp/out/tgnews.json
+              # 보낸 직후마다 파일에 적으므로(tgnews.mjs save), 중간에 죽어도 그 기록을 그대로 씀. 파일이 깨졌을 때만 이전 것으로
+              node tools/tgnews.mjs --live /tmp/out/tgnews.json /tmp/oldtg.json || { jq -e .date /tmp/out/tgnews.json >/dev/null 2>&1 || cp /tmp/oldtg.json /tmp/out/tgnews.json; }
             fi
+            cp /tmp/out/tgnews.json /tmp/keep/tgnews.json
             if [ -z "$rsspid" ] || ! kill -0 "$rsspid" 2>/dev/null; then
               up=0; [ $(( $(date +%s) - rsspush )) -ge 600 ] && { up=1; rsspush=$(date +%s); }
               cp /tmp/out/tgnews.json /tmp/rss-tg.json; rss_step /tmp/rss-tg.json "$up" & rsspid=$!
@@ -107,10 +130,28 @@ jobs:
             if [ "$h" = "21" ]; then
               git fetch -q origin main 2>/dev/null && git show FETCH_HEAD:data/events.js > /tmp/events.js 2>/dev/null || cp data/events.js /tmp/events.js
               node tools/tgsite.mjs --events /tmp/out/tgnews.json /tmp/events.js || true
+              cp /tmp/out/tgnews.json /tmp/keep/tgnews.json
             fi
             i=$((i + 1))
-            if node tools/disclosure.mjs /tmp/out/disclosure.json /tmp/old.json; then
-              if ! cmp -s <(jq -c '.items' /tmp/old.json) <(jq -c '.items' /tmp/out/disclosure.json) || [ ! -s /tmp/old.json ] || [ "$(jq -r '.lastNo' /tmp/old.json)" != "$(jq -r '.lastNo' /tmp/out/disclosure.json)" ] || ! cmp -s /tmp/oldtg.json /tmp/out/tgnews.json || ! cmp -s <(jq -c '.seen' /tmp/old-seen.json 2>/dev/null) <(jq -c '.seen' /tmp/out/disclosure-seen.json); then
+            # 12-29: DART가 응답하지 않아 공시 받기가 실패하면 텔방 기록까지 안 올라가, 같은 기사가 1~5분마다 다시 나갔음
+            #  → 공시가 실패해도 공시는 이전 파일 그대로 두고 텔방 기록은 올림
+            ok=1; node tools/disclosure.mjs /tmp/out/disclosure.json /tmp/old.json || { ok=0; echo "수집 실패"; }
+            if [ "$ok" = 1 ]; then
+              cp /tmp/out/disclosure.json /tmp/out/disclosure-seen.json /tmp/keep/ || true
+              dfail=0
+            else
+              # 텔방 기록은 계속 올라가므로 컨트롤타워의 '갱신 멈춤' 빨간불이 안 켜짐 → 공시가 20번 이어서 실패하면 관리자에게만 한 번 알림(채널 아님)
+              dfail=$((dfail + 1))
+              if [ "$dfail" = 20 ] && [ -n "$TELEGRAM_BOT_TOKEN" ]; then
+                curl -s -m 15 -o /dev/null "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" --data-urlencode "chat_id=${AI_ALERT_CHAT}" --data-urlencode "text=🔴 주요 공시 받기가 20번 이어서 실패했어요(DART 응답 없음). 뉴스 속보는 그대로 돌아요." || true
+              fi
+              cp /tmp/old.json /tmp/out/disclosure.json
+              if [ -s /tmp/old-seen.json ]; then cp /tmp/old-seen.json /tmp/out/disclosure-seen.json; else rm -f /tmp/out/disclosure-seen.json; fi
+            fi
+            # 이전 공시 파일을 못 받은 채 공시도 실패했으면 빈 파일로 덮지 않게 올리지 않음(텔방 기록은 /tmp/keep/tgnews.json 에 남음)
+            if [ "$ok" = 1 ] || jq -e .items /tmp/old.json >/dev/null 2>&1; then
+              if [ "$pend" = 1 ] || ! cmp -s <(jq -c '.items' /tmp/old.json) <(jq -c '.items' /tmp/out/disclosure.json) || [ ! -s /tmp/old.json ] || [ "$(jq -r '.lastNo' /tmp/old.json)" != "$(jq -r '.lastNo' /tmp/out/disclosure.json)" ] || ! cmp -s /tmp/oldtg.json /tmp/out/tgnews.json || ! cmp -s <(jq -c '.seen' /tmp/old-seen.json 2>/dev/null) <(jq -c '.seen' /tmp/out/disclosure-seen.json); then
+                pend=1
                 ( cd /tmp/out
                   git init -q -b disclosure-data
                   git config user.name "github-actions[bot]"
@@ -122,10 +163,8 @@ jobs:
                   [ -s tgmood.json ] && git add tgmood.json
                   [ -s /tmp/ai-cost.json ] && cp /tmp/ai-cost.json ai-cost.json && git add ai-cost.json
                   git commit -q -m "주요 공시 $(date -u +%FT%TZ)"
-                  git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" disclosure-data ) && echo "업로드 완료"
+                  git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" disclosure-data ) && { pend=0; echo "업로드 완료"; } || echo "업로드 실패(다음 바퀴에 다시)"
               fi
-            else
-              echo "수집 실패"
             fi
             h=$(TZ=Asia/Seoul date +%H); dow=$(TZ=Asia/Seoul date +%u)
             if [ "$dow" -le 5 ] && [ "$h" -ge 7 ] && [ "$h" -lt 20 ]; then sleep 60; else sleep 300; fi

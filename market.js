@@ -269,7 +269,7 @@
     // 0) 맨 위 시황 카드(12-10 사용자 "1분시황처럼 시황 콘텐츠를 전면에"): market.json usbrief(tools/usbrief.mjs, 30분마다)
     //    시간대가 지금과 다르면(예: 장 열렸는데 아직 장전 카드) 숨기지 않고 그대로 두되 제목 시각으로 알 수 있게
     const B = data.usbrief;
-    const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*\*/g, "");
     const brief = B?.lines?.length ? `<section class="usn-box usb"><div class="mc-head"><h3>${esc(B.t)}</h3><span class="mc-time">${kst(B.at).hm} 정리</span></div><ol class="usb-l">${B.lines.map((x) => `<li>${md(x)}</li>`).join("")}</ol></section>` : "";
     const foot = `<p class="usn-foot">지연 시세이며 참고용이고 투자 권유가 아닙니다.</p><button type="button" class="usn-back" data-note-to="kr">국장노트로 가기</button>`;
     const foldOpen = host.querySelector(".usb-fold")?.open; // 1분마다 다시 그려도 펼친 상태 유지
@@ -402,7 +402,7 @@
     last = Date.now();
     try {
       // 12-15 사용자 "근원 PPI 안 나온다": 브랜치 raw 주소는 GitHub가 최대 5분 묵혀서 새 값이 늦게 보임 → 최신 번호(sha) 고정 주소로(relay.js dsFile), 안 되면 예전처럼
-      if (window.dsFile) { const d = await window.dsFile("market-data", "market.json"); render(d); keep(d); return; }
+      if (window.dsFile) { const p0 = window.__mkP; window.__mkP = null; const d = await (p0 || window.dsFile("market-data", "market.json")); render(d); keep(d); return; }
       const res = await fetch(`${SRC}?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" });
       if (res.ok) { const d = await res.json(); render(d); keep(d); }
     } catch {}

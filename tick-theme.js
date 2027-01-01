@@ -87,7 +87,12 @@
         Object.assign(window, this.side);
         let R = null;
         try { R = window.Radar.build(this.file, window, this.news, k, this.memo); } catch {}
-        this.at.set(k, R && { all: R.all, no: new Map(R.themes.map((g, i) => [g.name, i + 1])), sum: new Map(R.themes.map((g) => [g.name, g.sum])), who: new Map(R.themes.map((g) => [g.name, (g.stocks || []).map((x) => x.name)])) });
+        // 12-29 사용자 "이거왜 다르냐": 실시간 주도테마처럼 신규주(상장 며칠 된 종목, 엔진은 테마 돈에서 뺌)도 한 테마로 대금 순위에 넣음(radar-live.js withIpo와 같게)
+        let L = R ? [...R.themes] : [];
+        const ip = (R?.ipo || []).filter((x) => x.amt >= 300);
+        if (ip.length) { L.push({ name: "신규주", sum: ip.reduce((a, x) => a + x.amt, 0), stocks: [...ip].sort((a, b) => b.amt - a.amt) }); L.sort((a, b) => b.sum - a.sum); }
+        const all = R ? { ...R.all } : null; if (all) for (const x of ip) all[x.name] = "신규주";
+        this.at.set(k, R && { all, no: new Map(L.map((g, i) => [g.name, i + 1])), sum: new Map(L.map((g) => [g.name, g.sum])), who: new Map(L.map((g) => [g.name, (g.stocks || []).map((x) => x.name)])) });
       }
       return this.at.get(k);
     }
@@ -108,5 +113,30 @@
     sum(th, hm) { return this.view(hm)?.sum.get(th) || 0; } // 실시간 주도테마 카드에 적힌 금액 그대로(억)
     no(th, hm) { return this.view(hm)?.no.get(th) || 0; }
   }
-  window.TickTheme = { Bursts, Names, SPAN, mix };
+  // 12-29 사용자 "한화솔루션 oci홀딩스는 태양광이지": 엔진은 태양광을 '신재생에너지'로 합쳐 셈 → 그날 사람이 지정한 이름이 2종목↑이면 화면엔 그 이름(주도테마 카드와 같음)
+  const kday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  function label(th) {
+    if (!th) return th;
+    const td = (window.SECTOR_TODAY || {})[kday()] || {}, c = new Map();
+    for (const v of Object.values(td)) { if (v === th) continue; let k = v; try { k = window.Radar.canon(v) || v; } catch {} if (k === th) c.set(v, (c.get(v) || 0) + 1); }
+    const b = [...c.entries()].sort((x, y) => y[1] - x[1])[0];
+    return b && b[1] >= 2 ? b[0] : th;
+  }
+  // 12-29 사용자 "oci 태양광이라고": 아침에 열어 둔 화면이 옛 테마표(data/sectormap.js)와 엔진(radar.js)을 계속 씀
+  //  → 3분마다 sw.js 캐시 이름을 보고 바뀌면 두 파일만 새로 받아 바꿔 끼움(새로 고침 없이, 보던 기록과 소리 그대로). 다음 테마 계산부터 새 표
+  (() => {
+    let first = "";
+    const ver = () => fetch("sw.js?vw=1", { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((t) => (t.match(/donsan-v\d+/) || [""])[0]).catch(() => "");
+    const load = (src) => new Promise((ok) => { const x = document.createElement("script"); x.src = src; x.onload = x.onerror = () => { x.remove(); ok(); }; document.head.append(x); });
+    async function check() {
+      const v = await ver(); if (!v) return;
+      if (!first) { first = v; return; }
+      if (v === first) return;
+      first = v;
+      await load(`data/sectormap.js?v=${v}`); await load(`radar.js?v=${v}`);
+      window.dispatchEvent(new Event("tick-themes"));
+    }
+    if (typeof document !== "undefined" && "fetch" in window) { setTimeout(check, 5000); setInterval(check, 3 * 60000); }
+  })();
+  window.TickTheme = { Bursts, Names, SPAN, mix, label };
 })();

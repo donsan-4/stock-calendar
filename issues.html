@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>지금 이슈 · 돈산 국장노트</title>
+  <meta name="description" content="지금 시장에서 가장 많이 다뤄지는 이슈를 언론사 수와 많이 찾는 종목으로 줄 세운 순위. 이유와 관련 종목, 기사까지 한 번에" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="돈산 국장노트" />
+  <meta property="og:url" content="https://donsan.kr/issues.html" />
+  <link rel="canonical" href="https://donsan.kr/issues.html" />
+  <meta property="og:title" content="지금 이슈 · 돈산 국장노트" />
+  <meta property="og:description" content="지금 시장에서 가장 많이 다뤄지는 이슈를 언론사 수와 많이 찾는 종목으로 줄 세운 순위. 이유와 관련 종목, 기사까지 한 번에" />
+  <meta property="og:image" content="https://donsan.kr/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#f3f4f1" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="styles.css?v=20261231-spd" />
+  <link rel="stylesheet" href="issues.css?v=20261229-1" />
+  <script>try{var t=JSON.parse(localStorage.getItem("sc:theme"));if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <script data-goatcounter="https://donsan.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body class="is-page">
+  <header class="masthead">
+    <div class="mast-inner">
+      <div class="mast-top">
+        <a class="sub-back" href="./" aria-label="돈산 국장노트로 돌아가기" title="돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+        <a class="brand" href="./" title="돌아가기">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /><path class="won" d="M40.9 36.8L43.4 49.2L45.8 40L48.2 49.2L50.7 36.8" /><path class="won" d="M40.8 43.4H50.8" /></svg>
+          </span>
+          <div class="brand-text">
+            <span class="eyebrow">Donsan · K-Market Note</span>
+            <h1><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><span class="bt-sub">국장노트</span></h1>
+          </div>
+        </a>
+        <div class="mast-tools">
+          <button class="theme-btn" id="themeBtn" aria-label="다크 모드 전환" title="라이트/다크 전환">
+            <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+            <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap is-wrap">
+    <div class="is-top"><h2>지금 이슈</h2><span id="isAt"></span></div>
+    <p class="is-lead" id="isLead">지금 많이 다뤄지는 이슈부터 보여 드려요</p>
+    <div class="is-list" id="isList" hidden></div>
+    <p class="is-none" id="isNone" hidden></p>
+    <p class="is-note" id="isNote" hidden></p>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-brand"><span class="brand-mark sm" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M4 54L16 39l6 5.5L34 27l6 6L52 9l9 45z" /><path class="shade" d="M52 9l9 45H50z" /></svg></span><span class="bt-main">돈산</span><span class="bt-sep" aria-hidden="true">:</span><span class="bt-sub">국장노트</span></div>
+    <p>개인 공부용 기록이며 투자 권유가 아닙니다.</p>
+    <p class="muted">같은 사건을 묶고 설명을 쓰는 일은 AI가 기사 제목을 보고 해요. 틀릴 수 있으니 기사로 확인해 주세요</p>
+  </footer>
+
+  <script src="data/codes.js"></script>
+  <script src="data/relay-config.js"></script>
+  <script src="relay.js?v=20261223-pce"></script>
+  <script src="issues.js?v=20261230-1"></script>
+  <script src="hits.js?v=20261229-hits"></script>
+</body>
+</html>

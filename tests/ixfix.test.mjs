@@ -1,7 +1,7 @@
 // 지수 값 바로잡기(tools/ixfix.mjs)
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { freshQuote, useYahoo, prevFromBars, pickPrev, gapDays, fillDaily } from "../tools/ixfix.mjs";
+import { freshQuote, useYahoo, prevFromBars, pickPrev, gapDays, fillDaily, flat, prevFromDaily } from "../tools/ixfix.mjs";
 
 const T = (s) => Date.parse(s), sec = (s) => T(s) / 1000;
 const chart = (meta, bars, off = -5 * 3600) => ({ meta: { regularMarketPrice: 7349.16, regularMarketTime: sec(meta), gmtoffset: off, chartPreviousClose: 7301.33 }, timestamp: bars.map((b) => sec(b[0])), indicators: { quote: [{ close: bars.map((b) => b[1]) }] } });
@@ -63,4 +63,16 @@ describe("fillDaily (일봉에 하루가 통째로 빠짐 → 이틀 치 등락�
     assert.deepEqual(gapDays(daily([day("2026-12-24", 1), day("2026-12-28", 2)], "2026-12-28T21:00:00Z")), []);
   });
   test("평일 휴장(15분봉도 없음)은 채우지 않음", () => { const r = daily([day("2026-12-16", 1), day("2026-12-18", 2), day("2026-12-21", 3), day("2026-12-22", 3), day("2026-12-23", 4)]); assert.equal(gapDays(r).length, 1); assert.equal(fillDaily(r, m15), r); });
+});
+
+describe("휴장, 주말에 등락률이 0.00%로 굳음 (12-26)", () => {
+  const daily = (bars, cur) => ({ meta: { regularMarketPrice: 14.82, regularMarketTime: sec(cur), gmtoffset: -6 * 3600 }, timestamp: bars.map((b) => sec(b[0])), indicators: { quote: [{ close: bars.map((b) => b[1]) }] } });
+  const at = "2026-12-24T18:15:00Z";
+  test("성탄절 연휴 VIX: 빈 휴장일 봉은 건너뛰고 12-23 종가", () => assert.equal(prevFromDaily(daily([["2026-12-22T14:30:00Z", 17.35], ["2026-12-23T14:30:00Z", 15.68], ["2026-12-24T14:30:00Z", 14.82], ["2026-12-25T14:30:00Z", null]], at), T(at)), 15.68));
+  test("앞 거래일이 빠졌거나 그날 봉이 없으면 null", () => {
+    assert.equal(prevFromDaily(daily([["2026-12-22T14:30:00Z", 17.35], ["2026-12-24T14:30:00Z", 14.82]], at), T(at)), null);
+    assert.equal(prevFromDaily(daily([["2026-12-22T14:30:00Z", 17.35], ["2026-12-23T14:30:00Z", 15.68]], at), T(at)), null);
+    assert.equal(prevFromDaily(null, T(at)), null);
+  });
+  test("전일 종가와 현재가가 같을 때만", () => { assert.equal(flat({ price: 14.82, prev: 14.82 }), true); assert.equal(flat({ price: 14.82, prev: 15.68 }), false); assert.equal(flat({ price: null, prev: null }), false); });
 });

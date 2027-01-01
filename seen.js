@@ -109,6 +109,10 @@
     watch($("#rdLive .rl-al"), "leaders-rdlive-al", "주도테마 · 테마 히스토리");
     watch($("#rdLive .rl-watch"), "leaders-rdlive-watch", "주도테마 · 관심 많은데 돈 작은 테마");
     watch($(".rl-prev"), "leaders-rlprev", "주도테마 · 전일 자료 접힌 바");
+    // 12-29 그동안 빠져 있던 칸: 실시간 주도주, 지금 이슈 한 줄, 테마사전 줄 (무엇을 눌렀나는 hits.js)
+    watch($("#rcLive .rcl-h"), "leaders-rclive", "주도테마 · 실시간 주도주");
+    watch($("#detail > .is-chip"), "leaders-issues", "주도테마 · 지금 이슈 한 줄");
+    watch($("#detail > .td-chip"), "leaders-dict", "주도테마 · 테마사전 줄");
     document.querySelectorAll("#ix .ix-card h3").forEach(function (h) { // 지수·수급 탭 카드들
       var txt = h.textContent;
       for (var i = 0; i < IXCARD.length; i++) if (txt.indexOf(IXCARD[i][0]) > -1) { watch(h.closest(".ix-card"), "index-" + IXCARD[i][1], "지수·수급 · " + IXCARD[i][2]); break; }
@@ -223,6 +227,13 @@
         else send("stay-leaders-other-" + x[1], "머문 시간 · 주도테마 탭 나머지 칸 · " + x[2] + "↑", 1);
       }
     });
+  }, 1000);
+  // 실시간 주도주(#rcLive) 머문 시간(12-29): 레이더와 같은 잣대 → stay-race-10s…10m. 읽는 법: stay-race-60s ÷ seen-leaders-rclive
+  var rcStay = 0;
+  setInterval(function () {
+    if (document.visibilityState !== "visible" || Date.now() - lastAct > 120000 || document.body.dataset.tab !== "leaders" || !onScreen(document.getElementById("rcLive"))) return;
+    var s0 = rcStay, s1 = ++rcStay;
+    STAY.forEach(function (x) { if (s0 < x[0] && s1 >= x[0]) send("stay-race-" + x[1], "머문 시간 · 실시간 주도주 · " + x[2] + "↑", 1); });
   }, 1000);
   // 미장 배당 시뮬레이션·적립식 계산기 머문 시간(12-15): 그 칸이 화면의 40%↑(칸이 작으면 칸의 60%↑)일 때만 → stay-us-div-…, stay-us-dca-…
   //  읽는 법: stay-us-div-60s ÷ seen-us-etf-div = 배당 칸을 본 사람 중 1분 넘게 머문 비율

@@ -12,6 +12,10 @@ import vm from "node:vm";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { mdJson, mdWrite } from "./md.mjs";
+import { OWN_FILE, ownRows, addDay, ownPrev, saveDay, hasDay } from "./ownlog.mjs";
+import { badLine, readEvents } from "./cardline.mjs";
+let EVS = null;
+const lineBad = (w, day, src) => { try { return badLine(w, day, (EVS ||= readEvents()), src); } catch (e) { console.log(`재료 줄 거르기 실패: ${e.message}`); return ""; } };
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const REPO = process.env.REPO || "donsan-4/stock-calendar", BRANCH = "movers-data", GH = process.env.GH_TOKEN;
@@ -58,7 +62,10 @@ const kwTheme = (text) => hubTheme(text) || (THEME_KW.find(([re]) => re.test(tex
 //  종목 이름 앞부분이 다른 상장사 이름(3자↑)이면 그 회사를 모회사 후보로. 자기 기사가 없을 때만 모회사 기사를 후보로 보고 Claude가 판단
 const LISTED = (() => { try { return new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "tools/bars-names.json"), "utf8")).filter(([, c]) => c).map(([n]) => n)); } catch { return new Set(); } })();
 // 12-24: 이름 앞부분만 같은 남남(비에이치아이 = 발전설비, 비에이치 = 기판)은 모회사로 안 봄 → 비에이치 휴머노이드 기사가 비에이치아이에 붙어 로봇으로 감
-const NOT_PARENT = new Set(["비에이치아이"]);
+//  12-28: 디아이씨(변속기)에 디아이의 'HBM4 장비 수주' 기사가 붙어 반도체 카드로 감 → 상장사 이름이 겹치는 80쌍을 훑어 남남을 모두 적음
+const NOT_PARENT = new Set(["비에이치아이", "디아이씨", "디아이티", "에스엘에스바이오", "에스엠벡셀", "에스엠씨지", "에스엠코어", "에스텍파마", "에이프로젠", "엔케이맥스", "인바이오젠", "유진테크놀로지", "STX엔진"]);
+// 그 전에 이미 붙은 남남 회사 기사인가(제목에 자기 이름은 없고 앞부분 이름만 있음) → 떼고 다시 찾음
+export const strayParent = (n, c) => NOT_PARENT.has(n) && !!c?.title && !c.fix && !c.title.includes(n) && [...n].some((_, i) => i >= 2 && LISTED.has(n.slice(0, i)) && c.title.includes(n.slice(0, i)));
 export const parentOf = (n) => { if (NOT_PARENT.has(n)) return null; for (let k = n.length - 1; k >= 3; k--) if (LISTED.has(n.slice(0, k))) return n.slice(0, k); return null; };
 const WHY_RE = /특징주|상한가|급등|강세|껑충|들썩|쑥|수혜|기대|계약|수주|공급|승인|돌파|최초|협력|MOU|인수|합병|출시|선정|흑자|최대|투자|지분|개발|허가|임상|관련주/;
 
@@ -97,7 +104,10 @@ export function pick(name, items, day, strict = false) {
       && !/\(\+?\d+(\.\d+)?%\)/.test(it.desc.slice(Math.max(0, it.desc.search(own) - 2), it.desc.search(own) + name.length + 12))
       // 12-24: 전날 저녁에 나온 '전날 장 정리' 기사(제목이 '…주 강세', 'OO 상한가')는 오늘 오른 이유가 아님.
       //  HD현대일렉트릭·효성중공업·LS ELECTRIC에 12-23 19:01 '중국 희토류 수출 제한 우려에 전기장비주 강세…LS에코에너지 상한가' 요약이 붙음(오늘 실제 재료는 美 전력망 확충)
-      && !(it.pub.slice(0, 10) < day && /강세|약세|급등|급락|상한가|하한가|껑충|들썩|↑|↓/.test(it.title))); // 요약 속 'OO(+6.70%)' 같은 등락 나열은 '왜'가 아님
+      && !(it.pub.slice(0, 10) < day && /강세|약세|급등|급락|상한가|하한가|껑충|들썩|↑|↓/.test(it.title))
+      // 12-29: '미 반도체 수출통제 강화에 희토류주 급등 [애프터마켓 리뷰]'(07:51) 요약에 나온 알테오젠, 삼천당제약이 반도체로 감(사용자 "왜 반도체에 삼천당이 가있냐", "이딴실수 하지말랬지").
+      //  장 정리, 장전 브리핑 기사는 여러 종목을 훑을 뿐이라 날짜와 상관없이 요약만으로는 재료로 안 씀
+      && !/\[[^\]]*(리뷰|브리핑|체크|정리|요약|마감|프리뷰)[^\]]*\]|애프터마켓|프리마켓|장전|개장 ?전|출발|마감/.test(it.title)); // 요약 속 'OO(+6.70%)' 같은 등락 나열은 '왜'가 아님
     if (ok.length) via = "d";
   }
   if (!ok.length) return null;
@@ -112,7 +122,9 @@ export function pick(name, items, day, strict = false) {
   // 12-14: 'OO도 관련주'처럼 그 종목 이름(+조사)이 'OO 관련주' 자리에 오면 테마 이름이 아님(아이씨티케이 → 테마 '아이씨티케이도'로 뜬 일)
   const self = new RegExp(`^${reEsc(name)}(?:은|는|이|가|도|의|와|과)?$`);
   const thOf0 = (text) => { const t = kwTheme(text); return t && self.test(t) ? (THEME_KW.find(([re]) => re.test(text)) || [])[1] || null : t; };
-  const thOf = (it) => (cut(it.title) && it.desc ? thOf0(it.title.replace(/(\.\.\.|…)\s*$/, "") + " " + it.desc) : thOf0(it.title)) || (it.desc ? thOf0(it.desc) : null);
+  // 12-29 'OCI홀딩스, 국내외 태양광 정책 훈풍...'이 요약의 '건설' 때문에 건설로 감 → 잘린 제목이라도 테마가 또렷하면 제목이 먼저(흔한 AI만 요약으로 다시 봄)
+  const own1 = (t) => { const x = thOf0(t); return x && x !== "AI·소프트웨어" ? x : null; };
+  const thOf = (it) => own1(it.title) || (cut(it.title) && it.desc ? thOf0(it.title.replace(/(\.\.\.|…)\s*$/, "") + " " + it.desc) : thOf0(it.title)) || (it.desc ? thOf0(it.desc) : null);
   for (const it of ok) { const t = thOf(it); if (t) vote.set(t, (vote.get(t) || 0) + score(it) + 1); }
   const top = [...vote.entries()].sort((a, b) => b[1] - a[1])[0];
   const th0 = thOf(best);
@@ -209,6 +221,7 @@ async function main() {
   if (src?.date !== day) { console.log(`${day} 장중 자료 없음 — 건너뜀`); return; }
   const OUT = `intraday/radar-news-${day}.json`;
   const cache = (await ghRead(OUT)) || {};
+  for (const [n, c] of Object.entries(cache)) if (strayParent(n, c)) { console.log(`${n}: 이름만 비슷한 회사 기사라 뗌 (${c.title})`); cache[n] = { t: "00:00", nb: [...(c.nb || []), c.link].filter(Boolean) }; }
   const before = Object.fromEntries(Object.entries(cache).map(([n, v]) => [n, JSON.stringify(v)])); // dry 때 달라진 종목만 보여 줌
   // 레이더에 들어갈 종목: 그날 스냅샷 전체에서 한 번이라도 대금 상위였던 오른 종목 + 등락률 상위 중 대금 300억↑ (대금 큰 순)
   const best = new Map();
@@ -350,16 +363,18 @@ JSON만: {"r":[{"n":"종목","a":번호또는-1,"s":번호또는-1,"th":"테마"
 //  저장 intraday/radar-theme-날짜.json { 테마: { t, w, title, link, pub } | { t } }
 // own = 남의 자료(하승훈 9개월, 레드니케 3년, 장마감 표) 없이 돌려 보기(12-25 시험용, 평소엔 안 씀)
 const OWN = args.includes("own");
+let OWNLOG = null; // 시험 중 쌓아 가는 우리 기록(groupTest chain)
 let GROUP = null; // 묶음만 시험하는 날(groupTest)
-function engine() {
+function engine(answers = false) {
   const ctx = { window: {}, console };
   ctx.self = ctx.window;
-  for (const f of ["data/sectormap.js", "data/leaders.js", "data/leaders-auto.js", "data/themes-hist.js", "data/themes-recent.js", "data/themes-long.js", "radar.js"]) {
+  for (const f of ["data/sectormap.js", "data/leaders.js", "data/leaders-auto.js", "data/themes-hist.js", "data/themes-recent.js", "data/themes-long.js", OWN_FILE, "radar.js"]) {
     const fp = path.join(ROOT, f);
     if (fs.existsSync(fp)) try { vm.runInNewContext(fs.readFileSync(fp, "utf8"), ctx); } catch (e) { console.log(`${f} 읽기 실패: ${e.message}`); }
   }
   if (OWN) Object.assign(ctx.window, { LEADERS: {}, THEME_RECENT: {}, THEME_LONG: {} });
-  if (GROUP) for (const k of ["SECTOR_TODAY", "SECTOR_TODAY_W"]) if (ctx.window[k]) ctx.window[k] = Object.fromEntries(Object.entries(ctx.window[k]).filter(([d]) => d < GROUP)); // 시험 날 사람이 정한 답은 안 보여 줌
+  if (OWNLOG) ctx.window.THEME_OWN = OWNLOG;
+  if (GROUP && !answers) for (const k of ["SECTOR_TODAY", "SECTOR_TODAY_W"]) if (ctx.window[k]) ctx.window[k] = Object.fromEntries(Object.entries(ctx.window[k]).filter(([d]) => d < GROUP)); // 시험 날 사람이 정한 답은 안 보여 줌
   return ctx.window;
 }
 async function themeJudge(day, now, src, cache, dry) {
@@ -427,6 +442,7 @@ async function themeJudge(day, now, src, cache, dry) {
   예: 반도체가 주도고 美 데이터센터·전력장비주(GE버노바 등)가 올랐으면 전력설비 카드는 "반도체 강세에 AI 인프라 전력설비 동반 상승"(사용자 문구: "~라" 말고 "~에"). 연결 근거(us·lead)가 없으면 쓰지 마.
 - 시장 맥락(arts에도 us에도 공통 재료가 없을 때만): idx(지수 등락률)와 peers(같은 테마인데 카드 밖 대금 상위 종목의 등락률)를 보고 오늘 시장 속 이 카드의 위치를 사실로만 한 줄 써(k=true, a=-1, u=false).
   예: 하이닉스·삼성전자가 빠지는데 카드 종목만 오르면 "반도체 대형주 조정 속 일부 반도체주 강세", 코스피가 2% 넘게 빠지면 "코스피 급락 속 OO 역행 강세". 오른 이유를 지어내지 마(가격 사실만). 쓸 게 없으면 w="".
+- day가 오늘 날짜다. 아직 안 열린 행사는 "앞두고"로 쓰고 "이후"라고 쓰지 마. 행사 뒤를 내다보는 전망 기사(예: "CES 이후 대형주 주목")는 오늘 오른 이유가 아니니 고르지 마.
 - w: 재료 한 줄, 20자 안팎, 네 말로(기사 문장 복사 금지), 가운뎃점 쓰지 말 것.
 JSON만: {"r":[{"th":"테마","a":번호또는-1,"u":true또는false,"k":true또는false,"w":"한 줄"}]}`;
   const res = await askJson("레이더 테마 공통 재료", sys, JSON.stringify({ day, us, idx, lead: (R?.themes || []).slice(0, 2).map((t) => ({ th: t.name, w: tc[t.name]?.w || t.why || "" })), cards: pack.map(({ _arts, ...x }) => x) }), 1500);
@@ -437,6 +453,7 @@ JSON만: {"r":[{"th":"테마","a":번호또는-1,"u":true또는false,"k":true또
     const it = r && Number.isInteger(r.a) && r.a >= 0 ? p._arts[r.a] : null;
     let w = typeof r?.w === "string" ? r.w.replace(/·/g, ", ").trim().slice(0, 40) : "";
     if (/약함|없음|뚜렷하지|불분명|확인 안|모름/.test(w) || /\d[\d,]*억.{0,12}(계약|수주|공급)/.test(w)) w = ""; // 종목 하나 계약은 테마 재료 아님 // '공통 재료 약함' 같은 말은 재료가 아님
+    { const lb = lineBad(w, day, [it?.title]); if (lb) { console.log(`${p.th} 공통 재료 버림(${lb}): ${w}`); w = ""; } }
     tc[p.th] = it && w ? { t: now, w, title: it.title.slice(0, 140), link: it.link, pub: it.pub.slice(0, 16), ...(r.u === true ? { u: 1 } : {}) }
       : r?.u === true && w ? { t: now, w, link: "", u: 1 } : r?.k === true && w ? { t: now, w, link: "", k: 1 } : { t: now }; // k = 뉴스 없을 때 시장 맥락 한 줄 // 간밤 미장이 근거면 기사 링크 없이 한 줄만
   }
@@ -480,6 +497,7 @@ export function tidyGroups(groups, { W, cache = {}, flow = [] } = {}) {
       //  (12-23 제이에스링크 "북미 휴머노이드 로봇용 영구자석 100억 공급" → 로봇에 묶임. 사용자 "영구자석이 뭔데 임마": 영구자석은 희토류, 그날 이슈도 희토류였음)
       const own = !!nw?.title && (!nw.th || rel(nw.th, g.name)) && !DEAL_T.test(nw.title);
       if (own) return true;
+      if (W?.SECTOR_WITH?.[n] && rel(W.SECTOR_WITH[n], g.name)) return true; // 우주가 움직이면 우주로 가는 종목(아주IB투자 등)은 정한 테마(창투사)로 되돌리지 않음(12-30 다시 묶다가 찾음)
       if (fx && !rel(fx, g.name) && alive.some((a) => rel(a, fx))) { cut.push(`${n}(정한 테마 ${fx}, 묶음 ${g.name})`); move.push([n, fx]); return false; }
       return true;
     });
@@ -515,10 +533,15 @@ export function userExamples(W, day) {
   const out = USER_GROUPS.filter((x) => x.d < day);
   for (const d of Object.keys(W.SECTOR_TODAY || {}).filter((x) => x < day).sort()) {
     const by = new Map();
-    for (const [n, t] of Object.entries(W.SECTOR_TODAY[d])) if (!/개별|신규상장/.test(t)) by.set(t, [...(by.get(t) || []), n]);
+    for (const [n, t] of Object.entries(W.SECTOR_TODAY[d])) if (!/개별|^신규/.test(t)) by.set(t, [...(by.get(t) || []), n]);
     for (const [name, stocks] of by) if (stocks.length >= 2) out.push({ d, name, reason: W.SECTOR_TODAY_W?.[d]?.[name]?.w || "", stocks: stocks.slice(0, 5) });
   }
   return out.slice(-14);
+}
+// 자동 분류표(themes-auto). 지난 날을 다시 묶을 때는 그날까지 적힌 것만
+async function autoTh() {
+  const a = (await ghRead("themes-auto.json")) || {};
+  return GROUP ? Object.fromEntries(Object.entries(a).filter(([, v]) => (v?.at || "").slice(0, 10) <= GROUP)) : a;
 }
 async function groupJudge(day, now, src, cache, dry) {
   if (!process.env.ANTHROPIC_API_KEY) return;
@@ -528,7 +551,7 @@ async function groupJudge(day, now, src, cache, dry) {
   if (old.t && mins(now) - mins(old.t) < 10) return;
   const W = engine();
   if (!W.Radar?.build) return;
-  W.AUTO_TH = (await ghRead("themes-auto.json")) || {};
+  W.AUTO_TH = await autoTh();
   W.RADAR_GROUP = null; // 지난 묶음에 끌려가지 않게 원래 엔진 결과를 보여 줌
   const R = W.Radar.build(src, W, cache);
   if (!R) return;
@@ -556,8 +579,9 @@ async function groupJudge(day, now, src, cache, dry) {
   // 지금 돈이 몰린 테마 순서(엔진 결과 그대로). 묶기 전에 시장부터 보게 함
   const flow = (R.themes || []).slice(0, 6).map((t, i) => ({ no: i + 1, theme: t.name, amt: Math.round(t.sum), top: t.stocks.filter((x) => !x.big).slice(0, 3).map((x) => x.name) }));
   // 시황의 흐름: 오늘 장전 시황과 앞선 거래일 묶음(이어지는 이슈)
-  const PM = premarket(), prev = [];
-  for (const d of Object.keys(PM).filter((x) => x < day && ![0, 6].includes(new Date(x + "T00:00:00Z").getUTCDay())).sort().slice(-3)) { try { const g = await ghRead(`intraday/radar-group-${d}.json`); if (g?.groups?.length) prev.push({ d, groups: g.groups }); } catch { /* 없으면 건너뜀 */ } }
+  //  남의 자료 없이 묶을 때(own)는 앞선 날도 우리 기록으로
+  const PM = premarket(), prev = OWN ? ownPrev(W.THEME_OWN, day) : [];
+  if (!OWN) for (const d of Object.keys(PM).filter((x) => x < day && ![0, 6].includes(new Date(x + "T00:00:00Z").getUTCDay())).sort().slice(-3)) { try { const g = await ghRead(`intraday/radar-group-${d}.json`); if (g?.groups?.length) prev.push({ d, groups: g.groups }); } catch { /* 없으면 건너뜀 */ } }
   const story = storyOf(day, PM, prev);
   const sys = `너는 한국 주식 단타 트레이더의 장중 보조다. 지금 오르는 종목들을 '그날 재료' 기준으로 테마로 묶는다. 묶는 방식은 examples(사람이 직접 정한 묶음)를 따른다:
 - 주가는 내러티브와 센티 안에서 움직인다. 종목을 보기 전에 story부터 읽고 오늘 시장을 움직이는 이슈를 두세 개로 정리해:
@@ -603,9 +627,10 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"issu
     try { for (const it of await news(q)) if (it.pub.slice(0, 16) >= from && !policy.some((p) => p.link === it.link)) policy.push(it); } catch (e) { console.log(`정책 기사 실패(${q}): ${e.message}`); }
     await sleep(250);
   }
-  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, story, flow, us, policy: policy.slice(0, 30).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), examples: userExamples(W, day), themeNews: Object.fromEntries(Object.entries((await ghRead(`intraday/radar-theme-${day}.json`)) || {}).filter(([, v]) => v.w).map(([k, v]) => [k, v.w])), infostock: IS_HINT, news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), stocks: stocks.sort((a, b) => b.amt - a.amt).slice(0, 70) }), 8000); // 12-14: 3,000토큰에서 JSON이 잘려 실패
+  const res = await askJson("레이더 그날 재료 묶음", sys, JSON.stringify({ day, now, story, flow, us, policy: policy.slice(0, 30).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), examples: userExamples(W, day), themeNews: Object.fromEntries(Object.entries((await ghRead(`intraday/radar-theme-${day}.json`)) || {}).filter(([, v]) => v.w).map(([k, v]) => [k, v.w])), infostock: IS_HINT, news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`), stocks: stocks.sort((a, b) => b.amt - a.amt).slice(0, 70) }), 16000); // 12-14: 3,000토큰에서 JSON이 잘려 실패 12-30: 8,000에서도 잘린 날이 있어 늘림
   led.calls++;
   if (!dry) await ghWrite(LOG, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
+  if (GROUP && !res) return; // 답이 없으면 시험, 기록 모두 건너뜀
   const names = new Set(stocks.map((x) => x.n)), used = new Set();
   const issues = issuesOf(res?.issues);
   const groups = [];
@@ -620,6 +645,7 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"issu
     groups.push({ name, w, stocks: st });
   }
   { const t = tidyGroups(groups, { W, cache, flow: flow.map((f) => f.theme) }); if (t.cut.length) console.log(`묶음 다듬기: ${t.cut.join(" / ")}`); groups.splice(0, groups.length, ...t.groups); }
+  for (const g of groups) { const lb = lineBad(g.w, day); if (lb) { console.log(`${g.name} 묶음 이유 버림(${lb}): ${g.w}`); g.w = ""; } }
   if (!groups.length) console.log("그날 재료 묶음: 결과 없음 — 엔진 결과 유지");
   else console.log(`그날 재료 묶음: ${groups.map((g) => `${g.name}(${g.stocks.length}) ${g.w}`).join(" / ")}`);
   // 묶음 다음 카드 검사(12-15): 묶음 결과로 화면 카드를 다시 만들고, 카드마다 종목의 오늘 재료가 카드 재료와 맞는지 Claude가 한 번 더 봄
@@ -628,20 +654,34 @@ JSON만(설명·코드블록 없이, 개별 이슈 종목은 적지 마): {"issu
   for (const g of groups) g.stocks = g.stocks.filter((n) => !(n in out) || out[n] === g.name);
   for (const [n, to] of Object.entries(out)) { const g = to && groups.find((x) => x.name === to); if (g && !g.stocks.includes(n)) g.stocks.push(n); }
   const keep = groups.filter((g) => g.stocks.length >= 2);
-  if (GROUP) { console.log("ISSUEJSON " + JSON.stringify({ day, issues })); console.log("WHYJSON " + JSON.stringify({ day, why: Object.fromEntries(keep.flatMap((g) => g.stocks).map((n) => [n, (cache[n]?.title || "").slice(0, 60)]).filter(([, v]) => v)) })); console.log("GROUPJSON " + JSON.stringify({ day, tag: args.filter((a) => /^(own|hsh)$/.test(a)).join("+") || "new", groups: keep, out })); return; }
+  if (GROUP) { console.log("ISSUEJSON " + JSON.stringify({ day, issues })); console.log("WHYJSON " + JSON.stringify({ day, why: Object.fromEntries(keep.flatMap((g) => g.stocks).map((n) => [n, (cache[n]?.title || "").slice(0, 60)]).filter(([, v]) => v)) })); console.log("GROUPJSON " + JSON.stringify({ day, tag: args.filter((a) => /^(own|hsh)$/.test(a)).join("+") || "new", groups: keep, out })); return { groups: keep, out }; }
   if (!keep.length && !Object.keys(out).length) return;
   // 자동 점검(audit) 고침은 묶음을 다시 만들어도 남김(12-15)
   if (!dry) { const cur = (await ghRead(OUT)) || {}; await ghWrite(OUT, JSON.stringify({ t: now, groups: keep, ...(issues.length ? { issues } : {}), ...(Object.keys(out).length ? { out } : {}), ...(cur.audit ? { audit: cur.audit } : {}), ...(cur.auditWarn ? { auditWarn: cur.auditWarn } : {}), ...(cur.auditW ? { auditW: cur.auditW } : {}) }), `레이더 재료 묶음 ${day} ${now}`); }
 }
 
-// 묶음만 시험(12-25): node tools/radarnews.mjs group [own] 2026-12-22 2026-12-23 … — 저장해 둔 그날 자료로 묶음과 카드 검사만 돌려 로그에 찍음. 저장·네이버 검색 안 함
+// 묶음만 시험(12-25): node tools/radarnews.mjs group [own] [chain] 2026-12-22 2026-12-23 …: 저장해 둔 그날 자료로 묶음과 카드 검사만 돌려 로그에 찍음. 저장·네이버 검색 안 함
+//  own = 남의 자료(하승훈, 레드니케, 인포스탁) 없이. chain = 우리 기록을 빈 표에서 시작해 날마다 쌓아 가며(앞선 날 결과가 다음 날 근거), nolog = 우리 기록도 없이
+//  own save [날짜] = 그날(안 적으면 오늘) 묶은 결과를 우리 기록(data/themes-own.js)에 올림. kis.yml이 장마감 뒤 하루 한 번
 async function groupTest() {
-  for (const d of args.filter((a) => /^\d{4}-\d{2}-\d{2}$/.test(a))) {
+  const save = OWN && args.includes("save"), days = args.filter((a) => /^\d{4}-\d{2}-\d{2}$/.test(a));
+  if (args.includes("chain") || args.includes("nolog")) OWNLOG = {};
+  for (const d of days.length || !save ? days : [kDay()]) {
     GROUP = d;
+    if (save && hasDay(engine().THEME_OWN, d)) { console.log(`우리 기록 ${d}: 이미 있음`); continue; }
     const src = await ghRead(`intraday/kis-${d}.json`), cache = (await ghRead(`intraday/radar-news-${d}.json`)) || {};
-    if (!src) { console.log(`${d} 자료 없음`); continue; }
-    if (OWN) for (const [n, v] of Object.entries(cache)) if (v.is) delete cache[n]; // 인포스탁도 남의 자료
-    await groupJudge(d, "15:30", src, cache, true);
+    if (!src) { console.log(`${d} 자료 없음`); if (save) process.exitCode = 1; continue; }
+    if (OWN) for (const [n, v] of Object.entries(cache)) if (v.is || strayParent(n, v)) delete cache[n]; // 인포스탁도 남의 자료
+    if (OWN) for (const sn of src.snaps || []) { if (sn.co2) sn.co = sn.co2; else delete sn.co; } // 우리 근거로 센 것(co2)이 있으면 그걸로. 같이 오르는 테마(co)는 테마사전에서 나오고, 사전의 갈래와 날 수가 하승훈, 레드니케 기록 바탕이라 뺌(12-30). 전 종목 시세(w)는 그대로 씀
+    const res = await groupJudge(d, "15:30", src, cache, true);
+    if (!res) { if (save) process.exitCode = 1; continue; } // AI 답이 없으면 기록하지 않음(다음 회차에 다시)
+    if (!OWN) continue;
+    const W = engine(true); // 그날 사용자가 정한 테마까지 넣은 마감 화면
+    W.AUTO_TH = await autoTh(); W.RADAR_GROUP = res;
+    const rows = ownRows(W.Radar.build(src, W, cache), W, cache, d);
+    console.log("OWNROW " + JSON.stringify({ day: d, rows }));
+    if (args.includes("chain")) OWNLOG = addDay(OWNLOG, d, rows);
+    if (save && Object.keys(rows).length) console.log(`우리 기록 ${d} ${Object.keys(rows).length}종목: ${await saveDay(d, rows, { repo: REPO, token: GH, file: path.join(ROOT, OWN_FILE) })}`);
   }
 }
 
@@ -661,7 +701,7 @@ async function cardCheck(day, now, src, cache, W, groups, led, dry) {
   const tc = (await ghRead(`intraday/radar-theme-${day}.json`)) || {};
   const D = W.Radar.dict(W, day);
   const last = (src.snaps || []).filter((x) => x.s?.length).pop() || {}, rows = new Map();
-  for (const k of ["s", "up", "up2", "nws", "view", "vw"]) for (const r of last[k] || []) if (!rows.has(r[1])) rows.set(r[1], r);
+  for (const k of ["s", "up", "up2", "nws", "view", "vw", "w"]) for (const r of last[k] || []) if (!rows.has(r[1])) rows.set(r[1], r);
   const info = (n) => rows.get(n);
   // 카드에 뜨는 종목만이 아니라 엔진이 테마를 붙인 모든 종목(카드 대금 하한 아래 작은 종목 포함 = 앱 조회순위에 쓰이는 테마)을 테마별로 검사(12-15 사용자 "실시간조회순위에서는 분류가 돼야지")
   const bigs = new Set((R.bigs || []).map((x) => x.name)), by = new Map();
@@ -688,7 +728,7 @@ async function cardCheck(day, now, src, cache, W, groups, led, dry) {
 out에는 빼거나 옮길 종목만 넣어(그대로 둘 종목은 적지 마). 설명 없이 JSON만: {"out":[{"n":"종목","to":"카드 이름"|null}]}`;
   // 12-15 첫 실행: 1,500토큰에서 JSON이 잘려 '뺄 종목 없음'으로 끝남 → 여유 있게
   if (process.env.RADAR_DEBUG) console.log(JSON.stringify(cards, null, 0));
-  const res = await askJson("레이더 카드 검사", sys, JSON.stringify({ day, now, cards: cards.filter((c) => c.stocks.length), news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`) }), 4000);
+  const res = await askJson("레이더 카드 검사", sys, JSON.stringify({ day, now, cards: cards.filter((c) => c.stocks.length), news: SWEPT.slice(0, 60).map((it) => `${it.pub.slice(11, 16)} ${it.title}`) }), 4000); // 12-30: 종목 많은 날엔 답이 잘려 버려짐(이날 37번 중 11번). 늘려서 사흘 치를 다시 돌리니 맞는 수가 늘지 않아(에코프로를 반도체로 옮기는 등) 그대로 둠
   led.calls++;
   if (!dry) await ghWrite(`intraday/radar-ai-${day}.json`, JSON.stringify(led), `레이더 AI 판정 ${day} ${now}`).catch(() => {});
   const names = new Set(cards.flatMap((c) => c.stocks.map((x) => x.n))), ths = new Set(cards.filter((c) => c.stocks.length >= 2).map((c) => c.th)), out = {};
@@ -703,6 +743,8 @@ out에는 빼거나 옮길 종목만 넣어(그대로 둘 종목은 적지 마).
     const row = cur?.stocks.find((x) => x.n === o.n);
     if (userSet(W, day, o.n, W.Radar.canon(cur?.th || ""), cur?.stocks)) continue; // 사용자가 정한 종목은 검사가 안 건드림
     if (!to && row && !row.why && row.mkt.includes(cur.th)) continue;
+    // 12-29 알테오젠, 삼천당제약: 요약에 이름만 나온 기사(via d) 하나로 시장 기록에 없는 카드로 옮기지 않음(바이오 → 반도체)
+    if (to && cache[o.n]?.via === "d" && !(row?.mkt || []).includes(to)) continue;
     out[o.n] = to;
   }
   console.log(`카드 검사: ${Object.keys(out).length ? Object.entries(out).map(([n, t]) => `${n}→${t || "개별"}`).join(", ") : "뺄 종목 없음"}`);
@@ -766,9 +808,10 @@ async function audit() {
 - 다른 카드로 옮기는 건 확신이 있을 때만. 하지만 카드 재료와 이어지는 근거(why, mkt, 오늘 기사)가 약한 종목은 망설이지 말고 개별이슈로 빼(to=null). 모든 종목을 카드에 넣을 필요 없다(12-15 사용자 "모든 걸 다 반영할 수는 없어. 개별이슈로 뺄 거는 빼. 니가 시장 보고").
 to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목과 같은 재료로 오른 종목이 둘 이상 보이면 시장이 부르는 짧은 테마 이름. r은 고친 이유 15자 안팎(네 말로, 가운뎃점 금지).
 4. why가 그 종목 이야기가 아닌 남의 기사(다른 회사 공시나 기사, 여러 종목 시황 모음, ETF 동향 기사 등)면 bad에 그 종목 이름(예: 레인보우로보틱스 why가 "에스피지 현금배당 결정" 기사). 같은 재료로 같이 움직인 걸 분명히 말하는 다른 종목 [특징주]는 남의 기사가 아님.
-5. 카드 재료 줄(w)이 지금 그 카드 대장들(대금 크고 많이 오른 종목)의 why와 다른 재료를 말하거나 비어 있으면 cardw에 고친 줄. 대장들 why와 news에서 확인되는 공통 재료로 30자 안팎, 네 말로, 종목 이름·종목 하나의 계약 금액 쓰지 말 것, 가운뎃점 금지. 근거가 없으면 w는 ""(빈 줄이 틀린 줄보다 낫다). 지금 줄이 맞으면 적지 마.
+5. 카드 재료 줄(w)이 지금 그 카드 대장들(대금 크고 많이 오른 종목)의 why와 다른 재료를 말하거나 비어 있으면 cardw에 고친 줄. 대장들 why와 news에서 확인되는 공통 재료로 30자 안팎, 네 말로, 종목 이름·종목 하나의 계약 금액 쓰지 말 것, 가운뎃점 금지. 근거가 없으면 w는 ""(빈 줄이 틀린 줄보다 낫다). 지금 줄이 맞으면 적지 마. day가 오늘 날짜다. 아직 안 열린 행사는 "앞두고"로 쓰고 "이후"라고 쓰지 마. 전망, 관측, 예상 기사는 "전망"을 빼고 일어난 일처럼 쓰지 마(12-30 "CES 이후 로봇 자금 대형주 이동" 오류).
 고칠 종목만, 최대 ${AUDIT_MAX}개. warn은 네가 고칠 수 없는 것만, 최대 3개(카드 재료 줄은 cardw로 직접 고쳐). 같은 재료로 오른 종목이 둘 이상 카드 없이 흩어져 있으면 warn 말고 fix로 그 종목들을 같은 새 테마 이름(to)으로 묶어 카드를 만들어(예: 자율주행 종목 여럿 → to "자율주행"). 종목 하나가 카드와 안 맞는 건 warn 말고 개별이슈로 빼.
 맞는 카드가 없어 solo(개별이슈)에 남은 종목은 정상이다(12-15 사용자 "개별이슈라고 해서 넣어버려"). 대금이 커도 같은 재료 카드가 없으면 개별이슈가 맞으니 warn에 쓰지 마.
+news에만 있고 cards, solo에 없는 종목은 덜 올랐거나 대금이 작아서 빠진 것이다. 시세 자료가 없다고 warn에 쓰지 마.
 같은 테마 종목이 같이 오르면 재료 기사가 없어도 그 카드에 둬(12-24 사용자 "무조건 재료 있을 필요 없으니까 테마나 잘 묶어"). 혼자 움직이고 재료가 애매한 종목은 억지로 카드에 넣지 말고 개별이슈(to=null)로(12-24 사용자 "재료 애매하거나 개별이슈는 개별이슈로").
 같이 움직이는 카드에 있는 종목을 그 회사 기사 하나(공장 선정, 인사, 신사업 협력 등)로 다른 카드로 옮기지 마. 여러 종목을 같은 재료로 묶어 부르는 기사가 있을 때만 옮겨(12-24 HL만도, 현대오토에버, 대우건설).
 우주주가 같이 오르는 날 우주항공 카드에 있는 아주IB투자, 미래에셋벤처투자는 그대로 둬(12-24 사용자 "우주애들 움직이면 우주로 묶어").
@@ -811,6 +854,8 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
     //  지금 카드에 동료가 둘 이상 같이 있으면, 자기 회사 기사(여러 종목을 묶어 부르는 'OO 관련주' 기사 말고)만으로는 다른 카드로 못 옮김(빼기는 위 규칙대로)
     if (to && hit.cur && !cache[o.n]?.hub && (cards.find((c) => c.th === hit.cur)?.stocks.filter((x) => x.n !== o.n).length || 0) >= 2) continue;
     const fx = W.SECTOR_FIX?.[o.n] || W.SECTOR_FIX?.[o.n.replace(/\d?우[B-C]?$/, "")];
+    // 12-28 사람이 그날 정한 테마(SECTOR_TODAY: 미래나노텍 희토류, 강원에너지 원전)를 점검이 2차전지로 옮긴다고 기록하던 일: 화면엔 사람 값이 먼저라 안 바뀌지만 기록이 헷갈림 → 아예 안 건드림
+    if (W.SECTOR_TODAY?.[day]?.[o.n] || W.SECTOR_TODAY?.[day]?.[o.n.replace(/\d?우[B-C]?$/, "")]) continue;
     if (fx && hit.cur && W.Radar.canon(fx) === W.Radar.canon(hit.cur)) continue; // 사람이 정한 테마 카드면 안 뺌
     if (fx && to && W.Radar.canon(fx) !== W.Radar.canon(to)) continue; // 사람이 정한 테마와 다른 카드로는 안 옮김(12-16 미래에셋벤처투자 창투사→AI 오류)
     // 12-18 한화오션 조선→보안(함정 수주 보안 기사 하나로): Haiku는 시장 기록 테마(mkt) 카드에 있는 종목을 mkt에 없는 카드로 못 옮김(빼기·mkt 안 옮기기만, 다른 카드로는 Sonnet만)
@@ -841,9 +886,12 @@ to는 cards의 th 이름을 그대로 쓰거나, 카드가 없지만 그 종목�
     if (!c || typeof o.w !== "string") continue;
     let w = o.w.replace(/·/g, ", ").trim().slice(0, 50);
     if (allN.some((n) => w.includes(n)) || /\d[\d,]*억.{0,12}(계약|수주|공급)|약함|없음|불분명/.test(w)) w = "";
+    // 12-30: 틀린 줄이면 버림. 지금 떠 있는 줄도 틀렸으면 빈 줄로
+    const lb = lineBad(w, day, [tc[c.th]?.w, tc[c.th]?.title, ...c.stocks.map((x) => x.why)]);
+    if (lb) { console.log(`${c.th} 재료 줄 버림(${lb}): ${w}`); w = lineBad(c.w, day) ? "" : c.w; }
     if (w === c.w || (!w && !c.w)) continue;
     if (!sonnet && G.auditW?.[c.th]?.by === "s") continue; // Sonnet 고침은 Haiku가 못 뒤집음
-    cw[c.th] = { w, t: now, by: sonnet ? "s" : "h" };
+    cw[c.th] = { w, t: now, by: sonnet ? "s" : "h", m: c.stocks.slice(0, 3).map((x) => x.n) }; // m = 이 줄을 쓸 때 대장들(다른 카드로 옮겨 가면 radar.js가 이 줄을 안 씀)
     done.push(`${c.th} 재료 줄: ${c.w || "(빈 줄)"} → ${w || "(빈 줄)"}`);
   }
   const warn = (Array.isArray(res?.warn) ? res.warn : []).filter((x) => typeof x === "string" && x.trim()).slice(0, 3).map((x) => x.replace(/·/g, ", ").trim().slice(0, 80));
@@ -921,4 +969,4 @@ JSON만: {"r":[{"n":"종목","th":"테마"|null,"w":"한 줄"}],"theme":""}`;
 }
 
 export const __test = { judge, groupJudge, cardCheck, audit, engine, CAND, setSwept: (a) => { SWEPT = a; } }; // 시험용
-if (!process.env.RADAR_NO_MAIN) (args.includes("audit") ? audit() : args.includes("group") ? groupTest() : main()).catch((e) => { console.log(`레이더 ${args.includes("audit") ? "점검" : "뉴스"} 실패: ${e.message}`); });
+if (!process.env.RADAR_NO_MAIN) (args.includes("audit") ? audit() : args.includes("group") ? groupTest() : main()).catch((e) => { console.log(`레이더 ${args.includes("audit") ? "점검" : "뉴스"} 실패: ${e.message}`); if (args.includes("save")) process.exitCode = 1; });

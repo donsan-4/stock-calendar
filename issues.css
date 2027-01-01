@@ -1,0 +1,33 @@
+/* 지금 이슈 전체 순위(issues.html). 색은 styles.css 토큰을 그대로 씀 */
+.is-page .brand { color: inherit; text-decoration: none; }
+.is-page main, .is-page .foot { word-break: keep-all; overflow-wrap: break-word; }
+.is-page .foot p { text-wrap: pretty; }
+.is-wrap { max-width: 720px; }
+.is-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.is-top h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.035em; margin: 0; }
+.is-top span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.is-lead { margin: 4px 0 12px; font-size: 14px; color: var(--text-2); }
+.is-none { margin: 40px 0; text-align: center; font-size: 14.5px; color: var(--text-2); }
+.is-note { margin: 12px 4px 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+.is-list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.is-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 8px; padding: 13px 14px 6px 10px; border-top: 1px solid var(--line); }
+.is-row:first-child { border-top: 0; }
+.is-rk { font-size: 16px; font-weight: 700; line-height: 1.4; text-align: center; font-variant-numeric: tabular-nums; }
+.is-row:nth-child(-n+3) .is-rk { color: var(--brand); }
+:root[data-theme="dark"] .is-row:nth-child(-n+3) .is-rk { color: #ff7a86; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .is-row:nth-child(-n+3) .is-rk { color: #ff7a86; } }
+.is-row h3 { margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.4; letter-spacing: -0.02em; }
+.is-w { margin: 4px 0 7px; font-size: 14px; line-height: 1.55; color: var(--text-2); }
+.is-st { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; font-size: 13px; }
+.is-st > * { white-space: nowrap; }
+.is-tag { padding: 1px 7px; border-radius: 6px; font-weight: 500; color: var(--text); background: color-mix(in srgb, var(--t, #8b9490) 22%, var(--surface)); }
+.is-st a { color: var(--text-2); text-decoration: none; }
+.is-st b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.is-st .up, .is-mv.up { color: var(--up); } .is-st .dn, .is-mv.dn { color: var(--down); }
+.is-ft { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0; background: none; border: 0; font: inherit; font-size: 13px; color: var(--muted); text-align: left; cursor: pointer; }
+.is-ft u { margin-left: auto; text-underline-offset: 3px; }
+.is-mv { font-weight: 600; } .is-mv.new { color: var(--text-2); }
+.is-op { padding: 2px 0 8px; }
+.is-op a { display: block; padding: 7px 0; font-size: 14px; line-height: 1.4; color: var(--text); text-decoration: none; }
+.is-op a span { display: block; font-size: 13px; color: var(--muted); }
+.is-op a.is-dict { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

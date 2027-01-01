@@ -14,7 +14,7 @@ import { createDecipheriv } from "node:crypto";
 import { newsType } from "./newslabels.mjs";
 import { similar, movedNames } from "./autonews.mjs";
 import { readUsFlow, narrowFlow, flowOf, flowText } from "./usflow.mjs";
-import { sameEvent, sameDeal, liveFill, leadWords, listed, sectorOf, krListed } from "./tgnews.mjs";
+import { sameEvent, sameDeal, liveFill, leadWords, listed, sectorOf, krListed, marketTheme } from "./tgnews.mjs";
 
 const WD = "일월화수목금토";
 const THEMES = ["증시·정책", "금리·환율", "지정학·유가", "관세·통상", "반도체", "기판·MLCC", "AI·데이터센터", "전력·에너지", "2차전지·전기차", "로봇", "바이오", "조선·방산", "우주항공", "양자·보안", "자동차", "건설·인프라", "화장품·소비재", "게임·엔터", "금융", "통신·플랫폼", "철강·화학", "가상자산", "여행·레저", "미분류"];
@@ -292,7 +292,7 @@ ${flow ? `- ★ 간밤 미장을 먼저 읽고 고른다(12-22 사용자 "뉴스
   위 '돈이 간 곳'마다 ① 미장에서 무슨 일이 있었는지 알려 주는 기사(美 특징주·섹터 랠리) ② 그 흐름을 이어받을 국내 테마·상장사 기사를 후보에서 찾아 앞세운다. us 숫자 = 그 흐름 번호(낱말로 찾은 것이라 관계없는 기사도 섞여 있으니 제목을 보고 판단).
   흐름과 이어져도 홍보·행사·생활 기사는 넣지 않는다. 맞는 기사가 없으면 억지로 채우지 않는다. 돈이 빠진 곳은 그 이유를 알려 주는 기사 위주로, 심리가 겁내는 쪽이면 금리·위험 기사를 앞에 둔다.
 ` : ""}- 순서는 중요한 것부터. items 는 ${total + 20}건까지 중요한 순으로 내도 된다(같은 사건이 겹치면 뒤에서 잘라 씀).
-- theme 은 다음 중 하나: ${THEMES.join(", ")}. 지금 시장이 그 종목을 사고파는 테마로(업종이 아니라). 회사 이름이 아니라 기사 내용으로(예: 포스코퓨처엠 음극재 공급 = 2차전지·전기차, 철강·화학 아님).
+- theme 은 다음 중 하나: ${THEMES.join(", ")}. 지금 시장이 그 종목을 사고파는 테마로(업종이 아니라). 회사 이름이 아니라 기사 내용으로(예: 포스코퓨처엠 음극재 공급 = 2차전지·전기차, 철강·화학 아님). 현대차그룹은 지금 시장이 로봇으로 사는 종목: 아틀라스·보스턴다이나믹스·CES·주가 랠리 기사는 로봇, 판매·관세·수소차처럼 차 자체 얘기만 자동차.
 - tg: 텔레그램 채널 '장전 핵심 뉴스'에 보낼 가장 중요한 7~8건이면 true.
 - ty = 기사 유형(빅테크+실적, 삼성·하이닉스+M&A·지분 등), tl = 그 유형을 사람(지니어스G 4년 반)이 후보보다 얼마나 더 자주 골랐나(로그, 클수록 더 자주). 참고 신호.
 ${simDays.length ? `- ★ 오늘과 시황이 비슷했던 과거 날, 지니어스G(4년 반 매일 장전뉴스를 고른 트레이더)가 실제로 고른 기사 제목. 이 사람이 비슷한 시황에서 무엇에 끌렸는지 보고 오늘 후보에서 같은 결을 고른다:\n${simDays.map((x) => `  [${x.d}]\n  ${x.titles.join("\n  ")}`).join("\n")}\n` : ""}${mc.ex.length ? `- 참고: 사람 트레이더가 최근 실제로 고른 기사 제목(이런 결의 기사를 고름):\n  ${mc.ex.join("\n  ")}\n` : ""}결과는 JSON 하나만: {"big":false,"items":[{"i":번호,"slot":"주도"|"상장사"|"빅테크"|"매크로","lane":"시장"|"재료","theme":"테마","tg":true|false}]}`;
@@ -316,6 +316,7 @@ ${simDays.length ? `- ★ 오늘과 시황이 비슷했던 과거 날, 지니어
     // 회사 이름만 보고 업종으로 보내지 않게: AI가 철강·화학이라 해도 제목 낱말이 다른 테마(배터리·음극재 등)면 그쪽
     //  (12-19 '포스코퓨처엠 음극재 4209억 공급'이 철강·화학으로 감, 사용자 "이건 2차전지 아니냐")
     if (th === "철강·화학" && x.sector && x.sector !== "기타" && x.sector !== "철강·화학" && THEMES.includes(x.sector)) th = x.sector;
+    th = marketTheme(x.title, th);   // 현대차 아틀라스 기사가 자동차로 가던 일(12-27)
     slotN[sl] = (slotN[sl] || 0) + 1;
     out.push({ theme: th, title: x.title, url: x.url, ...(x.src ? { src: x.src } : {}), date: x.t, lane: it.lane === "시장" ? "시장" : "재료", slot: sl, ...(x.mv ? { moved: x.mv } : {}), ...(it.tg ? { tg: true } : {}) });
   }

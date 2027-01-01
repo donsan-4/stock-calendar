@@ -45,7 +45,7 @@
   const rebursts = () => { if (rp) { if (rp.ev.length) { const t = rp.t; rp.t = 0; seek(t); } } else { bursts = newBursts(); ev.forEach((e) => bursts.push(e)); } };
   // 테마 이름표. 순위 = 그 시각 실시간 주도테마 순위(네 번째까지만)
   function tag(th, rank) {
-    const s = el("span", "th", th), no = rank && names.no(th, nowHm());
+    const s = el("span", "th", TickTheme.label(th)), no = rank && names.no(th, nowHm());
     s.style.setProperty("--tc", ThemeColor.soft(th)); // 아래 종목 이름에 칠한 색과 똑같게(12-25 사용자 "직관적이어야돼")
     if (no && no < 5) s.prepend(el("i", "", `${no}위`)); // 숫자가 앞에 나란히 서야 순위표로 읽힘(12-25 사용자 "1위 로봇, 로봇 1위 뭐가낫냐")
     return s;
@@ -57,7 +57,7 @@
     if (th && ThemeColor.has(th)) { a.title = th; a.className = "hl"; a.style.setProperty("--tc", ThemeColor.soft(th)); }
     return a;
   };
-  const other = (c) => { const th = themeOf(c); return th && !shown.has(th) ? [el("span", "tn", th)] : []; };
+  const other = (c) => { const th = themeOf(c); return th && !shown.has(th) ? [el("span", "tn", TickTheme.label(th))] : []; };
   const naver = (c, text) => { const a = el("a", "", text); a.href = `https://m.stock.naver.com/domestic/stock/${c}/total`; a.target = "_blank"; a.rel = "noopener"; return a; };
 
   // 소리(12-24 사용자 "빠르게 눈치채는게 핵심이야"): 테마에 돈이 쏠리면 짧게 두 번, 첫 돈은 한 번. 브라우저는 화면을 한 번 눌러야 소리를 내줌
@@ -267,9 +267,9 @@
 
   // 고른 기준을 말로(12-24 사용자 "직관적이어야돼 누가봐도 알수있는")
   const crit = () => {
-    const who = [f.amt && `오늘 ${comma(f.amt)}억`, f.up && `+${f.up}%`, `1초 ${won(f.won)}`].filter(Boolean).join(", ");
+    const who = [f.amt && `거래대금 ${comma(f.amt)}억`, f.up && `${f.up}%`].filter(Boolean).join("+"); // 1초 금액은 칸 오른쪽 위에 있어 여기선 뺌(12-26 사용자 "1초에 3억 넘게 산돈 이거 빼라 우상단에 있으니까")
     $("listS").textContent = `${won(f.won)} 이상, 누적대금`; // 두 숫자 칸 바로 위에 기준과 뜻(12-25 사용자 "10초 돈쏠림 맨우측에 15억 이상, 1초 돈쏠림 맨우측에 3억이상, 누적대금")
-    $("crit").textContent = `기준: ${who} 넘게 ${f.buy ? "산" : "사고판"} 돈`;
+    $("crit").textContent = `필터기준 : ${who ? `${who} 이상` : "없음"}${f.buy ? "" : ", 판 돈 포함"}`;
   };
   function draw() {
     if (paused && !rp) return;
@@ -454,9 +454,11 @@
   crit(); state();
 
   let timer = 0;
-  const loop = async () => { clearTimeout(timer); if (document.hidden || rp) return; if (await load()) { clearTimeout(timer); if (!rp) timer = setTimeout(loop, end ? 60e3 : 1000); } };
+  const loop = async () => { clearTimeout(timer); if (document.hidden || rp) return; if (await load()) { clearTimeout(timer); if (!rp) timer = setTimeout(loop, end ? 60e3 : 500); /* 12-28 지연 측정: 1초마다 읽으면 평균 0.5초를 기다림 */ } };
   document.addEventListener("visibilitychange", loop);
   loop().then(loadNews);
   loadCards();
   setInterval(() => { if (!document.hidden) loadNews(); }, 60e3);
+  // 테마표, 엔진이 새로 배포되면(tick-theme.js가 바꿔 끼움) 받아 둔 체결로 테마를 다시 셈(12-29 사용자 "oci 태양광이라고")
+  addEventListener("tick-themes", () => { if (names) { names.memo = {}; names.at.clear(); names.old.clear(); } rebursts(); draw(); });
 })();

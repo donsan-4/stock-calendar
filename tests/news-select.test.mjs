@@ -157,6 +157,13 @@ describe("tgnews.liveMarket 🚨 시장 알림", () => {
   test("해외 지수는 2%부터", () => assert.equal(T.liveMarket("나스닥 2.1% 급락", day), true));
   test("코인 5%↑", () => { assert.equal(T.liveMarket("비트코인 11% 급락", night), true); assert.equal(T.liveMarket("비트코인 4% 하락", night), false); });
   test("지수 선 붕괴·탈환은 장중에만", () => { assert.equal(T.liveMarket("코스피 4000선 붕괴", day), true); assert.equal(T.liveMarket("코스피 4000선 붕괴", night), false); });
+  test("국내 지수 소식은 밤, 새벽에 안 보냄(12-30 05:21 어제 장마감 기사)", () => {
+    const at = (s) => Date.parse(`${s}:00+09:00`), a = "코스피 5,200선 회복 마감…코스닥 3%대 급등";
+    for (const s of ["2026-12-30T05:21", "2026-12-29T22:00", "2026-12-30T08:30", "2027-01-02T11:00"]) assert.equal(T.liveMarket(a, at(s)), false);
+    assert.equal(T.liveMarket(a, at("2026-12-29T15:40")), true);
+    assert.equal(T.liveMarket("코스피200 야간선물 3.4% 급락", at("2026-12-30T05:21")), true);
+    assert.equal(T.liveMarket("나스닥 3.1% 급락", at("2026-12-30T05:21")), true);
+  });
   test("환율 급등", () => assert.equal(T.liveMarket("원·달러 환율 1,500원 돌파", night), true));
   for (const t of ["코스피 3% 급락 이유는?", "[마감시황] 코스피 3.5% 급락", "코스피 3% 급락 전망", "공모주 상장 첫날 30% 급등"]) test(`거름: ${t}`, () => assert.equal(T.liveMarket(t, day), false));
 });
@@ -240,4 +247,25 @@ describe("tgnews 텔방 재료 잡음 거르기(12-21 건설 수주 쏠림)", ()
   test("중동역은 지정학 아님", () => {
     assert.notEqual(T.sectorOf("DL이앤씨, 부천 중동역서측 도심복합사업 수주…7595억 규모"), "지정학·유가");
   });
+});
+
+test("12-26 점검: 관세사(자격증) 기사는 관세·통상이 아님, 진짜 관세 기사는 그대로", () => {
+  const theme = THEMES.find((x) => x.name === "관세·통상"), at = (i, title) => ({ title, url: `https://www.mk.co.kr/${i}`, t: kst("2026-12-24T17:16") });
+  const titles = (l) => cluster(l, theme).length;
+  assert.equal(titles([at(1, "[단독] 국가자격시험 ‘AI 부정 의심’ 8901명…관세사 수석도 수사의뢰")]), 0);
+  assert.equal(titles([at(2, "[단독] 美 반도체 관세 25% 부과"), at(3, "[단독] 관세사회, 관세 인하 대응 설명회")]), 2);
+});
+
+describe("marketTheme 업종이 아니라 시장의 테마(12-27 사용자 \"이건로봇기사지\")", () => {
+  const atlas = "아틀라스, 텀블링 안하고 작업한다…현대차 다시 'CES 랠리'[종목현미경...";
+  test("AI가 자동차라 해도 아틀라스 기사는 로봇", () => assert.equal(T.marketTheme(atlas, "자동차"), "로봇"));
+  test("규칙 분류(sectorOf)도 로봇", () => assert.equal(T.sectorOf(atlas), "로봇"));
+  test("현대모비스, HL만도가 주인공이면 로봇", () => {
+    assert.equal(T.marketTheme("[특징주] 현대모비스, 자사주 소각", "2차전지·전기차"), "로봇");
+    assert.equal(T.marketTheme("HL만도, 전기차 부품 수주", "자동차"), "로봇");
+  });
+  test("차 자체 얘기는 자동차 그대로", () => {
+    for (const t of ["현대차, 국내 첫 저상형 수소광역버스 출시", "기아 미국 11월 판매 역대 최다…현대차와 차별화", "테슬라 로보택시 등록 2295대…사이버캡 공급 확대"]) assert.equal(T.marketTheme(t, "자동차"), "자동차", t);
+  });
+  test("다른 테마는 안 건드림", () => assert.equal(T.marketTheme("오픈AI 브라우저 아틀라스 공개", "AI·데이터센터"), "AI·데이터센터"));
 });

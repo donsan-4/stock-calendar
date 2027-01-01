@@ -42,11 +42,15 @@ const FLUFF = /^BC-|^prediction:|make you rich|what you (should|need to) know|so
 export const noise = (t) => NOISE.test(t) || FLUFF.test(t);
 // 목록 고르기(12-25 사용자 "왜케뉴스가적지"): 새것 50건만 남기다 보니 밤사이 큰 기사(미중 휴전 연장, 칩 수출 법안)가 아침 잡기사에 밀려 사라짐
 //  → 이미 점수 40↑로 화면에 나간 기사는 24시간 그대로 두고(많아야 KEEP건, 점수 높은 순), 새 기사 자리(CAP)는 따로 셈
+// 12-30 사용자 카드 '시간 지나면 내리기': 어제 큰 기사가 아침까지 맨 위라 1시간에 2점씩 깎음(usnote.js newsRank와 같은 셈)
+//  bornAt = 그 소식이 처음 나온 시각. CNBC는 같은 기사 시각을 나중에 새로 찍어서 옛 기사가 새것처럼 보임 → 제목이 거의 같으면 옛 시각, 딴 기사로 갈리면 새 시각
+export const bornAt = (o, x) => (o && same(o.en, x.en) ? Math.min(o.t0 ?? Math.min(o.t, o.fs ?? o.t), x.t) : x.t);
+const t0Of = (x) => x.t0 ?? Math.min(x.t, x.fs ?? x.t);
 const KEEP = 40, CAP = { stk: 28, sec: 10, mkt: 12 };
 export function pickList(raw, prev, since, wide = 1) {
   const row = (x) => ({ t: x.t, en: x.title.slice(0, 200), url: x.url, src: x.src.slice(0, 40), g: x.g, ...(x.tk ? { tk: x.tk } : {}), ...(x.tn ? { tn: x.tn } : {}), ...(x.d && x.d.length > 30 && x.d !== x.title ? { d: x.d } : {}) }); // d: RSS 요약문, 브리핑 요약용으로만(market.json엔 안 씀)
   const by = new Map(raw.map((x) => [x.url, x])), list = [], cnt = {};
-  for (const k of (prev || []).filter((x) => x.s >= 40 && x.ko && x.t >= since).sort((a, b) => b.s - a.s || b.t - a.t).slice(0, KEEP)) list.push(by.has(k.url) ? row(by.get(k.url)) : { ...k });
+  for (const k of (prev || []).filter((x) => x.s >= 40 && x.ko && t0Of(x) >= since).sort((a, b) => (b.s + t0Of(b) / 18e5) - (a.s + t0Of(a) / 18e5)).slice(0, KEEP)) list.push(by.has(k.url) ? row(by.get(k.url)) : { ...k });
   for (const x of [...raw].sort((a, b) => b.t - a.t)) {
     if (list.some((y) => y.url === x.url || same(y.en, x.title))) continue; // 같은 기사가 여러 종목에 걸리면 먼저 온(종목) 것 하나만
     if ((cnt[x.g] = (cnt[x.g] || 0) + 1) > CAP[x.g] * wide) continue;
@@ -113,11 +117,12 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
   if (!raw.length) return prev ? { ...prev, stale: true } : null;
   const list = pickList(raw, prev?.list, since, wide);
   // 판정: 예전에 판정한 주소는 그대로, 새것만. 연속 판단용으로 최근 3일 제목 기록(hist) 같이 넘김
-  const old = new Map((prev?.list || []).filter((x) => x.s != null || x.jt).map((x) => [x.url, x]));
+  const old = new Map((prev?.list || []).map((x) => [x.url, x]));
   // 12-12 사고: CNBC가 같은 주소에서 제목을 갈아 끼워('스콧, 서머타임 철회' → '상원, 예산안 통과') 옛 번역이 새 원문 밑에 붙음
   //  → 번역이 본 제목(kt)이 지금 제목과 다르면 판정·번역을 버리고 새 기사처럼 다시. kt가 없는 옛 기사는 값은 두되 한 번 다시 확인(rk)
   for (const x of list) {
-    const o = old.get(x.url); if (!o) continue;
+    const o = old.get(x.url); x.t0 = bornAt(o, x); if (!o) continue;
+    if (o.s == null && !o.jt) continue; // 아직 판정 못 한 기사는 처음 나온 시각만 물려받음
     if (o.fs != null) x.fs = o.fs;
     if (o.kt != null && o.kt !== x.en) continue;
     for (const k of ["ko", "k", "l", "s", "r2", "b", "jt", "kt", "rk"]) if (o[k] != null) x[k] = o[k];

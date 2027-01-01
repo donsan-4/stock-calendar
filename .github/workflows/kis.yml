@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / after(장 끝난 뒤 NXT 애프터 레이더·조회순위 20시까지) / asnap(NXT 애프터 한 번) / themehist(과거 전체 종목→테마 표, names에 '시작 끝' 또는 'test 종목,종목') / radarnews(레이더 '왜 오르나' 뉴스, names에 날짜 또는 'dry') / closebet(종가베팅 백테스트 자료, names에 '시작일 종목수' 시험용) / hshbars(하승훈 특징테마 종목 일봉, names에 시작일) / nwstest([특징주] 훑은 종목 시세 시험, names에 날짜) / newsreact(뉴스→그날 테마·종목 반응 기록 + 재료 결과 장부, names 비우면 오늘, '시작일 끝일'이면 지난날 채우기) / macrolog(매크로 발표 반응 기록, names에 'dry'면 요약만, 'why'면 뉴스 명분만) / outcome(재료 결과 장부만) / closebars(장마감 표용 전 종목 종가 채우기, names에 '시작일 끝일') / warnbars(투경 후보용 전 종목 종가) / warnpred(투경 후보, names에 live·final·'test 날짜')"
+        description: "relay(평소) / probe(접속 시험만) / snap(한 번만) / pre(NXT 프리마켓 한 번) / close(장마감 기록만) / history(시장 거래대금 일별 다시 받기) / autotheme(미분류 종목 테마 뉴스로 찾기) / after(장 끝난 뒤 NXT 애프터 레이더·조회순위 20시까지) / asnap(NXT 애프터 한 번) / themehist(과거 전체 종목→테마 표, names에 '시작 끝' 또는 'test 종목,종목') / radarnews(레이더 '왜 오르나' 뉴스, names에 날짜 또는 'dry') / closebet(종가베팅 백테스트 자료, names에 '시작일 종목수' 시험용) / hshbars(하승훈 특징테마 종목 일봉, names에 시작일) / nwstest([특징주] 훑은 종목 시세 시험, names에 날짜) / newsreact(뉴스→그날 테마·종목 반응 기록 + 재료 결과 장부, names 비우면 오늘, '시작일 끝일'이면 지난날 채우기) / macrolog(매크로 발표 반응 기록, names에 'dry'면 요약만, 'why'면 뉴스 명분만) / outcome(재료 결과 장부만) / closebars(장마감 표용 전 종목 종가 채우기, names에 '시작일 끝일') / warnbars(투경 후보용 전 종목 종가) / breadth(20일선 위 종목 비율, names에 시작일이면 지난날 채우기) / warnpred(투경 후보, names에 live·final·'test 날짜')"
         default: relay
       names:
         description: "autotheme 시험용 종목명(쉼표로) — 비우면 평소대로"
@@ -130,6 +130,7 @@ jobs:
           if [ "$MODE" = warnstate ]; then node tools/kis.mjs warnstate; exit $?; fi
           if [ "$MODE" = tgwarn ]; then node tools/kis.mjs tgwarn $NAMES; exit $?; fi   # 수동 시장경보 한 건: names에 '종목명 [투자경고|투자위험]'
           if [ "$MODE" = warnbars ]; then node tools/kis.mjs warnbars; exit $?; fi
+          if [ "$MODE" = breadth ]; then node tools/kis.mjs breadth $NAMES; exit $?; fi   # 20일선 위 종목 비율(names 비우면 오늘, 시작일이면 지난날 채우기)
           if [ "$MODE" = open930 ]; then node tools/kis.mjs open930 $NAMES; exit $?; fi   # 9:30 초반 돈 몰림 백테스트(names에 '시작일 종목수' 시험용)
           if [ "$MODE" = closebars ]; then node tools/kis.mjs closebars $NAMES; exit $?; fi   # 지난날 전 종목 종가 채우기(암호화, names에 '시작일 끝일')
           if [ "$MODE" = closebet ]; then node tools/kis.mjs closebet $NAMES; exit $?; fi
@@ -139,6 +140,8 @@ jobs:
           if [ "$MODE" = hshbars ]; then node tools/kis.mjs hshbars $NAMES; exit $?; fi
           if [ "$MODE" = longbars ]; then node tools/kis.mjs longbars $NAMES; exit $?; fi   # 긴 기간 일봉 묶음(tools/bars-names.json, names에 시작일)
           if [ "$MODE" = allbars ]; then node tools/kis.mjs allbars $NAMES; exit $?; fi   # 전 종목 긴 기간 일봉(개인 분석)
+          if [ "$MODE" = allprobe ]; then KIS_GAP=130 node tools/kis.mjs allprobe $NAMES; exit $?; fi   # 전 종목 한 번 받기 시험(비공개 자료에만 씀)
+          if [ "$MODE" = allmin ]; then KIS_GAP=100 node tools/kis.mjs allmin $NAMES; exit $?; fi   # 테마사전 종목 10분 간격 자료(names에 날짜들, 규칙 시험용)
           case "$MODE" in amtprobe) node tools/kis.mjs amtprobe $NAMES; exit $? ;; probe|ohlc|snap|pre|close|closetest|history|views|vsnap|asnap|invtest|inv|tgflow|tgflowtest) node tools/kis.mjs "$MODE"; exit $? ;; esac
           # after: 장 끝난 뒤 조회순위만 20:00까지 1분마다 — 이어달리기가 쉬는 중일 때 수동으로 거는 용(12-07)
           if [ "$MODE" = after ]; then
@@ -154,6 +157,9 @@ jobs:
               net=0
               if [ "$(hm)" -lt 0800 ]; then kis vsnap || echo "[$i] 장전 조회순위 실패"   # 07:30~08:00 조회순위만(12-08 사용자 "장전에도 많이 봄")
               elif [ "$(hm)" -lt 0855 ]; then kis pre || echo "[$i] 프리마켓 실패"; kis vsnap || echo "[$i] 장전 조회순위 실패"   # 08:00부터 조회순위도(12-08 사용자 "왜 안 도나")
+              # 08:55~08:59: 조회순위 예상체결도 9시 직전까지(12-29 사용자 "아주ib투자는 왜 안나와있지": 08:55에 순위에 들어와 예상값을 못 받음). 08:59엔 조회순위만 받아 09:00 첫 스냅샷이 안 밀리게
+              elif [ "$(hm)" -lt 0859 ]; then kis vsnap || echo "[$i] 장전 조회순위 실패"; kis snap || echo "[$i] 스냅샷 실패"
+              elif [ "$(hm)" -lt 0900 ]; then kis vsnap || echo "[$i] 장전 조회순위 실패"
               elif [ "$(hm)" -lt 1535 ]; then kis snap || echo "[$i] 스냅샷 실패"
               elif [ "$(hm)" -lt 1550 ]; then kis snap || echo "[$i] 스냅샷 실패"; kis asnap || echo "[$i] NXT 애프터 실패"   # 15:35부터 NXT 애프터 레이더(12-08 사용자 "넥장도")
               else kis asnap || echo "[$i] NXT 애프터 실패"; kis vsnap || echo "[$i] 애프터마켓 조회순위 실패"; fi   # 15:50~20:00 NXT 애프터 레이더 + 조회순위
@@ -165,15 +171,23 @@ jobs:
               bad=0
               # 종목별 수급(12-08 사용자): 장중 추정가집계는 하루 5번(09:30·10:00·11:20·13:20·14:30 무렵, 10분쯤 늦을 수 있음) → 그 뒤 몇 분에 받음, 마감 잠정은 15:50부터 30분마다 19:00까지
               if [ "$(hm)" -ge 0940 ] && [ "$(hm)" -lt 1535 ]; then node tools/kis.mjs inv est || echo "[$i] 수급 추정 실패"; elif [ "$(hm)" -ge 1550 ] && [ "$(hm)" -lt 1900 ]; then node tools/kis.mjs inv close || echo "[$i] 수급 마감 실패"; fi   # 매분 불러도 kis.mjs가 이미 받은 시각이면 바로 끝(12-09: 09:40이 이어달리기 틈에 빠졌던 것)
-              # 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 매분(12-08 사용자 "조회순위는 계속 변하잖아"), 새 미분류가 없으면 검색 안 함, 실패해도 수집은 계속
-              if [ "$(hm)" -ge 0800 ]; then node tools/autotheme.mjs || true; fi
-              # 레이더 '오늘 왜 오르나' 뉴스(radar.html) — 3분마다, 20:00까지(12-17: NXT 애프터 급등주도 재료, 사용자 원칙 "nxt krx 다 돌아야돼")
-              if [ "$(hm)" -ge 0800 ] && [ "$(hm)" -lt 2000 ] && [ $(( i % 3 )) -eq 1 ]; then node tools/radarnews.mjs || true; fi   # 12-17: 장전(08:00~)도 카드 재료 줄(사용자 "시장을 바라봐")
-              # 레이더 자동 점검(12-15 사용자 "니가 자체적으로 한번씩 점검하게 못하니", "장중 5분도 가능?"): 08:00~20:00 5분마다 Haiku,
-              #  정규장(09:00~15:30)은 30분마다 Sonnet 크로스체크도. 고침은 radar-group audit → 화면 바로 반영(tools/radarnews.mjs audit)
-              mm=$((10#$(TZ=Asia/Seoul date +%M)))
-              if [ "$(hm)" -ge 0800 ] && [ "$(hm)" -lt 2000 ] && [ $(( mm % 5 )) -eq 2 ]; then
-                if [ "$(hm)" -ge 0900 ] && [ "$(hm)" -lt 1531 ] && [ $(( mm % 30 )) -eq 12 ]; then node tools/radarnews.mjs audit sonnet || true; else node tools/radarnews.mjs audit || true; fi
+              # 뉴스·AI 일은 뒤에서 따로 돌림(12-29: 시세와 한 줄로 돌아 AI가 1분을 넘기면 그 분 시세가 통째로 빠졌음. 10:31, 10:36, 10:44 등). 앞 일이 아직 돌면 이번 분엔 새로 안 켜고, 밀린 것은 다음 분에
+              #  · autotheme: 미분류 종목 테마 뉴스로 찾기(12-07 사용자) — 매분(12-08 사용자 "조회순위는 계속 변하잖아"), 새 미분류가 없으면 검색 안 함
+              #  · radarnews: 레이더 '오늘 왜 오르나' 뉴스 — 3분마다, 20:00까지(12-17: NXT 애프터 급등주도 재료, 사용자 원칙 "nxt krx 다 돌아야돼")
+              #  · audit: 레이더 자동 점검(12-15 사용자 "니가 자체적으로 한번씩 점검하게 못하니", "장중 5분도 가능?") — 08:00~20:00 5분마다 Haiku,
+              #    정규장(09:00~15:30)은 30분마다 Sonnet 크로스체크도. 고침은 radar-group audit → 화면 바로 반영
+              if [ "$(hm)" -ge 0800 ] && [ "$(hm)" -lt 2000 ]; then
+                mm=$((10#$(TZ=Asia/Seoul date +%M)))
+                if [ $(( i % 3 )) -eq 1 ]; then news=1; fi
+                if [ $(( mm % 5 )) -eq 2 ]; then
+                  if [ "$(hm)" -ge 0900 ] && [ "$(hm)" -lt 1531 ] && [ $(( mm % 30 )) -eq 12 ]; then audit=sonnet; elif [ "${audit:-}" != sonnet ]; then audit=haiku; fi
+                fi
+                if [ "$i" -lt 30 ] && { [ -z "${aipid:-}" ] || ! kill -0 "$aipid" 2>/dev/null; }; then
+                  ( node tools/autotheme.mjs || true
+                    if [ "${news:-}" = 1 ]; then node tools/radarnews.mjs || true; fi
+                    if [ "${audit:-}" = sonnet ]; then node tools/radarnews.mjs audit sonnet || true; elif [ -n "${audit:-}" ]; then node tools/radarnews.mjs audit || true; fi ) &
+                  aipid=$!; news=""; audit=""
+                fi
               fi
               # 오늘부터 투자경고·위험 종목(한투 시장경고 코드) → 텔방(12-09 사용자: 아침 07:50, 기사 판단 X)
               if [ "$(hm)" -ge 0745 ] && [ "$(hm)" -lt 0830 ] && [ ! -f .kis/warnstate ]; then node tools/kis.mjs warnstate && touch .kis/warnstate; fi
@@ -183,9 +197,13 @@ jobs:
               # 시간대별 투자자 수급표 → 텔방(12-10 사용자: 10·12·14·16·18·20시). 각 시각 15분 안, 보낸 기록은 movers-data tgflow/
               if [ "$(hm)" -ge 1000 ]; then node tools/kis.mjs tgflow || echo "[$i] 수급표 실패"; fi
               if [ "$(hm)" -ge 1545 ] && [ ! -f .kis/closed ]; then node tools/kis.mjs close && touch .kis/closed; fi
+              # 20일선 위 종목 비율(12-26 사용자 마켓 브레드스) → 1분시황 시장 필터. 3번 실패하면 그날은 그만
+              if [ -f .kis/closed ] && [ ! -f .kis/breadth ]; then node tools/kis.mjs breadth && touch .kis/breadth || { echo x >> .kis/breadthfail; echo "[$i] 브레드스 실패"; [ "$(wc -l < .kis/breadthfail)" -ge 3 ] && touch .kis/breadth; }; fi
               # (12-16) 채운 뒤 링크 미리보기(og.png·설명)도 다시 만듦: 봇 push는 build.yml을 안 깨워서 직접 요청
               # 장마감 주도테마·주도주 자동 채움(12-11 사용자 "전일 주도테마 업데이트 안 돼"): leaders.js에 그날이 없으면 data/leaders-auto.js(main)로. 16:00 뒤 실행마다 한 번(마감 목록 다시 받은 뒤, 바뀐 때만 올림)
               if [ -f .kis/closed ] && [ "$(hm)" -ge 1600 ] && [ ! -f .kis/autolead ]; then node tools/autolead.mjs && touch .kis/autolead && { gh api -X POST "repos/${{ github.repository }}/actions/workflows/build.yml/dispatches" -f ref=main >/dev/null || echo "[$i] 미리보기 갱신 요청 실패"; } || echo "[$i] 주도 자동 채움 실패"; fi
+              # 우리 테마 기록(12-28, tools/ownlog.mjs): 남의 자료 없이 그날 종목을 다시 묶어 data/themes-own.js(main)에 쌓음 → 다음 날부터 테마 근거. 이미 있으면 바로 끝, 3번 실패하면 이번 실행에선 그만
+              if [ -f .kis/closed ] && [ "$(hm)" -ge 1600 ] && [ ! -f .kis/ownlog ]; then node tools/radarnews.mjs group own save && touch .kis/ownlog || { echo x >> .kis/ownfail; echo "[$i] 우리 테마 기록 실패"; [ "$(wc -l < .kis/ownfail)" -ge 3 ] && touch .kis/ownlog; }; fi
               # 테마 일지(그날 분류로 고정한 테마별 대금·비중·수급) + 테마 정정 이력 → ledger-data (12-13 해자 점검). 수급 마감 잠정(19:00) 뒤 한 번
               if [ "$(hm)" -ge 1930 ] && [ ! -f .kis/themelog ]; then node tools/themelog.mjs && touch .kis/themelog || echo "[$i] 테마 일지 실패"; fi
               # 매크로 발표(CPI·고용·FOMC 등) → 미장 섹터 → 다음 국장 테마 돈 기록(12-26, tools/macrolog.mjs). 테마 일지 뒤 한 번, 3번 실패하면 개인 텔레로 알리고 그날은 그만(다음 날 다시)
@@ -198,6 +216,7 @@ jobs:
               [ "$(hm)" -ge 2000 ] && break
               [ "$i" -lt 30 ] && sleep $(( 60 - $(date +%s) % 60 + 20 )) || true   # 1분마다(12-07 사용자), 분 경계 + 20초에 맞춤
             done
+            if [ -n "${aipid:-}" ]; then wait "$aipid" || true; fi   # 뒤에서 돌던 AI 일이 저장까지 마치게
           else
             node tools/macrolog.mjs why || echo "매크로 명분 기록 실패(다음 실행에서 다시)"   # 속보 브리핑은 이틀쯤이면 밀려나 금요일 밤 발표는 주말에 받아 둠
             # 20시 수급표는 이어달리기가 20:00에 끝나 빠질 수 있어 장 밖 첫 실행에서 한 번 더 봄(이미 보냈으면 바로 끝)

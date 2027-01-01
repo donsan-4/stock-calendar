@@ -9,8 +9,14 @@
   if (!box) return;
   const MK = { KOSPI: "코스피", KOSDAQ: "코스닥" };
   const WHO = [["p", "개인"], ["f", "외국인"], ["o", "기관"]];
-  const FUT = { K200F: "코스피200 선물", STKF: "주식선물" };
-  let futK = "K200F", moreOpen = false;
+  // 12-29 사용자 "코스피 코스닥 선물수급 숫자 같은데 이거 오류냐": 두 탭 다 코스피200 선물이었음 → 코스닥 탭은 코스닥150 선물.
+  //   주식선물은 두 시장 종목을 합친 값이라 두 탭이 같음 → 이름에 '전체'
+  const FUT = { KOSPI: { K200F: "코스피200 선물", STKF: "주식선물 전체" }, KOSDAQ: { K150F: "코스닥150 선물", STKF: "주식선물 전체" } };
+  const IXF = { KOSPI: "K200F", KOSDAQ: "K150F" }; // 그 시장의 지수선물
+  let futStk = false, moreOpen = false;
+  // 오늘 자료에 있는 선물만 고를 수 있음(코스닥150은 12-30부터 쌓임, 그 전 자료엔 없음)
+  const futKeys = (m) => Object.keys(FUT[m]).filter((k) => data?.snaps?.some((s) => s.fut?.[k]));
+  const futKey = (m) => { const ks = futKeys(m), want = futStk ? "STKF" : IXF[m]; return ks.includes(want) ? want : ks[0]; };
   const pct = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}%`;
   // 커플링(12-07 사용자 "그날그날 어디랑 커플링되는지가 중요"): 오늘 지수(등락률) 흐름과 각 흐름이 얼마나 같이 움직였나 = 상관계수(−1~1)
   function corr(a, b) {
@@ -61,10 +67,10 @@
   // 선물 수급 줄: 정규장 줄은 15:35까지만 읽어 선물 마감 체결이 빠졌음(12-21 외국인 화면 +2,635억, 마감 뒤 −504억) → 12-23 사용자 확인 후 15:45까지
   //   마감 값은 15:45~15:49에 나눠 들어와 모두 15:45 자리에 모으고 마지막 것만 남김. 장중엔 다른 그래프와 같은 줄·같은 축
   function futRows(m) {
-    const by = new Map();
+    const by = new Map(), k = futKey(m);
     for (const s of data?.snaps || []) {
       const t = toM(s.t);
-      if (s.fut && s.idx?.[m] && t >= T0 && t <= FT1 + 15) by.set(Math.min(t, FT1), { t: s.t, m: Math.min(t, FT1), idx: s.idx[m], fut: s.fut });
+      if (s.fut?.[k] && s.idx?.[m] && t >= T0 && t <= FT1 + 15) by.set(Math.min(t, FT1), { t: s.t, m: Math.min(t, FT1), idx: s.idx[m], fut: s.fut[k] });
     }
     return [...by.values()];
   }
@@ -160,8 +166,8 @@
     const back = rs.filter((r) => r.m <= last.m - 30).pop() || rs[0];
     const d30 = (k) => last.inv[k][2] - back.inv[k][2];
     const mins = last.m - back.m;
-    // 시각별 누적 순매수 (12-07 사용자: 10시·13시·15시 30분(사용자 "마감 말고 시간으로")으로 나눠 추이 보기) — 장중엔 '지금' 줄이 끝에 붙음
-    const CPS = [[600, "10시"], [780, "13시"], [930, "15시 30분"]];
+    // 시각별 누적 순매수 (10시·12시·15시 30분으로 나눠 추이 보기, 12-28 사용자: 13시 → 12시, 텔방 수급표와 같은 시각) — 장중엔 '지금' 줄이 끝에 붙음
+    const CPS = [[600, "10시"], [720, "12시"], [930, "15시 30분"]];
     const cps = [];
     for (const [cm, lb] of CPS) { if (last.m < cm) break; const r = rs.filter((x) => x.m <= cm).pop(); if (r) cps.push([lb, r]); }
     // 12-22 사용자 "한눈에, 컴팩트하게": 장중엔 맨 위 '순매수'와 같은 숫자가 되는 줄은 뺌
@@ -189,7 +195,7 @@
     // 12-07 사용자: 선물·현물 섞여 눈에 안 들어옴 → 현물 / 선물 / 해외 묶음으로 나눔
     const cands = [
       ["현물", "외국인", dif((r) => r.inv.f[2])], ["현물", "기관", dif((r) => r.inv.o[2])], ["현물", "개인", dif((r) => r.inv.p[2])],
-      ["선물", "외인 지수선물", dif((r) => (r.fut ? r.fut.K200F.f[0] : null))], ["선물", "외인 주식선물", dif((r) => (r.fut ? r.fut.STKF.f[0] : null))],
+      ["선물", "외인 지수선물", dif((r) => r.fut?.[IXF[mkt]]?.f[0] ?? null)], ["선물", "외인 주식선물", dif((r) => r.fut?.STKF?.f[0] ?? null)],
       ["해외", "나스닥선물", dif((r) => (r.nq ? r.nq[1] : null))],
     ];
     const cs = cands.map(([g, n, a]) => [g, n, corr(ix, a)]).filter(([, , c]) => c != null);
@@ -197,16 +203,16 @@
       + `<div class="ix-cp"><div class="ix-cr ix-cax"><span></span><span></span><span class="ix-cax-t"><b>← 반비례</b><b>정비례 →</b></span><span></span></div>${cs.map(([g, n, c], k) => `<div class="ix-cr">` + (k === 0 || cs[k - 1][0] !== g ? `<span class="ix-cg">${g}</span>` : `<span class="ix-cg"></span>`) + `<span class="ix-cn">${n}</span><span class="ix-cb"><i class="${c >= 0 ? "pos" : "neg"} k-${/기관/.test(n) ? "o" : /개인/.test(n) ? "p" : /외/.test(n) ? "f" : "n"}" style="${c >= 0 ? "left:50%" : `left:${50 + c * 50}%`};width:${Math.abs(c) * 50}%"></i></span><span class="ix-cw ${Math.abs(c) >= 0.4 ? "on" : ""}">${cword(c)}</span></div>`).join("")}</div>`
       + `<p class="ix-cnote">* 15분마다 지수와 같은 쪽으로 움직였나</p></div>`;
     // 선물 수급: 12-23 사용자 "계약수 빼고 억원만" → 두 선물 모두 표·그래프·말풍선 억원 하나로(자료의 [계약, 억원] 중 뒤쪽)
-    const fr = futRows(mkt);
+    const fr = futRows(mkt), fk = futKey(mkt);
     const fl = fr[fr.length - 1];
     // 12-22 사용자 "한눈에, 컴팩트하게": 색 이름표는 표 머리(개인·외국인·기관)가 겸하고, 선 끝엔 숫자 대신 이름 → 같은 숫자·이름표를 두 번 안 씀
     const hd = (unit) => `<div class="ix-r hd" role="row"><span class="ix-unit">${unit}</span>${WHO.map(([k, n]) => `<span role="columnheader"><i style="background:${COL[k]}"></i>${n}</span>`).join("")}</div>`;
     const bgKey = `<span class="ix-u"><i class="bgk"></i>${MK[mkt]}</span>`;
     const futCard = fl ? `<div class="ix-card"><div class="ix-h"><h3>선물 수급</h3>${bgKey}`
-      + `<div class="ix-seg sm" role="group" aria-label="선물 선택">${Object.entries(FUT).map(([k, n]) => `<button data-ixf="${k}" aria-pressed="${k === futK}">${n}</button>`).join("")}</div></div>`
+      + `<div class="ix-seg sm" role="group" aria-label="선물 선택">${futKeys(mkt).map((k) => `<button data-ixf="${k}" aria-pressed="${k === fk}">${FUT[mkt][k]}</button>`).join("")}</div></div>`
       + `<div class="ix-tb" role="table" aria-label="선물 순매수 (억원)">${hd("억원")}`
-      + `<div class="ix-r net" role="row"><span>순매수</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[futK][k][1])}">${sgn(fl.fut[futK][k][1])}</b>`).join("")}</div></div>`
-      + `<div class="ix-plot" data-k="fut">${chart(fr, WHO.map(([k, n]) => ({ name: n, vals: fr.map((r) => r.fut[futK][k][1]), color: COL[k] })), { ax: axis(fr), h: 104, base: 0, baseLabel: "0", fmtV: sgn, bg: fr.map((r) => r.idx[0]) })}<div class="ix-tip" hidden></div></div></div>` : "";
+      + `<div class="ix-r net" role="row"><span>순매수</span>${WHO.map(([k]) => `<b class="${cls(fl.fut[k][1])}">${sgn(fl.fut[k][1])}</b>`).join("")}</div></div>`
+      + `<div class="ix-plot" data-k="fut">${chart(fr, WHO.map(([k, n]) => ({ name: n, vals: fr.map((r) => r.fut[k][1]), color: COL[k] })), { ax: axis(fr), h: 104, base: 0, baseLabel: "0", fmtV: sgn, bg: fr.map((r) => r.idx[0]) })}<div class="ix-tip" hidden></div></div></div>` : "";
     box.innerHTML = dh(last.t)
       + `<div class="ix-card"><div class="ix-h"><h3>${MK[mkt]} 지수</h3><span class="ix-v">${v.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><span class="ix-c ${cls(diff)}">${diff > 0 ? "▲" : diff < 0 ? "▼" : ""}${Math.abs(diff).toFixed(2)} (${chg > 0 ? "+" : ""}${chg.toFixed(2)}%)</span></div>`
       + `<div class="ix-leg"><span><i style="background:${idxCol}"></i>${MK[mkt]}</span>${nqLast ? `<span><i class="dash" style="background:var(--ix-nq)"></i>나스닥선물 <b class="${cls(nqLast[1])}">${pct(nqLast[1])}</b></span>${nqLast[2] ? `<small>${nqLast[2]} 기준(10분 늦음)</small>` : ""}` : ""}</div>`
@@ -250,7 +256,7 @@
       tip.innerHTML = pl.dataset.k === "idx"
         ? `<b>${best.t}</b> ${best.idx[0].toFixed(2)} <span class="${cls(best.idx[2])}">${pct(best.idx[1])}</span>${best.nq ? ` 나스닥선물 <span class="${cls(best.nq[1])}">${pct(best.nq[1])}</span>` : ""}`
         : pl.dataset.k === "fut"
-        ? `<b>${best.t}</b> <em>억원</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.fut[futK][k][1])}">${sgn(best.fut[futK][k][1])}</span>`).join("  ")}`
+        ? `<b>${best.t}</b> <em>억원</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.fut[k][1])}">${sgn(best.fut[k][1])}</span>`).join("  ")}`
         : `<b>${best.t}</b> <em>억원</em> ${WHO.map(([k, n]) => `${n === "외국인" ? "외인" : n} <span class="${cls(best.inv[k][2])}">${sgn(best.inv[k][2])}</span>`).join("  ")}  ${MK[mkt]} <span class="${cls(best.idx[1])}">${pct(best.idx[1])}</span>`;
       tip.hidden = false;
     });
@@ -265,7 +271,7 @@
   box.addEventListener("toggle", (e) => { if (e.target.matches?.(".ix-more")) moreOpen = e.target.open; }, true);
   box.addEventListener("click", (e) => {
     const f = e.target.closest("[data-ixf]");
-    if (f) { futK = f.dataset.ixf; render(); return; }
+    if (f) { futStk = f.dataset.ixf === "STKF"; render(); return; }
     const b = e.target.closest("[data-ixm]");
     if (!b) return;
     mkt = b.dataset.ixm;

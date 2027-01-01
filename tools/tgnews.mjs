@@ -256,6 +256,11 @@ export async function rssCandidates(since) {
   }
   return out;
 }
+// '지금 이슈'가 언론사 수를 제대로 세게, 거르기 전 검색 결과 제목과 주소를 옆 파일에 덧붙임(WIRE_LOG 가 있을 때만, rssnews.mjs 가 가져감). 실패해도 속보는 그대로
+function wireLog(items) {
+  if (!process.env.WIRE_LOG || !items.length) return;
+  try { fs.appendFileSync(process.env.WIRE_LOG, items.filter((x) => Date.now() - x.t < 5 * 3600e3).map((x) => JSON.stringify({ t: x.t, title: x.title, url: x.url })).join("\n") + "\n"); } catch {}
+}
 export async function liveCandidates(since, queries = liveQ(), extra = []) {
   const out = [];
   for (const q of [...queries, ...extra.filter((x) => !queries.includes(x))]) {
@@ -270,6 +275,7 @@ export async function liveCandidates(since, queries = liveQ(), extra = []) {
       if (page.length < 100 || Math.min(...page.map((x) => x.t).filter(Number.isFinite)) < since) break;
       await new Promise((ok) => setTimeout(ok, 120));
     }
+    wireLog(items);
     for (const it of items) {
       if (!(it.t >= since) || out.some((o) => o.url === it.url)) continue;
       const c = toCand(it);
@@ -313,10 +319,17 @@ function liveWord(w) {
 }
 // 회사 이름으로 먼저 정함(2026-12-03 셀트리온→금융·기타, 지투지바이오→기타로 감)
 const BIO_CO = /바이오|제약|약품|셀트리온|메디|파마|팜$|젠$|지노믹스|진단|헬스케어|테라퓨틱스|사이언스|생명과학/;
+// 업종이 아니라 지금 시장이 사고파는 테마로(12-27 '아틀라스 … 현대차 다시 CES 랠리'가 자동차로 감, 사용자 "이건로봇기사지")
+//  1. 자동차로 간 기사 제목에 로봇 얘기가 있으면 로봇  2. 제목 주인공이 현대모비스, 현대오토에버, HL만도면 로봇(12-21, 12-24 사용자)
+//  현대차, 기아의 판매, 관세, 수소버스처럼 차 자체 얘기는 자동차 그대로
+const ROBOT_WORD = /로봇|휴머노이드|아틀라스|보스[턴톤] ?다이[나내]믹스|피지컬 ?AI|액추에이터/i;
+const ROBOT_CO = /^(\s*\[[^\]]*\]\s*)*["'“‘]?(현대모비스|현대오토에버|HL만도)/;
+export const marketTheme = (title, theme) =>
+  (theme === "자동차" && ROBOT_WORD.test(title)) || (/^(자동차|2차전지·전기차|기타|미분류)$/.test(theme) && ROBOT_CO.test(title)) ? "로봇" : theme;
 export const sectorOf = (title) => {
   const co = subjectOf(title) || companiesOf(title)[0];
   if (co && BIO_CO.test(co)) return "바이오";
-  return (sectorList().find(([, re]) => re.test(title)) || ["기타"])[0];
+  return marketTheme(title, (sectorList().find(([, re]) => re.test(title)) || ["기타"])[0]);
 };
 
 // 실시간 기사 점수(당일뉴스 자동 채우기 순위용): 장전 묶음 점수 + 기준 유형 가산
@@ -691,6 +704,9 @@ const MKT_COIN = /(비트코인|이더리움|가상자산|암호화폐)[^…]{0,
 const MKT_POLICY = /(증안펀드|증시안정).{0,12}(투입|가동|집행|출동)|공매도 (전면 )?(금지|재개)|거래 ?중단|매매 ?정지/;
 export function liveMarket(t, now = Date.now()) {
   if (JUNK.test(t) || /\?|칼럼|기고|사설|인터뷰|ETF|펀드 수익|입성|상장 ?첫 ?날|상장 ?첫 ?거래|공모가|새내기|공모주|\[마감시황\]|\[[^\]]*식후\]/.test(t)) return false;
+  // 국내 지수 소식은 평일 09:00~16:00(마감 직후까지)만: 12-30 05:21 어제 장마감 기사 '코스피 5,200선 회복 마감…코스닥 3%대 급등'이 나감(사용자 "쓸데없이나간거라 좀 그래"). 야간선물은 밤에도 새 소식
+  const k = new Date(now + 9 * 3600e3), hm = k.getUTCHours() * 100 + k.getUTCMinutes(), dow = k.getUTCDay();
+  if (/코스피|코스닥/.test(t) && !/야간/.test(t) && (hm < 900 || hm > 1600 || dow === 0 || dow === 6) && !MKT_FX.test(t) && !MKT_POLICY.test(t) && !MKT_COIN.test(t)) return false;
   // 사이드카·서킷은 '발동' 낱말이 없어도('코스피·코스닥 시장 매도 사이드카…') 잡음 — 2026-12-04 15:02 놓침
   if (MKT_HALT.test(t) && /발동|해제|\[속보\]|매도 ?사이드카|매수 ?사이드카|서킷 ?브레이커/.test(t)) return true;
   if (IMP_SPEC.test(t) || /전망|분석|진단|왜|이유|랠리|까지|에도|미지수|분수령|신중론|함구령|약정|모은|시도|\[[^\]]*\]/.test(t)) return false;
@@ -700,7 +716,6 @@ export function liveMarket(t, now = Date.now()) {
   const cm = t.match(MKT_COIN);
   if (cm && +cm[2] >= 5) return true;
   // 지수 '선 탈환·붕괴'는 장중(09~15:30)에만 — 장 끝난 뒤 기사는 지난 소식(2026-12-04 00:12 '코스피 5500선 탈환')
-  const k = new Date(now + 9 * 3600e3), hm = k.getUTCHours() * 100 + k.getUTCMinutes();
   return (MKT_LVL.test(t) && hm >= 900 && hm <= 1530) || MKT_FX.test(t) || MKT_POLICY.test(t);
 }
 // 같은 사건은 시간이 아니라 '새 사실'로 거름(2026-12-04 사용자: '하나만 내면 되지' + '시간으로 락을 걸면 속보가 반영이 안 되잖아')
@@ -845,6 +860,7 @@ async function live(outFile, oldFile) {
       (m[today] ||= []).push({ t: st.sent.at(-1).t, lane, title: c.title, url: c.url });
       for (const d of Object.keys(m).sort().slice(0, -10)) delete m[d];
     }
+    if (sending) save();   // 보낸 즉시 적음 — 뒤에서 죽어도 같은 기사를 또 보내지 않게(12-29)
     n++; console.log("보냄", lane, c.why, c.title);
   }
   if (st.seen.length > 3000) st.seen = st.seen.slice(-3000);

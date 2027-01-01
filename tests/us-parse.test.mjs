@@ -1,8 +1,8 @@
 // 미장노트 규칙(usmarket·usbrief·usflash) · 파서(infostock·newsdates·newsrecall) · 레이더 뉴스(radarnews) · 신연확 점수(strength.js)
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { loadWin } from "./_helpers.mjs";
-import { inUsSession, indKo, pickStocks, pickMovers, pickGainers, levShare, etfStats, PICK } from "../tools/usmarket.mjs";
+import { loadWin, pickFns } from "./_helpers.mjs";
+import { inUsSession, indKo, US_FIX, pickStocks, pickMovers, pickGainers, levShare, etfStats, PICK } from "../tools/usmarket.mjs";
 import { usMode, TITLE } from "../tools/usbrief.mjs";
 import { isMacro, simTitle, coveredBy, dedupeList } from "../tools/usflash.mjs";
 import { htmlText, parseRss, pickToday, parseRadar } from "../tools/infostock.mjs";
@@ -35,6 +35,15 @@ describe("미국 정규장 시간(서머타임 자동)", () => {
 describe("indKo 업종 한글", () => {
   test("industry 우선", () => { assert.equal(indKo("X", "Semiconductors", "Technology"), "반도체"); assert.equal(indKo("X", "Biotechnology: Biological Products", ""), "바이오"); });
   test("industry 모르면 sector", () => assert.equal(indKo("X", "Something odd", "Energy"), "에너지"));
+  // 12-31 사용자 "다 소프트인게 이상한데"
+  test("사람 정정이 나스닥 업종보다 먼저, 화면(usnote.js)과 같은 표", () => {
+    const SW = "Computer Software: Prepackaged Software";
+    for (const s of ["S", "OKTA", "CRWD"]) assert.equal(indKo(s, SW, "Technology"), "보안");
+    assert.equal(indKo("PANW", "Computer peripheral equipment", "Technology"), "보안");
+    assert.equal(indKo("NOW", SW, "Technology"), "소프트웨어");
+    assert.equal(indKo("X", "Computer Communications Equipment", "Technology"), "통신장비");
+    assert.deepEqual(pickFns("usnote.js", ["US_FIX"]).US_FIX, US_FIX);
+  });
   test("둘 다 모르면 빈 문자열", () => { assert.equal(indKo("X", "", ""), ""); assert.equal(indKo("X"), ""); });
 });
 
@@ -77,7 +86,7 @@ describe("etfStats ETF 1년 통계", () => {
   test("자료 30개 미만이면 null", () => assert.equal(etfStats(mk(29, () => 100)), null));
   test("1년 수익률·고점 대비·전일 대비", () => {
     const s = etfStats(mk(300, (i) => 100 + i));
-    assert.equal(s.p, 399); assert.equal(s.y1, 299); assert.equal(s.dd, 0); assert.equal(s.pct, 0.3);
+    assert.equal(s.p, 399); assert.equal(s.y1, 299); assert.equal(s.dd, 0); assert.equal(s.pct, 0.25); // 전일 대비는 소수 둘째 자리까지(12-26: QQQ +0.53%가 +0.50%로 보임)
   });
   test("고점에서 내려오면 dd 음수", () => { const s = etfStats(mk(100, (i) => (i < 50 ? 100 + i : 149 - (i - 50)))); assert.ok(s.dd < 0); });
   test("null 종가는 건너뜀", () => { const r = mk(40, () => 100); r.indicators.quote[0].close[39] = null; assert.equal(etfStats(r).p, 100); });
@@ -192,6 +201,14 @@ describe("radarnews 뗀 기사 다음 기사로·자기 [특징주] 지키기", 
     assert.equal(pick("효성중공업", [recap, grid], D), null); // 오늘 기사가 이름을 제목에 안 쓰고 재료 낱말도 없으면 빈 줄이 틀린 줄보다 나음
     assert.equal(pick("효성중공업", [{ ...recap, pub: D + "T10:00" }], D).link, "recap"); // 오늘 장중 기사는 그대로
   });
+  test("장 정리, 장전 브리핑 기사는 요약에만 이름이 나오면 오늘 재료로 안 씀(12-29 알테오젠, 삼천당제약 → 반도체)", () => {
+    const after = { title: "미 반도체 수출통제 강화에 희토류주 급등 [애프터마켓 리뷰]", desc: "알테오젠, 삼천당제약 등 바이오주도 올랐다", link: "after", pub: D + "T07:51" };
+    assert.equal(pick("알테오젠", [after], D), null);
+    assert.equal(pick("삼천당제약", [{ ...after, title: "[프리마켓 브리핑] 반도체 수출통제 발효" }], D), null);
+    // 12-24 삼천당제약 → 희토류, 12-28 디아이씨, 빅텍 → 양자암호/보안(같은 종류 장 정리 기사)
+    assert.equal(pick("삼천당제약", [{ ...after, title: "중국의 희토류 보복 우려, 국내 대체기업 급등 [애프터마켓 리뷰]", desc: "삼천당제약도 올랐다" }], D), null);
+    for (const n of ["디아이씨", "빅텍"]) assert.equal(pick(n, [{ title: "[주식마감] '양자내성암호 기반 신사업 기대' 제논 상한가… 한국첨단솔루션 급등", desc: `${n} 등도 강세`, link: "m", pub: D + "T19:40" }], D), null);
+  });
   test("사람·인포스탁이 고정한 기사, 기사 없는 종목은 안 뗌", () => {
     assert.equal(strippable("인터엑스", { title: "아무 기사", fix: 1 }), false);
     assert.equal(strippable("인터엑스", {}), false);
@@ -298,6 +315,7 @@ describe("기사 이름이 다른 종목, 사람이 정한 테마 지키기", ()
     // 같은 갈래, 정한 테마가 오늘 조용한 날은 그날 묶음을 따름
     assert.deepEqual(tidyGroups([{ name: "반도체", w: "", stocks: ["대덕전자", "심텍"] }], { W, flow: ["반도체 소부장"] }).groups[0].stocks, ["대덕전자", "심텍"]);
     assert.deepEqual(tidyGroups([{ name: "우주항공", w: "", stocks: ["미래에셋벤처투자", "아주IB투자"] }], { W, flow: ["로봇"] }).groups[0].stocks, ["미래에셋벤처투자", "아주IB투자"]);
+    assert.deepEqual(tidyGroups([{ name: "우주항공", w: "", stocks: ["미래에셋벤처투자", "아주IB투자"] }], { W: { ...W, SECTOR_FIX: { 아주IB투자: "창투사", 미래에셋벤처투자: "창투사" }, SECTOR_WITH: { 아주IB투자: "우주항공", 미래에셋벤처투자: "우주항공" } }, flow: ["창투사"] }).groups[0].stocks, ["미래에셋벤처투자", "아주IB투자"]); // 창투사도 살아 있는 날(12-30)
   });
   test("기사 테마가 다른 종목과 공통 재료 없는 묶음은 빠짐", () => {
     const rows = undefined;

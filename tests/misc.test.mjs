@@ -95,3 +95,10 @@ describe("curator 매니저 선택 학습", () => {
     assert.ok(f("효성 변압기 수주 500억", "https://www.hankyung.com/z") > f("아이돌 컴백 무대", "https://ent.example/z"));
   });
 });
+
+test("12-26 점검: 본문을 못 읽은 티가 나는 미장 브리핑은 거름", async () => {
+  const { META } = await import("../tools/usflash.mjs");
+  for (const b of ["미중 무역 휴전 연장 소식에 증시가 지지를 받고 있습니다. 기사 제목에 적힌 내용은 이것이 전부입니다.", "업체를 기소할 예정입니다. 기사 본문은 추가 세부 내용을 제공하지 않았습니다."]) assert.ok(META.test(b), b);
+  assert.ok(!META.test("출하량을 50%로 제한합니다. 기사 작성 시점까지 서명은 보도되지 않았습니다."));
+  assert.ok(!META.test("두 회사 모두 출시 일정은 발표하지 않았습니다."));
+});

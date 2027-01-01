@@ -108,6 +108,21 @@ async function getFeed(url, meta) {
   meta.n = items.length; meta.last = kst(Math.max(...items.map((x) => x.t)));
   return items;
 }
+// '지금 이슈'(issues.mjs)용 전체 기사: 거르지 않은 RSS + 네이버 검색 결과(WIRE_LOG). 제목, 주소, 시각만 8시간치
+export function wire(old, items, now, keep = 8 * 3600e3) {
+  const m = new Map();
+  for (const x of [...old, ...items]) { const k = urlKey(x.url); if (x.title && x.t > now - keep && x.t < now + 600e3 && !m.has(k)) m.set(k, { t: x.t, title: x.title, url: x.url }); }
+  return [...m.values()];
+}
+function saveWire(dir, got, now) {
+  const f = path.join(dir, "wire.json"), log = process.env.WIRE_LOG;
+  let old = [], nv = [];
+  try { old = JSON.parse(fs.readFileSync(f, "utf8")).items || []; } catch {}
+  if (log && fs.existsSync(log)) { fs.renameSync(log, log + ".1"); nv = fs.readFileSync(log + ".1", "utf8").split("\n").flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }); }
+  const items = wire(old, [...got, ...nv], now);
+  fs.writeFileSync(f + ".tmp", JSON.stringify({ at: now, items })); fs.renameSync(f + ".tmp", f);
+  console.log(`전체 기사 ${items.length}건(이번 네이버 ${nv.length}건)`);
+}
 async function run(dir, tgFile) {
   const file = path.join(dir, "rss.json"), now = Date.now();
   let st = {};
@@ -124,6 +139,7 @@ async function run(dir, tgFile) {
       try { got.push(...await getFeed(u, m)); m.ok++; delete m.err; } catch (e) { m.fail++; m.err = String(e.cause?.code || e.message).slice(0, 60); }
     }
   }));
+  try { saveWire(dir, got, now); } catch (e) { console.log(`전체 기사 저장 실패: ${e.message}`); }
   const cands = got.filter((x) => now - x.t < 864e5).map((x) => toCand(x)).filter(Boolean).map((c) => ({ ...c, src: outletOf(c.url).name || c.src }));
   const nv = [...(tg.items || []), ...(tg.prev || []).slice(-300)].filter((x) => !x.rss).map((x) => ({ ...x, t: Date.parse(x.t + ":00+09:00") }));
   merge(st, cands, nv, now, [...(tg.sent || []), ...(tg.prevSent || [])].filter((x) => !x.dry));

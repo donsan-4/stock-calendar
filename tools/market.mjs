@@ -4,14 +4,16 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { mdJson } from "./md.mjs";
 import { stateOf, backtest } from "./riskfilter.mjs";
+import { forScreen, pickSource } from "./breadth.mjs";
 import { usMarket } from "./usmarket.mjs";
+import { usDv } from "./usdv.mjs";
 import { usKr } from "./uskr.mjs";
 import { usNewsEn } from "./usnewsen.mjs";
 import { usBrief, usNewsSum } from "./usbrief.mjs";
 import { econCal, econFlash } from "./econcal.mjs";
 import { usFlash } from "./usflash.mjs";
 import { usDiv } from "./usdiv.mjs";
-import { etfExt, freshQuote, useYahoo, prevFromBars, pickPrev, dayKey, gapDays, fillDaily } from "./ixfix.mjs";
+import { etfExt, freshQuote, useYahoo, prevFromBars, pickPrev, dayKey, gapDays, fillDaily, flat, prevFromDaily } from "./ixfix.mjs";
 
 // sym: Yahoo Finance 심볼, inv: 클릭 시 열리는 인베스팅닷컴 페이지, kind: 표시 방식
 const ITEMS = [
@@ -117,12 +119,23 @@ async function fixPrev(it, def, meta) {
   } catch (e) { console.warn(`[실패] ${def.name} 전일 종가 확인: ${e.message}`); }
 }
 
+// 휴장, 주말에 등락률이 0.00%로 굳는 것(ixfix.mjs prevFromDaily). 한 번 찾은 값은 현재가 시각이 그대로인 동안 다시 씀(요청 아낌)
+async function fixFlat(it, def, was) {
+  if (!flat(it) || !it.time || def.id === "btc") return;
+  try {
+    const p = was?.fl?.t === it.time ? was.fl.p : prevFromDaily(await chart(def.sym, "10d", "1d"), it.time);
+    if (p == null) return;
+    Object.assign(it, { fl: { t: it.time, p: r4(p) }, prev: r4(p), chg: r4(it.price - p), pct: Math.round((it.price / p - 1) * 1e4) / 100 });
+  } catch (e) { console.warn(`[실패] ${def.name} 휴장 등락률: ${e.message}`); }
+}
+
 const items = [];
 let ok = 0;
 for (const def of ITEMS) {
   try {
     const r = await chart(def.sym), it = toItem(def, r);
     if (PREV_CHECK.has(def.id)) await fixPrev(it, def, r.meta);
+    await fixFlat(it, def, old[def.id]);
     if (def.ext) try { const x = etfExt(await chartRaw(def.sym, "1d", "5m", true), it); if (x) it.ext = x; } catch (e) { console.warn(`[실패] ${def.name} 장외 값: ${e.message}`); }
     items.push(it);
     ok++;
@@ -161,7 +174,7 @@ const extra = [];
 let oldExtra = {};
 if (oldPath) { try { for (const it of JSON.parse(await readFile(oldPath, "utf8")).extra || []) oldExtra[it.id] = it; } catch {} }
 for (const def of EXTRA) {
-  try { const it = toItem(def, await chart(def.sym)); delete it.spark; extra.push(it); }
+  try { const it = toItem(def, await chart(def.sym)); delete it.spark; await fixFlat(it, def, oldExtra[def.id]); extra.push(it); }
   catch (e) { console.warn(`[실패] ${def.name} (${def.sym}): ${e.message}`); if (oldExtra[def.id]) extra.push({ ...oldExtra[def.id], stale: true }); }
 }
 
@@ -322,16 +335,23 @@ try { filter = JSON.parse(await readFile(oldPath, "utf8")).filter || null; } cat
   if (Object.keys(now).length) filter = { at: fresh ? filter.at : Date.now(), base, now, bt };
 }
 
+// 마켓 브레드스(12-26 사용자): 20일선 위 종목 비율. 키움 서버가 장마감 뒤 하루 한 번 씀, 한투는 예비. 못 받으면 이전 값
+let breadth = null;
+try { breadth = JSON.parse(await readFile(oldPath, "utf8")).breadth || null; } catch {}
+try { const src = pickSource(...await Promise.all(["breadth/latest.json", "breadth/kis-latest.json"].map((p) => mdJson(p, "donsan-market").catch(() => null)))), b = forScreen(src?.days); if (b) breadth = { ...b, ...(src.source === "kiwoom" ? { nx: 1 } : {}) }; } catch (e) { console.warn(`[실패] 브레드스: ${e.message}`); }
+
 // 전일 미장: 강했던 섹터 3개 + 특징 종목 5개 (tools/usmarket.mjs, 미국 장 마감 뒤 30분마다 다시 계산)
 let us = null;
 try { us = JSON.parse(await readFile(oldPath, "utf8")).us || null; } catch {}
 // 키움 미국 등락률·조회순위 티커(movers-data, 워크플로가 받아 둠) → 섹터 표 대상
 const usWant = [];
 for (const p of usRankPaths) { try { for (const r of JSON.parse(await readFile(p, "utf8")).rows || []) if (r[1]) usWant.push(String(r[1])); } catch {} }
-const usKrPrev = us?.kr || null;
+const usKrPrev = us?.kr || null, usDvPrev = us?.dv || null;
 try { us = await usMarket(chart, us, Date.now(), [...new Set(usWant)]); } catch (e) { console.warn(`[실패] 전일 미장: ${e.message}`); }
 // 간밤 미장 돈 → 오늘 국장 테마(tools/uskr.mjs, 장전 1분 시황 재료)
 if (us) { let kr = usKrPrev; try { kr = await usKr(chart, usKrPrev, us.d); } catch (e) { console.warn(`[실패] 미장→국장: ${e.message}`); } if (kr) us = { ...us, kr }; }
+// 순위 줄에 붙는 마감 대금(tools/usdv.mjs, 12-30)
+if (us) { let dv = usDvPrev; try { dv = await usDv(chart, usDvPrev, usWant); } catch (e) { console.warn(`[실패] 미장 대금: ${e.message}`); } if (dv) us = { ...us, dv }; }
 // 미장노트 주요뉴스(12-10): 15분에 한 번 네이버 뉴스 검색 (키 없으면 이전 값)
 let usnews = null;
 try { usnews = JSON.parse(await readFile(oldPath, "utf8")).usnews || null; } catch {}
@@ -378,5 +398,5 @@ if (FX) {
   }
   console.log(`[미장 손 정리] 적용(${fx.until}까지)`);
 }
-await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews: { ...usnews, list: (usnews.list || []).map(({ d, ...x }) => x) } } : {}), /* d(RSS 요약문)는 브리핑에만 쓰고 저장 안 함(본문 복사 X) */ ...(usbrief ? { usbrief } : {}), ...(usnsum ? { usnsum } : {}), ...(econ ? { econ } : {}), ...(usflash ? { usflash } : {}), ...(usdiv ? { usdiv } : {}) }, null, 1) + "\n");
+await writeFile(out, JSON.stringify({ updated: Date.now(), source: "Yahoo Finance", items, extra, ...(fng ? { fng } : {}), ...(fred ? { fred } : {}), ...(money ? { money } : {}), ...(filter ? { filter } : {}), ...(breadth ? { breadth } : {}), ...(us ? { us } : {}), ...(usnews ? { usnews: { ...usnews, list: (usnews.list || []).map(({ d, ...x }) => x) } } : {}), /* d(RSS 요약문)는 브리핑에만 쓰고 저장 안 함(본문 복사 X) */ ...(usbrief ? { usbrief } : {}), ...(usnsum ? { usnsum } : {}), ...(econ ? { econ } : {}), ...(usflash ? { usflash } : {}), ...(usdiv ? { usdiv } : {}) }, null, 1) + "\n");
 console.log(`market.json 저장: ${ok}/${ITEMS.length}개 갱신`);

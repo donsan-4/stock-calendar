@@ -63,6 +63,12 @@ https://기사주소          ← 주소 다음 줄에 제목이 와도 됨, "�
 - `ath: true` → 신고가 표에 **사상최고** 배지
 
 ### 2) 주요일정 — `data/events.js`
+
+일정은 **모으기 → 장부 → 검사 → 내보내기** 순서로 들어옵니다(`tools/eventcal.mjs`).
+- 공식 달력(금리 회의, 美 지표, 휴장)은 `tools/eventcal/official.json` 장부에 날짜와 출처를 적고 `node tools/eventcal.mjs build` 를 돌립니다. `data/events.js` 의 `▼ 자동`부터 `▲ 자동 끝`까지는 손으로 고치지 않습니다.
+- 손으로 넣는 일정은 그 위에 한 줄씩 적습니다. 같은 날 같은 종류가 있으면 손으로 넣은 쪽이 남으므로, 넣은 뒤 build 를 다시 돌립니다.
+- 뉴스 제목에 나온 앞날 날짜는 `news-log` 브랜치 `dates/ledger.json` 에 후보로 쌓입니다. 확인 전이라 화면에는 안 나옵니다.
+- `node tools/eventcal.mjs check` 는 美 노동통계국, 경제분석국 달력과 장부 날짜를 대조합니다.
 ```js
 { date: "2026-12-04", title: "美) 11월 고용동향보고서", cat: "us", hot: true },
 ```

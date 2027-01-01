@@ -4,7 +4,7 @@
  * 엔진은 radar.js(숨김 페이지 radar.html과 같음). 처음 보일 때만 radar.css·radar.js·themes-hist.js를 불러옴. 전체는 radar.html. */
 (() => {
   const RAW = "https://raw.githubusercontent.com/donsan-4/stock-calendar/movers-data/";
-  const V = "20261225-keep4";
+  const V = "20261231-spd";
   const kst = () => new Date(Date.now() + 9 * 3600e3);
   const kDay = () => kst().toISOString().slice(0, 10);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -19,7 +19,7 @@
   // 카드 머리 색 진하기(%): 돈이 많이 붙은 테마일수록 진하게, 가장 작은 카드도 색은 보이게 13부터. 반도체 대형주는 늘 대금이 커서 기준(max)에서 뺌
   const tint = (sum, max) => Math.round(13 + 15 * Math.sqrt(Math.min(1, Math.max(0, sum || 0) / (max || 1))));
   let maxSum = 0;
-  const CARDS = 4, ROWS = 3, MAXS = 6; // 12-08 사용자 "옆으로 스와이프" "6개까진" → 3개씩 두 장
+  const CARDS = 6, ROWS = 3, MAXS = 9; // 테마 카드 4 → 6(12-29 사용자 "테마카드가 딱 6개가 끝인가?" → 6개로 "ㅇㅇ"). // 12-08 사용자 "옆으로 스와이프" "6개까진" → 3개씩 두 장. 12-29 사용자 "다 들어가야된다고 원래.. 그래야 시장을 제대로 반영하지" → 세 장(9개)까지
   // ?rdlive=1 이면 장 밖에도 마지막 장중 자료로 보여 줌(확인용)
   const force = /[?&]rdlive=1/.test(location.search);
   // 12-08 사용자 "다 넥장 nxt krx 다 돌아야돼": NXT 프리(08:00~09:00) · KRX 정규장 · NXT 애프터(~20:00) 모두 1분 갱신
@@ -38,9 +38,10 @@
   let AUTO = null;
   async function deps() {
     css();
-    if (!window.THEME_HIST) await script("data/themes-hist.js?v=20261225-own1");
+    if (!window.THEME_HIST) await script("data/themes-hist.js?v=20261229-sun");
     if (!window.THEME_RECENT) await script("data/themes-recent.js?v=20261208-1");
     if (!window.THEME_LONG) await script("data/themes-long.js?v=20261212-1"); // 긴 이력(후보 더하기용) — 못 받아도 레이더는 돎
+    if (!window.THEME_OWN) await script("data/themes-own.js"); // 우리가 매일 묶어 쌓는 기록(하루 한 번 바뀜). 못 받아도 레이더는 돎
     if (!window.Radar) await script(`radar.js?v=${V}`);
     if (!AUTO) { AUTO = await get("themes-auto.json"); window.AUTO_TH = window.AUTO_TH || AUTO || undefined; }
   }
@@ -59,7 +60,7 @@
   // 펼친 칸의 테마도 누르면 테마사전으로(12-23 사용자 "아래거 누르면 테마사전으로 가야되는데")
   function thPop(x, th) {
     if (!window.Radar?.themesOf || !FILE) return "";
-    const L = window.Radar.themesOf(x.name, window, mapDay(FILE.date), th && !/개별|신규상장|대형주/.test(th) ? th : x.th);
+    const L = window.Radar.themesOf(x.name, window, mapDay(FILE.date), th && !/개별|^신규|대형주/.test(th) ? th : x.th);
     return `<div class="th-pop" role="group" aria-label="${esc(x.name)} 테마">${L.length ? L.map((t, i) => { const c = `tp-c${i === 0 ? " on" : ""}`, d = dictOf(t); return d ? `<a class="${c}" href="themes.html?q=${encodeURIComponent(d)}">${esc(t)}</a>` : `<span class="${c}">${esc(t)}</span>`; }).join("") : `<span class="tp-n">분류 기록이 아직 없어요</span>`}</div>`;
   }
   // 이름 길이(한글 1, 영문·숫자 0.75): 좁은 카드에서 긴 이름이 잘리지 않고 한 줄에 들어가게 글자를 그만큼만 줄임(12-23 사용자 "한줄로 나오게 해줘", radar.css .nm)
@@ -79,7 +80,7 @@
     if (!was) { const th = li.closest(".rd-card")?.dataset.th || ""; const x = { name: n, th: (window.RD_TH_ALL || {})[n] || "" }; li.classList.add("tp-open"); b.setAttribute("aria-expanded", "true"); li.insertAdjacentHTML("beforeend", thPop(x, th)); }
     const box = document.getElementById("rdLive"); if (box) html = box.innerHTML;
   });
-  // 카드 테마 이름 → 테마사전(12-23 이용자 제안 "테마이름 누르면 테마사전으로"). 이름이 사전과 달라도(양자암호/보안, 증권·금융) 별칭으로 찾고, 없으면(신규상장주) 링크 없음
+  // 카드 테마 이름 → 테마사전(12-23 이용자 제안 "테마이름 누르면 테마사전으로"). 이름이 사전과 달라도(양자암호/보안, 증권·금융) 별칭으로 찾고, 없으면(신규주) 링크 없음
   const DICT_FIX = { "양자암호/보안": "정보보안", "시스템통합(SI)": "AI, 소프트웨어" }; // 양자암호/보안 카드는 보안주가 대부분
   let dictMap = null;
   function dictOf(name) {
@@ -91,8 +92,15 @@
     return "";
   }
   window.rdDictOf = dictOf; // 시험용
-  function thName(name) {
-    const d = dictOf(name);
+  // 12-29 사용자 "한화솔루션 oci홀딩스는 태양광이지": 엔진은 태양광을 '신재생에너지'로 합쳐 셈 → 그날 사용자가 지정한 이름(SECTOR_TODAY)이 2종목↑이면 화면엔 그 이름
+  function label(name) {
+    const td = (window.SECTOR_TODAY || {})[mapDay(FILE?.date)] || {}, c = new Map();
+    for (const v of Object.values(td)) { if (v === name) continue; let k = v; try { k = window.Radar.canon(v) || v; } catch (e) {} if (k === name) c.set(v, (c.get(v) || 0) + 1); }
+    const best = [...c.entries()].sort((a, b) => b[1] - a[1])[0];
+    return best && best[1] >= 2 ? best[0] : name;
+  }
+  function thName(name0) {
+    const name = label(name0), d = dictOf(name0);
     return d ? `<a class="rd-dl" href="themes.html?q=${encodeURIComponent(d)}" aria-label="${esc(name)}, 테마사전에서 관련 종목 보기"><b>${esc(name)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>` : `<b>${esc(name)}</b>`;
   }
   // 사전에 갔다가 뒤로 오면 누른 카드 자리로(12-23): 화면을 새로 그리는 동안 위 칸들이 늦게 차서 브라우저가 기억한 자리가 어긋남
@@ -159,8 +167,18 @@
       + L.map((x) => `<div class="rf-r"><span class="th" style="--tc:${tc(x.t.name)}"><i></i>${esc(x.t.name)}</span>${cols.map((k) => cell(x.sum[k])).join("")}</div>`).join("")
       + `<p class="rf-ft">${at ? "되감기와 상관없이 지금 기준 · " : ""}카드에 든 종목(최대 6개) 순매수 합, 억 · ${I.kind === "close" ? "장 마감 잠정(저녁까지 조금 바뀔 수 있음)" : "장중 추정치(외인·기관만, 하루 5번, 마감과 차이 큼)"}</p></div>`;
   }
+  // 카드 9종목 안에 오늘 지정 종목, 조회순위 종목(오르는 것)을 먼저(12-29 사용자 "다 들어가야된다고 원래.. 그래야 시장을 제대로 반영하지", 뷰노가 바이오 10번째라 안 보임)
+  //  한도 9는 그대로, 넘치면 맨 뒤의 일반 종목과 바꾸고 순서는 원래 순서대로
+  function topN(st, N = MAXS) {
+    if (st.length <= N) return st;
+    const td = (window.SECTOR_TODAY || {})[mapDay(FILE?.date)] || {}, V = window.VR_NOW, vs = new Set(V && FILE && V.date === FILE.date ? V.rows.map((x) => x.name) : []);
+    const pri = (x) => x.rate > 0 && (!!td[x.name] || vs.has(x.name));
+    const keep = new Set(st.slice(0, N)), add = st.slice(N).filter(pri);
+    for (let i = N - 1; i >= 0 && add.length; i--) { const x = st[i]; if (!pri(x)) { keep.delete(x); keep.add(add.shift()); } }
+    return st.filter((x) => keep.has(x));
+  }
   function list(st, th) {
-    const xs = st.slice(0, MAXS), rw = (x) => row(x, th);
+    const xs = topN(st), rw = (x) => row(x, th);
     if (xs.length <= ROWS) return `<ol class="rd-ls">${xs.map(rw).join("")}</ol>`;
     const pg = [];
     for (let i = 0; i < xs.length; i += ROWS) pg.push(`<ol class="rd-ls">${xs.slice(i, i + ROWS).map(rw).join("")}</ol>`);
@@ -221,7 +239,7 @@
     const solo = R.solo.reduce((a, x) => a + x.amt, 0), tot = R.themes.reduce((a, t) => a + t.sum, 0) + solo;
     if (!tot) return playing ? `<div class="rd-mix card"><div class="mx-bar"><i class="etc" style="flex:1"></i></div><div class="mx-lg"><span class="mx-none">아직 같이 오르는 테마가 없어요</span></div></div>` : ""; // 다시보기 첫 장면(08:00)엔 테마가 아직 없어도 자리는 둠
     return `<div class="rd-mix card"><div class="mx-bar">${R.themes.map((t, i) => `<i style="flex:${t.sum};--tc:${tc(t.name)}"></i>`).join("")}${solo ? `<i class="etc" style="flex:${solo}"></i>` : ""}</div>`
-      + `<div class="mx-lg">${R.themes.filter((t, i) => i < 5 || t.hot30).map((t) => `<span${t.hot30 ? " data-hot" : ""} style="--tc:${tc(t.name)}"><i></i>${esc(t.name)} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
+      + `<div class="mx-lg">${R.themes.filter((t, i) => i < 5 || t.hot30).map((t) => `<span${t.hot30 ? " data-hot" : ""} style="--tc:${tc(t.name)}"><i></i>${esc(label(t.name))} <b>${Math.round((t.sum / tot) * 100)}%</b></span>`).join("")}</div>`
       + (tl && tlOpen ? tl : "")
       + (FILE ? `<div class="rl-btns">${tl ? `<button type="button" class="rl-fbtn rl-tbtn${tlOpen ? " on" : ""}" aria-expanded="${tlOpen}">거래대금 흐름<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>` : ""}<button type="button" class="rl-fbtn${flowOpen ? " on" : ""}" aria-expanded="${flowOpen}">수급<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button></div>` : "") + `</div>`;
   }
@@ -315,13 +333,30 @@
   // 카드는 늘 4칸 채움(12-11 사용자 "AI소프트웨어 하나밖에 못 잡고 있잖아, 그래도 4갠 채우는 게 기본값"):
   //  주도 카드 → 함께 오른 테마(5%↑ 없는 묶음) → 조회순위 테마(관심은 많은데 돈은 작은) → 혼자 오른 종목 순으로 빈칸을 채움
   // 12-11 사용자 "신규주가 주도주인데 빠지는 게 맞나": 상장 첫날 종목은 테마 돈엔 안 넣고 '신규상장' 카드로 대금 순서에 끼움
+  // 12-29 사용자 "우주테마 왜 반영 안됨?"(10:45 조회순위에 AP위성, 스피어, 아주IB투자인데 우주항공은 돈 6위라 카드 밖):
+  //  아침 "실시간 조회순위에 있으면 … 카드에 반영", "그래야 시장을 제대로 반영하지"와 같은 결 → 조회순위에 2종목↑ 뜬 테마는 돈 4위 밖이어도 카드로
+  const viewMore = (R, have = R.themes.slice(0, CARDS)) => {
+    const V = window.VR_NOW;
+    const on = new Set(V && FILE && V.date === FILE.date ? (V.rows || []).map((x) => x.name) : []);
+    const td = (window.SECTOR_TODAY || {})[mapDay(FILE?.date)] || {};
+    // 12-29 사용자 "한화솔루션 oci홀딩스는 태양광이지": 그날 사용자가 지정한 종목이 2개↑ 오르는 테마도 6위 밖이어도 카드로(태양광 9위 979억)
+    // 12-29 사용자 "이거 순위 왜 이러냐"(태양광이 '30분 돈 1위'인데 신규주 카드가 테마 자리 하나를 먹어 6위 태양광이 빠짐): 이미 든 카드 말고 나머지 전부에서 찾고, 30분 돈 1위는 늘 카드로
+    return R.themes.filter((t) => !have.includes(t)).filter((t) => t.together || t.hot30 || t.stocks.filter((x) => on.has(x.name)).length >= 2 || t.stocks.filter((x) => td[x.name] && x.rate > 0).length >= 2);
+  };
+  // 12-29 사용자 "제논 그냥 신규주로 묶던가": 그날 사용자가 한 묶음으로 정한 종목(신규주처럼 엔진이 테마 돈에 안 넣는 것)은 2종목↑이면 늘 카드로
+  const userMore = (R) => {
+    const td = (window.SECTOR_TODAY || {})[mapDay(FILE?.date)] || {}, g = new Map();
+    for (const x of R.solo || []) { const t = td[x.name]; if (!t || /개별/.test(t) || !(x.rate > 0)) continue; if (!g.has(t)) g.set(t, []); g.get(t).push(x); }
+    return [...g.entries()].filter(([, a]) => a.length >= 2).map(([t, a]) => ({ name: t, user: true, sum: a.reduce((s, x) => s + x.amt, 0), stocks: [...a].sort((p, q) => q.amt - p.amt), why: null }));
+  };
   function withIpo(R) {
     const ip = (R.ipo || []).filter((x) => x.amt >= 300);
-    if (!ip.length) return R.themes.slice(0, CARDS);
-    const c = { name: "신규상장주", ipo: true, sum: ip.reduce((s, x) => s + x.amt, 0), stocks: ip, why: null }; // 12-23 사용자 "상장 첫날 어쩌구 하는 멘트 없애고"
-    const L = [...R.themes, c].sort((a, b) => b.sum - a.sum);
-    if (L[0] === c && L.length > 1) [L[0], L[1]] = [L[1], L[0]]; // 1위 카드는 테마 자리(신규상장은 대금이 커도 2번째부터)
-    return L.slice(0, CARDS);
+    if (!ip.length) return [...R.themes.slice(0, CARDS), ...viewMore(R), ...userMore(R)];
+    const c = { name: "신규주", ipo: true, sum: ip.reduce((s, x) => s + x.amt, 0), stocks: ip, why: null }; // 12-23 사용자 "상장 첫날 어쩌구 하는 멘트 없애고", 12-28 "상장을 바로한건아니니까 신규주"
+    // 12-29 사용자 "이거 순위 왜 이러냐"(신규주 9,424억이 바이오 8,751억 뒤 2번째): 신규주 카드도 대금 순 그대로, 테마 자리(6장)는 따로 셈
+    const L = [...R.themes.slice(0, CARDS), c].sort((a, b) => b.sum - a.sum);
+    const top = L;
+    return [...top, ...viewMore(R, top), ...userMore(R)];
   }
   // 12-18 사용자 "왜 신규상장이 두번째여", "대금으로 보면 아니자니": 빈칸 채운 카드(조회순위 반도체 2.7조 등)가 신규상장(1,083억)보다 뒤에 붙던 것
   //  → 1위(레이더 테마 카드)는 그대로, 2번째부터는 채운 카드까지 모두 대금 순
@@ -341,7 +376,7 @@
       const n = NEWS?.[x.name];
       // 자회사 혼자인 카드는 모회사 기사도 그 종목 재료(12-24 위메이드맥스: 킹넷의 위메이드 인수). 여러 종목 카드엔 안 씀
       const own = n?.via === "p" && a.length === 1 ? n.parent : !n?.via && nm(x);
-      if (!n?.title || !own || !n.title.includes(own) || /VI|주가\s*\d|\d+%\s*(급등|상승|강세)/.test(n.title)) continue;
+      if (!n?.title || !own || !n.title.includes(own) || /VI|주가\s*\d|\d+%대?\s*(급등|상승|강세)/.test(n.title)) continue;
       return { title: window.Radar.clean ? window.Radar.clean(n.title) : n.title, link: n.link || "" };
     }
     return null;
@@ -388,25 +423,42 @@
   function compact(cards, solo, more) {
     const many = cards.filter((t) => t.mega || t.stocks.length > 1), one = cards.filter((t) => !many.includes(t));
     const seen = new Set(many.flatMap((t) => t.stocks.map((x) => x.name))), etc = [];
-    const put = (x, tag) => { if (!seen.has(x.name)) { seen.add(x.name); etc.push({ ...x, tag: x.day1 || tag === x.name || /^(신규상장|개별)/.test(tag || "") ? "" : tag || "" }); } };
+    const put = (x, tag) => { if (!seen.has(x.name)) { seen.add(x.name); etc.push({ ...x, tag: x.day1 || tag === x.name || /^(신규상장|신규주|개별)/.test(tag || "") ? "" : tag || "" }); } };
     one.forEach((t) => t.stocks.forEach((x) => put(x, t.name)));
     solo.filter((x) => x.rate >= 5 && x.amt >= ETC_MIN).sort((a, b) => b.amt - a.amt).forEach((x) => put(x, x.th));
     // 12-24 사용자 "반도체 대형주는 4등에 계속 있는데 대충 참조만 하면 되니까 5번카드 개별이슈 옆에", "네번째 카드까지 한화면으로 봤을 때 시장을 전체를 조감":
     //  앞 네 자리는 테마로 채우고(more에서 2종목↑ 다음 테마), 반도체 대형주는 그 뒤 개별이슈 바로 앞
     const L = etc.slice(0, MAXS), out = many.filter((t) => !t.mega), mega = many.filter((t) => t.mega);
     const fill = () => { const t = more.find((t) => t.stocks.length > 1 && !out.some((m) => m.name === t.name) && !t.stocks.some((x) => seen.has(x.name))); if (t) { out.push(t); t.stocks.forEach((x) => seen.add(x.name)); } return t; };
-    if (mega.length) while (out.length < 4 && fill());
+    if (mega.length) while (out.length < CARDS && fill());
     if ((out.length + mega.length + (L.length ? 1 : 0)) % 2) fill();
     out.push(...mega);
     if (L.length) out.push({ name: ETC, etc: true, sum: L.reduce((a, x) => a + (x.amt || 0), 0), stocks: L, why: L.length === 1 && one.length ? one[0].why : null });
     return out;
   }
+  // 같은 이름 카드는 한 장만, 종목 많은 쪽 자리에(12-29 사용자 "신규주두개네 에러")
+  function uniqCards(L) {
+    const best = new Map();
+    L.forEach((t, i) => { if (t.etc || t.mega) return; const b = best.get(t.name); if (!b || t.stocks.length > b.t.stocks.length) best.set(t.name, { t, i: b ? b.i : i }); });
+    return L.flatMap((t, i) => (t.etc || t.mega ? [t] : best.get(t.name).i === i ? [best.get(t.name).t] : []));
+  }
+  // 12-29 사용자 "테마카드 너무 길다 4개만 보여주고 나머지4개는 접기해": 앞 4장만, 나머지는 접힌 줄(안의 테마 이름이 보이게), 펼친 건 매분 다시 그려도 그대로
+  const SHOW = 4;
+  let moreOpen = false;
+  function moreHtml(L) {
+    if (!L.length) return "";
+    const nm = L.filter((t) => !t.etc).map((t) => label(t.name)), lb = nm.slice(0, 3).join(", ") + (L.length > 3 ? " 외" : "");
+    return `<details class="rl-more"${moreOpen ? " open" : ""}><summary><span>${esc(lb || "개별이슈")}</span><em>${L.length}개 더 보기</em></summary><div class="rd-grid">${L.map((t, i) => card(t, i + SHOW)).join("")}</div></details>`;
+  }
+  document.addEventListener("toggle", (e) => { if (e.target?.matches?.("#rdLive details.rl-more")) moreOpen = e.target.open; }, true);
   function body(R, at) {
-    const base = withMega(R, at ? (at < "09:00" ? [...withIpo(R), ...(R.minor || [])].slice(0, CARDS) : withIpo(R)) : fillCards(R)), cards = compact(base, R.solo || [], at ? R.themes : fillCards(R, CARDS * 3));
+    let cards; const base = withMega(R, at ? (at < "09:00" ? [...withIpo(R), ...(R.minor || [])].slice(0, CARDS) : withIpo(R)) : fillCards(R)), cards0 = compact(base, R.solo || [], at ? R.themes : fillCards(R, CARDS * 3));
+    // 같은 이름 카드가 두 번 나오지 않게(12-29 신규주 카드가 그날 묶음과 빈칸 채움 양쪽에서 들어와 두 장)
+    cards = uniqCards(cards0);
     window.RD_TH_ALL = R.all || {};
     maxSum = Math.max(0, ...cards.filter((t) => !t.mega && !t.etc).map((t) => t.sum || 0));
     SHOWN = cards.map((t) => t.name); // 막대·범례·카드 색을 한 번에 정하게 mix보다 먼저
-    return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${cards.map(card).join("")}</div><p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15% <span class="rd-e9-key">밑줄</span> 9:15 이전 800억+15%</p>`
+    return mix(R) + (flowOpen ? flows(R, at) : "") + `<div class="rd-grid">${cards.slice(0, SHOW).map(card).join("")}</div>${moreHtml(cards.slice(SHOW))}<p class="rl-key"><span class="rd-am-key"></span>12시 이전 1,500억+15% <span class="rd-e9-key">밑줄</span> 9:15 이전 800억+15%</p>`
  + (at ? "" : watch(R, [...base, ...cards])) + (playing ? "" : alertsHtml(FILE, NEWS, at));
   }
   // 지난 날짜 되감기(12-08 스레드 독자 "과거 날짜들 시간대별로 확인은 힘들까요?" → 사용자 "이것도 되냐"):
@@ -450,6 +502,7 @@
   // 12-12 사용자 "주도테마 탭 날짜를 눌러도 안 바뀜": 아래 날짜(달력·‹ ›)를 고르면 실시간 주도테마도 그날 장중 흐름으로 따라감.
   //  그날 장중 파일이 없거나 '오늘 화면'(today=true)이면 최신(실시간) 화면
   window.setRadarDay = async (ds, today) => {
+    if (document.documentElement.dataset.note === "us") return;
     while (busy) await new Promise((r) => setTimeout(r, 100)); // 처음 그리는 중이면 끝난 뒤에(덮어쓰기 방지)
     await deps(); await loadDays();
     const latest = DAYS.find((d) => d !== kDay());
@@ -495,11 +548,13 @@
   const TK = [["09:00", "09:00"], ["09:30", "09:30"], ["10:00", "10:00"], ["12:30", "12:30"], ["15:30", "마감"]];
   function tks(ts) {
     if (FILE?.src === "pre" || ts.length < 2) return "";
+    const sw = document.querySelector?.("#rdLive .rl-sw")?.clientWidth || (typeof innerWidth === "number" ? innerWidth * 0.55 : 0), fs = parseFloat(getComputedStyle?.(document.documentElement)?.fontSize) || 16;
+    const gap = Math.max(0.17, sw ? (52 * fs / 16) / sw : 0); // 눈금 글자(5자) 하나 폭 약 34px + 여유
     const last = ts.length - 1, out = [], used = new Set(), x = (i) => (hmM(ts[i]) - hmM(ts[0])) / (hmM(ts[last]) - hmM(ts[0])); // 막대는 시각 그대로(12-24: 자료 개수로 자리를 잡으니 재생 때 손잡이 빠르기가 들쭉날쭉, 눈금 글자도 겹침)
     for (const [cp, lb] of TK) {
       const i = ts.reduce((k, t, j) => (t <= cp ? j : k), -1);
       if (i < 0 || i >= last || (cp === "09:00" && i === 0) || used.has(i) || ts[last] <= cp) continue;
-      if (out.length && x(i) - x(out.at(-1)[0]) < 0.17) continue; // 글자 겹치면 앞 것만
+      if (out.length && x(i) - x(out.at(-1)[0]) < gap) continue; // 글자 겹치면 앞 것만(12-29 폰 "09:0009:3010:00" → 막대 실제 폭으로 간격 계산, 글자 키운 폰도)
       used.add(i); out.push([i, lb]);
     }
     if (!out.length) return "";
@@ -691,8 +746,19 @@
     if (d) goPg(d.parentElement.previousElementSibling?.querySelector(".rl-pg"), [...d.parentElement.children].indexOf(d));
   });
   document.addEventListener("scroll", (e) => { if (e.target.classList?.contains("rl-pg")) dots(e.target); }, true);
+  // 12-31 속도: 하루치 앞 계산을 20ms씩 나눠 먼저(radar.js prime). 결과는 같고 화면만 안 멈춤
+  async function primeRun() {
+    let it = null;
+    try { it = window.Radar?.prime?.(FILE, window, NEWS, atIdx < 0 ? null : times()[atIdx]); } catch (e) {}
+    for (let end = !it; !end;) {
+      const t0 = performance.now();
+      try { while (!end && performance.now() - t0 < 20) end = it.next().done; } catch (e) { return; } // 실패하면 build가 예전처럼 한 번에
+      if (!end) await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+  const usOn = () => document.documentElement.dataset.note === "us"; // 미장노트를 보는 동안엔 안 보이는 국장 칸이라 받지도 계산하지도 않음(국장으로 바꾸면 app.js가 다시 부름)
   async function render() {
-    if (!document.getElementById("rdLive")) return;
+    if (!document.getElementById("rdLive") || usOn()) return;
     if (busy) { again = true; paint(); return; }
     if ((atIdx >= 0 || DAY) && html) { paint(); return; }
     // 장 밖(장후·밤·주말)엔 자료가 거의 안 바뀜 → 10분에 한 번만 새로 받음(12-08 최적화: 800KB 파일을 매분 받던 것)
@@ -721,7 +787,7 @@
       // 12-22: 잠깐 끊겨 못 받았거나 앞 시각 자료가 오면 보고 있던 오늘 화면 유지(어제 화면으로 튀지 않게)
       if (FILE?.date === kDay() && (!f || f.date + lastT(f) < FILE.date + lastT(FILE))) f = FILE;
       f = await withPre(f);
-      if (window.Radar && f) { FILE = f; await sideGet(f.date); }
+      if (window.Radar && f) { FILE = f; await sideGet(f.date); await primeRun(); }
       else FILE = NEWS = null;
       html = compose();
       // 12-11: 정규장 막 열려 오늘 KRX 자료로 카드가 없으면 → 어제 말고 오늘 NXT 프리마켓 마지막 화면
@@ -734,7 +800,7 @@
         const d = (DAYS || []).find((x) => x < kDay());
         const p = d && (await withAfter((await get(`intraday/kis-${d}.json`)) || (await get(`intraday/${d}.json`))));
         // 12-08 사용자 "장 끝나도 수급 버튼 상시로": 마지막 거래일 화면에서도 그날 수급(inv-날짜)을 불러 버튼을 둠
-        if (d && p?.date === d) { FILE = await withPre(p); await sideGet(d); html = compose(); }
+        if (d && p?.date === d) { FILE = await withPre(p); await sideGet(d); await primeRun(); html = compose(); }
       }
     } catch (e) { html = ""; } finally { busy = false; }
     paint();

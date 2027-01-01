@@ -69,7 +69,7 @@ test("링크로 열면 순위와 체결이 보이고, 주소에서 열쇠가 지
   assert.ok(!page.url().includes(KEY));
   assert.equal(await page.textContent("#state"), "실시간");
   assert.deepEqual(await list(page), ["10:04:00 종목일 4억", "09:58:20 종목일 4억"], "큰 체결 하나에 한 줄, 새 것이 위"); assert.equal(await page.textContent("#listS"), "3억 이상, 누적대금"); assert.equal(await page.textContent("#tenS"), "15억 이상");
-  assert.equal(await page.textContent("#crit"), "기준: 오늘 500억, +5%, 1초 3억 넘게 산 돈", "처음 값");
+  assert.equal(await page.textContent("#crit"), "필터기준 : 거래대금 500억+5% 이상", "처음 값");
   assert.equal(await page.$$eval(".folds details[open]", (x) => x.length), 0, "처음엔 다 접힘"); assert.equal(await page.isVisible("#foot"), false);
   await page.click("#crit"); await page.selectOption("#won", "10000"); assert.deepEqual(await list(page), ["10:04:00 종목일 4억", "09:58:20 종목일 4억"], "잡주는 금액을 낮춰도 안 뜸");
   await page.selectOption("#amt", "0"); await page.selectOption("#up", "0"); assert.deepEqual(await page.$$eval("#list li", (a) => a.map((x) => x.textContent)), ["10:04:20종목이-2.10%로봇1.5억92억", "10:04:10종목이-2.00%로봇1.2억90억", "10:04:00종목일+5.50%로봇4억812억", "09:58:20종목일+5.00%로봇4억700억"]);

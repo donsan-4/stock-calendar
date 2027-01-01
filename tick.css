@@ -283,3 +283,6 @@ button.bl { cursor: pointer; }
 #ten .more > .nth { grid-column: 3; grid-row: 2; align-self: start; text-align: right; font-size: 11px; white-space: nowrap; }
 #ten li.slim time { text-align: right; }
 @media (max-width: 380px) { #ten li:not(.empty) { grid-template-columns: minmax(0, 1fr) 58px 42px 52px; gap: 0 5px; } #ten li.slim { grid-template-columns: minmax(0, 1fr) 42px 52px; gap: 0 5px; } .ten .hd { grid-template-columns: minmax(0, 1fr) 58px 99px; } }
+/* 12-30 폰에서 1위 칸 '5,254억 +1260억'이 칸 밖으로 넘침: 좁은 화면은 글자를 한 단계 줄이고 칸 밖으로는 못 나가게 */
+#bursts .bl { overflow: hidden; }
+@media (max-width: 440px) { #bursts .bl { padding-left: 6px; padding-right: 6px; } #bursts b.tot { font-size: 13px; letter-spacing: -0.03em; } #bursts .tot + .sub { font-size: 10.5px; letter-spacing: -0.05em; } }
