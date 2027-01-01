@@ -3082,6 +3082,9 @@ body[data-tab="index"] .masthead { padding-bottom: 6px; }
 
 /* 12-07 헤더 '속보 받기': 빨강은 그대로, 동그란 테두리만 없앰 (사용자) */
 .tg-dot { border-color: transparent !important; background: transparent !important; }
+/* 2027-01-01 사용자 '속보시황이랑 앱설치 수평 맞춰줘': 글자 1px, 아이콘 1px 낮던 것을 '앱 설치'에 맞춤 */
+.tg-mini .tg-lbl { margin-top: 2px; }
+.tg-mini .tg-dot svg { transform: translateY(-1px); }
 
 /* 12-07 조회순위 덜 복잡하게: 알약 더 옅게, 범례는 막대 아래 한 줄(넘치면 옆으로 밀기) */
 .vr-list li.on .vr-stk { --hl: color-mix(in srgb, var(--vc) 30%, transparent); }
