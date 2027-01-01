@@ -252,7 +252,7 @@ export async function usFlash(prev, { items = [], us, usnews, chart, now = Date.
   const mu = new Set(must.map((x) => x.url));
   const rest = pool.filter((x) => seenAt(x) > since && !used(x) && !mu.has(x.url)).sort((a, b) => b.s - a.s).slice(0, 10 - must.length);
   let news = [...must, ...rest];
-  for (const x of news.slice(0, 8)) { const a = await article(x.url); x.d = a || x.d || await lede(x.url); }
+  for (const x of news.slice(0, 8)) { if (/^https:\/\/news\.google\./.test(x.url)) continue; /* 구글뉴스 이동 주소는 본문이 없음, 제목 사실만 */ const a = await article(x.url); x.d = a || x.d || await lede(x.url); }
   news = news.filter((x) => x.d || mu.has(x.url)); // 요약할 내용이 없는 기사는 브리핑에 안 씀(매크로 속보는 제목 사실만으로)
   // 이미 다룬 매크로 소식도 6시간 동안은 배경으로 넘김: 유가, 금리가 계속 움직일 때 원인을 같이 말하게
   const macro = [...mq.values()].filter((x) => !mu.has(x.url)).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.ko || x.en);
