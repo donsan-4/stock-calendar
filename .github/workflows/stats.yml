@@ -63,6 +63,26 @@ jobs:
         with:
           path: .stats/daily.csv
           key: stats-csv-${{ github.run_id }}
+      # 01-02: 텔방 구독자 수도 매일 한 줄(지원사업 면접용 추이). 못 읽어도 방문 통계는 그대로 감
+      - name: 지난 텔방 구독자 기록 불러오기
+        uses: actions/cache/restore@v4
+        with:
+          path: .stats/tgsubs.csv
+          key: tgsubs-csv-${{ github.run_id }}
+          restore-keys: tgsubs-csv-
+      - name: 텔방 구독자 수 읽기
+        id: tg
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          OUT: .stats/tgsubs.csv
+        run: node tools/tgsubs.mjs
+      - name: 텔방 구독자 기록 남기기
+        if: ${{ steps.tg.outcome == 'success' }}
+        uses: actions/cache/save@v4
+        with:
+          path: .stats/tgsubs.csv
+          key: tgsubs-csv-${{ github.run_id }}
       - name: 개인 텔레로 요약·파일 보내기
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

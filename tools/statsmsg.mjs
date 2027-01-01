@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { topLines } from "./statstop.mjs";
+import { readCsv, subsLine } from "./tgsubs.mjs";
 
 const OUT = process.env.OUT || "stats/daily.csv";
 const BOT = process.env.TELEGRAM_BOT_TOKEN, CHAT = process.env.ALERT_CHAT;
@@ -23,12 +24,16 @@ const day = (d) => { const t = new Date(d + "T00:00:00Z"); return `${t.getUTCMon
 // 많이 본 칸·누른 것(12-29, stats.mjs 가 옆에 남긴 top.json)은 텔레에만 붙이고 공개 로그에는 안 찍음
 let top = null; try { top = JSON.parse(fs.readFileSync(path.join(path.dirname(OUT), "top.json"), "utf8")); } catch {}
 
+// 텔방 구독자 수(01-02, tgsubs.mjs 가 옆에 남긴 tgsubs.csv). 없으면 줄을 안 붙임
+let tg = null; try { tg = subsLine(readCsv(fs.readFileSync(path.join(path.dirname(OUT), "tgsubs.csv"), "utf8"))); } catch {}
+
 const text = [
   `📊 돈산 방문 ${day(last.date)}`,
   `일방문자 ${n(tot(last))}명 (국장 ${n(last.dau)}, 미장 ${n(last.us || 0)})`,
   `7일 평균 ${n(w1)}명${w0 ? ` (그 전 7일 ${n(w0)}명, ${pct >= 0 ? "+" : ""}${pct}%)` : ""}`,
   `설치앱 ${n(last.ref_pwa + (last.ref_pwa_us || 0))} (국장 ${n(last.ref_pwa)}, 미장 ${n(last.ref_pwa_us || 0)}) / 다시 온 기기 ${n(last.visit_ret)} / 처음 온 기기 ${n(last.visit_new)}`,
   `스레드 ${n(last.ref_threads)} / X ${n(last.ref_x)} / 텔레 ${n(last.ref_telegram)}`,
+  ...(tg ? [tg] : []),
   `설치 안내 봄 ${n(last.nudge_show || 0)}, 방법 보기 ${n(last.nudge_open || 0)}`,
   ...(last.cast_play ? [`시황 캐스트 누름 ${n(last.cast_play)}, 25% ${n(last.cast_q1 || 0)}, 절반 ${n(last.cast_half || 0)}, 75% ${n(last.cast_q3 || 0)}, 끝까지 ${n(last.cast_end || 0)}`] : []),
 ].join("\n");
@@ -41,4 +46,9 @@ fd.append("chat_id", CHAT);
 fd.append("caption", [text, ...topLines(top, last.date)].join("\n").slice(0, 1024)); // 텔레그램 파일 설명은 1,024자까지
 fd.append("document", new Blob([fs.readFileSync(OUT)], { type: "text/csv" }), `donsan-daily-${last.date}.csv`);
 await api("sendDocument", fd);
+// 텔방 구독자 기록 파일도 같이(캐시가 비워져도 텔레에 사본이 남게)
+try {
+  const p = path.join(path.dirname(OUT), "tgsubs.csv");
+  if (fs.existsSync(p)) { const f2 = new FormData(); f2.append("chat_id", CHAT); f2.append("disable_notification", "true"); f2.append("document", new Blob([fs.readFileSync(p)], { type: "text/csv" }), `donsan-tgsubs-${last.date}.csv`); await api("sendDocument", f2); }
+} catch (e) { console.log("구독자 파일 보내기 실패(요약은 보냄)", String(e.message).slice(0, 80)); }
 console.log(text);
