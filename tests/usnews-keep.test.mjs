@@ -1,7 +1,7 @@
 // 해외 주요뉴스 목록 고르기(tools/usnewsen.mjs pickList) — 12-25 사용자 "왜케뉴스가적지": 밤사이 큰 기사가 아침 새 기사에 밀려 3건만 남은 일
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickList, noise, bornAt } from "../tools/usnewsen.mjs";
+import { pickList, noise, bornAt, pickFast } from "../tools/usnewsen.mjs";
 import { pickFns } from "./_helpers.mjs";
 
 const H = 3600e3, now = 1e12, since = now - 24 * H;
@@ -39,4 +39,15 @@ test("중요순(usnote.js): 1시간에 2점씩 깎아 새벽 기사가 어제 �
   assert.ok(r(62, 1) > r(85, 14)); assert.ok(r(85, 5) > r(62, 1));
   assert.equal(r(85, 1, { fs: now - 31 * H }), 85 - 62);
   assert.equal(r(50, 1, { fs: now - 31 * H, t0: now - 2 * H }), 46);
+});
+test("통신사 첫 보도(2027-01-02 이란 공습 누락): 시장 주제만, 같은 사건은 먼저 나온 것, 종목 기사가 몰려도 자리 있음", () => {
+  const it = (title, src, m) => ({ title: `${title} - ${src}`, src, url: `https://news.google.com/${m}`, t: now - m * 60e3, d: "x" });
+  const F = pickFast([
+    it("US, Israel launch fresh strikes on Iran, Axios reporter says", "Reuters", 25), it("U.S. and Israel launch major strikes against Iran", "Axios", 30),
+    it("Iran renews threats to hit global economy if US strikes again", "Reuters", 44), it("Anthony Davis says he fits Warriors style perfectly after blockbuster trade", "Reuters", 20),
+    it("", "Reuters", 10), it("US launches strikes on Iran", "AP News", 400),
+  ], now - 3 * H, now);
+  assert.deepEqual(F.map((x) => [x.src, x.title]), [["Reuters", "Iran renews threats to hit global economy if US strikes again"], ["Axios", "U.S. and Israel launch major strikes against Iran"]]);
+  const L = pickList([...F, ...Array.from({ length: 80 }, (_, i) => raw(i, now - i * 1000, i % 2 ? "stk" : "mkt"))], [], since);
+  assert.equal(L.filter((x) => x.src === "Axios" && x.g === "mkt").length, 1);
 });

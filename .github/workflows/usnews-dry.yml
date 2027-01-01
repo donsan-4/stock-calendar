@@ -1,0 +1,29 @@
+# 미장 해외 주요뉴스 시험(아무것도 안 올림): 수집 코드를 고친 PR에서 지금 기사로 무엇이 뽑히는지 로그에만 출력
+name: 해외뉴스 시험
+on:
+  pull_request:
+    paths: ["tools/usnewsen.mjs", ".github/workflows/usnews-dry.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: usnews-dry
+  cancel-in-progress: true
+jobs:
+  dry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      AI_COST_FILE: /tmp/ai-cost.json
+      AI_DAILY_USD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Claude SDK
+        run: |
+          npm i --no-save --no-package-lock --prefix /tmp/sdk @anthropic-ai/sdk >/dev/null 2>&1
+          node -e 'console.log("ANTHROPIC_SDK="+require("url").pathToFileURL(require.resolve("@anthropic-ai/sdk",{paths:["/tmp/sdk"]})).href)' >> "$GITHUB_ENV"
+      - name: 지금 기사로 돌려 보기
+        run: node tools/usnewsen.mjs --live

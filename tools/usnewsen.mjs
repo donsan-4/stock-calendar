@@ -4,6 +4,7 @@
 //  ANTHROPIC_API_KEY 있으면 Claude 가 제목 번역(ko)·섹터(k)·신연확(l)·점수(s) 판정(한 번 한 주소는 다시 안 함). 없으면 영어 제목만
 //  15분에 한 번만 다시 받음. 결과는 market.json usnews = { at, src: "en", list: [{ t, en, ko?, url, src, tk?, tn?, g: "mkt"|"stk"|"sec" }] }
 import { askJson } from "./claude.mjs";
+import { isMacro } from "./usflash.mjs";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const BIG = ["NVDA", "AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "AVGO"];
 const BIG_KO = { NVDA: "엔비디아", AAPL: "애플", MSFT: "마이크로소프트", GOOGL: "알파벳", AMZN: "아마존", META: "메타", TSLA: "테슬라", AVGO: "브로드컴" };
@@ -33,8 +34,22 @@ const JUNK = /motley fool|fool\.com|zacks|investorplace|gurufocus|simply wall|24
 const srcRank = (s) => (TOP.test(s) ? 2 : JUNK.test(s) ? -1 : 1);
 // 주요 외신 시장 기사 RSS(공개 피드). 안 되면 조용히 건너뜀
 const WIRE = [["https://www.cnbc.com/id/100003114/device/rss/rss.html", "CNBC"], ["https://www.cnbc.com/id/10000664/device/rss/rss.html", "CNBC"], ["https://www.cnbc.com/id/19854910/device/rss/rss.html", "CNBC"], ["https://feeds.content.dowjones.io/public/rss/mw_marketpulse", "MarketWatch"]];
+// 통신사 첫 보도(2027-01-02 사용자 "트럼프가 이란공습 개시했다는데 왜 속보반영 안되냐"): 야후와 CNBC에는 30분 넘게 안 올라와 빠짐
+//  → 로이터, 블룸버그, 악시오스, AP, WSJ 제목을 구글뉴스 RSS로 같이 받음. 스포츠, 사건사고가 섞여 와서 시장을 움직일 주제만 추리고, 같은 사건은 먼저 나온 것 하나만
+export const FAST = "https://news.google.com/rss/search?q=" + encodeURIComponent("(site:reuters.com OR site:bloomberg.com OR site:axios.com OR site:apnews.com OR site:wsj.com) when:3h") + "&hl=en-US&gl=US&ceid=US:en";
+const FAST_KEY = /\btrump\b|white house|export (ban|curb|control|rule|limit)|chip ?(maker|export|sale|bill|law|curb)|xi jinping|supreme court/i;
+export function pickFast(items, since, now) {
+  const out = [];
+  for (const x of [...items].sort((a, b) => a.t - b.t)) {
+    const src = x.src || "", title = (src && x.title.endsWith(` - ${src}`) ? x.title.slice(0, -src.length - 3) : x.title).trim();
+    if (title.length < 15 || x.t < since || x.t > now + 600e3 || noise(title)) continue;
+    if (!(isMacro({ en: title }) || FAST_KEY.test(title)) || out.some((y) => same(y.title, title, 0.6))) continue;
+    out.push({ title, url: x.url, t: x.t, src, d: "", g: "fast" }); // d: 구글 RSS 요약문은 제목 되풀이라 안 씀
+  }
+  return out;
+}
 const words = (t) => new Set(String(t).toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3));
-function same(a, b) { const A = words(a), B = words(b); if (!A.size || !B.size) return false; let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.min(A.size, B.size) >= 0.7; }
+function same(a, b, min = 0.7) { const A = words(a), B = words(b); if (!A.size || !B.size) return false; let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.min(A.size, B.size) >= min; }
 const NOISE = /\b(podcast|webinar|sponsored|press release:|ETF Daily|top \d+ stocks to buy|should (you|i) (buy|invest|pay)|is it (time|too (early|late)) to buy|millionaire|retire)\b/i;
 // 12-25 사용자 "왜케뉴스가적지": 새 소식이 아닌 투자 권유, 자동 생성 글이 종목마다 4칸을 차지해 진짜 기사를 밀어냄 → 받을 때 뺌
 const FLUFF = /^BC-|^prediction:|make you rich|what you (should|need to) know|some facts (to consider|worth knowing)|laps the stock market|outpaces? stock market|\$[\d,]+ (invest|in \w+ (stock|became))|how many shares of|invested then|if you invest \$|(could|will|would) be worth (this much|by|in 20)|which (is the better buy|could be worth more|.* clearer path)|stocks? to (buy|short|consider)\b|(stock|today) a buy|finally a buy|now the time to buy|how (low|much further|much|long) (can|could|has) .*\?|(under|over)weight position|^own .*\?|dividend stocks?\b/i;
@@ -46,9 +61,9 @@ export const noise = (t) => NOISE.test(t) || FLUFF.test(t);
 //  bornAt = 그 소식이 처음 나온 시각. CNBC는 같은 기사 시각을 나중에 새로 찍어서 옛 기사가 새것처럼 보임 → 제목이 거의 같으면 옛 시각, 딴 기사로 갈리면 새 시각
 export const bornAt = (o, x) => (o && same(o.en, x.en) ? Math.min(o.t0 ?? Math.min(o.t, o.fs ?? o.t), x.t) : x.t);
 const t0Of = (x) => x.t0 ?? Math.min(x.t, x.fs ?? x.t);
-const KEEP = 40, CAP = { stk: 28, sec: 10, mkt: 12 };
+const KEEP = 40, CAP = { stk: 28, sec: 10, mkt: 12, fast: 12 }; // fast: 통신사 첫 보도 칸. 화면에서는 시장(mkt) 기사
 export function pickList(raw, prev, since, wide = 1) {
-  const row = (x) => ({ t: x.t, en: x.title.slice(0, 200), url: x.url, src: x.src.slice(0, 40), g: x.g, ...(x.tk ? { tk: x.tk } : {}), ...(x.tn ? { tn: x.tn } : {}), ...(x.d && x.d.length > 30 && x.d !== x.title ? { d: x.d } : {}) }); // d: RSS 요약문, 브리핑 요약용으로만(market.json엔 안 씀)
+  const row = (x) => ({ t: x.t, en: x.title.slice(0, 200), url: x.url, src: x.src.slice(0, 40), g: x.g === "fast" ? "mkt" : x.g, ...(x.tk ? { tk: x.tk } : {}), ...(x.tn ? { tn: x.tn } : {}), ...(x.d && x.d.length > 30 && x.d !== x.title ? { d: x.d } : {}) }); // d: RSS 요약문, 브리핑 요약용으로만(market.json엔 안 씀)
   const by = new Map(raw.map((x) => [x.url, x])), list = [], cnt = {};
   for (const k of (prev || []).filter((x) => x.s >= 40 && x.ko && t0Of(x) >= since).sort((a, b) => (b.s + t0Of(b) / 18e5) - (a.s + t0Of(a) / 18e5)).slice(0, KEEP)) list.push(by.has(k.url) ? row(by.get(k.url)) : { ...k });
   for (const x of [...raw].sort((a, b) => b.t - a.t)) {
@@ -106,6 +121,8 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
       .sort((p, q) => srcRank(q.src) - srcRank(p.src) || q.t - p.t).slice(0, PER_TK * (wide > 1 ? 5 : 1));
     for (const x of a) raw.push({ ...x, ...extra });
   };
+  try { const a = pickFast(await rss(FAST), now - 3 * 3600e3, now); raw.push(...a); console.log(`[미장 해외뉴스] 통신사 첫 보도 ${a.length}건`); }
+  catch (e) { console.warn(`[미장 해외뉴스] 통신사: ${e.message}`); }
   for (const [s, n] of tks) await take(s, { g: "stk", tk: s, ...(n ? { tn: n } : {}) });
   for (const [s, k] of SECT) await take(s, { g: "sec", tk: s, tn: k });
   for (const [u, nm] of WIRE) {
@@ -146,4 +163,9 @@ export async function usNewsEn(prev, want = [], now = Date.now()) {
 if (process.argv[2] === "--test") {
   const xml = `<rss><channel><item><title><![CDATA[Nvidia &amp; Microsoft extend AI deal]]></title><link>https://finance.yahoo.com/news/a.html</link><pubDate>Wed, 09 Dec 2026 21:00:00 +0000</pubDate></item><item><title>Podcast: markets</title><link>https://x.com/b</link><pubDate>Wed, 09 Dec 2026 20:00:00 +0000</pubDate></item></channel></rss>`;
   console.log(parseRss(xml), NOISE.test("Podcast: markets"), same("Nvidia and Microsoft extend AI deal", "Microsoft, Nvidia extend AI deal"));
+}
+// 시험(usnews-dry.yml): 지금 기사로 돌려 화면에 뜰 것(40점↑)과 통신사 기사 판정을 로그에만 출력
+if (process.argv[2] === "--live" && /usnewsen\.mjs$/.test(process.argv[1] || "")) {
+  const r = await usNewsEn({ v: 2, list: [], hist: [] }), hm = (t) => new Date(t + 9 * 36e5).toISOString().slice(5, 16).replace("T", " ");
+  for (const x of r?.list || []) if (x.s >= 40 || /news\.google/.test(x.url)) console.log(`${hm(x.t)} ${x.s ?? "-"}점${x.b ? " 속보" : ""} [${x.src}] ${x.ko || ""} | ${x.en}`);
 }
