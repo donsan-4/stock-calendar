@@ -490,6 +490,13 @@
    "dir": "https://cdn.jsdelivr.net/gh/donsan-4/stock-calendar@d8d22276f99b7b68b3b9f3f9ae8525ad9fb2c055/content/2027-01-01-pre/",
    "cards": 11,
    "announced": "2026-12-31T23:26:02.026Z"
+  },
+  "2027-01-02-pre": {
+   "date": "2027-01-02",
+   "mode": "pre",
+   "rev": 1,
+   "status": "draft",
+   "made": "2027-01-01T21:59:37.381Z"
   }
  },
  "candidates": [
