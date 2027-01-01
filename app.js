@@ -653,9 +653,10 @@
       const fam = EC_FAM.find((f) => f[1].test(x.n));
       const host = fam && out.find((e) => !e._synth && fam[2].test(e.title || ""));
       if (host) { (host._ec ||= []).push(x); continue; }
-      if (hostOnly) continue;
+      const claims = x.n === "Unemployment Claims"; // 매주 나와 손으로 넣는 일정에서 빠지기 쉬움 → 없으면 국장노트에도 더함(01-01 사용자 "이거중요한데")
+      if (hostOnly && !claims) continue;
       const k = fam ? fam[0] : x.n;
-      if (!extra.has(k)) extra.set(k, { date: d, title: fam ? fam[0] : (EC_KO[x.n] || x.n), cat: "us", _synth: 1, _ec: [], _i: 9e4 + extra.size, et: x.t, hot: false, mark: false });
+      if (!extra.has(k)) extra.set(k, { date: d, title: claims ? "美) 주간 신규 실업수당 청구건수" : fam ? fam[0] : (EC_KO[x.n] || x.n), cat: "us", _synth: 1, _ec: [], _i: 9e4 + extra.size, et: x.t, hot: false, mark: false });
       const e = extra.get(k); e._ec.push(x);
       if (x.i === "H") { if (fam && fam[3]) e.hot = true; else e.mark = true; }
     }
