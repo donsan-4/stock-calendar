@@ -505,9 +505,10 @@
    "status": "published",
    "made": "2027-01-02T00:23:56.748Z",
    "published": "2027-01-02T00:23:56.748Z",
-   "announce": "wait",
+   "announce": "sent",
    "dir": "https://cdn.jsdelivr.net/gh/donsan-4/stock-calendar@f3c90c77487ebbe5cbd8195b2f9acca63eb763e5/content/2027-01-02-week/",
-   "cards": 9
+   "cards": 9,
+   "announced": "2027-01-02T00:24:07.938Z"
   }
  },
  "candidates": [
